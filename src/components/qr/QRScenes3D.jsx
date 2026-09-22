@@ -1646,6 +1646,10 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
     meshes: {}, treeOverlay: null, groundOverlay: null, inkReliefBackground: null,
     lights: null, raf: 0, angle: 0, lastTS: 0,
     view: 'Iso', autoRotate: true, N: 21,
+    // Ink Relief user-controlled tattoo background opacity (0..100). Kept
+    // in the ref so RAF-loop settle/transition/reset paths always read a
+    // live value instead of a stale closure capture.
+    tattooFaintness: 35, theme: 'Tree Garden',
     // Cached offscreen scan canvas — 720 px gives ~24 px/module on a
     // 30-module QR, plenty of headroom for jsQR's ≥10 px/module target.
     scanCanvas: null,
@@ -1744,11 +1748,16 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
   // Keep the refs' latest view/autoRotate in sync without recreating the RAF.
   useEffect(() => { stateRef.current.view = view }, [view])
   useEffect(() => { stateRef.current.autoRotate = autoRotate }, [autoRotate])
+  useEffect(() => { stateRef.current.theme = theme }, [theme])
 
   // Live-update the Ink Relief tattoo background opacity when the user
   // drags the faintness slider. Bypasses the settle path so the change
   // is immediate on drag instead of waiting for the next view toggle.
+  // Also stashes the value on stateRef so the RAF-loop's transition +
+  // reset helpers can consult it — otherwise they overwrite the slider
+  // with `1` on every settle / camera flip.
   useEffect(() => {
+    stateRef.current.tattooFaintness = tattooFaintness
     const bg = stateRef.current.inkReliefBackground
     if (!bg || theme !== 'Ink Relief') return
     const opacity = Math.max(0, Math.min(1, tattooFaintness / 100))
@@ -1869,7 +1878,9 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
       if (s.inkReliefBackground) {
         s.inkReliefBackground.visible = isInkRelief || mode === 'iso'
         if (isInkRelief) {
-          const targetOpacity = Math.max(0, Math.min(1, tattooFaintness / 100))
+          // Read from stateRef so the value is always live — the closure's
+          // `tattooFaintness` would be stale for RAF-fired settles.
+          const targetOpacity = Math.max(0, Math.min(1, (s.tattooFaintness ?? 35) / 100))
           for (const m of (s.inkReliefBackground.userData?.fadeMaterials || [])) {
             m.transparent = true
             m.opacity = targetOpacity
@@ -1892,13 +1903,22 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
           mat.depthWrite = artisticOpacity > 0.98
         }
       }
+      // Ink Relief's tattoo background respects the user's faintness
+      // slider — its opacity target is `faintness/100`, not the transition
+      // crossfade value. Everything else fades normally.
+      const inkFaintness = s.theme === 'Ink Relief'
+        ? Math.max(0, Math.min(1, (s.tattooFaintness ?? 35) / 100))
+        : null
       for (const overlay of [s.treeOverlay, s.groundOverlay, s.inkReliefBackground]) {
         if (!overlay) continue
         overlay.visible = true
         const mats = overlay.userData?.fadeMaterials || []
+        const target = (overlay === s.inkReliefBackground && inkFaintness != null)
+          ? inkFaintness
+          : artisticOpacity
         for (const m of mats) {
           m.transparent = true
-          m.opacity = artisticOpacity
+          m.opacity = target
         }
       }
     }
@@ -1919,11 +1939,18 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
           mat.depthWrite = true
         }
       }
+      // Ink Relief background restores to the user's slider value, not 1
+      // — otherwise the settle path wipes the faintness the moment iso ↔
+      // top finishes easing.
+      const inkFaintness = s.theme === 'Ink Relief'
+        ? Math.max(0, Math.min(1, (s.tattooFaintness ?? 35) / 100))
+        : null
       for (const overlay of [s.treeOverlay, s.groundOverlay, s.inkReliefBackground]) {
         if (!overlay) continue
+        const target = (overlay === s.inkReliefBackground && inkFaintness != null) ? inkFaintness : 1
         for (const m of (overlay.userData?.fadeMaterials || [])) {
-          m.opacity = 1
-          m.transparent = true   // keep transparent flag so next fade works
+          m.opacity = target
+          m.transparent = true
         }
       }
     }
