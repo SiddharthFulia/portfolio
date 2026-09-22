@@ -7,7 +7,7 @@ import useQueryState from '../hooks/useQueryState'
 /* ─────────────────────────────────────────────────────────────────
  * Merged Lab page — was two pages (/lab + /creative). Now one home
  * for every browser-native demo across motion, effects, physics,
- * algorithms, games and data. 30 demos across 6 categories, all
+ * algorithms, games and data. 31 demos across 6 categories, all
  * lazy-loaded on click so the initial payload stays tiny.
  * ─────────────────────────────────────────────────────────────── */
 
@@ -44,6 +44,7 @@ const GlitchText             = lazy(() => import('../components/lab/GlitchText')
 const ParticlePlayground     = lazy(() => import('../components/lab/ParticlePlayground'))
 const TextAnimator           = lazy(() => import('../components/lab/TextAnimator'))
 const ShadowGenerator        = lazy(() => import('../components/lab/ShadowGenerator'))
+const ThinkingOrbsGallery    = lazy(() => import('../components/lab/ThinkingOrbsGallery'))
 
 /* ── Category taxonomy (6) ── */
 const CATEGORIES = [
@@ -76,7 +77,8 @@ const DEMOS = [
   { id: 'fractal',     cat: 'effects',      title: 'Mandelbrot Fractal',    desc: 'Infinite zoom · complex-plane fractal · pan + zoom.',            tags: ['Infinite zoom', 'Complex plane'],      preview: 'radial-gradient(circle at 50% 50%,#f59e0b,#7c3aed,#0a0a0e)', Comp: FractalExplorer    },
   { id: 'holographic', cat: 'effects',      title: 'Holographic Card',      desc: '3D tilt · rainbow foil overlay · mouse tracked.',                tags: ['3D Tilt', 'Rainbow', 'Mouse'],         preview: 'linear-gradient(135deg,#22d3ee,#f472b6,#f59e0b)',            Comp: HolographicCard    },
 
-  // Interactions (4)
+  // Interactions (5)
+  { id: 'thinking-orbs', cat: 'interactions', title: 'Thinking Orbs',        desc: 'UI/UX guide for AI loading states · 9 states · 2 sizes · live controls.', tags: ['AI UX', '9 states', 'MIT'],           preview: 'radial-gradient(circle at 40% 40%,#fbbf24,#fb7185,#0a0a0e 75%)', Comp: ThinkingOrbsGallery },
   { id: 'magnetic',    cat: 'interactions', title: 'Magnetic Button',       desc: 'Cursor pulls the button · ripple · gradient border.',            tags: ['Cursor', 'Ripple', 'Gradient'],        preview: 'linear-gradient(135deg,#f59e0b,#f472b6,#7c3aed)',            Comp: MagneticButton     },
   { id: 'cube',        cat: 'interactions', title: '3D Tech Cube',          desc: 'CSS 3D cube · drag to rotate · touch friendly.',                 tags: ['CSS 3D', 'Drag', 'Touch'],             preview: 'linear-gradient(135deg,#f472b6,#22d3ee,#0a0a0e)',            Comp: Cube3D             },
   { id: 'gradient',    cat: 'interactions', title: 'Gradient Generator',    desc: 'Color-picker · presets · copy CSS · pick your palette.',         tags: ['Color', 'Presets', 'Copy CSS'],        preview: 'linear-gradient(135deg,#22d3ee,#7c3aed,#f472b6)',            Comp: GradientGenerator  },
@@ -234,7 +236,7 @@ const Lab = () => {
         </h1>
         <p className='text-fg-secondary mt-3 text-base max-w-2xl'>
           Every browser-native experiment on the site, one page. Motion, shaders, particles,
-          physics, algorithms, games &amp; data — 30 hand-built demos, lazy-loaded on click,
+          physics, algorithms, games &amp; data — 31 hand-built demos, lazy-loaded on click,
           all rendered locally in your browser with zero server calls.
         </p>
 
