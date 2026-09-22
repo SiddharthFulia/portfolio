@@ -277,7 +277,6 @@ export default function Simon() {
       extraStats={extraStats}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
-      onPause={() => {}}
       onRestart={start}
       rules={RULES}
       difficulty={difficulty}

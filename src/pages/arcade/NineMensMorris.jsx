@@ -544,7 +544,10 @@ export default function NineMensMorris() {
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((s) => !s)}
       onRestart={resetGame}
-      onPause={() => {}}
+      /* No onPause — Nine Men's Morris is fully turn-based, so a pause
+         control is meaningless. Omitting the prop hides the shell's
+         Pause button so fresh games don't render an ambient "paused"
+         glyph in the top bar. */
       overlay={overlay}
       extraStats={
         <div className="flex items-center gap-4">
@@ -564,7 +567,6 @@ export default function NineMensMorris() {
       }
       controls={[
         { key: 'Click', label: 'Place / select / move' },
-        { key: 'R',     label: 'Restart' },
       ]}
       rules={RULES}
       difficulty={shellDifficulty}
@@ -592,7 +594,6 @@ export default function NineMensMorris() {
                 </Button>
               ))}
             </div>
-            <Button variant="primary" onClick={resetGame}>New game</Button>
           </div>
           <p className="mt-3 text-[12px] text-white/50 leading-relaxed">
             Form three in a row along any of the 16 mill lines to remove one opponent piece. Placing → Moving → Flying (once you're down to three pieces). Alpha-beta minimax with mill-aware move ordering, potential-mill counts, and mobility term.

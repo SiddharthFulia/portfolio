@@ -28,7 +28,6 @@ export default function Slitherlink() {
       status="idle"
       rules={RULES}
       onRestart={() => {}}
-      onPause={() => {}}
     >
       <PuzzleStub
         title="Slitherlink"

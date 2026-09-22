@@ -489,7 +489,6 @@ export default function FishingSim() {
       status={phase === PHASE.DONE ? 'won' : 'playing'}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
-      onPause={() => {}}
       onRestart={resetProgress}
       rules={RULES}
       difficulty={difficulty}

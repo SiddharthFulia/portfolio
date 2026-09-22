@@ -23,7 +23,6 @@ export default function Kakuro() {
       status="idle"
       rules={RULES}
       onRestart={() => {}}
-      onPause={() => {}}
     >
       <PuzzleStub
         title="Kakuro"

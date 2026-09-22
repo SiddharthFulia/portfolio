@@ -22,7 +22,6 @@ export default function Nurikabe() {
       status="idle"
       rules={RULES}
       onRestart={() => {}}
-      onPause={() => {}}
     >
       <PuzzleStub
         title="Nurikabe"

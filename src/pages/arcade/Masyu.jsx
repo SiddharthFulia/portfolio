@@ -23,7 +23,6 @@ export default function Masyu() {
       status="idle"
       rules={RULES}
       onRestart={() => {}}
-      onPause={() => {}}
     >
       <PuzzleStub
         title="Masyu"

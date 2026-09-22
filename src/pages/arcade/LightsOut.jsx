@@ -22,7 +22,6 @@ export default function LightsOut() {
       status="idle"
       rules={RULES}
       onRestart={() => {}}
-      onPause={() => {}}
     >
       <PuzzleStub
         title="Lights Out"

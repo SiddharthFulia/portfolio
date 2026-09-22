@@ -22,7 +22,6 @@ export default function PegSolitaire() {
       status="idle"
       rules={RULES}
       onRestart={() => {}}
-      onPause={() => {}}
     >
       <PuzzleStub
         title="Peg Solitaire"

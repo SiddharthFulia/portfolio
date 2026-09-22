@@ -22,7 +22,6 @@ export default function Nonogram() {
       status="idle"
       rules={RULES}
       onRestart={() => {}}
-      onPause={() => {}}
     >
       <PuzzleStub
         title="Nonogram"

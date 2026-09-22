@@ -22,7 +22,6 @@ export default function Hitori() {
       status="idle"
       rules={RULES}
       onRestart={() => {}}
-      onPause={() => {}}
     >
       <PuzzleStub
         title="Hitori"

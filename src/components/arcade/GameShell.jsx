@@ -394,7 +394,7 @@ export default function GameShell({
 
           {hasDifficulty && (
             <span
-              className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-medium border border-white/15 bg-white/[0.04] text-white/80 rounded-full px-2.5 py-0.5"
+              className="hidden md:inline-flex items-center gap-1.5 text-[11px] font-semibold border border-fuchsia-400/40 bg-fuchsia-500/10 text-fuchsia-100 rounded-full px-2.5 py-0.5"
               title={`Difficulty: ${difficulty}`}
             >
               <span className="w-1.5 h-1.5 rounded-full bg-fuchsia-400" />
@@ -414,8 +414,19 @@ export default function GameShell({
               {soundOn ? <IconSoundOn /> : <IconSoundOff />}
             </IconBtn>
           )}
+          {/* Pause / resume control — only renders when the caller opts in
+              with a real `onPause`. Turn-based games (chess, morris, etc.)
+              have no meaningful pause state and should simply NOT pass
+              onPause; that hides this button entirely so nothing on the
+              top bar looks mid-freeze on a fresh game. When the game IS
+              currently paused, the button flips to a Play glyph. */}
           {onPause && (
-            <IconBtn onClick={onPause} title={status === 'paused' ? 'Resume' : 'Pause'}>
+            <IconBtn
+              onClick={onPause}
+              tone={status === 'paused' ? 'primary' : 'default'}
+              title={status === 'paused' ? 'Resume' : 'Pause'}
+              ariaLabel={status === 'paused' ? 'Resume game' : 'Pause game'}
+            >
               {status === 'paused' ? <IconPlay /> : <IconPause />}
             </IconBtn>
           )}
@@ -466,10 +477,18 @@ export default function GameShell({
           )}
         </aside>
 
-        {/* Center — the game itself */}
-        <main className="flex-1 relative min-h-[50vh] flex flex-col">
-          <div className="relative flex-1 flex items-center justify-center">
-            <div className="relative w-full h-full rounded-2xl overflow-hidden bg-black border border-white/10 shadow-[0_0_40px_-10px_rgba(244,114,182,0.15)]">
+        {/* Center — the game itself.
+            Deliberately NOT `flex-1 min-h-[50vh]`. Games whose canvas is
+            smaller than the viewport (Sudoku, Morris, board games) were
+            leaving a huge dead black band under the play area because
+            the container was stretching to fill remaining space. Now the
+            main column sizes to its natural content and the shell's
+            bottom bar rides up under the board — no phantom black. Games
+            that WANT a taller viewport (Tetris, endless runners) already
+            pass their own tall child, so they still fill correctly. */}
+        <main className="relative flex flex-col min-w-0">
+          <div className="relative flex items-center justify-center">
+            <div className="relative w-full rounded-2xl overflow-hidden bg-black border border-white/10 shadow-[0_0_40px_-10px_rgba(244,114,182,0.15)]">
               {children}
               {overlay}
 
@@ -533,12 +552,23 @@ export default function GameShell({
               {mobile}
             </div>
           )}
+
+          {/* Caller-supplied footer block (e.g. "AI Difficulty" panel).
+              Rendered as a normal flow block INSIDE the main column so it
+              sits directly below the game viewport rather than being
+              crammed into the sticky bottom bar. Previously this content
+              collided with the shortcuts row + Restart button. */}
+          {footer && (
+            <div className="mt-4">{footer}</div>
+          )}
         </main>
       </div>
 
-      {/* ── Bottom bar ────────────────────────────── */}
+      {/* ── Bottom bar ──────────────────────────────
+          Shortcuts on the left, Restart on the right — nothing else. Any
+          page-specific footer content now renders inside <main> above. */}
       <footer className="sticky bottom-0 z-20 backdrop-blur-md bg-black/50 border-t border-white/5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-4 overflow-x-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-4 overflow-x-auto">
           {controls.length > 0 && (
             <div className="flex items-center gap-3 min-w-0">
               {controls.map((c, i) => (
@@ -552,7 +582,6 @@ export default function GameShell({
             </div>
           )}
           <div className="flex-1" />
-          {footer}
           {onRestart && (
             <button
               type="button"

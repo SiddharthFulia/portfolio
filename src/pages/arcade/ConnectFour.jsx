@@ -336,7 +336,6 @@ export default function ConnectFour() {
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((s) => !s)}
       onRestart={() => resetGame(false)}
-      onPause={() => {}}
       overlay={overlay}
       extraStats={
         <div className="flex items-center gap-4">

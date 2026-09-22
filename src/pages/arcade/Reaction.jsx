@@ -297,7 +297,6 @@ export default function Reaction() {
       extraStats={<>{bestPill}{extraStats}</>}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
-      onPause={() => {}}
       onRestart={restart}
       rules={RULES}
       difficulty={difficulty}

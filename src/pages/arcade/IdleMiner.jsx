@@ -291,7 +291,6 @@ export default function IdleMiner() {
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
-      onPause={() => {}}
       onRestart={resetAll}
       rules={RULES}
       difficulty={difficulty}

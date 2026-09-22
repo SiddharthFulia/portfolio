@@ -423,7 +423,6 @@ export default function RhythmTap() {
       extraStats={extraStats}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
-      onPause={() => {}}
       onRestart={restart}
       rules={RULES}
       difficulty={difficulty}

@@ -381,7 +381,6 @@ export default function Reversi() {
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((s) => !s)}
       onRestart={resetGame}
-      onPause={() => {}}
       overlay={overlay}
       extraStats={
         <div className="flex items-center gap-4">

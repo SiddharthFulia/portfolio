@@ -307,7 +307,6 @@ export default function FarmingSim() {
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
-      onPause={() => {}}
       onRestart={resetAll}
       rules={RULES}
       difficulty={difficulty}

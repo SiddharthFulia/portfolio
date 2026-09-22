@@ -22,7 +22,6 @@ export default function RushHour() {
       status="idle"
       rules={RULES}
       onRestart={() => {}}
-      onPause={() => {}}
     >
       <PuzzleStub
         title="Rush Hour"

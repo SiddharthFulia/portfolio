@@ -24,7 +24,6 @@ export default function BridgesHashi() {
       status="idle"
       rules={RULES}
       onRestart={() => {}}
-      onPause={() => {}}
     >
       <PuzzleStub
         title="Bridges (Hashi)"
