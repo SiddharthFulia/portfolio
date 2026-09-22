@@ -37,7 +37,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Segmented, Switch, Tooltip, Progress } from 'antd'
-import { Button } from '../ui'
+import { Button, Slider } from '../ui'
 import {
   CheckCircleFilled, CloseCircleFilled, DownloadOutlined,
   InfoCircleOutlined, BugOutlined,
@@ -1457,6 +1457,10 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
   const [autoRotate, setAutoRotate] = useState(true)
   const [instanceTotal, setInstanceTotal] = useState(0)
   const [scenePresent, setScenePresent] = useState(false)
+  // Ink Relief tattoo background faintness — 0..100 (percent opacity).
+  // Users dial this until the QR scans; default 35 is a scannable middle
+  // ground. Applies to both iso and top-down for consistency.
+  const [tattooFaintness, setTattooFaintness] = useState(35)
   // scanRes: { ok, data, rot, reason?, contrast?, pxPerModule? }
   const [scanRes, setScanRes] = useState({ ok: false, data: '', reason: 'pending' })
   const [debugPngUrl, setDebugPngUrl] = useState(null)
@@ -1741,6 +1745,19 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
   useEffect(() => { stateRef.current.view = view }, [view])
   useEffect(() => { stateRef.current.autoRotate = autoRotate }, [autoRotate])
 
+  // Live-update the Ink Relief tattoo background opacity when the user
+  // drags the faintness slider. Bypasses the settle path so the change
+  // is immediate on drag instead of waiting for the next view toggle.
+  useEffect(() => {
+    const bg = stateRef.current.inkReliefBackground
+    if (!bg || theme !== 'Ink Relief') return
+    const opacity = Math.max(0, Math.min(1, tattooFaintness / 100))
+    for (const m of (bg.userData?.fadeMaterials || [])) {
+      m.transparent = true
+      m.opacity = opacity
+    }
+  }, [tattooFaintness, theme, scenePresent])
+
   // View toggle → schedule a smooth easeInOutCubic camera transition.
   // Iso ↔ Top interpolates position + up over ~750ms. Auto-rotate is
   // implicitly suppressed by the loop while `transition` is non-null.
@@ -1844,14 +1861,15 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
       }
       if (s.treeOverlay) s.treeOverlay.visible = mode === 'iso'
       if (s.groundOverlay) s.groundOverlay.visible = mode === 'iso'
-      // Ink Relief tattoo background stays visible in top-down too — but
-      // fades to a subtle watermark (opacity 0.3) so QR module contrast
-      // stays high enough for camera phones to decode. In iso, back to
-      // full opacity for the strong artistic read.
+      // Ink Relief tattoo background stays visible in top-down too, at
+      // the user-controlled `tattooFaintness` percentage. Lower value =
+      // more scannable but weaker artistic read; higher value = more
+      // artistic but harder to decode. Applies to both iso + top-down
+      // for a consistent artistic composition at whichever angle.
       if (s.inkReliefBackground) {
         s.inkReliefBackground.visible = isInkRelief || mode === 'iso'
         if (isInkRelief) {
-          const targetOpacity = mode === 'top' ? 0.28 : 1
+          const targetOpacity = Math.max(0, Math.min(1, tattooFaintness / 100))
           for (const m of (s.inkReliefBackground.userData?.fadeMaterials || [])) {
             m.transparent = true
             m.opacity = targetOpacity
@@ -2147,6 +2165,26 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
           <div className='mt-2 rounded-md border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2'>
             <p className='text-[11px] leading-snug text-amber-100'>
               <span className='font-bold'>No tattoo cutout yet.</span> Upload a tattoo in Vision or Tattoo Studio and push it to 3D — the extracted subject textures the background plane, the mask drives its displacement, and the QR sits above as raised pillars.
+            </p>
+          </div>
+        )}
+
+        {theme === 'Ink Relief' && subjectThumbnail && (
+          <div className='mt-4'>
+            <div className='flex items-baseline justify-between mb-1'>
+              <h3 className='font-bold text-sm'>Tattoo faintness</h3>
+              <span className='text-[11px] text-fg-muted font-mono'>{tattooFaintness}%</span>
+            </div>
+            <Slider
+              min={0}
+              max={100}
+              step={1}
+              value={tattooFaintness}
+              onChange={setTattooFaintness}
+              accent='amber'
+            />
+            <p className='text-[11px] text-fg-muted mt-2 leading-snug'>
+              Drag down until the QR scans reliably on your phone. Lower = fainter tattoo, more module contrast, safer scan. Higher = stronger tattoo, artistic read wins but the decoder may miss the code. Try 20-35% first; bump higher only if you don't need a phone to scan it.
             </p>
           </div>
         )}
