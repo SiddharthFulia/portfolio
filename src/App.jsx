@@ -166,11 +166,19 @@ const ArcadeTwenty48        = lazyWithReload(() => import("./pages/arcade/Twenty
 const ArcadeSudoku          = lazyWithReload(() => import("./pages/arcade/Sudoku"));
 const ArcadeMinesweeper     = lazyWithReload(() => import("./pages/arcade/Minesweeper"));
 const ArcadeWordle          = lazyWithReload(() => import("./pages/arcade/Wordle"));
-const ArcadeSolitaire       = lazyWithReload(() => import("./pages/arcade/Solitaire"));
-const ArcadeBlackjack       = lazyWithReload(() => import("./pages/arcade/Blackjack"));
-const ArcadePoker           = lazyWithReload(() => import("./pages/arcade/Poker"));
-const ArcadeBaccarat        = lazyWithReload(() => import("./pages/arcade/Baccarat"));
-const ArcadeRummy           = lazyWithReload(() => import("./pages/arcade/Rummy"));
+// Logic puzzle pack — Nikoli-style deduction games that replaced the
+// retired Card / gambling pack (Solitaire, Blackjack, Poker, Baccarat,
+// Rummy pulled 2026-09 as they didn't fit a professional portfolio).
+const ArcadeSlitherlink     = lazyWithReload(() => import("./pages/arcade/Slitherlink"));
+const ArcadeNurikabe        = lazyWithReload(() => import("./pages/arcade/Nurikabe"));
+const ArcadeNonogram        = lazyWithReload(() => import("./pages/arcade/Nonogram"));
+const ArcadeHitori          = lazyWithReload(() => import("./pages/arcade/Hitori"));
+const ArcadeMasyu           = lazyWithReload(() => import("./pages/arcade/Masyu"));
+const ArcadeKakuro          = lazyWithReload(() => import("./pages/arcade/Kakuro"));
+const ArcadeLightsOut       = lazyWithReload(() => import("./pages/arcade/LightsOut"));
+const ArcadeBridgesHashi    = lazyWithReload(() => import("./pages/arcade/BridgesHashi"));
+const ArcadePegSolitaire    = lazyWithReload(() => import("./pages/arcade/PegSolitaire"));
+const ArcadeRushHour        = lazyWithReload(() => import("./pages/arcade/RushHour"));
 const ArcadeConnectFour     = lazyWithReload(() => import("./pages/arcade/ConnectFour"));
 const ArcadeReversi         = lazyWithReload(() => import("./pages/arcade/Reversi"));
 const ArcadeCheckers        = lazyWithReload(() => import("./pages/arcade/Checkers"));
@@ -345,7 +353,27 @@ const ArcadeSlugRedirect = () => {
 const ConditionalFooter = () => {
   const { pathname } = useLocation();
   if (pathname === '/') return null;
+  // Codex individual game routes own the entire viewport (GameShell owns
+  // its own top + bottom bars). Rendering the site Footer under them
+  // stacks another sticky/absolute strip against the shell's sticky
+  // footer — spacing gets awkward and the "immersive" feel breaks.
+  if (/^\/codex\/[^/]+/.test(pathname) || /^\/arcade\/[^/]+/.test(pathname)) return null;
   return <Footer />;
+};
+
+/* ── Conditional navbar ──
+ * The site's main <Navbar /> is `absolute top-0 z-50`. Every arcade
+ * (Codex) game mounts its own <GameShell> with a sticky top bar at
+ * z-30 — so without a route-gate here, the site Navbar bleeds THROUGH
+ * the shell header and its icons overlap the "Resume" button. Fix:
+ * hide the site Navbar on individual game routes only (`/codex/<slug>`
+ * and the legacy `/arcade/<slug>` redirect surface). The hub pages at
+ * `/codex` and `/arcade` still show the Navbar because they need it
+ * for wayfinding. */
+const ConditionalNavbar = () => {
+  const { pathname } = useLocation();
+  if (/^\/codex\/[^/]+/.test(pathname) || /^\/arcade\/[^/]+/.test(pathname)) return null;
+  return <Navbar />;
 };
 
 /* ── Document title manager ──
@@ -466,7 +494,7 @@ const App = () => {
     <main className='bg-slate-300/20'>
       <Router>
         <TitleManager />
-        <Navbar />
+        <ConditionalNavbar />
         <RoutesWithBoundary>
         <Routes>
           <Route path='/' element={<Suspense fallback={<PageBoot variant="cosmos" />}><Home /></Suspense>} />
@@ -630,11 +658,19 @@ const App = () => {
           <Route path='/codex/sudoku'             element={<Suspense fallback={<PageBoot />}><ArcadeSudoku          /></Suspense>} />
           <Route path='/codex/minesweeper'        element={<Suspense fallback={<PageBoot />}><ArcadeMinesweeper     /></Suspense>} />
           <Route path='/codex/wordle'             element={<Suspense fallback={<PageBoot />}><ArcadeWordle          /></Suspense>} />
-          <Route path='/codex/solitaire'          element={<Suspense fallback={<PageBoot />}><ArcadeSolitaire       /></Suspense>} />
-          <Route path='/codex/blackjack'          element={<Suspense fallback={<PageBoot />}><ArcadeBlackjack       /></Suspense>} />
-          <Route path='/codex/poker'              element={<Suspense fallback={<PageBoot />}><ArcadePoker           /></Suspense>} />
-          <Route path='/codex/baccarat'           element={<Suspense fallback={<PageBoot />}><ArcadeBaccarat        /></Suspense>} />
-          <Route path='/codex/rummy'              element={<Suspense fallback={<PageBoot />}><ArcadeRummy           /></Suspense>} />
+          {/* Logic-puzzle pack — Nikoli deduction games. Replaces the
+              retired Card / gambling pack (Solitaire, Blackjack, Poker,
+              Baccarat, Rummy — removed 2026-09). */}
+          <Route path='/codex/slitherlink'        element={<Suspense fallback={<PageBoot />}><ArcadeSlitherlink     /></Suspense>} />
+          <Route path='/codex/nurikabe'           element={<Suspense fallback={<PageBoot />}><ArcadeNurikabe        /></Suspense>} />
+          <Route path='/codex/nonogram'           element={<Suspense fallback={<PageBoot />}><ArcadeNonogram        /></Suspense>} />
+          <Route path='/codex/hitori'             element={<Suspense fallback={<PageBoot />}><ArcadeHitori          /></Suspense>} />
+          <Route path='/codex/masyu'              element={<Suspense fallback={<PageBoot />}><ArcadeMasyu           /></Suspense>} />
+          <Route path='/codex/kakuro'             element={<Suspense fallback={<PageBoot />}><ArcadeKakuro          /></Suspense>} />
+          <Route path='/codex/lights-out'         element={<Suspense fallback={<PageBoot />}><ArcadeLightsOut       /></Suspense>} />
+          <Route path='/codex/bridges-hashi'      element={<Suspense fallback={<PageBoot />}><ArcadeBridgesHashi    /></Suspense>} />
+          <Route path='/codex/peg-solitaire'      element={<Suspense fallback={<PageBoot />}><ArcadePegSolitaire    /></Suspense>} />
+          <Route path='/codex/rush-hour'          element={<Suspense fallback={<PageBoot />}><ArcadeRushHour        /></Suspense>} />
           <Route path='/codex/connect-four'       element={<Suspense fallback={<PageBoot />}><ArcadeConnectFour     /></Suspense>} />
           <Route path='/codex/reversi'            element={<Suspense fallback={<PageBoot />}><ArcadeReversi         /></Suspense>} />
           <Route path='/codex/checkers'           element={<Suspense fallback={<PageBoot />}><ArcadeCheckers        /></Suspense>} />

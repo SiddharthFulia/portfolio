@@ -9,10 +9,16 @@
 // file needs to change if you also drop the matching component at
 // src/pages/arcade/<PascalSlug>.jsx.
 
+// Card / gambling category removed 2026-09 — Solitaire, Blackjack, Poker,
+// Baccarat and Rummy were pulled from the arcade because betting-style card
+// games don't fit a professional software portfolio. Their slots were
+// backfilled with Nikoli-style logic puzzles (Slitherlink, Nurikabe, Nonogram,
+// Hitori, Masyu, Kakuro, Lights Out, Bridges/Hashi, Peg Solitaire, Rush Hour)
+// — all pure-deduction games that showcase algorithmic thinking instead of
+// luck. See src/pages/arcade/ for the corresponding component files.
 export const CATEGORIES = [
   'Arcade',
   'Puzzle',
-  'Card',
   'Board',
   'Physics',
   'Runner',
@@ -27,7 +33,6 @@ export const CATEGORIES = [
 export const CATEGORY_ACCENTS = {
   Arcade:   { chip: 'text-amber-300 bg-amber-500/15 border-amber-500/30',   dot: 'bg-amber-400',   ring: 'hover:border-amber-500/50' },
   Puzzle:   { chip: 'text-cyan-300 bg-cyan-500/15 border-cyan-500/30',      dot: 'bg-cyan-400',    ring: 'hover:border-cyan-500/50' },
-  Card:     { chip: 'text-rose-300 bg-rose-500/15 border-rose-500/30',      dot: 'bg-rose-400',    ring: 'hover:border-rose-500/50' },
   Board:    { chip: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30', dot: 'bg-emerald-400', ring: 'hover:border-emerald-500/50' },
   Physics:  { chip: 'text-violet-300 bg-violet-500/15 border-violet-500/30', dot: 'bg-violet-400', ring: 'hover:border-violet-500/50' },
   Runner:   { chip: 'text-fuchsia-300 bg-fuchsia-500/15 border-fuchsia-500/30', dot: 'bg-fuchsia-400', ring: 'hover:border-fuchsia-500/50' },
@@ -41,7 +46,6 @@ export const CATEGORY_ACCENTS = {
 export const CATEGORY_GRADIENTS = {
   Arcade:   'linear-gradient(135deg,#f59e0b,#ef4444,#7c3aed)',
   Puzzle:   'linear-gradient(135deg,#0ea5e9,#22d3ee,#0f172a)',
-  Card:     'linear-gradient(135deg,#f43f5e,#ec4899,#7c3aed)',
   Board:    'linear-gradient(135deg,#10b981,#0d9488,#0f172a)',
   Physics:  'linear-gradient(135deg,#8b5cf6,#ec4899,#0f172a)',
   Runner:   'linear-gradient(135deg,#d946ef,#f97316,#7c3aed)',
@@ -66,12 +70,18 @@ export const GAMES = [
   { slug: 'minesweeper',     title: 'Minesweeper',         category: 'Puzzle',   icon: '💣', difficulty: 3, desc: 'Flag mines by deducing from number hints.' },
   { slug: 'wordle',          title: 'Wordle',              category: 'Puzzle',   icon: '🔤', difficulty: 2, desc: '5-letter guess. Green = right spot, yellow = wrong spot.' },
 
-  // Card Pack (5)
-  { slug: 'solitaire',       title: 'Klondike Solitaire',  category: 'Card',     icon: '🃏', difficulty: 3, desc: 'Build four foundations up from Ace to King.' },
-  { slug: 'blackjack',       title: 'Blackjack',           category: 'Card',     icon: '♠️', difficulty: 2, desc: 'Beat the dealer without busting 21.' },
-  { slug: 'poker',           title: '5-Card Draw',         category: 'Card',     icon: '♥️', difficulty: 3, desc: 'Draw and hold — best 5-card poker hand wins.' },
-  { slug: 'baccarat',        title: 'Baccarat',            category: 'Card',     icon: '♦️', difficulty: 2, desc: 'Bet Player, Banker, or Tie.' },
-  { slug: 'rummy',           title: 'Gin Rummy',           category: 'Card',     icon: '♣️', difficulty: 3, desc: 'Form melds of 3+ cards. Knock on ≤ 10 deadwood.' },
+  // Logic Puzzle Pack (10) — backfilled the retired Card slot with
+  // Nikoli-style deduction puzzles. Pure logic, no RNG, no luck.
+  { slug: 'slitherlink',     title: 'Slitherlink',         category: 'Puzzle',   icon: '➰', difficulty: 4, desc: 'Draw a single closed loop obeying every numbered cell.' },
+  { slug: 'nurikabe',        title: 'Nurikabe',            category: 'Puzzle',   icon: '🏝️', difficulty: 4, desc: 'Shade cells so islands match their number clues and the sea stays connected.' },
+  { slug: 'nonogram',        title: 'Nonogram',            category: 'Puzzle',   icon: '🖼️', difficulty: 3, desc: 'Fill the grid from the row and column run-length clues.' },
+  { slug: 'hitori',          title: 'Hitori',              category: 'Puzzle',   icon: '⬛', difficulty: 4, desc: 'Shade cells so no number repeats in a row or column — unshaded cells stay connected.' },
+  { slug: 'masyu',           title: 'Masyu',               category: 'Puzzle',   icon: '⚪', difficulty: 4, desc: 'Draw a loop that turns on black pearls and goes straight through white ones.' },
+  { slug: 'kakuro',          title: 'Kakuro',              category: 'Puzzle',   icon: '➕', difficulty: 4, desc: 'Cross-sums: fill digits 1-9 so each run adds up to its clue with no repeats.' },
+  { slug: 'lights-out',      title: 'Lights Out',          category: 'Puzzle',   icon: '💡', difficulty: 3, desc: 'Toggle cells — and their neighbours — until every light is off.' },
+  { slug: 'bridges-hashi',   title: 'Bridges (Hashi)',     category: 'Puzzle',   icon: '🌉', difficulty: 4, desc: 'Connect islands with straight bridges matching each island\'s number.' },
+  { slug: 'peg-solitaire',   title: 'Peg Solitaire',       category: 'Puzzle',   icon: '🎯', difficulty: 3, desc: 'Jump pegs over pegs until one remains on the English board.' },
+  { slug: 'rush-hour',       title: 'Rush Hour',           category: 'Puzzle',   icon: '🚗', difficulty: 3, desc: 'Slide blocking cars aside to free the red car out of the gridlock.' },
 
   // Board Pack (5)
   { slug: 'connect-four',    title: 'Connect Four',        category: 'Board',    icon: '🔴', difficulty: 3, desc: 'Drop pieces. Four in a row wins.' },
