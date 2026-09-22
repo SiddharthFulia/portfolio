@@ -24,6 +24,7 @@ import PromptHelper from '../components/PromptHelper'
 import useQueryState from '../hooks/useQueryState'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
+import { ThinkingOrb } from 'thinking-orbs'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -315,6 +316,12 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
     fuchsia: 'border-amber-500/40 border-t-amber-400',
     amber: 'border-amber-400/40 border-t-amber-300',
   }[copy.tone] || 'border-cyan-500/40 border-t-cyan-400'
+  // queued/local_queued sit behind the render worker → weaving (merging
+  // sources / long job). Anything actually running maps to shaping
+  // (transforming pixels).
+  const orbState = (status === 'queued' || status === 'local_queued')
+    ? 'weaving'
+    : 'shaping'
 
   // Tick once per second so the live ETA / elapsed values refresh
   useTick(true)
@@ -338,7 +345,9 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
     <div className="rounded-lg border border-gray-800 bg-gray-900/40 overflow-hidden">
       <div className="aspect-[9/16] sm:aspect-video bg-gray-800/60 flex items-center justify-center relative overflow-hidden">
         <div className="relative text-center space-y-3 px-6 max-w-sm w-full">
-          <div className={`w-16 h-16 mx-auto rounded-full border-2 ${ringColor} animate-spin`} />
+          <div className="flex items-center justify-center">
+            <ThinkingOrb state={orbState} size={64} theme="auto" aria-label={`${copy.label} — ${orbState}`} />
+          </div>
           <p className="text-gray-200 text-sm font-semibold">{copy.label}…</p>
 
           {job?.progressMessage ? (

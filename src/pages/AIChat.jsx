@@ -15,6 +15,7 @@ import ChatInput from '../components/ChatInput'
 import DownloadMenu from '../components/DownloadMenu'
 import MessageImage from '../components/MessageImage'
 import AnimatedAIChat from '../components/luxe/AnimatedAIChat'
+import { InlineThinkOrb } from '../components/loaders/ThinkOrb'
 import {
   listLocalModels, createConversation, getConversation, sendChatMessage,
   getChatJobStatus, updateConversation,
@@ -981,10 +982,8 @@ function MessageBubble({ msg }) {
         )}
         {msg._pending ? (
           <div className="flex items-center gap-2 py-1">
-            {[0, 150, 300].map(d => (
-              <span key={d} className="w-2 h-2 rounded-full bg-cyan-400 animate-bounce" style={{ animationDelay: `${d}ms` }} />
-            ))}
-            <span className="text-[10px] text-gray-500 ml-1">{msg.model || 'thinking'}…</span>
+            <InlineThinkOrb state="composing" aria-label={`${msg.model || 'model'} composing reply`} />
+            <span className="text-[10px] text-gray-500">{msg.model || 'thinking'}…</span>
           </div>
         ) : (
           <div className="text-sm leading-relaxed">

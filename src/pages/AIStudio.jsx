@@ -4,6 +4,7 @@ import { PictureOutlined, SoundOutlined, FileTextOutlined, EyeOutlined, Download
 import { generateImage, geminiVision, summarizeText, textToSpeech } from '../api/ai'
 import ReactMarkdown from 'react-markdown'
 import CameraCapture from '../components/CameraCapture'
+import ThinkOrb from '../components/loaders/ThinkOrb'
 
 const P = 'animate-pulse bg-gray-800 rounded-xl'
 
@@ -84,7 +85,11 @@ const ImageGen = () => {
         </div>
       )}
 
-      {loading && <div className={`${P} h-80 w-full flex items-center justify-center`}><span className="text-gray-600 text-sm">Generating image... this may take 30-60s</span></div>}
+      {loading && (
+        <div className={`${P} h-80 w-full flex items-center justify-center`}>
+          <ThinkOrb state="shaping" label="Generating image" sublabel="This may take 30-60 seconds" />
+        </div>
+      )}
 
       {image && (
         <div className="rounded-2xl overflow-hidden border border-gray-700">
@@ -173,7 +178,11 @@ const VisionAI = () => {
         </div>
 
         <div>
-          {loading && <div className={`${P} h-64`} />}
+          {loading && (
+            <div className={`${P} h-64 flex items-center justify-center`}>
+              <ThinkOrb state="searching" label="Analysing image" />
+            </div>
+          )}
           {isOffline && (
             <div className="p-4 bg-amber-900/20 border border-amber-700/40 rounded-xl">
               <p className="text-amber-300 text-sm font-semibold">Image vision is offline</p>

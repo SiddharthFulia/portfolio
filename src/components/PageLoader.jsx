@@ -4,6 +4,7 @@
 // nicer "this is loading" feel.
 
 import { Skeleton } from 'antd'
+import ThinkOrb from './loaders/ThinkOrb'
 
 // `variant` lets pages tune what the placeholder looks like — most
 // pages get the default block layout, hero/home gets a centered spin.
@@ -12,7 +13,7 @@ export default function PageLoader({ variant = 'page' }) {
   if (variant === 'home') {
     return (
       <div className="w-full h-screen flex items-center justify-center bg-surface-base">
-        <div className="w-14 h-14 border-2 border-amber-400/30 border-t-amber-400 rounded-full animate-spin" />
+        <ThinkOrb state="working" size={64} />
       </div>
     )
   }

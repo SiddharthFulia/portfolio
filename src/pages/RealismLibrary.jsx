@@ -23,6 +23,7 @@ import {
   LoadingOutlined,
 } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
+import ThinkOrb from "../components/loaders/ThinkOrb";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";   // local in-flight tracker, same key /realism uses
@@ -186,7 +187,9 @@ export default function RealismLibrary() {
         </header>
 
         {loading ? (
-          <p className="text-sm text-gray-400">Loading…</p>
+          <div className="flex justify-center py-10">
+            <ThinkOrb state="searching" label="Loading library…" />
+          </div>
         ) : error ? (
           <p className="text-sm text-rose-300">{error}</p>
         ) : (items.length === 0 && inFlight.length === 0) ? (
@@ -242,9 +245,7 @@ function PendingTile({ entry, onOpen }) {
       className="text-left rounded-2xl overflow-hidden ring-1 ring-amber-400/40 bg-amber-500/[0.04] hover:bg-amber-500/[0.07] transition-colors"
     >
       <div className="aspect-video bg-black grid place-items-center">
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/15 ring-1 ring-amber-400/40 text-amber-200 text-[11px] font-mono uppercase tracking-[0.18em]">
-          <LoadingOutlined spin /> {entry.status || "rendering"}
-        </div>
+        <ThinkOrb state="shaping" size={64} label={entry.status || "rendering"} />
       </div>
       <div className="px-3 py-2.5">
         <p className="text-sm font-semibold text-white line-clamp-2 leading-tight" title={entry.title}>{entry.title}</p>

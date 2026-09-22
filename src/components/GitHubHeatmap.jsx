@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { get } from '../api/request'
 import { ENDPOINTS } from '../api/endpoints'
+import ThinkOrb from './loaders/ThinkOrb'
 
 // All three upstream calls (api.github.com + github-contributions-api.jogruber.de)
 // are routed through our BE proxy so the user agent never sees those hostnames
@@ -14,35 +15,31 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
   const [stats, setStats] = useState({ total: 0, streak: 0, best: 0 })
 
   useEffect(() => {
-    // Contributions heatmap (jogruber.de aggregator → our proxy)
-    get(ENDPOINTS.GITHUB_CONTRIBUTIONS, { user: username, year: 'last' })
-      .then(d => {
-        if (d?.contributions) {
-          setContributions(d.contributions)
-          const flat = d.contributions.flat ? d.contributions.flat() : Object.values(d.contributions).flat()
-          let total = 0, streak = 0, curStreak = 0, best = 0
-          const days = Array.isArray(flat) ? flat : []
-          days.forEach(day => {
-            const count = day?.count ?? day ?? 0
-            total += count
-            if (count > 0) { curStreak++; streak = Math.max(streak, curStreak) } else curStreak = 0
-            best = Math.max(best, count)
-          })
-          setStats({ total, streak, best })
-        }
-      }).catch(() => {})
-
-    // Profile (api.github.com/users/:user → our proxy)
-    get(ENDPOINTS.GITHUB_USER, { user: username })
-      .then(d => setProfile(d))
-      .catch(() => {})
-
-    // Top repos (api.github.com/users/:user/repos → our proxy)
-    get(ENDPOINTS.GITHUB_REPOS, { user: username, sort: 'updated', per_page: 6 })
-      .then(d => { if (Array.isArray(d)) setRepos(d) })
-      .catch(() => {})
-
-    setLoading(false)
+    setLoading(true)
+    // Fire all three in parallel and only clear `loading` when everything
+    // resolves so the ThinkOrb has a real story to tell.
+    Promise.allSettled([
+      get(ENDPOINTS.GITHUB_CONTRIBUTIONS, { user: username, year: 'last' })
+        .then(d => {
+          if (d?.contributions) {
+            setContributions(d.contributions)
+            const flat = d.contributions.flat ? d.contributions.flat() : Object.values(d.contributions).flat()
+            let total = 0, streak = 0, curStreak = 0, best = 0
+            const days = Array.isArray(flat) ? flat : []
+            days.forEach(day => {
+              const count = day?.count ?? day ?? 0
+              total += count
+              if (count > 0) { curStreak++; streak = Math.max(streak, curStreak) } else curStreak = 0
+              best = Math.max(best, count)
+            })
+            setStats({ total, streak, best })
+          }
+        }),
+      get(ENDPOINTS.GITHUB_USER, { user: username })
+        .then(d => setProfile(d)),
+      get(ENDPOINTS.GITHUB_REPOS, { user: username, sort: 'updated', per_page: 6 })
+        .then(d => { if (Array.isArray(d)) setRepos(d) }),
+    ]).finally(() => setLoading(false))
   }, [username])
 
   const getColor = (count) => {
@@ -55,6 +52,14 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
 
   const weeks = Array.isArray(contributions) ? contributions : []
   const LANG_COLORS = { JavaScript: '#f1e05a', Python: '#3572A5', TypeScript: '#3178c6', HTML: '#e34c26', CSS: '#563d7c', Java: '#b07219', 'C++': '#f34b7d', Go: '#00ADD8', Rust: '#dea584', Shell: '#89e051' }
+
+  if (loading && !profile && !contributions) {
+    return (
+      <div className="py-10 flex justify-center">
+        <ThinkOrb state="searching" label="Fetching GitHub activity…" />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-5">

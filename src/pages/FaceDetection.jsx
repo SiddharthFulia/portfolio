@@ -1,4 +1,5 @@
 import { useState, lazy, Suspense } from 'react'
+import ThinkOrb from '../components/loaders/ThinkOrb'
 
 const FaceAI = lazy(() => import('../components/vision/FaceAI'))
 const ImageEdit = lazy(() => import('../components/vision/ImageEdit'))
@@ -73,13 +74,8 @@ const TOOLS = [
 ]
 
 const Skeleton = () => (
-  <div className="animate-pulse space-y-4 max-w-[900px] mx-auto">
-    <div className="flex flex-wrap gap-6 justify-center">
-      <div className="w-full max-w-[400px] bg-gray-800 rounded-2xl" style={{ paddingBottom: '133%' }} />
-      <div className="flex-1 min-w-[280px] max-w-[420px] space-y-3">
-        {[1,2,3,4].map(i => <div key={i} className="bg-gray-800 h-24 rounded-xl" />)}
-      </div>
-    </div>
+  <div className="max-w-[900px] mx-auto py-12 flex justify-center">
+    <ThinkOrb state="searching" label="Loading vision model…" />
   </div>
 )
 

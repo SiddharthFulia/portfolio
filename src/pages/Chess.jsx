@@ -38,6 +38,7 @@ import useQueryState from '../hooks/useQueryState'
 import { buildVariantGame, ENGINE_SUPPORTED_MODES } from '../lib/variantGame'
 import { generate960Fen } from '../lib/chess960'
 import { getBestMove as localBestMove, skillLevelFromElo } from '../lib/stockfishLocal'
+import { InlineThinkOrb } from '../components/loaders/ThinkOrb'
 
 // Mode catalogue — drives the chip row near the page heading. `engine`
 // flags whether Stockfish can play this variant (KoTH / 3-Check play under
@@ -959,7 +960,9 @@ export default function ChessPage() {
             : (thinking || status.kind === 'thinking' || status.kind === 'analyzing') ? 'border-cyan-400/40 bg-cyan-500/10 text-cyan-300'
             : 'border-gray-700 bg-gray-900/60 text-gray-400'
           }`}>
-            {(thinking || status.kind === 'thinking' || status.kind === 'analyzing') && <span className="inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse mr-1.5 align-middle" />}
+            {(thinking || status.kind === 'thinking' || status.kind === 'analyzing') && (
+              <InlineThinkOrb state="solving" className="mr-1.5" aria-label="Engine solving" />
+            )}
             {status.text}{isGameOver && ` · ${gameOverReason}`}
           </span>
         </div>
@@ -1467,7 +1470,7 @@ function StatusBar({ status, thinking, isGameOver, gameOverReason, onUndo, onFli
         : status.kind === 'thinking' || status.kind === 'analyzing' ? 'text-cyan-300'
         : 'text-gray-300'
       }`}>
-        {thinking && <span className="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-pulse mr-2" />}
+        {thinking && <InlineThinkOrb state="solving" className="mr-2" aria-label="Engine solving" />}
         {status.text}
         {isGameOver && ` · ${gameOverReason}`}
       </span>
