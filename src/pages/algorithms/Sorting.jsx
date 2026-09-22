@@ -392,8 +392,8 @@ export default function Sorting() {
           <div className='flex flex-wrap items-center gap-2 mb-3'>
             <Segmented
               options={[
-                { label: 'Race all five', value: 'race' },
-                { label: 'Detail one', value: 'detail' },
+                { label: 'Race All Five', value: 'race' },
+                { label: 'Detail One', value: 'detail' },
               ]}
               value={mode} onChange={setMode}
             />
@@ -478,9 +478,9 @@ export default function Sorting() {
                 variant='primary'
                 onClick={() => { setRunning(false); setTimeout(() => setRunning(true), 30); setRunToken(x => x + 1) }}
               >
-                {running ? 'Restart race' : 'Run race'}
+                {running ? 'Restart Race' : 'Run Race'}
               </Button>
-              <Button variant='ghost' onClick={() => setRunning(false)}>Stop</Button>
+              <Button variant='ghost' onClick={() => setRunning(false)}>Stop Race</Button>
             </>
           )}
         </ControlsPanel>

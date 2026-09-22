@@ -368,7 +368,7 @@ export default function ConvexHull() {
           <Field label='Seed'>
             <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
           </Field>
-          <Button variant='ghost' onClick={() => setExtra([])}>Clear clicked points ({extra.length})</Button>
+          <Button variant='ghost' onClick={() => setExtra([])}>Clear Clicked Points ({extra.length})</Button>
           <StepControls
             playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
             speed={speed} onSpeed={setSpeed}

@@ -269,27 +269,27 @@ export default function Arrays() {
               <TextInput value={insertVal} onChange={setInsertVal} placeholder="value" />
             </div>
             <Button variant="primary" size="small" onClick={runInsert} className="mt-1.5 w-full">
-              Insert at index
+              Insert at Index
             </Button>
           </Field>
 
           <Field label="Delete" helper="Removes at index and shifts left.">
             <TextInput value={delIdx} onChange={setDelIdx} placeholder="index" />
             <Button variant="danger" size="small" onClick={runDelete} className="mt-1.5 w-full">
-              Delete at index
+              Delete at Index
             </Button>
           </Field>
 
           <Field label="Access" helper="O(1) — jump straight to the slot.">
             <TextInput value={accessIdx} onChange={setAccessIdx} placeholder="index" />
             <Button variant="ghost" size="small" onClick={runAccess} className="mt-1.5 w-full">
-              Read arr[index]
+              Read at Index
             </Button>
           </Field>
 
           <div className="grid grid-cols-2 gap-1.5">
-            <Button variant="accent" size="small" onClick={runAppend}>Append random</Button>
-            <Button variant="subtle" size="small" onClick={resetAll}>Reset all</Button>
+            <Button variant="accent" size="small" onClick={runAppend}>Append Random</Button>
+            <Button variant="subtle" size="small" onClick={resetAll}>Reset All</Button>
           </div>
         </ControlsPanel>
       </VisualiserSection>

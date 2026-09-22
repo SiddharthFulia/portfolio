@@ -236,12 +236,12 @@ export default function Stacks() {
 
           <Field label="Push" helper="Adds a new top element in O(1).">
             <TextInput value={pushVal} onChange={setPushVal} placeholder="value" />
-            <Button variant="primary" size="small" onClick={doPush} className="mt-1.5 w-full">push(value)</Button>
+            <Button variant="primary" size="small" onClick={doPush} className="mt-1.5 w-full">Push</Button>
           </Field>
 
           <div className="grid grid-cols-2 gap-1.5">
-            <Button variant="danger" size="small" onClick={doPop}>pop()</Button>
-            <Button variant="ghost" size="small" onClick={doPeek}>peek()</Button>
+            <Button variant="danger" size="small" onClick={doPop}>Pop</Button>
+            <Button variant="ghost" size="small" onClick={doPeek}>Peek</Button>
           </div>
 
           <div className="h-px bg-white/10 my-1" />
@@ -249,11 +249,11 @@ export default function Stacks() {
           <Field label="Bracket matcher" helper="() [] {} — must nest correctly.">
             <TextInput value={brackets} onChange={setBrackets} placeholder="({[()]})" />
             <Button variant="accent" size="small" onClick={doBracket} className="mt-1.5 w-full">
-              Check brackets
+              Check Brackets
             </Button>
           </Field>
 
-          <Button variant="subtle" size="small" onClick={doReset}>Reset stack</Button>
+          <Button variant="subtle" size="small" onClick={doReset}>Reset Stack</Button>
         </ControlsPanel>
       </VisualiserSection>
 

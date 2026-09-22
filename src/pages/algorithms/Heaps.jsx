@@ -261,16 +261,16 @@ export default function Heaps() {
           <div className="h-px bg-white/10 my-1" />
           <Field label="Type" helper="Toggle rebuilds the heap in O(n).">
             <div className="grid grid-cols-2 gap-1.5">
-              <Button variant={isMin ? 'primary' : 'ghost'} size="small" onClick={() => !isMin && doToggle()}>min-heap</Button>
-              <Button variant={isMin ? 'ghost' : 'primary'} size="small" onClick={() => isMin && doToggle()}>max-heap</Button>
+              <Button variant={isMin ? 'primary' : 'ghost'} size="small" onClick={() => !isMin && doToggle()}>Min-Heap</Button>
+              <Button variant={isMin ? 'ghost' : 'primary'} size="small" onClick={() => isMin && doToggle()}>Max-Heap</Button>
             </div>
           </Field>
           <Field label="Insert" helper="Append + sift-up.">
             <TextInput value={insertVal} onChange={setInsertVal} placeholder="value" />
-            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">insert</Button>
+            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert</Button>
           </Field>
-          <Button variant="accent" size="small" onClick={doExtract}>extract-{isMin ? 'min' : 'max'}</Button>
-          <Button variant="subtle" size="small" onClick={doReset}>Reset heap</Button>
+          <Button variant="accent" size="small" onClick={doExtract}>Extract {isMin ? 'Min' : 'Max'}</Button>
+          <Button variant="subtle" size="small" onClick={doReset}>Reset Heap</Button>
         </ControlsPanel>
       </VisualiserSection>
 

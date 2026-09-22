@@ -222,11 +222,11 @@ export default function Tries() {
           <Field label="Word" helper="For insert / remove.">
             <TextInput value={word} onChange={setWord} placeholder="carbon" />
             <div className="grid grid-cols-2 gap-1.5 mt-1.5">
-              <Button variant="primary" size="small" onClick={doInsert}>+ insert</Button>
-              <Button variant="danger" size="small" onClick={doRemove}>- remove</Button>
+              <Button variant="primary" size="small" onClick={doInsert}>Insert Word</Button>
+              <Button variant="danger" size="small" onClick={doRemove}>Remove Word</Button>
             </div>
           </Field>
-          <Button variant="subtle" size="small" onClick={doReset}>Reset trie</Button>
+          <Button variant="subtle" size="small" onClick={doReset}>Reset Trie</Button>
         </ControlsPanel>
       </VisualiserSection>
 

@@ -319,17 +319,17 @@ export default function LinkedLists() {
               <TextInput value={insertIdx} onChange={setInsertIdx} placeholder="index" />
               <TextInput value={insertVal} onChange={setInsertVal} placeholder="value" />
             </div>
-            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert</Button>
+            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert at Index</Button>
           </Field>
 
           <Field label="Delete" helper="Rewires the neighbour(s).">
             <TextInput value={delIdx} onChange={setDelIdx} placeholder="index" />
-            <Button variant="danger" size="small" onClick={doDelete} className="mt-1.5 w-full">Delete at index</Button>
+            <Button variant="danger" size="small" onClick={doDelete} className="mt-1.5 w-full">Delete at Index</Button>
           </Field>
 
           <div className="grid grid-cols-2 gap-1.5">
-            <Button variant="accent" size="small" onClick={doReverse}>Reverse</Button>
-            <Button variant="subtle" size="small" onClick={doReset}>Reset</Button>
+            <Button variant="accent" size="small" onClick={doReverse}>Reverse List</Button>
+            <Button variant="subtle" size="small" onClick={doReset}>Reset List</Button>
           </div>
         </ControlsPanel>
       </VisualiserSection>

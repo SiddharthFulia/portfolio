@@ -147,7 +147,7 @@ export default function StepControls({
         </Button>
 
         <div className="flex-1 min-w-[140px] flex items-center gap-2 pl-1 sm:pl-2">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-gray-500 shrink-0">Speed</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500 shrink-0">Speed</span>
           <div className="flex-1 min-w-0">
             <Slider
               accent="amber"
@@ -176,14 +176,14 @@ export default function StepControls({
 
       {!compact && (
         <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-gray-500 leading-snug">
-          <span className="uppercase tracking-wider text-gray-600">Shortcuts</span>
-          <kbd className="px-1 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-400">Space</kbd>
-          <span className="text-gray-600">play·pause</span>
-          <kbd className="px-1 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-400">←</kbd>
-          <kbd className="px-1 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-400">→</kbd>
-          <span className="text-gray-600">step</span>
-          <kbd className="px-1 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-400">R</kbd>
-          <span className="text-gray-600">reset</span>
+          <span className="font-bold uppercase tracking-widest text-gray-600">Shortcuts</span>
+          <kbd className="px-1.5 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-300 font-mono">Space</kbd>
+          <span className="text-gray-600">Play/pause</span>
+          <kbd className="px-1.5 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-300 font-mono">←</kbd>
+          <kbd className="px-1.5 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-300 font-mono">→</kbd>
+          <span className="text-gray-600">Step</span>
+          <kbd className="px-1.5 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-300 font-mono">R</kbd>
+          <span className="text-gray-600">Reset</span>
         </div>
       )}
     </div>

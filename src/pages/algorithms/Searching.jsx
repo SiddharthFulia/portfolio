@@ -190,7 +190,7 @@ export default function Searching() {
             </div>
           )}
           <div className='mt-3 flex gap-2 flex-wrap'>
-            <Button variant='primary' onClick={runBoth}>Play both</Button>
+            <Button variant='primary' onClick={runBoth}>Play Both</Button>
             <Button variant='ghost' onClick={stopBoth}>Pause</Button>
             <Button variant='subtle' onClick={resetBoth}>Reset</Button>
           </div>

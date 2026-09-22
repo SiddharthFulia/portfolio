@@ -273,13 +273,18 @@ export default function Trees() {
 
           <Field label="Traversal" helper="Pick an order, then Play.">
             <div className="grid grid-cols-2 gap-1.5">
-              {['pre', 'in', 'post', 'level'].map(k => (
+              {[
+                { k: 'pre',   label: 'Pre-order' },
+                { k: 'in',    label: 'In-order' },
+                { k: 'post',  label: 'Post-order' },
+                { k: 'level', label: 'Level-order' },
+              ].map(({ k, label }) => (
                 <Button
                   key={k}
                   variant={order === k ? 'primary' : 'ghost'}
                   size="small"
                   onClick={() => { setOrder(k); engine.reset() }}
-                >{k}-order</Button>
+                >{label}</Button>
               ))}
             </div>
           </Field>
@@ -289,15 +294,15 @@ export default function Trees() {
               <TextInput value={parent} onChange={setParent} placeholder="parent" />
               <TextInput value={child} onChange={setChild} placeholder="new" />
             </div>
-            <Button variant="primary" size="small" onClick={doAdd} className="mt-1.5 w-full">+ child</Button>
+            <Button variant="primary" size="small" onClick={doAdd} className="mt-1.5 w-full">Add Child</Button>
           </Field>
 
           <Field label="Remove subtree" helper="Removes node and everything under it.">
             <TextInput value={delV} onChange={setDelV} placeholder="value" />
-            <Button variant="danger" size="small" onClick={doRemove} className="mt-1.5 w-full">- subtree</Button>
+            <Button variant="danger" size="small" onClick={doRemove} className="mt-1.5 w-full">Remove Subtree</Button>
           </Field>
 
-          <Button variant="subtle" size="small" onClick={doReset}>Reset tree</Button>
+          <Button variant="subtle" size="small" onClick={doReset}>Reset Tree</Button>
         </ControlsPanel>
       </VisualiserSection>
 

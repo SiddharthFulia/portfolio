@@ -250,12 +250,12 @@ export default function DSU() {
               <TextInput value={a} onChange={setA} placeholder="a" />
               <TextInput value={b} onChange={setB} placeholder="b" />
             </div>
-            <Button variant="primary" size="small" onClick={doUnion} className="mt-1.5 w-full">union(a, b)</Button>
+            <Button variant="primary" size="small" onClick={doUnion} className="mt-1.5 w-full">Union</Button>
           </Field>
 
           <Field label="Find" helper="Compresses the path from x to root.">
             <TextInput value={fx} onChange={setFx} placeholder="x" />
-            <Button variant="ghost" size="small" onClick={doFind} className="mt-1.5 w-full">find(x)</Button>
+            <Button variant="ghost" size="small" onClick={doFind} className="mt-1.5 w-full">Find</Button>
           </Field>
 
           <Button variant="subtle" size="small" onClick={doReset}>Reset DSU</Button>

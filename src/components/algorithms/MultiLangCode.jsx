@@ -29,6 +29,7 @@
 
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Tooltip, Switch } from 'antd'
+import { CopyOutlined, CheckOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { runCode } from '../../api/codeRun'
 import { THEMES, DEFAULT_THEME_ID } from './monacoThemes'
@@ -447,7 +448,7 @@ export default function MultiLangCode({
       <div className="flex items-start sm:items-center justify-between gap-3 px-4 py-2.5 border-b border-white/10 bg-white/[0.02] flex-wrap">
         <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-white">{title}</p>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono text-gray-500 hidden sm:inline">{currentName}</span>
+          <span className="text-[10px] font-mono text-gray-500 hidden sm:inline uppercase tracking-widest">{currentTab?.label || currentName}</span>
           {/* Theme picker */}
           <Tooltip title="Editor theme — remembered per browser.">
             <select
@@ -467,14 +468,15 @@ export default function MultiLangCode({
             type="button"
             onClick={onCopy}
             data-success={copied ? 'true' : undefined}
-            className={`text-[10px] font-mono px-2 py-1 rounded border transition-colors ${
+            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded border transition-colors ${
               copied
                 ? 'border-emerald-400/60 bg-emerald-500/10 text-emerald-200'
                 : 'border-white/10 bg-white/[0.03] text-gray-300 hover:bg-white/[0.06] hover:text-white'
             }`}
             aria-label="Copy code"
           >
-            {copied ? 'copied ✓' : 'copy'}
+            {copied ? <CheckOutlined /> : <CopyOutlined />}
+            <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
       </div>
@@ -565,8 +567,8 @@ export default function MultiLangCode({
           {/* Sample-input chip row */}
           {Array.isArray(samples) && samples.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mr-1">
-                Samples:
+              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mr-1">
+                Samples
               </span>
               {samples.map((s) => {
                 const on = activeSample === s.name
@@ -579,7 +581,7 @@ export default function MultiLangCode({
                         setActiveSample(s.name)
                         setShowStdin(true)
                       }}
-                      className={`text-[11px] font-mono px-2 py-0.5 rounded border transition-colors ${
+                      className={`text-[11px] font-bold px-2 py-0.5 rounded border transition-colors ${
                         on
                           ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
                           : 'text-gray-300 border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:text-white'
@@ -669,18 +671,18 @@ export default function MultiLangCode({
               aria-expanded={showStdin}
               aria-controls="algo-stdin-input"
             >
-              {showStdin ? 'Hide stdin' : 'Add stdin'}
+              {showStdin ? 'Hide Stdin' : 'Add Stdin'}
             </button>
 
             {isDirty && (
               <span className="text-[10px] font-mono text-amber-300/80 hidden sm:inline">
-                edited · saved locally
+                Edited · saved locally
               </span>
             )}
 
             {runPhase === 'auto' && !reducedMotion && (
               <span className="text-[10px] font-mono text-gray-400 hidden sm:inline">
-                auto-running…
+                Auto-running…
               </span>
             )}
 
@@ -688,7 +690,7 @@ export default function MultiLangCode({
               ? null
               : (running && runPhase !== 'auto') && (
                 <span className="text-[10px] font-mono text-gray-500 hidden sm:inline">
-                  sandbox active — this is safe
+                  Sandbox active — this is safe
                 </span>
               )}
           </div>
@@ -696,7 +698,7 @@ export default function MultiLangCode({
           {/* Stdin */}
           {showStdin && (
             <div>
-              <label htmlFor="algo-stdin-input" className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+              <label htmlFor="algo-stdin-input" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">
                 Stdin
               </label>
               <textarea
@@ -715,8 +717,8 @@ export default function MultiLangCode({
           )}
 
           <p className="text-[10px] leading-relaxed text-gray-500">
-            <span className="font-bold text-gray-400">Run limits:</span>{' '}
-            5s runtime · 15s compile · 256MB memory · 20KB source · 10 runs/min.
+            <span className="font-bold text-gray-400 uppercase tracking-widest">Run Limits</span>{' '}
+            &nbsp;5s runtime · 15s compile · 256MB memory · 20KB source · 10 runs/min.
           </p>
         </div>
       )}

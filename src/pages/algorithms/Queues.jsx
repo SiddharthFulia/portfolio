@@ -237,11 +237,11 @@ export default function Queues() {
 
           <Field label="Enqueue" helper="Store at tail, tail = (tail+1) mod CAP.">
             <TextInput value={enqVal} onChange={setEnqVal} placeholder="value" />
-            <Button variant="primary" size="small" onClick={doEnq} className="mt-1.5 w-full">enqueue(v)</Button>
+            <Button variant="primary" size="small" onClick={doEnq} className="mt-1.5 w-full">Enqueue</Button>
           </Field>
 
-          <Button variant="danger" size="small" onClick={doDeq}>dequeue()</Button>
-          <Button variant="subtle" size="small" onClick={doReset}>Reset queue</Button>
+          <Button variant="danger" size="small" onClick={doDeq}>Dequeue</Button>
+          <Button variant="subtle" size="small" onClick={doReset}>Reset Queue</Button>
         </ControlsPanel>
       </VisualiserSection>
 

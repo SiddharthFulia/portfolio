@@ -238,8 +238,8 @@ export default function Graphs() {
           <Field label="Node" helper="Add / remove by name.">
             <TextInput value={newNode} onChange={setNewNode} placeholder="name" />
             <div className="grid grid-cols-2 gap-1.5 mt-1.5">
-              <Button variant="primary" size="small" onClick={addNode}>+ node</Button>
-              <Button variant="danger" size="small" onClick={removeNode}>- node</Button>
+              <Button variant="primary" size="small" onClick={addNode}>Add Node</Button>
+              <Button variant="danger" size="small" onClick={removeNode}>Remove Node</Button>
             </div>
           </Field>
 
@@ -250,8 +250,8 @@ export default function Graphs() {
               <TextInput value={edgeW} onChange={setEdgeW} placeholder="w" />
             </div>
             <div className="grid grid-cols-2 gap-1.5 mt-1.5">
-              <Button variant="primary" size="small" onClick={addEdge}>+ edge</Button>
-              <Button variant="danger" size="small" onClick={removeEdge}>- edge</Button>
+              <Button variant="primary" size="small" onClick={addEdge}>Add Edge</Button>
+              <Button variant="danger" size="small" onClick={removeEdge}>Remove Edge</Button>
             </div>
           </Field>
 

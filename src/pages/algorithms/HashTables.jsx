@@ -361,8 +361,8 @@ export default function HashTables() {
       <VisualiserSection>
         <VizPanel>
           <div className="mb-3 flex gap-2 justify-center">
-            <Button variant={mode === 'chain' ? 'primary' : 'ghost'} size="small" onClick={() => { setMode('chain'); setFrames([{ ...chain, msg: 'ready' }]); engine.reset() }}>Separate chaining</Button>
-            <Button variant={mode === 'probe' ? 'primary' : 'ghost'} size="small" onClick={() => { setMode('probe'); setFrames([{ ...probe, msg: 'ready' }]); engine.reset() }}>Open addressing</Button>
+            <Button variant={mode === 'chain' ? 'primary' : 'ghost'} size="small" onClick={() => { setMode('chain'); setFrames([{ ...chain, msg: 'ready' }]); engine.reset() }}>Separate Chaining</Button>
+            <Button variant={mode === 'probe' ? 'primary' : 'ghost'} size="small" onClick={() => { setMode('probe'); setFrames([{ ...probe, msg: 'ready' }]); engine.reset() }}>Open Addressing</Button>
           </div>
           {mode === 'chain'
             ? <ChainViz state={current} touch={current?.touch} />
@@ -390,17 +390,17 @@ export default function HashTables() {
               <TextInput value={insertKey} onChange={setInsertKey} placeholder="key" />
               <TextInput value={insertVal} onChange={setInsertVal} placeholder="val" />
             </div>
-            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">insert(k, v)</Button>
+            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert</Button>
           </Field>
 
           <Field label="Get" helper="Follows the hash → bucket path.">
             <TextInput value={getKey} onChange={setGetKey} placeholder="key" />
-            <Button variant="ghost" size="small" onClick={doGet} className="mt-1.5 w-full">get(k)</Button>
+            <Button variant="ghost" size="small" onClick={doGet} className="mt-1.5 w-full">Get</Button>
           </Field>
 
           <Field label="Delete" helper={mode === 'probe' ? 'Leaves a tombstone.' : 'Removes from chain.'}>
             <TextInput value={delKey} onChange={setDelKey} placeholder="key" />
-            <Button variant="danger" size="small" onClick={doDelete} className="mt-1.5 w-full">delete(k)</Button>
+            <Button variant="danger" size="small" onClick={doDelete} className="mt-1.5 w-full">Delete</Button>
           </Field>
 
           <Field label="Load factor" helper="size / capacity — higher = more collisions.">
@@ -408,7 +408,7 @@ export default function HashTables() {
               <div className="flex-1"><Slider accent="rose" min={0} max={1} step={0.05} value={load} disabled /></div>
               <span className="text-xs font-mono text-rose-200">{load.toFixed(2)}</span>
             </div>
-            <Button variant="accent" size="small" onClick={doRehash} className="mt-1.5 w-full">Rehash (× 2)</Button>
+            <Button variant="accent" size="small" onClick={doRehash} className="mt-1.5 w-full">Rehash (×2)</Button>
           </Field>
         </ControlsPanel>
       </VisualiserSection>

@@ -293,8 +293,8 @@ export default function SegmentTrees() {
           <div className="h-px bg-white/10 my-1" />
           <Field label="Reduction" helper="Tree rebuilds when you switch.">
             <div className="grid grid-cols-2 gap-1.5">
-              <Button variant={op === OP_SUM ? 'primary' : 'ghost'} size="small" onClick={() => setOp(OP_SUM)}>range sum</Button>
-              <Button variant={op === OP_MIN ? 'primary' : 'ghost'} size="small" onClick={() => setOp(OP_MIN)}>range min</Button>
+              <Button variant={op === OP_SUM ? 'primary' : 'ghost'} size="small" onClick={() => setOp(OP_SUM)}>Range Sum</Button>
+              <Button variant={op === OP_MIN ? 'primary' : 'ghost'} size="small" onClick={() => setOp(OP_MIN)}>Range Min</Button>
             </div>
           </Field>
 
@@ -303,7 +303,7 @@ export default function SegmentTrees() {
               <TextInput value={ql} onChange={setQl} placeholder="ql" />
               <TextInput value={qh} onChange={setQh} placeholder="qh" />
             </div>
-            <Button variant="primary" size="small" onClick={doQuery} className="mt-1.5 w-full">query</Button>
+            <Button variant="primary" size="small" onClick={doQuery} className="mt-1.5 w-full">Query</Button>
           </Field>
 
           <Field label="Point update" helper="Commit happens on Reset.">
@@ -311,10 +311,10 @@ export default function SegmentTrees() {
               <TextInput value={ui} onChange={setUi} placeholder="idx" />
               <TextInput value={uv} onChange={setUv} placeholder="val" />
             </div>
-            <Button variant="accent" size="small" onClick={doUpdate} className="mt-1.5 w-full">update</Button>
-            <Button variant="success" size="small" onClick={commit} className="mt-1.5 w-full">Commit update</Button>
+            <Button variant="accent" size="small" onClick={doUpdate} className="mt-1.5 w-full">Update</Button>
+            <Button variant="success" size="small" onClick={commit} className="mt-1.5 w-full">Commit Update</Button>
           </Field>
-          <Button variant="subtle" size="small" onClick={() => { setArr(INITIAL); engine.reset() }}>Reset array</Button>
+          <Button variant="subtle" size="small" onClick={() => { setArr(INITIAL); engine.reset() }}>Reset Array</Button>
         </ControlsPanel>
       </VisualiserSection>
 

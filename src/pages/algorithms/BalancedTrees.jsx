@@ -289,9 +289,9 @@ export default function BalancedTrees() {
           <div className="h-px bg-white/10 my-1" />
           <Field label="Insert" helper="Applied to all three trees together.">
             <TextInput value={nextVal} onChange={setNextVal} placeholder="value" />
-            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">insert</Button>
+            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert</Button>
           </Field>
-          <Button variant="subtle" size="small" onClick={doReset}>Reset sequence</Button>
+          <Button variant="subtle" size="small" onClick={doReset}>Reset Sequence</Button>
         </ControlsPanel>
       </VisualiserSection>
 

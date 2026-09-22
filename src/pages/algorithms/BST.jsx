@@ -296,20 +296,20 @@ export default function BST() {
 
           <Field label="Insert" helper="Walks left / right to find its slot.">
             <TextInput value={insertVal} onChange={setInsertVal} placeholder="value" />
-            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">insert</Button>
+            <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert</Button>
           </Field>
 
           <Field label="Search" helper="O(log n) if balanced, O(n) if skewed.">
             <TextInput value={searchVal} onChange={setSearchVal} placeholder="value" />
-            <Button variant="ghost" size="small" onClick={doSearch} className="mt-1.5 w-full">search</Button>
+            <Button variant="ghost" size="small" onClick={doSearch} className="mt-1.5 w-full">Search</Button>
           </Field>
 
           <Field label="Delete" helper="Three-case algorithm, no rotations.">
             <TextInput value={delVal} onChange={setDelVal} placeholder="value" />
-            <Button variant="danger" size="small" onClick={doDelete} className="mt-1.5 w-full">delete</Button>
+            <Button variant="danger" size="small" onClick={doDelete} className="mt-1.5 w-full">Delete</Button>
           </Field>
 
-          <Button variant="subtle" size="small" onClick={doReset}>Reset tree</Button>
+          <Button variant="subtle" size="small" onClick={doReset}>Reset Tree</Button>
         </ControlsPanel>
       </VisualiserSection>
 

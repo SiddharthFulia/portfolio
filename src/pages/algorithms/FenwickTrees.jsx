@@ -236,13 +236,13 @@ export default function FenwickTrees() {
               <TextInput value={ui} onChange={setUi} placeholder="idx" />
               <TextInput value={ud} onChange={setUd} placeholder="delta" />
             </div>
-            <Button variant="primary" size="small" onClick={doUpdate} className="mt-1.5 w-full">update</Button>
-            <Button variant="success" size="small" onClick={commit} className="mt-1.5 w-full">Commit update</Button>
+            <Button variant="primary" size="small" onClick={doUpdate} className="mt-1.5 w-full">Update</Button>
+            <Button variant="success" size="small" onClick={commit} className="mt-1.5 w-full">Commit Update</Button>
           </Field>
 
           <Field label="Prefix sum" helper="Sum from 0..r.">
             <TextInput value={pr} onChange={setPr} placeholder="r" />
-            <Button variant="ghost" size="small" onClick={doPrefix} className="mt-1.5 w-full">prefix(r)</Button>
+            <Button variant="ghost" size="small" onClick={doPrefix} className="mt-1.5 w-full">Prefix Sum</Button>
           </Field>
 
           <Field label="Range sum" helper="prefix(r) - prefix(l-1).">
@@ -250,10 +250,10 @@ export default function FenwickTrees() {
               <TextInput value={rl} onChange={setRl} placeholder="l" />
               <TextInput value={rr} onChange={setRr} placeholder="r" />
             </div>
-            <Button variant="accent" size="small" onClick={doRange} className="mt-1.5 w-full">range [l, r]</Button>
+            <Button variant="accent" size="small" onClick={doRange} className="mt-1.5 w-full">Range Sum</Button>
           </Field>
 
-          <Button variant="subtle" size="small" onClick={() => { setArr(INITIAL); engine.reset() }}>Reset array</Button>
+          <Button variant="subtle" size="small" onClick={() => { setArr(INITIAL); engine.reset() }}>Reset Array</Button>
         </ControlsPanel>
       </VisualiserSection>
 
