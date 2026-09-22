@@ -49,7 +49,7 @@ export default function DifficultySelect({
       <div
         role="tablist"
         aria-label="Difficulty"
-        className={`inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1 gap-1 ${compact ? '' : 'w-full sm:w-auto'}`}
+        className={`flex flex-wrap rounded-xl border border-white/10 bg-white/[0.03] p-1 gap-1 ${compact ? '' : 'w-full sm:w-auto'}`}
       >
         {modes.map((m) => {
           const active = m === value

@@ -217,16 +217,18 @@ export default function TopicShell({
               )}
             </header>
 
-            {/* Slotted visualiser (if callers use `visual`/`controls`) */}
+            {/* Slotted visualiser (if callers use `visual`/`controls`) — split
+                only kicks in at `xl:` so mid-range laptop widths (1024–1279px)
+                keep a full-width single column instead of a clipped rail. */}
             {hasSlottedViz && (
               <section
                 aria-label="Interactive visualiser"
-                className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4 sm:gap-5 mb-8"
+                className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] gap-4 xl:gap-6 mb-8"
               >
                 <div className="min-w-0">{visual}</div>
                 {controls && (
                   <aside className="min-w-0">
-                    <div className="lg:sticky lg:top-20">{controls}</div>
+                    <div className="xl:sticky xl:top-20">{controls}</div>
                   </aside>
                 )}
               </section>

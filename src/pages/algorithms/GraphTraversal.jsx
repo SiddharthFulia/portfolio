@@ -188,9 +188,9 @@ function FrontierList({ label, items, tone }) {
 
 function OrderList({ order }) {
   return (
-    <div className='mt-2'>
+    <div className='mt-2 min-w-0'>
       <div className='text-[10px] uppercase tracking-widest text-white/45 mb-1'>visit order</div>
-      <div className='text-xs font-mono text-emerald-300'>{order.join(' → ') || '—'}</div>
+      <div className='text-xs font-mono text-emerald-300 break-words'>{order.join(' → ') || '—'}</div>
     </div>
   )
 }

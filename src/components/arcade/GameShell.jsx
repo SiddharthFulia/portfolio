@@ -158,6 +158,9 @@ const Stat = ({ label, value, big = false, accent = 'amber' }) => {
   )
 }
 
+// h-11 w-11 (44×44) on mobile — meets WCAG 2.5.5 touch-target minimum
+// so Pause / Sound / Help are all comfortably tap-able on a phone.
+// Shrinks to 36×36 on `sm:` and up where pointer-precise cursors take over.
 const IconBtn = ({ onClick, title, children, tone = 'default', ariaLabel }) => {
   const toneCls = tone === 'danger'
     ? 'border-rose-500/40 hover:border-rose-400 text-rose-200 hover:text-white hover:bg-rose-500/20'
@@ -170,7 +173,7 @@ const IconBtn = ({ onClick, title, children, tone = 'default', ariaLabel }) => {
       onClick={onClick}
       title={title}
       aria-label={ariaLabel || title}
-      className={`h-9 w-9 flex items-center justify-center rounded-lg border transition-colors ${toneCls}`}
+      className={`h-11 w-11 sm:h-9 sm:w-9 shrink-0 flex items-center justify-center rounded-lg border transition-colors ${toneCls}`}
     >
       {children}
     </button>

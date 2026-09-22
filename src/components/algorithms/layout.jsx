@@ -17,11 +17,16 @@ import { useEffect, useRef } from 'react'
 
 /* ── Layout wrappers ─────────────────────────────────────── */
 
+// Two-column split kicks in at `xl:` (1280px+) so mid-range laptop widths
+// (1024–1279px) get the full-width single column instead of a squeezed
+// ~320px control rail that clips long chip legends. On xl+ the rail
+// takes `minmax(300px, 360px)` — always wide enough to fit
+// two full uppercase chips per row without truncation.
 export function VisualiserSection({ children, className = '' }) {
   return (
     <section
       aria-label="Interactive visualiser"
-      className={`grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4 sm:gap-5 my-6 ${className}`}
+      className={`grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] gap-4 xl:gap-6 my-6 ${className}`}
     >
       {children}
     </section>
@@ -30,11 +35,11 @@ export function VisualiserSection({ children, className = '' }) {
 
 export function VizPanel({ children, title, legend, className = '' }) {
   return (
-    <div className={`luxe-card rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 min-w-0 ${className}`}>
+    <div className={`luxe-card rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 min-w-0 overflow-hidden ${className}`}>
       {(title || legend) && (
-        <div className="flex items-center justify-between mb-3 pb-2 border-b border-white/[0.06]">
-          {title && <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-amber-300/90">{title}</p>}
-          {legend && <div className="text-[10px] font-mono text-gray-500">{legend}</div>}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-white/[0.06]">
+          {title && <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-amber-300/90 min-w-0 break-words">{title}</p>}
+          {legend && <div className="text-[10px] font-mono text-gray-500 min-w-0 break-words">{legend}</div>}
         </div>
       )}
       {children}
@@ -45,10 +50,10 @@ export function VizPanel({ children, title, legend, className = '' }) {
 export function ControlsPanel({ children, title = 'Controls', className = '' }) {
   return (
     <aside className={`min-w-0 ${className}`}>
-      <div className="lg:sticky lg:top-20 luxe-card rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 space-y-3">
-        <div className="flex items-baseline justify-between pb-2 mb-1 border-b border-white/[0.06]">
-          <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-amber-300/90">{title}</p>
-          <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-gray-600">Panel</span>
+      <div className="xl:sticky xl:top-20 luxe-card rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 space-y-3 min-w-0 overflow-hidden">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-1 border-b border-white/[0.06]">
+          <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-amber-300/90 min-w-0 break-words">{title}</p>
+          <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-gray-600 whitespace-nowrap">Panel</span>
         </div>
         {children}
       </div>
@@ -104,10 +109,13 @@ const CHIP_TONES = {
   neutral: 'bg-white/[0.04] text-gray-300 border-white/10',
 }
 
+// `max-w-full` + `break-words` fallback: if a single chip ever grows
+// past its container (e.g. a narrow sidebar at 1024px), the label
+// wraps internally instead of clipping under the panel edge.
 export function Chip({ tone = 'gray', children, className = '' }) {
   const t = CHIP_TONES[tone] || CHIP_TONES.gray
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full border whitespace-nowrap ${t} ${className}`}>
+    <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full border max-w-full break-words ${t} ${className}`}>
       {children}
     </span>
   )
