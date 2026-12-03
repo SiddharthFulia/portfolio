@@ -88,6 +88,9 @@ export default function MonacoEditorPanel({
       beforeMount={handleBeforeMount}
       height={height}
       options={options}
+      // Opt the Monaco wrapper out of Lenis so it keeps its native
+      // scroll + wheel semantics (code navigation, context menus, etc).
+      wrapperProps={{ 'data-lenis-prevent': '' }}
       loading={
         <div className="w-full h-full flex items-center justify-center text-[11px] font-mono text-gray-500">
           Loading editor…

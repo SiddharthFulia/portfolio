@@ -40,7 +40,7 @@ export default function MoveList({ history, evalHistory = [] }) {
     })
   }
   return (
-    <div className="max-h-72 overflow-y-auto text-xs">
+    <div data-lenis-prevent className="max-h-72 overflow-y-auto text-xs">
       <ol className="grid grid-cols-[2.5rem_1fr_1fr] gap-x-2 gap-y-0.5">
         {rows.map(r => (
           <Row key={r.n} row={r} />

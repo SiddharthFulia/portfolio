@@ -1982,17 +1982,19 @@ const AIVideo = () => {
   const onCompleted = () => setRefreshKey(k => k + 1)
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white">
+    <div className="min-h-screen bg-bg text-ink-1">
       <div className="relative overflow-hidden">
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-24 sm:pt-32 pb-8">
-          <div className="eyebrow-mono mb-3 inline-flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-            {activeKey === 'cinema' ? 'MULTI-SHOT ORCHESTRATOR · 5090 POWERED' : 'MULTI-PROVIDER · 5090 POWERED'}
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-8 min-w-0">
+          <div className="eyebrow mb-3 inline-flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+            {activeKey === 'cinema' ? 'Studio · Multi-shot orchestrator · 5090' : 'Studio · Multi-provider · 5090'}
           </div>
-          <h1 className="font-poppins font-black text-3xl sm:text-5xl md:text-6xl leading-tight text-white mb-2">
-            {activeKey === 'cinema' ? 'Cinema · Multi-shot' : 'AI Video Studio'}
+          <h1 className="text-3xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-tight text-ink-1 mb-2 break-words">
+            {activeKey === 'cinema'
+              ? <>Cinema · <span className="serif-accent text-grad">multi-shot</span></>
+              : <>Prompt to <span className="serif-accent text-grad">motion</span></>}
           </h1>
-          <p className="text-gray-400 text-sm sm:text-base max-w-xl">
+          <p className="text-ink-2 text-[15px] sm:text-base max-w-xl leading-relaxed">
             {activeKey === 'cinema'
               ? 'One master prompt → Groq plans N shots → render each via the AI Video lane → stitch.'
               : 'Type a prompt → get a Reel-style video. ZSky for instant results, GPU Worker for queued open-source ComfyUI, or my 5090 Beast for fast text + image-to-video.'
@@ -2001,7 +2003,7 @@ const AIVideo = () => {
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-24 min-w-0">
         <Tabs
           activeKey={activeKey}
           onChange={onTabChange}

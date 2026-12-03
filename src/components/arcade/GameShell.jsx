@@ -573,7 +573,7 @@ export default function GameShell({
       <footer className="sticky bottom-0 z-20 backdrop-blur-md bg-black/50 border-t border-white/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-4 overflow-x-auto">
           {controls.length > 0 && (
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
               {controls.map((c, i) => (
                 <span key={i} className="inline-flex items-center gap-1.5 text-xs text-white/60 whitespace-nowrap">
                   <kbd className="px-1.5 py-0.5 rounded border border-white/15 bg-white/[0.06] font-mono text-[10px] text-white/90">
@@ -589,7 +589,7 @@ export default function GameShell({
             <button
               type="button"
               onClick={onRestart}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 hover:border-white/40 text-white/80 hover:text-white hover:bg-white/10 text-xs font-medium transition-colors"
+              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 hover:border-white/40 text-white/80 hover:text-white hover:bg-white/10 text-xs font-medium transition-colors"
             >
               <IconReload />
               Restart

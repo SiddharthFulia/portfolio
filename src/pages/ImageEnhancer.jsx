@@ -727,13 +727,14 @@ export default function ImageEnhancer() {
   const status = job?.status
 
   return (
-    <div className="min-h-screen bg-black text-gray-100 pt-24 sm:pt-32 pb-16 px-3 sm:px-6">
+    <div className="min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-3 sm:px-6">
       <div>
-      <div className="max-w-5xl mx-auto">
-        <header className="mb-8">
+      <div className="max-w-5xl mx-auto min-w-0">
+        <header className="mb-10">
+          <p className="eyebrow mb-3">Studio · Image Enhancer</p>
           <div className="flex items-start sm:items-center justify-between gap-3 mb-2 flex-wrap">
             <div className="flex items-center gap-2 min-w-0">
-              <ThunderboltOutlined className="text-amber-400 text-xl shrink-0" />
+              <ThunderboltOutlined className="text-accent text-xl shrink-0" />
               {/* `leading-tight pb-1` — gradient text via bg-clip-text mask
                   clips letter descenders/ascenders when line-height is too
                   tight. pb-1 reserves a sliver so the gradient isn't visually
@@ -741,8 +742,8 @@ export default function ImageEnhancer() {
                   `text-xl sm:text-3xl lg:text-4xl` — three-step scale so the
                   title doesn't crowd the Vault pill + Engine toggle on the
                   same row at narrow viewports. */}
-              <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold leading-tight text-white truncate">
-                Image Studio
+              <h1 className="text-xl sm:text-3xl lg:text-4xl font-semibold tracking-tight leading-tight pb-1 text-ink-1 truncate">
+                Image <span className="serif-accent text-grad">Studio</span>
               </h1>
               {/* Vault pill — full label + status dot. Clear professional
                   affordance for the auth state. Logged-in users bypass the
@@ -767,7 +768,7 @@ export default function ImageEnhancer() {
                 (Gemini 2.5 Flash Image) is disabled to save cost.
                 Restore the cloud option + set GEMINI_ENABLED=1 on BE
                 to re-enable. §76 */}
-            <div className="flex items-center gap-1 p-1 rounded-lg bg-gray-900/60 border border-gray-800">
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-1 border border-line">
               {[
                 // { id: 'cloud',   label: 'Cloud',   icon: <CloudOutlined />,   sub: 'Gemini · 10-15s' },
                 { id: 'atelier', label: 'Atelier', icon: <DesktopOutlined />, sub: '5090 local · 8 workflows' },
@@ -786,10 +787,10 @@ export default function ImageEnhancer() {
               ))}
             </div>
           </div>
-          <p className="text-sm text-gray-400 max-w-2xl">
+          <p className="text-[15px] text-ink-2 max-w-2xl leading-relaxed">
             Polish photos with cinematic prompts. Pick a preset below, click{' '}
-            <span className="text-cyan-300">Expand</span> to read the full prompt,
-            upload an image, and hit <span className="text-amber-300">Enhance</span>.
+            <span className="text-accent">Expand</span> to read the full prompt,
+            upload an image, and hit <span className="text-accent">Enhance</span>.
             Cloud uses Gemini 2.5 Flash Image. Local uses the 5090 + ComfyUI.
           </p>
         </header>

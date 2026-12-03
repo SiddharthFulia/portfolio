@@ -1,17 +1,18 @@
-import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import AnimatedCard from '../components/explore/AnimatedCard'
+import Reveal from '../components/redesign/motion/Reveal'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import SpotlightCard from '../components/redesign/ui/SpotlightCard'
 
 const MODULES = [
-  { id: 'pokedex',   label: 'Pokedex',           accent: 'bg-red-500',     desc: '386 Pokemon across three generations, with stats, types, and abilities.' },
-  { id: 'rickmorty', label: 'Rick & Morty',       accent: 'bg-emerald-500', desc: '826 characters, filtered by status, species, or free-text search.' },
-  { id: 'launches',  label: 'Space Launches',     accent: 'bg-blue-500',    desc: 'Upcoming rocket launches with live T-minus countdowns and mission details.' },
-  { id: 'mtg',       label: 'Magic Cards',        accent: 'bg-amber-500',   desc: 'Search Scryfall by name, oracle text, or type. Random hands on demand.' },
-  { id: 'memes',     label: 'Meme Generator',     accent: 'bg-yellow-500',  desc: 'Pick a template, add top and bottom captions, download the PNG.' },
-  { id: 'food',      label: 'Recipe Gallery',     accent: 'bg-orange-500',  desc: 'Real recipes with ingredients, instructions, and video guides.' },
-  { id: 'dogs',      label: 'Dog Explorer',       accent: 'bg-amber-500',   desc: '120+ breeds and sub-breeds, shuffled or filtered.' },
-  { id: 'countries', label: 'World Countries',    accent: 'bg-emerald-500', desc: '250 countries with flags, population, languages, and clickable neighbours.' },
-  { id: 'quotes',    label: 'Quote Wall',         accent: 'bg-cyan-500',    desc: 'Endless quote batches with copy, favourite, and search.' },
+  { id: 'pokedex',   label: 'Pokedex',           hue: 'var(--cat-tool)', desc: '386 Pokemon across three generations, with stats, types, and abilities.' },
+  { id: 'rickmorty', label: 'Rick & Morty',       hue: 'var(--cat-game)', desc: '826 characters, filtered by status, species, or free-text search.' },
+  { id: 'launches',  label: 'Space Launches',     hue: 'var(--cat-eng)',  desc: 'Upcoming rocket launches with live T-minus countdowns and mission details.' },
+  { id: 'mtg',       label: 'Magic Cards',        hue: 'var(--cat-ai)',   desc: 'Search Scryfall by name, oracle text, or type. Random hands on demand.' },
+  { id: 'memes',     label: 'Meme Generator',     hue: 'var(--cat-ai)',   desc: 'Pick a template, add top and bottom captions, download the PNG.' },
+  { id: 'food',      label: 'Recipe Gallery',     hue: 'var(--cat-tool)', desc: 'Real recipes with ingredients, instructions, and video guides.' },
+  { id: 'dogs',      label: 'Dog Explorer',       hue: 'var(--cat-ai)',   desc: '120+ breeds and sub-breeds, shuffled or filtered.' },
+  { id: 'countries', label: 'World Countries',    hue: 'var(--cat-game)', desc: '250 countries with flags, population, languages, and clickable neighbours.' },
+  { id: 'quotes',    label: 'Quote Wall',         hue: 'var(--cat-eng)',  desc: 'Endless quote batches with copy, favourite, and search.' },
 ]
 
 const ICONS = {
@@ -26,67 +27,62 @@ const ICONS = {
   quotes: <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" /></svg>,
 }
 
-function FadeIn({ children, delay = 0, className = '' }) {
-  const [v, setV] = useState(false)
-  useEffect(() => { const t = setTimeout(() => setV(true), delay * 1000); return () => clearTimeout(t) }, [delay])
-  return <div className={className} style={{ opacity: v ? 1 : 0, transform: v ? 'translateY(0)' : 'translateY(20px)', transition: 'opacity 0.5s ease, transform 0.5s ease' }}>{children}</div>
-}
-
 const Explore = () => (
-  <div className="min-h-screen bg-gray-950 text-white text-fg-primary">
-    <div className="relative max-w-6xl mx-auto px-6 pt-32 pb-8 overflow-hidden">
-      {/* Ambient orbs behind hero */}
-      <div aria-hidden className="ambient-orb -top-40 -left-32 opacity-70" />
-      <div aria-hidden className="ambient-orb ambient-orb-cool -top-20 right-0 opacity-50" />
-
-      <FadeIn>
-        <div className="eyebrow-mono mb-3">// 9 public-API modules</div>
-        <h1 className="font-poppins font-black text-5xl md:text-7xl leading-tight">
-          <span className="gradient-text-amber">Explore</span>
-        </h1>
-      </FadeIn>
-      <FadeIn delay={0.1}>
-        <p className="text-gray-400 mt-3 text-base max-w-2xl">
+  <div className="min-h-screen bg-bg text-ink-1">
+    {/* ── Header ── */}
+    <header className="mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-12">
+      <Reveal>
+        <p className="eyebrow">Explore — {MODULES.length} public-API modules</p>
+      </Reveal>
+      <SplitHeading
+        as="h1"
+        className="mt-4 text-h1 font-semibold tracking-tight text-ink-1"
+        text="Nine ways to *explore*"
+        delay={0.1}
+      />
+      <Reveal delay={0.2}>
+        <p className="mt-5 max-w-2xl text-body text-ink-2 leading-relaxed">
           Interactive live modules — Pokemon, rockets, food, memes, card games, and more.
         </p>
-      </FadeIn>
-      <FadeIn delay={0.15}>
-        <div className="mt-5">
-          <Link to="/explore/pokedex" className="luxe-btn luxe-btn-primary tap-44">
+        <div className="mt-7">
+          <Link
+            to="/explore/pokedex"
+            className="inline-flex min-h-[44px] items-center rounded-full bg-accent px-6 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90"
+          >
             Open Pokedex →
           </Link>
         </div>
-      </FadeIn>
-    </div>
+      </Reveal>
+    </header>
 
-    <div className="max-w-6xl mx-auto px-6 pb-24">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-        {MODULES.map((m, i) => {
-          const effectMap = { pokedex:'fire', rickmorty:'grass', launches:'fire', mtg:'dragon', memes:'electric', food:'fire', dogs:'electric', countries:'grass', quotes:'psychic' }
-          return (
-          <FadeIn key={m.id} delay={0.2 + i * 0.03}>
-            <Link to={`/explore/${m.id}`}
-              className="group relative block h-full">
-              <AnimatedCard effect={effectMap[m.id] || 'default'} className="h-full">
-              <div className="luxe-card luxe-card-hover relative overflow-hidden h-full p-4 sm:p-5">
-                <div className={`absolute inset-x-0 top-0 h-1 ${m.accent} opacity-60 group-hover:opacity-100 transition-opacity`} />
-                <div className="flex items-start gap-3">
-                  <div className="text-gray-500 group-hover:text-amber-300 transition-colors mt-0.5">{ICONS[m.id]}</div>
-                  <div className="flex-1">
-                    <span className="text-white font-bold text-sm">{m.label}</span>
-                    <p className="text-gray-500 text-xs leading-relaxed mt-1">{m.desc}</p>
-                  </div>
-                  <svg className="w-4 h-4 text-gray-700 group-hover:text-amber-400 transition-colors shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                  </svg>
-                </div>
+    {/* ── Module grid ── */}
+    <div className="mx-auto max-w-container px-6 pb-24">
+      <Reveal delay={0.1}>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {MODULES.map((m) => (
+            <SpotlightCard
+              key={m.id}
+              as={Link}
+              to={`/explore/${m.id}`}
+              hue={m.hue}
+              className="flex h-full min-w-0 flex-col p-5 sm:p-6"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-ink-3 transition-colors group-hover:text-ink-1">{ICONS[m.id]}</span>
+                <svg className="w-4 h-4 mt-1 shrink-0 text-ink-3 transition-colors group-hover:text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                </svg>
               </div>
-              </AnimatedCard>
-            </Link>
-          </FadeIn>
-          )
-        })}
-      </div>
+              <h3 className="mt-4 text-[17px] font-semibold text-ink-1 break-words">{m.label}</h3>
+              <p className="mt-1.5 text-body text-ink-2 leading-relaxed break-words">{m.desc}</p>
+              <span className="mt-auto flex items-center gap-2 pt-5 text-caption font-mono uppercase tracking-[0.18em] text-ink-3">
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: m.hue }} />
+                Live module
+              </span>
+            </SpotlightCard>
+          ))}
+        </div>
+      </Reveal>
     </div>
   </div>
 )

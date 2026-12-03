@@ -1,10 +1,11 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { useRef, useState, useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useMotionValueEvent } from "framer-motion";
 import { LockOutlined, UnlockOutlined, BulbOutlined, BulbFilled } from "@ant-design/icons";
 import sakura from "../assets/sakura.mp3";
 import { useVault } from "../contexts/VaultContext";
 import { useTheme } from "../hooks/useTheme";
+import { openPalette } from "./redesign/nav/CommandPalette";
 
 // New SF crimson logo lives under public/ — referenced by absolute
 // path so Vite serves it directly and we avoid bundling a 2 MB PNG.
@@ -65,6 +66,17 @@ const Navbar = () => {
     };
   }, [moreOpen, menuOpen]);
 
+  // Floating-pill behaviour: hide on scroll down, return on scroll up,
+  // pick up a glass background once the page has scrolled a little.
+  const { scrollY } = useScroll();
+  const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useMotionValueEvent(scrollY, "change", (y) => {
+    const prev = scrollY.getPrevious() ?? 0;
+    setHidden(y > prev && y > 160 && !menuOpen && !moreOpen);
+    setScrolled(y > 24);
+  });
+
   const toggleMusic = () => {
     if (!audioRef.current) return;
     if (playing) { audioRef.current.pause(); } else { audioRef.current.play(); }
@@ -77,11 +89,6 @@ const Navbar = () => {
     { to: '/projects', label: 'Projects' },
     { to: '/contact', label: 'Contact' },
   ];
-
-  // Featured pills were removed from the desktop bar per user request —
-  // every tool now lives inside the More dropdown only. Resume stays
-  // outside (golden) because it's the most-clicked link.
-  const featuredPills = [];
 
   // Mega-menu groups — every tool lives here now. Sections mirror the
   // home-page card grid so users see the same layout in both places.
@@ -162,53 +169,86 @@ const Navbar = () => {
     },
   ];
 
+  // Dark glass pill reads correctly on every dark route; on the few
+  // light-mode routes we fall back to dark-on-light text when the pill
+  // is still transparent.
+  const glassed = scrolled || moreOpen || menuOpen;
+  const inkMuted  = (isDark || glassed) ? 'text-gray-300 hover:text-white' : 'text-gray-700 hover:text-black';
+  const inkStrong = (isDark || glassed) ? 'text-white' : 'text-gray-900';
+
   return (
-    <header className={`header transition-colors ${isDark ? 'bg-gray-950/80 backdrop-blur-md' : ''}`}>
-      <NavLink to='/' className="shrink-0 group">
+    <motion.header
+      initial={false}
+      animate={{ y: hidden ? -110 : 0 }}
+      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      className="fixed inset-x-0 top-3 sm:top-4 z-50 flex justify-center px-3 sm:px-4"
+    >
+      <nav
+        aria-label="Main"
+        className={`flex w-full max-w-container items-center justify-between gap-2 rounded-full border px-2.5 sm:px-3 py-1.5 transition-all duration-500 ${
+          glassed
+            ? 'border-line bg-[#0a0a0e]/80 backdrop-blur-xl shadow-[0_8px_40px_-12px_rgba(0,0,0,.8)]'
+            : 'border-transparent bg-transparent'
+        }`}
+      >
+      <NavLink to='/' className="shrink-0 group flex items-center gap-2">
         <img
           src={LOGO_SRC}
           alt='Siddharth Fulia logo'
-          className='w-16 h-16 sm:w-20 sm:h-20 object-contain
+          className='w-10 h-10 sm:w-11 sm:h-11 object-contain
                      drop-shadow-[0_0_22px_rgba(239,68,68,0.85)]
                      [filter:drop-shadow(0_0_4px_rgba(239,68,68,0.95))_drop-shadow(0_0_18px_rgba(239,68,68,0.6))_contrast(1.15)_saturate(1.25)_brightness(1.08)]
                      transition-transform duration-300 group-hover:scale-105'
         />
+        <span className={`hidden xl:inline text-[15px] font-semibold tracking-tight ${inkStrong}`}>
+          Siddharth Fulia
+        </span>
       </NavLink>
 
-      {/* Desktop nav.
-          7 studio pills + 3 primary links + More + Resume is tight at 1024px,
-          so the pills shrink to text-[10px] / px-2 / py-1 below xl, then expand
-          back at xl. flex-wrap is the safety net — if a future addition pushes
-          past the budget, items wrap to a second row instead of clipping. */}
-      <nav className='hidden lg:flex flex-wrap items-center gap-x-1.5 gap-y-1 font-medium max-w-[calc(100%-200px)]'>
-        {/* Primary links — bigger + bolder so About / Projects /
-            Contact pull the eye against the cinematic backdrop. */}
+      {/* Desktop nav — primary links with a sliding active pill. */}
+      <ul className='hidden lg:flex items-center gap-1 font-medium'>
         {primaryLinks.map(l => (
-          <NavLink key={l.to} to={l.to} className={({ isActive }) =>
-            `group relative text-sm xl:text-[15px] font-semibold px-2.5 xl:px-3 py-1.5 rounded-lg transition-colors ${
-              isActive
-                ? (isDark ? 'text-amber-300 bg-amber-500/10' : 'text-amber-600 bg-amber-50')
-                : isDark ? 'text-white hover:text-amber-200 hover:bg-white/[0.06]' : 'text-gray-800 hover:text-black hover:bg-gray-100'
-            }`}>
-            {({ isActive }) => (
-              <>
-                <span>{l.label}</span>
-                <span className={`absolute left-2.5 right-2.5 -bottom-0.5 h-px bg-amber-400 transition-transform origin-left ${
-                  isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'
-                }`} />
-              </>
-            )}
-          </NavLink>
+          <li key={l.to}>
+            <NavLink to={l.to} className={`relative block rounded-full px-4 py-2 text-[14px] font-semibold transition-colors ${inkMuted}`}>
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <motion.span
+                      layoutId="nav-pill"
+                      className={`absolute inset-0 -z-10 rounded-full ${(isDark || glassed) ? 'bg-white/10' : 'bg-black/5'}`}
+                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                    />
+                  )}
+                  <span className={isActive ? inkStrong : ''}>{l.label}</span>
+                </>
+              )}
+            </NavLink>
+          </li>
         ))}
+      </ul>
 
-        <div className={`w-px h-4 mx-0.5 xl:mx-1 ${isDark ? 'bg-gray-700' : 'bg-gray-300'}`} />
+      <div className='hidden lg:flex items-center gap-1.5'>
+        {/* ⌘K command palette trigger */}
+        <button
+          onClick={openPalette}
+          className={`flex items-center gap-2.5 rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
+            (isDark || glassed)
+              ? 'border-line text-gray-400 hover:border-line-strong hover:text-white'
+              : 'border-gray-300 text-gray-600 hover:border-gray-400 hover:text-black'
+          }`}
+        >
+          <span>Everything</span>
+          <kbd className={`rounded-md border px-1.5 py-0.5 font-mono text-[11px] ${
+            (isDark || glassed) ? 'border-line bg-surface-2 text-gray-400' : 'border-gray-300 bg-gray-100 text-gray-600'
+          }`}>⌘K</kbd>
+        </button>
 
         <button
           onClick={toggleTheme}
           aria-label='Toggle theme'
           title={theme === 'light' ? 'Switch to dark' : 'Switch to light'}
-          className={`text-[13px] w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-            isDark
+          className={`text-[13px] w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+            (isDark || glassed)
               ? 'text-gray-300 hover:text-amber-200 hover:bg-white/[0.06]'
               : 'text-gray-600 hover:text-black hover:bg-gray-100'
           }`}>
@@ -219,11 +259,11 @@ const Navbar = () => {
         <div className="relative">
           <button
             onClick={() => setMoreOpen(o => !o)}
-            className={`group text-[10px] xl:text-[11px] px-2 xl:px-2.5 py-1 xl:py-1.5 rounded-lg font-semibold transition-all flex items-center gap-1 whitespace-nowrap border ${
+            className={`group text-[12px] px-3 py-1.5 rounded-full font-semibold transition-all flex items-center gap-1 whitespace-nowrap border ${
               moreOpen
                 ? 'text-white bg-amber-500/15 border-amber-400/40'
-                : isDark
-                  ? 'text-gray-300 hover:text-white bg-gray-800/60 border-gray-700 hover:border-amber-400/40 hover:bg-gray-800'
+                : (isDark || glassed)
+                  ? 'text-gray-300 hover:text-white border-line hover:border-amber-400/40 hover:bg-white/[0.05]'
                   : 'text-gray-600 hover:text-black bg-gray-100 border-gray-200 hover:bg-gray-200'
             }`}>
             Workbench
@@ -239,7 +279,7 @@ const Navbar = () => {
                   so the whole surface is visible on one glance. */}
               <div
                 data-workshop-dropdown
-                className={`fixed top-[76px] left-1/2 -translate-x-1/2 mt-0 rounded-2xl shadow-2xl border z-50 overflow-hidden
+                className={`fixed top-[72px] left-1/2 -translate-x-1/2 mt-0 rounded-2xl shadow-2xl border z-50 overflow-hidden
                               w-[min(1280px,96vw)]
                               ${isDark
                                 ? 'bg-[#0a0a0e]/95 backdrop-blur border-gray-800'
@@ -297,25 +337,24 @@ const Navbar = () => {
           )}
         </div>
 
-        <div className={`w-px h-4 mx-0.5 xl:mx-1 ${isDark ? 'bg-gray-700' : 'bg-gray-300'}`} />
-
         <a href="/resume.pdf" target="_blank" rel="noreferrer"
-          className="text-[10px] xl:text-[11px] px-2 xl:px-3 py-1 xl:py-1.5 rounded-lg text-black font-semibold whitespace-nowrap
+          className="text-[13px] px-4 py-1.5 rounded-full text-black font-semibold whitespace-nowrap
                      bg-amber-400 hover:bg-amber-300 transition-colors">
           Resume
         </a>
-        <MusicBtn playing={playing} toggleMusic={toggleMusic} isDark={isDark} />
-      </nav>
+        <MusicBtn playing={playing} toggleMusic={toggleMusic} isDark={isDark || glassed} />
+      </div>
 
       {/* Mobile: music + hamburger */}
-      <div className='flex lg:hidden items-center gap-3'>
-        <MusicBtn playing={playing} toggleMusic={toggleMusic} isDark={isDark} />
+      <div className='flex lg:hidden items-center gap-2'>
+        <MusicBtn playing={playing} toggleMusic={toggleMusic} isDark={isDark || glassed} />
         <button onClick={() => setMenuOpen(o => !o)}
-          className={`w-9 h-9 flex flex-col items-center justify-center gap-1.5 rounded-lg transition-colors
-            ${isDark ? 'bg-gray-800 hover:bg-gray-700' : 'bg-gray-100 hover:bg-gray-200'}`}>
-          <span className={`block w-5 h-0.5 rounded-full transition-all duration-300 ${isDark ? 'bg-gray-300' : 'bg-gray-600'}
+          aria-label='Menu' aria-expanded={menuOpen}
+          className={`w-11 h-11 flex flex-col items-center justify-center gap-1.5 rounded-full transition-colors border
+            ${(isDark || glassed) ? 'border-line bg-white/[0.04] hover:bg-white/[0.08]' : 'border-gray-200 bg-gray-100 hover:bg-gray-200'}`}>
+          <span className={`block w-5 h-0.5 rounded-full transition-all duration-300 ${(isDark || glassed) ? 'bg-gray-300' : 'bg-gray-600'}
             ${menuOpen ? 'rotate-45 translate-y-[4px]' : ''}`} />
-          <span className={`block w-5 h-0.5 rounded-full transition-all duration-300 ${isDark ? 'bg-gray-300' : 'bg-gray-600'}
+          <span className={`block w-5 h-0.5 rounded-full transition-all duration-300 ${(isDark || glassed) ? 'bg-gray-300' : 'bg-gray-600'}
             ${menuOpen ? '-rotate-45 -translate-y-[4px]' : ''}`} />
         </button>
       </div>
@@ -346,9 +385,9 @@ const Navbar = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className={`fixed top-[76px] left-0 right-0 z-50 py-4 px-6 flex flex-col gap-1 shadow-2xl border-t
-              max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain
-              ${isDark ? 'bg-gray-950/95 border-gray-800 backdrop-blur' : 'bg-white/95 border-gray-200 backdrop-blur'}`}>
+            className={`fixed top-[72px] left-3 right-3 z-50 py-4 px-5 flex flex-col gap-1 shadow-2xl border rounded-3xl
+              max-h-[calc(100dvh-88px)] overflow-y-auto overscroll-contain
+              ${isDark ? 'bg-[#0a0a0e]/95 border-gray-800 backdrop-blur-xl' : 'bg-white/95 border-gray-200 backdrop-blur-xl'}`}>
 
           {/* Vault control — same as the desktop dropdown entry */}
           <div className="px-2 pt-2">
@@ -359,7 +398,7 @@ const Navbar = () => {
           <div className={`text-[10px] uppercase tracking-wider font-semibold px-2 pt-3 pb-1 ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>Pages</div>
           {primaryLinks.map(l => (
             <NavLink key={l.to} to={l.to} className={({ isActive }) =>
-              `py-2.5 px-2 text-sm font-medium rounded-lg ${isActive ? 'text-blue-400 bg-blue-500/10' : isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+              `py-2.5 px-2 text-sm font-medium rounded-lg ${isActive ? 'text-amber-300 bg-amber-500/10' : isDark ? 'text-gray-300' : 'text-gray-700'}`}>
               {l.label}
             </NavLink>
           ))}
@@ -391,14 +430,14 @@ const Navbar = () => {
 
           <div className="flex items-center gap-2 mt-3">
             <a href="/resume.pdf" target="_blank" rel="noreferrer"
-              className="flex-1 text-sm px-4 py-2.5 rounded-lg text-black font-semibold text-center
+              className="flex-1 text-sm px-4 py-2.5 rounded-full text-black font-semibold text-center
                          bg-amber-400 hover:bg-amber-300">
               Resume
             </a>
             <button
               onClick={toggleTheme}
               aria-label='Toggle theme'
-              className={`w-11 h-11 rounded-lg flex items-center justify-center border ${
+              className={`w-11 h-11 rounded-full flex items-center justify-center border ${
                 isDark ? 'border-gray-700 text-gray-300' : 'border-gray-200 text-gray-700'
               }`}>
               {theme === 'light' ? <BulbFilled /> : <BulbOutlined />}
@@ -407,7 +446,8 @@ const Navbar = () => {
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+      </nav>
+    </motion.header>
   );
 };
 
@@ -417,7 +457,7 @@ const MusicBtn = ({ playing, toggleMusic, isDark }) => (
       playing
         ? isDark ? 'bg-cyan-500/20 text-cyan-400'
                  : 'bg-blue-100 text-blue-600'
-        : isDark ? 'bg-gray-800 text-gray-500 hover:text-gray-300 hover:bg-gray-700'
+        : isDark ? 'bg-white/[0.04] text-gray-500 hover:text-gray-300 hover:bg-white/[0.08]'
                  : 'bg-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-300'
     }`}
     title={playing ? 'Pause music' : 'Play music'}>

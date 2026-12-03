@@ -1597,24 +1597,25 @@ ${inner}
 
   // ─── Render ───────────────────────────────────────────────────────
   return (
-    <div className='min-h-screen bg-[#0a0a0e] text-fg-primary'>
+    <div className='min-h-screen bg-bg text-ink-1'>
       {/* Hero strip */}
-      <div className='max-w-7xl mx-auto pt-24 md:pt-28 px-4 md:px-6 pb-4'>
-        <div className='luxe-glass p-5 md:p-6'>
+      <div className='max-w-7xl mx-auto pt-28 px-4 md:px-6 pb-4 min-w-0'>
+        <div className='bg-surface-1 border border-line rounded-card p-5 md:p-6'>
           <div className='flex flex-col md:flex-row md:items-end md:justify-between gap-4'>
-            <div>
-              <h1 className='text-3xl md:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent'>
-                QR Compiler
+            <div className='min-w-0'>
+              <p className='eyebrow'>Studio · QR Compiler</p>
+              <h1 className='mt-3 text-3xl md:text-5xl font-semibold tracking-tight text-ink-1 break-words'>
+                Compile a <span className='serif-accent text-grad'>scannable</span> QR
               </h1>
-              <p className='text-sm md:text-base text-fg-muted mt-2 max-w-3xl'>
+              <p className='text-[15px] md:text-base text-ink-2 mt-2 max-w-3xl leading-relaxed'>
                 Reed–Solomon ECC gives us a 7–30% pixel budget to break —
                 spend it on a logo, gradient, image bake-in, or all three.
                 Every render is scan-tested live.
               </p>
             </div>
             <div className='flex flex-wrap items-center gap-2'>
-              <span className='inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs'>
-                <AppstoreOutlined className='text-amber-300' />
+              <span className='inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1 text-xs text-ink-2'>
+                <AppstoreOutlined className='text-accent' />
                 {matrixData
                   ? <>v{matrixData.version} · {matrixData.N}×{matrixData.N} · ECC {ecc}</>
                   : <>—</>}
@@ -1633,7 +1634,7 @@ ${inner}
 
       {/* Payload input row */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='luxe-glass p-5'>
+        <div className='bg-surface-1 border border-line rounded-card p-5'>
           <div className='flex items-center gap-2 mb-3'>
             <h2 className='font-bold text-lg'>1. Payload</h2>
             <Tooltip title='Any string the scanner sees. Each type below is just a well-known convention for encoding the string so the OS knows what to do with it (open browser, join Wi-Fi, save contact, …).' overlayStyle={{ maxWidth: 380 }}>
@@ -1659,7 +1660,7 @@ ${inner}
       {/* Top-level view switch: 2D Editor vs 3D Scenes.
           The payload above is shared, so encoding once shows up in both. */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='luxe-glass p-3'>
+        <div className='bg-surface-1 border border-line rounded-card p-3'>
           <Segmented
             block
             value={topTab}
@@ -1815,7 +1816,7 @@ ${inner}
 
       {/* Style controls */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='luxe-glass p-5'>
+        <div className='bg-surface-1 border border-line rounded-card p-5'>
           <div className='flex items-center gap-2 mb-3'>
             <h2 className='font-bold text-lg'>2. Style &amp; encoding</h2>
           </div>
@@ -1956,7 +1957,7 @@ ${inner}
       {/* Preview + scan */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
         <div className='grid grid-cols-1 lg:grid-cols-3 gap-4'>
-          <div className='luxe-glass p-5 lg:col-span-2'>
+          <div className='bg-surface-1 border border-line rounded-card p-5 lg:col-span-2'>
             <div className='flex items-center justify-between mb-3'>
               <h2 className='font-bold text-lg'>3. Live preview</h2>
               <span className='text-[11px] text-fg-muted'>DPR-aware canvas</span>
@@ -1968,7 +1969,7 @@ ${inner}
             </div>
           </div>
 
-          <div className='luxe-glass p-5'>
+          <div className='bg-surface-1 border border-line rounded-card p-5'>
             <div className='flex items-center justify-between mb-3'>
               <h2 className='font-bold text-lg'>4. Live scan-test</h2>
               <ScanOutlined className='text-amber-300 text-lg' />
@@ -1988,15 +1989,15 @@ ${inner}
             </div>
 
             <div className='grid grid-cols-3 gap-2 mt-4 text-center'>
-              <div className='luxe-glass-soft p-2'>
+              <div className='bg-surface-2 border border-line rounded-xl p-2'>
                 <div className='text-[10px] uppercase text-fg-muted'>Decode ms</div>
                 <div className='font-mono font-bold text-amber-300'>{scan.ms.toFixed(1)}</div>
               </div>
-              <div className='luxe-glass-soft p-2'>
+              <div className='bg-surface-2 border border-line rounded-xl p-2'>
                 <div className='text-[10px] uppercase text-fg-muted'>Tries</div>
                 <div className='font-mono font-bold text-fuchsia-300'>{scan.tries}</div>
               </div>
-              <div className='luxe-glass-soft p-2'>
+              <div className='bg-surface-2 border border-line rounded-xl p-2'>
                 <div className='text-[10px] uppercase text-fg-muted'>Budget</div>
                 <div className='font-mono font-bold text-emerald-300'>{(ECC_BUDGET[ecc] * 100).toFixed(0)}%</div>
               </div>
@@ -2011,7 +2012,7 @@ ${inner}
 
       {/* Damage simulator */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='luxe-glass p-5'>
+        <div className='bg-surface-1 border border-line rounded-card p-5'>
           <div className='flex items-center justify-between mb-3'>
             <h2 className='font-bold text-lg'>5. Damage simulator</h2>
             <RadarChartOutlined className='text-rose-300 text-lg' />
@@ -2046,7 +2047,7 @@ ${inner}
 
       {/* Image bake-in */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='luxe-glass p-5'>
+        <div className='bg-surface-1 border border-line rounded-card p-5'>
           <div className='flex items-center justify-between mb-3'>
             <h2 className='font-bold text-lg'>6. Image bake-in</h2>
             <PictureOutlined className='text-fuchsia-300 text-lg' />
@@ -2086,7 +2087,7 @@ ${inner}
 
       {/* Optimizer */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='luxe-glass p-5'>
+        <div className='bg-surface-1 border border-line rounded-card p-5'>
           <div className='flex items-center justify-between mb-3'>
             <h2 className='font-bold text-lg'>7. Auto-optimize</h2>
             <BulbOutlined className='text-amber-300 text-lg' />
@@ -2113,7 +2114,7 @@ ${inner}
 
       {/* Download row */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='luxe-glass p-5'>
+        <div className='bg-surface-1 border border-line rounded-card p-5'>
           <div className='flex items-center justify-between mb-3'>
             <h2 className='font-bold text-lg'>8. Export</h2>
           </div>
@@ -2137,7 +2138,7 @@ ${inner}
 
       {/* Theory panel */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='luxe-glass p-5'>
+        <div className='bg-surface-1 border border-line rounded-card p-5'>
           <h2 className='font-bold text-lg mb-3'>9. How this works</h2>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-6 text-[13px] leading-relaxed text-fg-muted'>
             <div className='space-y-3'>
@@ -2182,7 +2183,7 @@ ${inner}
           share URL at /qr/s/:id. Public toggle + delete are owner-only
           (identified by the X-QR-Owner fingerprint header). */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-16'>
-        <div className='luxe-glass p-5'>
+        <div className='bg-surface-1 border border-line rounded-card p-5'>
           <div className='flex items-center justify-between mb-3'>
             <div>
               <h2 className='font-bold text-lg'>10. My library</h2>

@@ -362,19 +362,19 @@ export default function AudioStudio() {
   const kindObj = KINDS.find(k => k.value === kind)
 
   return (
-    <section className="relative min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <section className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
       <div aria-hidden className="ambient-orb -top-32 left-1/2 -translate-x-1/2" />
       <div aria-hidden className="ambient-orb ambient-orb-cool -bottom-40 -right-32" />
-      <div className="relative max-w-4xl mx-auto">
-        <header className="mb-8">
-          <p className="eyebrow-mono">AI Studio · Audio</p>
-          <div className="flex items-center gap-3 mt-2">
-            <CustomerServiceOutlined className="text-amber-400 text-2xl" />
-            <h1 className="text-3xl sm:text-5xl font-bold leading-tight text-white">
-              Audio Studio
+      <div className="relative max-w-4xl mx-auto min-w-0">
+        <header className="mb-10">
+          <p className="eyebrow">Studio · Audio</p>
+          <div className="flex items-center gap-3 mt-3 min-w-0">
+            <CustomerServiceOutlined className="text-accent text-2xl shrink-0" />
+            <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-tight text-ink-1 break-words">
+              Text in, <span className="serif-accent text-grad">sound out</span>
             </h1>
           </div>
-          <p className="mt-3 text-sm text-fg-secondary max-w-2xl leading-relaxed">
+          <p className="mt-3 text-[15px] text-ink-2 max-w-2xl leading-relaxed">
             Generate music, sound effects, or voice from text prompts. MusicGen + Stable Audio Open + Bark TTS, all on the 5090.
           </p>
         </header>
@@ -383,7 +383,7 @@ export default function AudioStudio() {
             use 4-col on sm+ to keep the row tight; falls back to 2-col + 1-col
             on smaller breakpoints. */}
         <section className="mb-6">
-          <h2 className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Type</h2>
+          <h2 className="eyebrow text-[10px] mb-2">Type</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 [perspective:1200px]">
             {KINDS.map(k => (
               <KindCard key={k.value} kind={k} active={kind === k.value}
@@ -434,7 +434,7 @@ export default function AudioStudio() {
               <div>
                 <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">Song</label>
                 {sttDataUrl ? (
-                  <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 space-y-2">
+                  <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                     {/* Show as <video> if we got a video file, else <audio>.
                         Sniffing by file.type is good enough — the worker
                         does proper magic-byte detection downstream. */}
@@ -460,7 +460,7 @@ export default function AudioStudio() {
                   </Upload.Dragger>
                 )}
               </div>
-              <label className="flex items-center justify-between gap-2 p-3 rounded-lg border border-gray-800 bg-gray-900/40 cursor-pointer">
+              <label className="flex items-center justify-between gap-2 p-3 rounded-lg border border-line bg-surface-1 cursor-pointer">
                 <span className="flex items-center gap-2">
                   <AudioOutlined className="text-base text-amber-300" />
                   <span className="text-xs font-semibold text-gray-200">Transcribe vocals → lyrics</span>
@@ -495,8 +495,8 @@ export default function AudioStudio() {
                       <button key={p.id} type="button" onClick={() => setSttProvider(p.id)}
                         className={`p-2.5 rounded-lg border text-left transition-colors ${
                           active
-                            ? 'border-amber-400/60 bg-amber-500/12'
-                            : 'border-gray-800 bg-gray-900/40 hover:border-gray-700 hover:bg-gray-900'
+                            ? 'border-accent/60 bg-accent/10'
+                            : 'border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2'
                         }`}>
                         <div className={`text-xs font-semibold inline-flex items-center gap-1.5 ${active ? 'text-white' : 'text-gray-200'}`}>{p.icon}{p.label}</div>
                         <div className={`text-[10px] leading-snug mt-0.5 ${active ? 'text-white/70' : 'text-gray-500'}`}>{p.desc}</div>
@@ -513,7 +513,7 @@ export default function AudioStudio() {
               <div>
                 <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">Audio</label>
                 {sttDataUrl ? (
-                  <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 space-y-2">
+                  <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                     <audio src={sttDataUrl} controls className="w-full" />
                     <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
                       <span className="truncate">{sttFile?.name || 'recorded audio'}</span>
@@ -563,7 +563,7 @@ export default function AudioStudio() {
                   Reference voice clip · 6–30s of clean speech
                 </label>
                 {vcRefDataUrl ? (
-                  <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 space-y-2">
+                  <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                     <audio src={vcRefDataUrl} controls className="w-full" />
                     <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
                       <span className="truncate">{vcRefFile?.name || 'recorded clip'}</span>
@@ -600,7 +600,7 @@ export default function AudioStudio() {
                     Melody track <span className="text-gray-600 normal-case font-normal">(optional · falls back to flat speech if empty)</span>
                   </label>
                   {vcMelodyDataUrl ? (
-                    <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 space-y-2">
+                    <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                       <audio src={vcMelodyDataUrl} controls className="w-full" />
                       <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
                         <span className="truncate">{vcMelodyFile?.name || 'hummed melody'}</span>
@@ -724,8 +724,8 @@ export default function AudioStudio() {
         {/* Output — hidden for fast-tts and lipsync (those embed their
             own player / iframe and don't go through the audio queue). */}
         {!['fast-tts', 'lipsync'].includes(kind) && (
-        <section className="luxe-card p-4 mb-6">
-          <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Output</p>
+        <section className="bg-surface-1 border border-line rounded-card p-4 mb-6 min-w-0">
+          <p className="eyebrow text-[10px] mb-2">Output</p>
           {/* Stem-separation result — 4 audio players + optional lyrics */}
           {kind === 'separate' && sepResult ? (
             <>
@@ -1028,11 +1028,11 @@ function KindCard({ kind: k, active, onSelect }) {
     <button type="button" onClick={onSelect}
       className={`relative p-3 rounded-lg text-left border-2 transition-colors overflow-hidden group ${
         active
-          ? 'border-amber-400/70 bg-amber-500/10'
-          : 'border-gray-800 bg-gray-900/40 hover:border-gray-700 hover:bg-gray-900'
+          ? 'border-accent/70 bg-accent/10'
+          : 'border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2'
       }`}>
       {active && (
-        <span aria-hidden className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-amber-500 flex items-center justify-center text-black z-10">
+        <span aria-hidden className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </span>
       )}

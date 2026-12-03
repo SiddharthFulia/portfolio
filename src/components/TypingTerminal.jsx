@@ -63,25 +63,25 @@ const TypingTerminal = () => {
   const currentCmdObj = COMMANDS[currentCmd]
 
   return (
-    <div className="bg-gray-950 rounded-xl border border-gray-800 overflow-hidden font-mono text-xs sm:text-sm">
+    <div className="overflow-hidden rounded-card border border-line bg-surface-1 font-mono text-[13px] sm:text-sm">
       {/* Title bar */}
-      <div className="flex items-center gap-2 px-4 py-2 bg-gray-900 border-b border-gray-800">
+      <div className="flex items-center gap-2 border-b border-line bg-surface-2 px-5 py-2.5">
         <div className="flex gap-1.5">
-          <div className="w-3 h-3 rounded-full bg-red-500" />
-          <div className="w-3 h-3 rounded-full bg-yellow-500" />
-          <div className="w-3 h-3 rounded-full bg-green-500" />
+          <div className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80" />
+          <div className="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80" />
+          <div className="h-2.5 w-2.5 rounded-full bg-[#28c840]/80" />
         </div>
-        <span className="text-gray-500 text-[11px] ml-2">siddharth@portfolio ~ zsh</span>
+        <span className="ml-2 text-[12px] tracking-wide text-ink-3">siddharth@portfolio ~ zsh</span>
       </div>
 
       {/* Terminal content */}
-      <div ref={termRef} className="p-4 max-h-64 overflow-y-auto space-y-1">
+      <div ref={termRef} className="max-h-64 space-y-1.5 overflow-y-auto p-5">
         {lines.map((line, i) => (
           <div key={i}>
             {line.type === 'cmd' ? (
-              <span className="text-green-400">{line.text}</span>
+              <span className="text-accent">{line.text}</span>
             ) : (
-              <pre className="text-gray-400 whitespace-pre-wrap">{line.text}</pre>
+              <pre className="whitespace-pre-wrap break-words font-mono text-ink-2">{line.text}</pre>
             )}
           </div>
         ))}
@@ -89,9 +89,9 @@ const TypingTerminal = () => {
         {/* Currently typing line */}
         {currentCmdObj && phase === 'typing' && (
           <div>
-            <span className="text-green-400">{currentCmdObj.prompt}</span>
-            <span className="text-cyan-300">{currentCmdObj.cmd.slice(0, charIdx)}</span>
-            <span className="inline-block w-2 h-4 bg-cyan-400 animate-pulse ml-px" />
+            <span className="text-accent">{currentCmdObj.prompt}</span>
+            <span className="text-ink-1">{currentCmdObj.cmd.slice(0, charIdx)}</span>
+            <span className="ml-px inline-block h-4 w-2 animate-pulse bg-accent align-middle" />
           </div>
         )}
       </div>

@@ -40,17 +40,17 @@ const ImageGen = () => {
     <div className="space-y-5">
       {/* Provider picker */}
       <div>
-        <p className="text-gray-500 text-[10px] font-semibold uppercase tracking-wider mb-2">Provider</p>
+        <p className="eyebrow text-[10px] mb-2">Provider</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {PROVIDERS.map(p => (
             <button key={p.id} onClick={() => setProvider(p.id)}
-              className={`p-3 rounded-lg border text-left transition-colors ${
+              className={`p-3 min-h-[44px] rounded-lg border text-left transition-colors ${
                 provider === p.id
-                  ? 'border-amber-500 bg-amber-500/12'
-                  : 'border-gray-700 bg-gray-800/40 hover:bg-gray-800'
+                  ? 'border-accent bg-accent/10'
+                  : 'border-line bg-surface-1 hover:bg-surface-2'
               }`}>
-              <div className={`text-sm font-semibold inline-flex items-center gap-2 ${provider === p.id ? 'text-amber-300' : 'text-gray-300'}`}>{p.icon}{p.label}</div>
-              <div className="text-[10px] text-gray-500 mt-0.5">{p.desc}</div>
+              <div className={`text-sm font-semibold inline-flex items-center gap-2 ${provider === p.id ? 'text-accent' : 'text-ink-2'}`}>{p.icon}{p.label}</div>
+              <div className="text-[10px] text-ink-3 mt-0.5">{p.desc}</div>
             </button>
           ))}
         </div>
@@ -69,12 +69,12 @@ const ImageGen = () => {
       <div className="flex flex-wrap gap-2">
         {['A majestic dragon in space', 'Cute robot reading a book', 'Abstract colorful fluid art', 'Cyberpunk Tokyo street', 'Watercolor mountain landscape'].map(s => (
           <button key={s} onClick={() => setPrompt(s)}
-            className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-400 text-xs rounded-lg transition-colors">{s}</button>
+            className="px-3 py-2.5 min-h-[44px] bg-surface-1 border border-line hover:bg-surface-2 hover:border-line-strong text-ink-2 text-xs rounded-lg transition-colors">{s}</button>
         ))}
       </div>
 
       {error && (
-        <div className="p-4 bg-gray-800/60 border border-gray-700 rounded-xl">
+        <div className="p-4 bg-surface-1 border border-line rounded-card">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-yellow-900/50 text-yellow-500 flex items-center justify-center shrink-0">!</div>
             <div>
@@ -92,9 +92,9 @@ const ImageGen = () => {
       )}
 
       {image && (
-        <div className="rounded-2xl overflow-hidden border border-gray-700">
+        <div className="rounded-card overflow-hidden border border-line bg-surface-1">
           <img src={image} alt={prompt} className="w-full max-h-[500px] object-contain bg-black" />
-          <div className="flex items-center justify-between p-3 bg-gray-800/60">
+          <div className="flex items-center justify-between p-3 bg-surface-2">
             <span className="text-gray-400 text-xs truncate max-w-[70%]">{prompt}</span>
             <Button icon={<DownloadOutlined />} onClick={download} size="small">Download</Button>
           </div>
@@ -102,8 +102,8 @@ const ImageGen = () => {
       )}
 
       {!image && !loading && !error && (
-        <div className="h-64 rounded-2xl border border-gray-800 bg-gray-900/50 flex items-center justify-center">
-          <div className="text-center text-gray-600"><PictureOutlined style={{ fontSize: 40 }} /><p className="text-sm mt-2">Type a prompt and click Generate</p></div>
+        <div className="h-64 rounded-card border border-line bg-surface-1 flex items-center justify-center">
+          <div className="text-center text-ink-3"><PictureOutlined style={{ fontSize: 40 }} /><p className="text-sm mt-2">Type a prompt and click Generate</p></div>
         </div>
       )}
     </div>
@@ -153,7 +153,7 @@ const VisionAI = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           {image ? (
-            <div className="rounded-xl overflow-hidden border border-gray-700">
+            <div className="rounded-xl overflow-hidden border border-line bg-surface-1">
               <img src={image} alt="Upload" className="w-full max-h-80 object-contain bg-black" />
               <div className="p-2 flex justify-between">
                 <Button size="small" onClick={() => fileRef.current?.click()}>Change</Button>
@@ -162,9 +162,9 @@ const VisionAI = () => {
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="h-48 rounded-xl border-2 border-dashed border-gray-700 flex items-center justify-center cursor-pointer hover:border-gray-500 transition-colors"
+              <div className="h-48 rounded-xl border border-dashed border-line-strong bg-surface-1 flex items-center justify-center cursor-pointer hover:border-accent/40 transition-colors"
                 onClick={() => fileRef.current?.click()}>
-                <div className="text-center text-gray-500"><PictureOutlined style={{ fontSize: 40 }} /><p className="text-sm mt-2">Click to upload image</p></div>
+                <div className="text-center text-ink-3"><PictureOutlined style={{ fontSize: 40 }} /><p className="text-sm mt-2">Click to upload image</p></div>
               </div>
               <div className="flex items-center gap-2">
                 <div className="flex-1 h-px bg-gray-800" />
@@ -196,14 +196,14 @@ const VisionAI = () => {
           )}
           {error && !isOffline && <div className="p-4 bg-red-900/20 border border-red-800/40 rounded-xl text-red-400 text-sm">{error}</div>}
           {result && (
-            <div className="p-4 bg-gray-900 border border-gray-700 rounded-xl max-h-80 overflow-y-auto">
-              <div className="text-sm text-gray-200 leading-relaxed prose-invert">
+            <div className="p-4 bg-surface-1 border border-line rounded-card max-h-80 overflow-y-auto">
+              <div className="text-sm text-ink-1 leading-relaxed prose-invert">
                 <ReactMarkdown>{result}</ReactMarkdown>
               </div>
             </div>
           )}
           {!result && !loading && !error && (
-            <div className="h-64 rounded-xl border border-gray-800 bg-gray-900/50 flex items-center justify-center text-gray-600 text-sm">
+            <div className="h-64 rounded-card border border-line bg-surface-1 flex items-center justify-center text-ink-3 text-sm">
               Upload an image and click Analyze
             </div>
           )}
@@ -333,15 +333,15 @@ const TTS = () => {
             icon={<SoundOutlined />}>{loading ? 'Generating...' : 'Generate Audio'}</Button>
 
           {error && (
-            <div className="p-4 bg-gray-800/60 border border-gray-700 rounded-xl">
-              <p className="text-yellow-400 text-sm font-medium">Cloud TTS unavailable</p>
-              <p className="text-gray-500 text-xs mt-1">Google Cloud TTS requires billing setup. Use Browser Voice instead — it works instantly with no setup.</p>
+            <div className="p-4 bg-surface-1 border border-line rounded-card">
+              <p className="text-amber-300 text-sm font-medium">Cloud TTS unavailable</p>
+              <p className="text-ink-3 text-xs mt-1">Google Cloud TTS requires billing setup. Use Browser Voice instead — it works instantly with no setup.</p>
               <Button size="small" className="mt-2" onClick={() => setMode('browser')}>Switch to Browser Voice</Button>
             </div>
           )}
 
           {audio && (
-            <div className="p-4 bg-gray-900 border border-gray-700 rounded-xl">
+            <div className="p-4 bg-surface-1 border border-line rounded-card">
               <audio controls src={audio} className="w-full" />
               <Button size="small" className="mt-2" icon={<DownloadOutlined />}
                 onClick={() => { const a = document.createElement('a'); a.href = audio; a.download = 'speech.mp3'; a.click() }}>
@@ -387,9 +387,9 @@ const Summarizer = () => {
       {error && <div className="p-4 bg-red-900/20 border border-red-800/40 rounded-xl text-red-400 text-sm">{error}</div>}
 
       {summary && (
-        <div className="p-4 bg-gray-900 border border-gray-700 rounded-xl">
+        <div className="p-4 bg-surface-1 border border-line rounded-card">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-gray-500 font-semibold uppercase">Summary</span>
+            <span className="eyebrow text-xs">Summary</span>
             <Button size="small" icon={copied ? <CheckOutlined /> : <CopyOutlined />} onClick={copy}>
               {copied ? 'Copied' : 'Copy'}
             </Button>
@@ -404,23 +404,20 @@ const Summarizer = () => {
 // ─── Main Page ───
 const AIStudio = () => {
   return (
-    <div className="min-h-screen bg-gray-950 text-white">
+    <div className="min-h-screen bg-bg text-ink-1">
       <div className="relative overflow-hidden">
-        <div className="relative max-w-5xl mx-auto px-5 sm:px-6 pt-28 sm:pt-32 pb-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-gray-900/60 border border-gray-700 mb-3">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-            <span className="text-[11px] uppercase tracking-wider text-gray-300 font-semibold">4 tools · multi-provider</span>
-          </div>
-          <h1 className="font-poppins font-black text-4xl sm:text-5xl md:text-6xl text-white leading-tight mb-2">
-            AI Studio
+        <div className="relative max-w-5xl mx-auto px-5 sm:px-6 pt-28 sm:pt-32 pb-6 min-w-0">
+          <p className="eyebrow">Studio · 4 tools · multi-provider</p>
+          <h1 className="mt-3 text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-ink-1 leading-tight mb-2 break-words">
+            One studio, <span className="serif-accent text-grad">four tools</span>
           </h1>
-          <p className="text-gray-400 text-sm sm:text-base max-w-xl">
+          <p className="text-ink-2 text-[15px] sm:text-base max-w-xl leading-relaxed">
             Generate images, analyze photos, convert text to speech, and summarize content — Stable Diffusion, FLUX, Groq & more.
           </p>
         </div>
       </div>
 
-      <div className="max-w-5xl mx-auto px-5 sm:px-6 pb-24">
+      <div className="max-w-5xl mx-auto px-5 sm:px-6 pb-24 min-w-0">
         <Tabs
           defaultActiveKey="imagegen"
           size="large"

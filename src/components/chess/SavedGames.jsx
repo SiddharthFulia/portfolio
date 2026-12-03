@@ -199,7 +199,7 @@ export default function SavedGames({ refreshKey, onLoad }) {
           No saved games yet. Click <span className="text-amber-300">Save game</span> after a few moves.
         </p>
       ) : (
-        <div className="space-y-3 max-h-[28rem] overflow-y-auto pr-1">
+        <div data-lenis-prevent className="space-y-3 max-h-[28rem] overflow-y-auto pr-1">
           {grouped.unfiled.length > 0 && (
             <div>
               <p className="text-[10px] uppercase tracking-wider text-gray-600 mb-1">

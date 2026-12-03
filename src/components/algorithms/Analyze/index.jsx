@@ -362,7 +362,7 @@ export default function Analyze({ code, lang, topicSlug }) {
           <div className="px-3 py-1.5 bg-white/[0.02] border-b border-white/10">
             <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-white">Stdout</span>
           </div>
-          <pre className="text-[12px] font-mono text-gray-200 px-3 py-2 max-h-24 overflow-auto whitespace-pre-wrap break-words">
+          <pre data-lenis-prevent className="text-[12px] font-mono text-gray-200 px-3 py-2 max-h-24 overflow-auto whitespace-pre-wrap break-words">
             {output}
           </pre>
         </div>

@@ -1,23 +1,18 @@
-import { VerticalTimeline, VerticalTimelineElement } from "react-vertical-timeline-component";
-import { motion } from "framer-motion";
-import "react-vertical-timeline-component/style.min.css";
-
 import { useState } from "react";
-import { CTA } from "../components";
 import { experiences, skills, publications, achievements, competitiveProgramming } from "../constants";
-import AnimatedCard from '../components/explore/AnimatedCard';
-import GitHubHeatmap from '../components/GitHubHeatmap';
-import TypingTerminal from '../components/TypingTerminal';
+import GitHubHeatmap from "../components/GitHubHeatmap";
+import TypingTerminal from "../components/TypingTerminal";
+import Reveal from "../components/redesign/motion/Reveal";
+import SplitHeading from "../components/redesign/motion/SplitHeading";
+import SpotlightCard from "../components/redesign/ui/SpotlightCard";
+import CountUp from "../components/redesign/ui/CountUp";
+import BigFooterCTA from "../components/redesign/sections/BigFooterCTA";
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 40 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
-};
-
-const stagger = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.1 } },
-};
+// ── Pill button recipes (kit tokens, ≥44px touch targets) ──
+const BTN_PRIMARY =
+  "inline-flex min-h-[44px] items-center justify-center rounded-full bg-accent px-6 py-2.5 text-[15px] font-semibold text-accent-ink transition hover:brightness-110";
+const BTN_SECONDARY =
+  "inline-flex min-h-[44px] items-center justify-center rounded-full border border-line-strong px-6 py-2.5 text-[15px] font-medium text-ink-1 transition-colors hover:bg-white/5";
 
 const EXPERTISE = [
   {
@@ -106,57 +101,52 @@ const EXPERTISE = [
   },
 ];
 
-const EXPERTISE_EFFECTS = { backend:'ice', frontend:'psychic', ai:'dragon', database:'fire', devops:'water', sysdesign:'electric' };
-
 function ExpertiseCard({ item }) {
   const [open, setOpen] = useState(false);
   return (
-    <motion.div variants={fadeUp}>
-      <AnimatedCard effect={EXPERTISE_EFFECTS[item.id] || 'default'}>
-      <div className={`luxe-card overflow-hidden transition-all duration-300 ${open ? 'border-amber-500/40' : ''}`}>
-        {/* Header — always visible, clickable */}
-        <button
-          onClick={() => setOpen(o => !o)}
-          className="w-full text-left"
-        >
-          <div className="p-5 flex items-center justify-between border-b border-white/[0.06]">
-            <div>
-              <h4 className="text-white font-poppins font-bold text-lg">{item.title}</h4>
-              <p className="luxe-body-muted text-xs mt-0.5 max-w-md">{item.summary}</p>
-            </div>
-            <span className={`text-amber-300 text-xl transition-transform duration-300 ${open ? 'rotate-45' : ''}`}>+</span>
+    <SpotlightCard className={`h-full ${open ? '!border-accent/40' : ''}`}>
+      {/* Header — always visible, clickable */}
+      <button
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        className="w-full text-left"
+      >
+        <div className="flex min-h-[44px] items-center justify-between gap-4 border-b border-line p-6">
+          <div className="min-w-0">
+            <h4 className="text-lg font-semibold text-ink-1">{item.title}</h4>
+            <p className="mt-1 max-w-md text-[15px] leading-relaxed text-ink-2">{item.summary}</p>
           </div>
-        </button>
-
-        {/* Tags — always visible */}
-        <div className="px-5 py-3 flex flex-wrap gap-1.5 border-b border-white/[0.06]">
-          {item.tags.map(t => (
-            <span
-              key={t}
-              className="border border-gray-800 bg-white/[0.03] text-gray-300 text-[10px] uppercase tracking-wider font-semibold px-2 py-1 rounded-md"
-            >
-              {t}
-            </span>
-          ))}
+          <span className={`shrink-0 text-2xl leading-none text-accent transition-transform duration-300 ${open ? 'rotate-45' : ''}`}>+</span>
         </div>
+      </button>
 
-        {/* Expandable details */}
-        <div
-          className="overflow-hidden transition-all duration-500 ease-in-out"
-          style={{ maxHeight: open ? '600px' : '0px', opacity: open ? 1 : 0 }}
-        >
-          <ul className="p-5 space-y-3">
-            {item.details.map((d, i) => (
-              <li key={i} className="flex gap-2 luxe-body-muted text-sm leading-relaxed">
-                <span className="text-amber-400 mt-0.5 shrink-0">▸</span>
-                <span>{d}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+      {/* Tags — always visible */}
+      <div className="flex flex-wrap gap-1.5 border-b border-line px-6 py-4">
+        {item.tags.map(t => (
+          <span
+            key={t}
+            className="rounded-md border border-line bg-white/[0.03] px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-ink-2"
+          >
+            {t}
+          </span>
+        ))}
       </div>
-      </AnimatedCard>
-    </motion.div>
+
+      {/* Expandable details */}
+      <div
+        className="overflow-hidden transition-all duration-500 ease-in-out"
+        style={{ maxHeight: open ? '600px' : '0px', opacity: open ? 1 : 0 }}
+      >
+        <ul className="grid gap-3 p-6">
+          {item.details.map((d, i) => (
+            <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-ink-2">
+              <span className="mt-[9px] h-[5px] w-[5px] shrink-0 rounded-full bg-accent" />
+              <span className="min-w-0 break-words">{d}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </SpotlightCard>
   );
 }
 
@@ -174,21 +164,21 @@ const SKILL_GROUPS = [
 
 function SkillGroupCard({ group }) {
   return (
-    <motion.div variants={fadeUp} className="scroll-perf-panel luxe-glass luxe-card-hover p-5">
+    <SpotlightCard className="h-full p-6">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="luxe-eyebrow text-amber-300/80">{group.key}</p>
-          <h4 className="text-white font-semibold text-base mt-1">{group.label}</h4>
+        <div className="min-w-0">
+          <p className="eyebrow">{group.key}</p>
+          <h4 className="mt-1.5 text-base font-semibold text-ink-1">{group.label}</h4>
         </div>
         {/* tiny dark preview thumb — icon stack hint */}
-        <div className="flex -space-x-2 shrink-0">
+        <div className="flex shrink-0 -space-x-2">
           {group.items.slice(0, 3).map((s) => (
             <div
               key={s.name}
               title={s.name}
-              className="w-7 h-7 rounded-md bg-white/[0.04] border border-white/[0.08] flex items-center justify-center"
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-line bg-white/[0.04]"
             >
-              <img src={s.imageUrl} alt={s.name} className="w-4 h-4 object-contain opacity-90" />
+              <img src={s.imageUrl} alt={s.name} className="h-4 w-4 object-contain opacity-90" />
             </div>
           ))}
         </div>
@@ -198,410 +188,424 @@ function SkillGroupCard({ group }) {
         {group.items.map((s) => (
           <span
             key={s.name}
-            className="border border-gray-800 bg-white/[0.03] text-gray-300 text-xs px-2 py-1 rounded-md"
+            className="rounded-md border border-line bg-white/[0.03] px-2 py-1 text-[13px] text-ink-2"
           >
             {s.name}
           </span>
         ))}
       </div>
-    </motion.div>
+    </SpotlightCard>
   );
 }
 
+// Presentation metadata for the experience timeline (kit ExperienceTimeline
+// pattern). Metrics are lifted verbatim from each role's existing bullet facts.
+const EXP_META = {
+  Passionfruit: { hue: 'var(--cat-ai)',  metric: { value: '10K+', label: 'jobs / day' } },
+  'IIT Patna':  { hue: 'var(--cat-sim)', metric: { value: '92%',  label: 'F1-score' } },
+};
+
 const About = () => {
   return (
-    <section className="relative min-h-screen bg-surface-base text-fg-primary pt-28 sm:pt-32 pb-24 px-4 sm:px-6 overflow-hidden">
-      {/* ── Ambient hero orbs — primary anchor behind the headline + cool secondary off-right ── */}
-      <div aria-hidden className="ambient-orb absolute -top-32 left-1/2 -translate-x-1/2" />
-      <div aria-hidden className="ambient-orb ambient-orb-cool absolute top-[40%] -right-40 opacity-70" />
+    <>
+      <section className="relative min-h-screen overflow-x-clip bg-bg pb-28 pt-28 text-ink-1 sm:pt-32">
+        <div className="mx-auto max-w-container px-4 sm:px-6">
 
-      <div className="relative max-w-5xl mx-auto">
+          {/* ── Flagship hero — recruiter dwell-time peaks here. ── */}
+          <div className="max-w-4xl">
+            <Reveal y={16} blur={false}>
+              <p className="eyebrow">About</p>
+            </Reveal>
+            <SplitHeading
+              as="h1"
+              animateOnMount
+              className="mt-4 text-h1 font-extrabold text-ink-1"
+              text="Engineer at an *AI-agent* platform"
+            />
 
-        {/* ── Flagship hero — recruiter dwell-time peaks here, so this is the keep-them-scrolling moment. ── */}
-        <motion.div initial="hidden" animate="show" variants={fadeUp}>
-          <p className="eyebrow-mono">About</p>
-          <h1 className="gradient-text-amber luxe-section-title font-bold text-4xl sm:text-5xl md:text-6xl mt-3 leading-[1.05]">
-            Engineer at an AI-agent platform
-          </h1>
+            {/* Currently-at strip — the first thing recruiters see is the actual day job. */}
+            <Reveal delay={0.15} y={16}>
+              <div className="mt-6 flex flex-wrap items-center gap-2">
+                <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-1 px-4 py-2">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-emerald opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-accent-emerald" />
+                  </span>
+                  <span className="text-[13px] font-medium text-ink-2">
+                    Currently at{" "}
+                    <a href="https://getpassionfruit.com" target="_blank" rel="noreferrer"
+                       className="font-semibold text-accent underline-offset-4 hover:underline">
+                      Passionfruit
+                    </a>{" "}
+                    · Founding Engineer · Remote (NY)
+                  </span>
+                </div>
+                <div className="inline-flex items-center rounded-full border border-line bg-surface-1 px-4 py-2">
+                  <span className="text-[13px] font-medium text-ink-3">Based in Mumbai</span>
+                </div>
+              </div>
+            </Reveal>
 
-          {/* Currently-at strip — replaces the generic status pill so the first
-              thing recruiters see is the actual day job, not a marketing line. */}
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full
-                            bg-surface-elevated/60 backdrop-blur-sm border border-line">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent-emerald opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-accent-emerald" />
-              </span>
-              <span className="text-xs font-medium text-fg-secondary">
-                Currently at{" "}
+            {/* Day-job narrative — what Passionfruit actually is, what he builds there. */}
+            <Reveal delay={0.2} y={16}>
+              <p className="mt-6 max-w-2xl text-[16px] leading-relaxed text-ink-2">
+                I'm a Founding Engineer at{" "}
                 <a href="https://getpassionfruit.com" target="_blank" rel="noreferrer"
-                   className="text-accent-amber hover:text-amber-200 underline-offset-4 hover:underline font-semibold">
+                   className="font-semibold text-accent underline-offset-4 hover:underline">
                   Passionfruit
+                </a>
+                , an AI-agent platform that turns prompts into deployable agents. We ship two
+                products on the same stack: <span className="font-medium text-ink-1">Getoz</span>,
+                where teams build, version, and publish AI agents from natural language, and{" "}
+                <span className="font-medium text-ink-1">Tryworkflows</span>, an ops
+                layer that runs SEO agencies on top of those agents. My work spans the backend
+                that powers it — 100+ REST APIs, GSC + GA4 pipelines across 200+ sites,
+                RabbitMQ workers processing 10K+ jobs/day, and the data plane feeding the
+                agent runtime.
+              </p>
+
+              {/* Before-that + portfolio-context paragraph — separates day job from side work. */}
+              <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-ink-2">
+                Before Passionfruit I was an ML Research Intern at{" "}
+                <a href="https://www.iitp.ac.in" target="_blank" rel="noreferrer"
+                   className="font-medium text-accent underline-offset-4 hover:underline">
+                  IIT Patna
                 </a>{" "}
-                · Founding Engineer · Remote (NY)
-              </span>
-            </div>
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full
-                            bg-surface-elevated/40 backdrop-blur-sm border border-line">
-              <span className="text-xs font-medium text-fg-muted">Based in Mumbai</span>
-            </div>
+                working on graph neural networks for Ethereum phishing detection. B.Tech in
+                Computer Engineering from DJS College (CGPA 9.1), 3 research publications, and{" "}
+                <a href="https://www.linkedin.com/posts/siddharth-fulia_metahackercup2025-top200-round3-activity-7432281275920728066-5b8P?utm_source=share&utm_medium=member_desktop&rcm=ACoAADbS-ywBYuwbaIFL7brrtMs_7hHq9KiB_bw"
+                   target="_blank" rel="noreferrer"
+                   className="font-medium text-accent underline-offset-4 hover:underline">
+                  Meta Hacker Cup 2025 Global Rank 186
+                </a>.
+              </p>
+
+              {/* Proof-of-work callout — the site itself is a portfolio, not the day job. */}
+              <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-3">
+                <span className="font-medium text-ink-2">About this site:</span>{" "}
+                Everything below — the physics sims, real-time WebGL, WebAssembly chess
+                engine, hand-tracking demos, ML pipelines, and 30+ interactive tools — is a
+                proof-of-work showcase I build in my own time. It's not what I ship at
+                Passionfruit; it's the surface area where I stretch beyond it.
+              </p>
+            </Reveal>
           </div>
-
-          {/* Day-job narrative — what Passionfruit actually is, what he builds there. */}
-          <p className="mt-5 max-w-2xl leading-relaxed text-fg-secondary text-base">
-            I'm a Founding Engineer at{" "}
-            <a href="https://getpassionfruit.com" target="_blank" rel="noreferrer"
-               className="text-accent-amber hover:text-amber-200 underline-offset-4 hover:underline font-semibold">
-              Passionfruit
-            </a>
-            , an AI-agent platform that turns prompts into deployable agents. We ship two
-            products on the same stack: <span className="text-fg-primary font-medium">Getoz</span>,
-            where teams build, version, and publish AI agents from natural language, and{" "}
-            <span className="text-fg-primary font-medium">Tryworkflows</span>, an ops
-            layer that runs SEO agencies on top of those agents. My work spans the backend
-            that powers it — 100+ REST APIs, GSC + GA4 pipelines across 200+ sites,
-            RabbitMQ workers processing 10K+ jobs/day, and the data plane feeding the
-            agent runtime.
-          </p>
-
-          {/* Before-that + portfolio-context paragraph — separates day job from side work. */}
-          <p className="mt-4 max-w-2xl leading-relaxed text-fg-secondary text-base">
-            Before Passionfruit I was an ML Research Intern at{" "}
-            <a href="https://www.iitp.ac.in" target="_blank" rel="noreferrer"
-               className="text-accent-amber hover:text-amber-200 underline-offset-4 hover:underline font-medium">
-              IIT Patna
-            </a>{" "}
-            working on graph neural networks for Ethereum phishing detection. B.Tech in
-            Computer Engineering from DJS College (CGPA 9.1), 3 research publications, and{" "}
-            <a href="https://www.linkedin.com/posts/siddharth-fulia_metahackercup2025-top200-round3-activity-7432281275920728066-5b8P?utm_source=share&utm_medium=member_desktop&rcm=ACoAADbS-ywBYuwbaIFL7brrtMs_7hHq9KiB_bw"
-               target="_blank" rel="noreferrer"
-               className="text-accent-amber hover:text-amber-200 underline-offset-4 hover:underline font-medium">
-              Meta Hacker Cup 2025 Global Rank 186
-            </a>.
-          </p>
-
-          {/* Proof-of-work callout — the site itself is a portfolio, not the day job. */}
-          <p className="mt-4 max-w-2xl leading-relaxed text-fg-muted text-sm">
-            <span className="text-fg-secondary font-medium">About this site:</span>{" "}
-            Everything below — the physics sims, real-time WebGL, WebAssembly chess
-            engine, hand-tracking demos, ML pipelines, and 30+ interactive tools — is a
-            proof-of-work showcase I build in my own time. It's not what I ship at
-            Passionfruit; it's the surface area where I stretch beyond it.
-          </p>
 
           {/* ── Stat strip — recruiter-readable proof points at a glance. ── */}
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            {[
-              { value: '100+',  label: 'REST APIs shipped',  accent: 'text-accent-amber' },
-              { value: '10K+',  label: 'Jobs / day',         accent: 'text-accent-rose' },
-              { value: '200+',  label: 'GSC / GA4 sites',    accent: 'text-accent-fuchsia' },
-              { value: '186',   label: 'Hacker Cup global',  accent: 'text-accent-cyan' },
-            ].map((s) => (
-              <div key={s.label}
-                   className="luxe-card p-5 sm:p-6 flex flex-col gap-1 transition-transform hover:-translate-y-0.5">
-                <p className={`font-poppins font-extrabold text-2xl sm:text-3xl tabular-nums ${s.accent}`}>{s.value}</p>
-                <p className="text-fg-muted text-xs uppercase tracking-wider">{s.label}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-7 flex flex-wrap gap-3">
-            <a href="/resume.pdf" target="_blank" rel="noreferrer"
-               className="luxe-btn luxe-btn-primary tap-44">
-              View / Download Resume
-            </a>
-            <a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer"
-               className="luxe-btn luxe-btn-secondary tap-44">
-              LinkedIn Profile
-            </a>
-            <a href="mailto:siddharthfulia7@gmail.com"
-               className="luxe-btn luxe-btn-secondary tap-44">
-              Email Me
-            </a>
-          </div>
-        </motion.div>
-
-        {/* ── Terminal ── */}
-        <motion.div
-          className="mt-12 luxe-card overflow-hidden"
-          initial="hidden" whileInView="show" variants={fadeUp} viewport={{ once: true }}
-        >
-          <TypingTerminal />
-        </motion.div>
-
-        {/* ── GitHub contributions ── */}
-        <motion.div
-          className="mt-10 luxe-card p-5 sm:p-6"
-          initial="hidden" whileInView="show" variants={fadeUp} viewport={{ once: true }}
-        >
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-fg-primary font-semibold text-base">GitHub contributions</h3>
-            <span className="text-fg-muted text-xs">@Sid-passion</span>
-          </div>
-          <GitHubHeatmap username="Sid-passion" />
-        </motion.div>
-
-        {/* ── Skills & Experience (2-column layout) ── */}
-        <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 gap-8">
-
-          {/* LEFT: Skills */}
-          <motion.div
-            initial="hidden" whileInView="show" variants={stagger} viewport={{ once: true }}
-          >
-            <p className="eyebrow-mono">Skills</p>
-            <h2 className="luxe-section-title text-2xl text-fg-primary mt-2">Tech stack</h2>
-            <p className="text-fg-secondary leading-relaxed mt-2 max-w-2xl">
-              Languages, frameworks, and tools I reach for to ship production systems.
-            </p>
-
-            <div className="mt-6 flex flex-col gap-4">
-              {SKILL_GROUPS.map((g) => (
-                <SkillGroupCard key={g.key} group={g} />
+          <Reveal delay={0.25}>
+            <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {[
+                { node: <CountUp to={100} suffix="+" />,                    label: 'REST APIs shipped' },
+                { node: <CountUp to={10000} format="compact" suffix="+" />, label: 'Jobs / day' },
+                { node: <CountUp to={200} suffix="+" />,                    label: 'GSC / GA4 sites' },
+                { node: <CountUp to={186} />,                               label: 'Hacker Cup global' },
+              ].map((s) => (
+                <div key={s.label}
+                     className="flex min-w-0 flex-col gap-1.5 rounded-card border border-line bg-surface-1 p-5 sm:p-6">
+                  <p className="w-fit font-serif text-3xl italic leading-none text-grad sm:text-4xl">{s.node}</p>
+                  <p className="text-[12px] uppercase tracking-wider text-ink-3">{s.label}</p>
+                </div>
               ))}
             </div>
-          </motion.div>
+          </Reveal>
 
-          {/* RIGHT: Experience */}
-          <motion.div
-            initial="hidden" whileInView="show" variants={stagger} viewport={{ once: true }}
-          >
-            <p className="eyebrow-mono">Experience</p>
-            <h2 className="luxe-section-title text-2xl text-fg-primary mt-2">Where I've shipped</h2>
-            <p className="text-fg-secondary leading-relaxed mt-2 max-w-2xl">
-              Cutting-edge companies and research labs where I've shipped real impact.
-            </p>
-
-            {/* Timeline rail */}
-            <div className="relative mt-6 pl-5">
-              <div
-                aria-hidden
-                className="absolute left-[6px] top-1 bottom-1 w-px"
-                style={{
-                  backgroundImage:
-                    'linear-gradient(to bottom, rgba(251,191,36,0.45) 0, rgba(251,191,36,0.45) 4px, transparent 4px, transparent 8px)',
-                  backgroundSize: '1px 8px',
-                  backgroundRepeat: 'repeat-y',
-                }}
-              />
-
-              <div className="flex flex-col gap-4">
-                {experiences.map((exp) => (
-                  <motion.div key={exp.company_name} variants={fadeUp} className="relative">
-                    {/* node */}
-                    <span
-                      aria-hidden
-                      className="absolute -left-5 top-5 w-3 h-3 rounded-full bg-surface-elevated border-2"
-                      style={{ borderColor: '#fbbf24' }}
-                    />
-                    <div className="scroll-perf-card-lg luxe-glass luxe-card-hover p-5 sm:p-6">
-                      <div className="flex items-start justify-between gap-3 flex-wrap">
-                        <a
-                          href={exp.company_link}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-fg-primary font-semibold hover:text-accent-amber transition-colors"
-                        >
-                          {exp.company_name} ↗
-                        </a>
-                        <span className="text-fg-muted text-xs">{exp.date}</span>
-                      </div>
-                      <p className="text-accent-rose text-sm font-medium mt-1">{exp.title}</p>
-                      <ul className="mt-3 space-y-2">
-                        {exp.points.map((point, i) => (
-                          <li key={i} className="flex gap-2 text-fg-secondary text-sm leading-relaxed">
-                            <span className="mt-1.5 shrink-0 w-1 h-1 rounded-full bg-accent-amber/70" />
-                            <span>{point}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
+          <Reveal delay={0.3} y={16}>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="/resume.pdf" target="_blank" rel="noreferrer" className={BTN_PRIMARY}>
+                View / Download Resume
+              </a>
+              <a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer"
+                 className={BTN_SECONDARY}>
+                LinkedIn Profile
+              </a>
+              <a href="mailto:siddharthfulia7@gmail.com" className={BTN_SECONDARY}>
+                Email Me
+              </a>
             </div>
-          </motion.div>
-        </div>
+          </Reveal>
 
-        {/* ── Tech Expertise ── */}
-        <div className="mt-20">
-          <motion.p className="eyebrow-mono" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>What I build</motion.p>
-          <motion.h2 className="luxe-section-title text-3xl text-fg-primary mt-2" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>Systems I've designed and shipped</motion.h2>
-          <motion.p className="mt-3 max-w-2xl leading-relaxed text-fg-secondary" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>
-            Real-world systems across the stack — click each to see details.
-          </motion.p>
-          <motion.div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6"
-            initial="hidden" whileInView="show" variants={stagger} viewport={{ once: true }}>
-            {EXPERTISE.map(item => (
-              <ExpertiseCard key={item.id} item={item} />
-            ))}
-          </motion.div>
-        </div>
+          {/* ── Terminal ── */}
+          <Reveal className="mt-16">
+            <TypingTerminal />
+          </Reveal>
 
-        {/* ── Research & Publications ── */}
-        <div className="mt-20">
-          <motion.p className="eyebrow-mono" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>Research</motion.p>
-          <motion.h2 className="luxe-section-title text-3xl text-fg-primary mt-2" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>Publications</motion.h2>
-          <motion.p className="mt-3 max-w-2xl leading-relaxed text-fg-secondary" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>
-            3 papers published / accepted in international journals and conferences.
-          </motion.p>
-          <motion.div className="mt-10 flex flex-col gap-5"
-            initial="hidden" whileInView="show" variants={stagger} viewport={{ once: true }}>
-            {publications.map((pub) => {
-              const CardWrapper = pub.link
-                ? ({ children }) => (
-                    <a href={pub.link} target="_blank" rel="noreferrer" className="block group">{children}</a>
-                  )
-                : ({ children }) => <div className="group">{children}</div>;
+          {/* ── GitHub contributions ── */}
+          <Reveal className="mt-8">
+            <div className="rounded-card border border-line bg-surface-1 p-5 sm:p-7">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-base font-semibold text-ink-1">GitHub contributions</h3>
+                <span className="font-mono text-[12px] text-ink-3">@Sid-passion</span>
+              </div>
+              <GitHubHeatmap username="Sid-passion" />
+            </div>
+          </Reveal>
 
-              return (
-                <motion.div key={pub.title} variants={fadeUp}>
-                  <CardWrapper>
-                    <div className="luxe-glass luxe-card-hover p-6">
-                      <div className="flex items-start justify-between gap-4 flex-wrap">
-                        <div>
-                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md
-                                           bg-amber-500/10 border border-amber-500/30 text-amber-200">
-                            {pub.status}
+          {/* ── Experience — kit ExperienceTimeline pattern: sticky title, glowing
+                 rail, one big serif metric per role, every card fully visible. ── */}
+          <div className="mt-28 grid items-start gap-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,2fr)] md:gap-14">
+            <Reveal className="md:sticky md:top-28">
+              <p className="eyebrow">Experience</p>
+              <h2 className="mt-3 text-h2 font-extrabold text-ink-1">
+                Where I've <span className="serif-accent text-grad">shipped</span>
+              </h2>
+              <p className="mt-4 max-w-[34ch] text-[15px] leading-relaxed text-ink-2">
+                Cutting-edge companies and research labs where I've shipped real impact.
+              </p>
+            </Reveal>
+
+            <div className="relative grid min-w-0 gap-4 pl-7">
+              <span
+                aria-hidden
+                className="absolute bottom-2.5 left-[5px] top-2.5 w-px"
+                style={{ background: 'linear-gradient(var(--accent), var(--rose), var(--cat-eng))' }}
+              />
+              {experiences.map((exp, i) => {
+                const meta = EXP_META[exp.company_name] ?? { hue: 'var(--accent)', metric: null };
+                return (
+                  <Reveal key={exp.company_name} delay={i * 0.08}>
+                    <article className="relative grid gap-6 rounded-card border border-line bg-surface-1 p-6 md:grid-cols-[minmax(0,1fr)_auto] md:gap-8 md:p-9">
+                      <span
+                        aria-hidden
+                        className="absolute -left-7 top-9 h-[11px] w-[11px] rounded-full border-2 bg-bg"
+                        style={{ borderColor: meta.hue, boxShadow: `0 0 18px ${meta.hue}` }}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[14px] text-ink-3">{exp.date}</p>
+                        <h3 className="mt-1.5 text-[clamp(26px,3vw,38px)] font-bold leading-[1.05] tracking-[-0.03em]">
+                          <a
+                            href={exp.company_link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-ink-1 transition-colors hover:text-accent"
+                          >
+                            {exp.company_name} ↗
+                          </a>
+                        </h3>
+                        <p className="mt-1.5 text-[15px]" style={{ color: meta.hue }}>{exp.title}</p>
+                        <ul className="mt-4 grid gap-2 text-[15px] leading-relaxed text-ink-2">
+                          {exp.points.map((point, j) => (
+                            <li key={j} className="flex gap-3">
+                              <span className="mt-[9px] h-[5px] w-[5px] shrink-0 rounded-full" style={{ background: meta.hue }} />
+                              <span className="min-w-0 break-words">{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      {meta.metric && (
+                        <div className="flex flex-col justify-end md:items-end md:text-right">
+                          <span
+                            className="whitespace-nowrap font-serif text-[clamp(44px,5vw,80px)] italic leading-none"
+                            style={{ color: meta.hue }}
+                          >
+                            {meta.metric.value}
                           </span>
-                          <p className="luxe-body-muted text-xs mt-1">{pub.conference}</p>
+                          <span className="text-[14px] text-ink-3">{meta.metric.label}</span>
                         </div>
-                        {pub.linkLabel && (
-                          <span className="text-amber-300 text-sm font-semibold group-hover:underline whitespace-nowrap">
-                            {pub.linkLabel} ↗
-                          </span>
+                      )}
+                    </article>
+                  </Reveal>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ── Skills ── */}
+          <div className="mt-28">
+            <Reveal>
+              <p className="eyebrow">Skills</p>
+              <h2 className="mt-3 text-h2 font-extrabold text-ink-1">
+                Tech <span className="serif-accent text-grad">stack</span>
+              </h2>
+              <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+                Languages, frameworks, and tools I reach for to ship production systems.
+              </p>
+            </Reveal>
+            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {SKILL_GROUPS.map((g, i) => (
+                <Reveal key={g.key} delay={i * 0.06} className="min-w-0">
+                  <SkillGroupCard group={g} />
+                </Reveal>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Tech Expertise ── */}
+          <div className="mt-28">
+            <Reveal>
+              <p className="eyebrow">What I build</p>
+              <h2 className="mt-3 text-h2 font-extrabold text-ink-1">
+                Systems I've designed and <span className="serif-accent text-grad">shipped</span>
+              </h2>
+              <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+                Real-world systems across the stack — click each to see details.
+              </p>
+            </Reveal>
+            <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
+              {EXPERTISE.map((item, i) => (
+                <Reveal key={item.id} delay={(i % 2) * 0.08} className="min-w-0">
+                  <ExpertiseCard item={item} />
+                </Reveal>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Research & Publications ── */}
+          <div className="mt-28">
+            <Reveal>
+              <p className="eyebrow">Research</p>
+              <h2 className="mt-3 text-h2 font-extrabold text-ink-1">
+                <span className="serif-accent text-grad">Publications</span>
+              </h2>
+              <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+                3 papers published / accepted in international journals and conferences.
+              </p>
+            </Reveal>
+            <div className="mt-10 grid gap-4 md:gap-5">
+              {publications.map((pub, i) => {
+                const card = (
+                  <SpotlightCard className="p-6 md:p-8">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="min-w-0">
+                        <span className="rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-accent">
+                          {pub.status}
+                        </span>
+                        <p className="mt-2 text-[13px] text-ink-3">{pub.conference}</p>
+                      </div>
+                      {pub.linkLabel && (
+                        <span className="whitespace-nowrap text-[14px] font-semibold text-accent group-hover:underline">
+                          {pub.linkLabel} ↗
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="mt-4 text-lg font-semibold leading-snug text-ink-1 transition-colors group-hover:text-accent md:text-xl">
+                      {pub.title}
+                    </h4>
+                    <ul className="mt-4 grid gap-2">
+                      {pub.highlights.map((h, j) => (
+                        <li key={j} className="flex gap-3 text-[15px] leading-relaxed text-ink-2">
+                          <span className="mt-[9px] h-[5px] w-[5px] shrink-0 rounded-full bg-accent" />
+                          <span className="min-w-0 break-words">{h}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </SpotlightCard>
+                );
+                return (
+                  <Reveal key={pub.title} delay={i * 0.06}>
+                    {pub.link ? (
+                      <a href={pub.link} target="_blank" rel="noreferrer" className="block">
+                        {card}
+                      </a>
+                    ) : (
+                      card
+                    )}
+                  </Reveal>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* ── Achievements ── */}
+          <div className="mt-28">
+            <Reveal>
+              <p className="eyebrow">Achievements</p>
+              <h2 className="mt-3 text-h2 font-extrabold text-ink-1">
+                Competitive <span className="serif-accent text-grad">wins</span>
+              </h2>
+              <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+                Competitive programming, innovation challenges, and global rankings.
+              </p>
+            </Reveal>
+            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {achievements.map((ach, i) => (
+                <Reveal key={ach.title} delay={i * 0.06} className="min-w-0">
+                  <SpotlightCard className="flex h-full flex-col p-6">
+                    <h4 className="text-base font-semibold leading-snug text-ink-1">{ach.title}</h4>
+                    <p className="mt-2 w-fit font-serif text-[clamp(28px,2.5vw,36px)] italic leading-none text-grad">
+                      {ach.rank}
+                    </p>
+                    <p className="mt-3 text-[14px] leading-relaxed text-ink-2">{ach.sub}</p>
+                    <div className="mt-auto flex flex-wrap gap-x-6 pt-3">
+                      <a href={ach.linkedinLink} target="_blank" rel="noreferrer"
+                         className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-accent hover:underline">
+                        LinkedIn Post ↗
+                      </a>
+                      <a href={ach.certLink} target="_blank" rel="noreferrer"
+                         className="inline-flex min-h-[44px] items-center text-[14px] font-semibold text-ink-3 transition-colors hover:text-ink-1 hover:underline">
+                        Certificate ↗
+                      </a>
+                    </div>
+                  </SpotlightCard>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+
+          {/* ── Competitive Programming ── */}
+          <div className="mt-28">
+            <Reveal>
+              <p className="eyebrow">Competitive programming</p>
+              <h2 className="mt-3 text-h2 font-extrabold text-ink-1">
+                CodeChef · <span className="serif-accent text-grad">Codeforces</span>
+              </h2>
+              <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
+                Consistent competitor — strong in DSA, DP, and optimization.
+              </p>
+            </Reveal>
+
+            <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
+              {competitiveProgramming.map((cp, i) => (
+                <Reveal key={cp.platform} delay={i * 0.08} className="min-w-0">
+                  <SpotlightCard className="h-full">
+                    {/* Header */}
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-6">
+                      <div className="min-w-0">
+                        <h4 className="text-xl font-bold text-ink-1">{cp.platform}</h4>
+                        {cp.stars && (
+                          <span className="text-[14px] font-semibold text-accent">{cp.stars} · {cp.rating}</span>
                         )}
                       </div>
-                      <h4 className={`mt-4 font-poppins font-semibold text-base leading-snug
-                                      ${pub.link ? 'text-white group-hover:text-amber-200' : 'text-white'}`}>
-                        {pub.title}
-                      </h4>
-                      <ul className="mt-4 space-y-1.5">
-                        {pub.highlights.map((h, i) => (
-                          <li key={i} className="luxe-body-muted text-sm flex gap-2">
-                            <span className="text-amber-400 mt-0.5">▸</span>
-                            <span>{h}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </CardWrapper>
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        </div>
-
-        {/* ── Achievements ── */}
-        <div className="mt-20">
-          <motion.p className="eyebrow-mono" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>Achievements</motion.p>
-          <motion.h2 className="luxe-section-title text-3xl text-fg-primary mt-2" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>Competitive wins</motion.h2>
-          <motion.p className="mt-3 max-w-2xl leading-relaxed text-fg-secondary" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>
-            Competitive programming, innovation challenges, and global rankings.
-          </motion.p>
-          <motion.div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6"
-            initial="hidden" whileInView="show" variants={stagger} viewport={{ once: true }}>
-            {achievements.map((ach) => (
-              <motion.div key={ach.title} variants={fadeUp}>
-                <div className="luxe-glass luxe-card-hover p-6 h-full flex flex-col gap-3">
-                  <div>
-                    <h4 className="font-poppins font-semibold text-base text-white leading-snug">{ach.title}</h4>
-                    <p className="mt-1 text-2xl font-poppins font-extrabold text-amber-300">{ach.rank}</p>
-                    <p className="luxe-body-muted text-xs mt-2 leading-relaxed">{ach.sub}</p>
-                  </div>
-                  <div className="flex gap-3 flex-wrap pt-1 mt-auto">
-                    <a href={ach.linkedinLink} target="_blank" rel="noreferrer"
-                       className="text-xs font-semibold text-amber-300 hover:text-amber-200 hover:underline">
-                      LinkedIn Post ↗
-                    </a>
-                    <a href={ach.certLink} target="_blank" rel="noreferrer"
-                       className="text-xs font-semibold text-gray-400 hover:text-gray-200 hover:underline">
-                      Certificate ↗
-                    </a>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-
-        {/* ── Competitive Programming ── */}
-        <div className="mt-20">
-          <motion.p className="eyebrow-mono" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>Competitive programming</motion.p>
-          <motion.h2 className="luxe-section-title text-3xl text-fg-primary mt-2" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>CodeChef · Codeforces</motion.h2>
-          <motion.p className="mt-3 max-w-2xl leading-relaxed text-fg-secondary" initial="hidden" whileInView="show"
-            variants={fadeUp} viewport={{ once: true }}>
-            Consistent competitor — strong in DSA, DP, and optimization.
-          </motion.p>
-
-          <motion.div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6"
-            initial="hidden" whileInView="show" variants={stagger} viewport={{ once: true }}>
-            {competitiveProgramming.map((cp) => (
-              <motion.div key={cp.platform} variants={fadeUp}>
-                <div className="luxe-glass luxe-card-hover overflow-hidden">
-                  {/* Header */}
-                  <div className="p-5 flex items-center justify-between border-b border-white/[0.06]">
-                    <div>
-                      <h4 className="text-white font-poppins font-bold text-xl">{cp.platform}</h4>
-                      {cp.stars && (
-                        <span className="text-amber-300 text-sm font-semibold">{cp.stars} · {cp.rating}</span>
-                      )}
-                    </div>
-                    <div className="text-right">
-                      <p className="text-white font-extrabold text-xl">{cp.highlight}</p>
-                      <p className="luxe-body-muted text-xs">{cp.highlightSub}</p>
-                    </div>
-                  </div>
-
-                  {/* Stats row */}
-                  <div className="grid grid-cols-4 divide-x divide-white/[0.06] border-b border-white/[0.06]">
-                    {cp.stats.map((s) => (
-                      <div key={s.label} className="p-3 text-center">
-                        <p className="font-poppins font-bold text-lg text-white">{s.value}</p>
-                        <p className="luxe-body-muted text-[11px]">{s.label}</p>
+                      <div className="text-right">
+                        <p className="w-fit font-serif text-2xl italic leading-tight text-grad md:ml-auto">{cp.highlight}</p>
+                        <p className="text-[12px] text-ink-3">{cp.highlightSub}</p>
                       </div>
-                    ))}
-                  </div>
-
-                  {/* Description + links */}
-                  <div className="p-5">
-                    <p className="luxe-body-muted text-sm leading-relaxed">{cp.description}</p>
-                    <div className="mt-4 flex gap-3 flex-wrap">
-                      <a href={cp.profileLink} target="_blank" rel="noreferrer"
-                         className="luxe-btn luxe-btn-primary">
-                        View Profile ↗
-                      </a>
-                      {cp.linkedinLink && (
-                        <a href={cp.linkedinLink} target="_blank" rel="noreferrer"
-                           className="luxe-btn luxe-btn-secondary">
-                          LinkedIn Post ↗
-                        </a>
-                      )}
                     </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
 
-        <div className="luxe-divider mt-20" />
-        <div className="mt-12">
-          <CTA />
+                    {/* Stats row */}
+                    <div className="grid grid-cols-2 gap-y-5 border-b border-line p-6 sm:grid-cols-4">
+                      {cp.stats.map((s) => (
+                        <div key={s.label} className="min-w-0 text-center">
+                          <p className="text-lg font-bold text-ink-1">{s.value}</p>
+                          <p className="text-[12px] text-ink-3">{s.label}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Description + links */}
+                    <div className="p-6">
+                      <p className="text-[15px] leading-relaxed text-ink-2">{cp.description}</p>
+                      <div className="mt-5 flex flex-wrap gap-3">
+                        <a href={cp.profileLink} target="_blank" rel="noreferrer" className={BTN_PRIMARY}>
+                          View Profile ↗
+                        </a>
+                        {cp.linkedinLink && (
+                          <a href={cp.linkedinLink} target="_blank" rel="noreferrer" className={BTN_SECONDARY}>
+                            LinkedIn Post ↗
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </SpotlightCard>
+                </Reveal>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* ── Big closing CTA (replaces the small CTA strip; keeps the /contact link) ── */}
+      <BigFooterCTA />
+    </>
   );
 };
 

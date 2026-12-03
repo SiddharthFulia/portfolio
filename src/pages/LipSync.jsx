@@ -105,19 +105,19 @@ export default function LipSync() {
   }
 
   return (
-    <section className="relative min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <section className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
       <div aria-hidden className="ambient-orb ambient-orb-cool -top-32 left-1/2 -translate-x-1/2" />
       <div aria-hidden className="ambient-orb -bottom-40 -right-32" />
-      <div className="relative max-w-5xl mx-auto">
-        <header className="mb-8">
-          <p className="eyebrow-mono">AI Studio · Lip Sync</p>
-          <div className="flex items-center gap-3 mt-2">
-            <SoundOutlined className="text-emerald-400 text-2xl" />
-            <h1 className="text-4xl sm:text-5xl font-bold leading-tight text-white">
-              Lip Sync Studio
+      <div className="relative max-w-5xl mx-auto min-w-0">
+        <header className="mb-10">
+          <p className="eyebrow">Studio · Lip Sync</p>
+          <div className="flex items-center gap-3 mt-3 min-w-0">
+            <SoundOutlined className="text-accent text-2xl shrink-0" />
+            <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight leading-tight text-ink-1 break-words">
+              Make a portrait <span className="serif-accent text-grad">speak</span>
             </h1>
           </div>
-          <p className="mt-3 text-sm text-fg-secondary max-w-2xl leading-relaxed">
+          <p className="mt-3 text-[15px] text-ink-2 max-w-2xl leading-relaxed">
             Drop an audio clip + a portrait. Get a talking-head video where the
             mouth tracks the audio perfectly. Runs LatentSync on the 5090 — no
             cloud, no watermark.
@@ -130,8 +130,8 @@ export default function LipSync() {
             flush against the next heading. */}
         <section className="grid sm:grid-cols-2 gap-4 mb-8">
           {/* Source audio — relabelled "driver video" when LivePortrait is picked */}
-          <div className="rounded-2xl border-2 border-dashed border-gray-800 hover:border-emerald-500/40 transition-colors p-4 bg-gray-900/40 flex flex-col gap-2">
-            <p className="text-[10px] uppercase tracking-wider text-gray-500">
+          <div className="rounded-card border border-dashed border-line-strong hover:border-accent/40 transition-colors p-4 bg-surface-1 flex flex-col gap-2 min-w-0">
+            <p className="eyebrow text-[10px]">
               {model === 'liveportrait' ? 'Driver video' : 'Source audio'}
             </p>
             {audioDataUrl ? (
@@ -153,7 +153,7 @@ export default function LipSync() {
                   accept={model === 'liveportrait' ? 'video/*' : 'audio/*,video/*'}
                   beforeUpload={handleAudio}
                   style={{ background: 'transparent', borderColor: 'transparent', padding: '12px 0' }}>
-                  <UploadOutlined className="text-3xl text-emerald-400 mb-2" />
+                  <UploadOutlined className="text-3xl text-accent mb-2" />
                   <p className="text-sm text-gray-300">
                     {model === 'liveportrait'
                       ? 'Drop driver video — the portrait will mimic its expressions'
@@ -184,8 +184,8 @@ export default function LipSync() {
           </div>
 
           {/* Source portrait */}
-          <div className="rounded-2xl border-2 border-dashed border-gray-800 hover:border-cyan-500/40 transition-colors p-4 bg-gray-900/40">
-            <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Portrait image</p>
+          <div className="rounded-card border border-dashed border-line-strong hover:border-accent/40 transition-colors p-4 bg-surface-1 min-w-0">
+            <p className="eyebrow text-[10px] mb-2">Portrait image</p>
             {portraitDataUrl ? (
               <div className="relative">
                 <img src={portraitDataUrl} alt="portrait" className="w-full max-h-72 object-contain rounded-lg" />
@@ -199,7 +199,7 @@ export default function LipSync() {
                 <Upload.Dragger multiple={false} showUploadList={false}
                   accept="image/*" beforeUpload={handlePortrait}
                   style={{ background: 'transparent', borderColor: 'transparent', padding: '20px 0' }}>
-                  <UploadOutlined className="text-3xl text-cyan-400 mb-2" />
+                  <UploadOutlined className="text-3xl text-accent mb-2" />
                   <p className="text-sm text-gray-300">Drop portrait or click to upload</p>
                   <p className="text-[10px] text-gray-500 mt-1">Single face, front-facing works best</p>
                 </Upload.Dragger>
@@ -216,7 +216,7 @@ export default function LipSync() {
         </section>
 
         <section className="mb-6 space-y-2">
-          <label className="text-[10px] uppercase tracking-wider text-gray-500">Lip-sync model</label>
+          <label className="eyebrow text-[10px]">Lip-sync model</label>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 [perspective:1200px]">
             {MODELS.map(m => (
               <ModelCard key={m.value} model={m} active={model === m.value}
@@ -226,8 +226,8 @@ export default function LipSync() {
         </section>
 
         {/* Result */}
-        <section className="rounded-2xl border border-gray-800 bg-gray-900/40 p-4 mb-6">
-          <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Output</p>
+        <section className="rounded-card border border-line bg-surface-1 p-4 mb-6 min-w-0">
+          <p className="eyebrow text-[10px] mb-2">Output</p>
           {job?.outputUrl ? (
             <>
               <video src={job.outputUrl} controls className="w-full max-h-96 rounded-lg" />
@@ -266,7 +266,7 @@ export default function LipSync() {
               }
             />
           ) : (
-            <p className="text-xs text-gray-600 text-center py-8">Result will appear here</p>
+            <p className="text-sm text-ink-3 text-center py-8">Result will appear here</p>
           )}
         </section>
 
@@ -370,11 +370,11 @@ function ModelCard({ model: m, active, onSelect }) {
     <button type="button" onClick={onSelect}
       className={`relative p-3 rounded-lg text-left border-2 transition-colors overflow-hidden group ${
         active
-          ? 'border-emerald-400/70 bg-emerald-500/10'
-          : 'border-gray-800 bg-gray-900/40 hover:border-gray-700 hover:bg-gray-900'
+          ? 'border-accent/70 bg-accent/10'
+          : 'border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2'
       }`}>
       {active && (
-        <span aria-hidden className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-emerald-500 flex items-center justify-center text-black z-10">
+        <span aria-hidden className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </span>
       )}

@@ -30,25 +30,22 @@ const Footer = () => {
   const isDark = DARK_ROUTES.some(r => pathname.startsWith(r));
   const year = new Date().getFullYear();
 
-  // Light-theme footer — kept for /, /about, /projects, /contact paths
-  // that still render on a white background. Same content as the dark
-  // version, just inverted colours.
+  // Compact footer — kept for /, /about, /projects, /contact paths.
+  // Same kit chrome as the full version below, just a single strip.
   if (!isDark) {
     return (
-      <footer className='font-poppins'>
-        <div className='max-w-5xl mx-auto sm:px-16 pb-6 px-8 flex flex-col gap-7'>
-          <hr className='border-slate-200' />
-          <div className='flex flex-wrap gap-7 items-center justify-between'>
-            <p className='text-slate-600'>
-              © {year} <strong className='text-slate-900'>Siddharth Fulia</strong> — built solo, no template.
-            </p>
-            <div className='flex gap-3 justify-center items-center'>
-              {socialLinks.map((link) => (
-                <Link key={link.name} to={link.link} target='_blank' rel='noopener'>
-                  <img src={link.iconUrl} alt={link.name} className='w-6 h-6 object-contain' />
-                </Link>
-              ))}
-            </div>
+      <footer className='font-sans border-t border-line bg-bg text-ink-2'>
+        <div className='max-w-container mx-auto px-6 sm:px-10 py-8 flex flex-wrap gap-6 items-center justify-between'>
+          <p className='text-body text-ink-3'>
+            © {year} <strong className='font-medium text-ink-1'>Siddharth Fulia</strong> — built solo, no template.
+          </p>
+          <div className='flex gap-3 justify-center items-center'>
+            {socialLinks.map((link) => (
+              <Link key={link.name} to={link.link} target='_blank' rel='noopener'
+                className='inline-flex items-center justify-center w-11 h-11 rounded-full border border-line bg-surface-1 opacity-70 hover:opacity-100 hover:border-line-strong transition'>
+                <img src={link.iconUrl} alt={link.name} className='w-5 h-5 object-contain' />
+              </Link>
+            ))}
           </div>
         </div>
       </footer>
@@ -61,22 +58,24 @@ const Footer = () => {
   // used elsewhere; the body sits on bg-surface-base so the eye reads
   // the page → footer transition as one continuous dark surface.
   return (
-    <footer className='font-poppins bg-surface-base text-fg-secondary border-t border-line/60'>
-      <div className='max-w-6xl mx-auto px-6 sm:px-10 py-12'>
+    <footer className='font-sans bg-bg text-ink-2 border-t border-line'>
+      <div className='max-w-container mx-auto px-6 sm:px-10 py-12'>
         <div className='grid grid-cols-1 sm:grid-cols-3 gap-8 mb-10'>
 
           {/* ── Bio column ── */}
           <div>
             <Link to='/' className='inline-block mb-3'>
-              <span className='text-lg font-bold text-amber-300'>Siddharth Fulia</span>
+              <span className='text-lg font-semibold tracking-tight text-ink-1'>
+                Siddharth <span className='serif-accent text-accent'>Fulia</span>
+              </span>
             </Link>
-            <p className='text-sm text-fg-muted leading-relaxed max-w-xs'>
+            <p className='text-body text-ink-2 leading-relaxed max-w-xs'>
               Engineer + designer. Builds AI lanes, chess engines, 3D asset studios, and hand-tracked games.
             </p>
             <div className='mt-4 flex gap-3 items-center'>
               {socialLinks.map((link) => (
                 <Link key={link.name} to={link.link} target='_blank' rel='noopener'
-                  className='opacity-60 hover:opacity-100 transition-opacity'>
+                  className='inline-flex items-center justify-center w-11 h-11 rounded-full border border-line bg-surface-1 opacity-70 hover:opacity-100 hover:border-line-strong transition'>
                   <img src={link.iconUrl} alt={link.name} className='w-5 h-5 object-contain' />
                 </Link>
               ))}
@@ -85,12 +84,12 @@ const Footer = () => {
 
           {/* ── Tools column ── */}
           <div>
-            <h4 className='eyebrow-mono mb-3'>Tools</h4>
+            <h4 className='eyebrow mb-3'>Tools</h4>
             <ul className='space-y-2'>
               {COL_TOOLS.map(item => (
                 <li key={item.to}>
                   <Link to={item.to}
-                    className='text-sm text-fg-secondary hover:text-fg-primary transition-colors'>
+                    className='inline-block py-0.5 text-body text-ink-2 hover:text-ink-1 transition-colors'>
                     {item.label}
                   </Link>
                 </li>
@@ -100,12 +99,12 @@ const Footer = () => {
 
           {/* ── Explore column ── */}
           <div>
-            <h4 className='eyebrow-mono mb-3'>Explore</h4>
+            <h4 className='eyebrow mb-3'>Explore</h4>
             <ul className='space-y-2'>
               {COL_EXPLORE.map(item => (
                 <li key={item.to}>
                   <Link to={item.to}
-                    className='text-sm text-fg-secondary hover:text-fg-primary transition-colors'>
+                    className='inline-block py-0.5 text-body text-ink-2 hover:text-ink-1 transition-colors'>
                     {item.label}
                   </Link>
                 </li>
@@ -115,11 +114,11 @@ const Footer = () => {
         </div>
 
         {/* ── Bottom strip ── */}
-        <div className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-6 border-t border-line/60'>
-          <p className='text-xs text-fg-muted'>
+        <div className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pt-6 border-t border-line'>
+          <p className='text-xs text-ink-3'>
             © {year} Siddharth Fulia — built solo, no template, no AI-generated copy.
           </p>
-          <p className='text-[10px] font-mono text-fg-muted/60 uppercase tracking-wider'>
+          <p className='eyebrow !text-[10px]'>
             v2.0 · React · Vite · Tailwind · antd
           </p>
         </div>

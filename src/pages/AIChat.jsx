@@ -97,19 +97,19 @@ const CodeBlock = ({ children, className }) => {
     setCopied(true); setTimeout(() => setCopied(false), 2000)
   }
   return (
-    <div className="relative my-2 rounded-lg overflow-hidden border border-gray-700">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-gray-800/80 border-b border-gray-700">
-        <span className="text-[10px] text-gray-500 font-mono">{lang || 'code'}</span>
-        <button onClick={copy} className="text-gray-500 hover:text-white transition-colors">
-          {copied ? <CheckOutlined style={{ fontSize: 12, color: '#4caf50' }} /> : <CopyOutlined style={{ fontSize: 12 }} />}
+    <div className="relative my-2 rounded-xl overflow-hidden border border-line">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-surface-2 border-b border-line">
+        <span className="text-[10px] text-ink-3 font-mono">{lang || 'code'}</span>
+        <button onClick={copy} className="text-ink-3 hover:text-ink-1 transition-colors">
+          {copied ? <CheckOutlined style={{ fontSize: 12, color: 'var(--accent)' }} /> : <CopyOutlined style={{ fontSize: 12 }} />}
         </button>
       </div>
-      <pre className="p-3 bg-gray-950 overflow-x-auto text-xs leading-relaxed"><code>{code}</code></pre>
+      <pre className="p-3 bg-bg overflow-x-auto text-xs leading-relaxed"><code>{code}</code></pre>
     </div>
   )
 }
 const InlineCode = ({ children }) => (
-  <code className="px-1.5 py-0.5 bg-gray-800 text-cyan-400 text-xs rounded font-mono">{children}</code>
+  <code className="px-1.5 py-0.5 bg-surface-2 text-accent text-xs rounded font-mono">{children}</code>
 )
 const MarkdownMessage = ({ content }) => (
   <ReactMarkdown components={{
@@ -118,18 +118,18 @@ const MarkdownMessage = ({ content }) => (
     p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
     ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
     ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
-    li: ({ children }) => <li className="text-sm">{children}</li>,
+    li: ({ children }) => <li className="text-body">{children}</li>,
     h1: ({ children }) => <h1 className="text-lg font-bold mb-2">{children}</h1>,
     h2: ({ children }) => <h2 className="text-base font-bold mb-2">{children}</h2>,
-    h3: ({ children }) => <h3 className="text-sm font-bold mb-1">{children}</h3>,
-    strong: ({ children }) => <strong className="font-bold text-white">{children}</strong>,
-    em: ({ children }) => <em className="italic text-gray-300">{children}</em>,
-    blockquote: ({ children }) => <blockquote className="border-l-2 border-cyan-500 pl-3 my-2 text-gray-400 italic">{children}</blockquote>,
-    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-cyan-400 hover:underline">{children}</a>,
-    table: ({ children }) => <div className="overflow-x-auto my-2"><table className="min-w-full text-xs border border-gray-700">{children}</table></div>,
-    th: ({ children }) => <th className="px-2 py-1 bg-gray-800 border border-gray-700 text-left font-semibold">{children}</th>,
-    td: ({ children }) => <td className="px-2 py-1 border border-gray-700">{children}</td>,
-    hr: () => <hr className="my-3 border-gray-700" />,
+    h3: ({ children }) => <h3 className="text-[15px] font-bold mb-1">{children}</h3>,
+    strong: ({ children }) => <strong className="font-bold text-ink-1">{children}</strong>,
+    em: ({ children }) => <em className="italic text-ink-2">{children}</em>,
+    blockquote: ({ children }) => <blockquote className="border-l-2 border-accent/60 pl-3 my-2 text-ink-2 italic">{children}</blockquote>,
+    a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{children}</a>,
+    table: ({ children }) => <div className="overflow-x-auto my-2"><table className="min-w-full text-xs border border-line">{children}</table></div>,
+    th: ({ children }) => <th className="px-2 py-1 bg-surface-2 border border-line text-left font-semibold">{children}</th>,
+    td: ({ children }) => <td className="px-2 py-1 border border-line">{children}</td>,
+    hr: () => <hr className="my-3 border-line" />,
   }}>{content}</ReactMarkdown>
 )
 
@@ -548,7 +548,7 @@ const AIChat = () => {
 
   // ─── Render ─────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-black text-gray-100 pt-24 sm:pt-32">
+    <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32">
       <div className="flex">
         <ChatSidebar
           refreshKey={sidebarRefresh}
@@ -559,17 +559,17 @@ const AIChat = () => {
 
         <main className="flex-1 min-w-0 flex flex-col min-h-[calc(100vh-5rem)] max-h-[calc(100vh-5rem)]">
           {/* Header: provider tabs + model picker */}
-          <header className="border-b border-gray-800 bg-gray-950/50 backdrop-blur-md px-3 sm:px-5 py-3">
+          <header className="border-b border-line bg-surface-1/80 backdrop-blur-md px-3 sm:px-5 py-3">
             <div className="flex items-center gap-2 mb-2">
               <button onClick={() => setMobileSidebarOpen(true)}
-                className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg bg-gray-900 hover:bg-gray-800 text-gray-300">
+                className="lg:hidden w-11 h-11 inline-flex items-center justify-center rounded-full border border-line bg-surface-2 hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
                 <MenuOutlined />
               </button>
-              <h1 className="font-poppins font-black text-xl sm:text-2xl leading-tight pb-0.5 text-white flex-1 min-w-0 truncate">
+              <h1 className="font-sans font-semibold tracking-tight text-xl sm:text-2xl leading-tight pb-0.5 text-ink-1 flex-1 min-w-0 truncate">
                 {conversation?.title || 'AI Chat'}
               </h1>
               {provider === '5090' && (
-                <span className={`luxe-card hidden sm:inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 !rounded-lg ${
+                <span className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[10px] uppercase tracking-wider font-mono font-medium ${
                   localOnline ? 'text-emerald-300' : 'text-rose-300'
                 }`}>
                   <span className={`w-1.5 h-1.5 rounded-full ${localOnline ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
@@ -592,7 +592,7 @@ const AIChat = () => {
                   <Popover
                     trigger="click"
                     placement="bottomRight"
-                    overlayInnerStyle={{ background: 'rgba(10, 10, 14, 0.96)', border: '1px solid rgba(75, 85, 99, 0.4)', backdropFilter: 'blur(8px)' }}
+                    overlayInnerStyle={{ background: 'var(--surface-1)', border: '1px solid var(--line-strong)', borderRadius: 16, backdropFilter: 'blur(8px)' }}
                     content={
                       <GenerationSettings
                         temperature={temperature}
@@ -632,10 +632,10 @@ const AIChat = () => {
                 const active = provider === p.id
                 return (
                   <button key={p.id} onClick={() => setProvider(p.id)}
-                    className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-colors border ${
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${
                       active
-                        ? `text-white ${p.accent} border-transparent`
-                        : 'bg-gray-900/60 text-gray-400 border-gray-800 hover:border-gray-700 hover:text-gray-200'
+                        ? 'bg-accent text-accent-ink border-transparent'
+                        : 'bg-surface-2 text-ink-3 border-line hover:border-line-strong hover:text-ink-1'
                     }`}>
                     {p.icon} {p.label}
                   </button>
@@ -683,7 +683,7 @@ const AIChat = () => {
                           {m.isCode && <Tag color="green" style={{ margin: 0, fontSize: 9 }}>code</Tag>}
                           {disabledByImage && <Tag color="default" style={{ margin: 0, fontSize: 9 }}>image not supported</Tag>}
                         </div>
-                        <div className="text-[10px] text-gray-500">
+                        <div className="text-[10px] text-ink-3">
                           {m.best}{m.size ? ` · ${fmtBytes(m.size)}` : ''}
                         </div>
                       </div>
@@ -692,7 +692,7 @@ const AIChat = () => {
                 })}
               />
               {selectedModelMeta && (
-                <span className="text-[10px] text-gray-500 italic">
+                <span className="text-[11px] text-ink-3 serif-accent">
                   {selectedModelMeta.best}
                 </span>
               )}
@@ -703,7 +703,7 @@ const AIChat = () => {
               long URL inside a single message never produces a page-
               wide horizontal scrollbar (code blocks have their own
               inner scroll, the chat itself stays purely vertical). */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto overflow-x-hidden px-3 sm:px-5 py-4 space-y-3">
+          <div ref={scrollRef} data-lenis-prevent className="flex-1 overflow-y-auto overflow-x-hidden px-3 sm:px-5 py-4 space-y-3">
             {!chatId ? (
               // Empty state: the animated composer hero sits at the top.
               // Submitting through it creates a chat + dispatches the
@@ -723,7 +723,7 @@ const AIChat = () => {
                 />
               </>
             ) : messages.length === 0 ? (
-              <div className="text-center text-gray-500 py-12 text-sm">
+              <div className="text-center text-ink-3 py-12 text-body">
                 Start the conversation — type below or tap 🎙 to speak.
               </div>
             ) : (
@@ -733,7 +733,7 @@ const AIChat = () => {
 
           {/* Composer */}
           {chatId && (
-            <div className="border-t border-gray-800 bg-gray-950/60 backdrop-blur-md px-3 sm:px-5 py-3">
+            <div className="border-t border-line bg-surface-1/80 backdrop-blur-md px-3 sm:px-5 py-3">
               {/* Vision-mode hint — fires when an image is staged but
                   the current model can't see it. Surfaces the available
                   vision models so the user can switch in one click. */}
@@ -769,7 +769,7 @@ const AIChat = () => {
                 }}
                 onChangeImageGenModel={(v) => { setImageGenModel(v); saveOverride({ imageGenModel: v }) }}
               />
-              <p className="text-[9px] text-gray-600 mt-1.5 px-1">
+              <p className="text-[11px] font-mono text-ink-3 mt-1.5 px-1">
                 {provider === '5090'
                   ? `Studio Pro · ${model || 'no model'} · responses stay private`
                   : `Cloud · ${model || 'no model'}`}
@@ -790,13 +790,13 @@ function WelcomeHero({ provider, localModels, localOnline, onPickProvider, onNew
         <div className="flex justify-center mb-3">
           <ChatLogo size={56} glow />
         </div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-cyan-500/12 border border-cyan-500/30 text-[10px] uppercase tracking-wider text-cyan-200 font-semibold mb-3">
+        <div className="eyebrow inline-flex items-center gap-2 px-3 py-1 rounded-full border border-line bg-surface-1 mb-3">
           AI Chat · 4 providers
         </div>
-        <h2 className="text-2xl sm:text-4xl font-black leading-tight pb-1 text-white">
-          Pick a brain and start a conversation
+        <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight leading-tight pb-1 text-ink-1">
+          Pick a <span className="serif-accent text-grad">brain</span> and start a conversation
         </h2>
-        <p className="text-gray-400 text-sm mt-2 max-w-xl mx-auto">
+        <p className="text-ink-2 text-body mt-2 max-w-xl mx-auto">
           Switch between providers on the fly. Each chat saves automatically — find them in the sidebar.
         </p>
       </div>
@@ -807,15 +807,15 @@ function WelcomeHero({ provider, localModels, localOnline, onPickProvider, onNew
           const active = provider === p.id
           return (
             <button key={p.id} onClick={() => onPickProvider(p.id)}
-              className={`luxe-card luxe-card-hover relative p-4 text-left overflow-hidden ${
-                active ? 'border-amber-500/40' : ''
+              className={`relative rounded-card border bg-surface-1 p-4 text-left overflow-hidden transition-colors ${
+                active ? 'border-accent/50 bg-accent/5' : 'border-line hover:border-line-strong hover:bg-surface-2'
               }`}>
               <div className="relative">
                 <div className="flex items-center justify-between mb-1">
-                  <span className={`text-sm font-bold inline-flex items-center gap-2 ${active ? 'text-white' : 'text-gray-200'}`}>{p.icon}{p.label}</span>
-                  {active && <CheckOutlined className="text-amber-300" />}
+                  <span className={`text-body font-semibold inline-flex items-center gap-2 ${active ? 'text-ink-1' : 'text-ink-2'}`}>{p.icon}{p.label}</span>
+                  {active && <CheckOutlined className="text-accent" />}
                 </div>
-                <p className="text-[11px] text-gray-400 leading-snug">{p.blurb}</p>
+                <p className="text-xs text-ink-3 leading-snug">{p.blurb}</p>
               </div>
             </button>
           )
@@ -824,34 +824,34 @@ function WelcomeHero({ provider, localModels, localOnline, onPickProvider, onNew
 
       {/* 5090 lane status panel */}
       {provider === '5090' && (
-        <div className="relative z-10 rounded-lg border border-amber-500/30 bg-amber-500/8 p-4 mb-6">
+        <div className="relative z-10 rounded-card border border-accent/30 bg-accent/5 p-4 mb-6">
           <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-            <h3 className="text-sm font-bold text-amber-300 inline-flex items-center gap-2">
+            <h3 className="text-body font-semibold text-accent inline-flex items-center gap-2">
               <ThunderboltOutlined /> Studio Pro — {localOnline ? 'online' : 'offline'}
             </h3>
-            <span className="text-[10px] font-mono text-gray-500">
+            <span className="text-[10px] font-mono text-ink-3">
               {localModels.length} model{localModels.length === 1 ? '' : 's'} installed
             </span>
           </div>
           {!localOnline && (
-            <p className="text-[11px] text-rose-300 leading-snug mb-2">
+            <p className="text-xs text-rose-300 leading-snug mb-2">
               The personal 5090 lane is taking a break right now — try a cloud provider above.
             </p>
           )}
           {localOnline && localModels.length === 0 && (
-            <p className="text-[11px] text-amber-300 leading-snug mb-2">
+            <p className="text-xs text-accent leading-snug mb-2">
               No local models loaded yet — try a cloud provider above.
             </p>
           )}
           {localModels.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {localModels.slice(0, 8).map(m => (
-                <span key={m.name} className="text-[10px] px-2 py-0.5 rounded-lg bg-gray-900/80 border border-gray-700 text-gray-300 font-mono">
+                <span key={m.name} className="text-[10px] px-2 py-0.5 rounded-full bg-surface-2 border border-line text-ink-2 font-mono">
                   {m.name}
                 </span>
               ))}
               {localModels.length > 8 && (
-                <span className="text-[10px] text-gray-500">+ {localModels.length - 8} more…</span>
+                <span className="text-[10px] text-ink-3">+ {localModels.length - 8} more…</span>
               )}
             </div>
           )}
@@ -885,19 +885,19 @@ function WelcomeHero({ provider, localModels, localOnline, onPickProvider, onNew
 function VisionSwitchHint({ provider, available5090Vision, onSwitchProvider, onSwitchModel }) {
   const has5090Vision = available5090Vision.length > 0
   return (
-    <div className="mb-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 flex items-start gap-3 flex-wrap">
-      <PictureOutlined className="text-base leading-none text-amber-300 mt-0.5" />
+    <div className="mb-2 rounded-xl border border-accent/40 bg-accent/10 px-3 py-2 flex items-start gap-3 flex-wrap">
+      <PictureOutlined className="text-base leading-none text-accent mt-0.5" />
       <div className="flex-1 min-w-0">
-        <p className="text-[11px] text-amber-200 font-semibold">
+        <p className="text-xs text-accent font-semibold">
           This model can't see images.
         </p>
-        <p className="text-[10px] text-amber-300/80 leading-snug mt-0.5">
+        <p className="text-[11px] text-ink-2 leading-snug mt-0.5">
           Switch to a vision-capable model so the image gets used.
         </p>
         <div className="flex items-center gap-1.5 mt-2 flex-wrap">
           {provider === '5090' && has5090Vision && available5090Vision.slice(0, 3).map(m => (
             <button key={m.id} onClick={() => onSwitchModel(m.id)}
-              className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-100 hover:text-white transition-colors">
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-full border border-accent/50 bg-accent/15 hover:bg-accent/25 text-accent hover:text-ink-1 transition-colors">
               <CheckOutlined className="text-[9px]" /> {m.name}
             </button>
           ))}
@@ -910,7 +910,7 @@ function VisionSwitchHint({ provider, available5090Vision, onSwitchProvider, onS
           )}
           {provider !== '5090' && has5090Vision && (
             <button onClick={() => onSwitchProvider('5090')}
-              className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 text-amber-100 hover:text-white transition-colors">
+              className="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-full border border-accent/50 bg-accent/15 hover:bg-accent/25 text-accent hover:text-ink-1 transition-colors">
               <ThunderboltOutlined /> Studio Pro vision
             </button>
           )}
@@ -922,10 +922,10 @@ function VisionSwitchHint({ provider, available5090Vision, onSwitchProvider, onS
 
 function HelpCard({ icon, title, body }) {
   return (
-    <div className="luxe-card p-3">
-      <div className="text-xl text-amber-300 mb-1">{icon}</div>
-      <div className="text-xs font-semibold text-gray-200 mb-1">{title}</div>
-      <p className="text-[11px] text-gray-500 leading-relaxed">{body}</p>
+    <div className="rounded-card border border-line bg-surface-1 p-4">
+      <div className="text-xl text-accent mb-1">{icon}</div>
+      <div className="text-xs font-semibold text-ink-1 mb-1">{title}</div>
+      <p className="text-xs text-ink-3 leading-relaxed">{body}</p>
     </div>
   )
 }
@@ -944,10 +944,10 @@ function CopyReplyButton({ text }) {
     <Tooltip title={done ? 'Copied' : 'Copy reply'}>
       <button
         onClick={handle}
-        className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-md border transition-colors ${
+        className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-full border transition-colors ${
           done
             ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-            : 'border-gray-700 bg-gray-900/60 hover:bg-gray-800 text-gray-300 hover:text-white'
+            : 'border-line bg-surface-2 hover:border-line-strong text-ink-2 hover:text-ink-1'
         }`}>
         {done ? <CheckOutlined /> : <CopyOutlined />}
         <span className="hidden sm:inline">{done ? 'Copied' : 'Copy'}</span>
@@ -968,10 +968,10 @@ function MessageBubble({ msg }) {
       )}
       <div className={`max-w-[88%] sm:max-w-[78%] min-w-0 break-words px-3 sm:px-4 py-2.5 overflow-hidden ${
         isUser
-          ? 'rounded-lg bg-cyan-500/12 border border-cyan-500/30 text-gray-100'
+          ? 'rounded-card rounded-br-lg bg-accent/10 border border-accent/25 text-ink-1'
           : msg._failed
-            ? 'rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-200'
-            : 'luxe-card text-gray-100'
+            ? 'rounded-card rounded-bl-lg bg-rose-500/10 border border-rose-500/30 text-rose-200'
+            : 'rounded-card rounded-bl-lg bg-surface-1 border border-line text-ink-1'
       }`}>
         {msg.imageUrl && (
           <MessageImage
@@ -983,16 +983,16 @@ function MessageBubble({ msg }) {
         {msg._pending ? (
           <div className="flex items-center gap-2 py-1">
             <InlineThinkOrb state="composing" aria-label={`${msg.model || 'model'} composing reply`} />
-            <span className="text-[10px] text-gray-500">{msg.model || 'thinking'}…</span>
+            <span className="text-[10px] font-mono text-ink-3">{msg.model || 'thinking'}…</span>
           </div>
         ) : (
-          <div className="text-sm leading-relaxed">
+          <div className="text-body">
             {isUser ? <p className="whitespace-pre-wrap">{msg.content}</p> : <MarkdownMessage content={msg.content || ''} />}
           </div>
         )}
         {!isUser && !msg._pending && (
-          <div className="mt-2 pt-2 border-t border-gray-800 flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 text-[10px] text-gray-500 font-mono flex-wrap min-w-0">
+          <div className="mt-2 pt-2 border-t border-line flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 text-[10px] text-ink-3 font-mono flex-wrap min-w-0">
               {msg.model && <span className="truncate max-w-[160px]">{msg.model}</span>}
               {msg.elapsedMs && <span>· {(msg.elapsedMs / 1000).toFixed(1)}s</span>}
               {msg.tokensOut && <span>· {msg.tokensOut} tok</span>}
@@ -1010,7 +1010,7 @@ function MessageBubble({ msg }) {
         )}
       </div>
       {isUser && (
-        <div className="w-8 h-8 shrink-0 rounded-lg bg-amber-500 flex items-center justify-center text-white">
+        <div className="w-8 h-8 shrink-0 rounded-full bg-accent flex items-center justify-center text-accent-ink">
           <UserOutlined />
         </div>
       )}
@@ -1041,11 +1041,11 @@ function GenerationSettings({
   const tokVal  = tokIsSet  ? maxTokens   : 1024
   const imgModel = imageGenModel || '@cf/black-forest-labs/flux-1-schnell'
   return (
-    <div className="w-80 p-2 text-gray-200">
+    <div className="w-80 max-w-[82vw] p-2 text-ink-1">
       <div className="text-xs font-semibold mb-1.5 flex items-center gap-1.5">
-        <ExperimentOutlined className="text-cyan-300" /> Generation settings
+        <ExperimentOutlined className="text-accent" /> Generation settings
       </div>
-      <p className="text-[10px] text-gray-500 mb-3 leading-snug">
+      <p className="text-[11px] text-ink-3 mb-3 leading-snug">
         Defaults are optimized for each model. Override only if you know
         what you want — the chat works fine without touching these.
       </p>
@@ -1053,10 +1053,10 @@ function GenerationSettings({
       {/* Temperature */}
       <div className="mb-3">
         <div className="flex items-center justify-between mb-1">
-          <label className="text-[11px] font-semibold text-gray-300">
-            Temperature <span className="text-gray-600">— creativity vs. focus</span>
+          <label className="text-xs font-semibold text-ink-2">
+            Temperature <span className="text-ink-3">— creativity vs. focus</span>
           </label>
-          <span className={`text-[10px] font-mono ${tempIsSet ? 'text-cyan-300' : 'text-gray-600'}`}>
+          <span className={`text-[10px] font-mono ${tempIsSet ? 'text-accent' : 'text-ink-3'}`}>
             {tempIsSet ? tempVal.toFixed(2) : 'default'}
           </span>
         </div>
@@ -1068,10 +1068,10 @@ function GenerationSettings({
           tooltip={{ formatter: (v) => v?.toFixed(2) }}
         />
         <div className="flex items-center justify-between mt-1">
-          <span className="text-[10px] text-gray-600">Lower = focused · Higher = creative</span>
+          <span className="text-[10px] text-ink-3">Lower = focused · Higher = creative</span>
           {tempIsSet && (
             <button onClick={() => onChangeTemperature(null)}
-              className="text-[10px] text-amber-400 hover:text-amber-200 underline">
+              className="text-[11px] text-accent hover:text-ink-1 underline underline-offset-2">
               Use default
             </button>
           )}
@@ -1081,10 +1081,10 @@ function GenerationSettings({
       {/* Max tokens */}
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-[11px] font-semibold text-gray-300">
-            Max tokens <span className="text-gray-600">— reply length cap</span>
+          <label className="text-xs font-semibold text-ink-2">
+            Max tokens <span className="text-ink-3">— reply length cap</span>
           </label>
-          <span className={`text-[10px] font-mono ${tokIsSet ? 'text-cyan-300' : 'text-gray-600'}`}>
+          <span className={`text-[10px] font-mono ${tokIsSet ? 'text-accent' : 'text-ink-3'}`}>
             {tokIsSet ? tokVal : 'default'}
           </span>
         </div>
@@ -1095,10 +1095,10 @@ function GenerationSettings({
           size="small" className="w-full"
         />
         <div className="flex items-center justify-between mt-1">
-          <span className="text-[10px] text-gray-600">~256 = short · ~4096 = essay</span>
+          <span className="text-[10px] text-ink-3">~256 = short · ~4096 = essay</span>
           {tokIsSet && (
             <button onClick={() => onChangeMaxTokens(null)}
-              className="text-[10px] text-amber-400 hover:text-amber-200 underline">
+              className="text-[11px] text-accent hover:text-ink-1 underline underline-offset-2">
               Use default
             </button>
           )}
@@ -1109,10 +1109,10 @@ function GenerationSettings({
           attempt image generation, and no Cloudflare call is made even
           if the model emits a marker. When ON the user picks the
           Cloudflare model that runs the actual render. */}
-      <div className="mt-3 pt-3 border-t border-gray-800">
+      <div className="mt-3 pt-3 border-t border-line">
         <div className="flex items-center justify-between mb-1">
-          <label className="text-[11px] font-semibold text-gray-300 inline-flex items-center gap-1.5">
-            <BgColorsOutlined /> Image generation <span className="text-gray-600">— allow "draw / make an image"</span>
+          <label className="text-xs font-semibold text-ink-2 inline-flex items-center gap-1.5">
+            <BgColorsOutlined /> Image generation <span className="text-ink-3">— allow "draw / make an image"</span>
           </label>
           <Switch
             size="small"
@@ -1123,8 +1123,8 @@ function GenerationSettings({
         {imageGenEnabled ? (
           <>
             <div className="flex items-center justify-between mb-1 mt-2">
-              <label className="text-[11px] text-gray-400">Render with</label>
-              <span className="text-[10px] font-mono text-cyan-300">
+              <label className="text-xs text-ink-2">Render with</label>
+              <span className="text-[10px] font-mono text-accent">
                 {IMAGE_MODELS.find(m => m.id === imgModel)?.name || 'custom'}
               </span>
             </div>
@@ -1143,19 +1143,19 @@ function GenerationSettings({
                 value: m.id,
                 label: (
                   <div className="leading-tight py-0.5">
-                    <div className="text-xs font-semibold text-gray-100">{m.name}</div>
-                    <div className="text-[10px] text-gray-500">{m.hint}</div>
+                    <div className="text-xs font-semibold text-ink-1">{m.name}</div>
+                    <div className="text-[10px] text-ink-3">{m.hint}</div>
                   </div>
                 ),
               }))}
             />
-            <p className="text-[10px] text-gray-500 mt-1.5 leading-snug">
+            <p className="text-[11px] text-ink-3 mt-1.5 leading-snug">
               When on, asking the chat for an image triggers a real render —
               typically 3–8s.
             </p>
           </>
         ) : (
-          <p className="text-[10px] text-gray-600 mt-1 leading-snug">
+          <p className="text-[11px] text-ink-3 mt-1 leading-snug">
             Off: the chat will reply with text only. Toggle on to let it draw / paint /
             render images inline.
           </p>
@@ -1165,7 +1165,7 @@ function GenerationSettings({
       {(tempIsSet || tokIsSet) && (
         <button
           onClick={() => { onChangeTemperature(null); onChangeMaxTokens(null) }}
-          className="mt-3 w-full text-[11px] font-semibold py-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200">
+          className="mt-3 w-full text-xs font-semibold py-2 rounded-full border border-accent/40 bg-accent/10 hover:bg-accent/20 text-accent transition-colors">
           Reset both to defaults
         </button>
       )}

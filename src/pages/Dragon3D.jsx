@@ -47,14 +47,14 @@ export default function Dragon3D() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-20 px-4 sm:px-6">
-      <div className="max-w-6xl mx-auto">
+    <div className="min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-20 px-4 sm:px-6">
+      <div className="max-w-container mx-auto min-w-0">
         <header className="text-center mb-6 sm:mb-10">
-          <p className="luxe-eyebrow text-cyan-300/80">Interactive 3D</p>
-          <h1 className="luxe-section-title text-4xl sm:text-5xl text-white mt-3">
-            Generate a 3D scene
+          <p className="eyebrow">Studio · Interactive 3D</p>
+          <h1 className="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight text-ink-1">
+            Generate a <span className="serif-accent text-grad">3D scene</span>
           </h1>
-          <p className="luxe-body-muted mt-3 max-w-xl mx-auto">
+          <p className="mt-3 max-w-xl mx-auto text-[15px] leading-relaxed text-ink-2">
             Type a description — get a Three.js scene live, render a real
             mesh on the 5090, browse past jobs, or drop in your own model.
           </p>
@@ -89,9 +89,9 @@ export default function Dragon3D() {
               key: 'island',
               label: <span><CompassOutlined /> Island Fly</span>,
               children: (
-                <div className="luxe-card overflow-hidden p-0">
+                <div className="bg-surface-1 border border-line rounded-card overflow-hidden p-0">
                   <IslandFlyScene heightClass="h-[72vh]" />
-                  <div className="px-5 py-4 text-[12px] text-gray-400 border-t border-white/5">
+                  <div className="px-5 py-4 text-[12px] text-ink-3 border-t border-line">
                     Drag left / right to fly through the four stages — the original
                     homepage island scene, kept here on /3d so the new cinematic hero
                     can lead the landing page.
@@ -103,12 +103,12 @@ export default function Dragon3D() {
               key: 'showcase',
               label: <span><VideoCameraOutlined /> Showcase</span>,
               children: (
-                <div className="luxe-card overflow-hidden">
+                <div className="bg-surface-1 border border-line rounded-card overflow-hidden">
                   <div className="relative w-full" style={{ height: 'min(72vh, 640px)' }}>
                     <SplineScene scene={SHOWCASE_SCENE_URL} className="!w-full !h-full" />
-                    <div className="absolute top-4 right-4 luxe-card px-3 py-2 text-[11px] text-gray-300">
+                    <div className="absolute top-4 right-4 bg-surface-2/90 border border-line rounded-lg px-3 py-2 text-[11px] text-ink-2">
                       <span className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
                         Drag · Scroll · Click
                       </span>
                     </div>

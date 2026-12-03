@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Route, BrowserRouter as Router, Routes, useLocation, useParams, Navigate } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
 import { ConfigProvider, theme } from "antd";
 import { Footer, Navbar } from "./components";
 import BackToTop from './components/BackToTop';
@@ -8,6 +9,15 @@ import RouteErrorBoundary from './components/RouteErrorBoundary';
 import NoticeStack from './components/NoticeStack';
 import { VaultProvider } from './contexts/VaultContext';
 import VaultModal from './components/VaultModal';
+// Redesign kit (Dec 2026) — Lenis smooth scroll, gradient top progress bar,
+// and a page-curtain transition wired AROUND the existing <Routes>. All three
+// respect prefers-reduced-motion (SmoothScroll no-ops, PageTransition returns
+// its child unwrapped). Inner scroll areas (chat list, chess side panels,
+// Monaco, Analyze stdout) are opted out via `data-lenis-prevent`.
+import SmoothScroll from './components/redesign/motion/SmoothScroll';
+import PageTransition from './components/redesign/motion/PageTransition';
+import ScrollProgress from './components/redesign/ui/ScrollProgress';
+import CommandPalette from './components/redesign/nav/CommandPalette';
 
 // Lazy import wrapper that auto-recovers from Vite/Vercel chunk-hash
 // mismatches. After a deploy, an open tab still has the OLD index.html
@@ -482,6 +492,18 @@ const RoutesWithBoundary = ({ children }) => {
   return <RouteErrorBoundary key={boundaryKeyFor(pathname)}>{children}</RouteErrorBoundary>;
 };
 
+/* ── useLocation bridge for the AnimatePresence/PageTransition pair ──
+ * Exposes `location` via a render prop so we don't have to hoist the
+ * hook call into <App /> (which lives outside <Router>) or break the
+ * existing Route tree into a separate component. The AnimatePresence
+ * key must change on pathname for the gradient curtain transition to
+ * fire, and <Routes location={location}> keeps the OUTGOING subtree
+ * frozen on the old location while the new one animates in. */
+const WithLocation = ({ children }) => {
+  const location = useLocation();
+  return children(location);
+};
+
 const App = () => {
   return (
     <ConfigProvider theme={{
@@ -495,8 +517,18 @@ const App = () => {
       <Router>
         <TitleManager />
         <ConditionalNavbar />
-        <RoutesWithBoundary>
-        <Routes>
+        <CommandPalette />
+        <ScrollProgress />
+        <SmoothScroll>
+        <WithLocation>
+          {(location) => (
+          <AnimatePresence mode="wait">
+          {/* Keyed on the TOP-LEVEL segment, not the full pathname — moving
+              between /algorithms/arrays → /algorithms/graphs (shared shell)
+              or /codex → /codex/tetris shouldn't fire the full curtain. */}
+          <PageTransition key={'/' + (location.pathname.split('/')[1] || '')}>
+          <RoutesWithBoundary>
+          <Routes location={location}>
           <Route path='/' element={<Suspense fallback={<PageBoot variant="cosmos" />}><Home /></Suspense>} />
           <Route path='/about' element={<Suspense fallback={<PageBoot />}><About /></Suspense>} />
           <Route path='/projects' element={<Suspense fallback={<PageBoot />}><Projects /></Suspense>} />
@@ -717,9 +749,14 @@ const App = () => {
               Visitors fat-fingering /settngs or /chses end up somewhere
               real instead of staring at a blank page. */}
           <Route path='*' element={<Navigate to='/' replace />} />
-        </Routes>
-        </RoutesWithBoundary>
+          </Routes>
+          </RoutesWithBoundary>
+          </PageTransition>
+          </AnimatePresence>
+          )}
+        </WithLocation>
         <ConditionalFooter />
+        </SmoothScroll>
       </Router>
       <BackToTop />
       <EasterEgg />

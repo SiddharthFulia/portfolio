@@ -1,0 +1,116 @@
+/* ------------------------------------------------------------------
+   Design tokens — one source of truth for colour, type and motion.
+   Import once in src/main.jsx:  import "./styles/tokens.css";
+   Fonts: add to index.html <head>
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+------------------------------------------------------------------- */
+
+:root {
+  /* Surfaces — keep your #0a0a0e base, add two raised steps */
+  --bg: #0a0a0e;
+  --surface-1: #111118;
+  --surface-2: #17171f;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+
+  /* Text — body copy never below --text-2 (current site uses ~#6b6b75 which fails contrast) */
+  --text-1: #f4f4f6;
+  --text-2: #b4b4bf;
+  --text-3: #7c7c88;
+
+  /* ONE brand accent (amber) + rose only inside the signature gradient */
+  --accent: #f6b23c;
+  --accent-ink: #1a1206;
+  --rose: #f43f5e;
+  --fuchsia: #d946ef;
+  --grad: linear-gradient(100deg, var(--accent) 0%, var(--rose) 55%, var(--fuchsia) 100%);
+
+  /* Category hues — used ONLY as small dots/labels, never as card fills */
+  --cat-ai: #f6b23c;
+  --cat-eng: #22d3ee;
+  --cat-sim: #a78bfa;
+  --cat-game: #34d399;
+  --cat-tool: #f472b6;
+
+  /* Type */
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  /* Fluid type scale */
+  --fs-display: clamp(3rem, 8vw + 1rem, 8.5rem);
+  --fs-h1: clamp(2.4rem, 4vw + 1rem, 4.5rem);
+  --fs-h2: clamp(1.8rem, 2.4vw + 1rem, 3rem);
+  --fs-body: clamp(1rem, 0.2vw + 0.95rem, 1.125rem);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Layout */
+  --container: 1200px;
+  --radius: 20px;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text-1);
+  font-family: var(--font-sans);
+  font-size: 100%;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body { font-size: var(--fs-body); line-height: 1.6; }
+
+::selection { background: var(--accent); color: var(--accent-ink); }
+
+/* Subtle film grain over everything — sells the "cinematic" brand cheaply */
+body::after {
+  content: "";
+  position: fixed;
+  inset: -50%;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain 8s steps(10) infinite;
+}
+/* App-like routes (games, canvas tools, editors) own their pixels —
+   SmoothScroll sets this flag on <html>; grain over a live canvas just
+   muddies it and costs a composite layer during gameplay. */
+html[data-route-kind="app"] body::after { display: none; }
+@keyframes grain {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-5%, 4%); }
+  40% { transform: translate(4%, -6%); }
+  60% { transform: translate(-3%, 7%); }
+  80% { transform: translate(6%, -2%); }
+}
+
+.text-grad {
+  background: var(--grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.serif-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* Focus ring that actually shows on dark */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  body::after { animation: none; }
+}

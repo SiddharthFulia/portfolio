@@ -180,14 +180,14 @@ export default function Showreel() {
       {/* Hero */}
       <section className="relative pt-32 sm:pt-40 pb-24 px-6 sm:px-10 lg:px-16">
         <div className="max-w-5xl mx-auto">
-          <p className="text-[10px] font-mono uppercase tracking-[0.32em] text-rose-300/80">
-            — The Cinematic Stack · live
+          <p className="eyebrow">
+            Studio · The Cinematic Stack · live
           </p>
-          <h1 className="mt-4 font-poppins font-black tracking-tight leading-[0.95] text-5xl sm:text-6xl md:text-7xl lg:text-8xl">
+          <h1 className="mt-4 font-semibold tracking-tight leading-[0.95] text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-ink-1">
             Every model that <br />
-            <span className="text-rose-500">makes the cinema</span>.
+            <span className="serif-accent text-grad">makes the cinema</span>.
           </h1>
-          <p className="mt-8 max-w-2xl text-base sm:text-lg leading-relaxed text-gray-300">
+          <p className="mt-8 max-w-2xl text-base sm:text-lg leading-relaxed text-ink-2">
             Six chapters of the AI video stack actually running on the 5090
             tonight. From a single image to a finished MP4, everything below
             is real production lanes — not a marketing reel.
@@ -195,14 +195,14 @@ export default function Showreel() {
           <div className="mt-12 flex flex-wrap items-center gap-4">
             <button
               onClick={() => navigate("/ai-video")}
-              className="group inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-sm transition-all shadow-[0_8px_36px_rgba(244,63,94,0.4)]"
+              className="group inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-all"
             >
               Open AI Video Studio
               <ArrowRightOutlined className="text-[12px] transition-transform group-hover:translate-x-0.5" />
             </button>
             <button
               onClick={() => navigate("/ai-video?tab=cinema")}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/20 bg-white/[0.04] backdrop-blur text-white/90 hover:text-white hover:border-white/40 font-semibold text-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 backdrop-blur text-ink-1 hover:border-accent/50 font-semibold text-sm transition-all"
             >
               Plan a Cinema render
             </button>
@@ -254,37 +254,37 @@ export default function Showreel() {
       {/* Closer */}
       <section className="relative px-6 sm:px-10 lg:px-16 py-32">
         <div className="max-w-3xl mx-auto text-center">
-          <p className="text-[10px] font-mono uppercase tracking-[0.32em] text-amber-300/80">
-            — That&apos;s the reel
+          <p className="eyebrow">
+            That&apos;s the reel
           </p>
-          <h2 className="mt-4 font-poppins font-black tracking-tight leading-[0.95] text-4xl sm:text-5xl md:text-6xl">
-            Now go make <span className="text-rose-500">something</span>.
+          <h2 className="mt-4 font-semibold tracking-tight leading-[0.95] text-4xl sm:text-5xl md:text-6xl text-ink-1">
+            Now go make <span className="serif-accent text-grad">something</span>.
           </h2>
-          <p className="mt-6 text-gray-300 text-base leading-relaxed">
+          <p className="mt-6 text-ink-2 text-base leading-relaxed">
             Every model above is a single tab away. Pick a lane and ship.
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={() => navigate("/ai-video")}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-all"
             >
               <RocketOutlined /> Studio
             </button>
             <button
               onClick={() => navigate("/ai-video?tab=cinema")}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/20 bg-white/[0.04] hover:bg-white/[0.08] text-white font-semibold text-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-all"
             >
               Cinema
             </button>
             <button
               onClick={() => navigate("/splat")}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/20 bg-white/[0.04] hover:bg-white/[0.08] text-white font-semibold text-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-all"
             >
               Splat Viewer
             </button>
             <button
               onClick={() => navigate("/room")}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/20 bg-white/[0.04] hover:bg-white/[0.08] text-white font-semibold text-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-all"
             >
               Room Designer
             </button>

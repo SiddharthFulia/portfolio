@@ -12,6 +12,12 @@
  * Custom spacing values are banned by convention — pick from Tailwind's default
  * 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 px scale. If you need a value outside the scale,
  * write it inline with arbitrary values (e.g. `mt-[18px]`) so it doesn't pollute tokens.
+ *
+ * Redesign kit (Dec 2026) merge: kit tokens live alongside legacy tokens.
+ * Kit CSS vars are defined in src/styles/tokens.css. The `line` and `accent`
+ * keys below carry both legacy variant names (amber/rose/fuchsia/cyan/emerald,
+ * strong) AND the kit's DEFAULT + ink scalar forms. `rose: { brand }` is an
+ * extend-merge over Tailwind's default rose-50..900 scale — both still resolve.
  */
 export default {
   content: [
@@ -49,44 +55,73 @@ export default {
         },
 
         // ─── Semantic: lines / borders ────────────────────────────────
+        // Bound to CSS vars from tokens.css so a future token flip updates
+        // every border at once. Legacy class names (border-line,
+        // border-line-strong) resolve here unchanged.
         line: {
-          DEFAULT: "#1f2937", // hairline borders                  (slate-800)
-          strong:  "#374151", // emphasis borders + hover states   (slate-700)
+          DEFAULT: "var(--line)",        // ~rgba(255,255,255,0.08) — hairline
+          strong:  "var(--line-strong)", // ~rgba(255,255,255,0.16) — emphasis
         },
 
-        // ─── Semantic: accents (mapped to Tailwind 500 of each scale) ─
+        // ─── Semantic: accents ────────────────────────────────────────
         // Each accent has a defined emotional weight:
         //   amber   — primary brand, hero gradients, CTAs
         //   rose    — secondary brand, gradient stops, alerts
         //   fuchsia — tertiary brand, accent only
         //   cyan    — admin / settings / vault visuals
         //   emerald — success / ready / healthy states
+        // DEFAULT + ink are the redesign kit's scalar brand — `bg-accent`
+        // and `text-accent-ink` come from these.
         accent: {
+          DEFAULT: "var(--accent)",
+          ink:     "var(--accent-ink)",
           amber:   "#fbbf24",
           rose:    "#fb7185",
           fuchsia: "#d946ef",
           cyan:    "#22d3ee",
           emerald: "#34d399",
         },
+
+        // ─── Redesign kit scalar tokens ───────────────────────────────
+        // `extend.colors` deep-merges with Tailwind's defaults, so adding
+        // these keys does NOT drop Tailwind's rose-50..900, amber-*, etc.
+        bg:            "var(--bg)",
+        "surface-1":   "var(--surface-1)",
+        "surface-2":   "var(--surface-2)",
+        "ink-1":       "var(--text-1)",
+        "ink-2":       "var(--text-2)",
+        "ink-3":       "var(--text-3)",
+        rose: {
+          brand: "var(--rose)", // kit: text-rose-brand — merges with default rose scale
+        },
       },
 
       fontFamily: {
         worksans: ["Work Sans", "sans-serif"],
         poppins:  ['Poppins', "sans-serif"],
+        // Kit primary families — Geist for UI, Instrument Serif italic as
+        // an accent face on headings. Linked from Google Fonts in index.html.
+        sans:  ["Geist", "ui-sans-serif", "system-ui", "sans-serif"],
+        serif: ["Instrument Serif", "ui-serif", "Georgia", "serif"],
         // Mono used for tabular numerics + eyebrows.
-        mono:     ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+        mono:  ['Geist Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
       },
 
-      // ─── Type ramp — responsive via Tailwind's [size, lineHeight] tuple ───
-      // Use these for any hero / section title; the sm: / md: variants apply
-      // automatically through the second axis if the size has clamp() built in.
+      // ─── Type ramp ─────────────────────────────────────────────────
+      // Display/h1/h2 bind to the fluid tokens from tokens.css so they
+      // scale smoothly across viewports. h3/body/caption stay on the
+      // existing fixed scale.
       fontSize: {
-        display: ['clamp(2.25rem, 5vw, 3.5rem)', { lineHeight: '1.05', letterSpacing: '-0.02em', fontWeight: '700' }], // 36-56px
-        h1:      ['clamp(1.875rem, 4vw, 2.5rem)',  { lineHeight: '1.15', letterSpacing: '-0.015em', fontWeight: '700' }], // 30-40px
-        h2:      ['clamp(1.5rem, 3vw, 2rem)',     { lineHeight: '1.2',  letterSpacing: '-0.01em',  fontWeight: '600' }], // 24-32px
+        display: ['var(--fs-display)', { lineHeight: '0.92', letterSpacing: '-0.045em' }],
+        h1:      ['var(--fs-h1)',      { lineHeight: '1',    letterSpacing: '-0.035em' }],
+        h2:      ['var(--fs-h2)',      { lineHeight: '1.05', letterSpacing: '-0.03em'  }],
         h3:      ['1.25rem',  { lineHeight: '1.3', fontWeight: '600' }], // 20px
         body:    ['0.9375rem',{ lineHeight: '1.6' }],                    // 15px — comfortable read
         caption: ['0.75rem',  { lineHeight: '1.4' }],                    // 12px — chips, helper text
+      },
+
+      maxWidth: {
+        container: "var(--container)",
       },
 
       boxShadow: {
@@ -100,9 +135,25 @@ export default {
 
       // ─── Radii — pick from this ramp, don't invent new values ─────────
       borderRadius: {
-        // Tailwind's defaults already give us none/sm/DEFAULT/md/lg/xl/2xl/3xl/full.
-        // Adding nothing here on purpose — the defaults are good. Listed here so a
-        // future migration can override in one place.
+        // Tailwind defaults give us none/sm/DEFAULT/md/lg/xl/2xl/3xl/full.
+        // `card` is the redesign kit's one-knob radius, bound to --radius
+        // so changing the token updates every card at once.
+        card: "var(--radius)",
+      },
+
+      transitionTimingFunction: {
+        "out-expo": "cubic-bezier(0.16, 1, 0.3, 1)",
+      },
+
+      keyframes: {
+        marquee: {
+          from: { transform: "translateX(0)" },
+          to:   { transform: "translateX(-50%)" },
+        },
+      },
+
+      animation: {
+        marquee: "marquee var(--marquee-duration, 40s) linear infinite",
       },
     },
   },

@@ -201,18 +201,20 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
       {/* Top row — New chat / refresh / multi-select */}
       <div className="flex items-center gap-2 px-3 pt-3 pb-2">
         <button onClick={onNewChat}
-          className="luxe-btn luxe-btn-primary flex-1">
+          className="flex-1 h-11 inline-flex items-center justify-center gap-1.5 rounded-full bg-accent text-accent-ink text-sm font-semibold hover:brightness-110 active:scale-[0.98] transition">
           <PlusOutlined /> New chat
         </button>
         <button onClick={() => setInternalRefresh(n => n + 1)}
           title="Refresh"
-          className="luxe-btn luxe-btn-ghost !w-9 !h-9 !p-0">
+          className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-full border border-line bg-surface-2 text-ink-2 hover:text-ink-1 hover:border-line-strong transition-colors">
           <ReloadOutlined />
         </button>
         <button onClick={() => setSelectMode(m => !m)}
           title="Select multiple"
-          className={`luxe-btn luxe-btn-ghost !w-9 !h-9 !p-0 ${
-            selectMode ? '!text-amber-200' : ''
+          className={`w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-full border transition-colors ${
+            selectMode
+              ? 'border-accent/50 bg-accent/10 text-accent'
+              : 'border-line bg-surface-2 text-ink-2 hover:text-ink-1 hover:border-line-strong'
           }`}>
           <CheckOutlined />
         </button>
@@ -226,8 +228,8 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
           value={q}
           onChange={e => setQ(e.target.value)}
           placeholder="Search chats…"
-          prefix={<SearchOutlined className="text-gray-500" />}
-          className="luxe-input"
+          prefix={<SearchOutlined className="text-ink-3" />}
+          className="luxe-input [&_input]:!text-base"
         />
         <div className="flex items-center gap-1.5">
           <Select
@@ -236,7 +238,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
             onChange={setSortBy}
             popupMatchSelectWidth={160}
             className="flex-1"
-            suffixIcon={<SortAscendingOutlined className="text-gray-500" />}
+            suffixIcon={<SortAscendingOutlined className="text-ink-3" />}
             options={SORTS.map(s => ({
               value: s.value,
               label: <span className="text-xs">{s.label}</span>,
@@ -248,7 +250,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
             onChange={setProviderFilter}
             popupMatchSelectWidth={140}
             className="flex-1"
-            suffixIcon={<FilterOutlined className="text-gray-500" />}
+            suffixIcon={<FilterOutlined className="text-ink-3" />}
             options={PROVIDER_FILTERS.map(p => ({
               value: p.value,
               label: <span className="text-xs">{p.emoji} {p.label}</span>,
@@ -259,31 +261,31 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
 
       {/* Bulk-delete strip */}
       {selectMode && selected.size > 0 && (
-        <div className="mx-3 mb-2 rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 flex items-center justify-between">
-          <span className="luxe-eyebrow !text-rose-200">
+        <div className="mx-3 mb-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-2 flex items-center justify-between">
+          <span className="eyebrow !text-rose-200">
             {selected.size} selected
           </span>
           <button onClick={bulkDelete}
-            className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40">
+            className="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 transition-colors">
             <DeleteOutlined /> Delete
           </button>
         </div>
       )}
 
-      <div className="flex-1 overflow-y-auto px-2 pb-3">
+      <div data-lenis-prevent className="flex-1 overflow-y-auto px-2 pb-3">
         {loading ? (
           <div className="space-y-1.5 px-1">
             {[1,2,3,4,5,6].map(i => (
-              <div key={i} className="h-14 rounded-lg bg-gray-900/40 animate-pulse" />
+              <div key={i} className="h-14 rounded-xl bg-surface-2/60 animate-pulse" />
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="text-center text-gray-500 text-xs px-4 py-8 leading-relaxed">
-            <MessageOutlined className="text-3xl text-gray-700 mb-2 block" />
-            No chats yet — start your first one with <span className="text-cyan-300 font-semibold">+ New chat</span> above.
+          <div className="text-center text-ink-3 text-xs px-4 py-8 leading-relaxed">
+            <MessageOutlined className="text-3xl text-ink-3/50 mb-2 block" />
+            No chats yet — start your first one with <span className="text-accent font-semibold">+ New chat</span> above.
           </div>
         ) : visible.length === 0 ? (
-          <div className="text-center text-gray-500 text-xs px-4 py-6">
+          <div className="text-center text-ink-3 text-xs px-4 py-6">
             No chats match — try clearing search or filter.
           </div>
         ) : (
@@ -311,21 +313,21 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
                       navigate(`/ai/${encodeURIComponent(c.chatId)}`)
                       onCloseMobile?.()
                     }}
-                    className={`group w-full text-left rounded-lg pl-2.5 pr-1 py-2 transition-all relative cursor-pointer ${
+                    className={`group w-full text-left rounded-xl pl-2.5 pr-1 py-2 transition-all relative cursor-pointer border ${
                       active
-                        ? 'bg-gradient-to-r from-cyan-500/15 via-purple-500/10 to-transparent border border-cyan-500/30 shadow-md shadow-cyan-500/5'
-                        : 'hover:bg-gray-900/60 border border-transparent hover:border-gray-800'
-                    } ${selectMode && checked ? 'ring-2 ring-amber-400/40' : ''}`}>
+                        ? 'bg-accent/10 border-accent/30'
+                        : 'hover:bg-surface-2 border-transparent hover:border-line'
+                    } ${selectMode && checked ? 'ring-2 ring-accent/40' : ''}`}>
                     {selectMode && (
                       <span className={`absolute top-2 right-2 w-4 h-4 rounded border flex items-center justify-center text-[9px] ${
-                        checked ? 'bg-amber-400 border-amber-400 text-black' : 'border-gray-700 bg-gray-900'
+                        checked ? 'bg-accent border-accent text-accent-ink' : 'border-line-strong bg-surface-2'
                       }`}>{checked ? <CheckOutlined /> : ''}</span>
                     )}
                     <div className="flex items-start gap-1 min-w-0">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
                           {c.pinned ? (
-                            <PushpinFilled className="text-amber-400 text-[10px] shrink-0" />
+                            <PushpinFilled className="text-accent text-[10px] shrink-0" />
                           ) : null}
                           {isEditing ? (
                             <input
@@ -338,21 +340,21 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
                                 if (e.key === 'Escape') { setEditingId(null); setEditingTitle('') }
                               }}
                               onBlur={() => commitRename(c.chatId)}
-                              className="flex-1 bg-gray-950 border border-cyan-500/50 rounded px-1.5 py-0.5 text-xs text-white outline-none min-w-0"
+                              className="flex-1 bg-bg border border-accent/50 rounded-lg px-1.5 py-0.5 text-base text-ink-1 outline-none min-w-0"
                             />
                           ) : (
-                            <div className={`text-xs font-semibold line-clamp-2 leading-tight ${active ? 'text-white' : 'text-gray-200'}`}>
+                            <div className={`text-[13px] font-semibold line-clamp-2 leading-tight ${active ? 'text-ink-1' : 'text-ink-2'}`}>
                               {c.title || 'Untitled'}
                             </div>
                           )}
                         </div>
                         {c.lastSnippet && !isEditing && (
-                          <div className="text-[10px] text-gray-500 truncate mt-0.5">
+                          <div className="text-[11px] text-ink-3 truncate mt-0.5">
                             {c.lastRole === 'assistant' ? '🤖 ' : ''}{c.lastSnippet}
                           </div>
                         )}
                         {!isEditing && (
-                          <div className="flex items-center gap-1.5 mt-1 text-[9px] font-mono text-gray-600">
+                          <div className="flex items-center gap-1.5 mt-1 text-[10px] font-mono text-ink-3">
                             <span className="opacity-80">{providerEmoji(c.provider)}</span>
                             {c.model && <span className="truncate max-w-[100px]">{c.model}</span>}
                             <span>·</span>
@@ -379,7 +381,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
                           getPopupContainer={() => document.body}>
                           <button
                             onClick={e => e.stopPropagation()}
-                            className="opacity-0 group-hover:opacity-100 transition-opacity w-7 h-7 inline-flex items-center justify-center rounded-md hover:bg-gray-800 text-gray-500 hover:text-gray-200 shrink-0">
+                            className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 transition-opacity w-9 h-9 inline-flex items-center justify-center rounded-lg hover:bg-surface-2 text-ink-3 hover:text-ink-1 shrink-0">
                             <MoreOutlined />
                           </button>
                         </Dropdown>
@@ -402,28 +404,28 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
     <div className="flex flex-col items-center py-3 gap-2 h-full">
       <Tooltip title="Expand sidebar" placement="right">
         <button onClick={() => setCollapsed(false)}
-          className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-gray-800 hover:border-gray-700 bg-gray-900/60 hover:bg-gray-900 text-gray-400 hover:text-gray-200 transition-colors">
+          className="w-9 h-9 inline-flex items-center justify-center rounded-full border border-line hover:border-line-strong bg-surface-2 text-ink-3 hover:text-ink-1 transition-colors">
           <MenuUnfoldOutlined />
         </button>
       </Tooltip>
       <Tooltip title="New chat" placement="right">
         <button onClick={onNewChat}
-          className="w-9 h-9 inline-flex items-center justify-center rounded-xl text-white bg-gradient-to-br from-cyan-500 via-blue-500 to-purple-500 hover:from-cyan-400 hover:via-blue-400 hover:to-purple-400 shadow-md shadow-purple-500/20">
+          className="w-9 h-9 inline-flex items-center justify-center rounded-full bg-accent text-accent-ink hover:brightness-110 transition">
           <PlusOutlined />
         </button>
       </Tooltip>
-      <div className="w-full border-t border-gray-800 my-1" />
-      <div className="flex-1 overflow-y-auto w-full px-1.5 space-y-1.5">
+      <div className="w-full border-t border-line my-1" />
+      <div data-lenis-prevent className="flex-1 overflow-y-auto w-full px-1.5 space-y-1.5">
         {items.slice(0, 14).map(c => {
           const active = c.chatId === activeId
           return (
             <Tooltip key={c.chatId} title={c.title || 'Untitled'} placement="right">
               <button
                 onClick={() => navigate(`/ai/${encodeURIComponent(c.chatId)}`)}
-                className={`w-9 h-9 mx-auto flex items-center justify-center rounded-lg border text-[11px] font-bold ${
+                className={`w-9 h-9 mx-auto flex items-center justify-center rounded-xl border text-[11px] font-bold transition-colors ${
                   active
-                    ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200 shadow-md shadow-cyan-500/10'
-                    : 'border-gray-800 bg-gray-900/40 hover:bg-gray-900 text-gray-400 hover:text-gray-200'
+                    ? 'border-accent/50 bg-accent/10 text-accent'
+                    : 'border-line bg-surface-2/60 hover:bg-surface-2 text-ink-3 hover:text-ink-1'
                 }`}>
                 {c.pinned ? '★' : (c.title || 'U').trim().charAt(0).toUpperCase()}
               </button>
@@ -431,7 +433,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
           )
         })}
         {items.length > 14 && (
-          <div className="text-center text-[9px] text-gray-600 pt-1">+ {items.length - 14}</div>
+          <div className="text-center text-[10px] font-mono text-ink-3 pt-1">+ {items.length - 14}</div>
         )}
       </div>
     </div>
@@ -442,10 +444,10 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
   const expandedWithCollapse = (
     <>
       <div className="flex items-center justify-between px-3 pt-3 pb-1 lg:flex hidden">
-        <span className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Chats</span>
+        <span className="eyebrow !text-[10px]">Chats</span>
         <Tooltip title="Collapse sidebar" placement="left">
           <button onClick={() => setCollapsed(true)}
-            className="w-7 h-7 inline-flex items-center justify-center rounded-md text-gray-500 hover:text-gray-200 hover:bg-gray-900">
+            className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-ink-3 hover:text-ink-1 hover:bg-surface-2 transition-colors">
             <MenuFoldOutlined />
           </button>
         </Tooltip>
@@ -458,7 +460,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
     <>
       {/* Desktop sidebar — width animates between rail (3.5rem) and full (18rem) */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 border-r border-gray-800 bg-gray-950/60 backdrop-blur-md min-h-[calc(100vh-5rem)] max-h-[calc(100vh-5rem)] sticky top-20 transition-[width] duration-200 ease-out ${
+        className={`hidden lg:flex flex-col shrink-0 border-r border-line bg-surface-1/60 backdrop-blur-md min-h-[calc(100vh-5rem)] max-h-[calc(100vh-5rem)] sticky top-20 transition-[width] duration-200 ease-out ${
           collapsed ? 'w-14' : 'w-72'
         }`}>
         {collapsed ? collapsedRail : expandedWithCollapse}
@@ -469,11 +471,11 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
       <div className={`lg:hidden fixed inset-0 z-40 bg-black/60 transition-opacity ${isOpenMobile ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={onCloseMobile} />
       <aside
-        className={`lg:hidden fixed top-0 bottom-0 left-0 w-80 max-w-[88vw] bg-gray-950 z-50 flex flex-col border-r border-gray-800 pt-16 transition-transform duration-200 ease-out ${
+        className={`lg:hidden fixed top-0 bottom-0 left-0 w-80 max-w-[88vw] bg-surface-1 z-50 flex flex-col border-r border-line pt-16 transition-transform duration-200 ease-out ${
           isOpenMobile ? 'translate-x-0' : '-translate-x-full'
         }`}>
         <button onClick={onCloseMobile}
-          className="absolute top-3 right-3 w-9 h-9 inline-flex items-center justify-center rounded-full bg-gray-900 hover:bg-gray-800 text-gray-300">
+          className="absolute top-3 right-3 w-11 h-11 inline-flex items-center justify-center rounded-full border border-line bg-surface-2 text-ink-2 hover:text-ink-1 transition-colors">
           <CloseOutlined />
         </button>
         {sidebarBody}

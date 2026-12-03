@@ -1,242 +1,224 @@
-import { useNavigate } from "react-router-dom";
-import { LockOutlined, ArrowRightOutlined } from "@ant-design/icons";
+import { Link } from "react-router-dom";
+import { LockOutlined } from "@ant-design/icons";
 import ScrollCinematicHero from "../components/ScrollCinematicHero";
 
-// Below-hero "directory" — three big primary cards (About / Projects /
-// Contact) on top, then every AI lane + engineered build + tool laid
-// out in groups so visitors can see them all on page one. Mirrors the
-// Navbar's More dropdown so nothing is hidden behind a menu.
-const PRIMARY = [
+// Redesign kit — everything below the hero is composed from these.
+import TechRow from "../components/redesign/ui/TechRow";
+import CountUp from "../components/redesign/ui/CountUp";
+import Reveal, { RevealGroup } from "../components/redesign/motion/Reveal";
+import SplitHeading from "../components/redesign/motion/SplitHeading";
+import BentoProjects from "../components/redesign/sections/BentoProjects";
+import FeaturedGrid from "../components/redesign/sections/FeaturedGrid";
+import ExperienceTimeline from "../components/redesign/sections/ExperienceTimeline";
+import WorkbenchIndex from "../components/redesign/sections/WorkbenchIndex";
+import BigFooterCTA from "../components/redesign/sections/BigFooterCTA";
+import { featuredRoutes, toolRoutes } from "../data/routes";
+
+// Stack keywords for the marquee strip under the hero. All real — each one
+// is load-bearing somewhere on this site or in production work.
+const STACK = [
+  "React",
+  "Node",
+  "Python",
+  "Three.js",
+  "Stockfish WASM",
+  "MediaPipe",
+  "ComfyUI",
+  "FFmpeg",
+  "RabbitMQ",
+  "PyTorch",
+  "Tailwind",
+  "Docker",
+];
+
+// Real counts, matching what the destination pages actually show.
+const STATS = [
+  { to: 50, label: "hand-coded games in Codex" },
+  { to: 30, label: "interactive lab demos" },
+  { to: 30, label: "algorithm visualisers" },
+  { to: 11, label: "live NASA modules" },
+];
+
+// Flagship work for the bento. No /media assets exist in public/, so every
+// tile uses the component's typographic fallback (media/poster = null) —
+// intentional-looking, never a broken image.
+const FLAGSHIPS = [
   {
-    to: "/about",
-    label: "About",
-    desc: "Experience, GitHub heatmap, terminal — the engineer behind the work.",
-    badge: "/about",
-    gradient: "from-amber-500/35 via-orange-500/20 to-rose-500/25",
-    ring: "ring-amber-400/60 group-hover:ring-amber-300",
-    glow: "shadow-[0_0_60px_-12px_rgba(245,158,11,0.55)] group-hover:shadow-[0_0_80px_-12px_rgba(245,158,11,0.8)]",
-    dot: "bg-amber-300",
+    title: "Chess Engine",
+    tag: "Live · Interactive",
+    size: "xl",
+    href: "/chess",
+    media: null,
+    poster: null,
+    blurb:
+      "Stockfish 17 in WASM — variants, puzzles, clocks, saved games and piece themes, all running in the browser.",
+    stack: ["Stockfish", "WASM", "Web Workers"],
   },
   {
-    to: "/projects",
-    label: "Projects",
-    desc: "Shipped work — full-stack apps, AI lanes, generative tools.",
-    badge: "/projects",
-    gradient: "from-cyan-500/35 via-sky-500/20 to-violet-500/25",
-    ring: "ring-cyan-400/60 group-hover:ring-cyan-300",
-    glow: "shadow-[0_0_60px_-12px_rgba(34,211,238,0.55)] group-hover:shadow-[0_0_80px_-12px_rgba(34,211,238,0.8)]",
-    dot: "bg-cyan-300",
+    title: "AI Video Studio",
+    tag: "AI · Local RTX 5090",
+    size: "wide",
+    href: "/ai-video",
+    media: null,
+    poster: null,
+    blurb: "Text and image to video — LTX, Wan and Hunyuan lanes behind one render queue.",
+    stack: ["ComfyUI", "FFmpeg", "RabbitMQ"],
   },
   {
-    to: "/contact",
-    label: "Contact",
-    desc: "Email me through the contact form · open to opportunities.",
-    badge: "/contact",
-    gradient: "from-fuchsia-500/35 via-pink-500/20 to-rose-500/25",
-    ring: "ring-fuchsia-400/60 group-hover:ring-fuchsia-300",
-    glow: "shadow-[0_0_60px_-12px_rgba(232,121,249,0.55)] group-hover:shadow-[0_0_80px_-12px_rgba(232,121,249,0.85)]",
-    dot: "bg-fuchsia-300",
+    title: "Cinema",
+    tag: "AI Director",
+    size: "tall",
+    href: "/cinema",
+    media: null,
+    poster: null,
+    blurb: "Multi-shot AI cinema: prompt → shot planner → render queue → stitched film.",
+    stack: ["Wan", "ComfyUI", "FFmpeg"],
+  },
+  {
+    title: "QR Compiler",
+    tag: "Engineered",
+    size: "sm",
+    href: "/qr",
+    media: null,
+    poster: null,
+    blurb: "Reed–Solomon ECC studio — artistic QRs with a live scan-test.",
+    stack: ["Reed–Solomon", "Canvas"],
+  },
+  {
+    title: "Codex",
+    tag: "50 games",
+    size: "wide",
+    href: "/codex",
+    media: null,
+    poster: null,
+    blurb: "50 hand-coded browser games with rulebooks, difficulty modes and real AI opponents.",
+    stack: ["React", "Canvas", "Minimax"],
+  },
+  {
+    title: "Room Designer",
+    tag: "AI Pipeline",
+    size: "sm",
+    href: "/room",
+    media: null,
+    poster: null,
+    blurb: "Room video → analysis → furniture → rendered MP4.",
+    stack: ["YOLO", "Groq"],
   },
 ];
 
-const GROUPS = [
-  {
-    title: "AI Studios",
-    accent: "text-amber-300",
-    items: [
-      { to: "/ai-video",       label: "AI Video Studio",    desc: "T2V · I2V · ZSky / LTX / Wan / Hunyuan" },
-      { to: "/image-enhancer", label: "Image Studio",       desc: "Enhance · Fast Gen · T2I · Vision" },
-      { to: "/audio",          label: "Audio Studio",       desc: "Music · TTS · STT · Voice clone · Lip sync" },
-      { to: "/ai",             label: "AI Chat",            desc: "Groq · Beast (local 5090) · multimodal" },
-      { to: "/3d",             label: "3D Studio",          desc: "Generate · Studio Pro · Library · Visualize · Island Fly" },
-      { to: "/cinema",         label: "Cinema",             desc: "Multi-shot AI cinema with planner + render queue" },
-      { to: "/showreel",       label: "Showreel",           desc: "Cinematic chapter reel of the live AI stack" },
-      { to: "/splat",          label: "Splat Viewer",       desc: "Walk through any Gaussian splat in the browser" },
-      { to: "/room",           label: "Room Designer",      desc: "Video → analysis → furniture → MP4 · V1 UI" },
-    ],
-  },
-  {
-    title: "Engineered",
-    accent: "text-cyan-300",
-    items: [
-      { to: "/chess",       label: "Chess Engine",  desc: "Stockfish · clocks · saved games · piece themes" },
-      { to: "/qr",          label: "QR Compiler",   desc: "Reed–Solomon ECC studio · artistic QRs · live scan-test · image bake-in" },
-      { to: "/codex",       label: "Codex",         desc: "50 hand-coded games · rulebooks · difficulty modes · real AI" },
-      { to: "/osint",       label: "OSINT Powerhouse", desc: "150+ intel APIs · live earthquakes / fires / ISS / breaches" },
-    ],
-  },
-  {
-    title: "Simulations",
-    accent: "text-rose-300",
-    items: [
-      { to: "/physics",     label: "Double Pendulum", desc: "Lagrangian chaos · phase portrait · Lyapunov · KaTeX equations" },
-      { to: "/pathfinding", label: "City Router",     desc: "Dijkstra · A* · 12 algorithms · 154 Indian cities · POI labels · AI recommender" },
-      { to: "/chernobyl",   label: "Chernobyl RBMK",  desc: "Point-kinetics · xenon poison · positive scram · AZ-5 button" },
-      { to: "/atoms",       label: "Atom Playground", desc: "Bohr orbits · quantum clouds · α/β/γ decay · U-235 fission · C++ core" },
-    ],
-  },
-  {
-    title: "Hand Gesture",
-    accent: "text-fuchsia-300",
-    items: [
-      { to: "/runner",         label: "Hand Runner",   desc: "Three.js runner · lane by hand, jump by palm" },
-      { to: "/hand",           label: "Hand Tracking", desc: "50 filters · 2-hand draw · cursor · laser" },
-      { to: "/gesture-memes",  label: "Gesture Memes", desc: "11 gestures → cat memes · MediaPipe in-browser" },
-      { to: "/gesture-hammy",  label: "Hammy Hamster", desc: "15 face + hand + pose gestures → hamster memes" },
-    ],
-  },
-  {
-    title: "Toolbox",
-    accent: "text-emerald-300",
-    items: [
-      { to: "/lab",        label: "Lab",             desc: "30 interactive demos · motion · shaders · games · data viz" },
-      { to: "/algorithms", label: "Algorithms",      desc: "30 interactive visualisers · sort · graphs · DP · trees" },
-      { to: "/science",    label: "Explore Space",   desc: "11 NASA modules · APOD · Mars · Asteroids" },
-      { to: "/explore",    label: "Web Playground",  desc: "9 APIs · Pokémon · Memes · Countries · Quotes" },
-      { to: "/summarizer", label: "Summarizer",      desc: "Paste long text · get a tight summary" },
-      { to: "/yt-dl",      label: "YouTube DL",      desc: "Paste a YouTube link · get MP3 or MP4" },
-    ],
-  },
-  {
-    title: "Vault",
-    accent: "text-fuchsia-300",
-    items: [
-      { to: "/deepfake", label: "Persona Studio", desc: "Face-swap · voice-clone · Vault required", vault: true },
-      { to: "/settings", label: "Settings",        desc: "Admin · monitoring · server / DB / queues", vault: true },
-    ],
-  },
+// Vault-gated pages are deliberately excluded from routes.js, so they get a
+// discreet strip of their own — keeps every old Home link reachable.
+const VAULT = [
+  { to: "/deepfake", label: "Persona Studio", desc: "Face-swap · voice-clone" },
+  { to: "/settings", label: "Settings", desc: "Admin · monitoring · queues" },
 ];
 
 const Home = () => {
-  const navigate = useNavigate();
-
   return (
     <>
+      {/* 1 — WHO: cinematic scroll hero, untouched */}
       <ScrollCinematicHero />
 
-      <section id="below" className="relative w-full overflow-hidden bg-[var(--luxe-bg-base)] text-fg-primary px-6 sm:px-10 lg:px-16 py-20 sm:py-24 scroll-mt-20">
-        <div aria-hidden className="ambient-orb absolute -top-32 left-1/2 -translate-x-1/2 opacity-60" />
-        <div aria-hidden className="ambient-orb ambient-orb-cool absolute top-1/3 -right-40 opacity-50" />
+      {/* The hero's "More below" cue anchors to #below — keep it here. */}
+      <div id="below" className="scroll-mt-24 bg-bg text-ink-1">
+        {/* 2 — PROOF: full stack strip + positioning statement + real numbers */}
+        <TechRow items={STACK} />
 
-        <div className="relative z-10 max-w-6xl mx-auto">
-          <div className="max-w-3xl">
-            <p className="eyebrow-mono mb-5 flex items-center gap-2 text-amber-300/90">
-              <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Currently building · 2026
-            </p>
-            <h2 className="gradient-text-amber font-poppins font-black tracking-tight leading-[0.95] text-4xl sm:text-5xl md:text-6xl">
-              Full-Stack
-              <br />
-              AI Engineer
+        <section className="mx-auto max-w-container px-6 py-24 md:py-28">
+          <SplitHeading
+            as="h2"
+            className="max-w-[24ch] text-h1 font-extrabold tracking-tight"
+            text="I ship production backends by day and *cinematic, hand-built* experiments by night."
+          />
+          <Reveal className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-2">
+            <a
+              href="/resume.pdf"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold text-accent transition-colors hover:text-ink-1"
+            >
+              Resume <span aria-hidden>↗</span>
+            </a>
+            <Link
+              to="/about"
+              className="inline-flex min-h-[44px] items-center gap-2 text-[15px] text-ink-2 transition-colors hover:text-ink-1"
+            >
+              More about me <span aria-hidden>→</span>
+            </Link>
+          </Reveal>
+
+          <RevealGroup className="mt-14 grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line md:grid-cols-4">
+            {STATS.map((s) => (
+              <Reveal.Item key={s.label} className="min-w-0 bg-bg p-6 md:p-8">
+                <CountUp
+                  className="text-4xl font-extrabold tracking-tight md:text-5xl"
+                  {...s}
+                />
+                <p className="mt-2 break-words text-[14px] text-ink-3">{s.label}</p>
+              </Reveal.Item>
+            ))}
+          </RevealGroup>
+        </section>
+
+        {/* 3 — BEST WORK: bento of flagships */}
+        <section className="mx-auto max-w-container px-6 pb-24 md:pb-28">
+          <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="text-h1 font-extrabold">
+              Selected <span className="serif-accent text-grad">work</span>
             </h2>
-            <p className="mt-6 max-w-2xl leading-relaxed text-gray-300 text-base sm:text-lg">
-              Building intelligent applications &amp; scalable solutions —
-              full-stack engineering and generative AI.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <a
-                href="/resume.pdf"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-black font-semibold text-sm shadow-[0_8px_32px_rgba(245,158,11,0.35)] transition-all min-h-[44px]"
-              >
-                Resume
-                <ArrowRightOutlined className="text-[12px]" />
-              </a>
-              <button
-                onClick={() => navigate("/contact")}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/20 bg-white/[0.04] backdrop-blur text-white/90 hover:text-white hover:border-white/40 font-semibold text-sm transition-all min-h-[44px]"
-              >
-                Get in Touch
-              </button>
-            </div>
-          </div>
+            <Link
+              to="/projects"
+              className="inline-flex min-h-[44px] items-center text-[15px] text-ink-2 transition-colors hover:text-ink-1"
+            >
+              All projects →
+            </Link>
+          </Reveal>
+          <BentoProjects projects={FLAGSHIPS} />
+        </section>
 
-          {/* Primary trio — About / Projects / Contact. Promoted to
-              full-bleed glow cards so they pull the eye on first
-              paint. Bigger type, brighter rings, color-matched glow. */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 mt-10 sm:mt-14">
-            {PRIMARY.map((card) => (
-              <button
-                key={card.to}
-                onClick={() => navigate(card.to)}
-                className={`group relative overflow-hidden rounded-3xl p-5 sm:p-8 text-left ring-2 transition-all duration-300
-                            bg-gradient-to-br ${card.gradient}
-                            ${card.ring} ${card.glow}
-                            hover:-translate-y-1.5 min-h-[160px] sm:min-h-[220px]`}
-              >
-                {/* Soft white wash + sheen */}
-                <div className="absolute inset-0 bg-white/[0.04] group-hover:bg-white/[0.07] transition-colors" />
-                <div aria-hidden className="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-white/10 blur-3xl opacity-50 group-hover:opacity-70 transition-opacity" />
+        {/* 4 — RANGE: flagship grid, experience, full index */}
+        <FeaturedGrid items={featuredRoutes} total={toolRoutes.length} />
+        <ExperienceTimeline />
+        <WorkbenchIndex />
 
-                <div className="relative h-full flex flex-col">
-                  <div className="flex items-center gap-2 mb-4">
-                    <span className={`w-2 h-2 rounded-full ${card.dot} animate-pulse`} />
-                    <span className="text-[10px] font-mono uppercase tracking-[0.32em] text-white/80">
-                      {card.badge}
-                    </span>
-                  </div>
-
-                  <h3 className="text-3xl sm:text-4xl font-poppins font-black tracking-tight text-white mb-3 [text-shadow:0_2px_18px_rgba(0,0,0,0.45)]">
-                    {card.label}
-                  </h3>
-
-                  <p className="text-[15px] text-white/85 leading-relaxed mb-6 flex-1">
-                    {card.desc}
-                  </p>
-
-                  <span className="inline-flex items-center gap-2 text-sm font-bold text-white">
-                    Open
-                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-white/15 group-hover:bg-white/25 transition-all">
-                      <ArrowRightOutlined className="text-[12px] transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </span>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Tools grid — every AI lane + engineered build + tool, grouped. */}
-          <div className="mt-14 sm:mt-16 space-y-8 sm:space-y-10">
-            {GROUPS.map((g) => (
-              <div key={g.title} className="scroll-perf-panel">
-                <p className={`text-[11px] uppercase tracking-[0.22em] font-bold mb-3 sm:mb-4 ${g.accent}`}>
-                  {g.title}
+        {/* Vault strip + locale line — small, deliberate, above the footer */}
+        <section className="mx-auto max-w-container px-6 pb-20">
+          <Reveal>
+            <div className="flex flex-col justify-between gap-6 rounded-card border border-line bg-surface-1 p-6 md:flex-row md:items-center md:p-8">
+              <div className="min-w-0">
+                <p className="eyebrow">Vault</p>
+                <p className="mt-2 text-[15px] text-ink-2">
+                  Two gated rooms — password required at the door.
                 </p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3">
-                  {g.items.map((it) => (
-                    <button
-                      key={it.to}
-                      onClick={() => navigate(it.to)}
-                      className="luxe-glass group text-left px-3.5 py-3 sm:px-4 sm:py-3.5 transition-all hover:-translate-y-0.5"
-                    >
-                      <div className="flex items-center gap-1.5 mb-0.5 sm:mb-1">
-                        <h4 className="text-[13px] sm:text-[14px] font-semibold text-white group-hover:text-amber-200 transition-colors leading-tight line-clamp-2">
-                          {it.label}
-                        </h4>
-                        {it.vault && (
-                          <LockOutlined
-                            className="text-[10px] text-fuchsia-400 shrink-0"
-                            title="Vault password required"
-                          />
-                        )}
-                      </div>
-                      <p className="text-[11px] text-gray-400 leading-snug line-clamp-2">
-                        {it.desc}
-                      </p>
-                    </button>
-                  ))}
-                </div>
               </div>
-            ))}
-          </div>
+              <div className="flex flex-wrap gap-3">
+                {VAULT.map((v) => (
+                  <Link
+                    key={v.to}
+                    to={v.to}
+                    className="group inline-flex min-h-[44px] min-w-0 items-center gap-3 rounded-full border border-line px-5 py-2.5 transition-colors hover:border-line-strong"
+                  >
+                    <LockOutlined className="shrink-0 text-[12px] text-accent" />
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-semibold text-ink-1 transition-colors group-hover:text-accent">
+                        {v.label}
+                      </span>
+                      <span className="block break-words text-[12px] text-ink-3">{v.desc}</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+            <p className="mt-6 flex items-center gap-2 text-[13px] text-ink-3">
+              <span aria-hidden className="inline-block h-1 w-1 rounded-full bg-ink-3" />
+              Indo connect · Remote-friendly
+            </p>
+          </Reveal>
+        </section>
 
-          <p className="mt-14 text-xs text-gray-500 flex items-center gap-2">
-            <span className="inline-block w-1 h-1 rounded-full bg-gray-500" />
-            Open to opportunities · Indo connect · Remote-friendly
-          </p>
-        </div>
-      </section>
+        {/* 5 — CONTACT */}
+        <BigFooterCTA />
+      </div>
     </>
   );
 };

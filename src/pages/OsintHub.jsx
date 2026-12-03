@@ -490,21 +490,30 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
 }
 
 // ── Section header for a category group ──────────────────────
+// Category hue appears only as the small dot next to the label,
+// per the --cat-* token convention.
+const TONE_DOTS = {
+  cyan: 'var(--cat-eng)', sky: 'var(--cat-eng)', violet: 'var(--cat-sim)',
+  fuchsia: 'var(--cat-tool)', rose: 'var(--cat-tool)', emerald: 'var(--cat-game)',
+  lime: 'var(--cat-game)', amber: 'var(--cat-ai)', orange: 'var(--cat-ai)',
+}
+
 function CategoryHeader({ cat, count }) {
-  const pillCls = TONE_GRADIENTS[cat.tone] || TONE_GRADIENTS.amber
+  const dot = TONE_DOTS[cat.tone] || 'var(--accent)'
   return (
-    <div className='flex items-start gap-3 mb-2'>
-      <div className={`shrink-0 rounded-lg border p-2 bg-gradient-to-br ${pillCls}`}>
+    <div className='flex items-start gap-3 mb-3'>
+      <div className='shrink-0 rounded-[12px] border border-line bg-surface-2 p-2 text-ink-2'>
         <span className='text-lg'>{cat.icon}</span>
       </div>
       <div className='min-w-0'>
-        <h2 className='text-white font-bold text-base sm:text-lg leading-tight flex items-center gap-2'>
+        <h2 className='text-ink-1 font-semibold text-base sm:text-lg leading-tight flex items-center gap-2 flex-wrap'>
+          <span aria-hidden className='w-1.5 h-1.5 rounded-full shrink-0' style={{ background: dot }} />
           {cat.label}
-          <span className='text-[10px] font-mono font-bold text-gray-400 bg-white/5 border border-white/10 rounded-full px-2 py-0.5'>
+          <span className='text-[10px] font-mono text-ink-3 bg-surface-2 border border-line rounded-full px-2 py-0.5 tabular-nums'>
             {count}
           </span>
         </h2>
-        <p className='text-gray-400 text-xs leading-snug mt-0.5'>{cat.subhead}</p>
+        <p className='text-ink-2 text-xs leading-snug mt-0.5 break-words'>{cat.subhead}</p>
       </div>
     </div>
   )
@@ -595,18 +604,18 @@ function CategorizedTools({ manifest, q, filter, activeSlug, onRun }) {
 
       {showUncat && (
         <section id='cat-uncat'>
-          <div className='flex items-start gap-3 mb-2'>
-            <div className='shrink-0 rounded-lg border p-2 bg-gradient-to-br from-gray-500/25 to-gray-700/10 border-gray-500/25 text-gray-300'>
+          <div className='flex items-start gap-3 mb-3'>
+            <div className='shrink-0 rounded-[12px] border border-line bg-surface-2 p-2 text-ink-2'>
               <ExperimentOutlined className='text-lg' />
             </div>
             <div className='min-w-0'>
-              <h2 className='text-white font-bold text-base sm:text-lg leading-tight flex items-center gap-2'>
+              <h2 className='text-ink-1 font-semibold text-base sm:text-lg leading-tight flex items-center gap-2 flex-wrap'>
                 New from backend
-                <span className='text-[10px] font-mono font-bold text-gray-400 bg-white/5 border border-white/10 rounded-full px-2 py-0.5'>
+                <span className='text-[10px] font-mono text-ink-3 bg-surface-2 border border-line rounded-full px-2 py-0.5 tabular-nums'>
                   {uncategorized.length}
                 </span>
               </h2>
-              <p className='text-gray-400 text-xs leading-snug mt-0.5'>Tools returned by the BE manifest that haven't been slotted into a category yet.</p>
+              <p className='text-ink-2 text-xs leading-snug mt-0.5 break-words'>Tools returned by the BE manifest that haven't been slotted into a category yet.</p>
             </div>
           </div>
           <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
@@ -964,28 +973,24 @@ export default function OsintHub() {
   }, [manifest, total])
 
   return (
-    <div className='min-h-screen bg-gray-950 text-white pt-20 pb-16'>
-      <div className='max-w-6xl mx-auto px-4 sm:px-6 space-y-4'>
+    <div className='min-h-screen bg-bg text-ink-1 pt-28 pb-16'>
+      <div className='max-w-container mx-auto px-4 sm:px-6 space-y-4'>
 
         {/* ── Compact hero + telemetry ────────────────────── */}
         <motion.div
           initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
         >
-          <div className='luxe-glass rounded-2xl p-4 sm:p-5 relative overflow-hidden'>
-            <div aria-hidden className='ambient-orb -top-24 -left-16 opacity-30' />
-            <div aria-hidden className='ambient-orb ambient-orb-cool -bottom-24 -right-16 opacity-20' />
+          <div className='rounded-card border border-line bg-surface-1 p-4 sm:p-6 relative overflow-hidden'>
             <div className='flex flex-col md:flex-row md:items-center gap-3 mb-3'>
-              <div className='flex-1'>
-                <div className='flex items-center gap-2 mb-1'>
-                  <span className='inline-block h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] animate-pulse' />
-                  <span className='text-[10px] uppercase tracking-widest text-gray-500 font-bold font-mono'>
-                    {total || catalog.stats.total} tools · 6 live feeds · {ageSeconds != null ? `updated ${ageSeconds}s ago` : 'connecting…'}
-                  </span>
-                </div>
-                <h1 className='font-poppins font-black text-2xl sm:text-4xl leading-tight'>
-                  <span className='gradient-text-amber'>OSINT Powerhouse</span>
+              <div className='flex-1 min-w-0'>
+                <p className='eyebrow mb-2 flex items-center gap-2'>
+                  <span aria-hidden className='inline-block h-1.5 w-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none' />
+                  {total || catalog.stats.total} tools · 6 live feeds · {ageSeconds != null ? `updated ${ageSeconds}s ago` : 'connecting…'}
+                </p>
+                <h1 className='text-2xl sm:text-4xl font-semibold tracking-tight leading-tight text-ink-1'>
+                  OSINT <span className='serif-accent text-grad'>powerhouse</span>
                 </h1>
-                <p className='text-gray-400 mt-1 text-xs sm:text-sm max-w-2xl'>
+                <p className='text-ink-2 mt-2 text-xs sm:text-sm max-w-2xl'>
                   {catalog.stats.total}+ intel APIs · {total || 32} auto-fired live tools organised by category · every response through a custom visualisation. All CORS-proxied.
                 </p>
               </div>
@@ -1116,8 +1121,8 @@ export default function OsintHub() {
 
         {tab === 'catalog' && <FullCatalog />}
 
-        <div className='text-center text-[10px] text-gray-600 pt-2'>
-          Catalog synced {new Date(catalog.generatedAt).toLocaleDateString()} · <code className='text-gray-500'>scripts/sync-osint-catalog.js</code>
+        <div className='text-center text-[10px] text-ink-3 pt-2'>
+          Catalog synced {new Date(catalog.generatedAt).toLocaleDateString()} · <code className='text-ink-3'>scripts/sync-osint-catalog.js</code>
         </div>
       </div>
 

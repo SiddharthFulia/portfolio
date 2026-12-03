@@ -1,12 +1,12 @@
 // Cosmos — the NASA hub landing page.
 //
-// Composition (mirrors the Chernobyl / Atoms / OsintHub playbook):
-//   1. Hero strip           — gradient title + eyebrow + subtitle + live pill
+// Composition:
+//   1. Hero strip           — eyebrow + SplitHeading + subtitle + live pill
 //   2. Live telemetry row   — 6 cards, polled every 30 s from NASA / open-notify
 //   3. Category chips       — All · Imagery · Space Weather · Objects · Missions
-//   4. Module grid          — 11 cards with distinct accent, icon, description,
-//                             a Live / Catalog pill, and an on-hover preview
-//                             (APOD thumb, EPIC frame, ISS coords, etc.)
+//   4. Module grid          — 11 SpotlightCard tiles with category dot, icon,
+//                             description, a Live / Catalog pill, and an
+//                             on-hover preview (APOD thumb, EPIC frame, ISS coords)
 //   5. Stats footer         — proxied API count, cache TTL, archive size
 //
 // All existing /science/:module sub-routes still work — module ids are
@@ -20,6 +20,9 @@ import {
   fetchFlares, fetchEPIC, todayStr, daysAgo, formatDistance,
 } from '../api/nasa'
 import { LuxeLoader } from '../components/loaders'
+import Reveal from '../components/redesign/motion/Reveal'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import SpotlightCard from '../components/redesign/ui/SpotlightCard'
 
 /* ── Category chips ── */
 const CATEGORIES = [
@@ -30,36 +33,39 @@ const CATEGORIES = [
   { key: 'missions', label: 'Missions' },
 ]
 
+/* ── Category hue — one --cat-* token per chip group, used only for
+ *    the small identifying dot on tiles and telemetry cards. ── */
+const CAT_HUES = {
+  imagery:  'var(--cat-ai)',
+  weather:  'var(--cat-eng)',
+  objects:  'var(--cat-tool)',
+  missions: 'var(--cat-sim)',
+}
+
 /* ── Module registry ──
- * `cat` maps to a chip. `live` = realtime data feed; false = static catalog.
- * `accent` is one Tailwind hue used for the accent bar, icon glow, and pill. */
+ * `cat` maps to a chip. `live` = realtime data feed; false = static catalog. */
 const MODULES = [
-  { id: 'apod',       label: 'Picture of the Day',  api: 'APOD',         desc: 'Daily astronomy image with full expert context.',                cat: 'imagery',  accent: 'amber',   live: true  },
-  { id: 'epic',       label: 'EPIC Earth Camera',    api: 'EPIC',         desc: 'Daily full-disk Earth photos from DSCOVR at L1, 1.5 M km out.',  cat: 'imagery',  accent: 'cyan',    live: true  },
-  { id: 'imagery',    label: 'Earth Imagery',         api: 'Landsat',      desc: 'Landsat 8 satellite crops of any lat / lng on the planet.',      cat: 'imagery',  accent: 'emerald', live: false },
-  { id: 'media',      label: 'Media Library',        api: 'Images',       desc: 'Search millions of NASA-catalogued images, videos & audio.',    cat: 'imagery',  accent: 'blue',    live: false },
-  { id: 'weather',    label: 'Space Weather',        api: 'DONKI',        desc: 'Solar flares, geomagnetic storms & CMEs (last 30 days).',       cat: 'weather',  accent: 'yellow',  live: true  },
-  { id: 'earth',      label: 'Earth Events',         api: 'EONET',        desc: 'Live wildfires, volcanoes, storms tracked from orbit.',         cat: 'weather',  accent: 'lime',    live: true  },
-  { id: 'asteroids',  label: 'Asteroid Tracker',     api: 'NeoWs',        desc: 'Every near-Earth object detected this week + hazard flags.',    cat: 'objects',  accent: 'orange',  live: true  },
-  { id: 'fireballs',  label: 'Fireball Tracker',     api: 'CNEOS',        desc: 'Atmospheric fireball events — energy, velocity, impact zones.', cat: 'objects',  accent: 'rose',    live: true  },
-  { id: 'satellites', label: 'Satellite Tracker',    api: 'TLE / ISS',    desc: 'Live ISS lat/lng, altitude, and orbital elements.',             cat: 'missions', accent: 'violet',  live: true  },
-  { id: 'tech',       label: 'Tech Portal',          api: 'TechTransfer', desc: 'Search NASA patents, tech transfer catalogue, spinoffs.',       cat: 'missions', accent: 'sky',     live: false },
-  { id: 'mars',       label: 'Mars Rovers',          api: 'Mars',         desc: 'Rover mission info — Curiosity, Perseverance (API retired).',   cat: 'missions', accent: 'red',     live: false, retired: true },
+  { id: 'apod',       label: 'Picture of the Day',  api: 'APOD',         desc: 'Daily astronomy image with full expert context.',                cat: 'imagery',  live: true  },
+  { id: 'epic',       label: 'EPIC Earth Camera',    api: 'EPIC',         desc: 'Daily full-disk Earth photos from DSCOVR at L1, 1.5 M km out.',  cat: 'imagery',  live: true  },
+  { id: 'imagery',    label: 'Earth Imagery',         api: 'Landsat',      desc: 'Landsat 8 satellite crops of any lat / lng on the planet.',      cat: 'imagery',  live: false },
+  { id: 'media',      label: 'Media Library',        api: 'Images',       desc: 'Search millions of NASA-catalogued images, videos & audio.',    cat: 'imagery',  live: false },
+  { id: 'weather',    label: 'Space Weather',        api: 'DONKI',        desc: 'Solar flares, geomagnetic storms & CMEs (last 30 days).',       cat: 'weather',  live: true  },
+  { id: 'earth',      label: 'Earth Events',         api: 'EONET',        desc: 'Live wildfires, volcanoes, storms tracked from orbit.',         cat: 'weather',  live: true  },
+  { id: 'asteroids',  label: 'Asteroid Tracker',     api: 'NeoWs',        desc: 'Every near-Earth object detected this week + hazard flags.',    cat: 'objects',  live: true  },
+  { id: 'fireballs',  label: 'Fireball Tracker',     api: 'CNEOS',        desc: 'Atmospheric fireball events — energy, velocity, impact zones.', cat: 'objects',  live: true  },
+  { id: 'satellites', label: 'Satellite Tracker',    api: 'TLE / ISS',    desc: 'Live ISS lat/lng, altitude, and orbital elements.',             cat: 'missions', live: true  },
+  { id: 'tech',       label: 'Tech Portal',          api: 'TechTransfer', desc: 'Search NASA patents, tech transfer catalogue, spinoffs.',       cat: 'missions', live: false },
+  { id: 'mars',       label: 'Mars Rovers',          api: 'Mars',         desc: 'Rover mission info — Curiosity, Perseverance (API retired).',   cat: 'missions', live: false, retired: true },
 ]
 
-/* ── Colour maps (Tailwind class strings — must be static so JIT keeps them) ── */
-const ACCENT_STYLES = {
-  amber:   { bar: 'bg-amber-500',   dot: 'bg-amber-400',   ring: 'hover:border-amber-500/50', ico: 'text-amber-300',   pill: 'text-amber-300 bg-amber-500/15 border-amber-500/30' },
-  orange:  { bar: 'bg-orange-500',  dot: 'bg-orange-400',  ring: 'hover:border-orange-500/50', ico: 'text-orange-300', pill: 'text-orange-300 bg-orange-500/15 border-orange-500/30' },
-  yellow:  { bar: 'bg-yellow-500',  dot: 'bg-yellow-400',  ring: 'hover:border-yellow-500/50', ico: 'text-yellow-300', pill: 'text-yellow-300 bg-yellow-500/15 border-yellow-500/30' },
-  lime:    { bar: 'bg-lime-500',    dot: 'bg-lime-400',    ring: 'hover:border-lime-500/50', ico: 'text-lime-300',     pill: 'text-lime-300 bg-lime-500/15 border-lime-500/30' },
-  emerald: { bar: 'bg-emerald-500', dot: 'bg-emerald-400', ring: 'hover:border-emerald-500/50', ico: 'text-emerald-300', pill: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30' },
-  cyan:    { bar: 'bg-cyan-500',    dot: 'bg-cyan-400',    ring: 'hover:border-cyan-500/50', ico: 'text-cyan-300',     pill: 'text-cyan-300 bg-cyan-500/15 border-cyan-500/30' },
-  sky:     { bar: 'bg-sky-500',     dot: 'bg-sky-400',     ring: 'hover:border-sky-500/50', ico: 'text-sky-300',        pill: 'text-sky-300 bg-sky-500/15 border-sky-500/30' },
-  blue:    { bar: 'bg-blue-500',    dot: 'bg-blue-400',    ring: 'hover:border-blue-500/50', ico: 'text-blue-300',      pill: 'text-blue-300 bg-blue-500/15 border-blue-500/30' },
-  violet:  { bar: 'bg-violet-500',  dot: 'bg-violet-400',  ring: 'hover:border-violet-500/50', ico: 'text-violet-300', pill: 'text-violet-300 bg-violet-500/15 border-violet-500/30' },
-  rose:    { bar: 'bg-rose-500',    dot: 'bg-rose-400',    ring: 'hover:border-rose-500/50', ico: 'text-rose-300',     pill: 'text-rose-300 bg-rose-500/15 border-rose-500/30' },
-  red:     { bar: 'bg-red-500',     dot: 'bg-red-400',     ring: 'hover:border-red-500/50', ico: 'text-red-300',       pill: 'text-red-300 bg-red-500/15 border-red-500/30' },
+/* ── Telemetry card dots — map the old tone names onto category hues ── */
+const TONE_DOTS = {
+  amber:   'var(--accent)',
+  orange:  'var(--cat-tool)',
+  yellow:  'var(--cat-ai)',
+  violet:  'var(--cat-sim)',
+  cyan:    'var(--cat-eng)',
+  emerald: 'var(--cat-game)',
 }
 
 /* ── Icons (heroicons-ish, matching the previous set) ── */
@@ -127,27 +133,26 @@ function useTelemetry() {
 
 /* ── Small stat card used in the telemetry row ── */
 const StatCard = ({ tone = 'amber', label, icon, value, ctx, loading, href }) => {
-  const s = ACCENT_STYLES[tone] || ACCENT_STYLES.amber
+  const dot = TONE_DOTS[tone] || 'var(--accent)'
   const body = (
-    <div className={`relative overflow-hidden rounded-2xl border border-gray-800 bg-gray-900/70 p-3 sm:p-4 h-full transition-colors ${s.ring}`}>
-      <div className={`absolute inset-x-0 top-0 h-0.5 ${s.bar} opacity-60`} />
-      <div className="flex items-center gap-2 mb-1.5">
-        <span className={s.ico}>{icon}</span>
-        <span className="text-[10px] uppercase tracking-widest text-gray-500 font-bold">{label}</span>
-        <span className={`ml-auto w-1.5 h-1.5 rounded-full ${s.dot} animate-pulse`} title="live" />
+    <div className="relative h-full min-w-0 rounded-card border border-line bg-surface-1 p-3 sm:p-4 transition-colors hover:border-line-strong">
+      <div className="flex items-center gap-2 mb-1.5 min-w-0">
+        <span className="shrink-0 text-ink-3 [&_svg]:w-4 [&_svg]:h-4">{icon}</span>
+        <span className="truncate text-[10px] uppercase tracking-[0.18em] text-ink-3 font-mono font-semibold">{label}</span>
+        <span aria-hidden className="ml-auto shrink-0 w-1.5 h-1.5 rounded-full animate-pulse motion-reduce:animate-none" style={{ background: dot }} title="live" />
       </div>
       {loading ? (
         <div className='py-1'><LuxeLoader variant='cosmos' size='sm' /></div>
       ) : (
-        <div className="text-white font-bold text-base sm:text-lg leading-tight truncate" title={typeof value === 'string' ? value : undefined}>{value ?? '—'}</div>
+        <div className="text-ink-1 font-semibold text-base sm:text-lg leading-tight truncate" title={typeof value === 'string' ? value : undefined}>{value ?? '—'}</div>
       )}
-      {ctx && <div className="text-[10px] text-gray-500 mt-1 leading-snug line-clamp-2">{ctx}</div>}
+      {ctx && <div className="text-caption text-ink-3 mt-1 leading-snug break-words">{ctx}</div>}
     </div>
   )
-  return href ? <Link to={href} className="block h-full">{body}</Link> : body
+  return href ? <Link to={href} className="block h-full min-w-0">{body}</Link> : body
 }
 
-/* ── Hero — big gradient title, eyebrow, live pill, refresh time ── */
+/* ── Hero — eyebrow, SplitHeading, live pill, refresh time ── */
 const Hero = ({ updated }) => {
   const relTime = useMemo(() => {
     if (!updated) return 'syncing…'
@@ -155,44 +160,43 @@ const Hero = ({ updated }) => {
   }, [updated])
 
   return (
-    <div className="relative max-w-6xl mx-auto px-6 pt-32 pb-8 overflow-hidden">
-      <div aria-hidden className="ambient-orb ambient-orb-cool -top-48 -left-32 opacity-70" />
-      <div aria-hidden className="ambient-orb -top-24 right-0 opacity-50" />
+    <header className="mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-10">
+      <Reveal>
+        <p className="eyebrow">Cosmos — {MODULES.length} live NASA feeds</p>
+      </Reveal>
 
-      <div className="relative">
-        <div className="eyebrow-mono mb-3 flex items-center gap-2 text-cyan-300/90">
-          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-          11 live NASA feeds
-        </div>
+      <SplitHeading
+        as="h1"
+        className="mt-4 text-h1 font-semibold tracking-tight text-ink-1"
+        text="A window on the *cosmos*"
+        delay={0.1}
+      />
 
-        <h1 className="font-poppins font-black tracking-tight leading-[0.95] text-5xl sm:text-6xl md:text-7xl">
-          <span className="gradient-text-amber">Cosmos</span>
-        </h1>
-
-        <p className="text-gray-400 mt-5 text-base sm:text-lg max-w-2xl leading-relaxed">
+      <Reveal delay={0.2}>
+        <p className="text-ink-2 mt-5 text-body sm:text-lg max-w-2xl leading-relaxed">
           A single portal into eleven live space feeds — daily astronomy imagery,
           near-Earth objects, solar weather, Earth events from orbit, and the
           full NASA image archive. Every module is proxied and cached; no key
           hits your browser.
         </p>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-[11px] text-emerald-300 font-semibold">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-caption font-semibold text-ink-2">
+            <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
             Live · refresh 30 s
           </span>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-gray-700 bg-gray-900/60 text-[11px] text-gray-400 font-mono">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-caption font-mono text-ink-3">
             last sync {relTime}
           </span>
           <Link
             to="/science/apod"
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-500/40 bg-amber-500/10 text-[11px] text-amber-300 font-semibold hover:bg-amber-500/20 transition-colors"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-accent/40 px-4 text-caption font-semibold text-accent transition-colors hover:border-accent"
           >
             Start with today's APOD →
           </Link>
         </div>
-      </div>
-    </div>
+      </Reveal>
+    </header>
   )
 }
 
@@ -231,8 +235,8 @@ const TelemetryRow = ({ t }) => {
   const epicTs = latestEpic?.date ? latestEpic.date.split(' ')[0] : null
 
   return (
-    <div className="max-w-6xl mx-auto px-6 pb-6">
-      <div className="eyebrow-mono mb-3 text-gray-500">// Live telemetry</div>
+    <div className="mx-auto max-w-container px-6 pb-8">
+      <p className="eyebrow mb-3">Live telemetry</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
         <StatCard
           tone="amber" label="APOD today" icon={ICONS.apod}
@@ -277,16 +281,15 @@ const TelemetryRow = ({ t }) => {
 
 /* ── Module card ─────────────────────────────────────────── */
 const ModuleCard = ({ m, preview }) => {
-  const s = ACCENT_STYLES[m.accent] || ACCENT_STYLES.amber
+  const hue = CAT_HUES[m.cat] || 'var(--accent)'
 
   return (
-    <Link
+    <SpotlightCard
+      as={Link}
       to={`/science/${m.id}`}
-      className={`group relative block h-full rounded-2xl border border-gray-800 bg-gray-900/70 overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_40px_-16px_rgba(0,0,0,0.6)] ${s.ring}`}
+      hue={hue}
+      className="flex h-full min-w-0 flex-col"
     >
-      {/* Top accent bar */}
-      <div className={`absolute inset-x-0 top-0 h-1 ${s.bar} opacity-70 group-hover:opacity-100 transition-opacity`} />
-
       {/* Preview strip — hidden on mobile to save vertical space,
           revealed on hover on md+ */}
       {preview && (
@@ -297,54 +300,39 @@ const ModuleCard = ({ m, preview }) => {
         </div>
       )}
 
-      <div className="p-4 sm:p-5 flex flex-col h-full">
+      <div className="p-4 sm:p-5 flex flex-col flex-1 min-w-0">
         <div className="flex items-start gap-3">
-          <div className={`shrink-0 ${s.ico} transition-transform group-hover:scale-105`}>
+          <div className="shrink-0 text-ink-3 transition-colors group-hover:text-ink-1">
             {ICONS[m.id]}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap mb-1">
-              <span className="text-white font-bold text-sm">{m.label}</span>
+              <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: hue }} />
+              <span className="text-ink-1 font-semibold text-[15px] break-words">{m.label}</span>
               {m.retired && (
-                <span className="text-[9px] text-yellow-500 bg-yellow-900/30 px-1.5 py-0.5 rounded font-semibold uppercase tracking-wider">Retired</span>
+                <span className="text-[10px] text-ink-3 border border-line bg-surface-2 px-1.5 py-0.5 rounded-md font-mono uppercase tracking-wider">Retired</span>
               )}
             </div>
-            <p className="text-gray-400 text-xs leading-relaxed">{m.desc}</p>
+            <p className="text-ink-2 text-body leading-relaxed break-words">{m.desc}</p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 mt-auto pt-4 border-t border-gray-800/60 flex-wrap">
-          <span className="text-[10px] text-gray-500 font-mono bg-gray-800/60 px-1.5 py-0.5 rounded">{m.api}</span>
+        <div className="flex items-center gap-2 mt-auto pt-4 border-t border-line flex-wrap">
+          <span className="text-caption text-ink-3 font-mono bg-surface-2 px-1.5 py-0.5 rounded-md border border-line">{m.api}</span>
           {m.live ? (
-            <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border ${s.pill} font-semibold`}>
-              <span className={`w-1 h-1 rounded-full ${s.dot} animate-pulse`} />
+            <span className="inline-flex items-center gap-1.5 text-caption px-2 py-0.5 rounded-full border border-line text-ink-2 font-semibold">
+              <span aria-hidden className="w-1 h-1 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
               Live
             </span>
           ) : (
-            <span className="text-[10px] text-gray-400 bg-gray-800/60 px-1.5 py-0.5 rounded border border-gray-700/50">Catalog</span>
+            <span className="text-caption text-ink-3 bg-surface-2 px-2 py-0.5 rounded-full border border-line">Catalog</span>
           )}
-          <svg className="w-4 h-4 text-gray-700 group-hover:text-cyan-400 transition-colors ml-auto shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+          <svg className="w-4 h-4 text-ink-3 group-hover:text-accent transition-colors ml-auto shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
           </svg>
         </div>
       </div>
-    </Link>
-  )
-}
-
-/* ── FadeIn wrapper ─────────────────────────────────────── */
-function FadeIn({ children, delay = 0, className = '' }) {
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    const t = setTimeout(() => setVisible(true), delay * 1000)
-    return () => clearTimeout(t)
-  }, [delay])
-  return (
-    <div className={className} style={{
-      opacity: visible ? 1 : 0,
-      transform: visible ? 'translateY(0)' : 'translateY(20px)',
-      transition: 'opacity 0.5s ease, transform 0.5s ease',
-    }}>{children}</div>
+    </SpotlightCard>
   )
 }
 
@@ -381,7 +369,7 @@ const Science = () => {
     if (t.iss.data?.iss_position) {
       const p = t.iss.data.iss_position
       map.satellites = (
-        <div className="w-full h-24 bg-gradient-to-r from-violet-900/40 to-indigo-900/40 flex items-center justify-center font-mono text-violet-200 text-xs">
+        <div className="w-full h-24 bg-surface-2 flex items-center justify-center font-mono text-ink-2 text-xs">
           {(+p.latitude).toFixed(3)}°, {(+p.longitude).toFixed(3)}°
         </div>
       )
@@ -390,21 +378,19 @@ const Science = () => {
   }, [t.apod.data, t.epic.data, t.iss.data])
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white text-fg-primary">
+    <div className="min-h-screen bg-bg text-ink-1">
       {/* Hero */}
-      <FadeIn>
-        <Hero updated={t.updated} />
-      </FadeIn>
+      <Hero updated={t.updated} />
 
       {/* Telemetry */}
-      <FadeIn delay={0.08}>
+      <Reveal delay={0.05}>
         <TelemetryRow t={t} />
-      </FadeIn>
+      </Reveal>
 
       {/* Category chips + module grid */}
-      <div className="max-w-6xl mx-auto px-6 pb-16">
-        <FadeIn delay={0.15}>
-          <div className="eyebrow-mono mb-3 text-gray-500">// Filter feeds</div>
+      <div className="mx-auto max-w-container px-6 pb-16">
+        <Reveal>
+          <p className="eyebrow mb-3">Filter feeds</p>
           <div className="flex flex-wrap items-center gap-2 mb-6">
             {CATEGORIES.map(c => {
               const isActive = filter === c.key
@@ -412,35 +398,43 @@ const Science = () => {
               return (
                 <button
                   key={c.key}
+                  type="button"
                   onClick={() => setFilter(c.key)}
-                  className={`luxe-press tap-44 px-4 py-2 rounded-full text-xs font-semibold border transition-colors flex items-center gap-2 ${
+                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-colors ${
                     isActive
-                      ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
-                      : 'border-gray-800 bg-gray-900/40 text-gray-400 hover:border-gray-700 hover:text-gray-200'
+                      ? 'bg-accent text-accent-ink border-transparent'
+                      : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
                   }`}
                 >
+                  {c.key !== 'all' && (
+                    <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: isActive ? 'var(--accent-ink)' : CAT_HUES[c.key] }} />
+                  )}
                   {c.label}
-                  <span className="tabular-nums opacity-70 text-[10px]">{count}</span>
+                  <span className={`tabular-nums text-[10px] font-mono ${isActive ? 'text-accent-ink/70' : 'text-ink-3'}`}>{count}</span>
                 </button>
               )
             })}
-            <span className="text-gray-600 text-xs ml-2 tabular-nums">{filtered.length} shown</span>
+            <span className="text-ink-3 text-xs ml-2 tabular-nums">{filtered.length} shown</span>
           </div>
-        </FadeIn>
+        </Reveal>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filtered.map((m, i) => (
-            <FadeIn key={m.id} delay={0.2 + i * 0.03}>
-              <ModuleCard m={m} preview={previews[m.id]} />
-            </FadeIn>
-          ))}
-        </div>
+        <Reveal delay={0.05}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            {filtered.map((m) => (
+              <ModuleCard key={m.id} m={m} preview={previews[m.id]} />
+            ))}
+          </div>
+        </Reveal>
 
         {filtered.length === 0 && (
-          <div className="text-center py-20 luxe-card mt-6 p-8">
-            <p className="text-gray-300 font-semibold mb-1">No feeds in this category</p>
-            <p className="text-gray-500 text-sm mb-4">Try a different filter or browse all eleven.</p>
-            <button onClick={() => setFilter('all')} className="luxe-btn luxe-btn-secondary tap-44">
+          <div className="text-center py-20 rounded-card border border-line bg-surface-1 mt-6 p-8">
+            <p className="text-ink-1 font-semibold mb-1">No feeds in this category</p>
+            <p className="text-ink-3 text-sm mb-5">Try a different filter or browse all eleven.</p>
+            <button
+              type="button"
+              onClick={() => setFilter('all')}
+              className="inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-5 text-sm font-semibold text-ink-1 transition-colors hover:border-accent"
+            >
               View all feeds
             </button>
           </div>
@@ -448,45 +442,44 @@ const Science = () => {
       </div>
 
       {/* Stats footer */}
-      <div className="max-w-6xl mx-auto px-6 pb-16">
-        <FadeIn delay={0.3}>
-          <div className="eyebrow-mono mb-3 text-gray-500">// By the numbers</div>
+      <div className="mx-auto max-w-container px-6 pb-16">
+        <Reveal>
+          <p className="eyebrow mb-3">By the numbers</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             {[
-              { n: '11',    l: 'live modules',       c: 'text-cyan-300',    sub: 'each a distinct NASA / CNEOS feed' },
-              { n: '19+',   l: 'proxy routes',       c: 'text-amber-300',   sub: 'BE hides every API key' },
-              { n: '500 M', l: 'images archived',    c: 'text-emerald-300', sub: 'NASA Image & Video Library' },
-              { n: '10 min', l: 'cache TTL',         c: 'text-fuchsia-300', sub: 'stale fallback on 429' },
-            ].map(({ n, l, c, sub }) => (
-              <div key={l} className="luxe-card p-4 sm:p-5">
-                <div className={`text-2xl sm:text-3xl font-black tabular-nums ${c}`}>{n}</div>
-                <div className="text-[11px] text-gray-500 uppercase tracking-widest font-bold mt-1">{l}</div>
-                <div className="text-[11px] text-gray-500 mt-1 leading-snug">{sub}</div>
+              { n: '11',     l: 'live modules',    sub: 'each a distinct NASA / CNEOS feed' },
+              { n: '19+',    l: 'proxy routes',    sub: 'BE hides every API key' },
+              { n: '500 M',  l: 'images archived', sub: 'NASA Image & Video Library' },
+              { n: '10 min', l: 'cache TTL',       sub: 'stale fallback on 429' },
+            ].map(({ n, l, sub }) => (
+              <div key={l} className="rounded-card border border-line bg-surface-1 p-4 sm:p-5 min-w-0">
+                <div className="text-2xl sm:text-3xl font-semibold tabular-nums text-ink-1">{n}</div>
+                <div className="text-caption text-ink-3 uppercase tracking-[0.18em] font-mono mt-1">{l}</div>
+                <div className="text-caption text-ink-3 mt-1 leading-snug break-words">{sub}</div>
               </div>
             ))}
           </div>
-        </FadeIn>
+        </Reveal>
       </div>
 
       {/* Footer CTA */}
-      <div className="max-w-6xl mx-auto px-6 pb-24">
-        <div className="luxe-card p-6 sm:p-8 text-center relative overflow-hidden">
-          <div aria-hidden className="ambient-orb ambient-orb-cool -top-32 left-1/2 -translate-x-1/2 opacity-40" />
-          <div className="relative">
-            <div className="eyebrow-mono mb-2 text-gray-500">// Beyond NASA</div>
-            <h3 className="text-xl sm:text-2xl font-bold text-white mb-2">
-              Try the rest of the lab.
+      <div className="mx-auto max-w-container px-6 pb-24">
+        <Reveal>
+          <div className="rounded-card border border-line bg-surface-1 p-6 sm:p-10 text-center">
+            <p className="eyebrow mb-3">Beyond NASA</p>
+            <h3 className="text-h2 font-semibold tracking-tight text-ink-1 mb-2">
+              Try the rest of the <span className="serif-accent text-grad">lab</span>.
             </h3>
-            <p className="text-gray-400 text-sm max-w-xl mx-auto mb-5">
+            <p className="text-ink-2 text-body max-w-xl mx-auto mb-6 leading-relaxed">
               30 interactive demos in the unified Lab, plus 9 public-API modules.
               Everything is browser-native.
             </p>
-            <div className="flex items-center justify-center gap-2 flex-wrap">
-              <Link to="/lab" className="luxe-btn luxe-btn-primary tap-44">Open Lab</Link>
-              <Link to="/explore" className="luxe-btn luxe-btn-secondary tap-44">Explore</Link>
+            <div className="flex items-center justify-center gap-3 flex-wrap">
+              <Link to="/lab" className="inline-flex min-h-[44px] items-center rounded-full bg-accent px-6 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90">Open Lab</Link>
+              <Link to="/explore" className="inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-6 text-sm font-semibold text-ink-1 transition-colors hover:border-accent">Explore</Link>
             </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </div>
   )

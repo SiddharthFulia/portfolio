@@ -1,8 +1,10 @@
 import { useState, useMemo, useRef, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
-import AnimatedCard from '../components/explore/AnimatedCard'
-import ShaderAnimation from '../components/luxe/ShaderAnimation'
 import useQueryState from '../hooks/useQueryState'
+import Reveal from '../components/redesign/motion/Reveal'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import SpotlightCard from '../components/redesign/ui/SpotlightCard'
+import CountUp from '../components/redesign/ui/CountUp'
 
 /* ─────────────────────────────────────────────────────────────────
  * Merged Lab page — was two pages (/lab + /creative). Now one home
@@ -46,14 +48,15 @@ const TextAnimator           = lazy(() => import('../components/lab/TextAnimator
 const ShadowGenerator        = lazy(() => import('../components/lab/ShadowGenerator'))
 const ThinkingOrbsGallery    = lazy(() => import('../components/lab/ThinkingOrbsGallery'))
 
-/* ── Category taxonomy (6) ── */
+/* ── Category taxonomy (6) — hue is a --cat-* token, used only for
+ *    the small identifying dot / label on each tile. ── */
 const CATEGORIES = [
-  { id: 'motion',       label: 'Motion',       desc: 'Animations, marquees, morph & wave',   color: 'from-cyan-500 to-blue-500',     chip: 'text-cyan-300',    dot: 'bg-cyan-400',    effect: 'water'    },
-  { id: 'effects',      label: 'Effects',      desc: 'Particles, shaders, glow, distortion', color: 'from-fuchsia-500 to-rose-500',  chip: 'text-fuchsia-300', dot: 'bg-fuchsia-400', effect: 'psychic'  },
-  { id: 'interactions', label: 'Interactions', desc: 'Hover, drag, magnetic, generators',    color: 'from-amber-500 to-orange-500',  chip: 'text-amber-300',   dot: 'bg-amber-400',   effect: 'electric' },
-  { id: 'simulations',  label: 'Simulations',  desc: 'Physics, gravity, cellular automata',  color: 'from-rose-500 to-pink-500',     chip: 'text-rose-300',    dot: 'bg-rose-400',    effect: 'fire'     },
-  { id: 'algorithms',   label: 'Algorithms',   desc: 'Sorting, pathfinding, trees, graphs',  color: 'from-emerald-500 to-teal-500',  chip: 'text-emerald-300', dot: 'bg-emerald-400', effect: 'grass'    },
-  { id: 'games-data',   label: 'Games & Data', desc: 'Games, SQL, code sandboxes',           color: 'from-violet-500 to-indigo-500', chip: 'text-violet-300',  dot: 'bg-violet-400',  effect: 'dragon'   },
+  { id: 'motion',       label: 'Motion',       desc: 'Animations, marquees, morph & wave',   hue: 'var(--cat-eng)'  },
+  { id: 'effects',      label: 'Effects',      desc: 'Particles, shaders, glow, distortion', hue: 'var(--cat-sim)'  },
+  { id: 'interactions', label: 'Interactions', desc: 'Hover, drag, magnetic, generators',    hue: 'var(--cat-ai)'   },
+  { id: 'simulations',  label: 'Simulations',  desc: 'Physics, gravity, cellular automata',  hue: 'var(--cat-tool)' },
+  { id: 'algorithms',   label: 'Algorithms',   desc: 'Sorting, pathfinding, trees, graphs',  hue: 'var(--cat-game)' },
+  { id: 'games-data',   label: 'Games & Data', desc: 'Games, SQL, code sandboxes',           hue: 'var(--cat-eng)'  },
 ]
 
 /* ── Demo registry ──
@@ -108,14 +111,14 @@ const DEMOS = [
 const Loader = () => (
   <div className='flex items-center justify-center py-24'>
     <div className='flex flex-col items-center gap-3'>
-      <div className='w-10 h-10 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin' />
-      <span className='text-fg-muted text-sm'>Loading demo…</span>
+      <div className='w-10 h-10 border-2 border-accent border-t-transparent rounded-full animate-spin motion-reduce:animate-none' />
+      <span className='text-ink-3 text-sm'>Loading demo…</span>
     </div>
   </div>
 )
 
 const Tag = ({ children }) => (
-  <span className='px-2 py-0.5 bg-white/[0.06] text-cyan-300 text-[10px] rounded font-mono border border-white/10'>
+  <span className='px-2 py-0.5 bg-surface-2 text-ink-3 text-caption rounded-md font-mono border border-line'>
     {children}
   </span>
 )
@@ -125,10 +128,11 @@ const DemoFrame = ({ demo, onClose }) => {
   const Comp = demo.Comp
   const cat = CATEGORIES.find(c => c.id === demo.cat)
   return (
-    <div className='luxe-glass rounded-2xl overflow-hidden border border-white/10'>
-      <div className='flex flex-wrap items-center gap-2 px-5 py-3 bg-white/[0.03] border-b border-white/10'>
-        <span className='text-fg-primary font-bold text-sm'>{demo.title}</span>
-        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${cat?.chip} bg-white/[0.04]`}>
+    <div className='rounded-card overflow-hidden border border-line bg-surface-1'>
+      <div className='flex flex-wrap items-center gap-2 px-5 py-3 bg-surface-2 border-b border-line'>
+        <span className='text-ink-1 font-semibold text-sm'>{demo.title}</span>
+        <span className='inline-flex items-center gap-1.5 text-caption font-mono px-2 py-0.5 rounded-full border border-line text-ink-2'>
+          <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: cat?.hue }} />
           {cat?.label}
         </span>
         <div className='flex gap-1.5 flex-wrap ml-1'>
@@ -137,7 +141,7 @@ const DemoFrame = ({ demo, onClose }) => {
         <button
           type='button'
           onClick={onClose}
-          className='ml-auto px-3 py-1.5 bg-white/[0.05] hover:bg-white/[0.1] text-fg-secondary hover:text-fg-primary rounded-lg text-xs font-semibold transition-colors'
+          className='ml-auto inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-4 text-xs font-semibold text-ink-2 transition-colors hover:border-accent hover:text-ink-1'
         >
           Close
         </button>
@@ -155,11 +159,11 @@ const DemoFrame = ({ demo, onClose }) => {
 const PreviewTile = ({ demo }) => {
   const cat = CATEGORIES.find(c => c.id === demo.cat)
   return (
-    <div className='relative w-full h-28 rounded-xl overflow-hidden border border-white/10'
+    <div className='relative w-full h-28 rounded-[12px] overflow-hidden border border-line'
          style={{ background: demo.preview }}>
       <div className='absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10 pointer-events-none' />
       <div className='absolute bottom-2 left-2 flex items-center gap-1.5'>
-        <span className={`w-1.5 h-1.5 rounded-full ${cat?.dot} shadow`} />
+        <span aria-hidden className='w-1.5 h-1.5 rounded-full shadow' style={{ background: cat?.hue }} />
         <span className='text-[10px] font-mono text-white/85 uppercase tracking-[0.18em] drop-shadow'>
           {cat?.label}
         </span>
@@ -213,51 +217,47 @@ const Lab = () => {
   }, [])
 
   return (
-    <div className='min-h-screen bg-surface-base text-fg-primary'>
-      {/* Subtle dot grid backdrop */}
-      <div className='fixed inset-0 pointer-events-none opacity-[0.03]'
-           style={{ backgroundImage: 'radial-gradient(circle, #22d3ee 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
+    <div className='min-h-screen bg-bg text-ink-1'>
+      {/* ── Header ── */}
+      <header className='mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-6'>
+        <Reveal>
+          <p className='eyebrow'>Lab — browser-native demos</p>
+        </Reveal>
+        <SplitHeading
+          as='h1'
+          className='mt-4 text-h1 font-semibold tracking-tight text-ink-1'
+          text='The interactive *lab*'
+          delay={0.1}
+        />
+        <Reveal delay={0.2}>
+          <p className='text-ink-2 mt-5 text-body max-w-2xl leading-relaxed'>
+            Every browser-native experiment on the site, one page. Motion, shaders, particles,
+            physics, algorithms, games &amp; data — {DEMOS.length} hand-built demos, lazy-loaded on click,
+            all rendered locally in your browser with zero server calls.
+          </p>
 
-      {/* ── Hero ── */}
-      <div className='relative max-w-6xl mx-auto px-6 pt-32 pb-6 overflow-hidden'>
-        <div aria-hidden className='ambient-orb -top-32 -left-40 opacity-70' />
-        <div aria-hidden className='ambient-orb ambient-orb-cool -top-20 right-0 opacity-60' />
-
-        {/* Animated shader backdrop — tucked to the right on desktop */}
-        <div className='pointer-events-none absolute right-4 top-24 hidden md:block w-72 h-64 rounded-2xl overflow-hidden opacity-40 mix-blend-screen border border-cyan-900/40'>
-          <ShaderAnimation className='w-full h-full' />
-        </div>
-
-        <div className='eyebrow-mono mb-3'>
-          // {DEMOS.length} interactive demos · pure browser · zero backend
-        </div>
-        <h1 className='font-poppins font-black text-5xl md:text-6xl gradient-text-amber leading-tight'>
-          Interactive Lab
-        </h1>
-        <p className='text-fg-secondary mt-3 text-base max-w-2xl'>
-          Every browser-native experiment on the site, one page. Motion, shaders, particles,
-          physics, algorithms, games &amp; data — 31 hand-built demos, lazy-loaded on click,
-          all rendered locally in your browser with zero server calls.
-        </p>
-
-        {/* Stats */}
-        <div className='flex flex-wrap gap-3 mt-6'>
-          {[
-            [DEMOS.length,      'Demos',        'text-cyan-400'],
-            [CATEGORIES.length, 'Categories',   'text-fuchsia-400'],
-          ].map(([n, l, c]) => (
-            <div key={l} className='luxe-glass luxe-card-hover text-center px-5 py-3'>
-              <div className={`text-3xl font-black tabular-nums ${c}`}>{n}</div>
-              <div className='text-xs text-fg-muted mt-0.5'>{l}</div>
+          {/* Stats */}
+          <div className='flex flex-wrap gap-x-10 gap-y-4 mt-8'>
+            <div>
+              <div className='text-3xl font-semibold tabular-nums text-ink-1'>
+                <CountUp to={DEMOS.length} />
+              </div>
+              <div className='text-caption text-ink-3 mt-1 uppercase tracking-[0.18em] font-mono'>Demos</div>
             </div>
-          ))}
-        </div>
+            <div>
+              <div className='text-3xl font-semibold tabular-nums text-ink-1'>
+                <CountUp to={CATEGORIES.length} />
+              </div>
+              <div className='text-caption text-ink-3 mt-1 uppercase tracking-[0.18em] font-mono'>Categories</div>
+            </div>
+          </div>
+        </Reveal>
 
         {/* Search + filters */}
-        <div className='mt-8 space-y-4'>
+        <Reveal delay={0.25} className='mt-10 space-y-5'>
           {/* Search bar */}
           <div>
-            <label htmlFor='lab-search' className='block text-xs font-semibold text-fg-secondary mb-1.5'>
+            <label htmlFor='lab-search' className='block text-xs font-semibold text-ink-2 mb-1.5'>
               Search demos
             </label>
             <input
@@ -266,16 +266,16 @@ const Lab = () => {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder='Try "particles", "matrix", "sort"…'
-              className='w-full sm:w-96 px-4 py-2.5 rounded-lg bg-white/[0.04] border border-white/10 text-fg-primary placeholder:text-fg-muted focus:outline-none focus:border-cyan-400/60 focus:bg-white/[0.06] transition-colors text-sm'
+              className='w-full sm:w-96 min-h-[44px] px-4 rounded-full bg-surface-1 border border-line text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-colors text-sm'
             />
-            <p className='text-[11px] text-fg-muted mt-1'>
+            <p className='text-caption text-ink-3 mt-1.5'>
               Filter by title, tag or description — instant, no submit.
             </p>
           </div>
 
           {/* Filter chips */}
           <div>
-            <div className='block text-xs font-semibold text-fg-secondary mb-1.5'>
+            <div className='block text-xs font-semibold text-ink-2 mb-1.5'>
               Category
             </div>
             <div className='flex flex-wrap gap-2'>
@@ -286,127 +286,129 @@ const Lab = () => {
                     key={c.id}
                     type='button'
                     onClick={() => setActiveCat(c.id)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all tap-44 ${
+                    className={`inline-flex min-h-[44px] items-center gap-1.5 px-4 rounded-full text-xs font-semibold border transition-colors ${
                       isActive
-                        ? 'bg-gradient-to-r from-amber-400 to-rose-400 text-black border-transparent shadow-[0_4px_20px_-6px_rgba(245,158,11,0.6)]'
-                        : 'bg-white/[0.04] text-fg-secondary border-white/10 hover:bg-white/[0.08] hover:text-fg-primary'
+                        ? 'bg-accent text-accent-ink border-transparent'
+                        : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
                     }`}
                   >
+                    {c.id !== 'all' && (
+                      <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: isActive ? 'var(--accent-ink)' : c.hue }} />
+                    )}
                     {c.label}
-                    <span className={`ml-1.5 font-mono text-[10px] ${isActive ? 'text-black/70' : 'text-fg-muted'}`}>
+                    <span className={`font-mono text-[10px] tabular-nums ${isActive ? 'text-accent-ink/70' : 'text-ink-3'}`}>
                       {catCounts[c.id]}
                     </span>
                   </button>
                 )
               })}
             </div>
-            <p className='text-[11px] text-fg-muted mt-1.5'>
+            <p className='text-caption text-ink-3 mt-1.5'>
               Chips filter the grid in place. Combine with search for tight matches.
             </p>
           </div>
-        </div>
-      </div>
+        </Reveal>
+      </header>
 
       {/* ── Grid ── */}
-      <div className='relative max-w-6xl mx-auto px-6 pb-10'>
+      <div className='mx-auto max-w-container px-6 pb-10'>
         {filtered.length === 0 ? (
-          <div className='text-center py-16 luxe-glass rounded-2xl mt-6 p-8'>
-            <p className='text-fg-primary font-bold mb-1'>Nothing matches those filters</p>
-            <p className='text-fg-muted text-sm mb-4'>Try a different category, or clear the search.</p>
+          <div className='text-center py-16 rounded-card border border-line bg-surface-1 mt-6 p-8'>
+            <p className='text-ink-1 font-semibold mb-1'>Nothing matches those filters</p>
+            <p className='text-ink-3 text-sm mb-5'>Try a different category, or clear the search.</p>
             <button
               type='button'
               onClick={() => { setActiveCat('all'); setQuery('') }}
-              className='luxe-btn luxe-btn-secondary tap-44'
+              className='inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-5 text-sm font-semibold text-ink-1 transition-colors hover:border-accent'
             >
               Reset filters
             </button>
           </div>
         ) : (
-          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-            {filtered.map((d) => {
-              const cat = CATEGORIES.find(c => c.id === d.cat)
-              const isOpen = openId === d.id
-              return (
-                <AnimatedCard
-                  key={d.id}
-                  effect={cat?.effect || 'default'}
-                  onClick={() => openDemo(d.id)}
-                  className='h-full w-full'
-                >
-                  <div className={`relative group text-left p-4 transition-all duration-300 h-full ${
-                    isOpen ? 'ring-2 ring-amber-400/60' : ''
-                  }`}>
+          <Reveal delay={0.1}>
+            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+              {filtered.map((d) => {
+                const cat = CATEGORIES.find(c => c.id === d.cat)
+                const isOpen = openId === d.id
+                return (
+                  <SpotlightCard
+                    key={d.id}
+                    as='button'
+                    type='button'
+                    onClick={() => openDemo(d.id)}
+                    hue={cat?.hue}
+                    className={`flex h-full w-full min-w-0 flex-col p-4 text-left ${
+                      isOpen ? 'ring-1 ring-accent/60' : ''
+                    }`}
+                  >
                     <PreviewTile demo={d} />
 
-                    <div className='mt-3 flex items-start justify-between gap-3'>
-                      <h3 className='text-fg-primary font-bold text-sm leading-snug line-clamp-2'>
-                        {d.title}
-                      </h3>
-                      <span className={`shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded border ${cat?.chip} bg-white/[0.04] border-white/10`}>
-                        {cat?.label}
-                      </span>
-                    </div>
+                    <h3 className='mt-4 text-ink-1 font-semibold text-[15px] leading-snug break-words'>
+                      {d.title}
+                    </h3>
 
-                    <p className='mt-1.5 text-fg-muted text-xs leading-relaxed line-clamp-2'>
+                    <p className='mt-1.5 text-ink-2 text-body leading-relaxed break-words'>
                       {d.desc}
                     </p>
 
-                    <div className='mt-3 flex items-center justify-between'>
-                      <div className='flex gap-1 flex-wrap'>
+                    <div className='mt-4 flex items-center justify-between gap-3 pt-3 border-t border-line'>
+                      <div className='flex gap-1.5 flex-wrap min-w-0'>
                         {d.tags.slice(0, 2).map(t => (
-                          <span key={t} className='text-[10px] text-fg-muted bg-white/[0.04] px-1.5 py-0.5 rounded border border-white/10'>
+                          <span key={t} className='text-caption text-ink-3 bg-surface-2 px-1.5 py-0.5 rounded-md border border-line'>
                             {t}
                           </span>
                         ))}
                       </div>
-                      <span className={`text-xs font-semibold transition-colors ${
-                        isOpen ? 'text-amber-300' : 'text-fg-muted group-hover:text-fg-primary'
+                      <span className={`shrink-0 text-xs font-semibold transition-colors ${
+                        isOpen ? 'text-accent' : 'text-ink-3 group-hover:text-ink-1'
                       }`}>
                         {isOpen ? 'Close ←' : 'Open →'}
                       </span>
                     </div>
-                  </div>
-                </AnimatedCard>
-              )
-            })}
-          </div>
+                  </SpotlightCard>
+                )
+              })}
+            </div>
+          </Reveal>
         )}
 
         {/* Cross-link to DSA tutorials — used to live here as a category */}
-        <div className='mt-8 luxe-glass rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 border border-white/10'>
-          <div className='min-w-0 flex-1'>
-            <p className='text-fg-primary font-bold text-sm'>Looking for DSA tutorials?</p>
-            <p className='text-fg-muted text-xs mt-0.5'>
-              30 scrubbable algorithm visualisers with KaTeX-typeset proofs and a real-world use case live on the Algorithms hub.
-            </p>
+        <Reveal delay={0.1}>
+          <div className='mt-8 rounded-card border border-line bg-surface-1 px-5 py-5 flex flex-col sm:flex-row items-start sm:items-center gap-4'>
+            <div className='min-w-0 flex-1'>
+              <p className='text-ink-1 font-semibold text-sm'>Looking for DSA tutorials?</p>
+              <p className='text-ink-2 text-body mt-1 leading-relaxed'>
+                30 scrubbable algorithm visualisers with KaTeX-typeset proofs and a real-world use case live on the Algorithms hub.
+              </p>
+            </div>
+            <Link
+              to='/algorithms'
+              className='inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full border border-line-strong px-5 text-sm font-semibold text-ink-1 transition-colors hover:border-accent'
+            >
+              Open Algorithms
+            </Link>
           </div>
-          <Link
-            to='/algorithms'
-            className='luxe-btn luxe-btn-secondary tap-44 whitespace-nowrap'
-          >
-            Open Algorithms
-          </Link>
-        </div>
+        </Reveal>
       </div>
 
       {/* ── Active demo view ── */}
       {activeDemo && (
-        <div ref={contentRef} className='relative max-w-6xl mx-auto px-6 pb-24'>
+        <div ref={contentRef} className='mx-auto max-w-container px-6 pb-24'>
           <div className='pt-8 pb-6'>
             <div className='flex items-center gap-3 mb-1'>
-              <h2 className='font-poppins font-black text-3xl gradient-text-amber'>
+              <h2 className='text-2xl font-semibold tracking-tight text-ink-1'>
                 {activeDemo.title}
               </h2>
               <button
                 type='button'
                 onClick={() => setOpenId(null)}
-                className='ml-auto px-3 py-1.5 bg-white/[0.05] hover:bg-white/[0.1] text-fg-secondary hover:text-fg-primary rounded-lg text-sm font-semibold transition-colors'
+                className='ml-auto inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-4 text-sm font-semibold text-ink-2 transition-colors hover:border-accent hover:text-ink-1'
               >
                 Close section
               </button>
             </div>
-            <p className='text-fg-muted text-sm'>{activeDemo.desc}</p>
-            <div className='mt-4 h-px bg-gradient-to-r from-amber-500/40 via-rose-500/40 to-transparent' />
+            <p className='text-ink-2 text-body'>{activeDemo.desc}</p>
+            <div className='mt-5 h-px bg-line' />
           </div>
           <DemoFrame demo={activeDemo} onClose={() => setOpenId(null)} />
         </div>

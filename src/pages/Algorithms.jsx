@@ -2,7 +2,7 @@
 // /algorithms/:slug and reuse <TopicShell />.
 //
 // Sections:
-//   1. Hero — gradient title + eyebrow + a search / filter surface
+//   1. Header — eyebrow + SplitHeading + intro + live count
 //   2. Featured picks — 6 curated cards at a glance
 //   3. Data Structures grid  (I in the spec)
 //   4. Algorithms grid       (II in the spec)
@@ -24,83 +24,70 @@ import {
   FILTERS,
   FEATURED_SLUGS,
 } from '../components/algorithms'
+import Reveal from '../components/redesign/motion/Reveal'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import SpotlightCard from '../components/redesign/ui/SpotlightCard'
 
-const CATEGORY_ACCENT = {
-  'Data Structures': {
-    chip:  'bg-cyan-500/15 text-cyan-300 border-cyan-400/30',
-    dot:   'bg-cyan-400',
-    hover: 'hover:border-cyan-400/40',
-  },
-  'Algorithms': {
-    chip:  'bg-amber-500/15 text-amber-300 border-amber-400/30',
-    dot:   'bg-amber-400',
-    hover: 'hover:border-amber-400/40',
-  },
+/* ── Category hue — small dot / label only, per the --cat-* convention ── */
+const CATEGORY_HUES = {
+  'Data Structures': 'var(--cat-eng)',
+  'Algorithms':      'var(--accent)',
 }
 
 function TopicCard({ topic }) {
-  const a = CATEGORY_ACCENT[topic.category] || CATEGORY_ACCENT['Algorithms']
+  const hue = CATEGORY_HUES[topic.category] || 'var(--accent)'
   return (
-    <Link
+    <SpotlightCard
+      as={Link}
       to={`/algorithms/${topic.slug}`}
-      className={`scroll-perf-panel group relative flex flex-col rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 transition-colors ${a.hover}`}
+      hue={hue}
+      className="flex h-full min-w-0 flex-col p-4 sm:p-5"
     >
       <div className="flex items-start justify-between gap-2 mb-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className={`w-1.5 h-1.5 rounded-full ${a.dot} shrink-0`} />
-          <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-gray-500 truncate">
+          <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: hue }} />
+          <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-3 truncate">
             {topic.category === 'Data Structures' ? 'DS' : 'ALGO'}
           </p>
         </div>
-        <span className={`text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${a.chip}`}>
+        <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md border border-line bg-surface-2 text-ink-2 shrink-0">
           {topic.complexity}
         </span>
       </div>
-      <h3 className="text-[15px] font-bold text-white leading-tight mb-1.5">
+      <h3 className="text-[15px] font-semibold text-ink-1 leading-tight mb-1.5 break-words">
         {topic.title}
       </h3>
-      <p className="text-[12.5px] text-gray-400 leading-snug line-clamp-2 mb-3">
+      <p className="text-body text-ink-2 leading-relaxed break-words mb-3">
         {topic.summary}
       </p>
-      <span className="mt-auto text-[11px] font-mono text-gray-500 group-hover:text-amber-300 transition-colors flex items-center gap-1">
+      <span className="mt-auto text-[11px] font-mono text-ink-3 group-hover:text-accent transition-colors flex items-center gap-1">
         Open <ArrowRightOutlined className="text-[10px] transition-transform group-hover:translate-x-0.5" />
       </span>
-    </Link>
+    </SpotlightCard>
   )
 }
 
-function FeaturedCard({ topic, index }) {
-  const glows = [
-    'from-amber-500/25 via-orange-500/15 to-rose-500/20',
-    'from-cyan-500/25 via-sky-500/15 to-violet-500/20',
-    'from-fuchsia-500/25 via-pink-500/15 to-rose-500/20',
-    'from-emerald-500/25 via-teal-500/15 to-cyan-500/20',
-    'from-violet-500/25 via-indigo-500/15 to-cyan-500/20',
-    'from-rose-500/25 via-fuchsia-500/15 to-violet-500/20',
-  ]
-  const glow = glows[index % glows.length]
+function FeaturedCard({ topic }) {
   return (
-    <Link
+    <SpotlightCard
+      as={Link}
       to={`/algorithms/${topic.slug}`}
-      className={`group relative overflow-hidden rounded-2xl border border-white/10 p-5 min-h-[168px] flex flex-col transition-transform hover:-translate-y-0.5 bg-gradient-to-br ${glow}`}
+      className="flex h-full min-w-0 flex-col p-5 min-h-[168px]"
     >
-      <div className="relative z-10 flex-1">
-        <p className="text-[10px] font-mono uppercase tracking-[0.24em] text-white/80">
-          Featured
-        </p>
-        <h3 className="mt-2 text-lg font-bold text-white leading-tight">{topic.title}</h3>
-        <p className="mt-1.5 text-[12.5px] text-white/80 leading-snug line-clamp-3">
+      <div className="flex-1 min-w-0">
+        <p className="eyebrow text-accent">Featured</p>
+        <h3 className="mt-2 text-lg font-semibold text-ink-1 leading-tight break-words">{topic.title}</h3>
+        <p className="mt-1.5 text-body text-ink-2 leading-relaxed break-words">
           {topic.summary}
         </p>
       </div>
-      <div className="relative z-10 mt-3 flex items-center justify-between text-[11px] font-mono">
-        <span className="text-white/70">{topic.complexity}</span>
-        <span className="text-white/90 group-hover:text-white flex items-center gap-1">
+      <div className="mt-4 flex items-center justify-between text-[11px] font-mono">
+        <span className="text-ink-3">{topic.complexity}</span>
+        <span className="text-ink-2 group-hover:text-accent transition-colors flex items-center gap-1">
           Open <ArrowRightOutlined className="text-[10px] transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
-      <span aria-hidden className="absolute inset-0 opacity-30 bg-gradient-to-br from-white/10 to-transparent pointer-events-none" />
-    </Link>
+    </SpotlightCard>
   )
 }
 
@@ -140,30 +127,31 @@ export default function Algorithms() {
   const shown = filtered.length
 
   return (
-    <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 pb-16">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-bg text-ink-1 pt-28 pb-16">
+      <div className="mx-auto max-w-container px-4 sm:px-6 lg:px-8">
 
-        {/* ── Hero ── */}
-        <header className="mb-10">
-          <p className="eyebrow-mono text-[11px] font-mono uppercase tracking-[0.24em] text-amber-300/90 mb-3 flex items-center gap-2">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            {total} interactive visualisers · runs every step in your browser
-          </p>
-          <h1
-            className="font-poppins font-black tracking-tight leading-[0.95] text-4xl sm:text-5xl md:text-6xl"
-            style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}
-          >
-            Algorithms
-          </h1>
-          <p className="mt-4 max-w-2xl text-[15px] sm:text-base text-gray-300 leading-relaxed">
-            A hands-on tour of every data structure and algorithm worth memorising —
-            each one with a scrubbable animation, KaTeX-typeset proofs,
-            an annotated pseudocode block, and a real-world use case so the abstraction sticks.
-          </p>
+        {/* ── Header ── */}
+        <header className="mb-12">
+          <Reveal>
+            <p className="eyebrow">Algorithms — {total} interactive visualisers, all in your browser</p>
+          </Reveal>
+          <SplitHeading
+            as="h1"
+            className="mt-4 text-h1 font-semibold tracking-tight text-ink-1"
+            text="Every *algorithm* worth memorising"
+            delay={0.1}
+          />
+          <Reveal delay={0.2}>
+            <p className="mt-5 max-w-2xl text-body sm:text-base text-ink-2 leading-relaxed">
+              A hands-on tour of every data structure and algorithm worth memorising —
+              each one with a scrubbable animation, KaTeX-typeset proofs,
+              an annotated pseudocode block, and a real-world use case so the abstraction sticks.
+            </p>
+          </Reveal>
         </header>
 
         {/* ── Search + filter chips ── */}
-        <div className="mb-10 space-y-3">
+        <Reveal className="mb-12 space-y-4">
           <div className="max-w-md">
             <Input
               size="large"
@@ -171,21 +159,21 @@ export default function Algorithms() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search topics — dijkstra, sorting, DP…"
-              prefix={<SearchOutlined className="text-gray-500" />}
-              className="!bg-white/[0.03] !border-white/10 !text-white"
+              prefix={<SearchOutlined className="text-ink-3" />}
+              className="!bg-surface-1 !border-line !text-ink-1 !rounded-full"
               aria-label="Search topics"
             />
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {FILTERS.map((f) => (
               <button
                 key={f.key}
                 type="button"
                 onClick={() => setActiveFilter(f.key)}
-                className={`text-[11px] font-semibold px-3 py-1.5 rounded-full whitespace-nowrap border transition-colors ${
+                className={`inline-flex min-h-[44px] items-center text-xs font-semibold px-4 rounded-full whitespace-nowrap border transition-colors ${
                   activeFilter === f.key
-                    ? 'bg-amber-500/15 border-amber-400/50 text-amber-200'
-                    : 'bg-white/[0.02] border-white/10 text-gray-400 hover:text-white hover:border-white/20'
+                    ? 'bg-accent text-accent-ink border-transparent'
+                    : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
                 }`}
               >
                 {f.label}
@@ -193,26 +181,28 @@ export default function Algorithms() {
             ))}
           </div>
           {query && (
-            <p className="text-[11px] font-mono text-gray-500">
-              Showing <span className="text-white">{shown}</span> of {total} topics
+            <p className="text-caption font-mono text-ink-3">
+              Showing <span className="text-ink-1">{shown}</span> of {total} topics
             </p>
           )}
-        </div>
+        </Reveal>
 
         {/* ── Featured strip (hidden while searching) ── */}
         {!query && activeFilter === 'all' && featured.length > 0 && (
-          <section className="mb-12" aria-label="Featured picks">
-            <div className="flex items-baseline justify-between mb-4">
-              <h2 className="text-lg sm:text-xl font-bold text-white">Featured picks</h2>
-              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-gray-500">
-                Six to start with
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {featured.map((t, i) => (
-                <FeaturedCard key={t.slug} topic={t} index={i} />
-              ))}
-            </div>
+          <section className="mb-14" aria-label="Featured picks">
+            <Reveal>
+              <div className="flex items-baseline justify-between gap-3 flex-wrap mb-5">
+                <h2 className="text-h2 font-semibold tracking-tight text-ink-1">
+                  Featured <span className="serif-accent text-grad">picks</span>
+                </h2>
+                <span className="eyebrow">{featured.length} to start with</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+                {featured.map((t) => (
+                  <FeaturedCard key={t.slug} topic={t} />
+                ))}
+              </div>
+            </Reveal>
           </section>
         )}
 
@@ -221,36 +211,37 @@ export default function Algorithms() {
           const items = grouped[cat] || []
           if (!items.length) return null
           return (
-            <section key={cat} className="mb-14" aria-label={cat}>
-              <div className="flex items-baseline justify-between mb-4">
-                <h2 className="text-xl sm:text-2xl font-bold text-white">
-                  {cat === 'Data Structures' ? 'I. Data Structures' : 'II. Algorithms'}
-                </h2>
-                <span className={`text-[10px] font-mono uppercase tracking-[0.2em] ${
-                  cat === 'Data Structures' ? 'text-cyan-300' : 'text-amber-300'
-                }`}>
-                  {items.length} topics
-                </span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                {items.map((t) => (
-                  <TopicCard key={t.slug} topic={t} />
-                ))}
-              </div>
+            <section key={cat} className="mb-16" aria-label={cat}>
+              <Reveal>
+                <div className="flex items-baseline justify-between gap-3 flex-wrap mb-5">
+                  <h2 className="text-h2 font-semibold tracking-tight text-ink-1">
+                    {cat === 'Data Structures' ? 'I. Data Structures' : 'II. Algorithms'}
+                  </h2>
+                  <span className="eyebrow flex items-center gap-2">
+                    <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: CATEGORY_HUES[cat] || 'var(--accent)' }} />
+                    {items.length} topics
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                  {items.map((t) => (
+                    <TopicCard key={t.slug} topic={t} />
+                  ))}
+                </div>
+              </Reveal>
             </section>
           )
         })}
 
         {/* ── Empty state ── */}
         {shown === 0 && (
-          <div className="text-center py-16">
-            <p className="text-gray-400 text-sm mb-2">
-              No topics match <span className="text-white">"{query}"</span>.
+          <div className="text-center py-16 rounded-card border border-line bg-surface-1">
+            <p className="text-ink-2 text-body mb-3">
+              No topics match <span className="text-ink-1">"{query}"</span>.
             </p>
             <button
               type="button"
               onClick={() => { setQuery(''); setActiveFilter('all') }}
-              className="text-[12px] font-semibold text-amber-300 hover:text-amber-200"
+              className="inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-5 text-sm font-semibold text-ink-1 transition-colors hover:border-accent"
             >
               Clear filters
             </button>
