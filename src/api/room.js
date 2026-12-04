@@ -1,11 +1,11 @@
 // Room Designer V2 API client.
-//   uploadAndAnalyze(file)            → { jobId, analysis, ... }
-//   startRender(jobId, pickedItems)   → { jobId, status: 'rendering' }
-//   getRoomStatus(jobId)              → { status, analysis, mp4Url, ... }
+//   uploadAndAnalyze(file)            → { jobId, status: 'analyzing' } (ack)
+//   startRender(jobId, pickedItems)   → { jobId, status: 'rendering' } (ack)
+//   getRoomStatus(jobId)              → { status, analysis, mp4Url, logs, ... }
 //
-// The analyze call is synchronous on the BE (~10-15s), the render
-// call returns immediately and is polled via getRoomStatus until
-// status='completed' + mp4Url is set.
+// Both analyze and render are async on the BE: each returns an ack
+// immediately and the page watches /status/:jobId (SSE via watchJob,
+// polling fallback) until status='analyzed' / 'completed' + mp4Url.
 
 import { get } from './request';
 
