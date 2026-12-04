@@ -267,31 +267,31 @@ function SettingsInner() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-gray-100 pt-24 sm:pt-32 pb-16 px-3 sm:px-6" style={{ fontVariantNumeric: 'tabular-nums' }}>
+    <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-3 sm:px-6" style={{ fontVariantNumeric: 'tabular-nums' }}>
       <div className="max-w-6xl mx-auto">
         <header className="mb-6">
-          <div className="eyebrow-mono mb-2 flex items-center gap-2">
-            <LockOutlined className="text-amber-300" />
-            // Admin · vault
+          <div className="eyebrow mb-2 flex items-center gap-2">
+            <LockOutlined className="text-accent" />
+            ~/settings · vault
           </div>
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <h1 className="text-2xl sm:text-4xl font-bold leading-tight pb-1 text-cyan-300">
+            <h1 className="text-2xl sm:text-4xl font-bold leading-tight tracking-tight pb-1 text-ink-1">
               Settings
             </h1>
             <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">
               Vault · Admin
             </span>
             {loading && (
-              <span className="text-[10px] uppercase tracking-wider text-gray-500 flex items-center gap-1">
+              <span className="text-[10px] uppercase tracking-wider text-ink-3 flex items-center gap-1">
                 <ReloadOutlined spin /> loading
               </span>
             )}
           </div>
-          <p className="text-sm text-gray-400">
+          <p className="text-sm text-ink-2">
             Admin only — Sid's monitoring panel.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-[10px] uppercase tracking-wider text-gray-500">Poll every</span>
+            <span className="text-[10px] uppercase tracking-wider text-ink-3">Poll every</span>
             <InputNumber
               size="small"
               value={pollValue}
@@ -310,7 +310,7 @@ function SettingsInner() {
               ]}
               className="!w-20"
             />
-            <span className="text-[10px] uppercase tracking-wider text-gray-600">
+            <span className="text-[10px] uppercase tracking-wider text-ink-3">
               (min 100ms · resolves to {pollMs} ms)
             </span>
           </div>
@@ -440,8 +440,8 @@ function fmtLongDay(day) {
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload || !payload.length) return null
   return (
-    <div className="rounded-lg border border-gray-700 bg-gray-950/95 px-3 py-2 text-xs shadow-xl">
-      <p className="text-gray-400 mb-1">{fmtLongDay(label)}</p>
+    <div className="rounded-lg border border-line-strong bg-bg/95 px-3 py-2 text-xs shadow-elevated">
+      <p className="text-ink-2 mb-1">{fmtLongDay(label)}</p>
       {payload.map((p, i) => (
         <p key={i} className="font-mono" style={{ color: p.color || p.stroke || p.fill }}>
           {p.name}: <span className="text-gray-100">{Number(p.value || 0).toLocaleString()}</span>
@@ -532,7 +532,7 @@ function VisualizeTab({ pollMs }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] uppercase tracking-wider text-gray-500">Window</span>
+          <span className="text-[10px] uppercase tracking-wider text-ink-3">Window</span>
           <Segmented
             size="small"
             value={days}
@@ -545,7 +545,7 @@ function VisualizeTab({ pollMs }) {
           />
         </div>
         {loading && (
-          <span className="text-[10px] uppercase tracking-wider text-gray-500 flex items-center gap-1">
+          <span className="text-[10px] uppercase tracking-wider text-ink-3 flex items-center gap-1">
             <ReloadOutlined spin /> loading
           </span>
         )}
@@ -575,7 +575,7 @@ function VisualizeTab({ pollMs }) {
 
       {nonEmpty.length === 0 ? (
         <Card icon={<DatabaseOutlined />} title="Activity" accent="cyan">
-          <p className="text-xs text-gray-500 py-8 text-center">
+          <p className="text-xs text-ink-3 py-8 text-center">
             No activity in the last {days}d.
           </p>
         </Card>
@@ -643,7 +643,7 @@ function VisualizeTab({ pollMs }) {
                   title={
                     <span className="flex items-center justify-between gap-2 w-full">
                       <span className="font-mono normal-case tracking-normal text-xs">{s.table}</span>
-                      <span className="text-[10px] text-gray-400 font-mono">
+                      <span className="text-[10px] text-ink-2 font-mono">
                         {total.toLocaleString()} total
                       </span>
                     </span>
@@ -720,9 +720,9 @@ function MeshDetailsCard({ meshStats }) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* By status */}
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">By status</p>
+          <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">By status</p>
           {byStatusData.length === 0 ? (
-            <p className="text-xs text-gray-500 py-6 text-center">No mesh jobs yet.</p>
+            <p className="text-xs text-ink-3 py-6 text-center">No mesh jobs yet.</p>
           ) : (
             <div style={{ width: '100%', height: 180 }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -744,9 +744,9 @@ function MeshDetailsCard({ meshStats }) {
 
         {/* By model */}
         <div>
-          <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">By engine</p>
+          <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">By engine</p>
           {byModelData.length === 0 ? (
-            <p className="text-xs text-gray-500 py-6 text-center">No mesh jobs yet.</p>
+            <p className="text-xs text-ink-3 py-6 text-center">No mesh jobs yet.</p>
           ) : (
             <div style={{ width: '100%', height: 180 }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -768,34 +768,34 @@ function MeshDetailsCard({ meshStats }) {
       </div>
 
       {/* GLB BLOB totals */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-3 border-t border-gray-800">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 pt-3 border-t border-line">
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-gray-500">Count</div>
-          <div className="text-sm font-mono text-gray-200 mt-0.5 tabular-nums">{blob.count.toLocaleString()}</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-3">Count</div>
+          <div className="text-sm font-mono text-ink-1 mt-0.5 tabular-nums">{blob.count.toLocaleString()}</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-gray-500">Total bytes</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-3">Total bytes</div>
           <div className="text-sm font-mono text-amber-300 mt-0.5">{fmtBytes(blob.totalBytes)}</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-gray-500">Avg / job</div>
-          <div className="text-sm font-mono text-gray-200 mt-0.5">{fmtBytes(blob.avgBytes)}</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-3">Avg / job</div>
+          <div className="text-sm font-mono text-ink-1 mt-0.5">{fmtBytes(blob.avgBytes)}</div>
         </div>
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-gray-500">Largest</div>
-          <div className="text-sm font-mono text-gray-200 mt-0.5">{fmtBytes(blob.maxBytes)}</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-3">Largest</div>
+          <div className="text-sm font-mono text-ink-1 mt-0.5">{fmtBytes(blob.maxBytes)}</div>
         </div>
       </div>
 
       {/* Last 10 — compact table so the user can spot what's running now */}
       {recent.length > 0 && (
-        <div className="mt-4 pt-3 border-t border-gray-800">
-          <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">
+        <div className="mt-4 pt-3 border-t border-line">
+          <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">
             Recent 10
           </p>
           <table className="w-full text-[11px] font-mono">
             <thead>
-              <tr className="text-gray-600 uppercase tracking-wider text-[9px]">
+              <tr className="text-ink-3 uppercase tracking-wider text-[9px]">
                 <th className="text-left py-1">Job</th>
                 <th className="text-left py-1">Engine</th>
                 <th className="text-left py-1">Status</th>
@@ -805,16 +805,16 @@ function MeshDetailsCard({ meshStats }) {
             </thead>
             <tbody>
               {recent.map(row => (
-                <tr key={row.jobId} className="border-t border-gray-900">
-                  <td className="py-1 text-gray-500">{row.jobId.slice(-8)}</td>
+                <tr key={row.jobId} className="border-t border-line">
+                  <td className="py-1 text-ink-3">{row.jobId.slice(-8)}</td>
                   <td className="py-1 text-amber-300">{row.model}</td>
                   <td className="py-1">
                     <span style={{ color: STATUS_TONE[row.status] || '#94a3b8' }}>
                       {row.status}
                     </span>
                   </td>
-                  <td className="py-1 text-right text-gray-300 tabular-nums">{fmtBytes(row.bytes)}</td>
-                  <td className="py-1 pl-4 text-gray-300 truncate max-w-[260px]">{row.prompt}</td>
+                  <td className="py-1 text-right text-ink-2 tabular-nums">{fmtBytes(row.bytes)}</td>
+                  <td className="py-1 pl-4 text-ink-2 truncate max-w-[260px]">{row.prompt}</td>
                 </tr>
               ))}
             </tbody>
@@ -853,11 +853,11 @@ function ServerCard({ data, loading }) {
           <Row label="Uptime (process)" value={fmtUptime(data.uptime)} />
 
           <div>
-            <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-gray-500 mb-1">
+            <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-ink-3 mb-1">
               <span>RAM</span>
-              <span className="font-mono text-gray-300">{usedMB} / {data.memTotalMB} MB · {used}%</span>
+              <span className="font-mono text-ink-2">{usedMB} / {data.memTotalMB} MB · {used}%</span>
             </div>
-            <div className="h-2 rounded-full bg-gray-800 overflow-hidden">
+            <div className="h-2 rounded-full bg-surface-2 overflow-hidden">
               <div
                 className="h-full rounded-full bg-cyan-400 transition-[width] duration-500"
                 style={{ width: `${Math.max(2, Math.min(100, used))}%` }}
@@ -886,7 +886,7 @@ const BUCKET_ACCENT = {
   sqlite:   ['bg-fuchsia-500/50', 'text-fuchsia-300'],
   combined: ['bg-amber-500/50',   'text-amber-300'],
   ytdl:     ['bg-rose-500/50',    'text-rose-300'],
-  other:    ['bg-gray-500/50',    'text-gray-300'],
+  other:    ['bg-ink-3/50',       'text-ink-2'],
 }
 
 function StorageCard({ data, loading }) {
@@ -910,35 +910,35 @@ function StorageCard({ data, loading }) {
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-2 text-center">
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-gray-500">Total</div>
-                <div className="text-sm font-mono text-gray-200 mt-0.5">{fmtBytes(disk.totalBytes)}</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-3">Total</div>
+                <div className="text-sm font-mono text-ink-1 mt-0.5">{fmtBytes(disk.totalBytes)}</div>
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-gray-500">Used</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-3">Used</div>
                 <div className="text-sm font-mono text-amber-300 mt-0.5">{fmtBytes(disk.usedBytes)}</div>
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-gray-500">Free</div>
+                <div className="text-[10px] uppercase tracking-wider text-ink-3">Free</div>
                 <div className="text-sm font-mono text-emerald-300 mt-0.5">{fmtBytes(disk.freeBytes)}</div>
               </div>
             </div>
-            <div className="w-full h-2 rounded-full bg-gray-900 overflow-hidden">
+            <div className="w-full h-2 rounded-full bg-surface-1 overflow-hidden">
               <div
                 className="h-full bg-amber-400 transition-all"
                 style={{ width: `${diskPct || 0}%` }}
               />
             </div>
-            <p className="text-[10px] text-gray-500 text-right">
+            <p className="text-[10px] text-ink-3 text-right">
               {diskPct != null ? `${diskPct}% used` : 'stats unavailable'}
             </p>
           </div>
         ) : (
-          <p className="text-xs text-gray-500">Filesystem stats unavailable on this host.</p>
+          <p className="text-xs text-ink-3">Filesystem stats unavailable on this host.</p>
         )}
       </Card>
 
       <Card icon={<DatabaseOutlined />} title="Buckets" accent="amber">
-        <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">
+        <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">
           Tracked: {fmtBytes(trackedBytes)} · across {buckets.length} lanes
         </div>
         <div className="space-y-2">
@@ -946,19 +946,19 @@ function StorageCard({ data, loading }) {
             const [grad, txt] = BUCKET_ACCENT[b.id] || BUCKET_ACCENT.other
             const pct = Math.round(((b.sizeBytes || 0) / maxBucket) * 100)
             return (
-              <div key={b.id} className="p-2.5 rounded-md border border-gray-900 bg-gray-950/50">
+              <div key={b.id} className="p-2.5 rounded-md border border-line bg-bg/50">
                 <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-gray-300">
+                  <span className="text-ink-2">
                     <span className="mr-1.5">{b.emoji}</span>
                     <span className="font-semibold">{b.label}</span>
-                    <span className="ml-2 text-gray-500 font-mono">{b.path}</span>
+                    <span className="ml-2 text-ink-3 font-mono">{b.path}</span>
                   </span>
                   <span className={`font-mono ${txt}`}>{fmtBytes(b.sizeBytes)}</span>
                 </div>
-                <div className="h-1.5 rounded-full bg-gray-900 overflow-hidden">
+                <div className="h-1.5 rounded-full bg-surface-1 overflow-hidden">
                   <div className={`h-full ${grad} transition-all`} style={{ width: `${pct}%` }} />
                 </div>
-                <div className="text-[10px] text-gray-600 mt-1">{b.fileCount.toLocaleString()} files</div>
+                <div className="text-[10px] text-ink-3 mt-1">{b.fileCount.toLocaleString()} files</div>
               </div>
             )
           })}
@@ -967,15 +967,15 @@ function StorageCard({ data, loading }) {
 
       {domains.length > 0 && (
         <Card icon={<DatabaseOutlined />} title="By domain" accent="cyan">
-          <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">
+          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">
             Row counts (live db) — not file size; lives inside the sqlite file
           </div>
           <table className="w-full text-xs">
             <tbody>
               {domains.map(d => (
-                <tr key={d.id} className="border-b border-gray-900 last:border-0">
-                  <td className="py-1 text-gray-400">{d.label}</td>
-                  <td className="py-1 text-right text-gray-200 font-mono">{d.rows.toLocaleString()}</td>
+                <tr key={d.id} className="border-b border-line last:border-0">
+                  <td className="py-1 text-ink-2">{d.label}</td>
+                  <td className="py-1 text-right text-ink-1 font-mono">{d.rows.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
@@ -994,21 +994,21 @@ function DatabaseCard({ data, loading }) {
       {!data ? (loading ? <CardSkeleton rows={6} /> : <Empty />) : (
         <div className="space-y-3">
           <Row label="File size" value={fmtBytes(data.sizeBytes)} />
-          <div className="border-t border-gray-800 pt-2">
-            <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1">
+          <div className="border-t border-line pt-2">
+            <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">
               Tables ({tables.length})
             </div>
             <div>
               <table className="w-full text-xs">
                 <tbody>
                   {tables.map(t => (
-                    <tr key={t.name} className="border-b border-gray-900 last:border-0">
-                      <td className="py-1 text-gray-400 font-mono">{t.name}</td>
-                      <td className="py-1 text-right text-gray-200 font-mono">{t.rows.toLocaleString()}</td>
+                    <tr key={t.name} className="border-b border-line last:border-0">
+                      <td className="py-1 text-ink-2 font-mono">{t.name}</td>
+                      <td className="py-1 text-right text-ink-1 font-mono">{t.rows.toLocaleString()}</td>
                     </tr>
                   ))}
                   {tables.length === 0 && (
-                    <tr><td colSpan={2} className="text-xs text-gray-500 py-3 text-center">No tables found.</td></tr>
+                    <tr><td colSpan={2} className="text-xs text-ink-3 py-3 text-center">No tables found.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -1029,7 +1029,7 @@ function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChang
   return (
     <Card icon={<ApiOutlined />} title="Queues (RabbitMQ)" accent="amber">
       {!data ? (loading ? <CardSkeleton rows={8} /> : <Empty />) : data.configured === false ? (
-        <p className="text-xs text-gray-500 py-4 text-center">
+        <p className="text-xs text-ink-3 py-4 text-center">
           RABBITMQ_URL not configured on this BE.
         </p>
       ) : (
@@ -1045,7 +1045,7 @@ function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChang
               onChange={(e) => { if (!e.target.value) onQueryChange('') }}
               className="!max-w-[200px]"
             />
-            <span className="text-[10px] text-gray-500 font-mono tabular-nums">
+            <span className="text-[10px] text-ink-3 font-mono tabular-nums">
               {total.toLocaleString()} queue{total === 1 ? '' : 's'}
               {data.error && <span className="ml-1 text-amber-400">· {data.error}</span>}
             </span>
@@ -1053,7 +1053,7 @@ function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChang
 
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-[10px] uppercase tracking-wider text-gray-500">
+              <tr className="text-[10px] uppercase tracking-wider text-ink-3">
                 <th className="text-left font-medium py-1">Queue</th>
                 <th className="text-right font-medium py-1">Msg</th>
                 <th className="text-right font-medium py-1">Cons</th>
@@ -1062,15 +1062,15 @@ function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChang
             </thead>
             <tbody>
               {(data.queues || []).map(q => (
-                <tr key={q.name} className="border-b border-gray-900 last:border-0">
-                  <td className="py-1.5 text-gray-300 font-mono">{q.name}</td>
+                <tr key={q.name} className="border-b border-line last:border-0">
+                  <td className="py-1.5 text-ink-2 font-mono">{q.name}</td>
                   <td className="py-1.5 text-right font-mono">
-                    <span className={q.messageCount > 0 ? 'text-amber-300' : 'text-gray-500'}>
+                    <span className={q.messageCount > 0 ? 'text-amber-300' : 'text-ink-3'}>
                       {q.messageCount.toLocaleString()}
                     </span>
                   </td>
                   <td className="py-1.5 text-right font-mono">
-                    <span className={q.consumerCount > 0 ? 'text-emerald-300' : 'text-gray-600'}>
+                    <span className={q.consumerCount > 0 ? 'text-emerald-300' : 'text-ink-3'}>
                       {q.consumerCount}
                     </span>
                   </td>
@@ -1081,13 +1081,13 @@ function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChang
                         Purge
                       </button>
                     ) : (
-                      <span className="text-[10px] text-gray-700">—</span>
+                      <span className="text-[10px] text-ink-3">—</span>
                     )}
                   </td>
                 </tr>
               ))}
               {(!data.queues || data.queues.length === 0) && (
-                <tr><td colSpan={4} className="text-xs text-gray-500 py-3 text-center">No queues found.</td></tr>
+                <tr><td colSpan={4} className="text-xs text-ink-3 py-3 text-center">No queues found.</td></tr>
               )}
             </tbody>
           </table>
@@ -1115,22 +1115,22 @@ function WorkersCard({ rows, loading }) {
   return (
     <Card icon={<ClusterOutlined />} title="Workers" accent="emerald">
       {!rows ? (loading ? <CardSkeleton rows={3} /> : <Empty />) : rows.length === 0 ? (
-        <p className="text-xs text-gray-500 py-4 text-center">
+        <p className="text-xs text-ink-3 py-4 text-center">
           No worker heartbeats recorded.
         </p>
       ) : (
         <div className="space-y-1.5">
           {rows.map(w => (
             <div key={w.id || `${w.role}-${w.lastSeenAt}`}
-              className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-gray-900/40 border border-gray-800">
+              className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-surface-1/40 border border-line">
               <div className="min-w-0">
-                <p className="text-xs text-gray-200 font-mono truncate">{w.id || '—'}</p>
-                <p className="text-[10px] text-gray-500 uppercase tracking-wider">
+                <p className="text-xs text-ink-1 font-mono truncate">{w.id || '—'}</p>
+                <p className="text-[10px] text-ink-3 uppercase tracking-wider">
                   {w.role || w.kind || 'worker'}
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-[10px] text-gray-400 font-mono">{fmtDate(w.lastSeenAt)}</p>
+                <p className="text-[10px] text-ink-2 font-mono">{fmtDate(w.lastSeenAt)}</p>
                 {w.status && (
                   <p className="text-[10px] text-emerald-300 uppercase tracking-wider">{w.status}</p>
                 )}
@@ -1153,8 +1153,8 @@ function Card({ icon, title, accent, children }) {
   }
   const a = accentMap[accent] || accentMap.cyan
   return (
-    <section className="rounded-lg border border-gray-800 bg-gray-950/60 overflow-hidden">
-      <header className={`px-4 py-2.5 border-b border-gray-800 ${a} flex items-center gap-2`}>
+    <section className="glass-surface rounded-card !bg-surface-1/60 overflow-hidden">
+      <header className={`px-4 py-2.5 border-b border-line ${a} flex items-center gap-2`}>
         <span className="text-base">{icon}</span>
         <h2 className="text-sm font-semibold uppercase tracking-wider">{title}</h2>
       </header>
@@ -1166,8 +1166,8 @@ function Card({ icon, title, accent, children }) {
 function Row({ label, value }) {
   return (
     <div className="flex items-center justify-between gap-3 text-xs">
-      <span className="text-gray-500 uppercase tracking-wider text-[10px]">{label}</span>
-      <span className="text-gray-200 font-mono truncate">{value}</span>
+      <span className="text-ink-3 uppercase tracking-wider text-[10px]">{label}</span>
+      <span className="text-ink-1 font-mono truncate">{value}</span>
     </div>
   )
 }
@@ -1176,7 +1176,7 @@ function Row({ label, value }) {
 // "still loading"). The single label distinguishes the two states for
 // the user without needing different styling.
 function Empty({ label = 'No data' }) {
-  return <p className="text-xs text-gray-600 py-4 text-center">{label}</p>
+  return <p className="text-xs text-ink-3 py-4 text-center">{label}</p>
 }
 
 // CardSkeleton — pulsing placeholder rows so a card with a pending
@@ -1324,38 +1324,38 @@ function CloudinaryTab() {
         {usageErr && <p className="text-[11px] font-mono text-rose-400 mb-2">{usageErr}</p>}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500">Storage</p>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Storage</p>
             <p className="text-lg font-bold text-amber-200 tabular-nums">
               {fmtBytesLocal(usage?.storage?.used || 0)}
-              {usage?.storage?.limit ? <span className="text-[10px] text-gray-500 ml-1">/ {fmtBytesLocal(usage.storage.limit)}</span> : null}
+              {usage?.storage?.limit ? <span className="text-[10px] text-ink-3 ml-1">/ {fmtBytesLocal(usage.storage.limit)}</span> : null}
             </p>
             {pct(usage?.storage?.used, usage?.storage?.limit) != null && (
-              <div className="h-1 mt-1 rounded bg-gray-800 overflow-hidden">
+              <div className="h-1 mt-1 rounded bg-surface-2 overflow-hidden">
                 <div className="h-full bg-amber-400" style={{ width: `${pct(usage.storage.used, usage.storage.limit)}%` }} />
               </div>
             )}
           </div>
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500">Bandwidth (this month)</p>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Bandwidth (this month)</p>
             <p className="text-lg font-bold text-amber-200 tabular-nums">
               {fmtBytesLocal(usage?.bandwidth?.used || 0)}
-              {usage?.bandwidth?.limit ? <span className="text-[10px] text-gray-500 ml-1">/ {fmtBytesLocal(usage.bandwidth.limit)}</span> : null}
+              {usage?.bandwidth?.limit ? <span className="text-[10px] text-ink-3 ml-1">/ {fmtBytesLocal(usage.bandwidth.limit)}</span> : null}
             </p>
             {pct(usage?.bandwidth?.used, usage?.bandwidth?.limit) != null && (
-              <div className="h-1 mt-1 rounded bg-gray-800 overflow-hidden">
+              <div className="h-1 mt-1 rounded bg-surface-2 overflow-hidden">
                 <div className="h-full bg-amber-400" style={{ width: `${pct(usage.bandwidth.used, usage.bandwidth.limit)}%` }} />
               </div>
             )}
           </div>
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500">Credits used</p>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Credits used</p>
             <p className="text-lg font-bold text-amber-200 tabular-nums">
               {typeof usage?.credits?.used === 'number' ? usage.credits.used.toFixed(2) : '—'}
-              {usage?.credits?.limit ? <span className="text-[10px] text-gray-500 ml-1">/ {usage.credits.limit}</span> : null}
+              {usage?.credits?.limit ? <span className="text-[10px] text-ink-3 ml-1">/ {usage.credits.limit}</span> : null}
             </p>
           </div>
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500">Assets</p>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Assets</p>
             <p className="text-lg font-bold text-amber-200 tabular-nums">
               {(usage?.objects ?? usage?.resources ?? 0).toLocaleString()}
             </p>
@@ -1366,7 +1366,7 @@ function CloudinaryTab() {
       <div className="luxe-card p-4">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-gray-500">Type</span>
+            <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Type</span>
             <Segmented size="small" value={resourceType}
               onChange={(v) => setResourceType(v)}
               options={[
@@ -1374,7 +1374,7 @@ function CloudinaryTab() {
                 { label: 'Image', value: 'image' },
                 { label: 'Raw',   value: 'raw'   },
               ]} />
-            <span className="text-[10px] font-mono uppercase tracking-wider text-gray-500 ml-2">Prefix</span>
+            <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3 ml-2">Prefix</span>
             <input value={prefix}
               onChange={(e) => setPrefix(e.target.value)}
               placeholder="ai-videos"
@@ -1385,7 +1385,7 @@ function CloudinaryTab() {
             </button>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-mono text-gray-500">
+            <span className="text-[10px] font-mono text-ink-3">
               {selected.size} selected · {items.length} on this page
             </span>
             <button onClick={selectAllOnPage}
@@ -1402,9 +1402,9 @@ function CloudinaryTab() {
         {listErr && <p className="text-[11px] font-mono text-rose-400 mb-2">{listErr}</p>}
 
         {listLoading && items.length === 0 ? (
-          <p className="text-xs text-gray-500 py-8 text-center">Loading…</p>
+          <p className="text-xs text-ink-3 py-8 text-center">Loading…</p>
         ) : items.length === 0 ? (
-          <p className="text-xs text-gray-500 py-8 text-center">No assets under <span className="font-mono">{prefix}</span> ({resourceType}).</p>
+          <p className="text-xs text-ink-3 py-8 text-center">No assets under <span className="font-mono">{prefix}</span> ({resourceType}).</p>
         ) : (
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {items.map(it => {
@@ -1423,12 +1423,12 @@ function CloudinaryTab() {
                       className="mt-1 accent-amber-400" />
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-mono text-fg-primary truncate">{it.publicId}</p>
-                      <p className="text-[10px] font-mono text-gray-500 tabular-nums">
+                      <p className="text-[10px] font-mono text-ink-3 tabular-nums">
                         {fmtBytesLocal(it.bytes)} · {it.format || '—'}
                         {it.duration ? ` · ${it.duration.toFixed(1)}s` : ''}
                         {it.width && it.height ? ` · ${it.width}×${it.height}` : ''}
                       </p>
-                      <p className="text-[10px] font-mono text-gray-600 tabular-nums">
+                      <p className="text-[10px] font-mono text-ink-3 tabular-nums">
                         {new Date(it.createdAt).toLocaleDateString()}
                       </p>
                     </div>
@@ -1442,7 +1442,7 @@ function CloudinaryTab() {
                   {resourceType === 'video' && (
                     <video src={it.url}
                       muted playsInline preload="metadata"
-                      className="mt-2 w-full aspect-video object-cover rounded border border-line bg-black"
+                      className="mt-2 w-full aspect-video object-cover rounded border border-line bg-bg"
                       onClick={(e) => e.stopPropagation()} />
                   )}
                 </li>

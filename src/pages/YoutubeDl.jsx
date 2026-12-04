@@ -10,6 +10,9 @@ import { Input, Segmented, Select, Progress, Modal, Alert, Tag, Tooltip } from '
 import { LinkOutlined, DownloadOutlined, DeleteOutlined, ReloadOutlined, FileTextOutlined, ClockCircleOutlined, ThunderboltOutlined, VideoCameraOutlined, CustomerServiceOutlined, CopyOutlined, CloudOutlined, CheckOutlined, CloseOutlined, LockOutlined, ClockCircleFilled } from '@ant-design/icons'
 import { ytdlCreate, ytdlStatus, ytdlList, ytdlDelete, ytdlFileUrl } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
+import { Button } from '../components/ui'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
 
 // Locally-tracked job IDs we care about. Persisted so a page refresh
 // keeps us showing the jobs the user submitted in this browser even
@@ -176,8 +179,8 @@ export default function YoutubeDl() {
       content: (
         <div>
           <p>This will remove rows + on-disk files for every job listed.</p>
-          <p className='text-xs font-mono text-gray-500 mt-1'>{breakdown}</p>
-          <p className='text-[11px] text-rose-500 mt-2'>Can't be undone.</p>
+          <p className='text-xs font-mono text-ink-3 mt-1'>{breakdown}</p>
+          <p className='text-[11px] text-rose-brand mt-2'>Can't be undone.</p>
         </div>
       ),
       okText: `Yes, ${label.toLowerCase()}`,
@@ -252,16 +255,15 @@ export default function YoutubeDl() {
   }, [history])
 
   return (
-    <section className='relative min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden'>
+    <section className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden'>
+      <AmbientBackdrop hues={['var(--cat-tool)', 'var(--accent)']} />
       <div className='relative max-w-5xl mx-auto'>
         {/* ── Hero ── */}
         <header className='mb-6'>
-          <p className='text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80'>Tools</p>
-          <h1 className='mt-2 text-4xl sm:text-5xl font-bold leading-tight pb-1 text-white'>
-            YouTube Downloader
-          </h1>
-          <p className='mt-2 text-sm text-gray-400 max-w-2xl'>
-            Paste any YouTube link. Save the video or just the audio.
+          <p className='eyebrow font-mono'>~/yt-dl</p>
+          <SplitHeading as='h1' className='mt-2 text-h1 font-extrabold tracking-tight' text='Paste a link, *keep the file*' />
+          <p className='mt-3 text-sm text-ink-2 max-w-2xl'>
+            Any YouTube link — save the video or just the audio. Files delete from the server the moment you grab them.
           </p>
         </header>
 
@@ -277,13 +279,13 @@ export default function YoutubeDl() {
         <div className='grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5'>
           {/* ── Form + active job ── */}
           <div className='space-y-5'>
-            <div className='luxe-card p-5 sm:p-6 space-y-5'>
+            <div className='glass-surface rounded-card p-5 sm:p-6 space-y-5'>
               <div>
-                <label className='block text-[11px] uppercase tracking-wider text-gray-400 mb-1.5'>YouTube URL</label>
+                <label className='block text-[11px] uppercase tracking-wider text-ink-2 mb-1.5'>YouTube URL</label>
                 <div className='flex items-stretch gap-2'>
                   <Input
                     size='large'
-                    prefix={<LinkOutlined className='text-gray-500' />}
+                    prefix={<LinkOutlined className='text-ink-3' />}
                     placeholder='https://www.youtube.com/watch?v=... or https://youtu.be/...'
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
@@ -293,19 +295,19 @@ export default function YoutubeDl() {
                   <Tooltip title='Paste from clipboard'>
                     <button
                       onClick={handlePaste}
-                      className='shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-300'>
+                      className='shrink-0 inline-flex items-center gap-1.5 text-xs font-semibold px-3 rounded-lg border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1 transition-colors min-h-[44px]'>
                       <CopyOutlined /> Paste
                     </button>
                   </Tooltip>
                 </div>
                 {url && !isYtUrl(url) && (
-                  <p className='mt-1.5 text-[10px] font-mono text-rose-400'>That doesn't look like a YouTube URL.</p>
+                  <p className='mt-1.5 text-[10px] font-mono text-rose-brand'>That doesn't look like a YouTube URL.</p>
                 )}
               </div>
 
               <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
                 <div>
-                  <label className='block text-[11px] uppercase tracking-wider text-gray-400 mb-1.5'>Format</label>
+                  <label className='block text-[11px] uppercase tracking-wider text-ink-2 mb-1.5'>Format</label>
                   <Segmented
                     block
                     value={format}
@@ -317,7 +319,7 @@ export default function YoutubeDl() {
                   />
                 </div>
                 <div>
-                  <label className='block text-[11px] uppercase tracking-wider text-gray-400 mb-1.5'>Quality</label>
+                  <label className='block text-[11px] uppercase tracking-wider text-ink-2 mb-1.5'>Quality</label>
                   <Select
                     size='large'
                     style={{ width: '100%' }}
@@ -337,9 +339,9 @@ export default function YoutubeDl() {
                   Alert auto-suggests retrying on 5090 when Cobalt hits
                   the YouTube anti-bot wall, so the user discovers it at
                   the moment it's actually useful. */}
-              <details className='text-[10px] font-mono text-gray-500'>
-                <summary className='cursor-pointer hover:text-gray-300 select-none py-1'>
-                  Advanced · worker = <span className='text-gray-300'>{worker === 'cobalt' ? 'Online' : '5090'}</span>
+              <details className='text-[10px] font-mono text-ink-3'>
+                <summary className='cursor-pointer hover:text-ink-2 select-none py-1'>
+                  Advanced · worker = <span className='text-ink-2'>{worker === 'cobalt' ? 'Online' : '5090'}</span>
                 </summary>
                 <div className='mt-2'>
                   <Segmented
@@ -354,36 +356,38 @@ export default function YoutubeDl() {
                 </div>
               </details>
 
-              <button
+              <Button
+                variant='primary'
                 onClick={onSubmit}
+                loading={submitting}
                 disabled={submitting || !url.trim() || !isYtUrl(url)}
-                className='relative w-full overflow-hidden text-sm font-bold px-6 py-3.5 rounded-lg border border-amber-500/50 bg-amber-500/15 text-amber-100 hover:bg-amber-500/20 disabled:opacity-50 min-h-[48px] transition-colors inline-flex items-center justify-center gap-2'>
+                className='w-full min-h-[48px] rounded-full text-sm font-bold'>
                 {submitting
                   ? 'Queuing…'
                   : (<><DownloadOutlined /> {`Download as ${format.toUpperCase()}${format === 'mp4' ? ` · ${quality === 'best' ? 'best quality' : quality + 'p'}` : ` · ${quality} kbps`}`}</>)}
-              </button>
-              <p className='text-[11px] text-emerald-400 text-center inline-flex items-center justify-center gap-1.5 w-full'>
-                <LockOutlined /> File deletes from the server the moment you save it.
+              </Button>
+              <p className='text-[11px] text-ink-3 text-center inline-flex items-center justify-center gap-1.5 w-full'>
+                <LockOutlined aria-hidden /> File deletes from the server the moment you save it.
               </p>
             </div>
 
             {/* Ready-to-grab jobs (completed but the user hasn't saved yet) */}
             {readyJobs.length > 0 && (
-              <div className='luxe-card p-5 sm:p-6'>
-                <p className='text-[10px] uppercase tracking-wider text-emerald-300 font-mono mb-3 inline-flex items-center gap-1.5'><CheckOutlined /> Ready · click to save</p>
+              <div className='glass-surface rounded-card p-5 sm:p-6'>
+                <p className='text-[10px] uppercase tracking-wider text-accent-emerald font-mono mb-3 inline-flex items-center gap-1.5'><CheckOutlined /> Ready · click to save</p>
                 <ul className='space-y-2'>
                   {readyJobs.map(j => (
-                    <li key={j.id} className='flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 flex-wrap'>
+                    <li key={j.id} className='flex items-center justify-between gap-2 rounded-lg border border-accent-emerald/30 bg-accent-emerald/5 p-3 flex-wrap'>
                       <div className='min-w-0 flex-1'>
-                        <div className='flex items-center gap-2 text-[10px] uppercase tracking-wider text-gray-500 font-mono mb-0.5'>
+                        <div className='flex items-center gap-2 text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-0.5'>
                           <span>#{j.id}</span><span>·</span><span>{j.format}</span><span>·</span><span>{fmtBytes(j.fileSize)}</span>
                           {j.duration && <><span>·</span><span>{fmtDur(j.duration)}</span></>}
                         </div>
-                        <p className='text-sm text-gray-100 font-mono truncate'>{j.title || j.url}</p>
+                        <p className='text-sm text-ink-1 font-mono truncate'>{j.title || j.url}</p>
                       </div>
                       <a
                         href={ytdlFileUrl(j.id)}
-                        className='text-sm font-bold px-5 py-2 rounded-lg border border-emerald-500/50 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30 min-h-[40px] inline-flex items-center gap-2'>
+                        className='text-sm font-bold px-5 py-2 rounded-lg border border-accent-emerald/50 bg-accent-emerald/15 text-ink-1 hover:bg-accent-emerald/25 min-h-[40px] inline-flex items-center gap-2'>
                         <DownloadOutlined /> Save
                       </a>
                     </li>
@@ -394,12 +398,12 @@ export default function YoutubeDl() {
 
             {/* Failed jobs — antd Alerts with a friendlier message + retry. */}
             {failedJobs.length > 0 && (
-              <div className='luxe-card p-5 sm:p-6'>
+              <div className='glass-surface rounded-card p-5 sm:p-6'>
                 <div className='flex items-center justify-between gap-2 mb-3'>
-                  <p className='text-[10px] uppercase tracking-wider text-rose-300 font-mono inline-flex items-center gap-1.5'><CloseOutlined /> Failed · {failedJobs.length}</p>
+                  <p className='text-[10px] uppercase tracking-wider text-rose-brand font-mono inline-flex items-center gap-1.5'><CloseOutlined /> Failed · {failedJobs.length}</p>
                   <button
                     onClick={() => requestBulkDelete(failedJobs, 'Clear all failed')}
-                    className='text-[10px] font-semibold px-3 py-1 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1'>
+                    className='text-[10px] font-semibold px-3 py-1 rounded-lg border border-rose-brand/40 bg-rose-brand/10 text-rose-brand hover:bg-rose-brand/20 inline-flex items-center gap-1'>
                     <DeleteOutlined /> Clear all
                   </button>
                 </div>
@@ -427,12 +431,12 @@ export default function YoutubeDl() {
                           <div className='flex flex-col gap-1.5 ml-2'>
                             <button
                               onClick={() => { setUrl(j.url); setFormat(j.format); setQuality(j.quality); if (j.worker) setWorker(j.worker); requestDelete(j) }}
-                              className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-300 hover:bg-amber-500/20 inline-flex items-center gap-1'>
+                              className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 inline-flex items-center gap-1'>
                               <ReloadOutlined /> Retry
                             </button>
                             <button
                               onClick={() => requestDelete(j)}
-                              className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-400'>
+                              className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1 transition-colors'>
                               dismiss
                             </button>
                           </div>
@@ -446,34 +450,34 @@ export default function YoutubeDl() {
 
             {/* In-flight jobs — one card per job, polled together */}
             {inFlightJobs.length > 0 && (
-              <div className='luxe-card p-5 sm:p-6'>
+              <div className='glass-surface rounded-card p-5 sm:p-6'>
                 <div className='flex items-center justify-between gap-2 mb-3'>
-                  <p className='text-[10px] uppercase tracking-wider text-amber-300 font-mono inline-flex items-center gap-1.5'><ClockCircleOutlined /> In flight · {inFlightJobs.length}</p>
+                  <p className='text-[10px] uppercase tracking-wider text-accent font-mono inline-flex items-center gap-1.5'><ClockCircleOutlined /> In flight · {inFlightJobs.length}</p>
                   <button
                     onClick={() => requestBulkDelete(inFlightJobs, 'Cancel all')}
-                    className='text-[10px] font-semibold px-3 py-1 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1'>
+                    className='text-[10px] font-semibold px-3 py-1 rounded-lg border border-rose-brand/40 bg-rose-brand/10 text-rose-brand hover:bg-rose-brand/20 inline-flex items-center gap-1'>
                     <DeleteOutlined /> Cancel all
                   </button>
                 </div>
                 <ul className='space-y-3'>
                   {inFlightJobs.map(j => (
-                    <li key={j.id} className='rounded-lg border border-gray-800 bg-gray-950/40 p-3'>
+                    <li key={j.id} className='rounded-lg border border-line bg-bg/40 p-3'>
                       <div className='flex items-center justify-between gap-2 mb-1.5'>
-                        <span className='text-[10px] uppercase tracking-wider text-gray-500 font-mono'>#{j.id} · {j.format} · {j.quality}</span>
+                        <span className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format} · {j.quality}</span>
                         <StatusTag status={j.status} />
                       </div>
-                      <p className='text-xs text-gray-200 font-mono truncate'>{j.title || j.url}</p>
+                      <p className='text-xs text-ink-1 font-mono truncate'>{j.title || j.url}</p>
                       <Progress
                         percent={j.progress || 0}
                         size='small'
                         showInfo={false}
-                        strokeColor='#f59e0b'
-                        trailColor='#1f2937'
+                        strokeColor='var(--accent)'
+                        trailColor='rgb(var(--surface-2-c))'
                         className='!mb-0 !mt-2'
                       />
-                      <div className='flex items-center justify-between mt-1.5 text-[10px] font-mono text-gray-500 tabular-nums'>
+                      <div className='flex items-center justify-between mt-1.5 text-[10px] font-mono text-ink-3 tabular-nums'>
                         <span>{j.status === 'queued' ? 'Waiting for a free worker…' : `${j.progress || 0}%`}</span>
-                        <button onClick={() => requestDelete(j)} className='text-rose-300/80 hover:text-rose-200 inline-flex items-center gap-1'>
+                        <button onClick={() => requestDelete(j)} className='text-rose-brand/80 hover:text-rose-brand inline-flex items-center gap-1'>
                           <DeleteOutlined /> cancel
                         </button>
                       </div>
@@ -486,11 +490,11 @@ export default function YoutubeDl() {
 
           {/* ── History sidebar ── */}
           <aside>
-            <div className='luxe-card p-4 sm:p-5'>
+            <div className='glass-surface rounded-card p-4 sm:p-5'>
               <div className='flex items-center justify-between mb-2'>
-                <h2 className='text-sm font-semibold tracking-wider uppercase text-gray-300'>Recent</h2>
+                <h2 className='text-sm font-semibold tracking-wider uppercase text-ink-2'>Recent</h2>
                 <button onClick={loadHistory}
-                  className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-gray-800 hover:border-gray-600 text-gray-400 inline-flex items-center gap-1'>
+                  className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-line hover:border-accent text-ink-2 inline-flex items-center gap-1'>
                   <ReloadOutlined /> Refresh
                 </button>
               </div>
@@ -506,21 +510,21 @@ export default function YoutubeDl() {
                     {completed.length > 0 && (
                       <button
                         onClick={() => requestBulkDelete(completed, 'Clear completed')}
-                        className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 inline-flex items-center gap-1'>
+                        className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald hover:bg-accent-emerald/20 inline-flex items-center gap-1'>
                         <CheckOutlined /> Clear {completed.length} done
                       </button>
                     )}
                     {failed.length > 0 && (
                       <button
                         onClick={() => requestBulkDelete(failed, 'Clear failed')}
-                        className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1'>
+                        className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-rose-brand/40 bg-rose-brand/10 text-rose-brand hover:bg-rose-brand/20 inline-flex items-center gap-1'>
                         <CloseOutlined /> Clear {failed.length} failed
                       </button>
                     )}
                     {all.length > 1 && (
                       <button
                         onClick={() => requestBulkDelete(all, 'Wipe all my jobs')}
-                        className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-rose-500/60 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25 inline-flex items-center gap-1'>
+                        className='text-[10px] font-semibold px-2 py-1 rounded-lg border border-rose-brand/60 bg-rose-brand/15 text-rose-brand hover:bg-rose-brand/25 inline-flex items-center gap-1'>
                         <DeleteOutlined /> Wipe all {all.length}
                       </button>
                     )}
@@ -529,30 +533,30 @@ export default function YoutubeDl() {
               })()}
               {!history.length && (
                 <div className='py-6 text-center'>
-                  <VideoCameraOutlined aria-hidden className='text-2xl text-gray-600 mb-1.5' />
-                  <p className='text-xs text-gray-500'>Nothing yet — paste a YouTube link above.</p>
+                  <VideoCameraOutlined aria-hidden className='text-2xl text-ink-3 mb-1.5' />
+                  <p className='text-xs text-ink-3'>Nothing yet — paste a YouTube link above.</p>
                 </div>
               )}
               <ul className='space-y-2'>
                 {history.map(j => (
-                  <li key={j.id} className='rounded-lg border border-gray-800 bg-gray-950/40 p-3 hover:border-gray-700 transition-colors'>
+                  <li key={j.id} className='rounded-lg border border-line bg-bg/40 p-3 hover:border-line-strong transition-colors'>
                     <div className='flex items-center justify-between mb-1'>
-                      <span className='text-[10px] uppercase tracking-wider text-gray-500 font-mono'>#{j.id} · {j.format}</span>
+                      <span className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format}</span>
                       <StatusTag status={j.status} />
                     </div>
-                    <p className='text-xs text-gray-200 font-mono truncate'>{j.title || j.url}</p>
+                    <p className='text-xs text-ink-1 font-mono truncate'>{j.title || j.url}</p>
                     {j.status === 'processing' && (
                       <Progress
                         percent={j.progress || 0}
                         size='small'
                         showInfo={false}
-                        strokeColor='#f59e0b'
-                        trailColor='#1f2937'
+                        strokeColor='var(--accent)'
+                        trailColor='rgb(var(--surface-2-c))'
                         className='!mb-0 !mt-1.5'
                       />
                     )}
                     <div className='flex items-center justify-between gap-2 mt-2'>
-                      <span className='text-[10px] font-mono text-gray-500 tabular-nums'>
+                      <span className='text-[10px] font-mono text-ink-3 tabular-nums'>
                         {j.fileSize ? fmtBytes(j.fileSize) : `${j.progress || 0}%`}
                         {j.duration ? <> · {fmtDur(j.duration)}</> : null}
                       </span>
@@ -561,14 +565,14 @@ export default function YoutubeDl() {
                           <a
                             href={ytdlFileUrl(j.id)}
                             title='Download'
-                            className='text-[10px] font-semibold px-2 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 inline-flex items-center gap-1'>
+                            className='text-[10px] font-semibold px-2 py-1 rounded border border-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald hover:bg-accent-emerald/20 inline-flex items-center gap-1'>
                             <DownloadOutlined />
                           </a>
                         )}
                         <button
                           onClick={() => requestDelete(j)}
                           title='Remove'
-                          className='text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1'>
+                          className='text-[10px] font-semibold px-2 py-1 rounded border border-rose-brand/40 bg-rose-brand/10 text-rose-brand hover:bg-rose-brand/20 inline-flex items-center gap-1'>
                           <DeleteOutlined />
                         </button>
                       </div>
@@ -597,16 +601,16 @@ function StatusTag({ status }) {
 
 function StatBubble({ icon, label, value, accent = 'gray' }) {
   const accents = {
-    gray:    'border-gray-800        bg-gray-900/60       text-gray-100',
-    emerald: 'border-emerald-500/40 bg-emerald-500/10   text-emerald-200',
-    amber:   'border-amber-500/40   bg-amber-500/10     text-amber-200',
+    gray:    'text-ink-1',
+    emerald: 'text-accent-emerald',
+    amber:   'text-accent',
   }
   return (
-    <div className={`rounded-lg border ${accents[accent]} px-3 py-2.5`}>
-      <div className='flex items-center gap-1.5 text-[10px] uppercase tracking-wider opacity-70'>
+    <div className='rounded-card glass-surface px-3 py-2.5'>
+      <div className='flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-ink-3'>
         {icon} {label}
       </div>
-      <div className='text-xl font-bold mt-0.5'>{value}</div>
+      <div className={`text-xl font-bold mt-0.5 ${accents[accent]}`}>{value}</div>
     </div>
   )
 }

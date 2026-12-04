@@ -204,12 +204,12 @@ export default function Tries() {
             </Chip>
             <Chip tone="fuchsia">{suggestions.length} completions</Chip>
           </div>
-          <div className="mt-3 rounded-lg border border-white/10 bg-black/40 p-2 max-h-32 overflow-auto">
-            <div className="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Autocomplete under "{prefix}"</div>
+          <div className="mt-3 rounded-lg border border-line bg-black/40 p-2 max-h-32 overflow-auto">
+            <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">Autocomplete under "{prefix}"</div>
             <div className="flex flex-wrap gap-1">
-              {suggestions.length === 0 && <span className="text-xs text-gray-600">no words</span>}
+              {suggestions.length === 0 && <span className="text-xs text-ink-3">no words</span>}
               {suggestions.map(w => (
-                <span key={w} className="text-xs font-mono px-1.5 py-0.5 rounded bg-gray-800 border border-gray-600 text-emerald-200">{w}</span>
+                <span key={w} className="text-xs font-mono px-1.5 py-0.5 rounded bg-surface-2 border border-gray-600 text-emerald-200">{w}</span>
               ))}
             </div>
           </div>

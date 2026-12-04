@@ -521,23 +521,23 @@ export default function Asteroids() {
       <button type="button"
         onTouchStart={bindTouch('left', true)} onTouchEnd={bindTouch('left', false)}
         onMouseDown={bindTouch('left', true)} onMouseUp={bindTouch('left', false)} onMouseLeave={bindTouch('left', false)}
-        className="w-11 h-11 rounded-full bg-white/10 border border-white/30 text-white text-lg font-bold active:bg-white/20">↺</button>
+        className="w-11 h-11 rounded-full bg-white/10 border border-white/30 text-ink-1 text-lg font-bold active:bg-white/20">↺</button>
       <button type="button"
         onTouchStart={bindTouch('right', true)} onTouchEnd={bindTouch('right', false)}
         onMouseDown={bindTouch('right', true)} onMouseUp={bindTouch('right', false)} onMouseLeave={bindTouch('right', false)}
-        className="w-11 h-11 rounded-full bg-white/10 border border-white/30 text-white text-lg font-bold active:bg-white/20">↻</button>
+        className="w-11 h-11 rounded-full bg-white/10 border border-white/30 text-ink-1 text-lg font-bold active:bg-white/20">↻</button>
       <button type="button"
         onTouchStart={bindTouch('thrust', true)} onTouchEnd={bindTouch('thrust', false)}
         onMouseDown={bindTouch('thrust', true)} onMouseUp={bindTouch('thrust', false)} onMouseLeave={bindTouch('thrust', false)}
-        className="w-14 h-11 rounded-lg bg-amber-500/30 border border-amber-400 text-white text-[11px] font-bold active:bg-amber-500/50">THRUST</button>
+        className="w-14 h-11 rounded-lg bg-amber-500/30 border border-amber-400 text-ink-1 text-[11px] font-bold active:bg-amber-500/50">THRUST</button>
       <button type="button"
         onTouchStart={bindTouch('fire', true)} onTouchEnd={bindTouch('fire', false)}
         onMouseDown={bindTouch('fire', true)} onMouseUp={bindTouch('fire', false)} onMouseLeave={bindTouch('fire', false)}
-        className="w-12 h-11 rounded-lg bg-rose-500/30 border border-rose-400 text-white text-[11px] font-bold active:bg-rose-500/50">FIRE</button>
+        className="w-12 h-11 rounded-lg bg-rose-500/30 border border-rose-400 text-ink-1 text-[11px] font-bold active:bg-rose-500/50">FIRE</button>
       <button type="button"
         onTouchStart={bindTouch('hyper', true)} onTouchEnd={bindTouch('hyper', false)}
         onMouseDown={bindTouch('hyper', true)} onMouseUp={bindTouch('hyper', false)} onMouseLeave={bindTouch('hyper', false)}
-        className="w-11 h-11 rounded-full bg-fuchsia-500/30 border border-fuchsia-400 text-white text-[10px] font-bold active:bg-fuchsia-500/50">HYP</button>
+        className="w-11 h-11 rounded-full bg-fuchsia-500/30 border border-fuchsia-400 text-ink-1 text-[10px] font-bold active:bg-fuchsia-500/50">HYP</button>
     </div>
   )
 
@@ -547,7 +547,7 @@ export default function Asteroids() {
       title="Asteroids"
       category="Arcade"
       score={score} level={level} status={status}
-      extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-white/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
+      extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-ink-1/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
       soundOn={soundOn} onSoundToggle={() => setSoundOn((v) => !v)}
       onRestart={reset}
       onPause={() => setStatus((v) => v === 'paused' ? 'playing' : (v === 'playing' ? 'paused' : v))}
@@ -568,7 +568,7 @@ export default function Asteroids() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[78vh] block bg-black" />
+      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[78vh] block bg-bg" />
     </GameShell>
   )
 }

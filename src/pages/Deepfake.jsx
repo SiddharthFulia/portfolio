@@ -10,6 +10,8 @@ import VoiceCloneAnalysis from '../components/VoiceCloneAnalysis'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import { submitDeepfakeJob, getDeepfakeStatus, listDeepfakeJobs, fileToDataUrl } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import EmptyState from '../components/redesign/studio/EmptyState'
 
 // /deepfake — Vault-gated lane. Behind the same sid-vault-token gate as
 // the rest of the AI Studio. Two tabs:
@@ -151,18 +153,19 @@ function DeepfakeInner() {
   const outputUrl = job?.outputUrl
 
   return (
-    <section className="relative min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <section className="relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div aria-hidden className="ambient-orb -top-32 left-1/2 -translate-x-1/2" />
       <div aria-hidden className="ambient-orb ambient-orb-cool -bottom-40 -right-32" />
       <div className="relative max-w-5xl mx-auto">
         <header className="mb-8">
           <p className="eyebrow-mono">AI Studio · Vault</p>
           <div className="flex items-center gap-3 mt-2 flex-wrap">
-            <LockOutlined className="text-rose-400 text-2xl" />
-            <h1 className="text-4xl sm:text-5xl font-bold leading-tight text-white">
+            <LockOutlined className="text-accent-rose text-2xl" />
+            <h1 className="text-4xl sm:text-5xl font-bold leading-tight text-ink-1">
               Persona Studio
             </h1>
-            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-300 inline-flex items-center gap-1">
+            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-accent-rose inline-flex items-center gap-1">
               <LockOutlined /> Vault · Private
             </span>
           </div>
@@ -203,16 +206,16 @@ function DeepfakeInner() {
         ) : (
           <section className="space-y-4 mb-6">
             <div>
-              <label className="text-[11px] uppercase tracking-wider text-gray-400 mb-1 block font-semibold">
+              <label className="text-[11px] uppercase tracking-wider text-ink-2 mb-1 block font-semibold">
                 Reference voice clip · 6–30s
               </label>
               {refDataUrl ? (
-                <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 space-y-2">
+                <div className="rounded-xl border border-line bg-surface-1/40 p-3 space-y-2">
                   <audio src={refDataUrl} controls className="w-full" />
-                  <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                     <span className="truncate">{refFile?.name || 'recorded clip'}</span>
                     <button onClick={() => { setRefFile(null); setRefDataUrl('') }}
-                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-rose-500/40 hover:border-rose-400 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300">
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose">
                       <SyncOutlined className="text-[9px]" /> Replace
                     </button>
                   </div>
@@ -223,14 +226,14 @@ function DeepfakeInner() {
                     accept="audio/*"
                     beforeUpload={handleRefUpload}
                     style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '24px 0' }}>
-                    <UploadOutlined className="text-3xl text-rose-400 mb-2" />
-                    <p className="text-sm text-gray-300">Drop a reference clip</p>
-                    <p className="text-[10px] text-gray-500 mt-1">mp3 · wav · m4a · max 16 MB</p>
+                    <UploadOutlined className="text-3xl text-accent-rose mb-2" />
+                    <p className="text-sm text-ink-2">Drop a reference clip</p>
+                    <p className="text-[10px] text-ink-3 mt-1">mp3 · wav · m4a · max 16 MB</p>
                   </Upload.Dragger>
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-px bg-gray-800" />
-                    <span className="text-[10px] uppercase tracking-wider text-gray-600">or record</span>
-                    <div className="flex-1 h-px bg-gray-800" />
+                    <div className="flex-1 h-px bg-surface-2" />
+                    <span className="text-[10px] uppercase tracking-wider text-ink-3">or record</span>
+                    <div className="flex-1 h-px bg-surface-2" />
                   </div>
                   <AudioRecorder accentColor="#fb7185" maxSeconds={30}
                     onComplete={(d) => { setRefDataUrl(d); setRefFile(null); setError(null) }} />
@@ -239,16 +242,16 @@ function DeepfakeInner() {
             </div>
 
             <div>
-              <label className="text-[11px] uppercase tracking-wider text-gray-400 mb-1 block font-semibold">
-                Melody track <span className="text-gray-600 normal-case font-normal">(optional · singing pipeline)</span>
+              <label className="text-[11px] uppercase tracking-wider text-ink-2 mb-1 block font-semibold">
+                Melody track <span className="text-ink-3 normal-case font-normal">(optional · singing pipeline)</span>
               </label>
               {melodyDataUrl ? (
-                <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 space-y-2">
+                <div className="rounded-xl border border-line bg-surface-1/40 p-3 space-y-2">
                   <audio src={melodyDataUrl} controls className="w-full" />
-                  <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                     <span className="truncate">{melodyFile?.name || 'hummed melody'}</span>
                     <button onClick={() => { setMelodyFile(null); setMelodyDataUrl('') }}
-                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-rose-500/40 hover:border-rose-400 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300">
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose">
                       <SyncOutlined className="text-[9px]" /> Replace
                     </button>
                   </div>
@@ -259,13 +262,13 @@ function DeepfakeInner() {
                     accept="audio/*"
                     beforeUpload={handleMelodyUpload}
                     style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '16px 0' }}>
-                    <UploadOutlined className="text-2xl text-amber-400 mb-1" />
-                    <p className="text-xs text-gray-300">Upload a hummed / sung melody</p>
+                    <UploadOutlined className="text-2xl text-accent mb-1" />
+                    <p className="text-xs text-ink-2">Upload a hummed / sung melody</p>
                   </Upload.Dragger>
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-px bg-gray-800" />
-                    <span className="text-[10px] uppercase tracking-wider text-gray-600">or hum it live</span>
-                    <div className="flex-1 h-px bg-gray-800" />
+                    <div className="flex-1 h-px bg-surface-2" />
+                    <span className="text-[10px] uppercase tracking-wider text-ink-3">or hum it live</span>
+                    <div className="flex-1 h-px bg-surface-2" />
                   </div>
                   <AudioRecorder accentColor="#fbbf24" maxSeconds={60}
                     onComplete={(d) => { setMelodyDataUrl(d); setMelodyFile(null); setError(null) }} />
@@ -274,7 +277,7 @@ function DeepfakeInner() {
             </div>
 
             <div>
-              <label className="text-[11px] uppercase tracking-wider text-gray-400 mb-1 block font-semibold">
+              <label className="text-[11px] uppercase tracking-wider text-ink-2 mb-1 block font-semibold">
                 {melodyDataUrl ? 'Lyrics' : 'Text to speak'}
               </label>
               <Input.TextArea value={prompt} onChange={e => setPrompt(e.target.value)}
@@ -284,7 +287,7 @@ function DeepfakeInner() {
             </div>
 
             <div>
-              <label className="text-[11px] uppercase tracking-wider text-gray-400 mb-1 block font-semibold">Language</label>
+              <label className="text-[11px] uppercase tracking-wider text-ink-2 mb-1 block font-semibold">Language</label>
               <Select className="w-full" value={language} onChange={setLanguage}
                 showSearch allowClear
                 placeholder="Search language…"
@@ -296,13 +299,13 @@ function DeepfakeInner() {
 
         {/* Output */}
         <section className="luxe-card p-4 mb-6">
-          <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Output</p>
+          <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">Output</p>
           {outputUrl ? (
             tab === 'face-swap' ? (
               <>
                 <img src={outputUrl} alt="swapped" className="w-full max-h-[60vh] object-contain rounded-lg" />
                 <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-[10px] text-gray-500 font-mono">{job.jobId}</span>
+                  <span className="text-[10px] text-ink-3 font-mono">{job.jobId}</span>
                   <div className="flex items-center gap-2 flex-wrap">
                     {/* Hand the swapped image to /ai-video — pre-fills
                         imageUrl AND auto-picks the 5090 'optimized'
@@ -312,11 +315,11 @@ function DeepfakeInner() {
                         selector for us, so the user lands ready-to-render. */}
                     <button
                       onClick={() => navigate(`/ai-video?image=${encodeURIComponent(outputUrl)}&fromDeepfake=1&provider=optimized`)}
-                      className="text-xs font-semibold px-3 py-2 rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-300 hover:bg-amber-500/20 inline-flex items-center gap-1.5">
+                      className="text-xs font-semibold px-3 py-2 rounded-lg border border-accent/40 bg-accent/12 text-accent hover:bg-accent/20 inline-flex items-center gap-1.5">
                       <VideoCameraOutlined /> Send to Video Studio
                     </button>
                     <a href={outputUrl} download
-                      className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40">
+                      className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent-rose/20 hover:bg-accent-rose/30 text-accent-rose border border-accent-rose/40">
                       <DownloadOutlined /> Download
                     </a>
                   </div>
@@ -326,9 +329,9 @@ function DeepfakeInner() {
               <>
                 <audio src={outputUrl} controls className="w-full" />
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-[10px] text-gray-500 font-mono">{job.jobId}</span>
+                  <span className="text-[10px] text-ink-3 font-mono">{job.jobId}</span>
                   <a href={outputUrl} download
-                    className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40">
+                    className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent-rose/20 hover:bg-accent-rose/30 text-accent-rose border border-accent-rose/40">
                     <DownloadOutlined /> Download
                   </a>
                 </div>
@@ -342,8 +345,8 @@ function DeepfakeInner() {
             )
           ) : working ? (
             <div className="py-6 flex flex-col items-center gap-3">
-              <div className="w-8 h-8 rounded-full border-2 border-rose-500/30 border-t-rose-400 animate-spin" />
-              <p className="text-rose-300 text-sm font-semibold">
+              <div className="w-8 h-8 rounded-full border-2 border-accent-rose/30 border-t-accent-rose motion-safe:animate-spin" />
+              <p className="text-accent-rose text-sm font-semibold">
                 {status === 'processing' ? 'Working on the 5090…' : 'Queued'}
               </p>
               {job?.jobId && (
@@ -361,13 +364,13 @@ function DeepfakeInner() {
               description={error}
               action={
                 <button onClick={generate}
-                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1">
+                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-accent-rose hover:bg-accent-rose/20 inline-flex items-center gap-1">
                   <ReloadOutlined /> Retry
                 </button>
               }
             />
           ) : (
-            <p className="text-xs text-gray-600 text-center py-8">Output will appear here</p>
+            <p className="text-xs text-ink-3 text-center py-8">Output will appear here</p>
           )}
         </section>
 
@@ -399,7 +402,7 @@ function DeepfakeLibrary({ items, filter, setFilter }) {
   return (
     <section className="mt-10">
       <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-        <h2 className="text-lg font-bold text-white">
+        <h2 className="text-lg font-bold text-ink-1">
           Your private library
         </h2>
         <div className="flex items-center gap-1.5">
@@ -411,8 +414,8 @@ function DeepfakeLibrary({ items, filter, setFilter }) {
             <button key={f.id} onClick={() => setFilter(f.id)}
               className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg border transition-colors inline-flex items-center gap-1 ${
                 filter === f.id
-                  ? 'border-rose-400/60 bg-rose-500/10 text-rose-300'
-                  : 'border-gray-800 bg-gray-900/40 text-gray-400 hover:text-gray-200'
+                  ? 'border-accent-rose/60 bg-accent-rose/10 text-accent-rose'
+                  : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1'
               }`}>
               {f.icon}{f.label}
             </button>
@@ -421,38 +424,39 @@ function DeepfakeLibrary({ items, filter, setFilter }) {
       </div>
 
       {items.length === 0 ? (
-        <p className="text-xs text-gray-500 text-center py-8 border border-dashed border-gray-800 rounded-lg">
-          Nothing yet — your generated deepfakes will land here.
-        </p>
+        <EmptyState
+          title="Nothing yet"
+          hint="Your generated face-swaps land here with source + target previews once a job finishes."
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {items.map(item => (
             <div key={item.jobId}
-              className="rounded-lg border border-gray-800 bg-gray-900/40 overflow-hidden hover:border-rose-500/40 transition-colors">
+              className="rounded-lg border border-line bg-surface-1/40 overflow-hidden hover:border-accent-rose/40 transition-colors">
               {item.kind === 'face-swap' && item.outputUrl ? (
                 <img src={item.outputUrl} alt="swap" className="w-full h-44 object-cover" />
               ) : item.kind === 'voice-any' && item.outputUrl ? (
-                <div className="p-3 bg-rose-500/8 h-44 flex flex-col justify-center gap-2">
-                  <p className="text-[11px] text-gray-300 line-clamp-3 leading-snug">
+                <div className="p-3 bg-accent-rose/8 h-44 flex flex-col justify-center gap-2">
+                  <p className="text-[11px] text-ink-2 line-clamp-3 leading-snug">
                     {item.prompt || '(no text)'}
                   </p>
                   <audio src={item.outputUrl} controls className="w-full" />
                 </div>
               ) : (
-                <div className="h-44 flex items-center justify-center text-[10px] text-gray-600">
+                <div className="h-44 flex items-center justify-center text-[10px] text-ink-3">
                   {item.status === 'failed' ? 'failed' : item.status}
                 </div>
               )}
-              <div className="px-3 py-2 flex items-center justify-between gap-2 border-t border-gray-800/60">
+              <div className="px-3 py-2 flex items-center justify-between gap-2 border-t border-line/60">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-rose-300 inline-flex items-center gap-1.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-accent-rose inline-flex items-center gap-1.5">
                     {item.kind === 'face-swap' ? <><SmileOutlined /> Face Swap</> : <><AudioOutlined /> Voice Clone</>}
                   </p>
-                  <p className="text-[9px] text-gray-500 font-mono">{fmtDate(item.createdAt)}</p>
+                  <p className="text-[9px] text-ink-3 font-mono">{fmtDate(item.createdAt)}</p>
                 </div>
                 {item.outputUrl && (
                   <a href={item.outputUrl} download target="_blank" rel="noopener noreferrer"
-                    className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 inline-flex items-center gap-1">
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-accent-rose/15 hover:bg-accent-rose/25 text-accent-rose border border-accent-rose/40 inline-flex items-center gap-1">
                     <DownloadOutlined />
                   </a>
                 )}
@@ -467,19 +471,19 @@ function DeepfakeLibrary({ items, filter, setFilter }) {
 
 function UploadCard({ label, accent, dataUrl, file, onUpload, onClear, onCapture, hint }) {
   const accentMap = {
-    fuchsia: { border: 'border-cyan-500/40', icon: 'text-cyan-400', btn: 'border-cyan-500/40 hover:border-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300', hex: '#22d3ee' },
-    amber:   { border: 'border-amber-500/40',   icon: 'text-amber-400',   btn: 'border-amber-500/40 hover:border-amber-400 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300', hex: '#fbbf24' },
+    fuchsia: { border: 'border-accent-cyan/40', icon: 'text-accent-cyan', btn: 'border-accent-cyan/40 hover:border-accent-cyan bg-accent-cyan/10 hover:bg-accent-cyan/20 text-accent-cyan', hex: '#22d3ee' },
+    amber:   { border: 'border-accent/40',   icon: 'text-accent',   btn: 'border-accent/40 hover:border-accent bg-accent/10 hover:bg-accent/20 text-accent', hex: '#fbbf24' },
   }
   const a = accentMap[accent] || accentMap.fuchsia
   return (
     <div>
-      <label className="text-[11px] uppercase tracking-wider text-gray-400 mb-1 block font-semibold">
+      <label className="text-[11px] uppercase tracking-wider text-ink-2 mb-1 block font-semibold">
         {label}
       </label>
       {dataUrl ? (
-        <div className="rounded-lg border border-gray-800 bg-gray-900/40 p-3 space-y-2">
+        <div className="rounded-lg border border-line bg-surface-1/40 p-3 space-y-2">
           <img src={dataUrl} alt={label} className="w-full max-h-64 object-contain rounded-lg" />
-          <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
+          <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
             <span className="truncate">{file?.name || 'image'}</span>
             <button onClick={onClear}
               className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border ${a.btn}`}>
@@ -494,8 +498,8 @@ function UploadCard({ label, accent, dataUrl, file, onUpload, onClear, onCapture
             beforeUpload={onUpload}
             style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '32px 0' }}>
             <UploadOutlined className={`text-3xl ${a.icon} mb-2`} />
-            <p className="text-sm text-gray-300">Drop an image</p>
-            <p className="text-[10px] text-gray-500 mt-1">{hint}</p>
+            <p className="text-sm text-ink-2">Drop an image</p>
+            <p className="text-[10px] text-ink-3 mt-1">{hint}</p>
           </Upload.Dragger>
           {/* Camera-capture alternative — same input pattern the Image Enhancer
               uses. Lets the user snap a face from their webcam instead of
@@ -503,9 +507,9 @@ function UploadCard({ label, accent, dataUrl, file, onUpload, onClear, onCapture
           {onCapture && (
             <>
               <div className="flex items-center gap-2">
-                <div className="flex-1 h-px bg-gray-800" />
-                <span className="text-[10px] uppercase tracking-wider text-gray-600">or snap</span>
-                <div className="flex-1 h-px bg-gray-800" />
+                <div className="flex-1 h-px bg-surface-2" />
+                <span className="text-[10px] uppercase tracking-wider text-ink-3">or snap</span>
+                <div className="flex-1 h-px bg-surface-2" />
               </div>
               <CameraCapture accentColor={a.hex} onSnap={onCapture} />
             </>

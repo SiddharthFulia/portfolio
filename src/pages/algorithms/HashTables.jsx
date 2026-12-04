@@ -196,9 +196,9 @@ function ChainViz({ state, touch }) {
               borderColor: hi ? '#fbbf24' : '#374151',
             }}
           >
-            <div className="text-[10px] font-mono text-gray-400 w-4 text-right">{i}</div>
+            <div className="text-[10px] font-mono text-ink-2 w-4 text-right">{i}</div>
             <div className="flex-1 flex flex-wrap gap-1">
-              {chain.length === 0 && <span className="text-[10px] text-gray-600">∅</span>}
+              {chain.length === 0 && <span className="text-[10px] text-ink-3">∅</span>}
               <AnimatePresence>
                 {chain.map((e, j) => (
                   <motion.span
@@ -207,7 +207,7 @@ function ChainViz({ state, touch }) {
                     initial={{ scale: 0.6, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.6, opacity: 0 }}
-                    className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-gray-800 border border-gray-600 text-emerald-200"
+                    className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-2 border border-gray-600 text-emerald-200"
                   >
                     {e.k}:{e.v}
                   </motion.span>
@@ -239,7 +239,7 @@ function ProbeViz({ state, touch }) {
               borderStyle: filled || tomb ? 'solid' : 'dashed',
             }}
           >
-            <div className="text-[9px] text-gray-500 font-mono">{i}</div>
+            <div className="text-[9px] text-ink-3 font-mono">{i}</div>
             {filled && <div className="text-[10px] font-mono text-emerald-200 truncate">{e.k}:{e.v}</div>}
             {tomb && <div className="text-[10px] font-mono text-rose-300">✗</div>}
           </div>
@@ -367,7 +367,7 @@ export default function HashTables() {
           {mode === 'chain'
             ? <ChainViz state={current} touch={current?.touch} />
             : <ProbeViz state={current} touch={current?.touch} />}
-          <div className="mt-3 text-xs text-gray-400 text-center min-h-[16px]">{current?.msg}</div>
+          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
           <div className="mt-3">
             <OperationLog frames={frames} activeFrame={engine.i} />
           </div>

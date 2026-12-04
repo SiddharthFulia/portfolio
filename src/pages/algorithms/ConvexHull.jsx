@@ -354,7 +354,7 @@ export default function ConvexHull() {
       <VisualiserSection>
         <VizPanel>
           <Canvas points={points} frame={f} onClick={handleCanvasClick} />
-          <div className='mt-2 text-xs text-white/70 font-mono'>
+          <div className='mt-2 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f?.msg}
           </div>
           <div className='mt-1 text-xs text-amber-300 font-mono'>
@@ -393,11 +393,11 @@ export default function ConvexHull() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Cross-product test cheatsheet</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           Given three points O, A, B, the signed area of triangle
           OAB is <TeX tex='\\tfrac12((A_x - O_x)(B_y - O_y) - (A_y - O_y)(B_x - O_x))' />.
         </p>
-        <ul className='text-sm text-gray-300 space-y-1 list-disc list-inside'>
+        <ul className='text-sm text-ink-2 space-y-1 list-disc list-inside'>
           <li><b>Positive</b> → OAB is a counter-clockwise (left) turn — keep it.</li>
           <li><b>Zero</b> → the three points are collinear. Convention varies: strict hull skips them.</li>
           <li><b>Negative</b> → clockwise (right) turn — pop the last hull vertex.</li>
@@ -406,7 +406,7 @@ export default function ConvexHull() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Variations</h2>
-        <ul className='text-sm text-gray-300 space-y-2 list-disc list-inside'>
+        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Graham scan</b> — sort by polar angle around the
             lowest point, then sweep with the same right-turn test.

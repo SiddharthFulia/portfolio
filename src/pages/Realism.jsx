@@ -45,6 +45,7 @@ import {
   CheckCircleFilled,
 } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
+import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -343,28 +344,23 @@ export default function Realism() {
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-[var(--luxe-bg-base)] text-fg-primary pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[60vw] h-[60vw] rounded-full bg-rose-500/10 blur-[120px]" />
-        <div className="absolute bottom-0 right-0 w-[40vw] h-[40vw] rounded-full bg-amber-500/8 blur-[100px]" />
-      </div>
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-3 mb-2 flex-wrap">
-              <p className="text-[10px] font-mono uppercase tracking-[0.32em] text-rose-300/80">
-                — Realism lab · sandbox
-              </p>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-rose-500/10 ring-1 ring-rose-400/30 text-rose-200">
-                <span className="w-1 h-1 rounded-full bg-rose-300 animate-pulse" />
+              <p className="eyebrow">~/realism · sandbox</p>
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-accent-rose">
+                <span className="w-1 h-1 rounded-full bg-accent-rose motion-safe:animate-pulse" />
                 Experimental · doesn’t touch AI Video
               </span>
             </div>
-            <h1 className="font-poppins font-black tracking-tight text-3xl sm:text-4xl md:text-5xl">
-              Seedance-grade <span className="text-rose-500">realism</span>
+            <h1 className="font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
+              Seedance-grade <span className="serif-accent text-grad">realism</span>
             </h1>
-            <p className="mt-2 text-sm text-gray-400 max-w-3xl">
+            <p className="mt-2 text-sm text-ink-2 max-w-3xl">
               The reason Seedance looks insane isn’t the model — it’s the pipeline.
               This lab enforces it: a richly enriched cinematic prompt + an optional
               hero frame + image-to-video over text-to-video. Open-source video that
@@ -374,14 +370,14 @@ export default function Realism() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => navigate("/realism/library")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-rose hover:opacity-90 text-ink-1 text-sm font-semibold transition-colors"
             >
               <AppstoreOutlined /> Realism library
             </button>
             <button
               onClick={() => navigate("/ai-video")}
               title="Production AI Video library"
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-white text-xs transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 text-xs transition-colors"
             >
               AI Video
             </button>
@@ -392,32 +388,32 @@ export default function Realism() {
           {/* Left — prompt + enrich + result */}
           <div className="lg:col-span-3 space-y-5">
             {/* Base prompt */}
-            <div className="rounded-2xl ring-1 ring-white/10 bg-white/[0.03] p-5">
+            <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
               <div className="flex items-center gap-2 mb-3">
-                <ExperimentOutlined className="text-rose-300" />
-                <p className="text-sm font-semibold text-white">Base prompt</p>
-                <span className="ml-auto text-[11px] text-gray-500">Plain English. We layer the cinematic stack for you.</span>
+                <ExperimentOutlined className="text-accent-rose" />
+                <p className="text-sm font-semibold text-ink-1">Base prompt</p>
+                <span className="ml-auto text-[11px] text-ink-3">Plain English. We layer the cinematic stack for you.</span>
               </div>
               <textarea
                 rows={8}
                 value={base}
                 onChange={(e) => setBase(e.target.value.slice(0, 5000))}
                 placeholder="A young woman pauses on a wet city street at night, neon signs reflecting off the puddles. She glances at her phone, then over her shoulder."
-                className="w-full bg-white/[0.03] ring-1 ring-white/10 focus:ring-rose-400/40 outline-none rounded-lg px-3 py-2 text-sm text-white placeholder:text-gray-500 leading-relaxed resize-y min-h-[120px]"
+                className="w-full bg-ink-1/[0.03] ring-1 ring-line focus:ring-accent-rose/40 outline-none rounded-lg px-3 py-2 text-sm text-ink-1 placeholder:text-ink-3 leading-relaxed resize-y min-h-[120px]"
               />
               <div className="mt-3 flex items-center gap-2 flex-wrap">
                 <button
                   onClick={onEnrich}
                   disabled={enriching || !base.trim()}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 disabled:bg-gray-700 disabled:text-gray-500 text-white text-sm font-bold transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-ink-1 text-sm font-bold transition-colors"
                 >
                   {enriching ? <ReloadOutlined spin /> : <ThunderboltOutlined />}
                   {enriching ? "Enriching…" : "Enrich for realism"}
                 </button>
-                <span className="text-[11px] text-gray-500">
+                <span className="text-[11px] text-ink-3">
                   Groq llama-3.3-70b · rewrite scales with input length
                 </span>
-                <span className={`ml-auto text-[10px] font-mono ${base.length >= 4800 ? 'text-amber-300' : 'text-gray-500'}`}>
+                <span className={`ml-auto text-[10px] font-mono ${base.length >= 4800 ? 'text-accent' : 'text-ink-3'}`}>
                   {base.length.toLocaleString()} / 5,000 chars
                 </span>
               </div>
@@ -425,32 +421,32 @@ export default function Realism() {
 
             {/* Enriched output */}
             {enrichResult && (
-              <div className="rounded-2xl ring-1 ring-rose-400/30 bg-gradient-to-br from-rose-500/5 to-amber-500/5 p-5">
+              <div className="rounded-2xl ring-1 ring-accent-rose/30 bg-gradient-to-br from-accent-rose/5 to-accent/5 p-5">
                 <div className="flex items-center gap-2 mb-2">
-                  <CheckCircleFilled className="text-rose-300" />
-                  <p className="text-sm font-semibold text-white">Cinematic rewrite</p>
+                  <CheckCircleFilled className="text-accent-rose" />
+                  <p className="text-sm font-semibold text-ink-1">Cinematic rewrite</p>
                   <button
                     onClick={() => navigator.clipboard.writeText(enrichResult.enriched).then(() => message.success("Copied"))}
-                    className="ml-auto text-[11px] text-gray-400 hover:text-white"
+                    className="ml-auto text-[11px] text-ink-2 hover:text-ink-1"
                   >
                     Copy
                   </button>
                 </div>
-                <p className="text-[12px] text-gray-200 leading-relaxed whitespace-pre-wrap">
+                <p className="text-[12px] text-ink-2 leading-relaxed whitespace-pre-wrap">
                   {enrichResult.enriched}
                 </p>
                 {enrichResult.negative && (
-                  <div className="mt-3 pt-3 border-t border-white/10">
-                    <p className="text-[10px] uppercase tracking-[0.22em] font-mono text-rose-300/80 mb-1">Negative</p>
-                    <p className="text-[11px] text-gray-400">{enrichResult.negative}</p>
+                  <div className="mt-3 pt-3 border-t border-line">
+                    <p className="text-[10px] uppercase tracking-[0.22em] font-mono text-accent-rose/80 mb-1">Negative</p>
+                    <p className="text-[11px] text-ink-2">{enrichResult.negative}</p>
                   </div>
                 )}
                 {enrichResult.breakdown && (
                   <div className="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-2 text-[10px]">
                     {Object.entries(enrichResult.breakdown).map(([k, v]) => (
-                      <div key={k} className="rounded-lg px-2 py-1.5 ring-1 ring-white/10 bg-white/[0.02]">
-                        <p className="font-mono uppercase tracking-[0.18em] text-gray-500">{k}</p>
-                        <p className="text-gray-300 mt-0.5 truncate" title={v}>{v}</p>
+                      <div key={k} className="rounded-lg px-2 py-1.5 ring-1 ring-line bg-ink-1/[0.02]">
+                        <p className="font-mono uppercase tracking-[0.18em] text-ink-3">{k}</p>
+                        <p className="text-ink-2 mt-0.5 truncate" title={v}>{v}</p>
                       </div>
                     ))}
                   </div>
@@ -460,20 +456,20 @@ export default function Realism() {
 
             {/* Result */}
             {status && (
-              <div className="rounded-2xl ring-1 ring-white/10 bg-black overflow-hidden">
+              <div className="rounded-2xl ring-1 ring-line bg-bg overflow-hidden">
                 {status.state === "completed" && status.videoUrl ? (
-                  <video src={status.videoUrl} controls autoPlay loop className="w-full aspect-video bg-black" />
+                  <video src={status.videoUrl} controls autoPlay loop className="w-full aspect-video bg-bg" />
                 ) : (
-                  <div className="aspect-video bg-black grid place-items-center text-center px-4">
+                  <div className="aspect-video bg-bg grid place-items-center text-center px-4">
                     <div>
-                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-rose-500/10 ring-1 ring-rose-400/30 text-rose-200 text-[11px] mb-3 font-mono uppercase tracking-[0.2em]">
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-accent-rose text-[11px] mb-3 font-mono uppercase tracking-[0.2em]">
                         {status.state === "failed" ? "failed" : "processing"}
                       </div>
-                      <p className="text-sm text-gray-200">{status.progressMessage}</p>
+                      <p className="text-sm text-ink-2">{status.progressMessage}</p>
                       {status.state !== "failed" && jobId && (
                         <button
                           onClick={() => navigate(`/realism/job/${jobId}`)}
-                          className="mt-2 text-[10px] text-rose-300 hover:text-rose-200 underline"
+                          className="mt-2 text-[10px] text-accent-rose hover:text-accent-rose underline"
                         >
                           Open full job page ·   {jobId.slice(0, 12)}…
                         </button>
@@ -486,16 +482,16 @@ export default function Realism() {
 
             {/* Live log strip */}
             {jobId && logs.length > 0 && (
-              <div className="rounded-2xl ring-1 ring-white/10 bg-black/40 backdrop-blur p-4">
+              <div className="rounded-2xl ring-1 ring-line bg-bg/40 backdrop-blur p-4">
                 <div className="flex items-center gap-2 mb-3">
-                  <div className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
-                  <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-gray-400">
+                  <div className="w-1.5 h-1.5 rounded-full bg-accent-rose motion-safe:animate-pulse" />
+                  <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-ink-2">
                     Live · worker
                   </p>
                   {jobId && (
                     <button
                       onClick={() => navigate(`/realism/job/${jobId}`)}
-                      className="ml-auto text-[10px] font-mono uppercase tracking-[0.18em] text-gray-500 hover:text-gray-200"
+                      className="ml-auto text-[10px] font-mono uppercase tracking-[0.18em] text-ink-3 hover:text-ink-1"
                     >
                       open full →
                     </button>
@@ -507,9 +503,9 @@ export default function Realism() {
                     const ts  = typeof line === "object" && line?.ts ? new Date(line.ts) : null;
                     const isErr = /error|failed|exception/i.test(msg);
                     return (
-                      <div key={i} className={`flex gap-2 ${isErr ? "text-rose-300" : "text-gray-300"}`}>
+                      <div key={i} className={`flex gap-2 ${isErr ? "text-accent-rose" : "text-ink-2"}`}>
                         {ts && (
-                          <span className="text-gray-600 shrink-0">
+                          <span className="text-ink-3 shrink-0">
                             {ts.toLocaleTimeString([], { hour12: false }).slice(3)}
                           </span>
                         )}
@@ -546,28 +542,28 @@ export default function Realism() {
             />
 
             {/* Hero frame */}
-            <div className="rounded-2xl ring-1 ring-white/10 bg-white/[0.03] p-5">
+            <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
               <div className="flex items-center gap-2 mb-3">
-                <CloudUploadOutlined className="text-rose-300" />
-                <p className="text-sm font-semibold text-white">Hero frame · I2V anchor</p>
+                <CloudUploadOutlined className="text-accent-rose" />
+                <p className="text-sm font-semibold text-ink-1">Hero frame · I2V anchor</p>
                 {heroFile && (
                   <button
                     onClick={() => { setHeroFile(null); setHeroPreview(""); if (heroUrlRef.current) URL.revokeObjectURL(heroUrlRef.current); heroUrlRef.current = null; }}
-                    className="ml-auto text-[11px] text-gray-400 hover:text-white"
+                    className="ml-auto text-[11px] text-ink-2 hover:text-ink-1"
                   >Remove</button>
                 )}
               </div>
-              <p className="text-[11px] text-gray-500 mb-3">
+              <p className="text-[11px] text-ink-3 mb-3">
                 The biggest realism win. Start from a curated frame (Flux Dev,
                 Photoshop, a real photo) — I2V then animates it instead of
                 inventing every pixel from text.
               </p>
               {heroPreview ? (
-                <img src={heroPreview} alt="Hero" className="w-full rounded-lg ring-1 ring-white/10" />
+                <img src={heroPreview} alt="Hero" className="w-full rounded-lg ring-1 ring-line" />
               ) : (
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full px-3 py-6 rounded-lg ring-1 ring-dashed ring-white/15 hover:ring-rose-400/40 text-[11px] text-gray-300 hover:text-white text-center"
+                  className="w-full px-3 py-6 rounded-lg ring-1 ring-dashed ring-line-strong hover:ring-accent-rose/40 text-[11px] text-ink-2 hover:text-ink-1 text-center"
                 >
                   Drop a hero image · PNG / JPG
                 </button>
@@ -576,10 +572,10 @@ export default function Realism() {
             </div>
 
             {/* Model */}
-            <div className="rounded-2xl ring-1 ring-white/10 bg-white/[0.03] p-5">
+            <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
               <div className="flex items-center gap-2 mb-3">
-                <RocketOutlined className="text-rose-300" />
-                <p className="text-sm font-semibold text-white">Animator</p>
+                <RocketOutlined className="text-accent-rose" />
+                <p className="text-sm font-semibold text-ink-1">Animator</p>
               </div>
               <div className="space-y-1.5">
                 {MODELS.map((m) => {
@@ -589,11 +585,11 @@ export default function Realism() {
                       key={m.key}
                       onClick={() => setModel(m.key)}
                       className={`w-full text-left px-3 py-2 rounded-lg ring-1 transition-colors ${
-                        active ? "ring-rose-400 bg-rose-500/15" : "ring-white/10 bg-white/[0.02] hover:bg-white/[0.05]"
+                        active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"
                       }`}
                     >
-                      <p className={`text-xs font-semibold ${active ? "text-rose-200" : "text-white"}`}>{m.label}</p>
-                      <p className="text-[10px] text-gray-500">{m.note} · {fmtTime(m.duration)}</p>
+                      <p className={`text-xs font-semibold ${active ? "text-accent-rose" : "text-ink-1"}`}>{m.label}</p>
+                      <p className="text-[10px] text-ink-3">{m.note} · {fmtTime(m.duration)}</p>
                     </button>
                   );
                 })}
@@ -601,10 +597,10 @@ export default function Realism() {
             </div>
 
             {/* Resolution */}
-            <div className="rounded-2xl ring-1 ring-white/10 bg-white/[0.03] p-5">
+            <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
               <div className="flex items-center gap-2 mb-3">
-                <ExperimentOutlined className="text-rose-300" />
-                <p className="text-sm font-semibold text-white">Resolution</p>
+                <ExperimentOutlined className="text-accent-rose" />
+                <p className="text-sm font-semibold text-ink-1">Resolution</p>
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[
@@ -615,9 +611,9 @@ export default function Realism() {
                   const active = resolution === r.key;
                   return (
                     <button key={r.key} onClick={() => setResolution(r.key)}
-                      className={`px-3 py-2 rounded-lg text-center transition-all ring-1 ${active ? "ring-rose-400 bg-rose-500/15" : "ring-white/10 bg-white/[0.02] hover:bg-white/[0.05]"}`}>
-                      <p className={`text-xs font-mono ${active ? "text-rose-200" : "text-white"}`}>{r.label}</p>
-                      <p className="text-[10px] text-gray-500">{r.note}</p>
+                      className={`px-3 py-2 rounded-lg text-center transition-all ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
+                      <p className={`text-xs font-mono ${active ? "text-accent-rose" : "text-ink-1"}`}>{r.label}</p>
+                      <p className="text-[10px] text-ink-3">{r.note}</p>
                     </button>
                   );
                 })}
@@ -625,23 +621,23 @@ export default function Realism() {
             </div>
 
             {/* Iterations (steps) */}
-            <div className="rounded-2xl ring-1 ring-white/10 bg-white/[0.03] p-5">
+            <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
               <div className="flex items-center gap-2 mb-2">
-                <ThunderboltOutlined className="text-rose-300" />
-                <p className="text-sm font-semibold text-white">Iterations</p>
-                <span className="ml-auto text-[11px] text-gray-400 font-mono">{steps} steps</span>
+                <ThunderboltOutlined className="text-accent-rose" />
+                <p className="text-sm font-semibold text-ink-1">Iterations</p>
+                <span className="ml-auto text-[11px] text-ink-2 font-mono">{steps} steps</span>
               </div>
               <input
                 type="range" min={4} max={60} step={1} value={steps}
                 onChange={(e) => setSteps(parseInt(e.target.value, 10))}
-                className="w-full accent-rose-500"
+                className="w-full accent-accent-rose"
               />
-              <div className="flex items-center justify-between text-[10px] text-gray-500 font-mono mt-1">
+              <div className="flex items-center justify-between text-[10px] text-ink-3 font-mono mt-1">
                 <span>4 · preview</span>
                 <span>14 · default</span>
                 <span>60 · max</span>
               </div>
-              <p className="text-[11px] text-gray-500 mt-2">
+              <p className="text-[11px] text-ink-3 mt-2">
                 More steps = more sampling passes = cleaner motion + detail, longer
                 render time. {steps >= 30 ? "≈ slow (1-3 min)" : steps >= 18 ? "≈ medium" : "≈ fast"}.
               </p>
@@ -651,9 +647,9 @@ export default function Realism() {
                 available so you can A/B them without losing the
                 rewrite. Only one button (raw) when there's no
                 enrichment yet. */}
-            <div className="rounded-2xl ring-1 ring-rose-400/30 bg-gradient-to-br from-rose-500/10 to-amber-500/5 p-5">
-              <p className="text-[10px] uppercase tracking-[0.18em] font-mono text-rose-300 mb-2">Generate</p>
-              <p className="text-xs text-gray-300 mb-4">
+            <div className="rounded-2xl ring-1 ring-accent-rose/30 bg-gradient-to-br from-accent-rose/10 to-accent/5 p-5">
+              <p className="text-[10px] uppercase tracking-[0.18em] font-mono text-accent-rose mb-2">Generate</p>
+              <p className="text-xs text-ink-2 mb-4">
                 Submits to the same /api/ai-video/generate worker the main AI Video
                 page uses. {enrichResult?.enriched
                   ? "Try both — raw is faster to test, enriched usually looks more cinematic."
@@ -665,7 +661,7 @@ export default function Realism() {
                 <button
                   onClick={() => onSubmit("enriched")}
                   disabled={submitting || (status && status.state !== "failed" && status.state !== "completed")}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:bg-gray-700 disabled:text-gray-500 text-white font-bold text-sm transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-ink-1 font-bold text-sm transition-colors"
                 >
                   {submitting ? <ReloadOutlined spin /> : <RocketOutlined />}
                   Generate · enriched rewrite
@@ -676,10 +672,10 @@ export default function Realism() {
               <button
                 onClick={() => onSubmit("raw")}
                 disabled={submitting || !base.trim() || (status && status.state !== "failed" && status.state !== "completed")}
-                className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm transition-colors disabled:bg-gray-700 disabled:text-gray-500
+                className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm transition-colors disabled:bg-surface-2 disabled:text-ink-3
                   ${enrichResult?.enriched
-                    ? "mt-2 border border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-100"
-                    : "bg-rose-500 hover:bg-rose-400 text-white"
+                    ? "mt-2 border border-accent-rose/40 bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose"
+                    : "bg-accent-rose hover:opacity-90 text-ink-1"
                   }`}
               >
                 {submitting ? <ReloadOutlined spin /> : <RocketOutlined />}
@@ -688,7 +684,7 @@ export default function Realism() {
 
               <button
                 onClick={reset}
-                className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-white/15 text-gray-300 hover:text-white hover:bg-white/[0.04] text-xs"
+                className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-line-strong text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04] text-xs"
               >
                 Start over
               </button>
@@ -702,14 +698,14 @@ export default function Realism() {
 
 function PresetCard({ icon, title, entries, value, onPick }) {
   return (
-    <div className="rounded-2xl ring-1 ring-white/10 bg-white/[0.03] p-4">
+    <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-4">
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-rose-300">{icon}</span>
-        <p className="text-xs font-semibold text-white">{title}</p>
+        <span className="text-accent-rose">{icon}</span>
+        <p className="text-xs font-semibold text-ink-1">{title}</p>
       </div>
       <div className="space-y-1">
         {entries.length === 0 ? (
-          <p className="text-[11px] text-gray-500">Loading…</p>
+          <p className="text-[11px] text-ink-3">Loading…</p>
         ) : entries.map((e) => {
           const active = value === e.key;
           return (
@@ -717,11 +713,11 @@ function PresetCard({ icon, title, entries, value, onPick }) {
               key={e.key}
               onClick={() => onPick(e.key)}
               className={`w-full text-left px-2.5 py-1.5 rounded-md ring-1 transition-colors ${
-                active ? "ring-rose-400 bg-rose-500/15" : "ring-transparent hover:bg-white/[0.04]"
+                active ? "ring-accent-rose bg-accent-rose/15" : "ring-transparent hover:bg-ink-1/[0.04]"
               }`}
             >
-              <p className={`text-[11px] font-mono ${active ? "text-rose-200" : "text-gray-300"}`}>{e.key}</p>
-              <p className="text-[10px] text-gray-500 truncate">{e.label}</p>
+              <p className={`text-[11px] font-mono ${active ? "text-accent-rose" : "text-ink-2"}`}>{e.key}</p>
+              <p className="text-[10px] text-ink-3 truncate">{e.label}</p>
             </button>
           );
         })}

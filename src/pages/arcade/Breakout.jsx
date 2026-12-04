@@ -639,7 +639,7 @@ export default function Breakout() {
       score={score}
       level={level}
       status={status}
-      extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-white/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
+      extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-ink-1/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
       onRestart={reset}
@@ -659,7 +659,7 @@ export default function Breakout() {
       ]}
       subtitle="Twenty layouts, six power-ups. Catch capsules to unlock lasers, split the ball, or widen the paddle."
     >
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[78vh] block bg-black" />
+      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[78vh] block bg-bg" />
     </GameShell>
   )
 }

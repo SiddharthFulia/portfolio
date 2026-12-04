@@ -242,13 +242,13 @@ export default function Reaction() {
   }
 
   const modeSwitch = (
-    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex gap-1 bg-black/60 border border-white/10 rounded-full p-1 backdrop-blur">
+    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex gap-1 bg-black/60 border border-line rounded-full p-1 backdrop-blur">
       {['single', 'sequence', 'stroop'].map((m) => (
         <button
           key={m}
           type="button"
           onClick={() => { clearTimers(); setMode(m); setState('idle'); setTrials([]); setReactionMs(null) }}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors ${mode === m ? 'bg-white text-black' : 'text-white/70 hover:text-white'}`}
+          className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'}`}
         >
           {m === 'single' ? 'Single' : m === 'sequence' ? '5 avg' : 'Stroop'}
         </button>
@@ -258,7 +258,7 @@ export default function Reaction() {
 
   const bestPill = (
     <div className="flex flex-col items-start">
-      <span className="text-[10px] uppercase tracking-widest text-white/40">Best</span>
+      <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Best</span>
       <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{fmt(best[mode])}</span>
     </div>
   )
@@ -266,18 +266,18 @@ export default function Reaction() {
   const extraStats = (
     <>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Last</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Last</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{fmt(reactionMs)}</span>
       </div>
       {mode === 'sequence' && (
         <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-white/40">Trials</span>
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Trials</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{trials.length}/{trialLen}</span>
         </div>
       )}
       {mode === 'stroop' && (
         <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-white/40">Acc</span>
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Acc</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">
             {stroopAcc.correct}/{stroopAcc.correct + stroopAcc.wrong}
           </span>
@@ -319,23 +319,23 @@ export default function Reaction() {
             className={`absolute inset-0 w-full h-full transition-colors duration-100 grid place-items-center touch-manipulation focus:outline-none ${panelBg}`}
           >
             <div className="text-center px-4">
-              <div className={`font-bold ${state === 'ready' ? 'text-white' : 'text-white/95'} drop-shadow-lg`}
+              <div className={`font-bold ${state === 'ready' ? 'text-ink-1' : 'text-ink-1/95'} drop-shadow-lg`}
                    style={{ fontSize: 'clamp(2rem, 8vw, 5rem)' }}>
                 {panelLabel()}
               </div>
               {state === 'idle' && mode === 'sequence' && trials.length > 0 && (
-                <div className="mt-4 text-white/90 text-sm">
+                <div className="mt-4 text-ink-1/90 text-sm">
                   Trials so far: {trials.map((t) => fmt(t)).join(' · ')}
                 </div>
               )}
               {state === 'done' && mode === 'sequence' && trials.length > 0 && (
-                <div className="mt-4 text-white/90 text-sm space-y-1">
+                <div className="mt-4 text-ink-1/90 text-sm space-y-1">
                   <div>Min {fmt(Math.min(...trials))} · Max {fmt(Math.max(...trials))}</div>
                   <div>Median {fmt([...trials].sort((a,b)=>a-b)[Math.floor(trials.length/2)])}</div>
                 </div>
               )}
               {state === 'idle' && (
-                <div className="mt-4 text-white/70 text-sm">Anywhere on the panel</div>
+                <div className="mt-4 text-ink-1/70 text-sm">Anywhere on the panel</div>
               )}
             </div>
           </button>
@@ -346,7 +346,7 @@ export default function Reaction() {
             <div className="flex-1 grid place-items-center px-4 pt-8">
               {state === 'ready' && stroopWord && stroopInk ? (
                 <div className="text-center">
-                  <p className="text-white/60 text-xs uppercase tracking-widest mb-2">Tap the INK colour</p>
+                  <p className="text-ink-1/60 text-xs uppercase tracking-widest mb-2">Tap the INK colour</p>
                   <div
                     className="font-black leading-none"
                     style={{ color: stroopInk.hex, fontSize: 'clamp(3rem, 14vw, 8rem)' }}
@@ -356,24 +356,24 @@ export default function Reaction() {
                 </div>
               ) : (
                 <div className="text-center">
-                  <div className="font-bold text-white/80" style={{ fontSize: 'clamp(2rem, 6vw, 3.5rem)' }}>
+                  <div className="font-bold text-ink-1/80" style={{ fontSize: 'clamp(2rem, 6vw, 3.5rem)' }}>
                     {panelLabel()}
                   </div>
                   {state === 'idle' && trials.length === 0 && (
-                    <button type="button" onClick={start} className="mt-6 px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-bold text-lg">
+                    <button type="button" onClick={start} className="mt-6 px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
                       Start 5 trials
                     </button>
                   )}
                   {state === 'failed' && (
-                    <button type="button" onClick={start} className="mt-6 px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-bold text-lg">
+                    <button type="button" onClick={start} className="mt-6 px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
                       Restart
                     </button>
                   )}
                   {state === 'done' && (
-                    <div className="mt-4 text-white/80 text-sm space-y-1">
+                    <div className="mt-4 text-ink-1/80 text-sm space-y-1">
                       <div>Trials: {trials.map((t) => fmt(t)).join(' · ')}</div>
                       <div>Correct: {stroopAcc.correct} · Wrong: {stroopAcc.wrong}</div>
-                      <button type="button" onClick={start} className="mt-4 px-5 py-2 rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-bold">
+                      <button type="button" onClick={start} className="mt-4 px-5 py-2 rounded-lg bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold">
                         Play again
                       </button>
                     </div>
@@ -381,14 +381,14 @@ export default function Reaction() {
                 </div>
               )}
             </div>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 bg-black/40 border-t border-white/10">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 p-3 sm:p-4 bg-black/40 border-t border-line">
               {STROOP_COLORS.map((c) => (
                 <button
                   key={c.name}
                   type="button"
                   onPointerDown={(e) => { e.preventDefault(); onStroopAnswer(c) }}
                   disabled={state !== 'ready'}
-                  className="h-14 sm:h-16 rounded-xl font-bold text-white text-xs sm:text-sm shadow-lg touch-manipulation active:scale-95 transition-transform disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white/60"
+                  className="h-14 sm:h-16 rounded-xl font-bold text-ink-1 text-xs sm:text-sm shadow-lg touch-manipulation active:scale-95 transition-transform disabled:opacity-40 focus:outline-none focus:ring-2 focus:ring-white/60"
                   style={{ background: c.hex }}
                   aria-label={`answer ${c.name}`}
                 >

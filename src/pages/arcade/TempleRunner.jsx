@@ -409,19 +409,19 @@ export default function TempleRunner() {
   const overlay = status === 'over' && gameOver ? (
     <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-auto">
       <div className="bg-slate-900/95 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-md w-full">
-        <div className="text-white/70 text-xs uppercase tracking-widest mb-1">You {gameOver.cause}</div>
-        <div className="text-white text-3xl font-bold mb-1">{gameOver.score}m</div>
-        <div className="text-white/60 text-xs mb-3">Best: {best}m · {gameOver.coins} coins · {gameOver.gems} gems</div>
+        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">You {gameOver.cause}</div>
+        <div className="text-ink-1 text-3xl font-bold mb-1">{gameOver.score}m</div>
+        <div className="text-ink-1/60 text-xs mb-3">Best: {best}m · {gameOver.coins} coins · {gameOver.gems} gems</div>
 
-        <div className="text-left text-white/80 text-sm mb-4">
-          <div className="text-white/50 text-[10px] uppercase tracking-widest mb-2">Missions this run</div>
+        <div className="text-left text-ink-1/80 text-sm mb-4">
+          <div className="text-ink-1/50 text-[10px] uppercase tracking-widest mb-2">Missions this run</div>
           <ul className="space-y-1">
             {missions.map((mi) => (
               <li key={mi.id} className="flex items-center justify-between text-xs">
-                <span className={mi.done ? 'text-emerald-300' : 'text-white/60'}>
+                <span className={mi.done ? 'text-emerald-300' : 'text-ink-1/60'}>
                   {mi.done ? '✓' : '·'} {mi.label}
                 </span>
-                <span className="text-white/40 tabular-nums">
+                <span className="text-ink-1/40 tabular-nums">
                   {Math.min(mi.target, Math.floor(mi.progress))}/{mi.target}
                 </span>
               </li>
@@ -464,15 +464,15 @@ export default function TempleRunner() {
       extraStats={
         <>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Coins</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Coins</span>
             <span className="text-xl font-bold text-amber-300 tabular-nums">{coins}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Gems</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Gems</span>
             <span className="text-xl font-bold text-fuchsia-300 tabular-nums">{gems}</span>
           </div>
           <div className="flex flex-col items-start min-w-[64px]">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Monkey</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Monkey</span>
             <div className="w-16 h-2 bg-white/10 rounded-full overflow-hidden">
               <div className="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all"
                    style={{ width: `${Math.round(monkey * 100)}%` }} />
@@ -489,15 +489,15 @@ export default function TempleRunner() {
         { key: 'R', label: 'Restart' },
       ]}
       footer={missions.length ? (
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-white/10 bg-white/5 backdrop-blur p-3">
-          <div className="text-[10px] uppercase tracking-widest text-white/40 mb-2">Missions this run</div>
+        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-white/5 backdrop-blur p-3">
+          <div className="text-[10px] uppercase tracking-widest text-ink-1/40 mb-2">Missions this run</div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
             {missions.map((mi) => (
               <div key={mi.id}
-                   className={`px-3 py-2 rounded-lg border ${mi.done ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200' : 'border-white/10 bg-white/5 text-white/70'}`}>
+                   className={`px-3 py-2 rounded-lg border ${mi.done ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200' : 'border-line bg-white/5 text-ink-1/70'}`}>
                 <div className="flex items-center justify-between">
                   <span>{mi.done ? '✓' : '·'} {mi.label}</span>
-                  <span className="text-white/50 tabular-nums">
+                  <span className="text-ink-1/50 tabular-nums">
                     {Math.min(mi.target, Math.floor(mi.progress))}/{mi.target}
                   </span>
                 </div>

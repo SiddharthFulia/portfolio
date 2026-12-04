@@ -316,15 +316,15 @@ export default function Wordle() {
       extraStats={
         <>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Streak</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Streak</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{streak}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Attempts</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Attempts</span>
             <span className="text-sm font-semibold text-cyan-300">{history.length}/{ROWS}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Pool</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Pool</span>
             <span className="text-sm font-semibold text-fuchsia-300">{VALID_GUESS_COUNT.toLocaleString()} words</span>
           </div>
         </>
@@ -353,14 +353,14 @@ export default function Wordle() {
             onClick={() => setHardMode((v) => !v)}
             disabled={history.length > 0}
             title={history.length > 0 ? 'Cannot switch mid-game' : ''}
-            className={`px-3 py-1.5 rounded-lg font-semibold border transition ${hardMode ? 'bg-rose-500 text-black border-rose-400' : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10'} disabled:opacity-40 disabled:cursor-not-allowed`}
+            className={`px-3 py-1.5 rounded-lg font-semibold border transition ${hardMode ? 'bg-rose-500 text-black border-rose-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'} disabled:opacity-40 disabled:cursor-not-allowed`}
           >
             Hard mode: {hardMode ? 'on' : 'off'}
           </button>
           <button
             onClick={giveUp}
             disabled={status !== 'playing'}
-            className="px-3 py-1.5 rounded-lg font-semibold border bg-white/5 text-white/70 border-white/10 hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 rounded-lg font-semibold border bg-white/5 text-ink-1/70 border-line hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Give up
           </button>
@@ -420,10 +420,10 @@ export default function Wordle() {
             <div className="text-2xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
               {status === 'won' ? `Nailed it in ${history.length}` : 'Answer was'}
             </div>
-            <div className="text-white/80 font-mono text-lg tracking-widest uppercase">
+            <div className="text-ink-1/80 font-mono text-lg tracking-widest uppercase">
               {answer}
             </div>
-            <pre className="text-xs text-white/70 leading-5 font-mono bg-white/5 border border-white/10 rounded-lg p-3 max-w-full overflow-x-auto">
+            <pre className="text-xs text-ink-1/70 leading-5 font-mono bg-white/5 border border-line rounded-lg p-3 max-w-full overflow-x-auto">
 {shareText}
             </pre>
             <div className="flex gap-2">

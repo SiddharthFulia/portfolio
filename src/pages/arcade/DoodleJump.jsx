@@ -337,9 +337,9 @@ export default function DoodleJump() {
   const overlay = status === 'over' && gameOver ? (
     <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="bg-slate-900/90 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-[80%]">
-        <div className="text-white/70 text-xs uppercase tracking-widest mb-1">Game Over</div>
-        <div className="text-white text-3xl font-bold mb-2">Height: {gameOver.score}m</div>
-        <div className="text-white/60 text-xs mb-4">Best: {best}m</div>
+        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">Game Over</div>
+        <div className="text-ink-1 text-3xl font-bold mb-2">Height: {gameOver.score}m</div>
+        <div className="text-ink-1/60 text-xs mb-4">Best: {best}m</div>
         <button type="button" onClick={reset}
           className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-emerald-400 to-lime-400 text-slate-900 hover:brightness-110 transition">
           Play again
@@ -369,7 +369,7 @@ export default function DoodleJump() {
       overlay={overlay}
       extraStats={powerup ? (
         <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-white/40">Power</span>
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Power</span>
           <span className="text-sm font-semibold text-cyan-300 uppercase">{powerup}</span>
         </div>
       ) : null}

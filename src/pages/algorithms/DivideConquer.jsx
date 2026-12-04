@@ -535,15 +535,15 @@ export default function DivideConquer() {
         <VizPanel>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
             <div>
-              <div className='text-xs text-white/50 mb-2'>Recursion tree (label = subarray size)</div>
+              <div className='text-xs text-ink-1/50 mb-2'>Recursion tree (label = subarray size)</div>
               <RecursionTree treeNodes={treeNodes} layout={layout} frame={frame} />
             </div>
             <div>
-              <div className='text-xs text-white/50 mb-2'>Point cloud (green = current best pair)</div>
+              <div className='text-xs text-ink-1/50 mb-2'>Point cloud (green = current best pair)</div>
               <PointCloud points={points} frame={frame} />
             </div>
           </div>
-          <div className='mt-3 text-xs text-white/60 font-mono'>
+          <div className='mt-3 text-xs text-ink-1/60 font-mono'>
             step {i + 1}/{frames.length} · {frame?.msg || '—'} · closest so far
             {' '}<span className='text-emerald-300'>
               {frame?.best ? frame.best.d.toFixed(3) : '—'}
@@ -561,13 +561,13 @@ export default function DivideConquer() {
             playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
             speed={speed} onSpeed={setSpeed}
           />
-          <div className='flex flex-wrap gap-1.5 pt-2 border-t border-white/10'>
+          <div className='flex flex-wrap gap-1.5 pt-2 border-t border-line'>
             <Chip tone='amber'>divide</Chip>
             <Chip tone='emerald'>base case</Chip>
             <Chip tone='fuchsia'>combine</Chip>
             <Chip tone='rose'>strip check</Chip>
           </div>
-          <div className='pt-2 text-xs text-white/70 font-mono'>
+          <div className='pt-2 text-xs text-ink-1/70 font-mono'>
             answer d = <span className='text-emerald-300'>{result.d.toFixed(3)}</span>
           </div>
         </ControlsPanel>

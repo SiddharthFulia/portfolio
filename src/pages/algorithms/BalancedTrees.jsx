@@ -125,7 +125,7 @@ function layout(root) {
 function heightOf(n) { return n ? 1 + Math.max(heightOf(n.left), heightOf(n.right)) : 0 }
 
 function TreePanel({ root, kind, title, latest }) {
-  if (!root) return <div className="text-gray-500 text-xs p-3">(empty)</div>
+  if (!root) return <div className="text-ink-3 text-xs p-3">(empty)</div>
   const pos = layout(root)
   const byNode = new Map(pos.map(p => [p.node, p]))
   const w = Math.max(220, Math.max(...pos.map(p => p.x)) + 20)
@@ -140,7 +140,7 @@ function TreePanel({ root, kind, title, latest }) {
   walk(root)
   return (
     <div>
-      <div className="text-[10px] uppercase tracking-widest text-gray-500 mb-1 flex items-center justify-between">
+      <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1 flex items-center justify-between">
         <span>{title}</span>
         <span className="font-mono text-amber-300">h={heightOf(root)}</span>
       </div>
@@ -242,13 +242,13 @@ export default function BalancedTrees() {
       <VisualiserSection title="Same insertions, three trees">
         <VizPanel className="col-span-1 lg:col-span-2">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-lg border border-white/10 bg-black/30 p-3">
+            <div className="rounded-lg border border-line bg-black/30 p-3">
               <TreePanel root={stepView.a} kind="avl" title="AVL (bf shown)" latest={stepView.latest} />
             </div>
-            <div className="rounded-lg border border-white/10 bg-black/30 p-3">
+            <div className="rounded-lg border border-line bg-black/30 p-3">
               <TreePanel root={stepView.r} kind="rb" title="Red-Black" latest={stepView.latest} />
             </div>
-            <div className="rounded-lg border border-white/10 bg-black/30 p-3">
+            <div className="rounded-lg border border-line bg-black/30 p-3">
               <TreePanel root={stepView.s} kind="splay" title="Splay (splayed to root)" latest={stepView.latest} />
             </div>
           </div>
@@ -266,7 +266,7 @@ export default function BalancedTrees() {
 
       <VisualiserSection title="Controls">
         <VizPanel>
-          <div className="text-xs text-gray-400 leading-relaxed">
+          <div className="text-xs text-ink-2 leading-relaxed">
             The Play button replays inserts one at a time so you can watch each
             tree rebalance. Insert a value below to append to the sequence and
             the three trees update together. Watch the AVL panel — nodes with

@@ -322,7 +322,7 @@ function DetailMode({ pick, base }) {
   return (
     <>
       <BarChart arr={cur.a} highlight={cur.hi || []} pivot={cur.pivot ?? null} color={ALGS[pick].color} height={180} />
-      <div className='mt-2 flex flex-wrap gap-2 text-xs text-white/70 font-mono'>
+      <div className='mt-2 flex flex-wrap gap-2 text-xs text-ink-1/70 font-mono'>
         <Chip tone='amber'>cmp {cur.cmp}</Chip>
         <Chip tone='rose'>swap {cur.swap}</Chip>
         <Chip tone='gray'>step {i + 1}/{frames.length || 1}</Chip>
@@ -411,15 +411,15 @@ export default function Sorting() {
                 {Object.entries(ALGS).map(([key, meta]) => {
                   const s = races[key] || { frame: { a: base, cmp: 0, swap: 0 }, elapsed: 0, done: false, timedOut: false }
                   return (
-                    <div key={key} className='rounded-lg border border-white/10 bg-black/30 p-3'>
+                    <div key={key} className='rounded-lg border border-line bg-black/30 p-3'>
                       <div className='flex items-center justify-between text-xs mb-1'>
                         <span className='font-medium' style={{ color: meta.color }}>{meta.name}</span>
-                        <span className='text-white/60 font-mono'>
+                        <span className='text-ink-1/60 font-mono'>
                           {s.done ? `${(s.elapsed / 1000).toFixed(2)}s` : s.timedOut ? 'timeout' : `${(s.elapsed / 1000).toFixed(1)}s`}
                         </span>
                       </div>
                       <BarChart arr={s.frame.a} highlight={s.frame.hi || []} color={meta.color} height={80} />
-                      <div className='mt-1 flex gap-2 text-[10px] text-white/50 font-mono'>
+                      <div className='mt-1 flex gap-2 text-[10px] text-ink-1/50 font-mono'>
                         <span>cmp {s.frame.cmp}</span>
                         <span>swap {s.frame.swap}</span>
                         {s.done ? <span className='text-emerald-300'>done</span> : null}
@@ -433,7 +433,7 @@ export default function Sorting() {
               <div className='mt-4 overflow-x-auto'>
                 <table className='w-full text-xs sm:text-sm'>
                   <thead>
-                    <tr className='text-left text-white/60 border-b border-white/10'>
+                    <tr className='text-left text-ink-1/60 border-b border-line'>
                       <th className='py-1.5 pr-3'>Algorithm</th>
                       <th className='py-1.5 pr-3'>Comparisons</th>
                       <th className='py-1.5 pr-3'>Swaps / writes</th>

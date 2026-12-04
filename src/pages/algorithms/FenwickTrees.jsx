@@ -213,7 +213,7 @@ export default function FenwickTrees() {
             <Chip tone="fuchsia">log₂ n ≈ {Math.ceil(Math.log2(arr.length))}</Chip>
             {current?.result != null && <Chip tone="emerald">result = {current.result}</Chip>}
           </div>
-          <div className="mt-3 text-xs text-gray-400 text-center min-h-[16px]">{current?.msg}</div>
+          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
           <div className="mt-3">
             <OperationLog frames={frames} activeFrame={engine.i} />
           </div>

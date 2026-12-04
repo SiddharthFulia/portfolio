@@ -1,35 +1,41 @@
-// Amazing Engineering — Double Pendulum Lab.
+// Physics Lab — Double Pendulum (pass-2 redesign).
 //
 // Physics: the compound double pendulum with rigid massless rods and
 // point masses. Equations of motion derived from the Lagrangian
 //   L = K - V
-// where
-//   K = ½ m₁ l₁² θ̇₁² + ½ m₂ (l₁² θ̇₁² + l₂² θ̇₂² + 2 l₁ l₂ θ̇₁ θ̇₂ cos(θ₁-θ₂))
-//   V = -(m₁+m₂) g l₁ cosθ₁ - m₂ g l₂ cosθ₂
-// Euler-Lagrange gives the two coupled second-order ODEs the canvas
-// integrates with fourth-order Runge-Kutta at h = 6 ms.
+// Euler-Lagrange gives two coupled second-order ODEs the canvas
+// integrates with fourth-order Runge-Kutta at h = 4 ms (client-side,
+// for a responsive live display). The three heavy-compute lanes still
+// run on the BE via src/api/physics.js with unchanged request shapes.
 //
-// This page is deliberately dense — a portfolio piece for the
-// "Amazing Engineering" section. Kinematic diagram, live energy
-// telemetry, KaTeX-rendered equations, force overlays, four live
-// charts, three BE-powered heavy-compute lanes.
+// Showpiece layout: full-bleed simulation canvas with glass control
+// panels floating over it. Drag either bob to set initial angles.
+// "Chaos fan" runs up to 100 near-identical pendulums 0.001 rad apart
+// to demonstrate sensitive dependence on initial conditions. Live
+// phase portrait + a client-side Benettin Lyapunov estimate update in
+// small glass panels.
+//
+// All canvas colours resolve from the design tokens at runtime
+// (cssVar / cssRgb) and re-resolve on theme flips. Rainbow fan hues
+// are generated programmatically — that's data, not styling.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Segmented, Slider, Switch, Tooltip, InputNumber } from 'antd'
+import { Segmented, Switch, Tooltip } from 'antd'
 import {
   PlayCircleFilled, PauseCircleFilled, ReloadOutlined,
-  ExperimentOutlined, ThunderboltFilled, CloudServerOutlined,
-  InfoCircleOutlined, LoadingOutlined,
+  StepForwardOutlined, CloudServerOutlined, LoadingOutlined,
+  InfoCircleOutlined,
 } from '@ant-design/icons'
 import katex from 'katex'
-import {
-  simulatePendulum, phasePendulum, lyapunovPendulum,
-} from '../api/physics'
+import { simulatePendulum, phasePendulum, lyapunovPendulum } from '../api/physics'
 import { LuxeLoader } from '../components/loaders'
 import useQueryState from '../hooks/useQueryState'
+import { Button, Slider } from '../components/ui'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import { cssVar, cssRgb, currentTheme, useSiteTheme, onThemeChange } from '../components/redesign/theme'
 
-// Compact float serializer for URL params — trims trailing zeros so
-// e.g. 1.0 → "1", 1.20 → "1.2", and NaN falls back to default.
+// ─── Numeric helpers ────────────────────────────────────────────
 const parseNum = (s) => {
   const n = Number(s)
   return Number.isFinite(n) ? n : NaN
@@ -41,26 +47,14 @@ const serializeNum = (v) => {
 }
 
 const DEG = Math.PI / 180
+const H = 0.004            // RK4 timestep (s)
+const FAN_EPS = 0.001      // rad between neighbouring fan members
+const LYAP_EPS = 1e-6      // shadow-trajectory separation for live λ
 
-// ─── Deterministic PRNG (mulberry32) ────────────────────────────
-// Seed-in → repeatable pseudo-random sequence out. Used for every bit
-// of visual jitter on this page (trail hue offsets, telemetry flash
-// keying, "randomise initial conditions" button) so a given seed
-// reproduces the same run pixel-for-pixel.
-function mulberry32(seed) {
-  let a = seed >>> 0
-  return function () {
-    a = (a + 0x6D2B79F5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
+const wrapPi = (th) => ((th + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI
+const wrapDeg = (d) => ((d + 180) % 360 + 360) % 360 - 180
 
-// ─── Equations of motion ───────────────────────────────────────
-// θ̈₁, θ̈₂ from Euler-Lagrange on the double-pendulum Lagrangian.
-// Params: g gravity, m1/m2 point masses, L1/L2 rod lengths.
+// ─── Equations of motion (Euler-Lagrange) ──────────────────────
 function accelerations({ t1, t2, w1, w2, m1, m2, L1, L2, g }) {
   const dt = t1 - t2
   const sinDt = Math.sin(dt)
@@ -97,7 +91,6 @@ function rk4Step(state, params, h) {
   return add(state, mul(add(add(k1, mul(k2, 2)), add(mul(k3, 2), k4)), h / 6))
 }
 
-// ─── Energy scalars (for the telemetry panel) ──────────────────
 function energies({ t1, t2, w1, w2, m1, m2, L1, L2, g }) {
   const K = 0.5 * m1 * L1 * L1 * w1 * w1
     + 0.5 * m2 * (L1 * L1 * w1 * w1 + L2 * L2 * w2 * w2 + 2 * L1 * L2 * w1 * w2 * Math.cos(t1 - t2))
@@ -105,61 +98,44 @@ function energies({ t1, t2, w1, w2, m1, m2, L1, L2, g }) {
   return { K, V, E: K + V }
 }
 
-// Presets set every relevant param — pick a preset and every slider on
-// the page snaps to that scenario. Picking `custom` unlocks nothing new
-// (all sliders are always editable); it's just the label the segmented
-// control shows when the user has dirty-edited any slider.
+// ─── Presets ────────────────────────────────────────────────────
+// Each preset snaps every parameter it mentions; "butterfly" also sets
+// the fan count so the divergence demo is one tap away.
 const PRESETS = {
-  chaos:    { t1: 120 * DEG, t2: -10 * DEG, w1: 0, w2: 0, L1: 1.0, L2: 1.0, m1: 1.0, m2: 1.0, g: 9.81,  damping: 0.0 },
-  lissajous:{ t1: 90 * DEG,  t2: 90 * DEG,  w1: 0, w2: 0, L1: 1.0, L2: 1.0, m1: 1.0, m2: 1.0, g: 9.81,  damping: 0.0 },
-  spin:     { t1: 179 * DEG, t2: 179 * DEG, w1: 0, w2: 0, L1: 1.0, L2: 1.0, m1: 1.0, m2: 1.0, g: 9.81,  damping: 0.0 },
-  calm:     { t1: 30 * DEG,  t2: 15 * DEG,  w1: 0, w2: 0, L1: 1.0, L2: 1.0, m1: 1.0, m2: 1.0, g: 9.81,  damping: 0.0 },
+  calm:      { label: 'Calm',             t1: 30,  t2: 15,  count: 1  },
+  chaotic:   { label: 'Chaotic',          t1: 120, t2: -10, count: 1  },
+  butterfly: { label: 'Butterfly effect', t1: 150, t2: -20, count: 60 },
 }
-// The `custom` preset is a sentinel — no defaults, just means the user
-// has manually edited a slider. It never overwrites their values.
+const PRESET_BASE = { w1: 0, w2: 0, L1: 1.0, L2: 1.0, m1: 1.0, m2: 1.0, g: 9.81, damping: 0.0 }
 
-// ─── Tooltip copy for every symbol / constant ──────────────────
-// Kept in one dictionary so hovering matches everywhere — telemetry,
-// controls, equations. Newlines are respected by antd Tooltip when the
-// title is a ReactNode, so we use JSX with divs.
+// ─── Tooltip copy ───────────────────────────────────────────────
 const HELP = {
   theta1: 'θ₁ — angle of the upper rod from vertical (radians in the math, degrees in the UI).',
-  theta2: 'θ₂ — angle of the lower rod from vertical (radians in the math, degrees in the UI).',
+  theta2: 'θ₂ — angle of the lower rod from vertical.',
   w1:     'ω₁ = θ̇₁ — angular velocity of the upper rod (rad/s).',
   w2:     'ω₂ = θ̇₂ — angular velocity of the lower rod (rad/s).',
-  a1:     'θ̈₁ — angular acceleration of the upper rod (rad/s²), solved from the Euler–Lagrange equation.',
-  a2:     'θ̈₂ — angular acceleration of the lower rod (rad/s²).',
+  a1:     'θ̈₁ — angular acceleration of the upper rod, solved from the Euler–Lagrange equation.',
+  a2:     'θ̈₂ — angular acceleration of the lower rod.',
   L1:     'ℓ₁ — length of the upper (massless) rod, metres.',
   L2:     'ℓ₂ — length of the lower (massless) rod, metres.',
   m1:     'm₁ — mass of the upper bob, kilograms.',
   m2:     'm₂ — mass of the lower bob, kilograms.',
   g:      'g — gravitational acceleration, m/s². Earth ≈ 9.81, Moon ≈ 1.62, Jupiter ≈ 24.8.',
-  K:      'K — total kinetic energy, ½ Σ mᵢ vᵢ². Sum of translational KE of both bobs.',
-  V:      'V — gravitational potential energy, measured from the pivot; sign convention makes V < 0 when bobs hang below.',
-  E:      'E = K + V — total mechanical energy. Should be constant for a lossless system (damping = 0); its flatness is a proxy for RK4 stability.',
-  damping: 'Linear viscous damping coefficient on ω. Adds a term −ζω to each acceleration; energy decays exponentially.',
-  count:  'Number of near-identical pendulums simulated in parallel. Each one starts at θ₁₀ + i·Δθ_offset so you can watch chaos fan out.',
-  offset: 'Angular offset Δθ between consecutive members of the swarm (degrees). Even 0.1° separates trajectories within a few seconds.',
-  trail:  'How many past positions of bob 2 to keep on screen for each pendulum. Higher = prettier trails, more paint per frame.',
-  Ftension: 'T — rod tension. Constrains |bob – pivot| = ℓ. Points along the rod, toward the pivot (or the previous bob). Value shown is m·(g cos θ + ℓω²) — the centripetal + gravity projection.',
-  Fgravity: 'F_g = m·g — gravitational force on each bob. Always straight down.',
-  Fnet:     'F_net — sum of tension + gravity per bob. Equals m·a and dictates the trajectory.',
+  damping:'Linear viscous damping on ω. 0 = frictionless; higher = energy decays exponentially.',
+  K:      'K — total kinetic energy, ½ Σ mᵢ vᵢ².',
+  V:      'V — gravitational potential energy measured from the pivot; V < 0 when the bobs hang below.',
+  E:      'E = K + V — total mechanical energy. Constant for a lossless system; its flatness is a proxy for RK4 stability.',
+  count:  'Chaos fan — how many near-identical pendulums run in parallel. Neighbours start 0.001 rad apart on θ₁.',
+  trail:  'Trail persistence — how slowly the glowing trails fade. 0 switches trails off.',
+  phase:  'θ₁ vs ω₁. A closed curve means a periodic orbit; a strange attractor means chaos.',
   lyapunov: (<>
-    <div><b>Lyapunov exponent (λ)</b> quantifies how fast two nearby trajectories in phase space diverge.</div>
+    <div><b>Lyapunov exponent (λ)</b> quantifies how fast two nearby trajectories diverge.</div>
     <div className='mt-1'>|δ(t)| ≈ |δ₀|·e^(λt). If λ &gt; 0 the system is chaotic — a tiny error grows exponentially.</div>
-    <div className='mt-1'>For a heavy double pendulum from a large angle expect λ ≈ 0.5–2 s⁻¹, meaning predictions decay in ~1 s.</div>
+    <div className='mt-1'>The live value is a Benettin estimate from a shadow trajectory seeded 10⁻⁶ apart and renormalised as it runs.</div>
   </>),
-  poincare: (<>
-    <div><b>Poincaré section</b> — sample the state every time the lower pendulum crosses θ₂ = 0 with positive velocity.</div>
-    <div className='mt-1'>Plot θ₁ vs ω₁ at those crossings. For a chaotic run it scatters; for an integrable orbit it lands on a closed curve.</div>
-  </>),
-  phase:    'θ₁ vs ω₁. Draws a closed curve for a periodic orbit and a strange attractor for a chaotic one.',
-  energy:   'Live K, V, E over time. A flat E curve confirms RK4 is conserving energy — good visual check of the integrator.',
 }
 
-// ─── KaTeX helper ───────────────────────────────────────────────
-// Render a LaTeX string to sanitised HTML for dangerouslySetInnerHTML.
-// throwOnError: false keeps the page alive if we ever hit a typo.
+// ─── KaTeX helpers ──────────────────────────────────────────────
 function renderTex(src, opts = {}) {
   try {
     return katex.renderToString(src, {
@@ -168,8 +144,8 @@ function renderTex(src, opts = {}) {
       strict: 'ignore',
       output: 'html',
     })
-  } catch (e) {
-    return `<span class="text-rose-400">${String(src)}</span>`
+  } catch {
+    return `<span>${String(src)}</span>`
   }
 }
 
@@ -183,20 +159,49 @@ function Tex({ src, display, className = '' }) {
   )
 }
 
-// ─── Small helper: symbol chip with hover tooltip ──────────────
 function Sym({ tex, help, className = '' }) {
   return (
     <Tooltip title={help} placement='top' overlayStyle={{ maxWidth: 320 }}>
-      <span className={`katex-host inline-block cursor-help border-b border-dashed border-white/20 hover:border-amber-300/60 ${className}`}
+      <span
+        className={`katex-host inline-block cursor-help border-b border-dashed border-line-strong hover:border-accent ${className}`}
         dangerouslySetInnerHTML={{ __html: renderTex(tex) }}
       />
     </Tooltip>
   )
 }
 
+// ─── Theme palette for canvas painting ──────────────────────────
+// Resolved once per theme flip; the RAF loop reads the cached object so
+// we never call getComputedStyle per frame.
+function resolvePalette() {
+  return {
+    light:   currentTheme() === 'light',
+    bgC:     cssVar('--bg-c'),                 // "R G B" channels
+    ink:     cssRgb('--ink-1-c', 0.85),
+    inkDim:  cssRgb('--ink-3-c', 0.55),
+    grid:    cssRgb('--line-c', 0.08),
+    gridZero:cssRgb('--line-c', 0.18),
+    label:   cssRgb('--ink-3-c', 0.9),
+    accent:  cssVar('--accent'),
+    rose:    cssVar('--rose'),
+    fuchsia: cssVar('--fuchsia'),
+    sim:     cssVar('--cat-sim'),
+    eng:     cssVar('--cat-eng'),
+    game:    cssVar('--cat-game'),
+    tool:    cssVar('--cat-tool'),
+  }
+}
+
+// Fan hue — programmatic rainbow (data, not styling). Lightness adapts
+// to the theme so trails keep contrast on paper.
+const fanHue = (i, count, light) =>
+  `hsla(${(i / Math.max(1, count)) * 300 + 10}, 85%, ${light ? 42 : 62}%, 0.85)`
+
+// Trail persistence (0–100) → per-frame fade alpha. 0 = full clear.
+const fadeAlpha = (trail) => (trail <= 0 ? 1 : Math.min(1, 0.55 * Math.exp(-trail / 25) + 0.015))
+
 export default function PhysicsLab() {
-  // Params — arm lengths L1, L2 mirror into ?L1= / ?L2= so the geometry
-  // survives reload. Masses / g / damping stay local (rare tweaks).
+  // ── Parameters (L1/L2 + initial angles survive reload via the URL) ──
   const [L1, setL1]           = useQueryState('L1', 1.0, { parse: parseNum, serialize: serializeNum })
   const [L2, setL2]           = useQueryState('L2', 1.0, { parse: parseNum, serialize: serializeNum })
   const [m1, setM1]           = useState(1.0)
@@ -204,448 +209,424 @@ export default function PhysicsLab() {
   const [g, setG]             = useState(9.81)
   const [damping, setDamping] = useState(0.0)
 
-  // Population
-  const [count, setCount]         = useState(24)
-  const [offsetDeg, setOffsetDeg] = useState(0.4)
-  const [trailLen, setTrailLen]   = useState(500)
-  const [rainbow, setRainbow]     = useState(true)
-  const [showForces, setShowForces] = useState(true)
+  const [ic1Deg, setIc1Deg]   = useQueryState('a1', 120, { parse: parseNum, serialize: serializeNum })
+  const [ic2Deg, setIc2Deg]   = useQueryState('a2', -10, { parse: parseNum, serialize: serializeNum })
+  const [ico1, setIco1]       = useState(0)
+  const [ico2, setIco2]       = useState(0)
 
-  // Initial conditions — the two starting angles are the whole point of
-  // the chaos demo; sync them so a shared URL reproduces the run.
-  const [preset, setPreset]  = useState('chaos')
-  const [ic1Deg, setIc1Deg]  = useQueryState('a1', 120, { parse: parseNum, serialize: serializeNum })  // θ₁ initial (degrees)
-  const [ic2Deg, setIc2Deg]  = useQueryState('a2', -10, { parse: parseNum, serialize: serializeNum })  // θ₂ initial (degrees)
-  const [ico1, setIco1]      = useState(0)    // ω₁ initial (rad/s)
-  const [ico2, setIco2]      = useState(0)    // ω₂ initial (rad/s)
+  // ── Display ──
+  const [count, setCount]     = useState(1)      // chaos fan size
+  const [trail, setTrail]     = useState(60)     // trail persistence 0–100
+  const [phaseOn, setPhaseOn] = useState(true)
 
-  // Seed for deterministic visuals + randomise-IC helper.
-  const [seed, setSeed]      = useState(42)
-  // When a preset is applied programmatically we don't want the effect
-  // that watches slider values to immediately flip us back to 'custom'.
-  const applyingPresetRef    = useRef(false)
-
+  // ── Transport ──
   const [running, setRunning] = useState(true)
-  const [now, setNow]         = useState(0)   // simulated seconds
+  const [speed, setSpeed]     = useState(1)      // 0.25×–4×
+  const [now, setNow]         = useState(0)
 
-  // Live telemetry read from the loop into React state at ~10 Hz.
-  const [telemetry, setTelemetry] = useState({
-    t1: 0, t2: 0, w1: 0, w2: 0, K: 0, V: 0, E: 0,
-  })
+  const [preset, setPreset]   = useState('chaotic')
 
-  // Chart series — bounded ring buffer of {t, θ1(deg), θ2(deg)}.
-  const CHART_MAX = 400
-  const [chart, setChart] = useState([])
-  const [phasePts, setPhasePts]       = useState([])
-  const [poincarePts, setPoincarePts] = useState([])
+  // Live telemetry pushed from the loop at ~10 Hz.
+  const [telemetry, setTelemetry] = useState({ t1: 0, t2: 0, w1: 0, w2: 0, K: 0, V: 0, E: 0, lam: null })
+  const [dragging, setDragging]   = useState(false)
 
-  // BE compute state.
-  const [beMode, setBeMode]         = useState('simulate')  // 'simulate' | 'phase' | 'lyapunov'
+  // ── BE compute lanes (request shapes unchanged — see api/physics.js) ──
+  const [beMode, setBeMode]         = useState('simulate')
   const [beLoading, setBeLoading]   = useState(false)
   const [beError, setBeError]       = useState('')
   const [beSimulate, setBeSimulate] = useState(null)
   const [bePhase, setBePhase]       = useState(null)
   const [beLyapunov, setBeLyapunov] = useState(null)
 
+  const theme = useSiteTheme()
+
+  // ── Refs shared with the RAF loop ──
   const canvasRef      = useRef(null)
-  const chartRef       = useRef(null)
-  const phaseRef       = useRef(null)
-  const poincareRef    = useRef(null)
+  const phaseCanvasRef = useRef(null)
   const beSeriesRef    = useRef(null)
   const bePhaseCanvasRef = useRef(null)
   const beLyapunovRef  = useRef(null)
-  const stateRef       = useRef([])
-  const trailsRef      = useRef([])
-  const chartRefBuf    = useRef([])
-  const phaseBufRef    = useRef([])
-  const poincareBufRef = useRef([])
-  const lastT2SignRef  = useRef(null)   // Poincaré cross detector
-  const rafRef         = useRef(null)
-  const lastTsRef      = useRef(0)
-  const simTRef        = useRef(0)
-  const teleAccRef     = useRef(0)
+
+  const stateRef    = useRef([])        // [{t1,t2,w1,w2}] — fan population, [0] is the hero pendulum
+  const shadowRef   = useRef(null)      // Lyapunov shadow trajectory
+  const lyapRef     = useRef({ sumLog: 0, steps: 0 })
+  const phaseBufRef = useRef([])        // [{x: wrapped θ1, y: ω1}]
+  const prevPosRef  = useRef([])        // last drawn bob-2 position per pendulum
+  const simTRef     = useRef(0)
+  const accRef      = useRef(0)         // time accumulator for fixed-step integration
+  const clearRef    = useRef(true)      // full canvas clear requested
+  const stepOnceRef = useRef(false)
+  const dragRef     = useRef(null)      // { bob: 1|2 } while dragging
+  const viewRef     = useRef({ cx: 0, cy: 0, scale: 1 })
+  const teleAccRef  = useRef(0)
+  const colorsRef   = useRef(null)
+  const paramsRef   = useRef({})
+
+  // Sync everything the loop reads — runs every render, no effect churn.
+  paramsRef.current = { m1, m2, L1, L2, g, damping, count, trail, speed, running, phaseOn }
+  const icRef = useRef({})
+  icRef.current = { ic1Deg, ic2Deg, ico1, ico2, count }
 
   useEffect(() => { document.title = 'Physics Lab · Sid' }, [])
 
-  // Apply preset → snap every slider that the preset touches. The
-  // `applyingPresetRef` flag suppresses the dirty-state detector below.
-  useEffect(() => {
-    const p = PRESETS[preset]
-    if (!p) return                // custom → do nothing, keep user's values
-    applyingPresetRef.current = true
-    setIc1Deg(Math.round(p.t1 / DEG))
-    setIc2Deg(Math.round(p.t2 / DEG))
-    setIco1(p.w1)
-    setIco2(p.w2)
-    setL1(p.L1)
-    setL2(p.L2)
-    setM1(p.m1)
-    setM2(p.m2)
-    setG(p.g)
-    setDamping(p.damping)
-    // Drop the flag on the next tick, after all state updates have
-    // flushed. React batches these so a single microtask is enough.
-    Promise.resolve().then(() => { applyingPresetRef.current = false })
-  }, [preset])
+  // ── Seed / reseed the population ──
+  const reseed = useCallback(() => {
+    const { ic1Deg: a1d, ic2Deg: a2d, ico1: o1, ico2: o2, count: n } = icRef.current
+    const t10 = a1d * DEG
+    const t20 = a2d * DEG
+    stateRef.current = Array.from({ length: n }, (_, i) => ({
+      t1: t10 + i * FAN_EPS, t2: t20, w1: o1, w2: o2,
+    }))
+    const b = stateRef.current[0]
+    shadowRef.current = { ...b, t1: b.t1 + LYAP_EPS }
+    lyapRef.current = { sumLog: 0, steps: 0 }
+    phaseBufRef.current = []
+    prevPosRef.current = []
+    simTRef.current = 0
+    accRef.current = 0
+    clearRef.current = true
+    setNow(0)
+  }, [])
 
-  // Dirty-state detector — if the user manually nudges any slider away
-  // from what the current preset specifies, flip the segmented to
-  // 'custom' so the label reflects reality.
+  useEffect(() => { reseed() }, [count, ic1Deg, ic2Deg, ico1, ico2, reseed])
+
+  // ── Preset apply + dirty detection ──
+  const applyingPresetRef = useRef(false)
+  const applyPreset = (key) => {
+    const p = PRESETS[key]
+    if (!p) return
+    applyingPresetRef.current = true
+    setPreset(key)
+    setIc1Deg(p.t1); setIc2Deg(p.t2)
+    setIco1(PRESET_BASE.w1); setIco2(PRESET_BASE.w2)
+    setL1(PRESET_BASE.L1); setL2(PRESET_BASE.L2)
+    setM1(PRESET_BASE.m1); setM2(PRESET_BASE.m2)
+    setG(PRESET_BASE.g); setDamping(PRESET_BASE.damping)
+    setCount(p.count)
+    setRunning(true)
+    Promise.resolve().then(() => { applyingPresetRef.current = false })
+  }
   useEffect(() => {
-    if (applyingPresetRef.current) return
-    if (preset === 'custom') return
+    if (applyingPresetRef.current || preset === 'custom') return
     const p = PRESETS[preset]
     if (!p) return
-    const dirty =
-      Math.round(p.t1 / DEG) !== ic1Deg ||
-      Math.round(p.t2 / DEG) !== ic2Deg ||
-      p.w1 !== ico1 || p.w2 !== ico2 ||
-      p.L1 !== L1 || p.L2 !== L2 ||
-      p.m1 !== m1 || p.m2 !== m2 ||
-      p.g !== g || p.damping !== damping
+    const dirty = p.t1 !== ic1Deg || p.t2 !== ic2Deg || p.count !== count ||
+      ico1 !== 0 || ico2 !== 0 ||
+      L1 !== PRESET_BASE.L1 || L2 !== PRESET_BASE.L2 ||
+      m1 !== PRESET_BASE.m1 || m2 !== PRESET_BASE.m2 ||
+      g !== PRESET_BASE.g || damping !== PRESET_BASE.damping
     if (dirty) setPreset('custom')
-  }, [ic1Deg, ic2Deg, ico1, ico2, L1, L2, m1, m2, g, damping, preset])
+  }, [ic1Deg, ic2Deg, ico1, ico2, L1, L2, m1, m2, g, damping, count, preset])
 
-  // Rebuild population on any parameter that changes the initial
-  // condition set. Also runs on gravity / L / m changes so the sim
-  // restarts consistently.
-  useEffect(() => {
-    const t10 = ic1Deg * DEG
-    const t20 = ic2Deg * DEG
-    stateRef.current = Array.from({ length: count }, (_, i) => ({
-      t1: t10 + i * offsetDeg * DEG,
-      t2: t20,
-      w1: ico1,
-      w2: ico2,
-    }))
-    trailsRef.current = Array.from({ length: count }, () => [])
-    chartRefBuf.current = []
-    phaseBufRef.current = []
-    poincareBufRef.current = []
-    lastT2SignRef.current = null
-    simTRef.current = 0
-    setChart([])
-    setPhasePts([])
-    setPoincarePts([])
-    setNow(0)
-  }, [count, offsetDeg, ic1Deg, ic2Deg, ico1, ico2])
-
-  // Physics + canvas render loop.
+  // ── Main physics + render loop (mounted once; reads refs) ──
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const H = 0.006
-    const params = { m1, m2, L1, L2, g }
+    colorsRef.current = resolvePalette()
+    const offTheme = onThemeChange(() => {
+      colorsRef.current = resolvePalette()
+      clearRef.current = true
+    })
+
+    let raf
+    let lastTs = 0
 
     const step = (ts) => {
-      const dtReal = lastTsRef.current ? Math.min(0.05, (ts - lastTsRef.current) / 1000) : 1 / 60
-      lastTsRef.current = ts
-      const subSteps = running ? Math.min(30, Math.floor(dtReal / H) + 1) : 0
+      raf = requestAnimationFrame(step)
+      const P = paramsRef.current
+      const C = colorsRef.current
+      const dtReal = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60
+      lastTs = ts
 
-      for (let s = 0; s < subSteps; s++) {
+      // ── Resize to the hero container, DPR-crisp ──
+      const parent = canvas.parentElement
+      if (!parent) return
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const w = parent.clientWidth, h = parent.clientHeight
+      if (!w || !h) return
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr)
+        canvas.height = Math.round(h * dpr)
+        canvas.style.width = w + 'px'
+        canvas.style.height = h + 'px'
+        clearRef.current = true
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      const cx = w / 2
+      const cy = h * 0.3
+      const totalArm = P.L1 + P.L2
+      const scale = Math.min(w * 0.46, h * 0.46) / totalArm
+      viewRef.current = { cx, cy, scale }
+
+      // ── Integrate (fixed-step RK4; paused during drag) ──
+      const params = { m1: P.m1, m2: P.m2, L1: P.L1, L2: P.L2, g: P.g }
+      let n = 0
+      if (!dragRef.current) {
+        if (P.running) {
+          accRef.current += dtReal * P.speed
+          n = Math.min(64, Math.floor(accRef.current / H))
+          accRef.current -= n * H
+        } else if (stepOnceRef.current) {
+          n = 1
+          stepOnceRef.current = false
+        }
+      }
+
+      // Per-frame trail polylines (one per pendulum, through all substeps).
+      const framePts = n > 0 ? stateRef.current.map(() => []) : null
+      for (let s = 0; s < n; s++) {
         for (let i = 0; i < stateRef.current.length; i++) {
-          let st = stateRef.current[i]
-          st = rk4Step(st, params, H)
-          if (damping > 0) {
-            const k = 1 - damping * H
+          let st = rk4Step(stateRef.current[i], params, H)
+          if (P.damping > 0) {
+            const k = 1 - P.damping * H
             st = { ...st, w1: st.w1 * k, w2: st.w2 * k }
           }
           stateRef.current[i] = st
+          const x1 = cx + scale * P.L1 * Math.sin(st.t1)
+          const y1 = cy + scale * P.L1 * Math.cos(st.t1)
+          framePts[i].push({
+            x: x1 + scale * P.L2 * Math.sin(st.t2),
+            y: y1 + scale * P.L2 * Math.cos(st.t2),
+          })
+        }
+        // Lyapunov shadow — same integrator, same params.
+        if (shadowRef.current) {
+          let sh = rk4Step(shadowRef.current, params, H)
+          if (P.damping > 0) {
+            const k = 1 - P.damping * H
+            sh = { ...sh, w1: sh.w1 * k, w2: sh.w2 * k }
+          }
+          shadowRef.current = sh
+          const L = lyapRef.current
+          L.steps++
+          if (L.steps % 100 === 0) {
+            const b = stateRef.current[0]
+            const d1 = sh.t1 - b.t1, d2 = sh.t2 - b.t2, d3 = sh.w1 - b.w1, d4 = sh.w2 - b.w2
+            const d = Math.sqrt(d1 * d1 + d2 * d2 + d3 * d3 + d4 * d4)
+            if (d > 0 && Number.isFinite(d)) {
+              L.sumLog += Math.log(d / LYAP_EPS)
+              const r = LYAP_EPS / d
+              shadowRef.current = { t1: b.t1 + d1 * r, t2: b.t2 + d2 * r, w1: b.w1 + d3 * r, w2: b.w2 + d4 * r }
+            }
+          }
         }
         simTRef.current += H
+        // Phase-portrait sample for the hero pendulum.
+        if (s % 2 === 0) {
+          const p0 = stateRef.current[0]
+          phaseBufRef.current.push({ x: wrapPi(p0.t1), y: p0.w1 })
+          if (phaseBufRef.current.length > 1500) phaseBufRef.current.shift()
+        }
+      }
 
-        // Poincaré detector on pendulum 0 — record θ₁, ω₁ whenever
-        // θ₂ crosses zero from negative to positive.
-        const p0 = stateRef.current[0]
-        if (p0) {
-          const sign = Math.sign(p0.t2)
-          const last = lastT2SignRef.current
-          if (last !== null && last < 0 && sign >= 0 && p0.w2 > 0) {
-            // Wrap θ₁ into (-π, π] for plotting.
-            let th = p0.t1
-            th = ((th + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI
-            poincareBufRef.current.push({ x: th, y: p0.w1 })
-            if (poincareBufRef.current.length > 500) poincareBufRef.current.shift()
+      // ── Paint ──
+      const moving = n > 0 || dragRef.current || clearRef.current
+      if (moving) {
+        if (clearRef.current) {
+          ctx.fillStyle = `rgb(${C.bgC})`
+          ctx.fillRect(0, 0, w, h)
+          clearRef.current = false
+          prevPosRef.current = []
+        } else {
+          const a = dragRef.current ? Math.max(fadeAlpha(P.trail), 0.3) : fadeAlpha(P.trail)
+          ctx.fillStyle = `rgb(${C.bgC} / ${a})`
+          ctx.fillRect(0, 0, w, h)
+        }
+
+        // Glowing trails — two layered strokes per pendulum (wide soft
+        // pass + bright core) through this frame's substep points.
+        if (framePts && P.trail > 0) {
+          for (let i = 0; i < framePts.length; i++) {
+            const pts = framePts[i]
+            if (!pts.length) continue
+            const start = prevPosRef.current[i] || pts[0]
+            const hue = P.count > 1 ? fanHue(i, P.count, C.light) : C.sim
+            ctx.lineCap = 'round'
+            ctx.lineJoin = 'round'
+            for (const [lw, alpha] of [[5, 0.18], [1.75, 0.85]]) {
+              ctx.globalAlpha = alpha
+              ctx.strokeStyle = hue
+              ctx.lineWidth = lw
+              ctx.beginPath()
+              ctx.moveTo(start.x, start.y)
+              for (const p of pts) ctx.lineTo(p.x, p.y)
+              ctx.stroke()
+            }
+            ctx.globalAlpha = 1
+            prevPosRef.current[i] = pts[pts.length - 1]
           }
-          lastT2SignRef.current = sign
+        }
+
+        // Hero pendulum rods + bobs on top.
+        const st0 = stateRef.current[0]
+        if (st0) {
+          const x1 = cx + scale * P.L1 * Math.sin(st0.t1)
+          const y1 = cy + scale * P.L1 * Math.cos(st0.t1)
+          const x2 = x1 + scale * P.L2 * Math.sin(st0.t2)
+          const y2 = y1 + scale * P.L2 * Math.cos(st0.t2)
+
+          // Pivot mount.
+          ctx.strokeStyle = C.inkDim
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          ctx.moveTo(cx - 24, cy - 10); ctx.lineTo(cx + 24, cy - 10)
+          for (let hx = -20; hx <= 20; hx += 8) {
+            ctx.moveTo(cx + hx, cy - 10); ctx.lineTo(cx + hx - 5, cy - 16)
+          }
+          ctx.stroke()
+
+          // Rods.
+          ctx.strokeStyle = C.ink
+          ctx.lineWidth = 2.5
+          ctx.lineCap = 'round'
+          ctx.beginPath()
+          ctx.moveTo(cx, cy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2)
+          ctx.stroke()
+
+          // Bobs, sized by mass, glowing via shadowBlur.
+          const r1 = Math.max(6, Math.min(16, 6 + P.m1 * 3))
+          const r2 = Math.max(6, Math.min(16, 6 + P.m2 * 3))
+          ctx.save()
+          ctx.shadowBlur = 18
+          ctx.shadowColor = C.accent
+          ctx.fillStyle = C.accent
+          ctx.beginPath(); ctx.arc(x1, y1, r1, 0, Math.PI * 2); ctx.fill()
+          ctx.shadowColor = C.rose
+          ctx.fillStyle = C.rose
+          ctx.beginPath(); ctx.arc(x2, y2, r2, 0, Math.PI * 2); ctx.fill()
+          ctx.restore()
+          ctx.fillStyle = C.ink
+          ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill()
+
+          // Drag affordance rings.
+          if (dragRef.current) {
+            ctx.strokeStyle = C.ink
+            ctx.setLineDash([3, 4])
+            ctx.lineWidth = 1.25
+            const rr = dragRef.current.bob === 1 ? r1 : r2
+            const tx = dragRef.current.bob === 1 ? x1 : x2
+            const ty = dragRef.current.bob === 1 ? y1 : y2
+            ctx.beginPath(); ctx.arc(tx, ty, rr + 8, 0, Math.PI * 2); ctx.stroke()
+            ctx.setLineDash([])
+          }
         }
       }
 
-      // Resize canvas to fill parent with DPR.
-      const parent = canvas.parentElement
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      const w = parent.clientWidth, h = parent.clientHeight
-      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-        canvas.width = w * dpr
-        canvas.height = h * dpr
-        canvas.style.width = w + 'px'
-        canvas.style.height = h + 'px'
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      // ── Live phase portrait panel ──
+      if (P.phaseOn && phaseCanvasRef.current) {
+        drawScatter(phaseCanvasRef.current, phaseBufRef.current, {
+          lines: true, color: C.sim,
+          grid: C.grid, label: C.label, zero: C.gridZero,
+          xLabel: 'θ₁', yLabel: 'ω₁',
+        })
       }
 
-      // Persistence-of-vision fade for the trails.
-      ctx.fillStyle = 'rgba(5, 5, 10, 0.15)'
-      ctx.fillRect(0, 0, w, h)
-
-      const cx = w / 2
-      const cy = h * 0.32
-      const totalArm = L1 + L2
-      const scale = Math.min(w, h) * 0.42 / totalArm
-
-      // Draw trails for every pendulum. Hue offset is driven by the
-      // deterministic PRNG (mulberry32 seeded from `seed`) so runs are
-      // reproducible: same seed → identical colours across reloads.
-      const rng = mulberry32(seed)
-      const hueOffset = rng() * 360
-      for (let i = 0; i < stateRef.current.length; i++) {
-        const st = stateRef.current[i]
-        const x1 = cx + scale * L1 * Math.sin(st.t1)
-        const y1 = cy + scale * L1 * Math.cos(st.t1)
-        const x2 = x1 + scale * L2 * Math.sin(st.t2)
-        const y2 = y1 + scale * L2 * Math.cos(st.t2)
-
-        const tr = trailsRef.current[i] || (trailsRef.current[i] = [])
-        tr.push({ x: x2, y: y2 })
-        while (tr.length > trailLen) tr.shift()
-
-        const hue = rainbow
-          ? (hueOffset + (i / stateRef.current.length) * 300 + 20) % 360
-          : 45
-        ctx.strokeStyle = `hsla(${hue}, 90%, 62%, 0.55)`
-        ctx.lineWidth = 1
-        ctx.beginPath()
-        for (let k = 0; k < tr.length; k++) {
-          const p = tr[k]
-          if (k === 0) ctx.moveTo(p.x, p.y)
-          else ctx.lineTo(p.x, p.y)
-        }
-        ctx.stroke()
-      }
-
-      // Overlay the ONE representative pendulum's rods + bobs on top.
-      const st0 = stateRef.current[stateRef.current.length - 1]
-      if (st0) {
-        const x1 = cx + scale * L1 * Math.sin(st0.t1)
-        const y1 = cy + scale * L1 * Math.cos(st0.t1)
-        const x2 = x1 + scale * L2 * Math.sin(st0.t2)
-        const y2 = y1 + scale * L2 * Math.cos(st0.t2)
-
-        // Ceiling hatch pattern.
-        ctx.strokeStyle = 'rgba(230, 230, 230, 0.45)'
-        ctx.lineWidth = 1
-        ctx.beginPath()
-        ctx.moveTo(cx - 26, cy - 10); ctx.lineTo(cx + 26, cy - 10)
-        for (let hx = -22; hx <= 22; hx += 6) {
-          ctx.moveTo(cx + hx, cy - 10); ctx.lineTo(cx + hx - 4, cy - 16)
-        }
-        ctx.stroke()
-
-        // Rods.
-        ctx.strokeStyle = 'rgba(245, 245, 245, 0.85)'
-        ctx.lineWidth = 2.5
-        ctx.beginPath()
-        ctx.moveTo(cx, cy); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2)
-        ctx.stroke()
-
-        // Bobs, sized by mass ratio.
-        const r1 = Math.max(4, Math.min(14, 4 + m1 * 4))
-        const r2 = Math.max(4, Math.min(14, 4 + m2 * 4))
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.98)'
-        ctx.beginPath(); ctx.arc(x1, y1, r1, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = 'rgba(244, 63, 94, 0.98)'
-        ctx.beginPath(); ctx.arc(x2, y2, r2, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.9)'
-        ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill()
-
-        // Force arrows — tension along each rod, gravity straight down.
-        if (showForces) {
-          const { a1: acc1, a2: acc2 } = accelerations({ ...st0, m1, m2, L1, L2, g })
-          // Tension magnitude on m₁: T₁ = m₁ g cos θ₁ + m₁ L₁ ω₁² + reaction
-          // Tension on m₂: T₂ = m₂ (g cos θ₂ + L₂ ω₂²). Simple projection,
-          // fine for a visual arrow.
-          const T1mag = Math.abs(m1 * (g * Math.cos(st0.t1) + L1 * st0.w1 * st0.w1)
-                                 + m2 * (g * Math.cos(st0.t1)))
-          const T2mag = Math.abs(m2 * (g * Math.cos(st0.t2) + L2 * st0.w2 * st0.w2))
-          const G1mag = m1 * g
-          const G2mag = m2 * g
-
-          // Unit vector along rod 1 (bob → pivot), rod 2 (bob → previous bob).
-          const dx1 = cx - x1, dy1 = cy - y1
-          const len1 = Math.hypot(dx1, dy1) || 1
-          const ux1 = dx1 / len1, uy1 = dy1 / len1
-          const dx2 = x1 - x2, dy2 = y1 - y2
-          const len2 = Math.hypot(dx2, dy2) || 1
-          const ux2 = dx2 / len2, uy2 = dy2 / len2
-
-          // Scale forces to arrow lengths (px). 8 px per Newton.
-          const S = 4
-          // Tension on m₁ (cyan)
-          drawArrow(ctx, x1, y1, x1 + ux1 * T1mag * S * 0.4, y1 + uy1 * T1mag * S * 0.4, '#22d3ee')
-          // Tension on m₂ (cyan)
-          drawArrow(ctx, x2, y2, x2 + ux2 * T2mag * S, y2 + uy2 * T2mag * S, '#22d3ee')
-          // Gravity on m₁ (amber)
-          drawArrow(ctx, x1, y1, x1, y1 + G1mag * S, '#fbbf24')
-          // Gravity on m₂ (amber)
-          drawArrow(ctx, x2, y2, x2, y2 + G2mag * S, '#fbbf24')
-          // Net on m₂ (magenta) — m·a where a is the tangential angular accel.
-          const Ftx = m2 * L2 * acc2 * Math.cos(st0.t2)
-          const Fty = -m2 * L2 * acc2 * Math.sin(st0.t2)
-          drawArrow(ctx, x2, y2, x2 + Ftx * S, y2 + Fty * S, '#e879f9')
-        }
-      }
-
-      // Push telemetry at ~10 Hz to keep React re-renders cheap.
+      // ── Telemetry @ ~10 Hz ──
       teleAccRef.current += dtReal
       if (teleAccRef.current > 0.1) {
         teleAccRef.current = 0
         const p0 = stateRef.current[0]
         if (p0) {
           const { K, V, E } = energies({ ...p0, ...params })
-          setTelemetry({ t1: p0.t1, t2: p0.t2, w1: p0.w1, w2: p0.w2, K, V, E })
-        }
-        setNow(simTRef.current)
-      }
-
-      // Chart samples — one sample per RAF frame while running.
-      if (running && subSteps > 0) {
-        const p0 = stateRef.current[0]
-        if (p0) {
-          chartRefBuf.current.push({ t: simTRef.current, a: p0.t1 / DEG, b: p0.t2 / DEG })
-          if (chartRefBuf.current.length > CHART_MAX) chartRefBuf.current.shift()
-
-          // Phase portrait — θ₁ wrapped, ω₁.
-          let th = p0.t1
-          th = ((th + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI
-          phaseBufRef.current.push({ x: th, y: p0.w1 })
-          if (phaseBufRef.current.length > 1200) phaseBufRef.current.shift()
+          const T = simTRef.current
+          const lam = T > 2 ? lyapRef.current.sumLog / T : null
+          setTelemetry({ t1: p0.t1, t2: p0.t2, w1: p0.w1, w2: p0.w2, K, V, E, lam })
+          setNow(T)
         }
       }
-
-      // Live chart renders — separate canvases.
-      drawTimeChart(chartRef.current, chartRefBuf.current,
-        [{ key: 'a', color: '#fb7185' }, { key: 'b', color: '#22d3ee' }],
-        { yLabel: '°' })
-      drawScatter(phaseRef.current, phaseBufRef.current,
-        { xLabel: 'θ₁ (rad)', yLabel: 'ω₁ (rad/s)', lines: true, color: '#a78bfa' })
-      drawScatter(poincareRef.current, poincareBufRef.current,
-        { xLabel: 'θ₁ (rad)', yLabel: 'ω₁ (rad/s)', lines: false, color: '#f472b6' })
-
-      rafRef.current = requestAnimationFrame(step)
     }
 
-    rafRef.current = requestAnimationFrame(step)
-    return () => rafRef.current && cancelAnimationFrame(rafRef.current)
-  }, [running, m1, m2, L1, L2, g, damping, trailLen, rainbow, showForces, seed])
-
-  // Also stream chart samples into React state periodically so the
-  // rendered chart component knows to redraw (~5 Hz is smooth enough).
-  useEffect(() => {
-    const id = setInterval(() => {
-      setChart([...chartRefBuf.current])
-      setPhasePts([...phaseBufRef.current])
-      setPoincarePts([...poincareBufRef.current])
-    }, 200)
-    return () => clearInterval(id)
+    raf = requestAnimationFrame(step)
+    return () => { cancelAnimationFrame(raf); offTheme() }
   }, [])
 
-  // Re-draw the BE-returned canvases when their data changes (and on
-  // window resize, so a parent-width change repaints them).
-  useEffect(() => {
-    const paint = () => {
-      if (beMode === 'simulate' && beSimulate?.series) {
-        drawTimeChart(beSeriesRef.current,
-          beSimulate.series.map(p => ({ t: p.t, K: p.K, V: p.V, E: p.E })),
-          [
-            { key: 'K', color: '#fbbf24' },
-            { key: 'V', color: '#e879f9' },
-            { key: 'E', color: '#4ade80' },
-          ], { yLabel: 'J' })
-      }
-      if (beMode === 'phase' && bePhase?.curves) {
-        // Wrap θ into (-π, π] and flatten curves into colour-keyed lines.
-        const wrap = (th) => ((th + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI
-        const curvesForCanvas = bePhase.curves.map((c, i) => {
-          const points = c.t1.map((th, k) => ({ x: wrap(th), y: c.w1[k] }))
-          const hue = (i / Math.max(1, bePhase.curves.length)) * 300 + 20
-          return { points, color: `hsla(${hue}, 90%, 62%, 0.75)` }
-        })
-        drawMultiScatter(bePhaseCanvasRef.current, curvesForCanvas,
-          { xLabel: 'θ₁ (rad)', yLabel: 'ω₁ (rad/s)', lines: true })
-      }
-      if (beMode === 'lyapunov' && beLyapunov?.series) {
-        // The BE returns raw separation; plot log(sep / sep₀) so the
-        // slope is λ directly.
-        const sep0 = beLyapunov.series[0]?.sep || 1e-12
-        const growth = beLyapunov.series.map(p => ({
-          t: p.t,
-          log_sep: Math.log((p.sep || 1e-300) / sep0),
-        }))
-        drawTimeChart(beLyapunovRef.current, growth,
-          [{ key: 'log_sep', color: '#f472b6' }],
-          { yLabel: 'log |δ|/|δ₀|' })
-      }
+  // ── Drag-to-set-angles (pointer events, touch-safe) ──
+  const hitTest = useCallback((px, py) => {
+    const { cx, cy, scale } = viewRef.current
+    const P = paramsRef.current
+    const st0 = stateRef.current[0]
+    if (!st0) return null
+    const x1 = cx + scale * P.L1 * Math.sin(st0.t1)
+    const y1 = cy + scale * P.L1 * Math.cos(st0.t1)
+    const x2 = x1 + scale * P.L2 * Math.sin(st0.t2)
+    const y2 = y1 + scale * P.L2 * Math.cos(st0.t2)
+    const R = 28 // generous for touch
+    if (Math.hypot(px - x2, py - y2) < R) return { bob: 2 }
+    if (Math.hypot(px - x1, py - y1) < R) return { bob: 1 }
+    return null
+  }, [])
+
+  const applyDrag = useCallback((px, py) => {
+    const { cx, cy, scale } = viewRef.current
+    const P = paramsRef.current
+    const base = stateRef.current[0]
+    if (!base || !dragRef.current) return
+    let t1 = base.t1, t2 = base.t2
+    if (dragRef.current.bob === 1) {
+      t1 = Math.atan2(px - cx, py - cy)
+    } else {
+      const x1 = cx + scale * P.L1 * Math.sin(base.t1)
+      const y1 = cy + scale * P.L1 * Math.cos(base.t1)
+      t2 = Math.atan2(px - x1, py - y1)
     }
-    paint()
-    const onResize = () => paint()
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [beMode, beSimulate, bePhase, beLyapunov])
-
-  const reset = () => {
-    const t10 = ic1Deg * DEG
-    const t20 = ic2Deg * DEG
-    stateRef.current = Array.from({ length: count }, (_, i) => ({
-      t1: t10 + i * offsetDeg * DEG,
-      t2: t20,
-      w1: ico1,
-      w2: ico2,
+    stateRef.current = stateRef.current.map((_, i) => ({
+      t1: t1 + i * FAN_EPS, t2, w1: 0, w2: 0,
     }))
-    trailsRef.current = Array.from({ length: count }, () => [])
-    chartRefBuf.current = []
-    phaseBufRef.current = []
-    poincareBufRef.current = []
-    lastT2SignRef.current = null
-    simTRef.current = 0
-    setChart([])
-    setPhasePts([])
-    setPoincarePts([])
-    setNow(0)
-  }
+  }, [])
 
-  // Pick a fresh integer seed and re-seed. mulberry32 wants an unsigned
-  // 32-bit integer; Math.random() * 2^32 gives us that comfortably.
-  const randomiseSeed = () => {
-    const next = Math.floor(Math.random() * 0xFFFFFFFF)
-    setSeed(next)
-    reset()
-  }
+  const onPointerDown = useCallback((e) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top)
+    if (!hit) return
+    dragRef.current = hit
+    setDragging(true)
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    applyDrag(e.clientX - rect.left, e.clientY - rect.top)
+  }, [hitTest, applyDrag])
 
-  // Randomise initial conditions using the current seed. Deterministic:
-  // same seed → same "random" ICs. Useful for reproducible demos.
-  const randomiseIC = () => {
-    const rng = mulberry32(seed)
-    const t1 = Math.round((rng() * 360 - 180))
-    const t2 = Math.round((rng() * 360 - 180))
-    const w1 = +(rng() * 4 - 2).toFixed(2)
-    const w2 = +(rng() * 4 - 2).toFixed(2)
-    setPreset('custom')
-    setIc1Deg(t1)
-    setIc2Deg(t2)
-    setIco1(w1)
-    setIco2(w2)
-  }
+  const onPointerMove = useCallback((e) => {
+    if (!dragRef.current) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    applyDrag(e.clientX - rect.left, e.clientY - rect.top)
+  }, [applyDrag])
 
-  // Live force estimate on bob 2 (magnitude of net force on m₂).
-  const force2 = useMemo(() => {
-    const { a2 } = accelerations({
-      t1: telemetry.t1, t2: telemetry.t2, w1: telemetry.w1, w2: telemetry.w2,
-      m1, m2, L1, L2, g,
-    })
-    return Math.abs(m2 * L2 * a2)
-  }, [telemetry, m1, m2, L1, L2, g])
+  const onPointerUp = useCallback(() => {
+    if (!dragRef.current) return
+    dragRef.current = null
+    setDragging(false)
+    // Commit the dragged pose as the new initial condition (ω = 0) —
+    // this reseeds the fan + λ estimate and syncs the shareable URL.
+    const b = stateRef.current[0]
+    if (b) {
+      setIc1Deg(Math.round(wrapDeg(b.t1 / DEG) * 10) / 10)
+      setIc2Deg(Math.round(wrapDeg(b.t2 / DEG) * 10) / 10)
+      setIco1(0)
+      setIco2(0)
+    }
+  }, [setIc1Deg, setIc2Deg])
 
-  // BE compute launcher — reshapes UI state into the BE's contract.
+  // Block page scroll only when a touch actually lands on a bob — the
+  // full-bleed canvas must stay scrollable everywhere else.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const onTouch = (e) => {
+      const t = e.touches[0]
+      if (!t) return
+      const rect = canvas.getBoundingClientRect()
+      if (hitTest(t.clientX - rect.left, t.clientY - rect.top)) e.preventDefault()
+    }
+    canvas.addEventListener('touchstart', onTouch, { passive: false })
+    return () => canvas.removeEventListener('touchstart', onTouch)
+  }, [hitTest])
+
+  // ── Transport actions ──
+  const singleStep = () => { setRunning(false); stepOnceRef.current = true }
+  const reset = () => reseed()
+
+  // ── BE compute launcher — request shapes identical to before ──
   const runOnServer = useCallback(async () => {
     setBeError('')
     setBeLoading(true)
@@ -655,10 +636,8 @@ export default function PhysicsLab() {
       if (beMode === 'simulate') {
         setBeSimulate(await simulatePendulum({ params, initial, duration: 30, dt: 0.001 }))
       } else if (beMode === 'phase') {
-        // Fan out a small bouquet of initials so the phase-portrait shows
-        // chaos not a single dot.
         const initials = Array.from({ length: 8 }, (_, i) => ({
-          t1: initial.t1 + i * offsetDeg * DEG,
+          t1: initial.t1 + i * FAN_EPS,
           t2: initial.t2,
           w1: initial.w1,
           w2: initial.w2,
@@ -672,223 +651,206 @@ export default function PhysicsLab() {
     } finally {
       setBeLoading(false)
     }
-  }, [beMode, m1, m2, L1, L2, g, ic1Deg, ic2Deg, ico1, ico2, offsetDeg])
+  }, [beMode, m1, m2, L1, L2, g, ic1Deg, ic2Deg, ico1, ico2])
+
+  // Repaint BE canvases on data or theme change.
+  useEffect(() => {
+    const C = resolvePalette()
+    const paint = () => {
+      if (beMode === 'simulate' && beSimulate?.series) {
+        drawTimeChart(beSeriesRef.current,
+          beSimulate.series.map(p => ({ t: p.t, K: p.K, V: p.V, E: p.E })),
+          [
+            { key: 'K', color: C.accent },
+            { key: 'V', color: C.fuchsia },
+            { key: 'E', color: C.game },
+          ], { yLabel: 'J', grid: C.grid, label: C.label, zero: C.gridZero })
+      }
+      if (beMode === 'phase' && bePhase?.curves) {
+        const curvesForCanvas = bePhase.curves.map((c, i) => ({
+          points: c.t1.map((th, k) => ({ x: wrapPi(th), y: c.w1[k] })),
+          color: fanHue(i, bePhase.curves.length, C.light),
+        }))
+        drawMultiScatter(bePhaseCanvasRef.current, curvesForCanvas,
+          { xLabel: 'θ₁ (rad)', yLabel: 'ω₁ (rad/s)', grid: C.grid, label: C.label })
+      }
+      if (beMode === 'lyapunov' && beLyapunov?.series) {
+        const sep0 = beLyapunov.series[0]?.sep || 1e-12
+        const growth = beLyapunov.series.map(p => ({
+          t: p.t,
+          log_sep: Math.log((p.sep || 1e-300) / sep0),
+        }))
+        drawTimeChart(beLyapunovRef.current, growth,
+          [{ key: 'log_sep', color: C.tool }],
+          { yLabel: 'log |δ|/|δ₀|', grid: C.grid, label: C.label, zero: C.gridZero })
+      }
+    }
+    paint()
+    const onResize = () => paint()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [beMode, beSimulate, bePhase, beLyapunov, theme])
+
+  const lam = telemetry.lam
 
   return (
-    <div className='min-h-screen bg-[var(--luxe-bg-base)] text-fg-primary pt-24 sm:pt-28 pb-16 px-3 sm:px-6' style={{ fontVariantNumeric: 'tabular-nums' }}>
-      <style>{PULSE_KEYFRAMES}</style>
-      <div className='max-w-7xl mx-auto'>
-        <header className='mb-6'>
-          <p className='eyebrow-mono mb-2 text-amber-300/80 flex items-center gap-2'>
-            <ExperimentOutlined /> — Amazing Engineering · Physics Lab
-          </p>
-          <h1 className='text-3xl sm:text-4xl font-bold gradient-text-amber leading-tight'>
-            Double Pendulum · Lagrangian Mechanics
-          </h1>
-          <p className='text-sm text-fg-muted mt-1 max-w-3xl'>
-            A compound double pendulum solved from its Lagrangian and integrated with 4th-order Runge–Kutta.
-            Set an angle offset between neighbouring pendulums and watch identical physics diverge into a chaotic
-            bouquet — sensitive dependence on initial conditions in ~5 seconds.
-          </p>
-        </header>
+    <div className='min-h-screen bg-bg text-ink-1' style={{ fontVariantNumeric: 'tabular-nums' }}>
 
-        {/* ── Row 1 · Kinematic diagram (LEFT, ~35-40%) + Controls (RIGHT) ── */}
-        <div className='grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 mb-4'>
-          <KinematicDiagram L1={L1} L2={L2} m1={m1} m2={m2} t1={ic1Deg * DEG} t2={ic2Deg * DEG} />
-          <div className='luxe-glass p-4 space-y-3'>
-            <div className='flex items-center gap-2 flex-wrap'>
-              <button onClick={() => setRunning(r => !r)} className='luxe-btn luxe-btn-primary text-xs'>
-                {running ? <><PauseCircleFilled /> Pause</> : <><PlayCircleFilled /> Play</>}
-              </button>
-              <button onClick={reset} className='luxe-btn luxe-btn-secondary text-xs'>
-                <ReloadOutlined /> Reset
-              </button>
-              <span className='ml-auto text-[10px] font-mono text-fg-muted'>
-                t = <span className='text-amber-300'>{now.toFixed(2)}</span> s
-              </span>
+      {/* ══ Full-bleed simulation hero ══ */}
+      <section className='relative'>
+        <div className='relative h-[66svh] min-h-[460px] lg:h-[88svh]'>
+          <canvas
+            ref={canvasRef}
+            className='absolute inset-0 block w-full h-full'
+            style={{ touchAction: 'pan-y', cursor: dragging ? 'grabbing' : 'grab' }}
+            aria-label='Double pendulum simulation — drag either bob to set its starting angle'
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+          />
+
+          {/* Page header — overlays the canvas */}
+          <div className='pointer-events-none relative z-10 px-4 sm:px-8 pt-24 sm:pt-28 max-w-3xl'>
+            <p className='eyebrow mb-3'>~/physics</p>
+            <SplitHeading
+              animateOnMount
+              as='h1'
+              className='text-h1 font-semibold tracking-tight'
+              text='Two pendulums, *infinite outcomes*'
+            />
+            <p className='mt-3 text-sm sm:text-base text-ink-2 max-w-xl'>
+              A Lagrangian double pendulum integrated live with RK4 — drag the bobs,
+              fan out a hundred near-identical copies, and watch determinism unravel.
+            </p>
+          </div>
+
+          {/* Transport — floating glass pill */}
+          <div className='absolute z-20 left-1/2 -translate-x-1/2 bottom-4 lg:left-auto lg:translate-x-0 lg:right-6 lg:bottom-auto lg:top-28 glass-surface rounded-card px-3 py-2 flex items-center gap-2 flex-wrap max-w-[calc(100%-1.5rem)]'>
+            <Button
+              variant='primary'
+              className='!h-11 !px-4'
+              aria-label={running ? 'Pause simulation' : 'Play simulation'}
+              icon={running ? <PauseCircleFilled /> : <PlayCircleFilled />}
+              onClick={() => setRunning(r => !r)}
+            >
+              {running ? 'Pause' : 'Play'}
+            </Button>
+            <Button className='!h-11' aria-label='Advance one step' icon={<StepForwardOutlined />} onClick={singleStep}>Step</Button>
+            <Button className='!h-11' aria-label='Reset simulation' icon={<ReloadOutlined />} onClick={reset}>Reset</Button>
+            <div className='flex items-center gap-2 pl-1 min-w-[132px]'>
+              <span className='font-mono text-xs text-ink-3 whitespace-nowrap'>{speed.toFixed(2)}×</span>
+              <div className='flex-1 min-w-[72px]'>
+                <Slider accent='violet' min={0.25} max={4} step={0.25} value={speed} onChange={setSpeed} tooltip={{ open: false }} />
+              </div>
             </div>
+            <span className='font-mono text-xs text-ink-3 whitespace-nowrap'>t = <span className='text-accent'>{now.toFixed(1)}</span> s</span>
+          </div>
+        </div>
 
-            <div>
-              <p className='eyebrow-mono mb-1 text-fg-muted font-bold'>Preset</p>
-              <Segmented
-                size='small'
-                value={preset}
-                onChange={setPreset}
-                options={[
-                  { label: 'Chaos', value: 'chaos' },
-                  { label: 'Lissajous', value: 'lissajous' },
-                  { label: 'Spin', value: 'spin' },
-                  { label: 'Calm', value: 'calm' },
-                  { label: 'Custom', value: 'custom' },
-                ]}
-                block
-              />
-              <p className='text-[11px] text-fg-muted leading-snug mt-1'>
-                Snap all sliders to a canned initial condition — or pick <b>Custom</b> to
-                unlock every parameter. Editing any slider auto-flips to Custom.
-              </p>
-            </div>
+        {/* Control groups + live panels — float over the canvas on lg,
+            stack beneath it on mobile. Everything visible at once. */}
+        <div className='relative px-3 sm:px-4 pt-4 pb-2 lg:absolute lg:inset-x-0 lg:bottom-0 lg:p-6 lg:pt-0 lg:pointer-events-none'>
+          <div className='grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)] lg:items-end'>
 
-            {/* Seed row — deterministic PRNG source for all visual jitter. */}
-            <div className='flex items-center gap-2 flex-wrap border-t border-white/5 pt-3'>
-              <span className='eyebrow-mono text-fg-muted font-bold'>Seed</span>
-              <InputNumber
-                size='small'
-                min={0}
-                max={0xFFFFFFFF}
-                step={1}
-                precision={0}
-                value={seed}
-                onChange={(v) => v != null && setSeed(v)}
-                parser={(v) => (v ?? '').replace(/[^0-9]/g, '')}
-                className='w-[120px]'
-              />
-              <span className='text-amber-300 font-mono text-[12px]'>#seed {seed}</span>
-              <button onClick={randomiseSeed} className='luxe-btn luxe-btn-secondary text-xs ml-auto' title='Pick a new random seed and re-run'>
-                🎲 Random seed
-              </button>
-              <button onClick={randomiseIC} className='luxe-btn luxe-btn-secondary text-xs' title='Randomise initial conditions using the current seed (deterministic)'>
-                Randomise IC
-              </button>
-              <p className='basis-full text-[11px] text-fg-muted leading-snug'>
-                Seeds a deterministic PRNG that drives trail colours, telemetry flashes,
-                and the randomise-IC helper — the same seed reproduces the same run.
-              </p>
-            </div>
-
-            <div className='grid grid-cols-2 gap-x-4 gap-y-1'>
-              <NumRow tex='\ell_1' unit='m'    help={HELP.L1}     hint='Upper rod length, m. Longer rods = slower period.'      value={L1}       min={0.3} max={2}   step={0.05} onChange={setL1} />
-              <NumRow tex='\ell_2' unit='m'    help={HELP.L2}     hint='Lower rod length, m. Longer rods = slower period.'      value={L2}       min={0.3} max={2}   step={0.05} onChange={setL2} />
-              <NumRow tex='m_1'    unit='kg'   help={HELP.m1}     hint='Upper bob mass, kg. Heavy bob 1 dominates the swing.'    value={m1}       min={0.2} max={4}   step={0.1}  onChange={setM1} />
-              <NumRow tex='m_2'    unit='kg'   help={HELP.m2}     hint='Lower bob mass, kg. Heavier tip amplifies chaotic motion.' value={m2}     min={0.2} max={4}   step={0.1}  onChange={setM2} />
-              <NumRow tex='g'      unit='m/s²' help={HELP.g}      hint='Gravity, m/s². 9.81 = Earth, 1.62 = Moon, 24.79 = Jupiter.' value={g}      min={0}   max={30}  step={0.1}  onChange={setG} />
-              <NumRow tex='\zeta'  unit=''     help={HELP.damping} hint='Viscous damping on ω. 0 = frictionless; higher = energy decays.' value={damping} min={0}  max={0.5} step={0.01} onChange={setDamping} />
-              <NumRow tex='\theta_{1,0}' unit='°' help={HELP.theta1} hint='Upper pendulum start angle, degrees. Bigger angle = more chaos.' value={ic1Deg}   min={-180} max={180} step={1}   integer onChange={setIc1Deg} />
-              <NumRow tex='\theta_{2,0}' unit='°' help={HELP.theta2} hint='Lower pendulum start angle, degrees.' value={ic2Deg}   min={-180} max={180} step={1}   integer onChange={setIc2Deg} />
-              <NumRow tex='\omega_{1,0}' unit='rad/s' help={HELP.w1} hint='Upper initial angular velocity, rad/s. Start at 0 for a drop.' value={ico1}    min={-8} max={8} step={0.1}     onChange={setIco1} />
-              <NumRow tex='\omega_{2,0}' unit='rad/s' help={HELP.w2} hint='Lower initial angular velocity, rad/s. Start at 0 for a drop.' value={ico2}    min={-8} max={8} step={0.1}     onChange={setIco2} />
-              <NumRow label='Pendulums' help={HELP.count}  hint='How many near-identical pendulums to run side by side.' value={count}   min={1}   max={200} step={1}   integer onChange={setCount} />
-              <NumRow tex='\Delta\theta' unit='°' help={HELP.offset} hint='Angle offset between neighbours. Even 0.1° fans chaos in seconds.' value={offsetDeg} min={0} max={5} step={0.05} onChange={setOffsetDeg} />
-              <NumRow label='Trail length' help={HELP.trail} hint='Past positions kept on screen per pendulum. Higher = prettier trails.' value={trailLen} min={0} max={2000} step={50} integer onChange={setTrailLen} />
-              <div>
-                <div className='flex items-center justify-between text-[11px]'>
-                  <span className='text-fg-muted'>Rainbow</span>
-                  <Switch size='small' checked={rainbow} onChange={setRainbow} />
+            {/* Three compact groups */}
+            <div className='grid gap-3 sm:grid-cols-3 lg:pointer-events-auto'>
+              <Panel title='Presets'>
+                <div className='flex flex-col gap-2'>
+                  {Object.entries(PRESETS).map(([key, p]) => (
+                    <Button
+                      key={key}
+                      variant={preset === key ? 'primary' : 'ghost'}
+                      className='!h-11 w-full'
+                      onClick={() => applyPreset(key)}
+                    >
+                      {p.label}
+                    </Button>
+                  ))}
+                  <p className='text-[11px] text-ink-3 leading-snug'>
+                    Or grab a bob and drop it where you like.
+                  </p>
                 </div>
-                <p className='text-[11px] text-fg-muted leading-snug mt-1'>
-                  Colour each trail by index for a rainbow bouquet effect.
+              </Panel>
+
+              <Panel title='Physics'>
+                <div className='grid grid-cols-2 gap-x-3'>
+                  <Ctl tex='\ell_1' help={HELP.L1}      unit='m'    value={L1}      min={0.3} max={2}   step={0.05} onChange={setL1} />
+                  <Ctl tex='\ell_2' help={HELP.L2}      unit='m'    value={L2}      min={0.3} max={2}   step={0.05} onChange={setL2} />
+                  <Ctl tex='m_1'    help={HELP.m1}      unit='kg'   value={m1}      min={0.2} max={4}   step={0.1}  onChange={setM1} />
+                  <Ctl tex='m_2'    help={HELP.m2}      unit='kg'   value={m2}      min={0.2} max={4}   step={0.1}  onChange={setM2} />
+                  <Ctl tex='g'      help={HELP.g}       unit='m/s²' value={g}       min={0}   max={30}  step={0.1}  onChange={setG} />
+                  <Ctl tex='\zeta'  help={HELP.damping} unit=''     value={damping} min={0}   max={0.5} step={0.01} onChange={setDamping} />
+                </div>
+              </Panel>
+
+              <Panel title='Display'>
+                <Ctl label='Trail persistence' help={HELP.trail} value={trail} min={0} max={100} step={5} onChange={setTrail} />
+                <Ctl label='Chaos fan' help={HELP.count} value={count} min={1} max={100} step={1} onChange={(v) => setCount(Math.round(v))} fmt={(v) => `${Math.round(v)}`} />
+                <div className='flex items-center justify-between py-1 min-h-[44px]'>
+                  <span className='text-xs text-ink-2 flex items-center gap-1'>
+                    Phase portrait
+                    <Tooltip title={HELP.phase}><InfoCircleOutlined className='text-ink-3 text-[10px]' /></Tooltip>
+                  </span>
+                  <Switch checked={phaseOn} onChange={setPhaseOn} aria-label='Toggle phase portrait panel' />
+                </div>
+              </Panel>
+            </div>
+
+            {/* Live panels — phase portrait + stats */}
+            <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-1 lg:pointer-events-auto'>
+              {phaseOn && (
+                <Panel title='Phase portrait · θ₁ vs ω₁'>
+                  <div className='h-36'>
+                    <canvas ref={phaseCanvasRef} className='block w-full h-full' aria-label='Live phase portrait, theta-1 versus omega-1' />
+                  </div>
+                </Panel>
+              )}
+              <Panel title='Live readout'>
+                <div className='flex items-baseline gap-2 mb-2'>
+                  <Sym tex='\lambda \approx' help={HELP.lyapunov} className='text-xs text-ink-2' />
+                  <span className='font-mono text-xl' style={{ color: 'var(--cat-sim)' }}>
+                    {lam != null ? lam.toFixed(3) : '—'}
+                  </span>
+                  <span className='text-[11px] text-ink-3'>s⁻¹</span>
+                </div>
+                <p className='text-[11px] text-ink-3 leading-snug mb-2'>
+                  {lam == null
+                    ? 'Estimating from a shadow trajectory…'
+                    : lam > 0.05
+                      ? `Chaotic — forecasts decay in ~${(1 / lam).toFixed(1)} s.`
+                      : 'Regular / periodic orbit.'}
                 </p>
-              </div>
-              <div>
-                <div className='flex items-center justify-between text-[11px]'>
-                  <span className='text-fg-muted'>Force arrows</span>
-                  <Switch size='small' checked={showForces} onChange={setShowForces} />
+                <div className='grid grid-cols-3 gap-x-3 gap-y-1 font-mono text-[11px] text-ink-2'>
+                  <span><Sym tex='\theta_1' help={HELP.theta1} /> {wrapDeg(telemetry.t1 / DEG).toFixed(0)}°</span>
+                  <span><Sym tex='\theta_2' help={HELP.theta2} /> {wrapDeg(telemetry.t2 / DEG).toFixed(0)}°</span>
+                  <span><Sym tex='E' help={HELP.E} /> {telemetry.E.toFixed(2)} J</span>
+                  <span><Sym tex='\omega_1' help={HELP.w1} /> {telemetry.w1.toFixed(2)}</span>
+                  <span><Sym tex='\omega_2' help={HELP.w2} /> {telemetry.w2.toFixed(2)}</span>
+                  <span><Sym tex='K' help={HELP.K} /> {telemetry.K.toFixed(2)} J</span>
                 </div>
-                <p className='text-[11px] text-fg-muted leading-snug mt-1'>
-                  Overlay tension, gravity, and net-force vectors on the bobs.
-                </p>
-              </div>
+              </Panel>
             </div>
           </div>
         </div>
+      </section>
 
-        {/* ── Row 2 · Live canvas + θ(t) chart ── */}
-        <div className='grid grid-cols-1 lg:grid-cols-[1.4fr_1fr] gap-4 mb-4'>
-          <div className='luxe-glass overflow-hidden relative' style={{ height: 'min(60vh, 520px)' }}>
-            <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />
-            {showForces && (
-              <div className='absolute bottom-2 right-2 bg-black/60 border border-white/10 rounded-md px-2 py-1.5 text-[10px] font-mono space-y-0.5'>
-                <div className='flex items-center gap-1.5'>
-                  <span className='w-2.5 h-0.5 bg-cyan-400 inline-block' /> Tension
-                  <Tooltip title={HELP.Ftension}><InfoCircleOutlined className='text-fg-muted text-[10px]' /></Tooltip>
-                </div>
-                <div className='flex items-center gap-1.5'>
-                  <span className='w-2.5 h-0.5 bg-amber-400 inline-block' /> Gravity
-                  <Tooltip title={HELP.Fgravity}><InfoCircleOutlined className='text-fg-muted text-[10px]' /></Tooltip>
-                </div>
-                <div className='flex items-center gap-1.5'>
-                  <span className='w-2.5 h-0.5 bg-fuchsia-400 inline-block' /> Net force
-                  <Tooltip title={HELP.Fnet}><InfoCircleOutlined className='text-fg-muted text-[10px]' /></Tooltip>
-                </div>
-              </div>
-            )}
-          </div>
-          <div className='luxe-glass p-3 flex flex-col' style={{ height: 'min(60vh, 520px)' }}>
-            <div className='flex items-center justify-between mb-2'>
-              <p className='eyebrow-mono text-amber-300/80 font-bold'>θ(t) · angles over time</p>
-              <div className='flex items-center gap-3 text-[10px] font-mono'>
-                <span className='flex items-center gap-1'><span className='w-2.5 h-2.5 rounded-full bg-rose-400' /> <Sym tex='\theta_1' help={HELP.theta1} /></span>
-                <span className='flex items-center gap-1'><span className='w-2.5 h-2.5 rounded-full bg-cyan-400' /> <Sym tex='\theta_2' help={HELP.theta2} /></span>
-              </div>
-            </div>
-            <div className='flex-1 min-h-0'>
-              <canvas ref={chartRef} style={{ display: 'block', width: '100%', height: '100%' }} />
-            </div>
-          </div>
-        </div>
+      {/* ══ Below the fold: server compute + the math ══ */}
+      <section className='relative overflow-hidden'>
+        <AmbientBackdrop hues={['var(--cat-sim)', 'var(--accent)']} />
+        <div className='max-w-6xl mx-auto px-4 sm:px-8 py-16 space-y-10'>
 
-        {/* ── Row 3 · Telemetry ── */}
-        <div className='luxe-glass p-4 mb-4'>
-          <div className='flex items-center gap-2 mb-3'>
-            <ThunderboltFilled className='text-amber-300' />
-            <p className='eyebrow-mono text-amber-300/80 font-bold'>Live telemetry (pendulum 1)</p>
-          </div>
-          <div className='grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 text-xs'>
-            <Metric tex='\theta_1'  unit='°'     value={(telemetry.t1 / DEG).toFixed(1)} color='text-rose-300'    help={HELP.theta1} />
-            <Metric tex='\theta_2'  unit='°'     value={(telemetry.t2 / DEG).toFixed(1)} color='text-cyan-300'    help={HELP.theta2} />
-            <Metric tex='\omega_1'  unit='rad/s' value={telemetry.w1.toFixed(2)}         color='text-rose-200'    help={HELP.w1} />
-            <Metric tex='\omega_2'  unit='rad/s' value={telemetry.w2.toFixed(2)}         color='text-cyan-200'    help={HELP.w2} />
-            <Metric tex='K'         unit='J'     value={telemetry.K.toFixed(2)}          color='text-amber-200'   help={HELP.K} />
-            <Metric tex='V'         unit='J'     value={telemetry.V.toFixed(2)}          color='text-fuchsia-200' help={HELP.V} />
-            <Metric tex='|F_2|'     unit='N'     value={force2.toFixed(2)}               color='text-emerald-200' help={HELP.Fnet} />
-          </div>
-          <div className='mt-3 text-[10px] font-mono text-fg-muted flex items-center gap-2'>
-            <Sym tex='E = K + V' help={HELP.E} />
-            <span>=</span>
-            <span className='text-amber-300'>{telemetry.E.toFixed(3)} J</span>
-            {damping === 0 && <span className='ml-2 text-fg-dim'>(conserved in a lossless system — verify RK4 stability)</span>}
-          </div>
-        </div>
-
-        {/* ── Row 4 · Phase portrait + Poincaré section ── */}
-        {/* (Energy-over-time chart intentionally removed — the telemetry
-             strip above already reports K, V, E live, and the BE-computed
-             chart below shows the settled energy curve.) */}
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4'>
-          <div className='luxe-glass p-3 flex flex-col' style={{ height: 320 }}>
-            <div className='flex items-center justify-between mb-2'>
-              <p className='eyebrow-mono text-fuchsia-300/80 flex items-center gap-1 font-bold'>
-                — Phase portrait <span className='text-fg-muted normal-case font-mono ml-1'>θ₁ vs ω₁</span>
-                <Tooltip title={HELP.phase}><InfoCircleOutlined className='text-fg-muted text-[10px]' /></Tooltip>
-              </p>
-            </div>
-            <div className='flex-1 min-h-0'>
-              <canvas ref={phaseRef} style={{ display: 'block', width: '100%', height: '100%' }} />
-            </div>
-          </div>
-          <div className='luxe-glass p-3 flex flex-col' style={{ height: 320 }}>
-            <div className='flex items-center justify-between mb-2'>
-              <p className='eyebrow-mono text-pink-300/80 flex items-center gap-1 font-bold'>
-                — Poincaré section
-                <Tooltip title={HELP.poincare}><InfoCircleOutlined className='text-fg-muted text-[10px]' /></Tooltip>
-              </p>
-              <span className='text-[10px] font-mono text-fg-muted'>{poincarePts.length} crossings</span>
-            </div>
-            <div className='flex-1 min-h-0'>
-              <canvas ref={poincareRef} style={{ display: 'block', width: '100%', height: '100%' }} />
-            </div>
-          </div>
-        </div>
-
-        {/* ── Row 6 · BE compute lane ── */}
-        <div className='luxe-glass p-4 mb-4'>
-          <div className='flex items-center gap-2 mb-3 flex-wrap'>
-            <CloudServerOutlined className='text-cyan-300' />
-            <p className='eyebrow-mono text-cyan-300/80 font-bold'>Compute on server</p>
-            <div className='ml-auto flex flex-col items-end gap-1'>
-              <div className='flex items-center gap-2 flex-wrap'>
+          {/* Server compute lane */}
+          <div>
+            <p className='eyebrow mb-3 flex items-center gap-2'><CloudServerOutlined /> heavy compute</p>
+            <SplitHeading
+              as='h2'
+              className='text-h2 font-semibold tracking-tight mb-4'
+              text='Same equations, *server-side*'
+            />
+            <div className='glass-surface rounded-card p-4 sm:p-5'>
+              <div className='flex items-center gap-3 mb-4 flex-wrap'>
                 <Segmented
-                  size='small'
                   value={beMode}
                   onChange={setBeMode}
                   options={[
@@ -897,311 +859,185 @@ export default function PhysicsLab() {
                     { label: 'Lyapunov λ', value: 'lyapunov' },
                   ]}
                 />
-                <button
-                  onClick={runOnServer}
-                  disabled={beLoading}
-                  className='luxe-btn luxe-btn-primary text-xs disabled:opacity-60 disabled:cursor-not-allowed'
-                >
-                  {beLoading ? <><LoadingOutlined /> Computing…</> : <>Run on server</>}
-                </button>
+                <Button variant='primary' className='!h-11' disabled={beLoading} onClick={runOnServer}>
+                  {beLoading ? <><LoadingOutlined /> Computing…</> : 'Run on server'}
+                </Button>
+                <p className='text-[11px] text-ink-3 basis-full sm:basis-auto'>
+                  dt = 1 ms on the BE — far finer than the live view; current ICs + params are sent as-is.
+                </p>
               </div>
-              <p className='text-[11px] text-fg-muted leading-snug'>
-                Server compute mode. Server simulate window ~30 s; capped at 60 s.
-              </p>
+
+              {beError && (
+                <div className='rounded-lg border border-line-strong bg-surface-2/60 text-ink-1 text-xs px-3 py-2 mb-3 font-mono'>
+                  {beError}
+                </div>
+              )}
+
+              {beMode === 'simulate' && (
+                <div>
+                  <div className='text-[11px] font-mono text-ink-3 mb-2'>
+                    Energy budget over 30 s — K, V and total E.
+                    {beSimulate?.series?.length ? <> · {beSimulate.series.length} samples returned.</> : ' Run it to populate.'}
+                  </div>
+                  <div className='relative h-64'>
+                    <canvas ref={beSeriesRef} className='block w-full h-full' />
+                    {beLoading && <BeOverlay />}
+                  </div>
+                  <div className='flex items-center gap-4 text-[11px] font-mono mt-2 text-ink-2'>
+                    <LegendDot color='var(--accent)' label='K' help={HELP.K} />
+                    <LegendDot color='var(--fuchsia)' label='V' help={HELP.V} />
+                    <LegendDot color='var(--cat-game)' label='E' help={HELP.E} />
+                  </div>
+                </div>
+              )}
+
+              {beMode === 'phase' && (
+                <div>
+                  <div className='text-[11px] font-mono text-ink-3 mb-2'>
+                    8 trajectories seeded 0.001 rad apart, θ₁ wrapped to [−π, π].
+                    {bePhase?.curves?.length ? <> · {bePhase.curves.length} curves × {bePhase.curves[0]?.t1?.length ?? 0} pts.</> : ' Run it to populate.'}
+                  </div>
+                  <div className='relative h-80'>
+                    <canvas ref={bePhaseCanvasRef} className='block w-full h-full' />
+                    {beLoading && <BeOverlay />}
+                  </div>
+                </div>
+              )}
+
+              {beMode === 'lyapunov' && (
+                <div>
+                  <div className='flex flex-wrap items-center gap-4 mb-2 text-xs font-mono'>
+                    <div className='flex items-center gap-2'>
+                      <span className='text-ink-3'>Finite-time</span>
+                      <Sym tex='\lambda \approx' help={HELP.lyapunov} />
+                      <span className='text-lg' style={{ color: 'var(--cat-sim)' }}>
+                        {beLyapunov?.lyapunov != null ? beLyapunov.lyapunov.toFixed(3) : '—'}
+                      </span>
+                      <span className='text-ink-3'>s⁻¹</span>
+                    </div>
+                    {beLyapunov?.lyapunov != null && (
+                      <div className='text-[11px] text-ink-3'>
+                        {beLyapunov.lyapunov > 0.05
+                          ? `→ Chaotic. Predictions decay in ~${(1 / beLyapunov.lyapunov).toFixed(2)} s.`
+                          : '→ Regular / periodic orbit.'}
+                      </div>
+                    )}
+                  </div>
+                  <div className='relative h-56'>
+                    <canvas ref={beLyapunovRef} className='block w-full h-full' />
+                    {beLoading && <BeOverlay />}
+                  </div>
+                  <div className='text-[11px] text-ink-3 mt-2'>
+                    Slope of the log-separation curve = λ. A straight line over a long window confirms exponential divergence.
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
-          {beError && (
-            <div className='rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 text-xs px-3 py-2 mb-3 font-mono'>
-              {beError}
-            </div>
-          )}
-
-          {beMode === 'simulate' && (
-            <div>
-              <div className='text-[10px] font-mono text-fg-muted mb-2'>
-                <span className='text-cyan-300'>Server simulate (30 s)</span> — dt = 0.001 (server), decimated for wire.
-                {beSimulate?.series?.length && <> · <span className='text-emerald-300'>{beSimulate.series.length}</span> samples returned.</>}
-              </div>
-              <div style={{ height: 280 }} className='relative'>
-                <canvas ref={beSeriesRef} style={{ display: 'block', width: '100%', height: '100%' }} />
-                {beLoading && (
-                  <div className='absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm rounded'>
-                    <LuxeLoader variant='physics' size='md' label='Server compute (30s)…' />
-                  </div>
-                )}
-              </div>
-              <div className='flex items-center gap-3 text-[10px] font-mono mt-2'>
-                <span className='flex items-center gap-1'><span className='w-2.5 h-2.5 rounded-full bg-amber-400' /> K</span>
-                <span className='flex items-center gap-1'><span className='w-2.5 h-2.5 rounded-full bg-fuchsia-400' /> V</span>
-                <span className='flex items-center gap-1'><span className='w-2.5 h-2.5 rounded-full bg-emerald-400' /> E</span>
-              </div>
-            </div>
-          )}
-
-          {beMode === 'phase' && (
-            <div>
-              <div className='text-[10px] font-mono text-fg-muted mb-2'>
-                <span className='text-cyan-300'>Server phase space</span> — 8 seeded trajectories, θ₁ wrapped to [−π, π].
-                {bePhase?.curves?.length && <> · <span className='text-emerald-300'>{bePhase.curves.length}</span> curves × <span className='text-emerald-300'>{bePhase.curves[0]?.t1?.length ?? 0}</span> pts.</>}
-              </div>
-              <div style={{ height: 340 }} className='relative'>
-                <canvas ref={bePhaseCanvasRef} style={{ display: 'block', width: '100%', height: '100%' }} />
-                {beLoading && (
-                  <div className='absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm rounded'>
-                    <LuxeLoader variant='physics' size='md' label='Server compute (30s)…' />
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {beMode === 'lyapunov' && (
-            <div>
-              <div className='text-[10px] font-mono text-fg-muted mb-2'>
-                <span className='text-cyan-300'>Server Lyapunov λ</span> — two trajectories seeded ε = 10⁻⁸ apart, endpoint-form estimate.
-              </div>
-              <div className='flex flex-wrap items-center gap-4 mb-2 text-xs font-mono'>
-                <div className='flex items-center gap-2'>
-                  <span className='text-fg-muted'>Finite-time</span>
-                  <Sym tex='\lambda \approx' help={HELP.lyapunov} />
-                  <span className='text-lg text-fuchsia-300'>
-                    {beLyapunov?.lyapunov != null ? beLyapunov.lyapunov.toFixed(3) : '—'}
-                  </span>
-                  <span className='text-fg-muted'>s⁻¹</span>
+          {/* The math */}
+          <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
+            <div className='glass-surface rounded-card p-4 sm:p-5'>
+              <p className='eyebrow mb-3'>kinetic + potential energy</p>
+              <div className='space-y-4 text-sm leading-relaxed'>
+                <div>
+                  <div className='text-ink-3 mb-1'><Sym tex='K =' help={HELP.K} /></div>
+                  <Tex display src={String.raw`K \;=\; \tfrac{1}{2} m_1 \ell_1^{2} \dot{\theta}_1^{2} + \tfrac{1}{2} m_2 \!\left( \ell_1^{2} \dot{\theta}_1^{2} + \ell_2^{2} \dot{\theta}_2^{2} + 2\,\ell_1 \ell_2\, \dot{\theta}_1 \dot{\theta}_2 \cos(\theta_1 - \theta_2) \right)`} />
                 </div>
-                {beLyapunov?.lyapunov != null && (
-                  <div className='text-[10px] text-fg-muted'>
-                    {beLyapunov.lyapunov > 0.05
-                      ? '→ Chaotic. Predictions decay in ~' + (1 / beLyapunov.lyapunov).toFixed(2) + ' s.'
-                      : '→ Regular / periodic orbit.'}
-                  </div>
-                )}
-              </div>
-              <div style={{ height: 260 }} className='relative'>
-                <canvas ref={beLyapunovRef} style={{ display: 'block', width: '100%', height: '100%' }} />
-                {beLoading && (
-                  <div className='absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm rounded'>
-                    <LuxeLoader variant='physics' size='md' label='Server compute (30s)…' />
-                  </div>
-                )}
-              </div>
-              <div className='text-[10px] text-fg-muted mt-2'>
-                Slope of the log-separation curve = λ. A straight line for a large duration confirms exponential divergence.
+                <div>
+                  <div className='text-ink-3 mb-1'><Sym tex='V =' help={HELP.V} /></div>
+                  <Tex display src={String.raw`V \;=\; -(m_1 + m_2)\, g\, \ell_1 \cos\theta_1 \;-\; m_2\, g\, \ell_2 \cos\theta_2`} />
+                </div>
+                <div>
+                  <Tex display src={String.raw`\mathcal{L} \;=\; K - V \qquad \frac{d}{dt}\!\!\left(\frac{\partial \mathcal{L}}{\partial \dot{\theta}_i}\right) \;-\; \frac{\partial \mathcal{L}}{\partial \theta_i} \;=\; 0`} />
+                </div>
               </div>
             </div>
-          )}
-        </div>
 
-        {/* ── Row 7 · Equations (KaTeX) ── */}
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
-          <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono mb-3 text-cyan-300/80 font-bold'>Kinetic + Potential Energy</p>
-            <div className='space-y-4 text-sm leading-relaxed'>
-              <div>
-                <div className='text-fg-muted mb-1 flex items-center gap-2'>
-                  <Sym tex='K =' help={HELP.K} />
+            <div className='glass-surface rounded-card p-4 sm:p-5'>
+              <p className='eyebrow mb-3'>euler–lagrange equations of motion</p>
+              <div className='space-y-4 text-sm leading-relaxed'>
+                <div>
+                  <div className='text-ink-3 mb-1'><Sym tex='\ddot{\theta}_1' help={HELP.a1} /> =</div>
+                  <Tex display src={String.raw`\ddot{\theta}_1 = \frac{ -g(2m_1+m_2)\sin\theta_1 - m_2 g \sin(\theta_1-2\theta_2) - 2\sin(\Delta\theta)\,m_2 \!\left(\omega_2^{2}\ell_2 + \omega_1^{2}\ell_1 \cos\Delta\theta\right) }{ \ell_1\!\left(2m_1 + m_2 - m_2 \cos 2\Delta\theta\right) }`} />
                 </div>
-                <Tex display src={String.raw`K \;=\; \tfrac{1}{2} m_1 \ell_1^{2} \dot{\theta}_1^{2} + \tfrac{1}{2} m_2 \!\left( \ell_1^{2} \dot{\theta}_1^{2} + \ell_2^{2} \dot{\theta}_2^{2} + 2\,\ell_1 \ell_2\, \dot{\theta}_1 \dot{\theta}_2 \cos(\theta_1 - \theta_2) \right)`} />
-              </div>
-              <div>
-                <div className='text-fg-muted mb-1 flex items-center gap-2'>
-                  <Sym tex='V =' help={HELP.V} />
+                <div>
+                  <div className='text-ink-3 mb-1'><Sym tex='\ddot{\theta}_2' help={HELP.a2} /> =</div>
+                  <Tex display src={String.raw`\ddot{\theta}_2 = \frac{ 2 \sin(\Delta\theta) \!\left[ \omega_1^{2}\ell_1(m_1+m_2) + g(m_1+m_2)\cos\theta_1 + \omega_2^{2}\ell_2 m_2 \cos\Delta\theta \right] }{ \ell_2\!\left(2m_1 + m_2 - m_2 \cos 2\Delta\theta\right) }`} />
                 </div>
-                <Tex display src={String.raw`V \;=\; -(m_1 + m_2)\, g\, \ell_1 \cos\theta_1 \;-\; m_2\, g\, \ell_2 \cos\theta_2`} />
-              </div>
-              <div>
-                <Tex display src={String.raw`\mathcal{L} \;=\; K - V \qquad \frac{d}{dt}\!\!\left(\frac{\partial \mathcal{L}}{\partial \dot{\theta}_i}\right) \;-\; \frac{\partial \mathcal{L}}{\partial \theta_i} \;=\; 0`} />
-              </div>
-            </div>
-          </div>
-
-          <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono mb-3 text-emerald-300/80 font-bold'>Euler–Lagrange EOM</p>
-            <div className='space-y-4 text-sm leading-relaxed'>
-              <div>
-                <div className='text-fg-muted mb-1'><Sym tex='\ddot{\theta}_1' help={HELP.a1} /> =</div>
-                <Tex display src={String.raw`\ddot{\theta}_1 = \frac{ -g(2m_1+m_2)\sin\theta_1 - m_2 g \sin(\theta_1-2\theta_2) - 2\sin(\Delta\theta)\,m_2 \!\left(\omega_2^{2}\ell_2 + \omega_1^{2}\ell_1 \cos\Delta\theta\right) }{ \ell_1\!\left(2m_1 + m_2 - m_2 \cos 2\Delta\theta\right) }`} />
-              </div>
-              <div>
-                <div className='text-fg-muted mb-1'><Sym tex='\ddot{\theta}_2' help={HELP.a2} /> =</div>
-                <Tex display src={String.raw`\ddot{\theta}_2 = \frac{ 2 \sin(\Delta\theta) \!\left[ \omega_1^{2}\ell_1(m_1+m_2) + g(m_1+m_2)\cos\theta_1 + \omega_2^{2}\ell_2 m_2 \cos\Delta\theta \right] }{ \ell_2\!\left(2m_1 + m_2 - m_2 \cos 2\Delta\theta\right) }`} />
-              </div>
-              <div className='text-[10px] text-fg-muted flex items-center gap-2'>
-                <Sym tex='\Delta\theta = \theta_1 - \theta_2' help='Angle between the two rods; controls the coupling strength.' />
-                · Integrated with 4th-order Runge–Kutta at h = 6 ms.
+                <div className='text-[11px] text-ink-3 flex items-center gap-2'>
+                  <Sym tex='\Delta\theta = \theta_1 - \theta_2' help='Angle between the two rods; controls the coupling strength.' />
+                  · Integrated client-side with 4th-order Runge–Kutta at h = 4 ms.
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   )
 }
 
-// ─── Sub components ───────────────────────────────────────────
+// ─── Small UI pieces ───────────────────────────────────────────
 
-// Amber flash on the value box every time it changes — cheap way to
-// draw the eye to what's moving without adding a heavy animation lib.
-const PULSE_KEYFRAMES = `
-@keyframes sid-metric-pulse {
-  0%   { background-color: rgba(251, 191, 36, 0.20); }
-  100% { background-color: transparent; }
-}
-.sid-pulse { animation: sid-metric-pulse 200ms ease-out; }
-`
-
-// NumRow — slider + typed input, sharing the same value.
-// The input rejects non-numeric text via the antd `parser` prop and
-// clamps to [min, max] on blur. `integer` prop forces precision=0 and a
-// digits-only parser (e.g. for count, bob count, seed).
-function NumRow({ label, tex, unit, help, hint, value, min, max, step, onChange, integer = false }) {
-  const clamp = (v) => {
-    if (v == null || Number.isNaN(v)) return value
-    return Math.min(max, Math.max(min, v))
-  }
-  const handleInput = (v) => {
-    if (v == null) return
-    onChange(integer ? Math.round(v) : v)
-  }
-  const handleBlur = () => {
-    // Clamp on blur if somehow the value drifted out of range.
-    const clamped = clamp(value)
-    if (clamped !== value) onChange(clamped)
-  }
-  const head = (
-    <div className='flex items-center justify-between text-[11px] mb-0.5'>
-      <span className='text-fg-muted flex items-center gap-1'>
-        {tex ? <Sym tex={tex} help={help} /> : label}
-        {unit && <span className='text-fg-dim ml-0.5'>({unit})</span>}
-      </span>
-    </div>
-  )
+function Panel({ title, children }) {
   return (
-    <div>
-      {head}
-      <div className='flex items-center gap-2'>
-        <div className='flex-1 min-w-0'>
-          <Slider min={min} max={max} step={step} value={value} onChange={onChange} tooltip={{ open: false }} />
-        </div>
-        <InputNumber
-          size='small'
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          onChange={handleInput}
-          onBlur={handleBlur}
-          precision={integer ? 0 : (step < 0.1 ? 2 : step < 1 ? 1 : 0)}
-          parser={integer
-            ? (v) => (v ?? '').toString().replace(/[^0-9-]/g, '')
-            : (v) => (v ?? '').toString().replace(/[^0-9.\-]/g, '')}
-          className='w-[88px]'
-        />
-      </div>
-      {hint && <p className='text-[11px] text-fg-muted leading-snug mt-1'>{hint}</p>}
+    <div className='glass-surface rounded-card p-3 sm:p-4'>
+      <p className='eyebrow mb-2'>{title}</p>
+      {children}
     </div>
   )
 }
 
-function Metric({ label, tex, unit, value, color, help }) {
-  // `key`d wrapper — remount = re-run animation whenever the number changes.
+// Compact slider row — KaTeX (or text) label, live value, violet slider.
+function Ctl({ tex, label, help, unit, value, min, max, step, onChange, fmt }) {
+  const shown = fmt ? fmt(value) : Number(value.toFixed(2)).toString()
   return (
-    <div className='rounded-lg border border-line bg-surface-elevated px-3 py-2'>
-      <div className='text-[10px] uppercase tracking-widest text-fg-muted flex items-center gap-1'>
-        {tex ? <Sym tex={tex} help={help} /> : label}
-        <span className='text-fg-dim'>({unit})</span>
+    <div className='min-w-0'>
+      <div className='flex items-center justify-between text-[11px] leading-none'>
+        <span className='text-ink-2 flex items-center gap-1 truncate'>
+          {tex ? <Sym tex={tex} help={help} /> : (
+            <Tooltip title={help}><span className='cursor-help'>{label}</span></Tooltip>
+          )}
+          {unit ? <span className='text-ink-3'>({unit})</span> : null}
+        </span>
+        <span className='font-mono text-ink-1'>{shown}</span>
       </div>
-      <div key={value} className={`sid-pulse rounded text-lg font-mono font-semibold ${color} tabular-nums`}>{value}</div>
+      <Slider accent='violet' min={min} max={max} step={step} value={value} onChange={onChange} tooltip={{ open: false }} />
     </div>
   )
 }
 
-// Draw an arrow with head from (x1,y1) to (x2,y2).
-function drawArrow(ctx, x1, y1, x2, y2, color) {
-  const dx = x2 - x1, dy = y2 - y1
-  const len = Math.hypot(dx, dy)
-  if (len < 4) return
-  ctx.save()
-  ctx.strokeStyle = color
-  ctx.fillStyle = color
-  ctx.lineWidth = 1.5
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke()
-  const ang = Math.atan2(dy, dx)
-  const HL = 6
-  ctx.beginPath()
-  ctx.moveTo(x2, y2)
-  ctx.lineTo(x2 - HL * Math.cos(ang - Math.PI / 6), y2 - HL * Math.sin(ang - Math.PI / 6))
-  ctx.lineTo(x2 - HL * Math.cos(ang + Math.PI / 6), y2 - HL * Math.sin(ang + Math.PI / 6))
-  ctx.closePath()
-  ctx.fill()
-  ctx.restore()
-}
-
-// Kinematic SVG diagram — live-updated to reflect the current slider
-// values (L1, L2, m1, m2, θ₁, θ₂). Uses a fixed viewBox with
-// preserveAspectRatio="xMidYMid meet" so the drawing scales to whatever
-// column width it lives in and stays centred both horizontally and
-// vertically inside a `flex items-center justify-center` wrapper.
-function KinematicDiagram({ L1, L2, m1, m2, t1, t2 }) {
-  const W = 380, H = 300
-  const cx = W / 2, cy = 50
-  const totalArm = L1 + L2
-  const scale = Math.min(W, H - cy) * 0.36 / totalArm
-  const x1 = cx + scale * L1 * Math.sin(t1)
-  const y1 = cy + scale * L1 * Math.cos(t1)
-  const x2 = x1 + scale * L2 * Math.sin(t2)
-  const y2 = y1 + scale * L2 * Math.cos(t2)
+function LegendDot({ color, label, help }) {
   return (
-    <div className='luxe-glass p-3 flex flex-col min-h-[320px]'>
-      <p className='eyebrow-mono mb-2 text-fuchsia-300/80 font-bold'>Kinematic diagram</p>
-      <div className='flex-1 flex items-center justify-center min-h-[280px]'>
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          preserveAspectRatio='xMidYMid meet'
-          className='w-full h-full max-h-[420px]'
-        >
-          {/* Ceiling hatch */}
-          <line x1={cx - 40} y1={cy - 12} x2={cx + 40} y2={cy - 12} stroke='#e5e5e5' strokeWidth='1' />
-          {Array.from({ length: 14 }).map((_, i) => (
-            <line key={i} x1={cx - 40 + i * 6} y1={cy - 12} x2={cx - 40 + i * 6 - 6} y2={cy - 20} stroke='#e5e5e5' strokeWidth='1' />
-          ))}
-          <line x1={cx} y1={cy} x2={cx} y2={cy + 90} stroke='#666' strokeDasharray='4 4' strokeWidth='1' />
-          <line x1={cx} y1={cy} x2={x1} y2={y1} stroke='#fafafa' strokeWidth='2.5' />
-          <line x1={x1} y1={y1} x2={x2} y2={y2} stroke='#fafafa' strokeWidth='2.5' />
-          <line x1={x1} y1={y1} x2={x1} y2={y1 + 80} stroke='#666' strokeDasharray='4 4' strokeWidth='1' />
-          <circle cx={cx} cy={cy} r='3' fill='#fbbf24' />
-          <circle cx={x1} cy={y1} r={Math.max(6, 6 + m1 * 3)} fill='#3b82f6' stroke='#93c5fd' strokeWidth='1' />
-          <circle cx={x2} cy={y2} r={Math.max(6, 6 + m2 * 3)} fill='#3b82f6' stroke='#93c5fd' strokeWidth='1' />
-          <path d={`M ${cx} ${cy + 30} A 30 30 0 0 ${t1 > 0 ? 1 : 0} ${cx + 30 * Math.sin(t1)} ${cy + 30 * Math.cos(t1)}`}
-                fill='none' stroke='#4ade80' strokeWidth='1.5' />
-          <path d={`M ${x1} ${y1 + 30} A 30 30 0 0 ${t2 > 0 ? 1 : 0} ${x1 + 30 * Math.sin(t2)} ${y1 + 30 * Math.cos(t2)}`}
-                fill='none' stroke='#4ade80' strokeWidth='1.5' />
-          <text x={cx + 8} y={cy + 22} fill='#fbbf24' fontSize='12' fontStyle='italic'>θ₁</text>
-          <text x={x1 + 8} y={y1 + 22} fill='#fbbf24' fontSize='12' fontStyle='italic'>θ₂</text>
-          <text x={(cx + x1) / 2 + 8} y={(cy + y1) / 2} fill='#e5e5e5' fontSize='12' fontStyle='italic'>ℓ₁</text>
-          <text x={(x1 + x2) / 2 + 8} y={(y1 + y2) / 2} fill='#e5e5e5' fontSize='12' fontStyle='italic'>ℓ₂</text>
-          <text x={x1 + 12} y={y1 + 4} fill='#93c5fd' fontSize='12' fontStyle='italic'>m₁</text>
-          <text x={x2 + 12} y={y2 + 4} fill='#93c5fd' fontSize='12' fontStyle='italic'>m₂</text>
-        </svg>
-      </div>
+    <span className='flex items-center gap-1.5'>
+      <span className='w-2.5 h-2.5 rounded-full inline-block' style={{ background: color }} />
+      {label}
+      {help && <Tooltip title={help}><InfoCircleOutlined className='text-ink-3 text-[10px]' /></Tooltip>}
+    </span>
+  )
+}
+
+function BeOverlay() {
+  return (
+    <div className='absolute inset-0 flex items-center justify-center bg-bg/50 backdrop-blur-sm rounded-lg'>
+      <LuxeLoader variant='physics' size='md' label='Server compute…' />
     </div>
   )
 }
 
-// ─── Chart canvases ────────────────────────────────────────────
+// ─── Chart canvases (token-palette aware) ──────────────────────
 
-// Ensure canvas is sized to its parent with DPR — returns (w,h) in
-// CSS pixels and the 2d context ready for CSS-pixel drawing.
+// Size the canvas to its parent with DPR; returns ctx + CSS-pixel dims.
 function prepCanvas(canvas) {
   if (!canvas || !canvas.parentElement) return null
   const parent = canvas.parentElement
   const dpr = Math.min(window.devicePixelRatio || 1, 2)
   const w = parent.clientWidth, h = parent.clientHeight
   if (!w || !h) return null
-  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
-    canvas.width = w * dpr
-    canvas.height = h * dpr
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    canvas.width = Math.round(w * dpr)
+    canvas.height = Math.round(h * dpr)
     canvas.style.width = w + 'px'
     canvas.style.height = h + 'px'
   }
@@ -1211,12 +1047,14 @@ function prepCanvas(canvas) {
   return { ctx, w, h }
 }
 
-// Generic time-series line chart. `series` = [{key, color}]. Each data
-// point must have `t` + the keyed values.
+// Generic time-series line chart. `series` = [{key, color}].
 function drawTimeChart(canvas, data, series, opts = {}) {
   const P = prepCanvas(canvas)
   if (!P || !data.length) return
   const { ctx, w, h } = P
+  const grid = opts.grid || 'rgba(128,128,128,0.15)'
+  const label = opts.label || 'rgba(128,128,128,0.8)'
+  const zero = opts.zero || grid
   const padL = 40, padR = 8, padT = 8, padB = 22
   const cw = w - padL - padR
   const ch = h - padT - padB
@@ -1237,29 +1075,27 @@ function drawTimeChart(canvas, data, series, opts = {}) {
   const xOf = (t) => padL + (t - tMin) / (tMax - tMin) * cw
   const yOf = (v) => padT + (1 - (v - vMin) / (vMax - vMin)) * ch
 
-  // Grid + tick labels
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+  ctx.strokeStyle = grid
   ctx.lineWidth = 1
+  ctx.font = '10px ui-monospace, Menlo, monospace'
   for (let i = 0; i <= 4; i++) {
     const y = padT + (i / 4) * ch
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke()
     const v = vMax - (i / 4) * (vMax - vMin)
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'
-    ctx.font = '10px ui-monospace, Menlo, monospace'
+    ctx.fillStyle = label
     ctx.fillText(v.toFixed(1), 2, y + 4)
   }
   for (let i = 0; i <= 4; i++) {
     const x = padL + (i / 4) * cw
     ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke()
     const t = tMin + (i / 4) * (tMax - tMin)
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'
+    ctx.fillStyle = label
     ctx.fillText(t.toFixed(1) + 's', x - 12, h - 6)
   }
 
-  // Zero line
   if (vMin < 0 && vMax > 0) {
     const zy = yOf(0)
-    ctx.strokeStyle = 'rgba(255,255,255,0.16)'
+    ctx.strokeStyle = zero
     ctx.setLineDash([4, 4])
     ctx.beginPath(); ctx.moveTo(padL, zy); ctx.lineTo(padL + cw, zy); ctx.stroke()
     ctx.setLineDash([])
@@ -1271,27 +1107,26 @@ function drawTimeChart(canvas, data, series, opts = {}) {
     ctx.beginPath()
     for (let i = 0; i < data.length; i++) {
       const p = data[i]
-      const v = p[s.key]
-      if (i === 0) ctx.moveTo(xOf(p.t), yOf(v))
-      else ctx.lineTo(xOf(p.t), yOf(v))
+      if (i === 0) ctx.moveTo(xOf(p.t), yOf(p[s.key]))
+      else ctx.lineTo(xOf(p.t), yOf(p[s.key]))
     }
     ctx.stroke()
   }
 
   if (opts.yLabel) {
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'
-    ctx.font = '10px ui-monospace, Menlo, monospace'
+    ctx.fillStyle = label
     ctx.fillText(opts.yLabel, padL - 30, padT + 10)
   }
 }
 
-// Scatter / continuous curve for phase-space and Poincaré plots.
-// data = [{x, y}, ...]. lines: true = draw a polyline; false = dots.
+// Scatter / continuous curve for phase-space plots. data = [{x, y}].
 function drawScatter(canvas, data, opts = {}) {
   const P = prepCanvas(canvas)
   if (!P || !data.length) return
   const { ctx, w, h } = P
-  const padL = 40, padR = 8, padT = 8, padB = 26
+  const grid = opts.grid || 'rgba(128,128,128,0.15)'
+  const label = opts.label || 'rgba(128,128,128,0.8)'
+  const padL = 34, padR = 6, padT = 6, padB = 18
   const cw = w - padL - padR
   const ch = h - padT - padB
 
@@ -1312,38 +1147,41 @@ function drawScatter(canvas, data, opts = {}) {
   const xOf = (x) => padL + (x - xMin) / (xMax - xMin) * cw
   const yOf = (y) => padT + (1 - (y - yMin) / (yMax - yMin)) * ch
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+  ctx.strokeStyle = grid
   ctx.lineWidth = 1
+  ctx.font = '9px ui-monospace, Menlo, monospace'
   for (let i = 0; i <= 4; i++) {
     const y = padT + (i / 4) * ch
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke()
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'
-    ctx.font = '10px ui-monospace, Menlo, monospace'
+    ctx.fillStyle = label
     const v = yMax - (i / 4) * (yMax - yMin)
-    ctx.fillText(v.toFixed(1), 2, y + 4)
+    ctx.fillText(v.toFixed(1), 2, y + 3)
     const x = padL + (i / 4) * cw
     ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke()
     const xv = xMin + (i / 4) * (xMax - xMin)
-    ctx.fillText(xv.toFixed(1), x - 8, h - 8)
+    ctx.fillText(xv.toFixed(1), x - 8, h - 6)
   }
 
-  // Axes labels
-  ctx.fillStyle = 'rgba(255,255,255,0.55)'
-  ctx.font = '10px ui-monospace, Menlo, monospace'
-  if (opts.xLabel) ctx.fillText(opts.xLabel, padL + cw / 2 - 30, h - 2)
-  if (opts.yLabel) ctx.fillText(opts.yLabel, padL - 30, padT + 8)
+  ctx.fillStyle = label
+  if (opts.xLabel) ctx.fillText(opts.xLabel, padL + cw - 16, h - 6)
+  if (opts.yLabel) ctx.fillText(opts.yLabel, padL + 2, padT + 8)
 
-  const color = opts.color || '#a78bfa'
+  const color = opts.color || 'rgba(128,128,128,0.9)'
   if (opts.lines) {
     ctx.strokeStyle = color
+    ctx.globalAlpha = 0.85
     ctx.lineWidth = 1.2
     ctx.beginPath()
+    let prev = null
     for (let i = 0; i < data.length; i++) {
       const p = data[i]
-      if (i === 0) ctx.moveTo(xOf(p.x), yOf(p.y))
+      // Break the polyline across the ±π wrap seam.
+      if (i === 0 || (prev && Math.abs(p.x - prev.x) > Math.PI)) ctx.moveTo(xOf(p.x), yOf(p.y))
       else ctx.lineTo(xOf(p.x), yOf(p.y))
+      prev = p
     }
     ctx.stroke()
+    ctx.globalAlpha = 1
   } else {
     ctx.fillStyle = color
     for (const p of data) {
@@ -1354,12 +1192,13 @@ function drawScatter(canvas, data, opts = {}) {
   }
 }
 
-// Multi-series scatter — one colour per curve. Each curve is
-// { points: [{x,y}], color }.
+// Multi-series scatter — one colour per curve: { points: [{x,y}], color }.
 function drawMultiScatter(canvas, curves, opts = {}) {
   const P = prepCanvas(canvas)
   if (!P || !curves.length) return
   const { ctx, w, h } = P
+  const grid = opts.grid || 'rgba(128,128,128,0.15)'
+  const label = opts.label || 'rgba(128,128,128,0.8)'
   const padL = 40, padR = 8, padT = 8, padB = 26
   const cw = w - padL - padR
   const ch = h - padT - padB
@@ -1381,13 +1220,13 @@ function drawMultiScatter(canvas, curves, opts = {}) {
   const xOf = (x) => padL + (x - xMin) / (xMax - xMin) * cw
   const yOf = (y) => padT + (1 - (y - yMin) / (yMax - yMin)) * ch
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+  ctx.strokeStyle = grid
   ctx.lineWidth = 1
+  ctx.font = '10px ui-monospace, Menlo, monospace'
   for (let i = 0; i <= 4; i++) {
     const y = padT + (i / 4) * ch
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke()
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'
-    ctx.font = '10px ui-monospace, Menlo, monospace'
+    ctx.fillStyle = label
     const v = yMax - (i / 4) * (yMax - yMin)
     ctx.fillText(v.toFixed(1), 2, y + 4)
     const x = padL + (i / 4) * cw
@@ -1396,8 +1235,7 @@ function drawMultiScatter(canvas, curves, opts = {}) {
     ctx.fillText(xv.toFixed(1), x - 8, h - 8)
   }
 
-  ctx.fillStyle = 'rgba(255,255,255,0.55)'
-  ctx.font = '10px ui-monospace, Menlo, monospace'
+  ctx.fillStyle = label
   if (opts.xLabel) ctx.fillText(opts.xLabel, padL + cw / 2 - 30, h - 2)
   if (opts.yLabel) ctx.fillText(opts.yLabel, padL - 30, padT + 8)
 
@@ -1405,18 +1243,11 @@ function drawMultiScatter(canvas, curves, opts = {}) {
     ctx.strokeStyle = c.color
     ctx.lineWidth = 1
     ctx.beginPath()
-    // Break the polyline when θ wraps across ±π so we don't draw a
-    // horizontal streak across the whole plot.
     let prev = null
     for (let i = 0; i < c.points.length; i++) {
       const p = c.points[i]
-      if (prev && Math.abs(p.x - prev.x) > Math.PI) {
-        ctx.moveTo(xOf(p.x), yOf(p.y))
-      } else if (i === 0) {
-        ctx.moveTo(xOf(p.x), yOf(p.y))
-      } else {
-        ctx.lineTo(xOf(p.x), yOf(p.y))
-      }
+      if (i === 0 || (prev && Math.abs(p.x - prev.x) > Math.PI)) ctx.moveTo(xOf(p.x), yOf(p.y))
+      else ctx.lineTo(xOf(p.x), yOf(p.y))
       prev = p
     }
     ctx.stroke()

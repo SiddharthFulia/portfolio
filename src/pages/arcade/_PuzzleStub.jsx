@@ -34,7 +34,7 @@ export default function PuzzleStub({
         }}
       />
 
-      <div className="relative luxe-glass rounded-3xl border border-white/10 bg-white/[0.03] backdrop-blur-xl px-8 py-10 sm:px-12 sm:py-14 max-w-xl text-center shadow-2xl">
+      <div className="relative luxe-glass rounded-3xl border border-line bg-ink-1/[0.03] backdrop-blur-xl px-8 py-10 sm:px-12 sm:py-14 max-w-xl text-center shadow-2xl">
         <div className="text-6xl sm:text-7xl mb-5 drop-shadow-lg" aria-hidden>
           {icon}
         </div>
@@ -54,13 +54,13 @@ export default function PuzzleStub({
         </h2>
 
         {tagline && (
-          <p className="text-[13px] uppercase tracking-[0.18em] text-white/50 font-bold mb-5">
+          <p className="text-[13px] uppercase tracking-[0.18em] text-ink-1/50 font-bold mb-5">
             {tagline}
           </p>
         )}
 
         {blurb && (
-          <p className="text-white/70 text-[15px] leading-relaxed mb-6 max-w-md mx-auto">
+          <p className="text-ink-1/70 text-[15px] leading-relaxed mb-6 max-w-md mx-auto">
             {blurb}
           </p>
         )}
@@ -70,7 +70,7 @@ export default function PuzzleStub({
           Coming soon
         </div>
 
-        <p className="mt-8 text-[11px] uppercase tracking-widest text-white/35">
+        <p className="mt-8 text-[11px] uppercase tracking-widest text-ink-1/35">
           Pure deduction · no luck · no RNG
         </p>
       </div>

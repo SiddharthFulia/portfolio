@@ -406,20 +406,20 @@ export default function Sudoku() {
         <>
           {shellCfg.timerVisible !== 0 && shellCfg.timerVisible !== false && (
             <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-white/40">Time</span>
+              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Time</span>
               <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{timeStr}</span>
             </div>
           )}
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Best</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Best</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{bestStr}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Hints</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Hints</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{hintsLeft}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Level</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Level</span>
             <span className="text-sm font-semibold text-emerald-300 capitalize">{difficulty}</span>
           </div>
         </>
@@ -450,7 +450,7 @@ export default function Sudoku() {
             <button
               key={d}
               onClick={() => setDifficulty(d)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${d===difficulty ? 'bg-cyan-500 text-black border-cyan-400' : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10'}`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${d===difficulty ? 'bg-cyan-500 text-black border-cyan-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
             >{d}</button>
           ))}
         </div>
@@ -510,7 +510,7 @@ export default function Sudoku() {
                 >
                   {val > 0 ? val : (
                     p ? (
-                      <div className="grid grid-cols-3 gap-0 w-full h-full text-[9px] leading-none text-white/45 font-mono">
+                      <div className="grid grid-cols-3 gap-0 w-full h-full text-[9px] leading-none text-ink-1/45 font-mono">
                         {Array.from({ length: 9 }, (_, j) => (
                           <div key={j} className="flex items-center justify-center">
                             {(p & (1 << j)) ? j + 1 : ''}
@@ -530,7 +530,7 @@ export default function Sudoku() {
           </div>
 
           {generating && (
-            <div className="absolute inset-0 rounded-xl bg-black/70 backdrop-blur-sm flex items-center justify-center gap-3 text-white/80 text-sm font-semibold">
+            <div className="absolute inset-0 rounded-xl bg-black/70 backdrop-blur-sm flex items-center justify-center gap-3 text-ink-1/80 text-sm font-semibold">
               <span className="w-4 h-4 border-2 border-cyan-300 border-t-transparent rounded-full animate-spin" />
               Generating unique puzzle…
             </div>
@@ -541,7 +541,7 @@ export default function Sudoku() {
               <div className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
                 Solved
               </div>
-              <div className="text-white/70 text-sm">Time {timeStr} · {difficulty}</div>
+              <div className="text-ink-1/70 text-sm">Time {timeStr} · {difficulty}</div>
               <button onClick={() => startNew(difficulty)} className="mt-1 px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-semibold">
                 New puzzle
               </button>
@@ -549,7 +549,7 @@ export default function Sudoku() {
           )}
 
           {paused && !generating && status === 'playing' && (
-            <div className="absolute inset-0 rounded-xl bg-black/60 backdrop-blur-sm flex items-center justify-center text-white/80 font-semibold">Paused</div>
+            <div className="absolute inset-0 rounded-xl bg-black/60 backdrop-blur-sm flex items-center justify-center text-ink-1/80 font-semibold">Paused</div>
           )}
         </div>
 
@@ -559,13 +559,13 @@ export default function Sudoku() {
               <button
                 key={d}
                 onClick={() => setDifficulty(d)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${d===difficulty ? 'bg-cyan-500 text-black border-cyan-400' : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10'}`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${d===difficulty ? 'bg-cyan-500 text-black border-cyan-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
               >{d}</button>
             ))}
           </div>
 
           <div>
-            <div className="text-[10px] uppercase tracking-widest text-white/40 mb-2">Numpad</div>
+            <div className="text-[10px] uppercase tracking-widest text-ink-1/40 mb-2">Numpad</div>
             <div className="grid grid-cols-3 gap-2">
               {[1,2,3,4,5,6,7,8,9].map((n) => (
                 <button
@@ -580,12 +580,12 @@ export default function Sudoku() {
                   }}
                 >
                   {n}
-                  <span className="absolute bottom-0.5 right-1 text-[10px] text-white/40 font-normal">{remaining[n]}</span>
+                  <span className="absolute bottom-0.5 right-1 text-[10px] text-ink-1/40 font-normal">{remaining[n]}</span>
                 </button>
               ))}
               <button
                 onClick={() => selected !== null && setCell(selected, 0)}
-                className="col-span-3 h-10 rounded-lg border bg-white/5 border-white/10 text-white/80 hover:bg-white/10 text-sm font-semibold"
+                className="col-span-3 h-10 rounded-lg border bg-white/5 border-line text-ink-1/80 hover:bg-white/10 text-sm font-semibold"
               >Erase</button>
             </div>
           </div>
@@ -593,7 +593,7 @@ export default function Sudoku() {
           <div className="flex flex-col gap-2">
             <button
               onClick={() => setPencilMode((v) => !v)}
-              className={`h-9 rounded-lg text-xs font-semibold border transition ${pencilMode ? 'bg-fuchsia-500 text-black border-fuchsia-400' : 'bg-white/5 text-white/80 border-white/10 hover:bg-white/10'}`}
+              className={`h-9 rounded-lg text-xs font-semibold border transition ${pencilMode ? 'bg-fuchsia-500 text-black border-fuchsia-400' : 'bg-white/5 text-ink-1/80 border-line hover:bg-white/10'}`}
             >
               Pencil mode: {pencilMode ? 'on' : 'off'}
             </button>
@@ -601,12 +601,12 @@ export default function Sudoku() {
               <button
                 onClick={undo}
                 disabled={!history.length}
-                className="flex-1 h-9 rounded-lg text-xs font-semibold border bg-white/5 border-white/10 text-white/80 hover:bg-white/10 disabled:opacity-40"
+                className="flex-1 h-9 rounded-lg text-xs font-semibold border bg-white/5 border-line text-ink-1/80 hover:bg-white/10 disabled:opacity-40"
               >Undo</button>
               <button
                 onClick={redo}
                 disabled={!future.length}
-                className="flex-1 h-9 rounded-lg text-xs font-semibold border bg-white/5 border-white/10 text-white/80 hover:bg-white/10 disabled:opacity-40"
+                className="flex-1 h-9 rounded-lg text-xs font-semibold border bg-white/5 border-line text-ink-1/80 hover:bg-white/10 disabled:opacity-40"
               >Redo</button>
             </div>
             <button

@@ -166,7 +166,7 @@ function ArrayStrip({ arr, hi }) {
             }}
           >
             <span>{v}</span>
-            <span className="text-[9px] text-gray-500">{i}</span>
+            <span className="text-[9px] text-ink-3">{i}</span>
           </div>
         )
       })}
@@ -271,10 +271,10 @@ export default function SegmentTrees() {
             skip={skipSet}
           />
           <div className="mt-3">
-            <div className="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Backing array</div>
+            <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">Backing array</div>
             <ArrayStrip arr={mode === 'update' && pendingArr ? pendingArr : arr} hi={mode === 'query' && current ? { lo: Number(ql) | 0, hi: Number(qh) | 0 } : null} />
           </div>
-          <div className="mt-3 text-xs text-gray-400 text-center min-h-[16px]">{current?.msg}</div>
+          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
           <div className="mt-3">
             <OperationLog frames={frames} activeFrame={engine.i} />
           </div>

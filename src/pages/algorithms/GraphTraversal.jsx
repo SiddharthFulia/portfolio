@@ -173,10 +173,10 @@ function FrontierList({ label, items, tone }) {
   const color = tone === 'rose' ? 'text-rose-300 border-rose-300/40 bg-rose-400/10' : 'text-cyan-300 border-cyan-300/40 bg-cyan-400/10'
   return (
     <div className='mt-2'>
-      <div className='text-[10px] uppercase tracking-widest text-white/45 mb-1'>{label} [{items.length}]</div>
+      <div className='text-[10px] uppercase tracking-widest text-ink-1/45 mb-1'>{label} [{items.length}]</div>
       <div className='flex flex-wrap gap-1'>
         {items.length === 0
-          ? <span className='text-xs text-white/40 italic'>empty</span>
+          ? <span className='text-xs text-ink-1/40 italic'>empty</span>
           : items.map((v, i) => (
               <span key={i} className={`rounded border font-mono text-xs px-2 py-0.5 ${color}`}>{v}</span>
             ))
@@ -189,7 +189,7 @@ function FrontierList({ label, items, tone }) {
 function OrderList({ order }) {
   return (
     <div className='mt-2 min-w-0'>
-      <div className='text-[10px] uppercase tracking-widest text-white/45 mb-1'>visit order</div>
+      <div className='text-[10px] uppercase tracking-widest text-ink-1/45 mb-1'>visit order</div>
       <div className='text-xs font-mono text-emerald-300 break-words'>{order.join(' → ') || '—'}</div>
     </div>
   )
@@ -233,13 +233,13 @@ export default function GraphTraversal() {
         <VizPanel>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
             <div>
-              <div className='text-xs text-white/60 mb-1'>BFS · step {bfsEng.i + 1}/{bfsAll.length}</div>
+              <div className='text-xs text-ink-1/60 mb-1'>BFS · step {bfsEng.i + 1}/{bfsAll.length}</div>
               <GraphSVG nodes={nodes} adj={adj} frame={bfsF} tone='amber' />
               <FrontierList label='queue' items={bfsF?.q || []} tone='rose' />
               <OrderList order={bfsF?.order || []} />
             </div>
             <div>
-              <div className='text-xs text-white/60 mb-1'>DFS · step {dfsEng.i + 1}/{dfsAll.length}</div>
+              <div className='text-xs text-ink-1/60 mb-1'>DFS · step {dfsEng.i + 1}/{dfsAll.length}</div>
               <GraphSVG nodes={nodes} adj={adj} frame={dfsF} tone='cyan' />
               <FrontierList label='stack' items={dfsF?.stack || []} tone='cyan' />
               <OrderList order={dfsF?.order || []} />

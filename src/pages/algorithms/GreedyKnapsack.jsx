@@ -313,7 +313,7 @@ export default function GreedyKnapsack() {
       <VisualiserSection>
         <VizPanel>
           <RatioChart items={rendered} frame={f} capacity={capacity} />
-          <div className='mt-2 text-xs text-white/70 font-mono'>
+          <div className='mt-2 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · gain
             <span className='text-emerald-300 ml-1'>{f?.gain?.toFixed(2) || '0'}</span>
           </div>
@@ -355,7 +355,7 @@ export default function GreedyKnapsack() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Why greedy is optimal here</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           Exchange argument. Suppose in some optimal solution
           <TeX tex='O' /> we take fraction <TeX tex='f_i' /> of item
           <TeX tex='i' /> and fraction <TeX tex='f_j' /> of item
@@ -366,7 +366,7 @@ export default function GreedyKnapsack() {
           so <TeX tex='O' /> improves — contradiction. So any optimal
           takes the higher ratios first.
         </p>
-        <p className='text-sm text-gray-300 leading-relaxed'>
+        <p className='text-sm text-ink-2 leading-relaxed'>
           Formally: sorting maximises the LP relaxation. The trick fails
           in 0/1 knapsack because we can't move weight continuously.
         </p>
@@ -374,7 +374,7 @@ export default function GreedyKnapsack() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Faster: median-of-medians</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           Sorting is <TeX tex='O(n \\log n)' />, but the answer only
           cares about a single "cut" in the ratio order — the pivot
           where we run out of capacity. A weighted median (
@@ -382,7 +382,7 @@ export default function GreedyKnapsack() {
           without a full sort, giving <b>linear-time</b> fractional
           knapsack.
         </p>
-        <p className='text-sm text-gray-300 leading-relaxed'>
+        <p className='text-sm text-ink-2 leading-relaxed'>
           Practical impact: irrelevant for a handful of items, huge for
           a billion — think ad-server bidding, real-time cargo
           reallocation.

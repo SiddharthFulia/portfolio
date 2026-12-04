@@ -18,19 +18,21 @@ import { FastImageGen, VisionAI } from '../components/aitools'
 import { VaultLoginPanel, getVaultToken, setVaultToken } from '../components/VaultGate'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import useQueryState from '../hooks/useQueryState'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import EmptyState from '../components/redesign/studio/EmptyState'
 
 // localStorage key — persists the in-flight enhancement across refreshes
 const INFLIGHT_KEY = 'sid-imgenh-inflight'
 
 // Color a log line by its leading glyph — same scheme as the video-lane feed
 const logTone = (text) => {
-  if (!text) return 'text-gray-400'
-  if (text.startsWith('✗')) return 'text-rose-400'
-  if (text.startsWith('🖼')) return 'text-emerald-300'
-  if (text.startsWith('✓')) return 'text-emerald-400/80'
-  if (text.startsWith('⚡')) return 'text-amber-300'
-  if (text.startsWith('→') || text.startsWith('↑')) return 'text-amber-300'
-  return 'text-gray-400'
+  if (!text) return 'text-ink-2'
+  if (text.startsWith('✗')) return 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+  if (text.startsWith('🖼')) return 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+  if (text.startsWith('✓')) return 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+  if (text.startsWith('⚡')) return 'text-accent'
+  if (text.startsWith('→') || text.startsWith('↑')) return 'text-accent'
+  return 'text-ink-2'
 }
 
 const fmtLogTs = (ts) => {
@@ -440,9 +442,9 @@ const PRESETS = [
     id: 'sharpen-deblur',
     name: 'Sharpen & Deblur',
     short: 'Removes motion blur and softness. Best for blurry faces and details.',
-    accent: 'from-emerald-400 to-cyan-500',
-    border: 'border-emerald-400/40',
-    glow: 'shadow-emerald-400/20',
+    accent: 'from-accent-emerald to-accent-cyan',
+    border: 'border-accent-emerald/40',
+    glow: 'shadow-accent-emerald/20',
     icon: '⚡',
     // Worded as a generic "fix blur" task — avoids identity-preservation
     // trigger words that make Gemini refuse with IMAGE_OTHER.
@@ -452,9 +454,9 @@ const PRESETS = [
     id: 'cinematic-upscale',
     name: 'Cinematic Upscale',
     short: 'Pristine ultra-HD cinematic version. Identity, pose, environment unchanged.',
-    accent: 'from-cyan-400 via-sky-400 to-blue-500',
-    border: 'border-cyan-400/40',
-    glow: 'shadow-cyan-400/20',
+    accent: 'from-accent-cyan via-sky-400 to-accent-cyan',
+    border: 'border-accent-cyan/40',
+    glow: 'shadow-accent-cyan/20',
     icon: '🎬',
     prompt: `Upgrade the uploaded image into a pristine, ultra-high-definition cinematic version while preserving the subject with absolute fidelity. The person's identity, facial anatomy, expression, body posture, clothing, accessories, environment, framing, and overall composition must remain completely unchanged. Do not modify, reinterpret, replace, or introduce any new visual elements. Reconstruct and refine micro-level details including precise facial contours, authentic skin texture with naturally visible pores, individually defined hair strands, sharp and lifelike eyes, and clean, well-resolved edges throughout the image. Enhance dynamic range, contrast, and dimensional depth using balanced, studio-quality cinematic lighting.`,
   },
@@ -462,9 +464,9 @@ const PRESETS = [
     id: 'sony-a1-portrait',
     name: 'Sony A1 Editorial',
     short: 'Re-renders as if shot on a Sony A1 + 85mm f/1.4. Background untouched.',
-    accent: 'from-amber-400 via-rose-400 to-fuchsia-500',
-    border: 'border-amber-400/40',
-    glow: 'shadow-amber-400/20',
+    accent: 'from-accent via-accent-rose to-accent-fuchsia',
+    border: 'border-accent/40',
+    glow: 'shadow-accent/20',
     icon: '📷',
     prompt: `Enhance the portrait while strictly preserving the subject's identity with accurate facial geometry. Do not change their expression or face shape. Only allow subtle feature cleanup without altering who they are. Keep the exact same background from the reference image. No replacements, no changes, no new objects, no layout shifts. The environment must look identical. The image must be recreated as if it was shot on a Sony A1, using an 85mm f1.4 lens, at f1.6, ISO 100, 1/200 shutter speed, cinematic shallow depth of field, perfect facial focus, and an editorial-neutral color profile. This Sony A1 + 85mm f1.4 setup is mandatory. The final image must clearly look like premium full-frame Sony A1 quality.
 Lighting must match the exact direction, angle, and mood of the reference photo. Upgrade the lighting into a cinematic, subject-focused style: soft directional light, warm highlights, cool shadows, deeper contrast, expanded dynamic range, micro-contrast boost, smooth gradations, and zero harsh shadows.
@@ -483,9 +485,9 @@ No over-smooth skin.`,
     id: '4k-detail-recovery',
     name: '4K Detail Recovery',
     short: 'Recovers pores, hair, fabric weave at true-to-life realism. Zero stylization.',
-    accent: 'from-emerald-400 via-teal-400 to-cyan-500',
-    border: 'border-emerald-400/40',
-    glow: 'shadow-emerald-400/20',
+    accent: 'from-accent-emerald via-teal-400 to-accent-cyan',
+    border: 'border-accent-emerald/40',
+    glow: 'shadow-accent-emerald/20',
     icon: '🔍',
     prompt: `Ultra-high-resolution 4K enhancement based strictly on the provided reference image. Absolute fidelity to original facial anatomy, proportions, and identity. Preserve expression, gaze, pose, camera angle, framing, and perspective with zero deviation. Clothing, hair, skin, and background elements must remain unchanged in structure, placement, and design.
 Recover fine-grain detail with natural realism. Enhance pores, fine lines, hair strands, eyelashes, fabric weave, seams, and material edges without introducing stylization. Maintain original color science, white balance, and tonal relationships exactly as captured. Lighting direction, intensity, contrast, and shadow behavior must match the source image precisely, with only improved clarity and expanded dynamic range. No relighting, no reshaping. Remove any grain. Apply controlled sharpening and high-frequency detail reconstruction. Remove compression artifacts and noise while retaining authentic texture. No smoothing, no plastic skin, no artificial gloss. Facial features must remain consistent across the entire image with coherent anatomy and clean, stable edges.
@@ -495,9 +497,9 @@ Negative constraints: no warping, no facial drift, no added or missing anatomy, 
     id: 'studio-cinematic-light',
     name: 'Studio Cinematic Light',
     short: 'Same composition. Adds balanced studio-quality cinematic lighting.',
-    accent: 'from-purple-400 via-pink-400 to-rose-500',
-    border: 'border-purple-400/40',
-    glow: 'shadow-purple-400/20',
+    accent: 'from-accent-fuchsia via-pink-400 to-accent-rose',
+    border: 'border-accent-fuchsia/40',
+    glow: 'shadow-accent-fuchsia/20',
     icon: '💡',
     prompt: `Upgrade the uploaded image into a pristine, ultra-high-definition cinematic version while preserving the subject with absolute fidelity. The person's identity, facial anatomy, expression, body posture, clothing, accessories, environment, framing, and overall composition must remain completely unchanged. Do not modify, reinterpret, replace, or introduce any new visual elements. Reconstruct and refine micro-level details including precise facial contours, authentic skin texture with naturally visible pores, individually defined hair strands, sharp and lifelike eyes, and clean, well-resolved edges throughout the image. Enhance dynamic range, contrast, and dimensional depth using balanced, studio-quality cinematic lighting.`,
   },
@@ -505,9 +507,9 @@ Negative constraints: no warping, no facial drift, no added or missing anatomy, 
     id: 'hong-kong-night',
     name: 'Hong Kong Night Cinema',
     short: 'Wong Kar-wai 1990s neon film aesthetic. Subject + composition unchanged.',
-    accent: 'from-rose-500 via-fuchsia-500 to-indigo-500',
-    border: 'border-rose-400/40',
-    glow: 'shadow-rose-400/20',
+    accent: 'from-accent-rose via-accent-fuchsia to-indigo-500',
+    border: 'border-accent-rose/40',
+    glow: 'shadow-accent-rose/20',
     icon: '🌙',
     prompt: `Apply a Hong Kong movie aesthetic to the user uploaded image. Keep the subject exactly the same, unchanged identity, pose, proportions, and outfit. Add a cinematic Hong Kong film look inspired by 1990s Wong Kar-wai and modern HK street cinema: deep emerald and crimson color tones, strong neon reflections, lights, high contrast shadows, soft bloom around lights, slight motion blur on background edges, rich film grain, and subtle chromatic aberration. Lighting becomes moody and atmospheric with cool teal ambient mixed with warm-yellow practical lights. Keep composition and background structure the same but stylize it with the HK-film palette and texture. Add gentle haze, vignette, and a nostalgic melancholy mood. Ultra high resolution, cinematic, realistic.`,
   },
@@ -727,7 +729,8 @@ export default function ImageEnhancer() {
   const status = job?.status
 
   return (
-    <div className="min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-3 sm:px-6">
+    <div className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-3 sm:px-6">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div>
       <div className="max-w-5xl mx-auto min-w-0">
         <header className="mb-10">
@@ -752,11 +755,11 @@ export default function ImageEnhancer() {
                 title={isLoggedIn ? 'Vault unlocked · click to lock or sign out' : 'Sign in to unlock the private Vault'}
                 className={`group relative inline-flex items-center gap-1.5 sm:gap-2 pl-2 pr-2.5 sm:pl-2.5 sm:pr-3 py-1 rounded-lg border text-[11px] font-semibold tracking-wide transition-colors overflow-hidden ${
                   isLoggedIn
-                    ? 'bg-emerald-500/12 border-emerald-400/50 text-emerald-200 hover:bg-emerald-500/20'
-                    : 'bg-gray-900/70 border-gray-700/80 text-gray-300 hover:border-cyan-400/50 hover:text-cyan-200 hover:bg-gray-900'
+                    ? 'bg-accent-emerald/12 border-accent-emerald/50 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-emerald/20'
+                    : 'bg-surface-1/70 border-line-strong/80 text-ink-2 hover:border-accent-cyan/50 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] hover:bg-surface-1'
                 }`}>
                 <span aria-hidden
-                  className={`w-1.5 h-1.5 rounded-full ${isLoggedIn ? 'bg-emerald-400 animate-pulse' : 'bg-gray-500'}`} />
+                  className={`w-1.5 h-1.5 rounded-full ${isLoggedIn ? 'bg-accent-emerald motion-safe:animate-pulse' : 'bg-ink-3'}`} />
                 <LockOutlined className="text-[12px]" />
                 <span className="hidden sm:inline">
                   {isLoggedIn ? 'Vault · Unlocked' : 'Vault · Locked'}
@@ -777,8 +780,8 @@ export default function ImageEnhancer() {
                   disabled={working}
                   className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs transition-colors ${
                     engine === opt.id
-                      ? 'bg-cyan-500/15 text-white border border-cyan-400/40'
-                      : 'text-gray-400 hover:text-gray-200'
+                      ? 'bg-accent-cyan/15 text-ink-1 border border-accent-cyan/40'
+                      : 'text-ink-2 hover:text-ink-1'
                   } ${working ? 'opacity-50 cursor-not-allowed' : ''}`}>
                   {opt.icon}
                   <span className="font-semibold">{opt.label}</span>
@@ -926,19 +929,19 @@ export default function ImageEnhancer() {
             mask: { backdropFilter: 'blur(6px)', background: 'rgba(0,0,0,0.7)' },
           }}>
           {isLoggedIn ? (
-            <div className="relative rounded-lg border border-emerald-500/40 bg-gray-900/95 p-6 text-center overflow-hidden">
+            <div className="relative rounded-lg border border-accent-emerald/40 bg-surface-1/95 p-6 text-center overflow-hidden">
               <div className="relative">
-                <div className="inline-flex w-14 h-14 items-center justify-center rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 mb-3">
+                <div className="inline-flex w-14 h-14 items-center justify-center rounded-lg bg-accent-emerald/20 border border-accent-emerald/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] mb-3">
                   <CheckOutlined className="text-2xl" />
                 </div>
-                <p className="text-emerald-200 text-lg font-bold tracking-tight">Vault unlocked</p>
-                <p className="text-gray-400 text-xs mt-1 mb-5 max-w-[34ch] mx-auto leading-relaxed">
-                  Outputs route to <span className="text-emerald-300 font-semibold inline-flex items-center gap-1"><LockOutlined /> Vault</span> ·
+                <p className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-lg font-bold tracking-tight">Vault unlocked</p>
+                <p className="text-ink-2 text-xs mt-1 mb-5 max-w-[34ch] mx-auto leading-relaxed">
+                  Outputs route to <span className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] font-semibold inline-flex items-center gap-1"><LockOutlined /> Vault</span> ·
                   NSFW filter bypassed · Vault items are hidden from public viewers
                 </p>
                 <div className="space-y-2">
                   <button onClick={() => { setVaultLoginOpen(false); setNsfwBlocked(null) }}
-                    className="w-full px-5 py-2.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/50 text-xs font-semibold transition-colors">
+                    className="w-full px-5 py-2.5 rounded-lg bg-accent-emerald/20 hover:bg-accent-emerald/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-accent-emerald/50 text-xs font-semibold transition-colors">
                     Stay unlocked
                   </button>
                   <button onClick={() => {
@@ -949,11 +952,11 @@ export default function ImageEnhancer() {
                       setRefreshKey(k => k + 1)
                       notice.success('Vault locked — public view restored')
                     }}
-                    className="w-full px-5 py-2.5 rounded-lg bg-gray-900/70 hover:bg-rose-500/15 text-gray-400 hover:text-rose-300 border border-gray-700/80 hover:border-rose-500/40 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
+                    className="w-full px-5 py-2.5 rounded-lg bg-surface-1/70 hover:bg-accent-rose/15 text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-line-strong/80 hover:border-accent-rose/40 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors">
                     <LockOutlined /> Lock vault & sign out
                   </button>
                 </div>
-                <p className="text-[10px] text-gray-600 mt-4 leading-snug">
+                <p className="text-[10px] text-ink-3 mt-4 leading-snug">
                   Tokens persist 90 days. Locking removes the token from this browser only.
                 </p>
               </div>
@@ -961,9 +964,9 @@ export default function ImageEnhancer() {
           ) : (
             <>
               {nsfwBlocked && (
-                <div className="mb-3 p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-center">
-                  <p className="text-amber-300 text-xs font-semibold">Prompt looks NSFW</p>
-                  <p className="text-gray-300 text-[11px] mt-0.5">
+                <div className="mb-3 p-3 rounded-lg border border-accent/40 bg-accent/10 text-center">
+                  <p className="text-accent text-xs font-semibold">Prompt looks NSFW</p>
+                  <p className="text-ink-2 text-[11px] mt-0.5">
                     Unlock with the password to bypass and save to Vault.
                   </p>
                 </div>
@@ -1006,16 +1009,16 @@ function NegativePromptField({ value, onChange, family, supported = true }) {
   if (!supported) {
     return (
       <Tooltip title="Flux Kontext is a guidance-based edit model — it doesn't use a separate negative prompt. Use clear instructions in the main prompt instead (e.g. 'keep the face, pose, background')." placement="topLeft">
-        <div className="rounded-xl border border-dashed border-gray-800 bg-gray-900/30 p-3 opacity-60 cursor-not-allowed select-none">
+        <div className="rounded-xl border border-dashed border-line bg-surface-1/30 p-3 opacity-60 cursor-not-allowed select-none">
           <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-[10px] uppercase tracking-wider text-gray-600 flex items-center gap-1">
-              <span className="text-gray-700">🚫</span>
+            <span className="text-[10px] uppercase tracking-wider text-ink-3 flex items-center gap-1">
+              <span className="text-ink-3">🚫</span>
               Negative prompt
-              <span className="text-gray-700 normal-case font-normal">· not supported by this model</span>
+              <span className="text-ink-3 normal-case font-normal">· not supported by this model</span>
             </span>
-            <span className="text-[9px] font-mono text-gray-700">{(FAMILY_TIPS[family] || {}).label || family}</span>
+            <span className="text-[9px] font-mono text-ink-3">{(FAMILY_TIPS[family] || {}).label || family}</span>
           </div>
-          <p className="text-[10px] text-gray-700 leading-snug">
+          <p className="text-[10px] text-ink-3 leading-snug">
             Flux Kontext steers edits via the positive prompt only. Express what to <em>keep</em> ("preserve the face, pose, background") instead of a separate negative list.
           </p>
         </div>
@@ -1028,19 +1031,19 @@ function NegativePromptField({ value, onChange, family, supported = true }) {
     <div>
       <div className="flex items-center justify-between gap-2 mb-1">
         <button type="button" onClick={() => setOpen(o => !o)}
-          className="text-[10px] uppercase tracking-wider text-rose-300/80 hover:text-rose-300 flex items-center gap-1">
+          className="text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] flex items-center gap-1">
           <span className={`inline-block transition-transform ${open ? 'rotate-90' : ''}`}>▸</span>
-          Negative prompt {value ? <span className="text-gray-600 normal-case font-normal">· in use</span> : <span className="text-gray-700 normal-case font-normal">· optional</span>}
+          Negative prompt {value ? <span className="text-ink-3 normal-case font-normal">· in use</span> : <span className="text-ink-3 normal-case font-normal">· optional</span>}
         </button>
         {open && (
           <div className="flex items-center gap-1.5">
             <button type="button" onClick={() => onChange(baseline)}
-              className="text-[10px] px-2 py-0.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30">
+              className="text-[10px] px-2 py-0.5 rounded-lg bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/30">
               Use {family === 'pony' ? 'Pony' : family === 'sdxl-hyper' ? 'Hyper' : 'SDXL'} baseline
             </button>
             {value && (
               <button type="button" onClick={() => onChange('')}
-                className="text-[10px] text-gray-500 hover:text-gray-300">
+                className="text-[10px] text-ink-3 hover:text-ink-2">
                 clear
               </button>
             )}
@@ -1059,7 +1062,7 @@ function NegativePromptField({ value, onChange, family, supported = true }) {
             maxLength={1000}
             showCount
           />
-          <p className="text-[10px] text-gray-600 mt-1 leading-snug">
+          <p className="text-[10px] text-ink-3 mt-1 leading-snug">
             Forwarded to ComfyUI's negative CLIPTextEncode. Leave blank to use the workflow's built-in default.
             {family === 'pony' && ' Pony NEEDS this — outputs look noisy without score_4..score_1.'}
           </p>
@@ -1073,12 +1076,12 @@ function Tuner({ label, value, min, max, step, onChange, fmt }) {
   return (
     <label className="block">
       <div className="flex items-baseline justify-between mb-1">
-        <span className="text-[10px] uppercase tracking-wider text-gray-500">{label}</span>
-        <span className="text-xs font-mono text-cyan-300">{fmt ? fmt(value) : value}</span>
+        <span className="text-[10px] uppercase tracking-wider text-ink-3">{label}</span>
+        <span className="text-xs font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">{fmt ? fmt(value) : value}</span>
       </div>
       <input type="range" min={min} max={max} step={step} value={value}
         onChange={e => onChange(parseFloat(e.target.value))}
-        className="w-full accent-cyan-400" />
+        className="w-full accent-accent-cyan" />
     </label>
   )
 }
@@ -1109,34 +1112,34 @@ function useTilt(maxTiltDeg = 8) {
 // Flat workflow card.
 function WorkflowCard({ workflow: w, active, onSelect }) {
   // Family → fully-spelled Tailwind classes (JIT can't see interpolated strings)
-  const familyChip = w.family === 'upscale' ? 'bg-emerald-500/15 text-emerald-300'
-    : w.family === 'img2img' ? 'bg-cyan-500/15 text-cyan-300'
-    : w.family === 't2i'     ? 'bg-amber-500/15 text-amber-300'
-    : 'bg-cyan-500/15 text-cyan-300'
+  const familyChip = w.family === 'upscale' ? 'bg-accent-emerald/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+    : w.family === 'img2img' ? 'bg-accent-cyan/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
+    : w.family === 't2i'     ? 'bg-accent/15 text-accent'
+    : 'bg-accent-cyan/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
   return (
     <button type="button" onClick={onSelect}
       className={`luxe-card luxe-card-hover relative p-3 text-left overflow-hidden group ${
         active
-          ? 'ring-2 ring-cyan-400/70'
+          ? 'ring-2 ring-accent-cyan/70'
           : ''
       }`}>
       {active && (
-        <span aria-hidden className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-cyan-500 flex items-center justify-center text-black z-10">
+        <span aria-hidden className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-accent-cyan flex items-center justify-center text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))] z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </span>
       )}
       <div className="relative">
         <div className="flex items-baseline justify-between mb-0.5">
-          <span className={`text-xs font-bold ${active ? 'text-white' : 'text-gray-200'}`}>
+          <span className={`text-xs font-bold ${active ? 'text-ink-1' : 'text-ink-2'}`}>
             {w.icon} {w.label}
           </span>
-          <span className="text-[9px] font-mono text-gray-500">{w.eta}</span>
+          <span className="text-[9px] font-mono text-ink-3">{w.eta}</span>
         </div>
-        <p className={`text-[10px] leading-snug ${active ? 'text-gray-300' : 'text-gray-500'}`}>{w.blurb}</p>
+        <p className={`text-[10px] leading-snug ${active ? 'text-ink-2' : 'text-ink-3'}`}>{w.blurb}</p>
         <div className="flex gap-1 mt-1.5 text-[9px] flex-wrap">
           <span className={`px-1.5 py-0.5 rounded uppercase font-mono ${familyChip}`}>{w.family}</span>
-          {w.needsImage && <span className="px-1.5 py-0.5 rounded uppercase font-mono bg-gray-800 text-gray-400">img</span>}
-          {w.needsPrompt && <span className="px-1.5 py-0.5 rounded uppercase font-mono bg-gray-800 text-gray-400">prompt</span>}
+          {w.needsImage && <span className="px-1.5 py-0.5 rounded uppercase font-mono bg-surface-2 text-ink-2">img</span>}
+          {w.needsPrompt && <span className="px-1.5 py-0.5 rounded uppercase font-mono bg-surface-2 text-ink-2">prompt</span>}
         </div>
       </div>
     </button>
@@ -1153,22 +1156,22 @@ function PresetCard({ preset: p, active, onSelect, onExpand }) {
           : ''
       }`}>
       {active && (
-        <div className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-amber-500 flex items-center justify-center text-black z-10">
+        <div className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </div>
       )}
       <div className="relative">
         <div className="flex items-start justify-between mb-1.5">
-          <span className={`text-sm font-bold ${active ? 'text-white' : 'text-gray-200'}`}>
+          <span className={`text-sm font-bold ${active ? 'text-ink-1' : 'text-ink-2'}`}>
             <span className="mr-1.5">{p.icon}</span>{p.name}
           </span>
           <span onClick={(e) => { e.stopPropagation(); onExpand() }} role="button" tabIndex={0}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); onExpand() } }}
-            className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-gray-700 hover:border-cyan-400 text-gray-400 hover:text-cyan-300 transition-colors cursor-pointer">
+            className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-line-strong hover:border-accent-cyan text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors cursor-pointer">
             <ExpandAltOutlined /> Expand
           </span>
         </div>
-        <p className={`text-[11px] leading-snug ${active ? 'text-gray-300' : 'text-gray-500'}`}>
+        <p className={`text-[11px] leading-snug ${active ? 'text-ink-2' : 'text-ink-3'}`}>
           {p.short}
         </p>
       </div>
@@ -1255,8 +1258,8 @@ function GenerateSection({
     <>
       <section className={`grid gap-4 mb-6 ${t2iMode ? 'sm:grid-cols-1' : 'sm:grid-cols-2'}`}>
           {!t2iMode && (
-          <div className="rounded-2xl border-2 border-dashed border-gray-800 hover:border-cyan-500/40 transition-colors p-4 bg-gray-900/40">
-            <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Source image</p>
+          <div className="rounded-2xl border-2 border-dashed border-line hover:border-accent-cyan/40 transition-colors p-4 bg-surface-1/40">
+            <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">Source image</p>
             {sourceDataUrl ? (
               <div className="space-y-2">
                 <div className="relative">
@@ -1275,17 +1278,17 @@ function GenerateSection({
                   <div className="flex items-center justify-center gap-1.5 flex-wrap pt-1">
                     <button onClick={() => applyTransform('rotate-left')}
                       title="Rotate 90° counter-clockwise"
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-gray-700 hover:border-cyan-500 bg-gray-900/60 hover:bg-cyan-500/10 text-gray-300 hover:text-cyan-200 transition-colors">
+                      className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-line-strong hover:border-accent-cyan bg-surface-1/60 hover:bg-accent-cyan/10 text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
                       <ReloadOutlined /> Rotate L
                     </button>
                     <button onClick={() => applyTransform('rotate-right')}
                       title="Rotate 90° clockwise"
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-gray-700 hover:border-cyan-500 bg-gray-900/60 hover:bg-cyan-500/10 text-gray-300 hover:text-cyan-200 transition-colors">
+                      className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-line-strong hover:border-accent-cyan bg-surface-1/60 hover:bg-accent-cyan/10 text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
                       <ReloadOutlined /> Rotate R
                     </button>
                     <button onClick={() => applyTransform('mirror')}
                       title="Flip horizontally"
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-gray-700 hover:border-cyan-500 bg-gray-900/60 hover:bg-cyan-500/10 text-gray-300 hover:text-cyan-200 transition-colors">
+                      className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-line-strong hover:border-accent-cyan bg-surface-1/60 hover:bg-accent-cyan/10 text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
                       <SyncOutlined /> Mirror
                     </button>
                   </div>
@@ -1299,9 +1302,9 @@ function GenerateSection({
                   accept="image/*"
                   beforeUpload={handleFile}
                   style={{ background: 'transparent', borderColor: 'transparent', padding: '20px 0' }}>
-                  <UploadOutlined className="text-3xl text-cyan-400 mb-2" />
-                  <p className="text-sm text-gray-300">Drop image or click to upload</p>
-                  <p className="text-[10px] text-gray-500 mt-1">JPG / PNG / WEBP · max 8 MB</p>
+                  <UploadOutlined className="text-3xl text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] mb-2" />
+                  <p className="text-sm text-ink-2">Drop image or click to upload</p>
+                  <p className="text-[10px] text-ink-3 mt-1">JPG / PNG / WEBP · max 8 MB</p>
                 </Upload.Dragger>
                 {/* Camera capture as an alternative to upload — handy on
                     phones / laptops where the user wants to shoot a quick
@@ -1309,9 +1312,9 @@ function GenerateSection({
                 {setSourceDataUrl && (
                   <>
                     <div className="flex items-center gap-2 my-1">
-                      <div className="flex-1 h-px bg-gray-800" />
-                      <span className="text-[10px] uppercase tracking-wider text-gray-600">or</span>
-                      <div className="flex-1 h-px bg-gray-800" />
+                      <div className="flex-1 h-px bg-surface-2" />
+                      <span className="text-[10px] uppercase tracking-wider text-ink-3">or</span>
+                      <div className="flex-1 h-px bg-surface-2" />
                     </div>
                     <CameraCapture accentColor="#22d3ee" onSnap={handleCamera} />
                   </>
@@ -1323,12 +1326,12 @@ function GenerateSection({
 
           <div className="luxe-card p-4 flex flex-col">
             <div className="flex items-center justify-between mb-2">
-              <p className="text-[10px] uppercase tracking-wider text-gray-500">Enhanced output</p>
+              <p className="text-[10px] uppercase tracking-wider text-ink-3">Enhanced output</p>
               {status && status !== 'completed' && (
                 <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-lg border ${
-                  status === 'queued'     ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-                  : status === 'processing' ? 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40'
-                  : 'bg-rose-500/15 text-rose-300 border-rose-500/40'
+                  status === 'queued'     ? 'bg-accent/15 text-accent border-accent/40'
+                  : status === 'processing' ? 'bg-accent-cyan/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40'
+                  : 'bg-accent-rose/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-accent-rose/40'
                 }`}>{status}</span>
               )}
             </div>
@@ -1336,7 +1339,7 @@ function GenerateSection({
               <>
                 <img src={resultUrl} alt="enhanced" className="w-full max-h-72 object-contain rounded-lg" />
                 <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="text-[10px] text-gray-500">
+                  <span className="text-[10px] text-ink-3">
                     {activePreset?.name} · {job?.engine === 'cloud' ? 'Gemini' : '5090 local'}
                   </span>
                   <div className="flex items-center gap-1.5">
@@ -1350,11 +1353,11 @@ function GenerateSection({
                         const url = encodeURIComponent(resultUrl)
                         navigate(`/ai-video?image=${url}&fromImage=1&provider=optimized&mode=balanced${isVault ? '&vault=1' : ''}`)
                       }}
-                      className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 transition-colors">
+                      className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent/20 hover:bg-accent/30 text-accent border border-accent/40 transition-colors">
                       <ThunderboltOutlined /> Animate
                     </button>
                     <button onClick={downloadResult}
-                      className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition-colors">
+                      className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent-emerald/20 hover:bg-accent-emerald/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-accent-emerald/40 transition-colors">
                       <DownloadOutlined /> Download
                     </button>
                   </div>
@@ -1363,22 +1366,22 @@ function GenerateSection({
             ) : working ? (
               <div className="flex-1 flex flex-col gap-2 py-4">
                 <div className="flex items-center gap-3 px-2">
-                  <div className={`w-8 h-8 rounded-full border-2 shrink-0 animate-spin ${
+                  <div className={`w-8 h-8 rounded-full border-2 shrink-0 motion-safe:animate-spin ${
                     status === 'processing'
-                      ? 'border-cyan-500/30 border-t-cyan-400'
-                      : 'border-amber-500/30 border-t-amber-400'
+                      ? 'border-accent-cyan/30 border-t-accent-cyan'
+                      : 'border-accent/30 border-t-accent'
                   }`} />
                   <div className="flex-1">
                     <p className="text-xs font-semibold flex items-center gap-1.5">
                       {status === 'queued' ? (
-                        <><span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" /><span className="text-amber-300">Queued</span><span className="text-gray-500 font-normal">— waiting for worker</span></>
+                        <><span className="w-1.5 h-1.5 rounded-full bg-accent motion-safe:animate-pulse" /><span className="text-accent">Queued</span><span className="text-ink-3 font-normal">— waiting for worker</span></>
                       ) : status === 'processing' ? (
-                        <><span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" /><span className="text-cyan-300">Processing</span><span className="text-gray-500 font-normal">— on the 5090</span></>
+                        <><span className="w-1.5 h-1.5 rounded-full bg-accent-cyan motion-safe:animate-pulse" /><span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">Processing</span><span className="text-ink-3 font-normal">— on the 5090</span></>
                       ) : (
-                        <span className="text-gray-200">Enhancing…</span>
+                        <span className="text-ink-2">Enhancing…</span>
                       )}
                     </p>
-                    {job?.imageId && <p className="text-[9px] text-gray-700 font-mono break-all">{job.imageId}</p>}
+                    {job?.imageId && <p className="text-[9px] text-ink-3 font-mono break-all">{job.imageId}</p>}
                   </div>
                   {/* View toggle — flat tail ↔ AgentPlan tree. */}
                   <button
@@ -1415,17 +1418,17 @@ function GenerateSection({
                 {logsView === 'flat' && Array.isArray(job?.logs) && job.logs.length > 0 && (
                   <div className="mt-1">
                     <div className="flex items-center justify-between mb-1 px-1">
-                      <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-400">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald motion-safe:animate-pulse" />
                         live · {job.logs.length} {job.logs.length === 1 ? 'event' : 'events'}
                       </span>
                       <button type="button" onClick={() => setLogsModalOpen(true)}
-                        className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-cyan-500/40 hover:border-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 transition-colors">
+                        className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent-cyan/40 hover:border-accent-cyan bg-accent-cyan/10 hover:bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
                         <ExpandAltOutlined className="text-[9px]" /> Expand
                       </button>
                     </div>
                     <button type="button" onClick={() => setLogsModalOpen(true)}
-                      className="block w-full text-left rounded-lg bg-surface-elevated border border-gray-800/60 hover:border-cyan-500/40 transition-colors overflow-hidden">
+                      className="block w-full text-left rounded-lg bg-surface-elevated border border-line/60 hover:border-accent-cyan/40 transition-colors overflow-hidden">
                       <div className="max-h-40 sm:max-h-48 overflow-y-auto p-2">
                         <ul className="space-y-0.5">
                           {job.logs.slice(-12).map((entry, i) => (
@@ -1436,7 +1439,7 @@ function GenerateSection({
                           ))}
                         </ul>
                         {job.logs.length > 12 && (
-                          <p className="text-[9px] text-gray-500 mt-1 text-center">
+                          <p className="text-[9px] text-ink-3 mt-1 text-center">
                             + {job.logs.length - 12} earlier — click to see all
                           </p>
                         )}
@@ -1452,27 +1455,27 @@ function GenerateSection({
                 <div className="flex-1 flex flex-col items-center justify-center gap-3 py-6 px-3 text-center">
                   <div className="text-3xl">🛡️</div>
                   <div>
-                    <p className="text-amber-300 text-sm font-semibold mb-1">
+                    <p className="text-accent text-sm font-semibold mb-1">
                       Gemini declined this one
                     </p>
-                    <p className="text-gray-400 text-xs leading-relaxed max-w-[28ch] mx-auto">
+                    <p className="text-ink-2 text-xs leading-relaxed max-w-[28ch] mx-auto">
                       Cloud has safety filters around faces and identity-sensitive
-                      content. Switch to <span className="text-cyan-300 font-semibold">Local 5090</span> —
+                      content. Switch to <span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-semibold">Local 5090</span> —
                       no filters, runs on your own GPU, ~30 sec.
                     </p>
                   </div>
                   <div className="flex items-center gap-2 pt-1">
                     <button onClick={() => enhance('local')}
-                      className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-amber-500 text-black font-semibold hover:bg-amber-400 transition-colors">
+                      className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-accent text-accent-ink font-semibold hover:bg-accent transition-colors">
                       <DesktopOutlined /> Try on 5090
                     </button>
                     <button onClick={() => enhance()}
                       title="Retry on Cloud"
-                      className="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 border border-gray-700">
+                      className="text-xs px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-2 border border-line-strong">
                       <ReloadOutlined />
                     </button>
                   </div>
-                  <p className="text-[9px] text-gray-600 font-mono pt-1 break-all">{error}</p>
+                  <p className="text-[9px] text-ink-3 font-mono pt-1 break-all">{error}</p>
                 </div>
               ) : (
                 <div className="flex-1 flex flex-col justify-center py-4">
@@ -1483,7 +1486,7 @@ function GenerateSection({
                     description={error}
                     action={
                       <button onClick={() => enhance()}
-                        className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-300 hover:bg-amber-500/20 inline-flex items-center gap-1">
+                        className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent/40 bg-accent/12 text-accent hover:bg-accent/20 inline-flex items-center gap-1">
                         <ReloadOutlined /> Retry
                       </button>
                     }
@@ -1491,7 +1494,7 @@ function GenerateSection({
                 </div>
               )
             ) : (
-              <div className="flex-1 flex items-center justify-center text-xs text-gray-600">
+              <div className="flex-1 flex items-center justify-center text-xs text-ink-3">
                 Result will appear here
               </div>
             )}
@@ -1504,13 +1507,13 @@ function GenerateSection({
           <section className="mb-6 space-y-4">
             <div>
               <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-                <h2 className="text-xs uppercase tracking-wider text-gray-500">
+                <h2 className="text-xs uppercase tracking-wider text-ink-3">
                   {t2iMode ? 'Text → Image workflow' : 'Workflow'}
                 </h2>
                 {/* Family filter chips — quick categorisation of the
                     workflow list. Hidden in t2iMode (already filtered). */}
                 {!t2iMode && setFamilyFilter && (
-                  <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-gray-900/60 border border-gray-800">
+                  <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-surface-1/60 border border-line">
                     {[
                       { id: 'all',     label: 'All' },
                       { id: 'img2img', label: 'Image → Image' },
@@ -1523,8 +1526,8 @@ function GenerateSection({
                         <button key={c.id} onClick={() => setFamilyFilter(c.id)}
                           className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-colors ${
                             active
-                              ? 'bg-cyan-500 text-white'
-                              : 'text-gray-400 hover:text-gray-200 hover:bg-gray-800/60'
+                              ? 'bg-accent-cyan text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))]'
+                              : 'text-ink-2 hover:text-ink-1 hover:bg-surface-2/60'
                           }`}>
                           {c.label}
                         </button>
@@ -1535,7 +1538,7 @@ function GenerateSection({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 [perspective:1200px]">
                 {visibleWorkflows.length === 0 ? (
-                  <div className="col-span-full text-center text-xs text-gray-500 py-6 border border-dashed border-gray-800 rounded-xl">
+                  <div className="col-span-full text-center text-xs text-ink-3 py-6 border border-dashed border-line rounded-xl">
                     No workflows in this category — pick another filter above.
                   </div>
                 ) : visibleWorkflows.map(w => {
@@ -1557,9 +1560,9 @@ function GenerateSection({
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <div className="flex items-center gap-2">
-                    <label className="text-[10px] uppercase tracking-wider text-gray-500">Prompt</label>
+                    <label className="text-[10px] uppercase tracking-wider text-ink-3">Prompt</label>
                     <Tooltip title={`Tuned for ${tip?.label || 'SDXL'} — ${tip?.cfg || ''}`}>
-                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-gray-800/60 text-gray-400 border border-gray-700/50">
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-surface-2/60 text-ink-2 border border-line-strong/50">
                         {tip?.label || promptFamily}
                       </span>
                     </Tooltip>
@@ -1567,11 +1570,11 @@ function GenerateSection({
                   <div className="flex items-center gap-1.5">
                     <button type="button" onClick={() => setPromptHelperOpen?.(true)}
                       title="Help me write a prompt for this model"
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-amber-500/40 hover:border-amber-400 bg-amber-500/12 hover:bg-amber-500/20 text-amber-300 transition-colors">
+                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent transition-colors">
                       <BulbOutlined className="text-[10px]" /> Help me write
                     </button>
                     <button type="button" onClick={() => setAtelierPrompt('')}
-                      className="text-[10px] text-gray-500 hover:text-gray-300 transition-colors">
+                      className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors">
                       clear
                     </button>
                   </div>
@@ -1607,7 +1610,7 @@ function GenerateSection({
                   maxLength={2000}
                   showCount
                 />
-                <p className="text-[10px] text-gray-600 mt-1">
+                <p className="text-[10px] text-ink-3 mt-1">
                   {tip?.blurb || 'Pick a template to autofill — or stack multiple. You can edit freely afterwards.'}
                 </p>
               </div>
@@ -1641,8 +1644,8 @@ function GenerateSection({
               )
               return (
                 <div>
-                  <label className="text-[10px] uppercase tracking-wider text-gray-500 block mb-1">
-                    Checkpoint <span className="text-gray-700 normal-case font-normal">— installed on the 5090</span>
+                  <label className="text-[10px] uppercase tracking-wider text-ink-3 block mb-1">
+                    Checkpoint <span className="text-ink-3 normal-case font-normal">— installed on the 5090</span>
                   </label>
                   <Select
                     className="luxe-input w-full"
@@ -1659,23 +1662,23 @@ function GenerateSection({
                     }))}
                     optionRender={(opt) => (
                       <div className="py-0.5">
-                        <div className="text-[12px] font-semibold text-gray-100 leading-tight">
+                        <div className="text-[12px] font-semibold text-ink-1 leading-tight">
                           {opt.data.label}
                         </div>
-                        <div className="text-[10px] text-gray-500 leading-snug mt-0.5">
+                        <div className="text-[10px] text-ink-3 leading-snug mt-0.5">
                           {opt.data._blurb}
                         </div>
                       </div>
                     )}
                   />
                   {meta ? (
-                    <p className="text-[10px] text-cyan-300 mt-1 leading-snug">
+                    <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] mt-1 leading-snug">
                       💡 Auto-tuned: steps={meta.defaults.steps}, CFG={meta.defaults.cfg}
                       {meta.defaults.denoise != null && `, denoise=${meta.defaults.denoise}`}
                       . {meta.note || 'Standard SDXL tunings.'}
                     </p>
                   ) : (
-                    <p className="text-[10px] text-gray-600 mt-1">
+                    <p className="text-[10px] text-ink-3 mt-1">
                       Leave blank to use {wf.label}'s default checkpoint.
                     </p>
                   )}
@@ -1688,7 +1691,7 @@ function GenerateSection({
                 Demystifies what the denoise slider actually does. */}
             {showDenoise && wf.id === 'custom-sdxl' && (
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-[10px] uppercase tracking-wider text-gray-500">Variation</span>
+                <span className="text-[10px] uppercase tracking-wider text-ink-3">Variation</span>
                 {[
                   { label: 'Subtle',   v: 0.25, hint: 'small polish, identity preserved' },
                   { label: 'Balanced', v: 0.50, hint: 'noticeable rework, recognizable' },
@@ -1702,8 +1705,8 @@ function GenerateSection({
                         onClick={() => setTunings(t => ({ ...t, denoise: p.v }))}
                         className={`text-[10px] px-2.5 py-1 rounded-lg border transition-colors ${
                           active
-                            ? 'bg-amber-500/20 text-amber-100 border-amber-400/60'
-                            : 'bg-gray-900/60 text-gray-400 border-gray-800 hover:border-gray-700 hover:text-gray-200'
+                            ? 'bg-accent/20 text-accent border-accent/60'
+                            : 'bg-surface-1/60 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
                         }`}>
                         {p.label} <span className="font-mono opacity-60">{p.v.toFixed(2)}</span>
                       </button>
@@ -1715,7 +1718,7 @@ function GenerateSection({
 
             {/* Fine-tunes — show only the ones relevant to this workflow */}
             {(showSteps || showDenoise || showCfg || showWH) && (
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-lg bg-gray-900/40 border border-gray-800">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3 rounded-lg bg-surface-1/40 border border-line">
                 {showSteps && (
                   <Tuner label="Steps" value={tunings.steps} min={1} max={50} step={1}
                     onChange={v => setTunings(t => ({ ...t, steps: v }))} />
@@ -1742,7 +1745,7 @@ function GenerateSection({
         ) : (
           // Cloud mode: existing preset cards (now with 3D tilt + glow)
           <section className="mb-6">
-            <h2 className="text-xs uppercase tracking-wider text-gray-500 mb-3">Choose a polish</h2>
+            <h2 className="text-xs uppercase tracking-wider text-ink-3 mb-3">Choose a polish</h2>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 [perspective:1200px]">
               {PRESETS.map(p => (
                 <PresetCard key={p.id} preset={p}
@@ -1756,10 +1759,10 @@ function GenerateSection({
 
         {/* ─── Action ─── */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-ink-3">
             {isAtelier
-              ? <>Active: <span className="text-cyan-300 font-semibold">{wf.label}</span></>
-              : <>Active preset: <span className="text-cyan-300 font-semibold">{activePreset?.name}</span></>}
+              ? <>Active: <span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-semibold">{wf.label}</span></>
+              : <>Active preset: <span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-semibold">{activePreset?.name}</span></>}
           </p>
           <button onClick={() => enhance()} disabled={(wf.needsImage && !sourceDataUrl && isAtelier) || (!isAtelier && !sourceDataUrl) || working}
             className={`luxe-btn luxe-btn-primary w-full sm:w-auto ${
@@ -1820,9 +1823,9 @@ function ImageLibrary({ refreshKey }) {
     Modal.confirm({
       title: 'Delete this image?',
       content: (
-        <div className="text-sm text-gray-100">
-          <p className="mb-2 italic line-clamp-2 text-gray-200">"{img.prompt?.slice(0, 200)}"</p>
-          <p className="text-xs text-rose-300 font-medium">
+        <div className="text-sm text-ink-1">
+          <p className="mb-2 italic line-clamp-2 text-ink-2">"{img.prompt?.slice(0, 200)}"</p>
+          <p className="text-xs text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-medium">
             ⚠ Removes the row + Cloudinary asset. Can't be undone.
           </p>
         </div>
@@ -1865,11 +1868,11 @@ function ImageLibrary({ refreshKey }) {
     Modal.confirm({
       title: `${verb} ${ids.length} image${ids.length === 1 ? '' : 's'}?`,
       content: action === 'delete' ? (
-        <p className="text-sm text-rose-300 font-medium">⚠ Removes rows + Cloudinary assets. Can't be undone.</p>
+        <p className="text-sm text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-medium">⚠ Removes rows + Cloudinary assets. Can't be undone.</p>
       ) : action === 'move-to-vault' ? (
-        <p className="text-sm text-gray-100">Selected items vanish from the public showcase. Only visible in 🔒 Vault tab.</p>
+        <p className="text-sm text-ink-1">Selected items vanish from the public showcase. Only visible in 🔒 Vault tab.</p>
       ) : (
-        <p className="text-sm text-gray-100">Selected items become visible to anyone in the 🌐 Public tab.</p>
+        <p className="text-sm text-ink-1">Selected items become visible to anyone in the 🌐 Public tab.</p>
       ),
       okText: verb,
       okButtonProps: action === 'delete' ? { danger: true } : {},
@@ -1906,12 +1909,12 @@ function ImageLibrary({ refreshKey }) {
       {/* Visibility toggle — Public showcase / Vault (private, requires login).
           Vault chip is hidden entirely when not logged in. */}
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-gray-900/60 border border-gray-800 w-fit">
+        <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-1/60 border border-line w-fit">
           <button onClick={() => setVisibility('public')}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${
               visibility === 'public'
-                ? 'bg-cyan-500/15 text-white border border-cyan-400/40'
-                : 'text-gray-400 hover:text-gray-200'
+                ? 'bg-accent-cyan/15 text-ink-1 border border-accent-cyan/40'
+                : 'text-ink-2 hover:text-ink-1'
             }`}>
             <GlobalOutlined />
             <span className="font-semibold">Public</span>
@@ -1921,8 +1924,8 @@ function ImageLibrary({ refreshKey }) {
             <button onClick={() => setVisibility('vault')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${
                 visibility === 'vault'
-                  ? 'bg-cyan-500/15 text-white border border-cyan-400/40'
-                  : 'text-gray-400 hover:text-gray-200'
+                  ? 'bg-accent-cyan/15 text-ink-1 border border-accent-cyan/40'
+                  : 'text-ink-2 hover:text-ink-1'
               }`}>
               <LockOutlined />
               <span className="font-semibold">Vault</span>
@@ -1935,19 +1938,19 @@ function ImageLibrary({ refreshKey }) {
         <button onClick={() => setSelectMode(s => !s)}
           className={`px-3 py-1.5 text-xs rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
             selectMode
-              ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
-              : 'bg-gray-900/60 text-gray-400 border-gray-800 hover:border-gray-700 hover:text-gray-200'
+              ? 'bg-accent/20 text-accent border-accent/50'
+              : 'bg-surface-1/60 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
           }`}>
           {selectMode ? `Selecting (${selCount})` : <><CheckOutlined /> Select</>}
         </button>
         {selectMode && (
           <>
             <button onClick={selectAllOnPage}
-              className="px-2 py-1.5 text-[10px] rounded-lg bg-gray-900/60 text-gray-400 border border-gray-800 hover:text-gray-200">
+              className="px-2 py-1.5 text-[10px] rounded-lg bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
               All on page
             </button>
             <button onClick={clearSelection}
-              className="px-2 py-1.5 text-[10px] rounded-lg bg-gray-900/60 text-gray-400 border border-gray-800 hover:text-gray-200">
+              className="px-2 py-1.5 text-[10px] rounded-lg bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
               Clear
             </button>
           </>
@@ -1961,8 +1964,8 @@ function ImageLibrary({ refreshKey }) {
             <button key={f.v} onClick={() => setFilter(f.v)}
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
                 active
-                  ? 'bg-cyan-600/20 text-cyan-300 border-cyan-500/40'
-                  : 'bg-gray-800/60 hover:bg-gray-800 text-gray-400 border-transparent hover:border-gray-700'
+                  ? 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40'
+                  : 'bg-surface-2/60 hover:bg-surface-2 text-ink-2 border-transparent hover:border-line-strong'
               }`}>
               <span>{f.label}</span>
               {f.n != null && <span className="text-[10px] opacity-70 font-mono">({f.n})</span>}
@@ -1974,13 +1977,16 @@ function ImageLibrary({ refreshKey }) {
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {[1,2,3,4,5,6,7,8].map(i => (
-            <div key={i} className="aspect-square rounded-lg bg-gray-900/40 animate-pulse" />
+            <div key={i} className="aspect-square rounded-lg bg-surface-1/40 motion-safe:animate-pulse" />
           ))}
         </div>
       ) : data.items.length === 0 ? (
-        <div className="py-16 text-center text-gray-500 text-sm">
-          No {filter === 'all' ? '' : filter} enhancements yet.
-        </div>
+        <EmptyState
+          icon={<PictureOutlined />}
+          title={filter === 'all' ? 'No enhancements yet' : `No ${filter} enhancements yet`}
+          hint="Upload a photo above and run an enhancement — finished images land here with before/after previews."
+          example={filter === 'all' ? 'Try: "restore this old family photo, 4x upscale"' : undefined}
+        />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {data.items.map(it => (
@@ -2001,25 +2007,25 @@ function ImageLibrary({ refreshKey }) {
           BE rejects with 401 if missing. */}
       {selectMode && selCount > 0 && (
         <div className="sticky bottom-3 z-30 mx-auto max-w-xl">
-          <div className="rounded-lg border border-cyan-500/40 bg-gray-950/95 backdrop-blur p-3 flex items-center justify-between gap-3 flex-wrap">
-            <span className="text-xs text-gray-300">
-              <span className="font-mono text-cyan-300">{selCount}</span> selected
+          <div className="rounded-lg border border-accent-cyan/40 bg-bg/95 backdrop-blur p-3 flex items-center justify-between gap-3 flex-wrap">
+            <span className="text-xs text-ink-2">
+              <span className="font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">{selCount}</span> selected
             </span>
             <div className="flex items-center gap-1.5 flex-wrap">
               {loggedIn && visibility === 'public' && (
                 <button onClick={() => doBulk('move-to-vault')} disabled={bulkBusy}
-                  className="flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 font-semibold disabled:opacity-50">
+                  className="flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-accent-emerald/20 hover:bg-accent-emerald/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-accent-emerald/40 font-semibold disabled:opacity-50">
                   <LockOutlined /> Move to Vault
                 </button>
               )}
               {loggedIn && visibility === 'vault' && (
                 <button onClick={() => doBulk('make-public')} disabled={bulkBusy}
-                  className="flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 font-semibold disabled:opacity-50">
+                  className="flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-accent-cyan/20 hover:bg-accent-cyan/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40 font-semibold disabled:opacity-50">
                   <GlobalOutlined /> Make public
                 </button>
               )}
               <button onClick={() => doBulk('delete')} disabled={bulkBusy}
-                className="flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 font-semibold disabled:opacity-50">
+                className="flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-accent-rose/20 hover:bg-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/40 font-semibold disabled:opacity-50">
                 <DeleteOutlined /> Delete
               </button>
             </div>
@@ -2051,10 +2057,10 @@ function LibraryCard({ image, onDelete, selectMode = false, checked = false, onT
     ? { to: `/image-enhancer/${encodeURIComponent(image.imageId)}` }
     : { href: url || '#', target: '_blank', rel: 'noopener' }
   return (
-    <div className={`group relative aspect-square rounded-lg overflow-hidden border transition-colors bg-gray-900/40 ${
+    <div className={`group relative aspect-square rounded-lg overflow-hidden border transition-colors bg-surface-1/40 ${
       checked
-        ? 'border-cyan-400 ring-2 ring-cyan-400/40'
-        : 'border-gray-800 hover:border-cyan-400/50'
+        ? 'border-accent-cyan ring-2 ring-accent-cyan/40'
+        : 'border-line hover:border-accent-cyan/50'
     }`}>
       <Linker {...linkerProps} onClick={handleClick}
         className={`block w-full h-full ${selectMode ? 'cursor-pointer' : ''}`}>
@@ -2077,21 +2083,21 @@ function LibraryCard({ image, onDelete, selectMode = false, checked = false, onT
         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleSelect?.() }}
           className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-all z-20 ${
             checked
-              ? 'bg-cyan-400 text-black shadow-md'
-              : 'bg-black/70 text-gray-400 border border-white/20 hover:bg-black/90 hover:text-white'
+              ? 'bg-accent-cyan text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))] shadow-md'
+              : 'bg-bg/70 text-ink-2 border border-line-strong hover:bg-bg/90 hover:text-ink-1'
           }`}>
           {checked ? <CheckOutlined className="text-[11px]" /> : ''}
         </button>
       )}
 
-      <div className="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-black/60 text-white border border-white/10 inline-flex items-center gap-1">
+      <div className="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-bg/60 text-ink-1 border border-line inline-flex items-center gap-1">
         {image.engine === 'cloud' ? <><CloudOutlined /> Gemini</> : <><DesktopOutlined /> 5090</>}
       </div>
       {image.status !== 'completed' && (
         <div className={`pointer-events-none absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
-          image.status === 'failed' ? 'bg-rose-500/80 text-white'
-          : image.status === 'processing' ? 'bg-cyan-500/80 text-white'
-          : 'bg-amber-500/80 text-black'
+          image.status === 'failed' ? 'bg-accent-rose/80 text-ink-1'
+          : image.status === 'processing' ? 'bg-accent-cyan/80 text-ink-1'
+          : 'bg-accent/80 text-accent-ink'
         }`}>{image.status}</div>
       )}
       {/* Action buttons — appear on hover (or always on touch). Vault toggle
@@ -2102,28 +2108,28 @@ function LibraryCard({ image, onDelete, selectMode = false, checked = false, onT
           {url && (
             <button onClick={animate}
               title="Animate this image (→ AI Video Studio)"
-              className="w-7 h-7 flex items-center justify-center rounded-lg bg-black/70 hover:bg-amber-600 text-gray-200 hover:text-white text-xs">
+              className="w-7 h-7 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent text-ink-2 hover:text-ink-1 text-xs">
               <ThunderboltOutlined />
             </button>
           )}
           {loggedIn && image.vault === 0 && onMoveToVault && (
             <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onMoveToVault() }}
               title="Move to Vault (private)"
-              className="w-7 h-7 flex items-center justify-center rounded-lg bg-black/70 hover:bg-emerald-600 text-gray-200 hover:text-white">
+              className="w-7 h-7 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent-emerald text-ink-2 hover:text-ink-1">
               <LockOutlined className="text-xs" />
             </button>
           )}
           {loggedIn && image.vault === 1 && onMakePublic && (
             <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onMakePublic() }}
               title="Make public"
-              className="w-7 h-7 flex items-center justify-center rounded-lg bg-black/70 hover:bg-cyan-600 text-gray-200 hover:text-white text-xs">
+              className="w-7 h-7 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent-cyan text-ink-2 hover:text-ink-1 text-xs">
               <GlobalOutlined />
             </button>
           )}
           {onDelete && (
             <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(image) }}
               title="Delete"
-              className="w-7 h-7 flex items-center justify-center rounded-lg bg-black/70 hover:bg-rose-600 text-gray-200 hover:text-white">
+              className="w-7 h-7 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent-rose text-ink-2 hover:text-ink-1">
               <DeleteOutlined className="text-xs" />
             </button>
           )}
@@ -2198,20 +2204,20 @@ function PromptHelperModal({
       centered
       closeIcon={null}
       styles={{
-        content: { background: '#0b0f17', padding: 0, borderRadius: 16, border: '1px solid rgba(251,191,36,0.25)', maxWidth: '95vw' },
+        content: { padding: 0, borderRadius: 16, overflow: 'hidden', maxWidth: '95vw' },
         body: { padding: 0 },
         mask: { backdropFilter: 'blur(6px)' },
       }}>
       {/* ── Header ─────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-gray-800/80 bg-amber-500/8">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-line/80 bg-accent/8">
         <div className="flex items-center gap-2 min-w-0">
-          <BulbOutlined className="text-amber-400 shrink-0" />
+          <BulbOutlined className="text-accent shrink-0" />
           <div className="min-w-0">
-            <h3 className="text-xs sm:text-sm font-semibold text-white tracking-wide">
+            <h3 className="text-xs sm:text-sm font-semibold text-ink-1 tracking-wide">
               Prompt helper
-              <span className="ml-2 text-[10px] font-mono text-amber-300/80">{tip.label}</span>
+              <span className="ml-2 text-[10px] font-mono text-accent">{tip.label}</span>
             </h3>
-            <p className="text-[10px] text-gray-500 leading-snug mt-0.5">{tip.blurb}</p>
+            <p className="text-[10px] text-ink-3 leading-snug mt-0.5">{tip.blurb}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -2219,12 +2225,12 @@ function PromptHelperModal({
             <button
               onClick={() => { setIdea(''); setCoachResult(null); setCoachError('') }}
               title="Clear the idea + last result"
-              className="text-[10px] uppercase tracking-wider text-gray-500 hover:text-amber-300 px-2 py-1 rounded border border-gray-800 hover:border-amber-500/50 inline-flex items-center gap-1">
+              className="text-[10px] uppercase tracking-wider text-ink-3 hover:text-accent px-2 py-1 rounded border border-line hover:border-accent/50 inline-flex items-center gap-1">
               <ReloadOutlined /> Reset
             </button>
           )}
           <button onClick={onClose}
-            className="text-[10px] uppercase tracking-wider text-gray-500 hover:text-gray-300 px-2 py-1 rounded border border-gray-800 hover:border-gray-700">
+            className="text-[10px] uppercase tracking-wider text-ink-3 hover:text-ink-2 px-2 py-1 rounded border border-line hover:border-line-strong">
             esc
           </button>
         </div>
@@ -2235,10 +2241,10 @@ function PromptHelperModal({
         {/* ── Section: AI coach ────────────────────────────── */}
         <section>
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold inline-flex items-center gap-1.5">
+            <span className="text-[10px] uppercase tracking-wider text-accent font-semibold inline-flex items-center gap-1.5">
               <BulbOutlined /> Describe what you want
             </span>
-            <span className="text-[9px] font-mono text-gray-600">powered by Groq · llama-3.3-70b</span>
+            <span className="text-[9px] font-mono text-ink-3">powered by Groq · llama-3.3-70b</span>
           </div>
           <Input.TextArea
             value={idea}
@@ -2262,18 +2268,18 @@ function PromptHelperModal({
             <Alert type="error" showIcon message={coachError} className="!mt-2" />
           )}
           <div className="flex items-center justify-between gap-2 mt-2">
-            <p className="text-[10px] text-gray-600">
-              Press <span className="font-mono text-gray-400">Enter</span> to ask · Shift+Enter for newline
+            <p className="text-[10px] text-ink-3">
+              Press <span className="font-mono text-ink-2">Enter</span> to ask · Shift+Enter for newline
             </p>
             <button onClick={askCoach} disabled={coachLoading || !idea.trim()}
               className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 coachLoading || !idea.trim()
-                  ? 'bg-gray-800 text-gray-600 cursor-not-allowed'
-                  : 'bg-amber-500 text-black hover:bg-amber-400'
+                  ? 'bg-surface-2 text-ink-3 cursor-not-allowed'
+                  : 'bg-accent text-accent-ink hover:bg-accent'
               }`}>
               {coachLoading ? (
                 <>
-                  <span className="w-3 h-3 rounded-full border-2 border-black/30 border-t-black animate-spin" />
+                  <span className="w-3 h-3 rounded-full border-2 border-ink-1/30 border-t-ink-1 motion-safe:animate-spin" />
                   Thinking…
                 </>
               ) : (
@@ -2283,59 +2289,59 @@ function PromptHelperModal({
           </div>
 
           {coachResult && (
-            <div className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/8 p-3 space-y-3">
+            <div className="mt-3 rounded-lg border border-accent/40 bg-accent/8 p-3 space-y-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
+                  <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">
                     Tuned prompt
                   </span>
                   <div className="flex items-center gap-1">
                     <button onClick={() => copy(coachResult.prompt)}
-                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700">
+                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-2 border border-line-strong">
                       <CopyOutlined /> Copy
                     </button>
                     <button onClick={() => onApply(coachResult.prompt, coachResult.negative)}
                       title={coachResult.negative ? 'Apply prompt + negative' : 'Apply prompt'}
-                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border border-amber-500/50 font-semibold">
+                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-accent/25 hover:bg-accent/35 text-accent border border-accent/50 font-semibold">
                       <CheckOutlined /> Use {coachResult.negative ? 'both' : 'this'}
                     </button>
                   </div>
                 </div>
-                <p className="text-[12px] text-gray-200 font-mono leading-relaxed whitespace-pre-wrap break-words">
+                <p className="text-[12px] text-ink-2 font-mono leading-relaxed whitespace-pre-wrap break-words">
                   {coachResult.prompt}
                 </p>
               </div>
               {family === 'flux' && !coachResult.negative && (
-                <div className="pt-2 border-t border-amber-500/20">
-                  <p className="text-[10px] text-gray-500 italic">
+                <div className="pt-2 border-t border-accent/20">
+                  <p className="text-[10px] text-ink-3 italic">
                     Flux Kontext doesn't use negative prompts. Steer edits via the positive prompt only.
                   </p>
                 </div>
               )}
               {coachResult.negative && (
-                <div className="pt-2 border-t border-amber-500/20">
+                <div className="pt-2 border-t border-accent/20">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] uppercase tracking-wider text-rose-300 font-semibold">
+                    <span className="text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-semibold">
                       Negative prompt (suggested)
                     </span>
                     <div className="flex items-center gap-1">
                       <button onClick={() => copy(coachResult.negative, 'Negative')}
-                        className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700">
+                        className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-2 border border-line-strong">
                         <CopyOutlined /> Copy
                       </button>
                       {onApplyNegative && (
                         <button onClick={() => { onApplyNegative(coachResult.negative); notice.success('Negative prompt applied') }}
-                          className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 font-semibold">
+                          className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-accent-rose/20 hover:bg-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/40 font-semibold">
                           <CheckOutlined /> Apply
                         </button>
                       )}
                     </div>
                   </div>
-                  <p className="text-[11px] text-gray-400 font-mono leading-relaxed whitespace-pre-wrap break-words">
+                  <p className="text-[11px] text-ink-2 font-mono leading-relaxed whitespace-pre-wrap break-words">
                     {coachResult.negative}
                   </p>
-                  <p className="text-[9px] text-gray-600 mt-1.5">
-                    Click <span className="text-rose-300 font-semibold">Apply</span> to drop it into the Negative prompt field below the main prompt.
+                  <p className="text-[9px] text-ink-3 mt-1.5">
+                    Click <span className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-semibold">Apply</span> to drop it into the Negative prompt field below the main prompt.
                   </p>
                 </div>
               )}
@@ -2346,10 +2352,10 @@ function PromptHelperModal({
         {/* ── Divider ───────────────────────────────────────── */}
         <div className="relative">
           <div className="absolute inset-0 flex items-center" aria-hidden>
-            <div className="w-full border-t border-gray-800" />
+            <div className="w-full border-t border-line" />
           </div>
           <div className="relative flex justify-center">
-            <span className="px-2 bg-surface-base text-[9px] uppercase tracking-widest text-gray-600">
+            <span className="px-2 bg-surface-base text-[9px] uppercase tracking-widest text-ink-3">
               or pick a starter
             </span>
           </div>
@@ -2358,20 +2364,20 @@ function PromptHelperModal({
         {/* ── Section: Samples ─────────────────────────────── */}
         <section>
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] uppercase tracking-wider text-cyan-300 font-semibold">
+            <span className="text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-semibold">
               Sample prompts for {tip.label}
             </span>
-            <span className="text-[9px] font-mono text-gray-600">{samples.length} starter{samples.length === 1 ? '' : 's'}</span>
+            <span className="text-[9px] font-mono text-ink-3">{samples.length} starter{samples.length === 1 ? '' : 's'}</span>
           </div>
           <ul className="space-y-2">
             {samples.map((s, i) => (
-              <li key={i} className="rounded-xl border border-gray-800 bg-gray-900/40 hover:border-cyan-500/40 transition-colors p-3 group">
+              <li key={i} className="rounded-xl border border-line bg-surface-1/40 hover:border-accent-cyan/40 transition-colors p-3 group">
                 <div className="flex items-center justify-between mb-1.5 gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-[12px] font-semibold text-gray-100 line-clamp-2 leading-tight">{s.title}</span>
+                    <span className="text-[12px] font-semibold text-ink-1 line-clamp-2 leading-tight">{s.title}</span>
                     <div className="flex gap-1 shrink-0">
                       {(s.tags || []).map(t => (
-                        <span key={t} className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-gray-800 text-gray-500">
+                        <span key={t} className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-surface-2 text-ink-3">
                           {t}
                         </span>
                       ))}
@@ -2380,36 +2386,36 @@ function PromptHelperModal({
                   <div className="flex items-center gap-1 shrink-0">
                     <Tooltip title="Copy to clipboard">
                       <button onClick={() => copy(s.text)}
-                        className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-gray-800/70 hover:bg-gray-700 text-gray-400 hover:text-gray-200 border border-gray-700/60">
+                        className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-surface-2/70 hover:bg-surface-2 text-ink-2 hover:text-ink-1 border border-line-strong/60">
                         <CopyOutlined />
                       </button>
                     </Tooltip>
                     {currentPrompt?.trim() && (
                       <Tooltip title="Append to current prompt (comma-separated)">
                         <button onClick={() => onAppend(s.text)}
-                          className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-gray-800/70 hover:bg-gray-700 text-gray-400 hover:text-gray-200 border border-gray-700/60">
+                          className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-surface-2/70 hover:bg-surface-2 text-ink-2 hover:text-ink-1 border border-line-strong/60">
                           + add
                         </button>
                       </Tooltip>
                     )}
                     <button onClick={() => onApply(s.text)}
-                      className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 font-semibold">
+                      className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-accent-cyan/20 hover:bg-accent-cyan/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40 font-semibold">
                       <CheckOutlined /> Use
                     </button>
                   </div>
                 </div>
-                <p className="text-[11px] text-gray-400 font-mono leading-relaxed break-words">
+                <p className="text-[11px] text-ink-2 font-mono leading-relaxed break-words">
                   {s.text}
                 </p>
                 {s.neg && (
                   <details className="mt-2">
-                    <summary className="text-[10px] text-rose-300/80 cursor-pointer hover:text-rose-300">
+                    <summary className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] cursor-pointer hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">
                       Negative prompt (recommended for {tip.label})
                     </summary>
                     <div className="mt-1 flex items-start gap-2">
-                      <p className="text-[10px] text-gray-500 font-mono leading-relaxed flex-1 break-words">{s.neg}</p>
+                      <p className="text-[10px] text-ink-3 font-mono leading-relaxed flex-1 break-words">{s.neg}</p>
                       <button onClick={() => copy(s.neg, 'Negative')}
-                        className="shrink-0 flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-400">
+                        className="shrink-0 flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded bg-surface-2 hover:bg-surface-2 text-ink-2">
                         <CopyOutlined />
                       </button>
                     </div>
@@ -2442,29 +2448,29 @@ function ImageLogModal({ open, onClose, job }) {
       centered
       closeIcon={null}
       styles={{
-        content: { background: '#0b0f17', padding: 0, borderRadius: 16, border: '1px solid rgba(34,211,238,0.25)', maxWidth: '95vw' },
+        content: { padding: 0, borderRadius: 16, overflow: 'hidden', maxWidth: '95vw' },
         body: { padding: 0 },
         header: { display: 'none' },
         mask: { backdropFilter: 'blur(6px)' },
       }}>
-      <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-gray-800/80 bg-cyan-500/8">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-line/80 bg-accent-cyan/8">
         <div className="flex items-center gap-2 min-w-0">
           <span className={`w-2 h-2 rounded-full shrink-0 ${
-            job?.status === 'completed' ? 'bg-emerald-400'
-            : job?.status === 'failed' ? 'bg-rose-400'
-            : 'bg-emerald-400 animate-pulse'
+            job?.status === 'completed' ? 'bg-accent-emerald'
+            : job?.status === 'failed' ? 'bg-accent-rose'
+            : 'bg-accent-emerald motion-safe:animate-pulse'
           }`} />
-          <h3 className="text-xs sm:text-sm font-semibold text-white tracking-wide truncate">
-            <span className="text-gray-400">Atelier ·</span>{' '}
-            <span className="font-mono text-cyan-300 text-[10px] sm:text-xs">{job?.imageId}</span>
+          <h3 className="text-xs sm:text-sm font-semibold text-ink-1 tracking-wide truncate">
+            <span className="text-ink-2">Atelier ·</span>{' '}
+            <span className="font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] text-[10px] sm:text-xs">{job?.imageId}</span>
           </h3>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <span className="hidden sm:inline text-[10px] uppercase tracking-wider text-gray-500">
+          <span className="hidden sm:inline text-[10px] uppercase tracking-wider text-ink-3">
             {logs.length} {logs.length === 1 ? 'event' : 'events'}
           </span>
           <button type="button" onClick={onClose}
-            className="text-gray-400 hover:text-white text-xs px-2 py-1 rounded"
+            className="text-ink-2 hover:text-ink-1 text-xs px-2 py-1 rounded"
             aria-label="Close">
             ×
           </button>
@@ -2472,12 +2478,12 @@ function ImageLogModal({ open, onClose, job }) {
       </div>
       <div ref={scrollRef} className="max-h-[65vh] overflow-y-auto p-4 sm:p-5 bg-surface-overlay">
         {logs.length === 0 ? (
-          <p className="text-gray-500 text-sm text-center py-12">Waiting for the worker to emit its first event…</p>
+          <p className="text-ink-3 text-sm text-center py-12">Waiting for the worker to emit its first event…</p>
         ) : (
           <ul className="space-y-1.5">
             {logs.map((entry, i) => (
               <li key={`${entry?.ts || i}-${i}`} className="flex gap-2 sm:gap-3 items-start">
-                <span className="text-[9px] sm:text-[10px] font-mono text-gray-600 shrink-0 pt-0.5 select-none">
+                <span className="text-[9px] sm:text-[10px] font-mono text-ink-3 shrink-0 pt-0.5 select-none">
                   {fmtLogTs(entry?.ts)}
                 </span>
                 <span className={`text-[11px] sm:text-[12px] font-mono leading-relaxed break-all ${logTone(entry?.msg || '')}`}>
@@ -2503,32 +2509,32 @@ function ImageEnhancerModal({ expanded, setExpandedPreset, setSelectedPreset }) 
       centered
       closeIcon={null}
       styles={{
-        content: { background: '#0b0f17', padding: 0, borderRadius: 16, border: '1px solid rgba(34,211,238,0.25)' },
+        content: { padding: 0, borderRadius: 16, overflow: 'hidden' },
         body: { padding: 0 },
         header: { display: 'none' },
         mask: { backdropFilter: 'blur(6px)' },
       }}>
       {expanded && (
         <>
-          <div className="flex items-center justify-between px-5 py-3 border-b border-gray-800/80 bg-cyan-500/8">
+          <div className="flex items-center justify-between px-5 py-3 border-b border-line/80 bg-accent-cyan/8">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-semibold text-white tracking-wide">{expanded.name}</h3>
+              <h3 className="text-sm font-semibold text-ink-1 tracking-wide">{expanded.name}</h3>
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => { setSelectedPreset(expanded.id); setExpandedPreset(null) }}
-                className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 transition-colors">
+                className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-accent-cyan/20 hover:bg-accent-cyan/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40 transition-colors">
                 Use this prompt
               </button>
               <button onClick={() => setExpandedPreset(null)}
-                className="text-gray-400 hover:text-white text-xs px-2 py-1 rounded"
+                className="text-ink-2 hover:text-ink-1 text-xs px-2 py-1 rounded"
                 aria-label="Close">
                 ×
               </button>
             </div>
           </div>
           <div className="max-h-[65vh] overflow-y-auto p-5 bg-surface-overlay">
-            <p className="text-xs text-gray-400 mb-3">{expanded.short}</p>
-            <pre className="text-[12px] font-mono text-gray-200 leading-relaxed whitespace-pre-wrap break-words bg-surface-elevated border border-line rounded-lg p-4">
+            <p className="text-xs text-ink-2 mb-3">{expanded.short}</p>
+            <pre className="text-[12px] font-mono text-ink-2 leading-relaxed whitespace-pre-wrap break-words bg-surface-elevated border border-line rounded-lg p-4">
 {expanded.prompt}
             </pre>
           </div>

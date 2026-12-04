@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Collapse, Segmented, Slider } from 'antd'
+import { Collapse, Segmented } from 'antd'
 import {
   PlayCircleFilled, PauseCircleFilled, StepForwardOutlined, ReloadOutlined,
 } from '@ant-design/icons'
+import { Button, Slider } from '../components/ui'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
 
 const GRID = 20
 const CELL = 18
@@ -86,16 +89,20 @@ export default function SimpleGame() {
   useEffect(() => { document.title = 'Simple Games · Sid' }, [])
 
   return (
-    <div className='min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-28 pb-16 px-3 sm:px-6' style={{ fontVariantNumeric: 'tabular-nums' }}>
-      <div className='max-w-6xl mx-auto'>
+    <div className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-28 pb-16 px-3 sm:px-6 overflow-hidden' style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <AmbientBackdrop hues={['var(--cat-eng)', 'var(--cat-game)']} />
+      <div className='relative max-w-6xl mx-auto'>
         <header className='mb-6'>
-          <p className='eyebrow-mono mb-2 text-amber-300/80'>Simple Games</p>
-          <h1 className='text-3xl sm:text-4xl font-bold gradient-text-amber leading-tight'>
-            Code + game, side by side
-          </h1>
-          <p className='text-sm text-gray-400 mt-1 max-w-2xl'>
+          <p className='eyebrow font-mono'>~/simple-game</p>
+          <SplitHeading as='h1' className='mt-2 text-h2 font-extrabold tracking-tight' text='Code + game, *side by side*' />
+          <p className='text-sm text-ink-2 mt-2 max-w-2xl'>
             Watch the algorithm execute one line at a time. Pause anywhere, step through, and inspect the state as the snake moves.
           </p>
+          <div className='mt-3 flex flex-wrap gap-2 text-[10px] font-mono text-ink-3'>
+            <span className='px-2.5 py-1 rounded-full border border-line bg-surface-2/60'>8 lines of Python</span>
+            <span className='px-2.5 py-1 rounded-full border border-line bg-surface-2/60'>{GRID}×{GRID} grid</span>
+            <span className='px-2.5 py-1 rounded-full border border-line bg-surface-2/60'>live line highlight</span>
+          </div>
         </header>
 
         <Segmented
@@ -162,7 +169,7 @@ function SnakeGame() {
   return (
     <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
       <div className='space-y-3'>
-        <Board state={state} />
+        <Board state={state} score={state.score} onReplay={reset} />
         <Controls
           running={running}
           onPlayPause={() => setRunning(r => !r)}
@@ -173,8 +180,8 @@ function SnakeGame() {
           score={state.score}
           dead={state.dead}
         />
-        <div className='text-center text-[10px] text-gray-500 uppercase tracking-widest'>
-          {state.dead ? 'game over · reset to try again' : 'on the board · not itself'}
+        <div className='text-center text-[10px] text-ink-3 uppercase tracking-widest'>
+          arrows / WASD steer · snake can't reverse into itself
         </div>
       </div>
 
@@ -186,14 +193,20 @@ function SnakeGame() {
   )
 }
 
-function Board({ state }) {
+function Board({ state, score, onReplay }) {
   const size = GRID * CELL
   return (
-    <div className='luxe-glass p-4 flex items-center justify-center'>
-      <svg width={size} height={size} className='rounded-xl' style={{ background: 'var(--luxe-bg-deep)' }}>
+    <div className='relative glass-surface rounded-card p-4 flex items-center justify-center'>
+      <svg
+        width={size}
+        height={size}
+        className='rounded-xl max-w-full h-auto'
+        viewBox={`0 0 ${size} ${size}`}
+        style={{ background: 'rgb(var(--bg-c) / 0.7)' }}
+      >
         {Array.from({ length: GRID }).map((_, x) =>
           Array.from({ length: GRID }).map((_, y) => (
-            <circle key={`${x}-${y}`} cx={x * CELL + CELL / 2} cy={y * CELL + CELL / 2} r={0.9} fill='#1e293b' />
+            <circle key={`${x}-${y}`} cx={x * CELL + CELL / 2} cy={y * CELL + CELL / 2} r={0.9} fill='rgb(var(--ink-3-c) / 0.35)' />
           ))
         )}
         {state.body.map((b, i) => (
@@ -204,15 +217,15 @@ function Board({ state }) {
             width={CELL - 2}
             height={CELL - 2}
             rx={i === 0 ? 5 : 4}
-            fill={i === 0 ? '#22d3ee' : '#0ea5e9'}
-            opacity={i === 0 ? 1 : Math.max(0.4, 1 - i * 0.03)}
+            fill='var(--cat-eng)'
+            opacity={i === 0 ? 1 : Math.max(0.35, 0.8 - i * 0.03)}
           />
         ))}
         <circle
           cx={state.food.x * CELL + CELL / 2}
           cy={state.food.y * CELL + CELL / 2}
           r={CELL / 2 - 2}
-          fill='#34d399'
+          fill='var(--cat-game)'
         />
         {state.hl === 'checkDeath' || state.hl === 'dead' ? (
           <rect
@@ -221,38 +234,56 @@ function Board({ state }) {
             width={CELL - 2}
             height={CELL - 2}
             fill='none'
-            stroke='#fbbf24'
+            stroke='var(--accent)'
             strokeWidth={1.5}
             strokeDasharray='3 2'
           />
         ) : null}
       </svg>
+
+      {/* Game-over overlay — glass panel over the board with a Replay CTA. */}
+      {state.dead && (
+        <div className='absolute inset-0 z-10 grid place-items-center rounded-card bg-bg/60 backdrop-blur-sm p-4'>
+          <div className='glass-surface rounded-card px-6 py-5 text-center max-w-[260px] w-full'>
+            <p className='eyebrow font-mono'>Game over</p>
+            <p className='mt-1 text-3xl font-extrabold text-ink-1'>{score}</p>
+            <p className='text-[11px] text-ink-3 mt-0.5'>pellets eaten</p>
+            <Button
+              variant='primary'
+              onClick={onReplay}
+              className='mt-4 w-full min-h-[44px] rounded-full font-bold'>
+              <ReloadOutlined /> Replay
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
 function Controls({ running, onPlayPause, onStep, onReset, tickMs, onTick, score, dead }) {
   return (
-    <div className='luxe-glass p-3 flex flex-wrap items-center gap-3'>
-      <button onClick={onPlayPause} disabled={dead} className='luxe-btn luxe-btn-primary text-xs disabled:opacity-40'>
+    <div className='glass-surface rounded-card p-3 flex flex-wrap items-center gap-3'>
+      <Button variant='primary' onClick={onPlayPause} disabled={dead} className='min-h-[44px] rounded-full px-4 text-xs font-semibold'>
         {running ? <><PauseCircleFilled /> Pause</> : <><PlayCircleFilled /> Play</>}
-      </button>
-      <button onClick={onStep} disabled={dead || running} className='luxe-btn luxe-btn-secondary text-xs disabled:opacity-40'>
+      </Button>
+      <Button onClick={onStep} disabled={dead || running} className='min-h-[44px] rounded-full px-4 text-xs'>
         <StepForwardOutlined /> Step
-      </button>
-      <button onClick={onReset} className='luxe-btn luxe-btn-ghost text-xs'>
+      </Button>
+      <Button variant='ghost' onClick={onReset} className='min-h-[44px] rounded-full px-4 text-xs'>
         <ReloadOutlined /> Reset
-      </button>
+      </Button>
       <div className='flex items-center gap-2 flex-1 min-w-[180px]'>
-        <span className='text-[10px] uppercase tracking-widest text-gray-500'>Speed</span>
+        <span className='text-[10px] uppercase tracking-widest text-ink-3'>Speed</span>
         <Slider
+          accent='cyan'
           min={40} max={500} step={20} value={tickMs} onChange={onTick}
           className='flex-1 !max-w-[180px]'
           tooltip={{ formatter: v => `${v}ms/tick` }}
         />
       </div>
-      <div className='ml-auto text-xs font-mono text-gray-300'>
-        score <span className='text-amber-300'>{score}</span>
+      <div className='ml-auto text-xs font-mono text-ink-2'>
+        score <span className='text-accent font-bold'>{score}</span>
       </div>
     </div>
   )
@@ -260,15 +291,15 @@ function Controls({ running, onPlayPause, onStep, onReset, tickMs, onTick, score
 
 function CodePanel({ activeLine }) {
   return (
-    <div className='luxe-glass overflow-hidden'>
-      <div className='flex items-center justify-between px-4 py-2 border-b border-white/10'>
+    <div className='glass-surface rounded-card overflow-hidden'>
+      <div className='flex items-center justify-between px-4 py-2 border-b border-line'>
         <div className='flex items-center gap-2'>
-          <span className='w-2.5 h-2.5 rounded-full bg-rose-400/70' />
-          <span className='w-2.5 h-2.5 rounded-full bg-amber-400/70' />
-          <span className='w-2.5 h-2.5 rounded-full bg-emerald-400/70' />
-          <span className='text-xs text-gray-400 ml-2 font-mono'>snake.py</span>
+          <span className='w-2.5 h-2.5 rounded-full' style={{ background: 'var(--rose)' }} />
+          <span className='w-2.5 h-2.5 rounded-full' style={{ background: 'var(--cat-ai)' }} />
+          <span className='w-2.5 h-2.5 rounded-full' style={{ background: 'var(--cat-game)' }} />
+          <span className='text-xs text-ink-2 ml-2 font-mono'>snake.py</span>
         </div>
-        <span className='text-[10px] text-gray-500 uppercase tracking-widest'>@Sid</span>
+        <span className='text-[10px] text-ink-3 uppercase tracking-widest'>@Sid</span>
       </div>
       <pre className='p-4 font-mono text-[13px] leading-6 overflow-x-auto'>
         {CODE_LINES.map(l => {
@@ -276,10 +307,10 @@ function CodePanel({ activeLine }) {
           return (
             <div
               key={l.n}
-              className={`flex items-start gap-3 px-2 -mx-2 rounded transition-colors ${active ? 'bg-cyan-500/15' : ''}`}
+              className={`flex items-start gap-3 px-2 -mx-2 rounded transition-colors ${active ? 'bg-accent/15' : ''}`}
             >
-              <span className={`w-5 text-right shrink-0 ${active ? 'text-cyan-300' : 'text-gray-600'}`}>{l.n}</span>
-              <code className={active ? 'text-cyan-100' : 'text-gray-300'}>{l.code}</code>
+              <span className={`w-5 text-right shrink-0 ${active ? 'text-accent' : 'text-ink-3'}`}>{l.n}</span>
+              <code className={active ? 'text-ink-1' : 'text-ink-2'}>{l.code}</code>
             </div>
           )
         })}
@@ -293,17 +324,17 @@ function Explainer({ activeLine }) {
     key: String(l.n),
     label: (
       <span className='text-xs font-mono flex items-center gap-2'>
-        <span className={`w-5 text-right shrink-0 ${activeLine === l.n ? 'text-cyan-300 font-bold' : 'text-gray-500'}`}>{l.n}</span>
-        <span className={activeLine === l.n ? 'text-cyan-200' : 'text-gray-300'}>{l.code.trim()}</span>
+        <span className={`w-5 text-right shrink-0 ${activeLine === l.n ? 'text-accent font-bold' : 'text-ink-3'}`}>{l.n}</span>
+        <span className={activeLine === l.n ? 'text-ink-1' : 'text-ink-2'}>{l.code.trim()}</span>
       </span>
     ),
-    children: <p className='text-sm text-gray-300 leading-relaxed'>{l.explain}</p>,
+    children: <p className='text-sm text-ink-2 leading-relaxed'>{l.explain}</p>,
   })), [activeLine])
 
   return (
-    <div className='luxe-glass p-2'>
-      <div className='px-3 py-2 border-b border-white/10'>
-        <p className='eyebrow-mono text-amber-300/80'>How each line works</p>
+    <div className='glass-surface rounded-card p-2'>
+      <div className='px-3 py-2 border-b border-line'>
+        <p className='eyebrow font-mono'>How each line works</p>
       </div>
       <Collapse
         items={items}

@@ -5,13 +5,14 @@ import ScrollCinematicHero from "../components/ScrollCinematicHero";
 // Redesign kit — everything below the hero is composed from these.
 import TechRow from "../components/redesign/ui/TechRow";
 import CountUp from "../components/redesign/ui/CountUp";
+import GlassCard from "../components/redesign/ui/GlassCard";
+import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import Reveal, { RevealGroup } from "../components/redesign/motion/Reveal";
 import SplitHeading from "../components/redesign/motion/SplitHeading";
 import BentoProjects from "../components/redesign/sections/BentoProjects";
 import FeaturedGrid from "../components/redesign/sections/FeaturedGrid";
 import ExperienceTimeline from "../components/redesign/sections/ExperienceTimeline";
 import WorkbenchIndex from "../components/redesign/sections/WorkbenchIndex";
-import BigFooterCTA from "../components/redesign/sections/BigFooterCTA";
 import { featuredRoutes, toolRoutes } from "../data/routes";
 
 // Stack keywords for the marquee strip under the hero. All real — each one
@@ -116,18 +117,34 @@ const VAULT = [
 const Home = () => {
   return (
     <>
-      {/* 1 — WHO: cinematic scroll hero, untouched */}
-      <ScrollCinematicHero />
+      {/* 1 — WHO: cinematic scroll hero, untouched. data-theme="dark"
+          pins its tokens dark in BOTH site themes (rule 2). The blend strip
+          lives OUTSIDE the dark island so var(--bg) resolves to the active
+          site theme and the hero's last pixels dissolve into the page. */}
+      <div className="relative">
+        <div data-theme="dark">
+          <ScrollCinematicHero />
+        </div>
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-32 md:h-48"
+          style={{ background: "linear-gradient(to bottom, transparent, var(--bg))" }}
+        />
+      </div>
 
       {/* The hero's "More below" cue anchors to #below — keep it here. */}
-      <div id="below" className="scroll-mt-24 bg-bg text-ink-1">
+      <div id="below" className="relative scroll-mt-24 overflow-x-clip bg-bg text-ink-1">
+        <AmbientBackdrop hues={["var(--accent)", "var(--cat-sim)", "var(--cat-eng)"]} />
         {/* 2 — PROOF: full stack strip + positioning statement + real numbers */}
         <TechRow items={STACK} />
 
         <section className="mx-auto max-w-container px-6 py-24 md:py-28">
+          <Reveal>
+            <p className="eyebrow">The short version</p>
+          </Reveal>
           <SplitHeading
             as="h2"
-            className="max-w-[24ch] text-h1 font-extrabold tracking-tight"
+            className="mt-4 max-w-[24ch] text-h1 font-extrabold tracking-tight"
             text="I ship production backends by day and *cinematic, hand-built* experiments by night."
           />
           <Reveal className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-2">
@@ -163,9 +180,12 @@ const Home = () => {
         {/* 3 — BEST WORK: bento of flagships */}
         <section className="mx-auto max-w-container px-6 pb-24 md:pb-28">
           <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
-            <h2 className="text-h1 font-extrabold">
-              Selected <span className="serif-accent text-grad">work</span>
-            </h2>
+            <div className="min-w-0">
+              <p className="eyebrow">~/projects</p>
+              <h2 className="mt-3 text-h1 font-extrabold">
+                Selected <span className="serif-accent text-grad">work</span>
+              </h2>
+            </div>
             <Link
               to="/projects"
               className="inline-flex min-h-[44px] items-center text-[15px] text-ink-2 transition-colors hover:text-ink-1"
@@ -184,7 +204,7 @@ const Home = () => {
         {/* Vault strip + locale line — small, deliberate, above the footer */}
         <section className="mx-auto max-w-container px-6 pb-20">
           <Reveal>
-            <div className="flex flex-col justify-between gap-6 rounded-card border border-line bg-surface-1 p-6 md:flex-row md:items-center md:p-8">
+            <GlassCard className="flex flex-col justify-between gap-6 p-6 md:flex-row md:items-center md:p-8">
               <div className="min-w-0">
                 <p className="eyebrow">Vault</p>
                 <p className="mt-2 text-[15px] text-ink-2">
@@ -208,16 +228,13 @@ const Home = () => {
                   </Link>
                 ))}
               </div>
-            </div>
+            </GlassCard>
             <p className="mt-6 flex items-center gap-2 text-[13px] text-ink-3">
               <span aria-hidden className="inline-block h-1 w-1 rounded-full bg-ink-3" />
               Indo connect · Remote-friendly
             </p>
           </Reveal>
         </section>
-
-        {/* 5 — CONTACT */}
-        <BigFooterCTA />
       </div>
     </>
   );

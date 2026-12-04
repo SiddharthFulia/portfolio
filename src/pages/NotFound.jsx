@@ -1,0 +1,107 @@
+// 404 — the only page that exists because a page doesn't. Instead of a
+// dead end (or the old silent bounce to "/"), it hands the visitor the
+// whole site: a live search over the route registry, a random jump, and
+// a way home. Uses the shared page-header grammar (eyebrow path +
+// SplitHeading) so even the error surface feels designed.
+import { useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { ROUTES, CATEGORIES, toolRoutes } from '../data/routes'
+import Button from '../components/ui/Button'
+import GlassCard from '../components/redesign/ui/GlassCard'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import Reveal, { RevealGroup } from '../components/redesign/motion/Reveal'
+
+const hueFor = (r) => CATEGORIES.find((c) => c.id === r.cat)?.hue ?? 'var(--accent)'
+const catLabel = (r) => CATEGORIES.find((c) => c.id === r.cat)?.label ?? 'Page'
+
+export default function NotFound() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [q, setQ] = useState('')
+
+  const results = useMemo(() => {
+    const query = q.trim().toLowerCase()
+    if (!query) return ROUTES
+    return ROUTES.filter((r) =>
+      `${r.title} ${r.blurb} ${r.path}`.toLowerCase().includes(query)
+    )
+  }, [q])
+
+  const surprise = () => {
+    const pick = toolRoutes[Math.floor(Math.random() * toolRoutes.length)]
+    if (pick) navigate(pick.path)
+  }
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-bg text-ink-1 pt-28 sm:pt-36 pb-20 px-4 sm:px-6">
+      <AmbientBackdrop hues={['var(--accent)', 'var(--rose)', 'var(--fuchsia)']} />
+
+      <div className="mx-auto max-w-container">
+        {/* Header */}
+        <p className="eyebrow mb-3">~/404</p>
+        <SplitHeading
+          as="h1"
+          animateOnMount
+          text="This room *doesn't exist.*"
+          className="text-h1 font-bold tracking-tight"
+        />
+        <p className="mt-4 max-w-xl text-ink-2">
+          Nothing lives at <code className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[0.85em] text-ink-1">{pathname}</code> — but
+          every room in the workshop is one search away.
+        </p>
+
+        {/* Search + actions */}
+        <Reveal delay={0.15} y={16} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <label className="relative block w-full sm:max-w-md">
+            <span className="sr-only">Search pages</span>
+            <svg aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+            </svg>
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search pages… chess, video, NASA, QR"
+              autoFocus
+              className="glass-surface w-full min-h-[48px] rounded-full py-3 pl-11 pr-4 text-[15px] text-ink-1 outline-none placeholder:text-ink-3 focus:border-accent/60"
+            />
+          </label>
+          <div className="flex items-center gap-3">
+            <Button variant="primary" onClick={surprise}>Surprise me</Button>
+            <Link to="/" className="min-h-[44px] inline-flex items-center px-2 text-sm font-medium text-ink-2 underline underline-offset-4 transition-colors hover:text-ink-1">
+              Go home
+            </Link>
+          </div>
+        </Reveal>
+
+        {/* Results — every match rendered at once */}
+        {results.length === 0 ? (
+          <div className="glass-surface mt-10 rounded-card p-8 text-center">
+            <p className="font-mono text-sm text-ink-2">
+              Nothing matches &ldquo;{q}&rdquo;.
+            </p>
+            <p className="mt-2 text-sm text-ink-3">
+              Try a broader word — or hit <span className="text-ink-2">Surprise me</span>.
+            </p>
+          </div>
+        ) : (
+          <RevealGroup stagger={0.03} className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {results.map((r) => (
+              <Reveal.Item key={`${r.path}-${r.title}`}>
+                <GlassCard as={Link} to={r.path} hue={hueFor(r)} className="flex h-full flex-col gap-2 p-5">
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: hueFor(r) }} />
+                    <span className="eyebrow !text-[10px]">{catLabel(r)}</span>
+                  </span>
+                  <span className="text-[16px] font-semibold leading-tight text-ink-1">{r.title}</span>
+                  <span className="text-[13px] leading-snug text-ink-3">{r.blurb}</span>
+                  <span className="mt-auto pt-1 font-mono text-[11px] text-ink-3">{r.path}</span>
+                </GlassCard>
+              </Reveal.Item>
+            ))}
+          </RevealGroup>
+        )}
+      </div>
+    </div>
+  )
+}

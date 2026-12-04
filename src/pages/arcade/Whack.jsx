@@ -320,15 +320,15 @@ export default function Whack() {
   const extraStats = (
     <>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Combo</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Combo</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-orange-300">×{combo}</span>
       </div>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Time</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Time</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{(timeLeft / 1000).toFixed(1)}s</span>
       </div>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Acc</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Acc</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{accuracy}%</span>
       </div>
     </>
@@ -340,7 +340,7 @@ export default function Whack() {
         <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
           Whack them all
         </h2>
-        <p className="text-white/70 max-w-md mx-auto mb-6">
+        <p className="text-ink-1/70 max-w-md mx-auto mb-6">
           Tap moles as they pop up. Golden moles wear tiny hats and pay triple. Miss = combo resets.
         </p>
         <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-lg">
@@ -353,10 +353,10 @@ export default function Whack() {
       <div className="text-center px-6">
         <h2 className="text-4xl font-bold text-rose-300 mb-2">Time up</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-left">
-          <div><div className="text-[10px] uppercase text-white/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>
-          <div><div className="text-[10px] uppercase text-white/40">Best</div><div className="text-2xl font-bold text-rose-300">{best.toLocaleString()}</div></div>
-          <div><div className="text-[10px] uppercase text-white/40">Max Combo</div><div className="text-2xl font-bold text-orange-300">×{maxCombo}</div></div>
-          <div><div className="text-[10px] uppercase text-white/40">Accuracy</div><div className="text-2xl font-bold text-emerald-300">{accuracy}%</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Best</div><div className="text-2xl font-bold text-rose-300">{best.toLocaleString()}</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Max Combo</div><div className="text-2xl font-bold text-orange-300">×{maxCombo}</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Accuracy</div><div className="text-2xl font-bold text-emerald-300">{accuracy}%</div></div>
         </div>
         <button type="button" onClick={restart} className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-lg">
           Play again

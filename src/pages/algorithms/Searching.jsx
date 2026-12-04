@@ -179,13 +179,13 @@ export default function Searching() {
           </div>
           {(mode === 'race' || mode === 'linear') && (
             <div className='mb-4'>
-              <div className='text-xs text-white/60 mb-1'>Linear search · steps <span className='font-mono text-amber-300'>{linSteps}</span></div>
+              <div className='text-xs text-ink-1/60 mb-1'>Linear search · steps <span className='font-mono text-amber-300'>{linSteps}</span></div>
               <ArrayRow arr={arr} target={target} cur={linCur} kind='linear' />
             </div>
           )}
           {(mode === 'race' || mode === 'binary') && (
             <div className='mb-2'>
-              <div className='text-xs text-white/60 mb-1'>Binary search · steps <span className='font-mono text-cyan-300'>{binSteps}</span></div>
+              <div className='text-xs text-ink-1/60 mb-1'>Binary search · steps <span className='font-mono text-cyan-300'>{binSteps}</span></div>
               <ArrayRow arr={arr} target={target} cur={binCur} kind='binary' />
             </div>
           )}
@@ -205,7 +205,7 @@ export default function Searching() {
           <Field label='Target' helper='Enter a value that may or may not exist.'>
             <InputNumber min={0} max={1000} value={target} onChange={v => setTarget(v || 0)} className='w-full' />
           </Field>
-          <div className='flex flex-wrap gap-1.5 text-[11px] text-white/60'>
+          <div className='flex flex-wrap gap-1.5 text-[11px] text-ink-1/60'>
             <Chip tone='amber'>{arr.includes(target) ? 'target present' : 'target missing'}</Chip>
             <Chip tone='gray'>log₂(n) = {Math.ceil(Math.log2(Math.max(1, n)))}</Chip>
           </div>
@@ -238,7 +238,7 @@ export default function Searching() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Binary search gotchas</h2>
-        <ul className='text-sm text-gray-300 space-y-2 list-disc list-inside'>
+        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Off-by-one</b> — the <TeX tex='lo <= hi' /> vs
             <TeX tex='lo < hi' /> distinction depends on whether you
@@ -268,12 +268,12 @@ export default function Searching() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Binary search on the answer</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           A meta-pattern that shows up often in interviews: if the
           predicate "can we finish in ≤ X time" is monotone in X, you
           can binary-search on X even without a sorted array.
         </p>
-        <p className='text-sm text-gray-300 leading-relaxed'>
+        <p className='text-sm text-ink-2 leading-relaxed'>
           Classic examples: "minimum capacity to ship packages within D
           days", "smallest divisor with sum ≤ threshold", "aggressive
           cows on a fence". All reduce to

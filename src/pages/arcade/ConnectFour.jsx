@@ -319,7 +319,7 @@ export default function ConnectFour() {
           style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
           {winner === HUMAN ? 'You Win!' : winner === AI ? 'AI Wins' : 'Draw'}
         </div>
-        <div className="text-white/70 text-sm">Press Restart for another round</div>
+        <div className="text-ink-1/70 text-sm">Press Restart for another round</div>
       </div>
       <Confetti active={winner === HUMAN} />
     </div>
@@ -340,11 +340,11 @@ export default function ConnectFour() {
       extraStats={
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Draws</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Draws</span>
             <span className="text-xl font-bold text-cyan-300 tabular-nums">{wins.draws}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Turn</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
             <span className={`text-sm font-bold ${turn === HUMAN ? 'text-amber-300' : 'text-rose-300'}`}>
               {aiThinking ? 'AI thinking…' : turn === HUMAN ? 'Yours' : 'AI'}
             </span>
@@ -363,11 +363,11 @@ export default function ConnectFour() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       footer={
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-white/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-white">{difficultyLabel} <span className="text-white/50 font-normal">· depth {depth}</span></p>
+              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
             </div>
             <div className="w-full sm:w-56">
               <Slider min={4} max={8} value={depth} onChange={setDepth} accent="rose" />
@@ -377,7 +377,7 @@ export default function ConnectFour() {
               <Button variant="primary" onClick={() => resetGame(false)}>New game</Button>
             </div>
           </div>
-          <p className="mt-3 text-[12px] text-white/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
             Alpha-beta minimax with iterative deepening + transposition table. At depth 8 the engine evaluates hundreds of thousands of positions per move — beating it requires forcing a double threat.
           </p>
         </div>

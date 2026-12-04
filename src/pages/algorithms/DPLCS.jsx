@@ -238,25 +238,25 @@ function DPGrid({ A, B, dp, cur }) {
   const backHit = new Set()
   if (cur?.chosen) cur.chosen.forEach(c => backHit.add(`${c.i}-${c.j}`))
   return (
-    <div className='overflow-auto rounded-lg border border-white/10 bg-black/30 p-2'>
+    <div className='overflow-auto rounded-lg border border-line bg-black/30 p-2'>
       <table className='text-[10px] sm:text-xs font-mono border-collapse'>
         <thead>
           <tr>
             <th className='px-1.5 py-1' />
-            <th className='px-1.5 py-1 text-white/45'>ε</th>
+            <th className='px-1.5 py-1 text-ink-1/45'>ε</th>
             {B.split('').map((c, j) => (
-              <th key={j} className='px-1.5 py-1 text-white/70 text-center' style={{ minWidth: cellW }}>{c}</th>
+              <th key={j} className='px-1.5 py-1 text-ink-1/70 text-center' style={{ minWidth: cellW }}>{c}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {dp.map((row, i) => (
             <tr key={i}>
-              <td className='px-1.5 py-1 text-white/70'>{i === 0 ? 'ε' : A[i - 1]}</td>
+              <td className='px-1.5 py-1 text-ink-1/70'>{i === 0 ? 'ε' : A[i - 1]}</td>
               {row.map((v, j) => {
                 const isCur = cur?.i === i && cur?.j === j
                 const isBack = backHit.has(`${i}-${j}`)
-                let cls = 'bg-black/40 text-white/85 border border-white/5'
+                let cls = 'bg-black/40 text-ink-1/85 border border-white/5'
                 if (isBack) cls = 'bg-amber-400/25 text-amber-100 border border-amber-300/60'
                 if (isCur && cur?.phase === 'fill') cls = cur.match ? 'bg-emerald-400/40 text-emerald-100 border-2 border-emerald-300' : 'bg-cyan-400/30 text-cyan-100 border-2 border-cyan-300'
                 if (isCur && cur?.phase === 'back') cls = 'bg-rose-400/40 text-rose-100 border-2 border-rose-300'
@@ -317,7 +317,7 @@ export default function DPLCS() {
       <VisualiserSection>
         <VizPanel>
           <DPGrid A={A} B={B} dp={f.dp} cur={f} />
-          <div className='mt-3 text-xs text-white/70 font-mono'>
+          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f.msg}
           </div>
           <div className='mt-1 text-xs text-emerald-300 font-mono'>
@@ -355,19 +355,19 @@ export default function DPLCS() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Space optimisations</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           The full grid is <TeX tex='O(mn)' /> memory, but if you only
           need the LCS <i>length</i> (not the string itself) you can get
           away with <TeX tex='O(\\min(m,n))' /> by rolling two rows.
         </p>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           <b>Hirschberg's algorithm</b> keeps the string reconstruction
           alive in linear space via a clever divide-and-conquer:
           compute LCS length from both ends, meet in the middle, recurse
           on the two halves. Same <TeX tex='O(mn)' /> time,
           <TeX tex='O(\\min(m,n))' /> space.
         </p>
-        <p className='text-sm text-gray-300 leading-relaxed'>
+        <p className='text-sm text-ink-2 leading-relaxed'>
           <b>Bit-parallel Myers</b> packs each row into 64-bit words and
           uses SIMD-friendly bit operations to get
           <TeX tex='O(mn / w)' /> where <TeX tex='w' /> is the machine
@@ -377,7 +377,7 @@ export default function DPLCS() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Related DP recurrences</h2>
-        <ul className='text-sm text-gray-300 space-y-2 list-disc list-inside'>
+        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Edit distance (Levenshtein)</b> — same grid shape;{' '}
             <TeX tex='dp[i][j] = \\min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]) + \\text{cost}' />.

@@ -319,12 +319,12 @@ export default function Twenty48() {
       extraStats={
         <>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Mode</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Mode</span>
             <span className="text-sm font-semibold text-cyan-300">{size}×{size}</span>
           </div>
           {history.length > 0 && (
             <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-white/40">Undo</span>
+              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Undo</span>
               <span className="text-sm font-semibold text-emerald-300">{history.length}/{cfg.undoBudget ?? 5}</span>
             </div>
           )}
@@ -352,16 +352,16 @@ export default function Twenty48() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setSize(4)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===4 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10'}`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===4 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
           >4×4 Classic</button>
           <button
             onClick={() => setSize(5)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===5 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10'}`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===5 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
           >5×5 Endless</button>
           <button
             onClick={undo}
             disabled={!history.length}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white/5 text-white/70 border-white/10 hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white/5 text-ink-1/70 border-line hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
           >Undo</button>
         </div>
 
@@ -435,14 +435,14 @@ export default function Twenty48() {
               <div className="text-4xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
                 2048 unlocked
               </div>
-              <div className="text-white/70 text-sm">Keep going for higher tiles</div>
+              <div className="text-ink-1/70 text-sm">Keep going for higher tiles</div>
             </div>
           )}
 
           {status === 'over' && (
             <div className="absolute inset-0 rounded-2xl flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-sm">
               <div className="text-4xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">Grid locked</div>
-              <div className="text-white/70 text-sm">Score {score.toLocaleString()}</div>
+              <div className="text-ink-1/70 text-sm">Score {score.toLocaleString()}</div>
               <button onClick={reset} className="mt-1 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold">
                 New game
               </button>
@@ -450,14 +450,14 @@ export default function Twenty48() {
           )}
 
           {paused && status === 'playing' && (
-            <div className="absolute inset-0 rounded-2xl flex items-center justify-center bg-black/60 backdrop-blur-sm text-white/80 font-semibold">
+            <div className="absolute inset-0 rounded-2xl flex items-center justify-center bg-black/60 backdrop-blur-sm text-ink-1/80 font-semibold">
               Paused
             </div>
           )}
         </div>
 
         <div className="text-center max-w-md">
-          <div className="text-white/50 text-xs">
+          <div className="text-ink-1/50 text-xs">
             Slide the whole board with arrow keys or swipe. Equal tiles combine. Reach {size === 4 ? '2048' : '4096'} to trigger the win pop — keep going for higher stacks.
           </div>
           {!anyMovesLeft && status !== 'over' && (

@@ -427,7 +427,7 @@ export default function GameOfLife() {
       <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row">
         {/* Grid */}
         <div className="flex-1 min-w-0">
-          <div className="relative rounded-xl overflow-hidden border border-white/10 bg-[#0b0b12]">
+          <div className="relative rounded-xl overflow-hidden border border-line bg-[#0b0b12]">
             <canvas
               ref={canvasRef}
               width={COLS * CELL}
@@ -453,7 +453,7 @@ export default function GameOfLife() {
                 <span>Armed: <span className="font-semibold">{armedPattern}</span> — click to stamp</span>
                 <button
                   type="button"
-                  className="text-white/60 hover:text-white text-base leading-none"
+                  className="text-ink-1/60 hover:text-ink-1 text-base leading-none"
                   onClick={() => setArmed(null)}
                 >×</button>
               </div>
@@ -462,27 +462,27 @@ export default function GameOfLife() {
 
           {/* Speed + toggles */}
           <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-              <div className="flex justify-between text-xs text-white/60 mb-1">
+            <div className="p-3 rounded-xl bg-white/5 border border-line">
+              <div className="flex justify-between text-xs text-ink-1/60 mb-1">
                 <span>Speed</span>
                 <span className="text-amber-300 font-mono">{speed} gen/s</span>
               </div>
               <Slider min={1} max={30} value={speed} onChange={setSpeed} accent="amber" />
             </div>
-            <div className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center gap-3 text-sm">
+            <div className="p-3 rounded-xl bg-white/5 border border-line flex items-center gap-3 text-sm">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={wrap} onChange={e => setWrap(e.target.checked)} className="accent-fuchsia-500" />
                 <span>Wraparound edges</span>
               </label>
-              <div className="ml-auto text-xs text-white/50">Density <span className="text-emerald-300 font-mono">{density}%</span></div>
+              <div className="ml-auto text-xs text-ink-1/50">Density <span className="text-emerald-300 font-mono">{density}%</span></div>
             </div>
           </div>
         </div>
 
         {/* Side panel */}
         <div className="w-full lg:w-72 shrink-0 space-y-3">
-          <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-            <div className="text-[11px] uppercase tracking-widest text-white/40 mb-2">Simulation</div>
+          <div className="p-3 rounded-xl bg-white/5 border border-line">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Simulation</div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => setRunning(r => !r)}
                 className={`px-3 py-2 rounded-lg font-semibold border transition-colors text-sm ${running ? 'bg-rose-500/20 border-rose-400/40 text-rose-100 hover:bg-rose-500/30' : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-100 hover:bg-emerald-500/30'}`}>
@@ -512,27 +512,27 @@ export default function GameOfLife() {
             )}
           </div>
 
-          <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-            <div className="text-[11px] uppercase tracking-widest text-white/40 mb-2">Pattern library</div>
+          <div className="p-3 rounded-xl bg-white/5 border border-line">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Pattern library</div>
             <div className="grid grid-cols-2 gap-2">
               {Object.keys(PATTERNS).map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => setArmed(p === armedPattern ? null : p)}
-                  className={`px-2.5 py-2 text-xs rounded-lg border text-left ${armedPattern === p ? 'bg-fuchsia-500/25 border-fuchsia-400/50 text-white' : 'bg-white/5 border-white/10 hover:border-white/25 text-white/80'}`}
+                  className={`px-2.5 py-2 text-xs rounded-lg border text-left ${armedPattern === p ? 'bg-fuchsia-500/25 border-fuchsia-400/50 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
                 >
                   {p}
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-[11px] text-white/50 leading-relaxed">
+            <p className="mt-2 text-[11px] text-ink-1/50 leading-relaxed">
               Pick a pattern, then click the grid to stamp it at the cursor.
             </p>
           </div>
 
-          <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white/60 leading-relaxed">
-            <div className="text-[11px] uppercase tracking-widest text-white/40 mb-2">About</div>
+          <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">About</div>
             Conway's Game of Life: cells with exactly 3 neighbours are born; 2–3 keeps them alive; other counts kill.
             Older colonies redden then turn fuchsia as their ages accrue.
           </div>

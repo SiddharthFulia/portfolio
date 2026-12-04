@@ -33,6 +33,7 @@ import {
   InfoCircleOutlined,
 } from "@ant-design/icons";
 import { uploadAndAnalyze, startRender, getRoomStatus, newRoomJobId } from "../api/room";
+import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 
 // ── Mock analysis — what the real worker chain will eventually return.
 // Shape is intentional: keep parity with the planned `/api/room/analyze`
@@ -324,30 +325,25 @@ export default function RoomDesign() {
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-[var(--luxe-bg-base)] text-fg-primary pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
       {/* Ambient glow */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[60vw] h-[60vw] rounded-full bg-amber-500/10 blur-[120px]" />
-        <div className="absolute bottom-0 right-0 w-[40vw] h-[40vw] rounded-full bg-rose-500/8 blur-[100px]" />
-      </div>
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
       <div className="relative z-10 max-w-6xl mx-auto">
         {/* Heading */}
         <header className="mb-8 sm:mb-10">
           <div className="flex items-center gap-3 mb-3">
-            <p className="text-[10px] font-mono uppercase tracking-[0.32em] text-amber-300/80">
-              — AI Room Designer
-            </p>
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-emerald-500/10 ring-1 ring-emerald-400/30 text-emerald-200">
-              <span className="w-1 h-1 rounded-full bg-emerald-300 animate-pulse" />
+            <p className="eyebrow">~/room · analyze → render</p>
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent-emerald/10 ring-1 ring-accent-emerald/30 text-accent-emerald">
+              <span className="w-1 h-1 rounded-full bg-accent-emerald motion-safe:animate-pulse" />
               V2 · live · BE + worker wired
             </span>
           </div>
-          <h1 className="font-poppins font-black tracking-tight text-4xl sm:text-5xl md:text-6xl">
+          <h1 className="font-semibold tracking-tight text-4xl sm:text-5xl md:text-6xl text-ink-1">
             Show me your room.{" "}
-            <span className="text-amber-400">I&apos;ll redesign it.</span>
+            <span className="serif-accent text-grad">I&apos;ll redesign it.</span>
           </h1>
-          <p className="mt-4 max-w-2xl text-gray-300 text-sm sm:text-base leading-relaxed">
+          <p className="mt-4 max-w-2xl text-ink-2 text-sm sm:text-base leading-relaxed">
             Upload a slow pan of any room. The pipeline pulls keyframes,
             runs object detection + room-layout estimation, asks Groq what&apos;s
             missing, suggests furniture that fits the palette, then composites
@@ -357,10 +353,10 @@ export default function RoomDesign() {
 
         {/* Resume banner — only when we hydrated from URL / localStorage */}
         {resumed && jobId && (
-          <div className="mb-4 rounded-xl ring-1 ring-emerald-400/30 bg-emerald-500/10 px-4 py-2.5 flex items-center gap-3 text-[12px]">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse" />
-            <span className="text-emerald-100">
-              Resumed <code className="text-emerald-200">{jobId}</code> · processing continued on the server while you were away
+          <div className="mb-4 rounded-xl ring-1 ring-accent-emerald/30 bg-accent-emerald/10 px-4 py-2.5 flex items-center gap-3 text-[12px]">
+            <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald motion-safe:animate-pulse" />
+            <span className="text-accent-emerald">
+              Resumed <code className="text-accent-emerald">{jobId}</code> · processing continued on the server while you were away
             </span>
             <button
               onClick={() => {
@@ -368,7 +364,7 @@ export default function RoomDesign() {
                 setJobId(null); setAnalysis(null); setPicked(new Set());
                 setMp4Url(null); setStage("idle"); setResumed(false);
               }}
-              className="ml-auto text-emerald-200/70 hover:text-emerald-100 text-xs"
+              className="ml-auto text-accent-emerald/70 hover:text-accent-emerald text-xs"
             >
               × Discard
             </button>
@@ -391,13 +387,13 @@ export default function RoomDesign() {
               className="hidden"
               onChange={(e) => onPickFile(e.target.files?.[0])}
             />
-            <div className="rounded-3xl ring-2 ring-dashed ring-white/15 hover:ring-amber-400/50 bg-white/[0.03] hover:bg-white/[0.05] transition-all px-8 py-16 grid place-items-center text-center min-h-[280px]">
+            <div className="rounded-3xl ring-2 ring-dashed ring-line-strong hover:ring-accent/50 bg-ink-1/[0.03] hover:bg-ink-1/[0.05] transition-all px-8 py-16 grid place-items-center text-center min-h-[280px]">
               <div>
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-500/15 ring-1 ring-amber-400/30 text-amber-300 text-3xl mb-4">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-accent/15 ring-1 ring-accent/30 text-accent text-3xl mb-4">
                   <CloudUploadOutlined />
                 </div>
-                <p className="text-xl font-semibold text-white">Drop a room video here</p>
-                <p className="mt-2 text-sm text-gray-400">
+                <p className="text-xl font-semibold text-ink-1">Drop a room video here</p>
+                <p className="mt-2 text-sm text-ink-2">
                   10–30 sec phone pan · MP4 / MOV / WEBM · stays in the browser until you hit Analyze
                 </p>
               </div>
@@ -409,21 +405,21 @@ export default function RoomDesign() {
         {file && (
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-5 gap-6">
             {/* Video preview */}
-            <div className="lg:col-span-3 rounded-2xl overflow-hidden ring-1 ring-white/10 bg-black aspect-video relative">
+            <div className="lg:col-span-3 rounded-2xl overflow-hidden ring-1 ring-line bg-bg aspect-video relative">
               <video
                 ref={videoRef}
                 src={previewUrl}
                 controls
                 playsInline
                 loop
-                className="w-full h-full object-contain bg-black"
+                className="w-full h-full object-contain bg-bg"
               />
               {stage === "analyzing" && (
-                <div className="absolute inset-0 grid place-items-center bg-black/60 backdrop-blur-sm">
+                <div className="absolute inset-0 grid place-items-center bg-bg/60 backdrop-blur-sm">
                   <div className="text-center">
-                    <div className="inline-block w-8 h-8 rounded-full border-2 border-amber-400/30 border-t-amber-300 animate-spin" />
-                    <p className="mt-3 text-sm text-gray-200">Reading the room…</p>
-                    <p className="text-[11px] text-gray-500">Keyframes → YOLO → Groq</p>
+                    <div className="inline-block w-8 h-8 rounded-full border-2 border-accent/30 border-t-accent motion-safe:animate-spin" />
+                    <p className="mt-3 text-sm text-ink-2">Reading the room…</p>
+                    <p className="text-[11px] text-ink-3">Keyframes → YOLO → Groq</p>
                   </div>
                 </div>
               )}
@@ -461,9 +457,9 @@ export default function RoomDesign() {
         {analysis && (stage === "analyzed" || stage === "rendering" || stage === "done") && (
           <section className="mt-12">
             <div className="flex items-center gap-2 mb-4">
-              <ShoppingOutlined className="text-amber-300" />
-              <h2 className="text-lg font-semibold text-white">Pick what to add</h2>
-              <span className="ml-auto text-[11px] text-gray-500">
+              <ShoppingOutlined className="text-accent" />
+              <h2 className="text-lg font-semibold text-ink-1">Pick what to add</h2>
+              <span className="ml-auto text-[11px] text-ink-3">
                 {picked.size} selected
               </span>
             </div>
@@ -477,11 +473,11 @@ export default function RoomDesign() {
                     onClick={() => togglePick(item.id)}
                     className={`group relative rounded-2xl overflow-hidden ring-1 transition-all text-left ${
                       isPicked
-                        ? "ring-amber-400 shadow-[0_0_40px_-8px_rgba(245,158,11,0.5)]"
-                        : "ring-white/10 hover:ring-white/30"
+                        ? "ring-accent shadow-[0_0_40px_-8px_rgba(245,158,11,0.5)]"
+                        : "ring-line hover:ring-line-strong"
                     }`}
                   >
-                    <div className="aspect-[4/3] bg-gray-900 overflow-hidden">
+                    <div className="aspect-[4/3] bg-surface-1 overflow-hidden">
                       <img
                         src={item.img}
                         alt={item.label}
@@ -489,17 +485,17 @@ export default function RoomDesign() {
                         loading="lazy"
                       />
                     </div>
-                    <div className="absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/60 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.18em] text-amber-200">
+                    <div className="absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-bg/60 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.18em] text-accent">
                       {item.slot}
                     </div>
                     {isPicked && (
-                      <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-amber-400 text-black grid place-items-center">
+                      <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-accent text-accent-ink grid place-items-center">
                         <CheckOutlined className="text-[10px]" />
                       </div>
                     )}
-                    <div className="p-3 bg-black/40 backdrop-blur-md">
-                      <p className="text-sm font-semibold text-white line-clamp-2 leading-tight">{item.label}</p>
-                      <p className="text-[11px] text-gray-400 mt-0.5 line-clamp-2">
+                    <div className="p-3 bg-bg/40 backdrop-blur-md">
+                      <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight">{item.label}</p>
+                      <p className="text-[11px] text-ink-2 mt-0.5 line-clamp-2">
                         {slotMatch?.why || `${item.tone} tone · ${item.price}`}
                       </p>
                     </div>
@@ -512,21 +508,21 @@ export default function RoomDesign() {
 
         {/* Render result */}
         {stage === "done" && (
-          <section className="mt-12 rounded-3xl overflow-hidden ring-1 ring-emerald-400/40 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-amber-500/10 p-8">
+          <section className="mt-12 rounded-3xl overflow-hidden ring-1 ring-accent-emerald/40 bg-gradient-to-br from-accent-emerald/10 via-teal-500/5 to-accent/10 p-8">
             <div className="text-center mb-6">
-              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-500/20 ring-1 ring-emerald-400/40 text-emerald-300 text-2xl mb-4">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-accent-emerald/20 ring-1 ring-accent-emerald/40 text-accent-emerald text-2xl mb-4">
                 <CheckOutlined />
               </div>
-              <h3 className="text-2xl font-poppins font-bold text-white">
+              <h3 className="text-2xl font-semibold text-ink-1">
                 Your new room is rendered.
               </h3>
-              <p className="mt-2 text-sm text-gray-300 max-w-md mx-auto">
+              <p className="mt-2 text-sm text-ink-2 max-w-md mx-auto">
                 Worker composited {picked.size} item{picked.size === 1 ? "" : "s"} into the scene
                 and produced a clip below.
               </p>
             </div>
             {mp4Url && (
-              <div className="max-w-3xl mx-auto rounded-2xl overflow-hidden ring-1 ring-white/10 bg-black aspect-video">
+              <div className="max-w-3xl mx-auto rounded-2xl overflow-hidden ring-1 ring-line bg-bg aspect-video">
                 <video src={mp4Url} controls playsInline loop className="w-full h-full" />
               </div>
             )}
@@ -537,14 +533,14 @@ export default function RoomDesign() {
                   target="_blank"
                   rel="noreferrer"
                   download="room-redesign.mp4"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm transition-colors"
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-accent-emerald hover:opacity-90 text-accent-ink font-bold text-sm transition-colors"
                 >
                   <DownloadOutlined /> Download MP4
                 </a>
               )}
               <button
                 onClick={reset}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/20 bg-white/[0.04] hover:bg-white/[0.08] text-white font-semibold text-sm transition-all"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 font-semibold text-sm transition-all"
               >
                 <ReloadOutlined /> Start over
               </button>
@@ -553,7 +549,7 @@ export default function RoomDesign() {
         )}
 
         {errorMsg && (
-          <div className="mt-6 rounded-xl ring-1 ring-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          <div className="mt-6 rounded-xl ring-1 ring-accent-rose/40 bg-accent-rose/10 px-4 py-3 text-sm text-accent-rose">
             {errorMsg}
           </div>
         )}
@@ -565,19 +561,19 @@ export default function RoomDesign() {
         <div className="mt-12 flex flex-wrap items-center justify-center gap-3 text-sm">
           <button
             onClick={() => navigate("/showreel")}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/15 bg-white/[0.03] hover:bg-white/[0.06] text-white transition-all"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-line-strong bg-ink-1/[0.03] hover:bg-ink-1/[0.06] text-ink-1 transition-all"
           >
             <PlayCircleOutlined /> Showreel
           </button>
           <button
             onClick={() => navigate("/splat")}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/15 bg-white/[0.03] hover:bg-white/[0.06] text-white transition-all"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-line-strong bg-ink-1/[0.03] hover:bg-ink-1/[0.06] text-ink-1 transition-all"
           >
             <AppstoreOutlined /> Splat Viewer
           </button>
           <button
             onClick={() => navigate("/ai-video")}
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold transition-all"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-accent-rose hover:opacity-90 text-ink-1 font-semibold transition-all"
           >
             <RocketOutlined /> AI Studio
           </button>
@@ -612,10 +608,10 @@ function StepBar({ stage }) {
             key={s.key}
             className={`rounded-xl px-3 py-2 text-[11px] flex items-center gap-2 ring-1 ${
               done
-                ? "ring-emerald-400/40 bg-emerald-500/10 text-emerald-200"
+                ? "ring-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald"
                 : cur
-                  ? "ring-amber-400/50 bg-amber-500/10 text-amber-200"
-                  : "ring-white/10 bg-white/[0.02] text-gray-500"
+                  ? "ring-accent/50 bg-accent/10 text-accent"
+                  : "ring-line bg-ink-1/[0.02] text-ink-3"
             }`}
           >
             <span className="shrink-0">{done ? <CheckOutlined /> : s.icon}</span>
@@ -629,17 +625,17 @@ function StepBar({ stage }) {
 
 function ControlPanel({ stage, file, pickedCount, onAnalyze, onRender, onReset }) {
   return (
-    <div className="rounded-2xl ring-1 ring-white/10 bg-white/[0.03] p-5">
+    <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
       <div className="flex items-center gap-2 mb-3">
-        <HomeOutlined className="text-amber-300" />
-        <p className="text-xs font-mono uppercase tracking-[0.22em] text-gray-400">
+        <HomeOutlined className="text-accent" />
+        <p className="text-xs font-mono uppercase tracking-[0.22em] text-ink-2">
           Source
         </p>
       </div>
-      <p className="text-sm font-semibold text-white truncate" title={file?.name}>
+      <p className="text-sm font-semibold text-ink-1 truncate" title={file?.name}>
         {file?.name || "—"}
       </p>
-      <p className="text-[11px] text-gray-500">
+      <p className="text-[11px] text-ink-3">
         {file ? `${(file.size / 1024 / 1024).toFixed(1)} MB · ${file.type || "video"}` : ""}
       </p>
 
@@ -648,7 +644,7 @@ function ControlPanel({ stage, file, pickedCount, onAnalyze, onRender, onReset }
           <button
             onClick={onAnalyze}
             disabled={!file || stage === "analyzing"}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-amber-400 disabled:bg-gray-700 disabled:text-gray-500 text-black font-bold text-sm hover:bg-amber-300 transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-accent disabled:bg-surface-2 disabled:text-ink-3 text-accent-ink font-bold text-sm hover:bg-accent transition-colors"
           >
             <ExperimentOutlined />
             {stage === "analyzed" ? "Re-analyze" : "Analyze room"}
@@ -659,7 +655,7 @@ function ControlPanel({ stage, file, pickedCount, onAnalyze, onRender, onReset }
           <button
             onClick={onRender}
             disabled={pickedCount === 0}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-rose-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-bold text-sm hover:bg-rose-400 transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-accent-rose disabled:bg-surface-2 disabled:text-ink-3 text-ink-1 font-bold text-sm hover:bg-accent-rose transition-colors"
           >
             <RocketOutlined />
             Render new room ({pickedCount})
@@ -667,15 +663,15 @@ function ControlPanel({ stage, file, pickedCount, onAnalyze, onRender, onReset }
         )}
 
         {stage === "rendering" && (
-          <div className="rounded-xl ring-1 ring-rose-400/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200 flex items-center gap-3">
-            <div className="w-4 h-4 rounded-full border-2 border-rose-400/40 border-t-rose-300 animate-spin" />
+          <div className="rounded-xl ring-1 ring-accent-rose/30 bg-accent-rose/10 px-4 py-3 text-sm text-accent-rose flex items-center gap-3">
+            <div className="w-4 h-4 rounded-full border-2 border-accent-rose/40 border-t-accent-rose motion-safe:animate-spin" />
             Compositing items into frames…
           </div>
         )}
 
         <button
           onClick={onReset}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-white/15 text-gray-300 hover:text-white hover:bg-white/[0.04] text-xs transition-colors"
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-line-strong text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04] text-xs transition-colors"
         >
           <ReloadOutlined /> Start over
         </button>
@@ -690,15 +686,15 @@ function ControlPanel({ stage, file, pickedCount, onAnalyze, onRender, onReset }
 function LogStrip({ logs, stage }) {
   const tail = (logs || []).slice(-12);
   return (
-    <div className="rounded-2xl ring-1 ring-white/10 bg-black/40 backdrop-blur p-4">
+    <div className="rounded-2xl ring-1 ring-line bg-bg/40 backdrop-blur p-4">
       <div className="flex items-center gap-2 mb-3">
-        <div className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
-        <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-gray-400">
+        <div className="w-1.5 h-1.5 rounded-full bg-accent-rose motion-safe:animate-pulse" />
+        <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-ink-2">
           Live · {stage === "analyzing" ? "analyze pipeline" : "render pipeline"}
         </p>
       </div>
       {tail.length === 0 ? (
-        <p className="text-[11px] text-gray-500 font-mono">waiting for first log line…</p>
+        <p className="text-[11px] text-ink-3 font-mono">waiting for first log line…</p>
       ) : (
         <div className="space-y-1 max-h-[260px] overflow-y-auto pr-1">
           {tail.map((line, i) => {
@@ -707,11 +703,11 @@ function LogStrip({ logs, stage }) {
             return (
               <div key={i} className="text-[11px] font-mono leading-snug flex gap-2">
                 {ts && (
-                  <span className="text-gray-600 shrink-0">
+                  <span className="text-ink-3 shrink-0">
                     {ts.toLocaleTimeString([], { hour12: false }).slice(3)}
                   </span>
                 )}
-                <span className="text-gray-200">{msg}</span>
+                <span className="text-ink-2">{msg}</span>
               </div>
             );
           })}
@@ -723,49 +719,49 @@ function LogStrip({ logs, stage }) {
 
 function AnalysisCard({ analysis }) {
   return (
-    <div className="rounded-2xl ring-1 ring-amber-400/30 bg-gradient-to-br from-amber-500/10 via-rose-500/5 to-transparent p-5">
+    <div className="rounded-2xl ring-1 ring-accent/30 bg-gradient-to-br from-accent/10 via-accent-rose/5 to-transparent p-5">
       <div className="flex items-center gap-2 mb-3">
-        <BulbOutlined className="text-amber-300" />
-        <p className="text-xs font-mono uppercase tracking-[0.22em] text-amber-200">
+        <BulbOutlined className="text-accent" />
+        <p className="text-xs font-mono uppercase tracking-[0.22em] text-accent">
           What I see
         </p>
       </div>
-      <p className="text-sm font-semibold text-white">{analysis.roomType}</p>
-      <ul className="mt-2 text-[12px] text-gray-300 space-y-1">
+      <p className="text-sm font-semibold text-ink-1">{analysis.roomType}</p>
+      <ul className="mt-2 text-[12px] text-ink-2 space-y-1">
         {analysis.toneNotes.map((n) => (
           <li key={n} className="flex gap-2">
-            <span className="text-amber-300 mt-0.5">·</span>
+            <span className="text-accent mt-0.5">·</span>
             <span>{n}</span>
           </li>
         ))}
       </ul>
 
       <div className="mt-4">
-        <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-gray-500 mb-2">
+        <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-ink-3 mb-2">
           Detected · {analysis.detected.length} items
         </p>
         <div className="flex flex-wrap gap-1.5">
           {analysis.detected.map((d) => (
             <span
               key={d.label}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] ring-1 ring-white/10 text-[11px] text-gray-300"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-ink-1/[0.04] ring-1 ring-line text-[11px] text-ink-2"
             >
               {d.label}
-              <span className="text-[9px] text-gray-500">{Math.round(d.conf * 100)}%</span>
+              <span className="text-[9px] text-ink-3">{Math.round(d.conf * 100)}%</span>
             </span>
           ))}
         </div>
       </div>
 
       <div className="mt-4">
-        <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-rose-300 mb-2">
+        <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-accent-rose mb-2">
           Missing · {analysis.spaceGapPct}% unused
         </p>
-        <ul className="text-[12px] text-gray-300 space-y-1.5">
+        <ul className="text-[12px] text-ink-2 space-y-1.5">
           {analysis.missing.map((m) => (
             <li key={m.label}>
-              <span className="text-white font-medium">{m.label}</span>
-              <span className="text-gray-500"> — {m.why}</span>
+              <span className="text-ink-1 font-medium">{m.label}</span>
+              <span className="text-ink-3"> — {m.why}</span>
             </li>
           ))}
         </ul>
@@ -786,19 +782,19 @@ function PipelineSpec() {
   return (
     <section className="mt-16">
       <div className="flex items-center gap-2 mb-4">
-        <InfoCircleOutlined className="text-gray-400" />
-        <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">
+        <InfoCircleOutlined className="text-ink-2" />
+        <h2 className="text-sm font-semibold text-ink-2 uppercase tracking-wider">
           Pipeline · what the worker will do
         </h2>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {steps.map((s) => (
-          <div key={s.n} className="rounded-xl ring-1 ring-white/10 bg-white/[0.02] p-4">
-            <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-amber-300/70">
+          <div key={s.n} className="rounded-xl ring-1 ring-line bg-ink-1/[0.02] p-4">
+            <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-accent/70">
               Step {s.n}
             </p>
-            <p className="mt-1 text-sm font-semibold text-white">{s.t}</p>
-            <p className="mt-1 text-[12px] text-gray-400 leading-relaxed">{s.d}</p>
+            <p className="mt-1 text-sm font-semibold text-ink-1">{s.t}</p>
+            <p className="mt-1 text-[12px] text-ink-2 leading-relaxed">{s.d}</p>
           </div>
         ))}
       </div>

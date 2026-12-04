@@ -285,7 +285,7 @@ export default function GreedyIntervals() {
       <VisualiserSection>
         <VizPanel>
           <Timeline intervals={rendered} frame={f} span={span} />
-          <div className='mt-3 text-xs text-white/70 font-mono'>
+          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f?.msg}
           </div>
           <div className='mt-1 text-xs text-emerald-300 font-mono'>
@@ -326,7 +326,7 @@ export default function GreedyIntervals() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Why does "sort by end time" work?</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           Exchange argument. Let <TeX tex='I_1' /> be the earliest-finishing
           interval. Let <TeX tex='O' /> be an optimal solution. If <TeX tex='I_1 \\notin O' />,
           take the first interval <TeX tex='I' /> in <TeX tex='O' /> and swap it for
@@ -339,7 +339,7 @@ export default function GreedyIntervals() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Failure modes</h2>
-        <ul className='text-sm text-gray-300 space-y-2 list-disc list-inside'>
+        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Sort by start time</b> — fails on
             <TeX tex='\\{[0, 10), [1, 2), [3, 4)\\}' />: you'd take the

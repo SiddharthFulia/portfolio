@@ -1,5 +1,7 @@
 import { useState, lazy, Suspense } from 'react'
 import ThinkOrb from '../components/loaders/ThinkOrb'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
 
 const FaceAI = lazy(() => import('../components/vision/FaceAI'))
 const ImageEdit = lazy(() => import('../components/vision/ImageEdit'))
@@ -18,8 +20,7 @@ const TOOLS = [
         <path d="M9 15c1 1 2 1.5 3 1.5s2-.5 3-1.5" />
       </svg>
     ),
-    accent: 'bg-amber-500',
-    border: 'border-amber-500/60',
+    hue: 'var(--cat-ai)',
   },
   {
     id: 'edit',
@@ -30,8 +31,7 @@ const TOOLS = [
         <path d="M3 17.25V21h3.75L17 10.75l-3.75-3.75z" /><path d="M14.06 6.94l3-3 2 2-3 3z" />
       </svg>
     ),
-    accent: 'bg-cyan-500',
-    border: 'border-cyan-500/60',
+    hue: 'var(--cat-tool)',
   },
   {
     id: 'object',
@@ -43,8 +43,7 @@ const TOOLS = [
         <rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" />
       </svg>
     ),
-    accent: 'bg-amber-500',
-    border: 'border-amber-500/60',
+    hue: 'var(--cat-eng)',
   },
   {
     id: 'ocr',
@@ -56,8 +55,7 @@ const TOOLS = [
         <path d="M7 9h10M7 13h10M7 17h6" />
       </svg>
     ),
-    accent: 'bg-amber-500',
-    border: 'border-amber-500/60',
+    hue: 'var(--cat-sim)',
   },
   {
     id: 'lab',
@@ -68,8 +66,7 @@ const TOOLS = [
         <path d="M9 3v6L4 19a2 2 0 002 2h12a2 2 0 002-2L15 9V3" /><path d="M9 3h6" /><path d="M9 13h6" />
       </svg>
     ),
-    accent: 'bg-cyan-500',
-    border: 'border-cyan-500/60',
+    hue: 'var(--cat-game)',
   },
 ]
 
@@ -84,49 +81,51 @@ const FaceDetection = () => {
   const active = TOOLS.find(t => t.id === mode) || TOOLS[0]
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white">
+    <div className="relative min-h-screen bg-bg text-ink-1 overflow-hidden">
+      <AmbientBackdrop hues={['var(--cat-ai)', 'var(--cat-eng)', 'var(--accent)']} />
+
       {/* Hero */}
-      <div className="relative z-10 overflow-hidden">
+      <div className="relative z-10">
         <div className="relative max-w-6xl mx-auto px-5 sm:px-6 pt-28 sm:pt-32 pb-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-gray-900/60 border border-gray-700 mb-3">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-            <span className="text-[11px] uppercase tracking-wider text-gray-300 font-semibold">5 vision tools · 1 page</span>
-          </div>
-          <h1 className="font-poppins font-black text-3xl sm:text-5xl md:text-6xl text-white leading-tight pb-1 mb-2">
-            Vision AI
-          </h1>
-          <p className="text-gray-400 text-sm sm:text-base max-w-xl">
-            Real-time face analysis, AI image editing, object detection & OCR — all running on your browser, MediaPipe, and server-side inference.
+          <p className="eyebrow font-mono">~/vision</p>
+          <SplitHeading as="h1" className="mt-2 text-h1 font-extrabold tracking-tight" text="Point a camera, *get answers*" />
+          <p className="mt-3 text-ink-2 text-sm sm:text-base max-w-xl">
+            Real-time face analysis, AI image editing, object detection & OCR — MediaPipe and Tesseract in your browser, YOLOv8 on the server.
           </p>
+          <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-mono text-ink-3">
+            <span className="px-2.5 py-1 rounded-full border border-line bg-surface-2/60">5 tools</span>
+            <span className="px-2.5 py-1 rounded-full border border-line bg-surface-2/60">468 face landmarks</span>
+            <span className="px-2.5 py-1 rounded-full border border-line bg-surface-2/60">80 YOLO classes</span>
+          </div>
         </div>
       </div>
 
       <div className="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 pb-24">
-        {/* Tool cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 mb-8">
+        {/* Tool switcher — all five tabs visible, hue-coded per tool */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 mb-8" role="tablist" aria-label="Vision tools">
           {TOOLS.map(t => {
             const isActive = mode === t.id
             return (
               <button
                 key={t.id}
+                role="tab"
+                aria-selected={isActive}
                 onClick={() => setMode(t.id)}
-                className={`group relative p-3 sm:p-4 rounded-lg text-left transition-colors border luxe-card luxe-card-hover ${
-                  isActive
-                    ? `${t.border} bg-gray-900`
-                    : 'border-gray-800 hover:bg-gray-900 hover:border-gray-700'
+                style={isActive ? { borderColor: t.hue } : undefined}
+                className={`group relative p-3 sm:p-4 rounded-card text-left transition-colors border min-h-[44px] glass-surface ${
+                  isActive ? '' : 'border-line hover:border-line-strong'
                 }`}>
-                <div className={`mb-2 inline-flex items-center justify-center w-9 h-9 rounded-lg ${t.accent} text-black/80`}>
+                <div
+                  className="mb-2 inline-flex items-center justify-center w-9 h-9 rounded-lg"
+                  style={{ color: t.hue, background: `color-mix(in srgb, ${t.hue} 14%, transparent)` }}>
                   {t.icon}
                 </div>
-                <div className={`text-xs sm:text-sm font-bold ${isActive ? 'text-white' : 'text-gray-300'}`}>
+                <div className={`text-xs sm:text-sm font-bold ${isActive ? 'text-ink-1' : 'text-ink-2'}`}>
                   {t.label}
                 </div>
-                <div className="text-[10px] sm:text-[11px] text-gray-500 mt-0.5 leading-snug line-clamp-2">
+                <div className="text-[10px] sm:text-[11px] text-ink-3 mt-0.5 leading-snug line-clamp-2">
                   {t.blurb}
                 </div>
-                {isActive && (
-                  <div className={`absolute -top-1 -right-1 w-3 h-3 rounded-full ${t.accent} ring-2 ring-gray-950`} />
-                )}
               </button>
             )
           })}
@@ -134,10 +133,10 @@ const FaceDetection = () => {
 
         {/* Section header for active tool */}
         <div className="flex items-center gap-3 mb-5">
-          <div className={`w-1 h-8 rounded-lg ${active.accent}`} />
+          <div className="w-1 h-8 rounded-lg" style={{ background: active.hue }} />
           <div>
-            <div className="text-base font-bold text-white">{active.label}</div>
-            <div className="text-[11px] text-gray-500">{active.blurb}</div>
+            <div className="text-base font-bold text-ink-1">{active.label}</div>
+            <div className="text-[11px] text-ink-3">{active.blurb}</div>
           </div>
         </div>
 

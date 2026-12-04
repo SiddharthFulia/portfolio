@@ -4,7 +4,7 @@
 //   1. Hero strip           — eyebrow + SplitHeading + subtitle + live pill
 //   2. Live telemetry row   — 6 cards, polled every 30 s from NASA / open-notify
 //   3. Category chips       — All · Imagery · Space Weather · Objects · Missions
-//   4. Module grid          — 11 SpotlightCard tiles with category dot, icon,
+//   4. Module grid          — 11 GlassCard tiles with category dot, icon,
 //                             description, a Live / Catalog pill, and an
 //                             on-hover preview (APOD thumb, EPIC frame, ISS coords)
 //   5. Stats footer         — proxied API count, cache TTL, archive size
@@ -22,7 +22,8 @@ import {
 import { LuxeLoader } from '../components/loaders'
 import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
-import SpotlightCard from '../components/redesign/ui/SpotlightCard'
+import GlassCard from '../components/redesign/ui/GlassCard'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 /* ── Category chips ── */
 const CATEGORIES = [
@@ -162,7 +163,7 @@ const Hero = ({ updated }) => {
   return (
     <header className="mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-10">
       <Reveal>
-        <p className="eyebrow">Cosmos — {MODULES.length} live NASA feeds</p>
+        <p className="eyebrow">~/science · {MODULES.filter(m => m.live).length} live feeds · {MODULES.length} modules</p>
       </Reveal>
 
       <SplitHeading
@@ -284,21 +285,31 @@ const ModuleCard = ({ m, preview }) => {
   const hue = CAT_HUES[m.cat] || 'var(--accent)'
 
   return (
-    <SpotlightCard
+    <GlassCard
       as={Link}
       to={`/science/${m.id}`}
       hue={hue}
       className="flex h-full min-w-0 flex-col"
     >
-      {/* Preview strip — hidden on mobile to save vertical space,
-          revealed on hover on md+ */}
-      {preview && (
-        <div className="hidden md:block relative overflow-hidden">
-          <div className="h-0 md:group-hover:h-24 transition-[height] duration-300 ease-out overflow-hidden">
-            {preview}
-          </div>
-        </div>
-      )}
+      {/* Header tile — live telemetry frame when available, else a
+          typographic API tile tinted by the category hue. Always visible. */}
+      <div className="relative h-24 shrink-0 overflow-hidden border-b border-line bg-surface-2">
+        {preview || (
+          <>
+            <div
+              aria-hidden
+              className="absolute inset-0 pointer-events-none"
+              style={{ background: `radial-gradient(130% 100% at 85% -15%, color-mix(in srgb, ${hue} 22%, transparent), transparent 62%)` }}
+            />
+            <span aria-hidden className="absolute top-2.5 left-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-3">
+              ./{m.id}
+            </span>
+            <span aria-hidden className="absolute -bottom-3 -right-1 select-none font-mono text-[56px] font-bold leading-none tracking-tighter text-ink-3/20">
+              {m.api}
+            </span>
+          </>
+        )}
+      </div>
 
       <div className="p-4 sm:p-5 flex flex-col flex-1 min-w-0">
         <div className="flex items-start gap-3">
@@ -332,7 +343,7 @@ const ModuleCard = ({ m, preview }) => {
           </svg>
         </div>
       </div>
-    </SpotlightCard>
+    </GlassCard>
   )
 }
 
@@ -355,7 +366,7 @@ const Science = () => {
         <img
           src={t.apod.data.url}
           alt=""
-          className="w-full h-24 object-cover"
+          className="w-full h-full object-cover"
           loading="lazy"
         />
       )
@@ -364,12 +375,12 @@ const Science = () => {
     if (latestEpic?.image && latestEpic?.date) {
       const d = latestEpic.date.split(' ')[0].replace(/-/g, '/')
       const src = `https://epic.gsfc.nasa.gov/archive/natural/${d}/thumbs/${latestEpic.image}.jpg`
-      map.epic = <img src={src} alt="" className="w-full h-24 object-cover" loading="lazy" />
+      map.epic = <img src={src} alt="" className="w-full h-full object-cover" loading="lazy" />
     }
     if (t.iss.data?.iss_position) {
       const p = t.iss.data.iss_position
       map.satellites = (
-        <div className="w-full h-24 bg-surface-2 flex items-center justify-center font-mono text-ink-2 text-xs">
+        <div className="w-full h-full bg-surface-2 flex items-center justify-center font-mono text-ink-2 text-xs">
           {(+p.latitude).toFixed(3)}°, {(+p.longitude).toFixed(3)}°
         </div>
       )
@@ -378,7 +389,8 @@ const Science = () => {
   }, [t.apod.data, t.epic.data, t.iss.data])
 
   return (
-    <div className="min-h-screen bg-bg text-ink-1">
+    <div className="relative isolate min-h-screen bg-bg text-ink-1">
+      <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)', 'var(--cat-sim)']} />
       {/* Hero */}
       <Hero updated={t.updated} />
 
@@ -418,13 +430,13 @@ const Science = () => {
           </div>
         </Reveal>
 
-        <Reveal delay={0.05}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {filtered.map((m) => (
-              <ModuleCard key={m.id} m={m} preview={previews[m.id]} />
-            ))}
-          </div>
-        </Reveal>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          {filtered.map((m, i) => (
+            <Reveal key={m.id} delay={(i % 3) * 0.06} className="h-full">
+              <ModuleCard m={m} preview={previews[m.id]} />
+            </Reveal>
+          ))}
+        </div>
 
         {filtered.length === 0 && (
           <div className="text-center py-20 rounded-card border border-line bg-surface-1 mt-6 p-8">
@@ -462,25 +474,6 @@ const Science = () => {
         </Reveal>
       </div>
 
-      {/* Footer CTA */}
-      <div className="mx-auto max-w-container px-6 pb-24">
-        <Reveal>
-          <div className="rounded-card border border-line bg-surface-1 p-6 sm:p-10 text-center">
-            <p className="eyebrow mb-3">Beyond NASA</p>
-            <h3 className="text-h2 font-semibold tracking-tight text-ink-1 mb-2">
-              Try the rest of the <span className="serif-accent text-grad">lab</span>.
-            </h3>
-            <p className="text-ink-2 text-body max-w-xl mx-auto mb-6 leading-relaxed">
-              30 interactive demos in the unified Lab, plus 9 public-API modules.
-              Everything is browser-native.
-            </p>
-            <div className="flex items-center justify-center gap-3 flex-wrap">
-              <Link to="/lab" className="inline-flex min-h-[44px] items-center rounded-full bg-accent px-6 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90">Open Lab</Link>
-              <Link to="/explore" className="inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-6 text-sm font-semibold text-ink-1 transition-colors hover:border-accent">Explore</Link>
-            </div>
-          </div>
-        </Reveal>
-      </div>
     </div>
   )
 }

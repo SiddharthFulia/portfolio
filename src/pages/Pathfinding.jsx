@@ -40,12 +40,64 @@ import { get as apiGet, post as apiPost } from '../api/request'
 import { ENDPOINTS } from '../api/endpoints'
 import { notify } from '../utils/notify'
 import { LuxeLoader } from '../components/loaders'
+import { useSiteTheme, cssVar, cssRgb, currentTheme } from '../components/redesign/theme'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
 
 // Reduced-motion — evaluated once at module load. Every fancy animation
 // gates on this so we never fire vestibular/seizure-risky motion on
 // users who've opted out at the OS level.
 const REDUCE_MOTION = typeof window !== 'undefined'
   && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// ─── Map palette — resolved from design tokens so the canvas renders a
+//     night map in dark mode and a paper map in light mode, and repaints
+//     on theme flips (rebuilt by a useSiteTheme effect in the component).
+function pfRgbChannels(color, fallback = '246,178,60') {
+  if (!color) return fallback
+  if (color.startsWith('#')) {
+    const n = parseInt(color.slice(1), 16)
+    return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`
+  }
+  const m = color.match(/\(([^)]+)\)/)
+  if (m) return m[1].split('/')[0].trim().replace(/,/g, ' ').split(/\s+/).slice(0, 3).join(',')
+  return fallback
+}
+const pfAlpha = (color, a) => `rgba(${pfRgbChannels(color)},${a})`
+
+function buildMapPalette() {
+  const light = currentTheme() === 'light'
+  const accent = cssVar('--accent') || 'rgb(246 178 60)'
+  const cool   = cssVar('--cat-eng') || '#22d3ee'
+  const warm   = cssVar('--cat-tool') || '#f472b6'
+  return {
+    bg: cssRgb('--bg-c'),
+    road: cssRgb('--ink-1-c', light ? 0.13 : 0.06),
+    visited: cssRgb('--ink-2-c', light ? 0.45 : 0.35),
+    frontierF: pfAlpha(cool, 0.55),
+    frontierB: pfAlpha(warm, 0.55),
+    frontierHot: pfAlpha(cool, 0.9),
+    frontierGlow: pfAlpha(cool, 0.8),
+    alt: [cssRgb('--ink-3-c', 0.55), cssRgb('--ink-3-c', 0.35)],
+    pathGlow: pfAlpha(accent, 0.55),
+    path: pfAlpha(accent, 0.95),
+    traceCore: light ? cssRgb('--accent-ink-c', 0.95) : cssRgb('--ink-1-c', 0.95),
+    traceGlow: pfAlpha(accent, 0.9),
+    srcPin: cssVar('--cat-game') || '#34d399',
+    srcRing: pfAlpha(cssVar('--cat-game') || '#34d399', 0.5),
+    dstPin: cssVar('--rose') || '#f43f5e',
+    dstRing: pfAlpha(cssVar('--rose') || '#f43f5e', 0.5),
+    labelHalo: cssRgb('--bg-c', 0.92),
+    labelMajor: cssRgb('--ink-1-c', 0.95),
+    labelMinor: cssRgb('--ink-2-c', 0.95),
+    dotStroke: cssRgb('--bg-c', 0.85),
+    inkFull: cssRgb('--ink-1-c'),
+  }
+}
+let MAP_PALETTE = null
+function mapPalette() {
+  if (!MAP_PALETTE) MAP_PALETTE = buildMapPalette()
+  return MAP_PALETTE
+}
 
 // Rough drive-time estimate for the "N km · X min drive" ambient detail.
 // Uses a blanket 28 km/h average city speed — the number is on-purpose a
@@ -1330,7 +1382,7 @@ function SliderRow({ label, value, min, max, step = 1, unit = '', onChange, help
     <div>
       <div className='flex items-center justify-between text-[11px] mb-0.5'>
         <span className='text-fg-muted'>{label}</span>
-        <span className='font-mono text-amber-300'>{value}{unit}</span>
+        <span className='font-mono text-accent'>{value}{unit}</span>
       </div>
       <div className='flex items-center gap-2'>
         <div className='flex-1'>
@@ -1896,6 +1948,15 @@ export default function Pathfinding() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, src, dst, algo, citySlug, transform, comparisonRows, hidden, showLabels, labels])
 
+  // Theme flip → rebuild the token palette and repaint immediately so the
+  // map swaps night ↔ paper without waiting for the next interaction.
+  const siteTheme = useSiteTheme()
+  useEffect(() => {
+    MAP_PALETTE = buildMapPalette()
+    draw()  // no-ops safely until canvas + projection + graph exist
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteTheme])
+
   // ── Rendering ──
   function draw() {
     const canvas = canvasRef.current
@@ -1908,15 +1969,16 @@ export default function Pathfinding() {
 
     // Reset transform then apply DPR + zoom + pan combined so the base
     // Path2D (built in base coords) renders once with the right scale.
+    const P = mapPalette()
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.fillStyle = '#05050a'
+    ctx.fillStyle = P.bg
     ctx.fillRect(0, 0, w, h)
 
     ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * tx, dpr * ty)
 
     if (basePathRef.current) {
       ctx.lineWidth = 0.6 / zoom
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+      ctx.strokeStyle = P.road
       ctx.stroke(basePathRef.current)
     }
 
@@ -1937,12 +1999,36 @@ export default function Pathfinding() {
         p.moveTo(x + dotR, y)
         p.arc(x, y, dotR, 0, Math.PI * 2)
       }
-      ctx.fillStyle = 'rgba(230,230,230,0.35)'
+      ctx.fillStyle = P.visited
       ctx.fill(batchWhite)
-      ctx.fillStyle = 'rgba(34,211,238,0.55)'
+      ctx.fillStyle = P.frontierF
       ctx.fill(batchF)
-      ctx.fillStyle = 'rgba(244,114,182,0.55)'
+      ctx.fillStyle = P.frontierB
       ctx.fill(batchB)
+
+      // Animated search frontier — the most recent settles glow in the
+      // cool hue so the expanding wavefront reads as a living edge.
+      // Presentation only: reads the same visited list the algorithms
+      // already emit. Skipped for reduced-motion users.
+      if (!REDUCE_MOTION && runningRef.current) {
+        const K = 260
+        const start = Math.max(0, visited.length - K)
+        const hot = new Path2D()
+        const hotR = 2 / zoom
+        for (let i = start; i < visited.length; i++) {
+          const n = g.nodes.get(visited[i])
+          if (!n) continue
+          const x = baseXOf(n.lng), y = baseYOf(n.lat)
+          hot.moveTo(x + hotR, y)
+          hot.arc(x, y, hotR, 0, Math.PI * 2)
+        }
+        ctx.save()
+        ctx.shadowColor = P.frontierGlow
+        ctx.shadowBlur = 10
+        ctx.fillStyle = P.frontierHot
+        ctx.fill(hot)
+        ctx.restore()
+      }
     }
 
     // Comparison paths — overlay each algo's path in its palette colour.
@@ -1950,7 +2036,7 @@ export default function Pathfinding() {
       for (const row of comparisonRows) {
         if (!row.path || hidden[row.key]) continue
         const meta = ALGO_MAP.get(row.key)
-        ctx.strokeStyle = meta?.color || '#fff'
+        ctx.strokeStyle = meta?.color || P.inkFull
         ctx.lineWidth = 1.6 / zoom
         ctx.globalAlpha = 0.7
         ctx.beginPath()
@@ -1972,11 +2058,10 @@ export default function Pathfinding() {
     if (pathRef.current && altPaths.length) {
       ctx.save()
       ctx.setLineDash([6 / zoom, 6 / zoom])
-      const ALT_COLORS = ['rgba(148,163,184,0.55)', 'rgba(148,163,184,0.35)']
       for (let idx = 0; idx < altPaths.length; idx++) {
         const alt = altPaths[idx]
         if (!alt?.path?.length) continue
-        ctx.strokeStyle = ALT_COLORS[idx] || ALT_COLORS[1]
+        ctx.strokeStyle = P.alt[idx] || P.alt[1]
         ctx.lineWidth = 1.6 / zoom
         ctx.beginPath()
         for (let i = 0; i < alt.path.length; i++) {
@@ -1999,9 +2084,9 @@ export default function Pathfinding() {
       const p = pathRef.current
       // Base line — amber with a soft glow underneath for depth.
       ctx.save()
-      ctx.shadowColor = 'rgba(251,191,36,0.55)'
+      ctx.shadowColor = P.pathGlow
       ctx.shadowBlur = 8
-      ctx.strokeStyle = 'rgba(251,191,36,0.95)'
+      ctx.strokeStyle = P.path
       ctx.lineWidth = 2.8 / zoom
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
@@ -2031,9 +2116,9 @@ export default function Pathfinding() {
         const endIdx   = Math.min(n - 1, Math.ceil(head * (n - 1)))
         if (endIdx > startIdx) {
           ctx.save()
-          ctx.shadowColor = 'rgba(253,224,71,0.9)'
+          ctx.shadowColor = P.traceGlow
           ctx.shadowBlur = 14
-          ctx.strokeStyle = 'rgba(253,224,71,1)'
+          ctx.strokeStyle = P.traceCore
           ctx.lineWidth = 3.4 / zoom
           ctx.lineCap = 'round'
           ctx.lineJoin = 'round'
@@ -2071,8 +2156,8 @@ export default function Pathfinding() {
       ctx.lineWidth = 2 / zoom
       ctx.beginPath(); ctx.arc(x, y, 10 / zoom, 0, Math.PI * 2); ctx.stroke()
     }
-    drawMarker(src, '#22c55e', 'rgba(34,197,94,0.5)')
-    drawMarker(dst, '#ef4444', 'rgba(239,68,68,0.5)')
+    drawMarker(src, P.srcPin, P.srcRing)
+    drawMarker(dst, P.dstPin, P.dstRing)
 
     // ── POI labels — Google-Maps-style overlay ──
     // Reset to screen-space so text size doesn't scale with zoom. We
@@ -2192,17 +2277,18 @@ export default function Pathfinding() {
         ctx.beginPath()
         ctx.arc(sx, sy, DOT_R, 0, Math.PI * 2)
         ctx.fill()
-        ctx.strokeStyle = 'rgba(255,255,255,0.85)'
+        ctx.strokeStyle = P.dotStroke
         ctx.lineWidth = 1
         ctx.stroke()
 
-        // Text — 3px white halo then dark fill (classic Google Maps).
+        // Text — 3px background-coloured halo then ink fill (classic
+        // Google Maps, inverted automatically per theme).
         ctx.lineWidth = 3
-        ctx.strokeStyle = 'rgba(255,255,255,0.95)'
+        ctx.strokeStyle = P.labelHalo
         ctx.lineJoin = 'round'
         ctx.miterLimit = 2
         ctx.strokeText(l.name, tx0, sy + textH * 0.35)
-        ctx.fillStyle = isMajor ? '#0f172a' : '#1e293b'
+        ctx.fillStyle = isMajor ? P.labelMajor : P.labelMinor
         ctx.fillText(l.name, tx0, sy + textH * 0.35)
         ctx.globalAlpha = 1
       }
@@ -3402,16 +3488,21 @@ export default function Pathfinding() {
          style={{ fontVariantNumeric: 'tabular-nums' }}>
       <div className='max-w-7xl mx-auto'>
         <header className='mb-6'>
-          <p className='eyebrow-mono mb-2 text-amber-300/80 font-bold flex items-center gap-2'>
-            <NodeIndexOutlined /> — Amazing Engineering · Pathfinding Lab
+          <p className='eyebrow mb-3 flex items-center gap-2'>
+            <NodeIndexOutlined /> ~/engineering/pathfinding
           </p>
-          <h1 className='text-3xl sm:text-4xl font-bold gradient-text-amber leading-tight'>
-            Pathfinding Lab · City Road Graphs
-          </h1>
-          <p className='text-sm text-fg-muted mt-1 max-w-3xl'>
-            Twelve algorithms racing through live road-network data across <span className='text-amber-300'>{citiesCount || 50}+</span> cities
-            in <span className='text-amber-300'>{statesCount || 35}+</span> states &amp; UTs of India. Pick a city, drag to pan, wheel to zoom, click to set start/end —
-            or hit <span className='text-amber-300'>Run all</span> to race them side-by-side.
+          <SplitHeading
+            as='h1'
+            className='text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[0.98]'
+          >
+            Twelve algorithms, *one city map*
+          </SplitHeading>
+          <p className='text-sm sm:text-base text-ink-2 mt-2 max-w-3xl leading-relaxed'>
+            A*, Dijkstra and ten rivals racing through live road-network graphs — pick a city,
+            tap to set start and end, and watch the search frontier breathe.
+          </p>
+          <p className='font-mono text-[11px] uppercase tracking-widest text-ink-3 mt-2'>
+            {citiesCount || 50}+ cities · {statesCount || 35}+ states &amp; UTs · 12 algorithms
           </p>
         </header>
 
@@ -3421,7 +3512,7 @@ export default function Pathfinding() {
             matching, and closes on Escape / outside click. */}
         <div className='luxe-glass p-3 mb-3'>
           <div className='flex items-center justify-between mb-2 gap-2 flex-wrap'>
-            <p className='eyebrow-mono text-amber-300/80 font-bold flex items-center gap-2'>
+            <p className='eyebrow-mono text-accent font-bold flex items-center gap-2'>
               <GlobalOutlined /> City
             </p>
             {currentCityLabel && (
@@ -3430,17 +3521,17 @@ export default function Pathfinding() {
                 initial={REDUCE_MOTION ? false : { opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.25, ease: 'easeOut' }}
-                className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-amber-400/40 bg-amber-400/10 text-amber-200'
+                className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border border-amber-400/40 bg-amber-400/10 text-accent'
                 title='Currently loaded city'
               >
                 <motion.span
-                  className='w-1.5 h-1.5 rounded-full bg-amber-300'
+                  className='w-1.5 h-1.5 rounded-full bg-accent'
                   animate={REDUCE_MOTION ? undefined : { opacity: [0.4, 1, 0.4] }}
                   transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
                 />
                 {currentCityLabel}
                 {currentCityState && (
-                  <span className='text-amber-100/70 font-mono font-normal'>· {currentCityState}</span>
+                  <span className='text-accent font-mono font-normal'>· {currentCityState}</span>
                 )}
               </motion.span>
             )}
@@ -3449,19 +3540,19 @@ export default function Pathfinding() {
             type='button'
             onClick={() => setPaletteOpen(true)}
             disabled={status === 'catalog' || !cityOptions.length}
-            className='w-full flex items-center gap-3 px-4 py-2.5 rounded-lg border border-line bg-surface-elevated hover:border-amber-400/60 hover:bg-white/[0.04] transition text-left disabled:opacity-40 disabled:cursor-not-allowed group'
+            className='w-full flex items-center gap-3 px-4 py-2.5 rounded-lg border border-line bg-surface-elevated hover:border-amber-400/60 hover:bg-ink-1/[0.04] transition text-left disabled:opacity-40 disabled:cursor-not-allowed group'
           >
-            <SearchOutlined className='text-fg-muted group-hover:text-amber-300 transition' />
+            <SearchOutlined className='text-fg-muted group-hover:text-accent transition' />
             <span className='flex-1 text-sm text-fg-muted'>
               Search city or state<span className='hidden sm:inline'>… try "kera", "koch", "mum"</span>
             </span>
-            <kbd className='hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-black/40 text-[10px] font-mono text-fg-muted'>
+            <kbd className='hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-ink-1/10 text-[10px] font-mono text-fg-muted'>
               <span>⌘</span>K
             </kbd>
           </button>
           <p className='text-[11px] text-fg-muted mt-2 leading-snug'>
             {citiesCount || 50}+ cities across {statesCount || 35}+ states &amp; UTs · press
-            <kbd className='mx-1 px-1 py-0.5 rounded border border-line bg-black/30 text-[10px] font-mono text-amber-300'>⌘K</kbd>
+            <kbd className='mx-1 px-1 py-0.5 rounded border border-line bg-ink-1/[0.06] text-[10px] font-mono text-accent'>⌘K</kbd>
             or click above · recent + trending pinned to the top.
           </p>
         </div>
@@ -3469,7 +3560,7 @@ export default function Pathfinding() {
         {/* Area search — Google-Maps-style dual composer */}
         <div className='luxe-glass p-3 mb-3'>
           <div className='flex items-center justify-between mb-2 gap-2 flex-wrap'>
-            <p className='eyebrow-mono text-fuchsia-300/80 font-bold'>Area search</p>
+            <p className='eyebrow-mono text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] font-bold'>Area search</p>
             <div className='flex items-center gap-1.5 flex-wrap'>
               <Button
                 variant='accent'
@@ -3505,13 +3596,13 @@ export default function Pathfinding() {
                 className='mb-3 rounded-lg border border-violet-500/30 bg-violet-950/20 p-3'
               >
                 <div className='flex items-center justify-between mb-2 gap-2'>
-                  <p className='text-[12px] font-bold text-violet-200 flex items-center gap-1.5'>
+                  <p className='text-[12px] font-bold text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] flex items-center gap-1.5'>
                     <BulbOutlined /> What are you looking for?
                   </p>
                   <button
                     type='button'
                     onClick={() => { setAiOpen(false); setAiRecs([]); setAiSources([]); setAiWebSearchUsed(false); }}
-                    className='text-fg-muted hover:text-white p-1 rounded'
+                    className='text-fg-muted hover:text-ink-1 p-1 rounded'
                     title='Close'
                   >
                     <CloseOutlined />
@@ -3550,14 +3641,14 @@ export default function Pathfinding() {
                   <div className='mt-3 mb-1.5 flex items-center gap-2 flex-wrap'>
                     {aiWebSearchUsed ? (
                       <span
-                        className='inline-flex items-center gap-1 rounded-full border border-cyan-400/40 bg-cyan-500/10 text-cyan-200 text-[10.5px] font-mono font-bold px-2 py-0.5'
+                        className='inline-flex items-center gap-1 rounded-full border border-cyan-400/40 bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] text-[10.5px] font-mono font-bold px-2 py-0.5'
                         title='These places were verified against live web search results'
                       >
                         <span aria-hidden='true'>🌐</span> web-verified
                       </span>
                     ) : (
                       <span
-                        className='inline-flex items-center gap-1 rounded-full border border-fg-muted/30 bg-white/5 text-fg-muted text-[10.5px] font-mono font-bold px-2 py-0.5'
+                        className='inline-flex items-center gap-1 rounded-full border border-fg-muted/30 bg-ink-1/[0.05] text-fg-muted text-[10.5px] font-mono font-bold px-2 py-0.5'
                         title='Search unavailable — these are from the model’s training knowledge, may be less current'
                       >
                         <span aria-hidden='true'>💭</span> from memory
@@ -3571,16 +3662,16 @@ export default function Pathfinding() {
                     {aiRecs.map((r, i) => (
                       <div
                         key={`${r.name}-${i}`}
-                        className='rounded-lg border border-line/70 bg-black/25 p-2.5 flex flex-col gap-1.5'
+                        className='rounded-lg border border-line/70 bg-ink-1/[0.05] p-2.5 flex flex-col gap-1.5'
                       >
                         <div className='flex items-start gap-2 min-w-0'>
                           <span className='text-lg leading-none'>{KIND_ICON[r.kind] || '📍'}</span>
                           <div className='min-w-0 flex-1'>
                             <div className='flex items-center gap-1.5 flex-wrap'>
-                              <span className='text-[13px] font-bold text-white truncate' title={r.name}>{r.name}</span>
+                              <span className='text-[13px] font-bold text-ink-1 truncate' title={r.name}>{r.name}</span>
                               {typeof r.rating === 'number' && (
                                 <span
-                                  className='inline-flex items-center gap-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[10px] font-mono font-bold px-1.5 py-0.5 leading-none'
+                                  className='inline-flex items-center gap-0.5 rounded bg-amber-500/15 border border-amber-400/40 text-accent text-[10px] font-mono font-bold px-1.5 py-0.5 leading-none'
                                   title={`Rated ${r.rating.toFixed(1)} out of 5`}
                                 >
                                   <span aria-hidden='true'>★</span>{r.rating.toFixed(1)}
@@ -3588,7 +3679,7 @@ export default function Pathfinding() {
                               )}
                               {r.price && (
                                 <span
-                                  className='inline-flex items-center rounded bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-[10px] font-mono font-bold px-1.5 py-0.5 leading-none'
+                                  className='inline-flex items-center rounded bg-emerald-500/15 border border-emerald-400/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-[10px] font-mono font-bold px-1.5 py-0.5 leading-none'
                                   title={`Price range: ${r.price}`}
                                 >
                                   {r.price}
@@ -3597,9 +3688,9 @@ export default function Pathfinding() {
                             </div>
                             <div className='text-[10.5px] text-fg-muted uppercase tracking-wide font-mono flex items-center gap-1.5 mt-0.5 flex-wrap'>
                               <span>{r.kind || 'place'}</span>
-                              {r.area && <span className='text-fuchsia-300 normal-case'>· {r.area}</span>}
+                              {r.area && <span className='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] normal-case'>· {r.area}</span>}
                               {typeof r.walking_minutes === 'number' && (
-                                <span className='text-cyan-300 normal-case' title={`${r.walking_minutes} min walk`}>
+                                <span className='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] normal-case' title={`${r.walking_minutes} min walk`}>
                                   · {r.walking_minutes}m walk
                                 </span>
                               )}
@@ -3611,7 +3702,7 @@ export default function Pathfinding() {
                               target='_blank'
                               rel='noopener noreferrer'
                               onClick={(e) => e.stopPropagation()}
-                              className='shrink-0 text-fg-muted hover:text-white p-1 rounded transition-colors'
+                              className='shrink-0 text-fg-muted hover:text-ink-1 p-1 rounded transition-colors'
                               title={`Open reference: ${r.url}`}
                               aria-label={`Open reference for ${r.name}`}
                             >
@@ -3657,7 +3748,7 @@ export default function Pathfinding() {
                     (no web search → no sources). Wraps on mobile. */}
                 {aiSources.length > 0 && (
                   <div className='mt-3 pt-2.5 border-t border-violet-500/20'>
-                    <p className='text-[10.5px] font-bold text-violet-200/80 uppercase tracking-wider font-mono mb-1.5'>
+                    <p className='text-[10.5px] font-bold text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] uppercase tracking-wider font-mono mb-1.5'>
                       Sources · verified with recent web data
                     </p>
                     <div className='flex flex-wrap gap-1.5'>
@@ -3670,7 +3761,7 @@ export default function Pathfinding() {
                             href={url}
                             target='_blank'
                             rel='noopener noreferrer'
-                            className='inline-flex items-center gap-1.5 rounded-md border border-line/60 bg-black/30 hover:bg-black/50 hover:border-violet-400/50 transition-colors px-2 py-1 text-[11px] text-fg-muted hover:text-white font-mono max-w-full'
+                            className='inline-flex items-center gap-1.5 rounded-md border border-line/60 bg-ink-1/[0.06] hover:bg-ink-1/10 hover:border-violet-400/50 transition-colors px-2 py-1 text-[11px] text-fg-muted hover:text-ink-1 font-mono max-w-full'
                             title={url}
                           >
                             <img
@@ -3690,7 +3781,7 @@ export default function Pathfinding() {
                   </div>
                 )}
 
-                <p className='text-[10.5px] text-violet-200/70 leading-snug mt-2 font-mono'>
+                <p className='text-[10.5px] text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] leading-snug mt-2 font-mono'>
                   Recommendations are AI hints — we then match each name against real neighbourhood places for accurate coordinates. Enter to submit · 5 requests/min.
                 </p>
               </motion.div>
@@ -3798,10 +3889,10 @@ export default function Pathfinding() {
             </Button>
           </div>
           <p className='text-[11px] text-fg-muted leading-snug mt-2'>
-            Enter on <span className='text-amber-300'>To</span> runs the search ·
-            <span className='text-amber-300'> ↑ / ↓</span> browse suggestions ·
-            <span className='text-amber-300'> Tab</span> jumps From ↔ To ·
-            <span className='text-amber-300'> C</span> clears paths.
+            Enter on <span className='text-accent'>To</span> runs the search ·
+            <span className='text-accent'> ↑ / ↓</span> browse suggestions ·
+            <span className='text-accent'> Tab</span> jumps From ↔ To ·
+            <span className='text-accent'> C</span> clears paths.
           </p>
         </div>
 
@@ -3816,8 +3907,8 @@ export default function Pathfinding() {
           */}
           <div
             ref={canvasWrapRef}
-            className={`pf-canvas-wrap luxe-glass overflow-hidden relative ${isFullscreen ? 'pf-canvas-fs' : ''}`}
-            style={isFullscreen ? undefined : { height: 'min(72vh, 640px)', minHeight: '360px' }}
+            className={`pf-canvas-wrap luxe-glass overflow-hidden relative -mx-3 rounded-none sm:mx-0 sm:rounded-2xl ${isFullscreen ? 'pf-canvas-fs' : ''}`}
+            style={isFullscreen ? undefined : { height: 'min(78vh, 720px)', minHeight: '400px' }}
           >
             <AnimatePresence>
               {(status === 'catalog' || status === 'fetching' || status === 'boot' || status === 'error') && (
@@ -3826,11 +3917,11 @@ export default function Pathfinding() {
                   initial={REDUCE_MOTION ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={REDUCE_MOTION ? { opacity: 0 } : { opacity: 0, transition: { duration: 0.4 } }}
-                  className='absolute inset-0 flex flex-col items-center justify-center gap-4 z-10 bg-black/40 backdrop-blur-sm'
+                  className='absolute inset-0 flex flex-col items-center justify-center gap-4 z-10 bg-bg/50 backdrop-blur-sm'
                 >
                   {status === 'error' ? (
                     <>
-                      <div className='text-rose-300 text-sm font-bold'>Couldn't load the city graph — try again</div>
+                      <div className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-sm font-bold'>Couldn't load the city graph — try again</div>
                       <div className='text-[11px] font-mono text-fg-muted max-w-md text-center px-6'>{errMsg}</div>
                     </>
                   ) : (
@@ -3843,12 +3934,12 @@ export default function Pathfinding() {
                           initial={REDUCE_MOTION ? false : { y: -8, opacity: 0 }}
                           animate={{ y: 0, opacity: 1 }}
                           transition={{ duration: 0.25 }}
-                          className='inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border border-amber-400/40 bg-amber-400/10 text-amber-100'
+                          className='inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border border-amber-400/40 bg-amber-400/10 text-accent'
                         >
                           <CompassOutlined />
                           {currentCityLabel}
                           {currentCityState && (
-                            <span className='text-amber-100/60 font-mono font-normal'>· {currentCityState}</span>
+                            <span className='text-accent font-mono font-normal'>· {currentCityState}</span>
                           )}
                         </motion.div>
                       )}
@@ -3904,28 +3995,28 @@ export default function Pathfinding() {
               const dstP = pinPos(dst)
               return (
                 <div className='absolute inset-0 pointer-events-none overflow-hidden'>
-                  {srcP && <PulseRing x={srcP.x} y={srcP.y} color='#22c55e' />}
-                  {dstP && <PulseRing x={dstP.x} y={dstP.y} color='#ef4444' />}
+                  {srcP && <PulseRing x={srcP.x} y={srcP.y} color='var(--cat-game)' />}
+                  {dstP && <PulseRing x={dstP.x} y={dstP.y} color='var(--rose)' />}
                 </div>
               )
             })()}
             {/* Legend — hidden in fullscreen to reclaim real estate. */}
             {!isFullscreen && (
-              <div className='absolute top-2 left-2 flex flex-wrap gap-2 text-[10px] font-mono px-3 py-1.5 rounded-lg bg-black/50 backdrop-blur border border-white/10'>
-                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full bg-emerald-400' /> Start</span>
-                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full bg-rose-500' /> End</span>
-                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full bg-cyan-300' /> Visited</span>
-                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full bg-amber-300' /> Path</span>
+              <div className='absolute top-2 left-2 flex flex-wrap gap-2 text-[10px] font-mono text-ink-2 px-3 py-1.5 rounded-lg glass-surface'>
+                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--cat-game)' }} /> Start</span>
+                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--rose)' }} /> End</span>
+                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--cat-eng)' }} /> Visited</span>
+                <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--accent)' }} /> Path</span>
               </div>
             )}
             {/* Zoom controls — in-page only; fullscreen has its own overlay. */}
             {!isFullscreen && (
-              <div className='absolute top-2 right-2 flex items-center gap-1 text-[10px] font-mono bg-black/50 backdrop-blur px-2 py-1 rounded-md border border-white/10'>
+              <div className='absolute top-2 right-2 flex items-center gap-1 text-[10px] font-mono glass-surface px-2 py-1 rounded-md'>
                 <span className='text-fg-muted'>zoom {transform.scale.toFixed(2)}×</span>
                 <button
                   type='button'
                   onClick={() => setShowLabels((s) => !s)}
-                  className={`ml-1 px-1.5 py-0.5 rounded hover:bg-white/10 inline-flex items-center gap-1 ${showLabels ? 'text-amber-300' : 'text-fg-muted'}`}
+                  className={`ml-1 px-1.5 py-0.5 rounded hover:bg-ink-1/10 inline-flex items-center gap-1 ${showLabels ? 'text-accent' : 'text-fg-muted'}`}
                   title={showLabels ? 'Hide POI labels' : 'Show POI labels'}
                   aria-pressed={showLabels}
                 >
@@ -3934,14 +4025,14 @@ export default function Pathfinding() {
                 <button
                   type='button'
                   onClick={resetView}
-                  className='ml-1 px-1.5 py-0.5 rounded hover:bg-white/10 text-amber-300'>
+                  className='ml-1 px-1.5 py-0.5 rounded hover:bg-ink-1/10 text-accent'>
                   <ExpandOutlined /> reset
                 </button>
                 <button
                   type='button'
                   onClick={fitToPins}
                   disabled={src == null && dst == null}
-                  className='px-1.5 py-0.5 rounded hover:bg-white/10 text-amber-300 disabled:opacity-40 disabled:cursor-not-allowed'
+                  className='px-1.5 py-0.5 rounded hover:bg-ink-1/10 text-accent disabled:opacity-40 disabled:cursor-not-allowed'
                   title='Fit start + end into view'
                 >
                   <AimOutlined /> fit
@@ -3949,7 +4040,7 @@ export default function Pathfinding() {
                 <button
                   type='button'
                   onClick={toggleFullscreen}
-                  className='px-1.5 py-0.5 rounded hover:bg-white/10 text-amber-300'
+                  className='px-1.5 py-0.5 rounded hover:bg-ink-1/10 text-accent'
                   title='Fullscreen (F)'
                 >
                   <FullscreenOutlined />
@@ -3957,19 +4048,93 @@ export default function Pathfinding() {
               </div>
             )}
             {!isFullscreen && (
-              <div className='absolute bottom-2 right-2 text-[10px] font-mono text-fg-muted bg-black/50 backdrop-blur px-2 py-1 rounded-md border border-white/10'>
+              <div className='hidden sm:block absolute bottom-2 right-2 text-[10px] font-mono text-ink-2 glass-surface px-2 py-1 rounded-md'>
                 {currentCenterLabel}
+              </div>
+            )}
+
+            {/* ── Floating glass control deck — bottom-left on desktop,
+                docks full-width at the bottom on mobile. A compact mirror
+                of the core controls so the map can run full-bleed without
+                losing city / algorithm / speed / run / clear. ── */}
+            {!isFullscreen && (
+              <div className='absolute inset-x-2 bottom-2 sm:inset-x-auto sm:left-3 sm:bottom-3 sm:max-w-[420px] z-20 space-y-1.5'>
+                {tele.done && tele.found && tele.pathKm > 0 && (
+                  <div className='glass-surface rounded-lg px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono w-fit'>
+                    <span className='font-bold text-accent'>{tele.pathKm.toFixed(2)} km</span>
+                    <span className='text-ink-2'>{tele.visited.toLocaleString()} nodes explored</span>
+                    <span className='text-ink-2'>{tele.ms} ms</span>
+                  </div>
+                )}
+                <div className='glass-surface rounded-xl p-2 flex flex-wrap items-center gap-1.5'>
+                  <Button
+                    variant='secondary'
+                    size='small'
+                    icon={<GlobalOutlined />}
+                    onClick={() => setPaletteOpen(true)}
+                    disabled={status === 'catalog' || !cityOptions.length}
+                    className='max-w-[150px] min-h-[44px] sm:min-h-[36px]'
+                    title='Change city (⌘K)'
+                  >
+                    <span className='truncate'>{currentCityLabel || 'Pick city'}</span>
+                  </Button>
+                  <select
+                    value={algo}
+                    onChange={(e) => setAlgo(e.target.value)}
+                    disabled={running}
+                    aria-label='Algorithm'
+                    className='min-h-[44px] sm:min-h-[36px] px-2 rounded-lg border border-line bg-surface-2/70 text-xs text-ink-1 focus:outline-none'
+                  >
+                    {ALGOS.map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}
+                  </select>
+                  <div className='flex items-center gap-1.5 flex-1 min-w-[110px] px-1'>
+                    <span className='text-[10px] font-mono text-ink-3 shrink-0'>speed</span>
+                    <Slider className='flex-1 !my-0' min={1} max={500} value={speed} onChange={setSpeed} tooltip={{ open: false }} aria-label='Steps per frame' />
+                  </div>
+                  {running ? (
+                    <Button
+                      variant='danger'
+                      size='small'
+                      icon={<StopFilled />}
+                      onClick={() => setRunning(false)}
+                      className='min-h-[44px] sm:min-h-[36px]'
+                    >
+                      Stop
+                    </Button>
+                  ) : (
+                    <Button
+                      variant='primary'
+                      size='small'
+                      icon={<PlayCircleFilled />}
+                      onClick={() => setRunning(true)}
+                      disabled={status !== 'ready' || tele.done || src == null || dst == null}
+                      className='min-h-[44px] sm:min-h-[36px]'
+                      title={src == null || dst == null ? 'Set start + end first (tap the map)' : 'Run the search'}
+                    >
+                      Run
+                    </Button>
+                  )}
+                  <Button
+                    variant='subtle'
+                    size='small'
+                    onClick={clearPaths}
+                    disabled={status !== 'ready'}
+                    className='min-h-[44px] sm:min-h-[36px]'
+                  >
+                    Clear
+                  </Button>
+                </div>
               </div>
             )}
 
             {/* ── Fullscreen overlays ── */}
             {/* Top-right: fullscreen toggle + fit-view button. */}
             {isFullscreen && (
-              <div className='absolute top-3 right-3 z-[60] flex items-center gap-1 text-[11px] font-mono bg-black/60 backdrop-blur px-2 py-1.5 rounded-lg border border-white/10 shadow-2xl'>
+              <div className='absolute top-3 right-3 z-[60] flex items-center gap-1 text-[11px] font-mono glass-surface px-2 py-1.5 rounded-lg shadow-2xl'>
                 <button
                   type='button'
                   onClick={() => setShowLabels((s) => !s)}
-                  className={`px-2 py-1 rounded hover:bg-white/10 inline-flex items-center gap-1 ${showLabels ? 'text-amber-300' : 'text-fg-muted'}`}
+                  className={`px-2 py-1 rounded hover:bg-ink-1/10 inline-flex items-center gap-1 ${showLabels ? 'text-accent' : 'text-fg-muted'}`}
                   title={showLabels ? 'Hide POI labels' : 'Show POI labels'}
                   aria-pressed={showLabels}
                 >
@@ -3979,7 +4144,7 @@ export default function Pathfinding() {
                   type='button'
                   onClick={fitToPins}
                   disabled={src == null && dst == null}
-                  className='px-2 py-1 rounded hover:bg-white/10 text-amber-300 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1'
+                  className='px-2 py-1 rounded hover:bg-ink-1/10 text-accent disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1'
                   title='Fit start + end into view'
                 >
                   <AimOutlined /> <span className='hidden sm:inline'>fit</span>
@@ -3987,7 +4152,7 @@ export default function Pathfinding() {
                 <button
                   type='button'
                   onClick={resetView}
-                  className='px-2 py-1 rounded hover:bg-white/10 text-amber-300 inline-flex items-center gap-1'
+                  className='px-2 py-1 rounded hover:bg-ink-1/10 text-accent inline-flex items-center gap-1'
                   title='Reset zoom + pan'
                 >
                   <ExpandOutlined /> <span className='hidden sm:inline'>reset</span>
@@ -3995,7 +4160,7 @@ export default function Pathfinding() {
                 <button
                   type='button'
                   onClick={toggleFullscreen}
-                  className='px-2 py-1 rounded hover:bg-white/10 text-amber-300 inline-flex items-center gap-1'
+                  className='px-2 py-1 rounded hover:bg-ink-1/10 text-accent inline-flex items-center gap-1'
                   title='Exit fullscreen (F or Esc)'
                 >
                   <FullscreenExitOutlined /> <span className='hidden sm:inline'>exit</span>
@@ -4004,18 +4169,18 @@ export default function Pathfinding() {
             )}
             {/* Bottom-right: current algorithm, elapsed time, Stop. */}
             {isFullscreen && (
-              <div className='absolute bottom-3 right-3 z-[60] flex items-center gap-2 text-[11px] font-mono bg-black/60 backdrop-blur px-3 py-2 rounded-lg border border-white/10 shadow-2xl'>
+              <div className='absolute bottom-3 right-3 z-[60] flex items-center gap-2 text-[11px] font-mono glass-surface px-3 py-2 rounded-lg shadow-2xl'>
                 <span className='inline-flex items-center gap-1.5'>
                   <span className='w-1.5 h-1.5 rounded-full' style={{ background: info.color }} />
                   <span className='text-fg-primary'>{info.name}</span>
                 </span>
                 <span className='text-fg-muted'>·</span>
-                <span className='text-emerald-200'>{tele.ms} ms</span>
+                <span className='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>{tele.ms} ms</span>
                 {running ? (
                   <button
                     type='button'
                     onClick={() => setRunning(false)}
-                    className='ml-1 px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 inline-flex items-center gap-1'
+                    className='ml-1 px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-rose-500/40 inline-flex items-center gap-1'
                     title='Stop'
                   >
                     <StopFilled /> stop
@@ -4025,7 +4190,7 @@ export default function Pathfinding() {
                     type='button'
                     onClick={() => setRunning(true)}
                     disabled={status !== 'ready' || tele.done || src == null || dst == null}
-                    className='ml-1 px-2 py-0.5 rounded bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 border border-amber-400/40 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1'
+                    className='ml-1 px-2 py-0.5 rounded bg-amber-400/20 hover:bg-amber-400/30 text-accent border border-amber-400/40 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1'
                     title='Play'
                   >
                     <PlayCircleFilled /> play
@@ -4036,12 +4201,12 @@ export default function Pathfinding() {
             {/* Bottom-left in fullscreen: mini legend + zoom readout. On
                 small screens the legend collapses to a zoom-only pill. */}
             {isFullscreen && (
-              <div className='absolute bottom-3 left-3 z-[60] text-[10px] font-mono text-fg-muted bg-black/50 backdrop-blur px-2 py-1 rounded-md border border-white/10'>
+              <div className='absolute bottom-3 left-3 z-[60] text-[10px] font-mono text-ink-2 glass-surface px-2 py-1 rounded-md'>
                 <span className='hidden sm:inline'>
-                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full bg-emerald-400' /> start</span>
-                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full bg-rose-500' /> end</span>
-                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full bg-cyan-300' /> visited</span>
-                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full bg-amber-300' /> path</span>
+                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full' style={{ background: 'var(--cat-game)' }} /> start</span>
+                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full' style={{ background: 'var(--rose)' }} /> end</span>
+                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full' style={{ background: 'var(--cat-eng)' }} /> visited</span>
+                  <span className='inline-flex items-center gap-1 mr-2'><span className='w-1.5 h-1.5 rounded-full' style={{ background: 'var(--accent)' }} /> path</span>
                   ·
                 </span>
                 <span className='ml-1'>zoom {transform.scale.toFixed(2)}×</span>
@@ -4053,7 +4218,7 @@ export default function Pathfinding() {
           <div className='space-y-3'>
             {/* Run All */}
             <div className='luxe-glass p-3'>
-              <p className='eyebrow-mono mb-2 text-fuchsia-300/80 font-bold'>Race the field</p>
+              <p className='eyebrow-mono mb-2 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] font-bold'>Race the field</p>
 
               {/* Per-algorithm timeout picker — 5s / 10s / 30s / 60s / ∞. */}
               <div className='mb-3'>
@@ -4061,7 +4226,7 @@ export default function Pathfinding() {
                   <span className='text-fg-muted flex items-center gap-1.5'>
                     <ClockCircleOutlined /> Per-algorithm timeout
                   </span>
-                  <span className='text-amber-300 font-bold'>
+                  <span className='text-accent font-bold'>
                     {algoTimeoutMs === 0 ? 'No limit' : `${algoTimeoutMs / 1000}s`}
                   </span>
                 </div>
@@ -4074,8 +4239,8 @@ export default function Pathfinding() {
                       disabled={runAllBusy}
                       className={`px-2 py-1 rounded-md text-[11px] font-mono border transition ${
                         algoTimeoutMs === m.ms
-                          ? 'border-amber-400 bg-amber-400/10 text-amber-200'
-                          : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-white/20'
+                          ? 'border-amber-400 bg-amber-400/10 text-accent'
+                          : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-line-strong'
                       } disabled:opacity-40 disabled:cursor-not-allowed`}
                     >
                       {m.label}
@@ -4110,13 +4275,13 @@ export default function Pathfinding() {
                 <div className='mt-2'>
                   <div className='flex items-center justify-between text-[11px] font-mono text-fg-muted mb-1'>
                     <span>
-                      Running <span className='text-amber-300'>{batchProgress.current + 1}/{batchProgress.total}</span>
+                      Running <span className='text-accent'>{batchProgress.current + 1}/{batchProgress.total}</span>
                       {batchProgress.currentName && (
-                        <> · <span className='text-fuchsia-300'>{batchProgress.currentName}</span></>
+                        <> · <span className='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'>{batchProgress.currentName}</span></>
                       )}
                     </span>
                     <span>
-                      elapsed <span className='text-amber-300'>{batchProgress.elapsedSec}s</span>
+                      elapsed <span className='text-accent'>{batchProgress.elapsedSec}s</span>
                       {batchProgress.capMs ? (
                         <> / {batchProgress.capMs / 1000}s cap</>
                       ) : (
@@ -4141,7 +4306,7 @@ export default function Pathfinding() {
 
             {/* Algorithm picker */}
             <div className='luxe-glass p-3'>
-              <p className='eyebrow-mono mb-2 text-cyan-300/80 font-bold'>Algorithm</p>
+              <p className='eyebrow-mono mb-2 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold'>Algorithm</p>
 
               {/* Category chip row — quick preset filters. Clicking a chip
                   filters the algo list + auto-selects the top-ranked algo
@@ -4166,15 +4331,15 @@ export default function Pathfinding() {
                       title={cat.hint}
                       className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] border transition ${
                         active
-                          ? 'border-amber-400 bg-amber-400/20 text-amber-100 font-bold'
-                          : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-white/20'
+                          ? 'border-amber-400 bg-amber-400/20 text-accent font-bold'
+                          : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-line-strong'
                       }`}
                     >
-                      <span className={active ? 'text-amber-200' : 'text-fg-dim'}>
+                      <span className={active ? 'text-accent' : 'text-fg-dim'}>
                         {iconMap[cat.icon]}
                       </span>
                       <span>{cat.label}</span>
-                      <span className={`ml-0.5 tabular-nums ${active ? 'text-amber-200/80' : 'text-fg-dim'}`}>
+                      <span className={`ml-0.5 tabular-nums ${active ? 'text-accent' : 'text-fg-dim'}`}>
                         · {count}
                       </span>
                     </button>
@@ -4185,12 +4350,12 @@ export default function Pathfinding() {
                   onClick={() => { setSelectedCategory(null); setAutoPickReason('') }}
                   className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] border transition ${
                     !selectedCategory
-                      ? 'border-amber-400 bg-amber-400/20 text-amber-100 font-bold'
-                      : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-white/20'
+                      ? 'border-amber-400 bg-amber-400/20 text-accent font-bold'
+                      : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-line-strong'
                   }`}
                 >
                   <span>All</span>
-                  <span className={`ml-0.5 tabular-nums ${!selectedCategory ? 'text-amber-200/80' : 'text-fg-dim'}`}>
+                  <span className={`ml-0.5 tabular-nums ${!selectedCategory ? 'text-accent' : 'text-fg-dim'}`}>
                     · {ALGOS.length}
                   </span>
                 </button>
@@ -4203,16 +4368,16 @@ export default function Pathfinding() {
                   initial={REDUCE_MOTION ? false : { opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.25, ease: 'easeOut' }}
-                  className='mb-2 flex items-start gap-2 px-2 py-1.5 rounded-md bg-violet-500/10 border border-violet-400/30 text-[11px] text-violet-100'
+                  className='mb-2 flex items-start gap-2 px-2 py-1.5 rounded-md bg-violet-500/10 border border-violet-400/30 text-[11px] text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]'
                 >
-                  <BulbOutlined className='text-violet-300 mt-0.5' />
+                  <BulbOutlined className='text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] mt-0.5' />
                   <span className='leading-snug'>
-                    <span className='font-bold text-violet-200'>Auto picked</span> — {autoPickReason}
+                    <span className='font-bold text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]'>Auto picked</span> — {autoPickReason}
                   </span>
                   <button
                     type='button'
                     onClick={() => setAutoPickReason('')}
-                    className='ml-auto text-violet-300/70 hover:text-violet-100'
+                    className='ml-auto text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] hover:text-ink-1'
                     title='Dismiss'
                   >
                     <CloseOutlined />
@@ -4228,8 +4393,8 @@ export default function Pathfinding() {
                     onClick={() => { setAlgo(a.key); setAutoPickReason('') }}
                     className={`px-2 py-1 rounded-md text-[11px] font-mono border transition ${
                       algo === a.key
-                        ? 'border-amber-400 bg-amber-400/10 text-amber-200'
-                        : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-white/20'
+                        ? 'border-amber-400 bg-amber-400/10 text-accent'
+                        : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-line-strong'
                     }`}
                     style={algo === a.key ? { boxShadow: `0 0 0 1px ${a.color}55` } : undefined}
                   >
@@ -4243,13 +4408,13 @@ export default function Pathfinding() {
                   ALGO_META. Sits below the picker so it's always in view
                   when the user picks a new algo. */}
               {infoMeta?.tagline && (
-                <div className='mt-2 px-2 py-1.5 rounded-md bg-cyan-500/5 border border-cyan-400/20 text-[11px] leading-snug text-cyan-100/90'>
+                <div className='mt-2 px-2 py-1.5 rounded-md bg-cyan-500/5 border border-cyan-400/20 text-[11px] leading-snug text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>
                   {infoMeta.tagline}
                 </div>
               )}
 
               <div className='mt-2 text-[11px] leading-snug text-fg-muted'>
-                <span className='text-amber-300 font-semibold'>{info.name}</span> · {info.tc}
+                <span className='text-accent font-semibold'>{info.name}</span> · {info.tc}
                 <div className='mt-0.5 text-fg-dim'>{info.desc}</div>
               </div>
               <p className='text-[11px] text-fg-muted leading-snug mt-1'>
@@ -4261,7 +4426,7 @@ export default function Pathfinding() {
 
             {/* Controls */}
             <div className='luxe-glass p-3 space-y-3'>
-              <p className='eyebrow-mono text-amber-300/80 font-bold'>Controls</p>
+              <p className='eyebrow-mono text-accent font-bold'>Controls</p>
               <div>
                 <div className='flex flex-wrap items-center gap-2'>
                   <Button
@@ -4340,7 +4505,7 @@ export default function Pathfinding() {
                   </Button>
                 </div>
                 <p className='text-[11px] text-fg-muted leading-snug mt-1'>
-                  Play/Pause animation. Reset clears state. Clear paths (or press <span className='text-amber-300'>C</span>) wipes overlays and the comparison table but keeps your pins. Random picks a fresh start/end pair. Press <span className='text-amber-300'>F</span> for fullscreen.
+                  Play/Pause animation. Reset clears state. Clear paths (or press <span className='text-accent'>C</span>) wipes overlays and the comparison table but keeps your pins. Random picks a fresh start/end pair. Press <span className='text-accent'>F</span> for fullscreen.
                 </p>
               </div>
 
@@ -4357,14 +4522,14 @@ export default function Pathfinding() {
                 <button
                   type='button'
                   onClick={() => setPlaceMode('src')}
-                  className={`mx-1 px-1.5 py-0.5 rounded ${placeMode === 'src' ? 'bg-emerald-500/20 text-emerald-300' : 'text-fg-dim hover:text-fg-muted'}`}>
+                  className={`mx-1 px-1.5 py-0.5 rounded ${placeMode === 'src' ? 'bg-emerald-500/20 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-fg-dim hover:text-fg-muted'}`}>
                   <EnvironmentFilled /> start
                 </button>
                 or
                 <button
                   type='button'
                   onClick={() => setPlaceMode('dst')}
-                  className={`mx-1 px-1.5 py-0.5 rounded ${placeMode === 'dst' ? 'bg-rose-500/20 text-rose-300' : 'text-fg-dim hover:text-fg-muted'}`}>
+                  className={`mx-1 px-1.5 py-0.5 rounded ${placeMode === 'dst' ? 'bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-fg-dim hover:text-fg-muted'}`}>
                   <AimOutlined /> end
                 </button>
                 — next click auto-swaps. Drag pans, wheel zooms.
@@ -4374,16 +4539,16 @@ export default function Pathfinding() {
             {/* Telemetry */}
             <div className='luxe-glass p-3'>
               <div className='flex items-center gap-2 mb-2'>
-                <ThunderboltFilled className='text-amber-300' />
-                <p className='eyebrow-mono text-amber-300/80 font-bold'>Live telemetry</p>
+                <ThunderboltFilled className='text-accent' />
+                <p className='eyebrow-mono text-accent font-bold'>Live telemetry</p>
               </div>
               <div className='grid grid-cols-2 gap-2 text-xs'>
-                <Metric label='Algorithm' value={info.name} color='text-amber-200' />
-                <Metric label='Time complexity' value={info.tc} color='text-cyan-200' mono />
-                <Metric label='Nodes visited' value={tele.visited.toLocaleString()} color='text-white' />
-                <Metric label='Elapsed' value={`${tele.ms} ms`} color='text-emerald-200' />
-                <Metric label='Path length' value={tele.pathKm ? `${tele.pathKm.toFixed(2)} km` : '—'} color='text-amber-200' />
-                <Metric label='Path nodes' value={tele.pathN ? tele.pathN.toLocaleString() : '—'} color='text-white' />
+                <Metric label='Algorithm' value={info.name} color='text-accent' />
+                <Metric label='Time complexity' value={info.tc} color='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' mono />
+                <Metric label='Nodes visited' value={tele.visited.toLocaleString()} color='text-ink-1' />
+                <Metric label='Elapsed' value={`${tele.ms} ms`} color='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' />
+                <Metric label='Path length' value={tele.pathKm ? `${tele.pathKm.toFixed(2)} km` : '—'} color='text-accent' />
+                <Metric label='Path nodes' value={tele.pathN ? tele.pathN.toLocaleString() : '—'} color='text-ink-1' />
               </div>
               {/* Ambient details — surface only once a route is found. Gives
                   the map a "Google-Maps card" feel: est. drive minutes,
@@ -4395,13 +4560,13 @@ export default function Pathfinding() {
                   transition={{ duration: 0.35, ease: 'easeOut' }}
                   className='mt-3 flex flex-wrap items-center gap-2 text-[11px] font-mono'
                 >
-                  <span className='inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-400/10 border border-amber-400/30 text-amber-200'>
+                  <span className='inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-400/10 border border-amber-400/30 text-accent'>
                     <CarOutlined />
                     <span className='font-bold'>{tele.pathKm.toFixed(1)} km</span>
-                    <span className='text-amber-100/60'>·</span>
+                    <span className='text-accent'>·</span>
                     <span>~{tele.minutes || estimateDriveMinutes(tele.pathKm)} min drive</span>
                   </span>
-                  <span className='inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-cyan-400/10 border border-cyan-400/30 text-cyan-200'>
+                  <span className='inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-cyan-400/10 border border-cyan-400/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>
                     <BranchesOutlined />
                     <span>{tele.turns || 0} turns</span>
                   </span>
@@ -4416,9 +4581,9 @@ export default function Pathfinding() {
               <div className='mt-2 text-[10px] font-mono text-fg-muted'>
                 Graph:&nbsp;
                 {graphRef.current
-                  ? <>V = <span className='text-amber-300'>{graphRef.current.nodes.size.toLocaleString()}</span>
+                  ? <>V = <span className='text-accent'>{graphRef.current.nodes.size.toLocaleString()}</span>
                         &nbsp;· deg-avg&nbsp;
-                    <span className='text-amber-300'>
+                    <span className='text-accent'>
                       {(() => {
                         let e = 0
                         for (const arr of graphRef.current.adj.values()) e += arr.length
@@ -4427,7 +4592,7 @@ export default function Pathfinding() {
                     </span></>
                   : '—'}
                 {tele.done && (
-                  <span className={`ml-2 ${tele.found ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  <span className={`ml-2 ${tele.found ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'}`}>
                     {tele.found ? '✓ path found' : '✗ no path'}
                   </span>
                 )}
@@ -4436,7 +4601,7 @@ export default function Pathfinding() {
               {/* Export & navigation — appears once a path has been found. */}
               {tele.found && pathRef.current && (
                 <div className='mt-3 pt-3 border-t border-line/60'>
-                  <p className='eyebrow-mono text-cyan-300/80 font-bold mb-2 text-[10.5px]'>
+                  <p className='eyebrow-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold mb-2 text-[10.5px]'>
                     Take this route with you
                   </p>
                   <div className='flex flex-col sm:flex-row gap-1.5'>
@@ -4474,7 +4639,7 @@ export default function Pathfinding() {
         {enrichedRows.length > 0 && (
           <div className='luxe-glass p-3 mt-4'>
             <div className='flex items-center justify-between mb-2 flex-wrap gap-2'>
-              <p className='eyebrow-mono text-fuchsia-300/80 font-bold'>Comparison</p>
+              <p className='eyebrow-mono text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] font-bold'>Comparison</p>
               <div className='text-[11px] text-fg-muted'>
                 Toggle any row's <EyeOutlined /> to hide/show its coloured path overlay on the map.
               </div>
@@ -4498,12 +4663,12 @@ export default function Pathfinding() {
                   {sortedRows.map((r) => {
                     const isHidden = !!hidden[r.key]
                     return (
-                      <tr key={r.key} className='border-b border-line/60 hover:bg-white/[0.02]'>
+                      <tr key={r.key} className='border-b border-line/60 hover:bg-ink-1/[0.02]'>
                         <td className='px-2 py-1.5'>
                           <button
                             type='button'
                             onClick={() => setHidden((h) => ({ ...h, [r.key]: !h[r.key] }))}
-                            className='text-fg-muted hover:text-white'
+                            className='text-fg-muted hover:text-ink-1'
                             title={isHidden ? 'Show overlay' : 'Hide overlay'}
                           >
                             {isHidden ? <EyeInvisibleOutlined /> : <EyeOutlined />}
@@ -4515,11 +4680,11 @@ export default function Pathfinding() {
                             <span className='text-fg-primary'>{r.name}</span>
                           </span>
                         </td>
-                        <td className='px-2 py-1.5 text-right text-cyan-200'>{r.visited.toLocaleString()}</td>
+                        <td className='px-2 py-1.5 text-right text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>{r.visited.toLocaleString()}</td>
                         <td className='px-2 py-1.5 text-right text-fg-muted'>{r.edgesRelaxed?.toLocaleString?.() ?? '—'}</td>
-                        <td className='px-2 py-1.5 text-right text-amber-200'>{r.found ? r.pathKm.toFixed(2) : '—'}</td>
+                        <td className='px-2 py-1.5 text-right text-accent'>{r.found ? r.pathKm.toFixed(2) : '—'}</td>
                         <td className='px-2 py-1.5 text-right text-fg-muted'>{r.iterations.toLocaleString()}</td>
-                        <td className='px-2 py-1.5 text-right text-emerald-200'>{r.ms.toFixed(0)}</td>
+                        <td className='px-2 py-1.5 text-right text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>{r.ms.toFixed(0)}</td>
                         <td className='px-2 py-1.5 text-right'>{r.ratio ? r.ratio.toFixed(3) : '—'}</td>
                         <td className='px-2 py-1.5'>
                           <VerdictBadge v={r.verdict} timedOut={r.timedOut} stopped={r.stopped} />
@@ -4539,13 +4704,13 @@ export default function Pathfinding() {
         {/* City meta — below the canvas as spec'd. No endpoint strings. */}
         {cityMeta && (
           <div className='luxe-glass p-3 mt-4'>
-            <p className='eyebrow-mono mb-2 text-cyan-300/80 font-bold'>Current city</p>
+            <p className='eyebrow-mono mb-2 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold'>Current city</p>
             <div className='grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs'>
-              <Metric label='Name'        value={cityMeta.name} color='text-amber-200' />
-              <Metric label='Nodes'       value={cityMeta.node_count?.toLocaleString?.() ?? '—'} color='text-white' />
-              <Metric label='Edges'       value={cityMeta.edge_count?.toLocaleString?.() ?? '—'} color='text-white' />
-              <Metric label='Cache size'  value={cityMeta.kb ? `${cityMeta.kb.toLocaleString()} KB` : '—'} color='text-cyan-200' mono />
-              <Metric label='Fetched at'  value={fetchedIso ?? '—'} color='text-emerald-200' mono />
+              <Metric label='Name'        value={cityMeta.name} color='text-accent' />
+              <Metric label='Nodes'       value={cityMeta.node_count?.toLocaleString?.() ?? '—'} color='text-ink-1' />
+              <Metric label='Edges'       value={cityMeta.edge_count?.toLocaleString?.() ?? '—'} color='text-ink-1' />
+              <Metric label='Cache size'  value={cityMeta.kb ? `${cityMeta.kb.toLocaleString()} KB` : '—'} color='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' mono />
+              <Metric label='Fetched at'  value={fetchedIso ?? '—'} color='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' mono />
             </div>
             <p className='text-[11px] text-fg-muted leading-snug mt-2'>
               Loaded from cache · shared server-side across every visitor, so nobody re-fetches the raw
@@ -4583,7 +4748,7 @@ export default function Pathfinding() {
           height: 100vh !important;
           max-width: none !important;
           max-height: none !important;
-          background: #05050a !important;
+          background: var(--bg) !important;
           border-radius: 0 !important;
         }
         .pf-canvas-wrap:fullscreen canvas,
@@ -4647,7 +4812,7 @@ function ThHeader({ label, k, sortKey, sortDir, onClick }) {
       onClick={() => onClick(k)}
     >
       {label}
-      {active && <span className='ml-1 text-amber-300'>{sortDir === 'asc' ? '↑' : '↓'}</span>}
+      {active && <span className='ml-1 text-accent'>{sortDir === 'asc' ? '↑' : '↓'}</span>}
     </th>
   )
 }
@@ -4729,7 +4894,7 @@ function ComposerRow({
       </div>
       {showList && rect && typeof document !== 'undefined' && createPortal(
         <div
-          className='max-h-80 overflow-y-auto rounded-lg border border-line bg-[#0a0a0e]/95 backdrop-blur shadow-2xl'
+          className='max-h-80 overflow-y-auto rounded-lg border border-line bg-bg/95 backdrop-blur shadow-2xl'
           style={{
             position: 'fixed',
             left: rect.left,
@@ -4870,7 +5035,7 @@ function HighlightedName({ name, q }) {
   return (
     <>
       {before}
-      <mark className='bg-amber-400/30 text-amber-100 rounded-sm px-0.5'>{mid}</mark>
+      <mark className='bg-amber-400/30 text-accent rounded-sm px-0.5'>{mid}</mark>
       {after}
     </>
   )
@@ -4896,7 +5061,7 @@ function SuggestionRow({ p, q, active, onMouseEnter, onMouseDown, srcNodeLatLng 
       onMouseEnter={onMouseEnter}
       onMouseDown={onMouseDown}
       className={`w-full text-left px-3 py-2 flex items-center gap-2 border-b border-line/40 last:border-b-0 transition ${
-        active ? 'bg-amber-400/10' : 'hover:bg-white/[0.04]'
+        active ? 'bg-amber-400/10' : 'hover:bg-ink-1/[0.04]'
       }`}
     >
       <span className='text-base leading-none shrink-0 w-6 text-center'>{iconForKind(p.kind)}</span>
@@ -4911,7 +5076,7 @@ function SuggestionRow({ p, q, active, onMouseEnter, onMouseDown, srcNodeLatLng 
         </span>
       </span>
       {km != null && (
-        <span className='text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 text-fg-muted shrink-0'>
+        <span className='text-[10px] font-mono px-1.5 py-0.5 rounded bg-ink-1/[0.05] text-fg-muted shrink-0'>
           {km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`}
         </span>
       )}
@@ -4933,12 +5098,12 @@ function ProgressStages({ stage }) {
         return (
           <div key={s.key} className='flex items-center gap-2'>
             <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-md border transition ${
-              done ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-200'
-                : active ? 'border-amber-400/60 bg-amber-400/10 text-amber-200'
+              done ? 'border-emerald-400/40 bg-emerald-400/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+                : active ? 'border-amber-400/60 bg-amber-400/10 text-accent'
                 : 'border-line bg-surface-elevated text-fg-muted'
             }`}>
               {done ? (
-                <CheckCircleFilled className='text-emerald-300' />
+                <CheckCircleFilled className='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' />
               ) : active ? (
                 <motion.span
                   animate={REDUCE_MOTION ? undefined : { rotate: 360 }}
@@ -4948,12 +5113,12 @@ function ProgressStages({ stage }) {
                   <LoadingOutlined />
                 </motion.span>
               ) : (
-                <span className='w-2.5 h-2.5 rounded-full bg-white/10' />
+                <span className='w-2.5 h-2.5 rounded-full bg-ink-1/10' />
               )}
               <span className='font-bold'>{s.label}</span>
             </div>
             {i < 2 && (
-              <span className={`h-px w-4 ${done ? 'bg-emerald-400/40' : 'bg-white/10'}`} />
+              <span className={`h-px w-4 ${done ? 'bg-emerald-400/40' : 'bg-ink-1/10'}`} />
             )}
           </div>
         )
@@ -5092,11 +5257,11 @@ function CommandPalette({ open, onClose, cities, recentCities, currentSlug, onPi
           exit={REDUCE_MOTION ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
           transition={{ duration: 0.22, ease: 'easeOut' }}
           onClick={(e) => e.stopPropagation()}
-          className='w-full max-w-xl rounded-xl border border-line bg-[#0a0a0e]/95 backdrop-blur shadow-2xl overflow-hidden'
+          className='w-full max-w-xl rounded-xl border border-line bg-bg/95 backdrop-blur shadow-2xl overflow-hidden'
         >
           {/* Search row */}
           <div className='flex items-center gap-3 px-4 py-3 border-b border-line/60'>
-            <SearchOutlined className='text-amber-300 text-lg' />
+            <SearchOutlined className='text-accent text-lg' />
             <input
               ref={inputRef}
               value={q}
@@ -5105,7 +5270,7 @@ function CommandPalette({ open, onClose, cities, recentCities, currentSlug, onPi
               placeholder='Search city or state…'
               className='flex-1 bg-transparent border-none outline-none text-fg-primary text-base placeholder-fg-muted'
             />
-            <kbd className='hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-black/40 text-[10px] font-mono text-fg-muted'>
+            <kbd className='hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-line bg-ink-1/10 text-[10px] font-mono text-fg-muted'>
               esc
             </kbd>
           </div>
@@ -5126,11 +5291,11 @@ function CommandPalette({ open, onClose, cities, recentCities, currentSlug, onPi
             )}
           </div>
           {/* Footer */}
-          <div className='flex items-center justify-between gap-2 px-4 py-2 border-t border-line/60 text-[10px] font-mono text-fg-muted bg-black/20'>
+          <div className='flex items-center justify-between gap-2 px-4 py-2 border-t border-line/60 text-[10px] font-mono text-fg-muted bg-ink-1/[0.04]'>
             <span className='flex items-center gap-2'>
-              <span><kbd className='px-1 py-0.5 rounded border border-line bg-black/40 text-amber-300'>↑↓</kbd> navigate</span>
-              <span><kbd className='px-1 py-0.5 rounded border border-line bg-black/40 text-amber-300'>↵</kbd> select</span>
-              <span className='hidden sm:inline'><kbd className='px-1 py-0.5 rounded border border-line bg-black/40 text-amber-300'>esc</kbd> close</span>
+              <span><kbd className='px-1 py-0.5 rounded border border-line bg-ink-1/10 text-accent'>↑↓</kbd> navigate</span>
+              <span><kbd className='px-1 py-0.5 rounded border border-line bg-ink-1/10 text-accent'>↵</kbd> select</span>
+              <span className='hidden sm:inline'><kbd className='px-1 py-0.5 rounded border border-line bg-ink-1/10 text-accent'>esc</kbd> close</span>
             </span>
             <span>{items.length} {items.length === 1 ? 'match' : 'matches'}</span>
           </div>
@@ -5173,15 +5338,15 @@ function PaletteSections({ sections, hi, setHi, onPick, currentSlug }) {
                 onMouseEnter={() => setHi(idx)}
                 onMouseDown={(e) => { e.preventDefault(); onPick(c.slug) }}
                 className={`w-full text-left px-4 py-2 flex items-center gap-3 transition ${
-                  active ? 'bg-amber-400/10' : 'hover:bg-white/[0.03]'
+                  active ? 'bg-amber-400/10' : 'hover:bg-ink-1/[0.03]'
                 }`}
               >
-                <span className={`w-1.5 h-1.5 rounded-full ${current ? 'bg-amber-300' : 'bg-white/20'}`} />
+                <span className={`w-1.5 h-1.5 rounded-full ${current ? 'bg-accent' : 'bg-ink-1/20'}`} />
                 <span className='flex-1 min-w-0'>
                   <span className='block text-sm text-fg-primary truncate'>
                     {c.name}
                     {current && (
-                      <span className='ml-2 text-[10px] font-mono text-amber-300/80 uppercase'>· loaded</span>
+                      <span className='ml-2 text-[10px] font-mono text-accent uppercase'>· loaded</span>
                     )}
                   </span>
                   <span className='block text-[11px] text-fg-muted truncate font-mono'>
@@ -5189,7 +5354,7 @@ function PaletteSections({ sections, hi, setHi, onPick, currentSlug }) {
                   </span>
                 </span>
                 {active && (
-                  <span className='text-[10px] font-mono text-amber-300'>↵</span>
+                  <span className='text-[10px] font-mono text-accent'>↵</span>
                 )}
               </button>
             )

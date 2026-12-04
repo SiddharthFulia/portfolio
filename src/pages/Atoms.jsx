@@ -39,10 +39,12 @@ import {
   subscribeToWasm,
 } from '../lib/atomsWasm'
 import {
-  ELEMENTS, BY_Z, CAT_COLORS,
+  ELEMENTS, BY_Z,
   ISOTOPES, CHAIN_ROOTS, buildChain, fmtHalfLife,
 } from '../lib/atomsData'
 import { LuxeLoader } from '../components/loaders'
+import { useSiteTheme, cssVar, cssRgb } from '../components/redesign/theme'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
 
 // ─── KaTeX helpers (identical shape to PhysicsLab / Chernobyl) ─
 function renderTex(src, opts = {}) {
@@ -101,13 +103,58 @@ const HELP = {
   Bohr:   'Bohr model — quantised circular orbits, r_n = n²a₀/Z, E_n = −Ry Z²/n². Superseded by full quantum mechanics but excellent for intuition (and dead accurate for hydrogen-like ions).',
 }
 
-// ─── Colours ──────────────────────────────────────────────────
-const PROTON_COLOR   = '#f43f5e' // rose
-const NEUTRON_COLOR  = '#9ca3af' // grey
-const ELECTRON_COLOR = '#22d3ee' // cyan
-const PHOTON_COLOR   = '#fbbf24' // amber
-const ALPHA_COLOR    = '#a78bfa' // violet
-const ORBIT_COLOR    = 'rgba(148,163,184,0.35)'
+// ─── Colours — resolved from design tokens (tokens.css) so the canvas
+//     repaints correctly when the theme flips. Particle hues ride the
+//     theme-stable brand vars; neutrals ride the ink/surface channels.
+const REDUCE_MOTION =
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// "#rrggbb" | "rgb(R G B)" → "R,G,B" channel string for rgba() templates.
+function rgbChannels(color, fallback = '34,211,238') {
+  if (!color) return fallback
+  if (color.startsWith('#')) {
+    const n = parseInt(color.slice(1), 16)
+    return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`
+  }
+  const m = color.match(/\(([^)]+)\)/)
+  if (m) return m[1].split('/')[0].trim().replace(/,/g, ' ').split(/\s+/).slice(0, 3).join(',')
+  return fallback
+}
+const withAlpha = (color, a) => `rgba(${rgbChannels(color)},${a})`
+
+function buildAtomPalette() {
+  const proton   = cssVar('--rose')     || '#f43f5e'
+  const electron = cssVar('--cat-eng')  || '#22d3ee'
+  const photon   = cssVar('--accent')   || 'rgb(246 178 60)'
+  const alpha    = cssVar('--cat-sim')  || '#a78bfa'
+  const positron = cssVar('--cat-tool') || '#f472b6'
+  const daughterB = cssVar('--cat-sim') || '#a78bfa'
+  return {
+    bgInner: cssRgb('--surface-2-c'),
+    bgOuter: cssRgb('--bg-c'),
+    proton,
+    neutron: cssRgb('--ink-3-c'),
+    electron,
+    electronCh: rgbChannels(electron),
+    photon,
+    photonCh: rgbChannels(photon, '246,178,60'),
+    alpha,
+    positron,
+    daughterA: positron,   // ⁹²Kr
+    daughterB,             // ¹⁴¹Ba
+    orbit: cssRgb('--ink-3-c', 0.35),
+    ink: (a) => cssRgb('--ink-1-c', a),
+    inkMuted: cssRgb('--ink-3-c', 0.2),
+  }
+}
+// Module-level so spawnFissionProducts (below the component) reads the
+// same palette; refreshed on mount + every theme flip.
+let PALETTE = null
+function atomPalette() {
+  if (!PALETTE) PALETTE = buildAtomPalette()
+  return PALETTE
+}
 
 // ─── Isotope A default per Z — the "most abundant / long-lived" mass ───
 function defaultA(Z) { return BY_Z.get(Z)?.Astable ?? Math.round(2 * Z + Z * 0.008 * Z) }
@@ -236,6 +283,11 @@ function packNucleus(A) {
 // ─── The page ─────────────────────────────────────────────────
 export default function Atoms() {
   useEffect(() => { document.title = 'Atom · Nuclear Playground · Sid' }, [])
+
+  // ── Theme — rebuild the canvas palette on every flip. The rAF loop
+  //    reads atomPalette() each frame, so the repaint is instant.
+  const siteTheme = useSiteTheme()
+  useEffect(() => { PALETTE = buildAtomPalette() }, [siteTheme])
 
   // ── Nuclide state ──────────────────────────────────────────
   const [Z, setZ]         = useState(1)
@@ -467,6 +519,11 @@ export default function Atoms() {
     setL(0)
     setM(0)
     pushEvent({ kind: 'select', text: `Loaded ${BY_Z.get(z)?.symbol}-${A0} (Z=${z}, A=${A0})`, severity: 'info' })
+    // On small screens the detail canvas sits well below the table —
+    // bring it into view on pick (reduced-motion → instant jump).
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      canvasRef.current?.scrollIntoView({ behavior: REDUCE_MOTION ? 'auto' : 'smooth', block: 'center' })
+    }
   }, [pushEvent])
 
   // ─── Radiation buttons ─────────────────────────────────────
@@ -484,23 +541,24 @@ export default function Atoms() {
     const cy = c.clientHeight / 2
     const angle = Math.random() * Math.PI * 2
     const dir = [Math.cos(angle), Math.sin(angle)]
-    let color = PHOTON_COLOR, label = 'γ', energyMeV = 0
+    const P = atomPalette()
+    let color = P.photon, label = 'γ', energyMeV = 0
     let dZ = 0, dA = 0, wavy = false
 
     if (kind === 'alpha') {
-      color = ALPHA_COLOR; label = `α · ⁴He²⁺`
+      color = P.alpha; label = `α · ⁴He²⁺`
       dZ = -2; dA = -4
       energyMeV = wasmReady ? await alphaDecayQ(Z, A) : 0
     } else if (kind === 'beta-') {
-      color = ELECTRON_COLOR; label = `β⁻ · e⁻ + ν̄`
+      color = P.electron; label = `β⁻ · e⁻ + ν̄`
       dZ = +1; dA = 0
       energyMeV = wasmReady ? await betaMinusQ(Z, A) : 0
     } else if (kind === 'beta+') {
-      color = '#f472b6'; label = `β⁺ · e⁺ + ν`
+      color = P.positron; label = `β⁺ · e⁺ + ν`
       dZ = -1; dA = 0
       energyMeV = wasmReady ? await betaPlusQ(Z, A) : 0
     } else if (kind === 'gamma') {
-      color = PHOTON_COLOR; label = 'γ photon'; energyMeV = 0.5 + Math.random() * 2
+      color = P.photon; label = 'γ photon'; energyMeV = 0.5 + Math.random() * 2
       wavy = true
     }
 
@@ -558,7 +616,7 @@ export default function Atoms() {
     // Approaching neutron
     emissionsRef.current.push({
       x: -20, y: H / 2, vx: 260, vy: 0,
-      color: NEUTRON_COLOR, label: 'n (thermal · 0.025 eV)', born: performance.now(),
+      color: atomPalette().neutron, label: 'n (thermal · 0.025 eV)', born: performance.now(),
       isNeutron: true, canFission: true,
     })
     pushEvent({ kind: 'fission-neutron', severity: 'info', text: 'Thermal neutron incoming → target ²³⁵U' })
@@ -594,17 +652,20 @@ export default function Atoms() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       }
 
-      // Wipe with a subtle vignette background.
+      // Wipe with a subtle vignette background — token-derived so the
+      // canvas is a night surface in dark mode and warm paper in light.
+      const P = atomPalette()
       const grad = ctx.createRadialGradient(w/2, h/2, 20, w/2, h/2, Math.max(w, h) * 0.7)
-      grad.addColorStop(0, '#0d0d14')
-      grad.addColorStop(1, '#050508')
+      grad.addColorStop(0, P.bgInner)
+      grad.addColorStop(1, P.bgOuter)
       ctx.fillStyle = grad
       ctx.fillRect(0, 0, w, h)
 
       const cx = w / 2, cy = h / 2
 
-      // Rotate global (for cloud + orbit).
-      if (running) angleRef.current += dt * 0.35
+      // Rotate global (for cloud + orbit). Reduced-motion users get a
+      // static render: nucleus frozen, shells as static rings.
+      if (running && !REDUCE_MOTION) angleRef.current += dt * 0.35
 
       // ── Nucleus ─────────────────────────────────────────
       const nucleons = nucleusRef.current
@@ -621,7 +682,7 @@ export default function Atoms() {
         const sx = cx + x * scale * persp
         const sy = cy + y * scale * persp
         const isProton = i < Z
-        ctx.fillStyle = isProton ? PROTON_COLOR : NEUTRON_COLOR
+        ctx.fillStyle = isProton ? P.proton : P.neutron
         ctx.beginPath()
         ctx.arc(sx, sy, 4 * persp, 0, Math.PI * 2)
         ctx.fill()
@@ -637,7 +698,7 @@ export default function Atoms() {
         const cxr = Math.cos(rx), sxr = Math.sin(rx)
         const cyr = Math.cos(ry), syr = Math.sin(ry)
         const s2 = Math.min(w, h) * 0.032  // pixels per a₀
-        ctx.fillStyle = '#22d3ee'
+        ctx.fillStyle = P.electron
         for (let i = 0; i < count; i++) {
           let x = pts[3*i]
           let y = pts[3*i + 1]
@@ -654,11 +715,11 @@ export default function Atoms() {
           const sy = cy + y1 * s2 * persp
           const shade = 0.35 + persp * 0.4
           // encode depth as alpha
-          ctx.fillStyle = `rgba(34,211,238,${Math.min(0.95, shade * 0.9).toFixed(3)})`
+          ctx.fillStyle = `rgba(${P.electronCh},${Math.min(0.95, shade * 0.9).toFixed(3)})`
           ctx.fillRect(sx, sy, 1.4, 1.4)
         }
         // orbital label
-        ctx.fillStyle = 'rgba(255,255,255,0.7)'
+        ctx.fillStyle = P.ink(0.7)
         ctx.font = '12px ui-monospace, Menlo, monospace'
         ctx.fillText(`ψ_{n=${nQ}, ℓ=${lQ}, m=${mQ}}  ·  |ψ|²  ·  ${count.toLocaleString()} samples`, 12, 20)
       } else {
@@ -668,7 +729,7 @@ export default function Atoms() {
           const nS = sIx + 1
           // r_n scaled to pixels; skip nucleus radius floor
           const r = 40 + nS * 40 * Math.pow(Math.min(w, h) / 700, 0.5)
-          ctx.strokeStyle = ORBIT_COLOR
+          ctx.strokeStyle = P.orbit
           ctx.lineWidth = 1
           ctx.setLineDash([3, 4])
           ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.35, 0, 0, Math.PI * 2); ctx.stroke()
@@ -682,10 +743,10 @@ export default function Atoms() {
             const φ = (k / nElectrons) * Math.PI * 2 + ω * t
             const ex = cx + Math.cos(φ) * r
             const ey = cy + Math.sin(φ) * r * 0.35
-            ctx.fillStyle = ELECTRON_COLOR
+            ctx.fillStyle = P.electron
             ctx.beginPath(); ctx.arc(ex, ey, 3, 0, Math.PI * 2); ctx.fill()
             // motion blur trail
-            ctx.strokeStyle = 'rgba(34,211,238,0.35)'
+            ctx.strokeStyle = `rgba(${P.electronCh},0.35)`
             ctx.lineWidth = 1
             ctx.beginPath()
             const φ2 = φ - 0.4
@@ -696,11 +757,11 @@ export default function Atoms() {
         }
         // element label
         const symBig = element?.symbol || '?'
-        ctx.fillStyle = 'rgba(255,255,255,0.85)'
+        ctx.fillStyle = P.ink(0.85)
         ctx.font = 'bold 22px ui-sans-serif, system-ui'
         ctx.fillText(`${symBig}`, cx - 12, cy + 8)
         ctx.font = '11px ui-monospace, Menlo, monospace'
-        ctx.fillStyle = 'rgba(255,255,255,0.5)'
+        ctx.fillStyle = P.ink(0.5)
         ctx.fillText(`Z=${Z}  A=${A}`, 12, 20)
       }
 
@@ -734,7 +795,7 @@ export default function Atoms() {
               p.canFission = false
               // switch nuclide to U-236* → immediately split → conceptually
               // "used", so keep visual but stop the neutron.
-              p.vx = 0; p.vy = 0; p.color = 'rgba(255,255,255,0.2)'; p.dying = true
+              p.vx = 0; p.vy = 0; p.color = P.ink(0.2); p.dying = true
             }
           }
         }
@@ -759,7 +820,7 @@ export default function Atoms() {
         } else {
           ctx.fillStyle = p.color
           ctx.beginPath(); ctx.arc(p.x, p.y, p.isNeutron ? 5 : 4, 0, Math.PI * 2); ctx.fill()
-          ctx.strokeStyle = p.color + '88'
+          ctx.strokeStyle = withAlpha(p.color, 0.53)
           ctx.lineWidth = 1
           ctx.beginPath()
           ctx.moveTo(p.x - p.vx * 0.15, p.y - p.vy * 0.15)
@@ -768,7 +829,7 @@ export default function Atoms() {
         }
         if (p.label && age < 1.2) {
           ctx.font = '10px ui-monospace, Menlo, monospace'
-          ctx.fillStyle = 'rgba(255,255,255,0.75)'
+          ctx.fillStyle = P.ink(0.75)
           ctx.fillText(p.label, p.x + 8, p.y - 6)
         }
       }
@@ -778,16 +839,16 @@ export default function Atoms() {
       if (chainReaction && fissionRef.current.grid) {
         for (const cell of fissionRef.current.grid) {
           if (cell.glow > 0) {
-            ctx.fillStyle = `rgba(251,191,36,${(cell.glow * 0.35).toFixed(3)})`
+            ctx.fillStyle = `rgba(${P.photonCh},${(cell.glow * 0.35).toFixed(3)})`
             ctx.beginPath(); ctx.arc(cell.x, cell.y, 24, 0, Math.PI * 2); ctx.fill()
             cell.glow *= 0.94
           } else {
-            ctx.strokeStyle = cell.spent ? 'rgba(148,163,184,0.15)' : 'rgba(251,191,36,0.25)'
+            ctx.strokeStyle = cell.spent ? P.inkMuted : `rgba(${P.photonCh},0.25)`
             ctx.setLineDash([2, 3])
             ctx.beginPath(); ctx.arc(cell.x, cell.y, 20, 0, Math.PI * 2); ctx.stroke()
             ctx.setLineDash([])
             if (!cell.spent) {
-              ctx.fillStyle = 'rgba(251,191,36,0.8)'
+              ctx.fillStyle = `rgba(${P.photonCh},0.8)`
               ctx.font = '10px ui-monospace, Menlo, monospace'
               ctx.fillText('²³⁵U', cell.x - 12, cell.y + 3)
             }
@@ -815,25 +876,22 @@ export default function Atoms() {
 
   // ─── Render ───────────────────────────────────────────────
   return (
-    <div className='min-h-screen bg-[#0a0a0e] text-fg-primary'>
+    <div className='min-h-screen bg-bg text-fg-primary'>
       {/* ── Hero strip ───────────────────────────────────── */}
       <div className='pt-24 sm:pt-28 px-4 sm:px-8 lg:px-12 max-w-[1400px] mx-auto'>
-        <div className='flex items-center gap-2 mb-3 flex-wrap'>
-          <p className='eyebrow-mono font-bold text-amber-300/80'>Nuclear Playground</p>
-          <span className='text-fg-muted text-xs'>·</span>
-          <span className='text-[10px] font-mono uppercase tracking-widest text-fg-muted'>
-            C++ core · compiled to WebAssembly with Emscripten · Bethe-Weizsäcker · Bohr · Schrödinger
-          </span>
-        </div>
-        <h1 className='gradient-text-amber font-poppins font-black tracking-tight leading-[0.95] text-3xl sm:text-4xl md:text-5xl mb-2'>
-          Atom · Nuclear Physics Playground
-        </h1>
-        <p className='text-fg-muted text-sm sm:text-base leading-relaxed max-w-3xl mb-4'>
-          Click an element to load its Z, N and shell configuration. Watch electrons orbit in
-          Bohr shells or switch to a probability-cloud render sampled from |ψ<sub>nℓm</sub>|² for
-          hydrogen-like orbitals. Fire α, β, γ from the radiation panel to transmute the nuclide
-          on the periodic table in real time. For ²³⁵U, fire a thermal neutron to trigger fission —
-          toggle chain reaction to watch neutrons cascade across a grid.
+        <p className='eyebrow mb-3'>~/simulations/atoms</p>
+        <SplitHeading
+          as='h1'
+          className='font-black tracking-tight leading-[0.95] text-3xl sm:text-4xl md:text-5xl mb-3'
+        >
+          The *nuclear physics* playground
+        </SplitHeading>
+        <p className='text-ink-2 text-sm sm:text-base leading-relaxed max-w-3xl mb-2'>
+          Pick an element to load its nuclide, watch Bohr shells or a sampled |ψ<sub>nℓm</sub>|²
+          quantum cloud, fire α · β · γ to transmute it live — and split ²³⁵U with a thermal neutron.
+        </p>
+        <p className='font-mono text-[11px] uppercase tracking-widest text-ink-3 mb-4'>
+          98 elements · Z 1–98 · C++ → WebAssembly · Bethe-Weizsäcker · Bohr · Schrödinger
         </p>
         <div className='flex flex-wrap items-center gap-2 mb-6'>
           <Badge label={`${fps} fps`}      color='emerald' />
@@ -857,16 +915,16 @@ export default function Atoms() {
           <Badge label={`B/A · ${telemetry.BperA.toFixed(3)} MeV`} color='rose' />
         </div>
         {wasmError && (
-          <div className='mb-6 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-100 font-mono'>
+          <div className='mb-6 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[12px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono'>
             <b>WebAssembly module failed to load</b> — some visualisations disabled.
-            <span className='block text-rose-200/70 text-[11px] mt-0.5'>
+            <span className='block text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[11px] mt-0.5'>
               /wasm/atoms.js couldn't be instantiated. Check the deploy and CORS/MIME headers.
               Cloud sampling + Q-value updates are inert until the module is available.
             </span>
           </div>
         )}
         {!wasmReady && !wasmError && (
-          <div className='mb-6 flex items-center gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2'>
+          <div className='mb-6 flex items-center gap-3 rounded-lg border border-line bg-ink-1/[0.02] px-3 py-2'>
             <LuxeLoader variant='orbital' size='sm' label='Booting WebAssembly…' />
           </div>
         )}
@@ -905,8 +963,8 @@ export default function Atoms() {
         {/* ── Panel 1: Periodic table ─────────────────── */}
         <div className='luxe-glass p-4 mb-4'>
           <div className='flex items-center gap-2 mb-3'>
-            <RadarChartOutlined className='text-amber-300' />
-            <p className='eyebrow-mono font-bold text-amber-300/80'>Periodic table  ·  click to load the nuclide</p>
+            <RadarChartOutlined className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' />
+            <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>Periodic table  ·  click to load the nuclide</p>
             <span className='ml-auto text-[10px] font-mono text-fg-muted'>H → Cf  ·  Z = 1..98</span>
           </div>
           <PeriodicTable Z={Z} onPick={pickElement} />
@@ -929,8 +987,8 @@ export default function Atoms() {
           {/* Bohr / cloud canvas */}
           <div className='xl:col-span-2 luxe-glass p-3 min-w-0'>
             <div className='flex items-center gap-2 mb-2 flex-wrap'>
-              <ThunderboltFilled className='text-cyan-300' />
-              <p className='eyebrow-mono font-bold text-cyan-300/80'>{mode === 'cloud' ? 'Quantum probability cloud' : 'Bohr model'}  ·  {element?.symbol}-{A}</p>
+              <ThunderboltFilled className='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' />
+              <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>{mode === 'cloud' ? 'Quantum probability cloud' : 'Bohr model'}  ·  {element?.symbol}-{A}</p>
               <Segmented
                 className='sm:ml-auto'
                 size='small'
@@ -968,7 +1026,7 @@ export default function Atoms() {
                 style={{ display: 'block', width: '100%', height: '100%', borderRadius: 12, cursor: mode === 'cloud' ? 'grab' : 'default' }}
               />
               {isSampling && mode === 'cloud' && (
-                <div className='absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-sm' style={{ borderRadius: 12 }}>
+                <div className='absolute inset-0 flex items-center justify-center bg-bg/50 backdrop-blur-sm' style={{ borderRadius: 12 }}>
                   <LuxeLoader variant='orbital' size='md' label='Sampling |ψ|²…' />
                 </div>
               )}
@@ -985,8 +1043,8 @@ export default function Atoms() {
             {/* Quantum-number panel */}
             <div className='luxe-glass p-4'>
               <div className='flex items-center gap-2 mb-3'>
-                <InfoCircleOutlined className='text-fuchsia-300' />
-                <p className='eyebrow-mono font-bold text-fuchsia-300/80'>Orbital quantum numbers</p>
+                <InfoCircleOutlined className='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]' />
+                <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'>Orbital quantum numbers</p>
               </div>
               <div>
                 <div className='flex items-center justify-between text-[11px] mb-0.5'>
@@ -1001,7 +1059,7 @@ export default function Atoms() {
                     min={1} max={6} step={1} precision={0}
                     parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
                     value={nQ} onChange={v => Number.isFinite(v) && setN(v)}
-                    className='w-[92px] shrink-0 font-mono text-amber-300'
+                    className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
                     onBlur={(e) => {
                       const n = Number(e.target.value)
                       if (Number.isFinite(n)) setN(Math.min(6, Math.max(1, Math.round(n))))
@@ -1024,7 +1082,7 @@ export default function Atoms() {
                     min={0} max={Math.max(0, nQ - 1)} step={1} precision={0}
                     parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
                     value={lQ} onChange={v => Number.isFinite(v) && setL(v)}
-                    className='w-[92px] shrink-0 font-mono text-rose-300'
+                    className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
                     onBlur={(e) => {
                       const n = Number(e.target.value)
                       const maxL = Math.max(0, nQ - 1)
@@ -1047,7 +1105,7 @@ export default function Atoms() {
                     min={-lQ} max={lQ} step={1} precision={0}
                     parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
                     value={mQ} onChange={v => Number.isFinite(v) && setM(v)}
-                    className='w-[92px] shrink-0 font-mono text-cyan-300'
+                    className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
                     onBlur={(e) => {
                       const n = Number(e.target.value)
                       if (Number.isFinite(n)) setM(Math.min(lQ, Math.max(-lQ, Math.round(n))))
@@ -1069,7 +1127,7 @@ export default function Atoms() {
                     min={5000} max={80000} step={1000} precision={0}
                     parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
                     value={cloudN} onChange={v => Number.isFinite(v) && setCloudN(v)}
-                    className='w-[92px] shrink-0 font-mono text-emerald-300'
+                    className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
                     onBlur={(e) => {
                       const n = Number(e.target.value)
                       if (Number.isFinite(n)) setCloudN(Math.min(80000, Math.max(5000, Math.round(n))))
@@ -1083,8 +1141,8 @@ export default function Atoms() {
             {/* Radiation panel */}
             <div className='luxe-glass p-4'>
               <div className='flex items-center gap-2 mb-3'>
-                <FireFilled className='text-rose-300' />
-                <p className='eyebrow-mono font-bold text-rose-300/80'>Radioactive decay</p>
+                <FireFilled className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' />
+                <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>Radioactive decay</p>
               </div>
               <div className='grid grid-cols-2 gap-2'>
                 <DecayBtn label='α  ·  ⁴He'   sub='Z−2, A−4'    color='violet'  onClick={() => emit('alpha')}
@@ -1105,8 +1163,8 @@ export default function Atoms() {
             {/* Fission panel */}
             <div className='luxe-glass p-4'>
               <div className='flex items-center gap-2 mb-3'>
-                <WarningFilled className='text-rose-300' />
-                <p className='eyebrow-mono font-bold text-rose-300/80'>Neutron-induced fission  ·  ²³⁵U</p>
+                <WarningFilled className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' />
+                <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>Neutron-induced fission  ·  ²³⁵U</p>
               </div>
               <div className='flex flex-wrap gap-2 items-center'>
                 <button className='luxe-btn luxe-btn-primary text-xs' onClick={fireNeutron}>
@@ -1122,7 +1180,7 @@ export default function Atoms() {
                 </button>
               </div>
               <FieldHelp>
-                n + ²³⁵U → ²³⁶U* → ⁹²Kr + ¹⁴¹Ba + 2–3 n + <b className='text-amber-300'>~200 MeV</b>.
+                n + ²³⁵U → ²³⁶U* → ⁹²Kr + ¹⁴¹Ba + 2–3 n + <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>~200 MeV</b>.
                 Chain-reaction toggle populates a 5 × 3 grid of ²³⁵U nuclei — emitted neutrons can trigger neighbours.
                 Kinetic energy of an escaping neutron is ≈ 2 MeV (fast); thermalisation is what enables water-moderated LWRs.
               </FieldHelp>
@@ -1134,7 +1192,7 @@ export default function Atoms() {
         <div className='grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4'>
           {/* Telemetry */}
           <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono font-bold text-amber-300/80 mb-3'>Live telemetry</p>
+            <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mb-3'>Live telemetry</p>
             <ul className='space-y-2 text-[13px]'>
               <TelRow k={<><Sym tex='Z' help={HELP.Z} /> · protons</>} v={Z} tone='amber' />
               <TelRow k={<><Sym tex='A' help={HELP.A} /> · mass number</>} v={A} tone='rose' />
@@ -1159,7 +1217,7 @@ export default function Atoms() {
           {/* Decay chain explorer */}
           <div className='luxe-glass p-4 lg:col-span-2 min-w-0'>
             <div className='flex items-center gap-2 mb-3 flex-wrap'>
-              <p className='eyebrow-mono font-bold text-fuchsia-300/80'>Decay chain explorer</p>
+              <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'>Decay chain explorer</p>
               <Segmented
                 size='small'
                 value={chainRoot}
@@ -1181,8 +1239,8 @@ export default function Atoms() {
         {/* ── Row: events log ─────────────────────────── */}
         <div className='luxe-glass p-4 mb-4'>
           <div className='flex items-center gap-2 mb-3'>
-            <ExperimentOutlined className='text-cyan-300' />
-            <p className='eyebrow-mono font-bold text-cyan-300/80'>Event log</p>
+            <ExperimentOutlined className='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' />
+            <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>Event log</p>
             <span className='ml-auto text-[10px] font-mono text-fg-muted'>{events.length} events</span>
           </div>
           {events.length === 0 ? (
@@ -1202,7 +1260,7 @@ export default function Atoms() {
         {/* ── Row: equations (KaTeX) ──────────────────── */}
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4'>
           <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono font-bold mb-3 text-cyan-300/80'>Bohr model</p>
+            <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>Bohr model</p>
             <Tex display src={String.raw`r_n = \dfrac{n^2 \hbar^2}{m_e k_e e^2 \, Z} \;=\; \dfrac{n^2 a_0}{Z}`} />
             <Tex display src={String.raw`E_n = -\dfrac{Z^2 \, k_e^2 \, e^4 \, m_e}{2 \hbar^2 n^2} \;=\; -\dfrac{13.606\ \text{eV} \cdot Z^2}{n^2}`} />
             <p className='text-[11px] text-fg-muted mt-2'>
@@ -1214,7 +1272,7 @@ export default function Atoms() {
           </div>
 
           <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono font-bold mb-3 text-fuchsia-300/80'>Hydrogen orbital ψ(r,θ,φ)</p>
+            <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'>Hydrogen orbital ψ(r,θ,φ)</p>
             <Tex display src={String.raw`\psi_{n\ell m}(r,\theta,\phi) \;=\; R_{n\ell}(r)\, Y_{\ell}^{m}(\theta,\phi)`} />
             <Tex display src={String.raw`R_{n\ell}(r) \propto e^{-\rho/2}\, \rho^{\ell}\, L_{n-\ell-1}^{2\ell+1}(\rho), \quad \rho = \dfrac{2r}{n a_0}`} />
             <p className='text-[11px] text-fg-muted mt-2'>
@@ -1223,7 +1281,7 @@ export default function Atoms() {
           </div>
 
           <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono font-bold mb-3 text-amber-300/80'>Semi-empirical mass formula (Bethe–Weizsäcker)</p>
+            <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>Semi-empirical mass formula (Bethe–Weizsäcker)</p>
             <Tex display src={String.raw`B(A,Z) = a_V A - a_S A^{2/3} - a_C\dfrac{Z(Z-1)}{A^{1/3}} - a_A\dfrac{(A-2Z)^2}{A} + \delta(A,Z)`} />
             <p className='text-[11px] text-fg-muted mt-2'>
               Volume <Sym tex='a_V' help='a_V ≈ 15.75 MeV — strong-force binding proportional to nucleon count.' />,
@@ -1235,7 +1293,7 @@ export default function Atoms() {
           </div>
 
           <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono font-bold mb-3 text-rose-300/80'>Radioactive decay & α energetics</p>
+            <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>Radioactive decay & α energetics</p>
             <Tex display src={String.raw`N(t) = N_0\, e^{-\lambda t}, \quad t_{1/2} = \dfrac{\ln 2}{\lambda}`} />
             <Tex display src={String.raw`Q_\alpha = \bigl[M(A,Z) - M(A-4, Z-2) - M(^{4}\!\text{He})\bigr] c^2`} />
             <p className='text-[11px] text-fg-muted mt-2'>
@@ -1264,33 +1322,37 @@ export default function Atoms() {
 // ─── Sub-components ───────────────────────────────────────────
 function Badge({ label, color = 'amber' }) {
   const map = {
-    amber:   'bg-amber-500/10 text-amber-200 border-amber-500/30',
-    cyan:    'bg-cyan-500/10 text-cyan-200 border-cyan-500/30',
-    rose:    'bg-rose-500/10 text-rose-200 border-rose-500/30',
-    emerald: 'bg-emerald-500/10 text-emerald-200 border-emerald-500/30',
-    fuchsia: 'bg-fuchsia-500/10 text-fuchsia-200 border-fuchsia-500/30',
-    violet:  'bg-violet-500/10 text-violet-200 border-violet-500/30',
-    pink:    'bg-pink-500/10 text-pink-200 border-pink-500/30',
+    amber:   'bg-amber-500/10 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] border-amber-500/30',
+    cyan:    'bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-cyan-500/30',
+    rose:    'bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-rose-500/30',
+    emerald: 'bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-emerald-500/30',
+    fuchsia: 'bg-fuchsia-500/10 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] border-fuchsia-500/30',
+    violet:  'bg-violet-500/10 text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))] border-violet-500/30',
+    pink:    'bg-pink-500/10 text-[color-mix(in_srgb,theme(colors.pink.400)_55%,rgb(var(--ink-1-c)))] border-pink-500/30',
   }
   return <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border font-mono text-[10px] ${map[color] || map.amber}`}>{label}</span>
 }
 
 function CatChip({ cat, label }) {
-  const c = CAT_COLORS[cat]
+  const light = useSiteTheme() === 'light'
+  const t = catTint(cat, light)
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded border ${c.bg} ${c.border}`}>
-      <span className={`w-2 h-2 rounded-sm ${c.bg}`} />
-      <span className={c.text}>{label}</span>
+    <span
+      className='inline-flex items-center gap-1.5 px-2 py-0.5 rounded border text-ink-2'
+      style={{ background: t.bg, borderColor: t.border }}
+    >
+      <span className='w-2 h-2 rounded-sm' style={{ background: t.num }} />
+      {label}
     </span>
   )
 }
 
 function DecayBtn({ label, sub, color, onClick, help }) {
   const map = {
-    violet: 'from-violet-500/30 to-fuchsia-500/20 hover:from-violet-500/40 border-violet-400/40 text-violet-100',
-    cyan:   'from-cyan-500/30 to-sky-500/20 hover:from-cyan-500/40 border-cyan-400/40 text-cyan-100',
-    pink:   'from-pink-500/30 to-rose-500/20 hover:from-pink-500/40 border-pink-400/40 text-pink-100',
-    amber:  'from-amber-500/30 to-rose-500/20 hover:from-amber-500/40 border-amber-400/40 text-amber-100',
+    violet: 'from-violet-500/30 to-fuchsia-500/20 hover:from-violet-500/40 border-violet-400/40 text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]',
+    cyan:   'from-cyan-500/30 to-sky-500/20 hover:from-cyan-500/40 border-cyan-400/40 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]',
+    pink:   'from-pink-500/30 to-rose-500/20 hover:from-pink-500/40 border-pink-400/40 text-[color-mix(in_srgb,theme(colors.pink.400)_55%,rgb(var(--ink-1-c)))]',
+    amber:  'from-amber-500/30 to-rose-500/20 hover:from-amber-500/40 border-amber-400/40 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]',
   }
   return (
     <Tooltip title={help} overlayStyle={{ maxWidth: 340 }}>
@@ -1308,7 +1370,7 @@ function DecayBtn({ label, sub, color, onClick, help }) {
 
 function TelRow({ k, v, tone = 'amber', help }) {
   const inner = (
-    <div className='flex items-center justify-between border-b border-white/[0.05] pb-1.5'>
+    <div className='flex items-center justify-between border-b border-ink-1/[0.05] pb-1.5'>
       <div className='text-fg-muted text-[12px] flex items-center gap-1'>{k}</div>
       <div className={`font-mono text-[13px] text-${tone}-300`}>{String(v)}</div>
     </div>
@@ -1318,10 +1380,10 @@ function TelRow({ k, v, tone = 'amber', help }) {
 }
 
 function sevDot(s) {
-  if (s === 'critical') return 'bg-rose-400'
-  if (s === 'warning')  return 'bg-amber-400'
-  if (s === 'info')     return 'bg-cyan-400'
-  return 'bg-white/40'
+  if (s === 'critical') return 'bg-rose-brand'
+  if (s === 'warning')  return 'bg-accent'
+  if (s === 'info')     return 'bg-accent-cyan'
+  return 'bg-ink-3'
 }
 
 function stabilityColor(s) {
@@ -1342,64 +1404,132 @@ function recommendedMode(t) {
   return 'γ · isomeric transition'
 }
 
-// ─── Periodic table (18-column grid + f-block strip) ─────────
+// ─── Periodic table — fully visible at every breakpoint ───────
+// ≥640px: classic 18-column layout; cells are fluid 1fr columns with
+// clamp()ed type, so the whole table scales down instead of scrolling.
+// <640px: compact stacked-period layout — each period is a wrapped row
+// of chips, every one of the 98 elements visible, no scroll boxes.
+// Category hues are generated programmatically (data-driven hue table),
+// lightness flipped per theme; neutrals come from ink/accent tokens.
+const CAT_HUE = {
+  nonmetal: 152, noble: 262, alkali: 347, alkaline: 326, metalloid: 190,
+  halogen: 42, 'poor-metal': 205, transition: 27, lanthanide: 290, actinide: 2,
+}
+function catTint(category, light) {
+  const h = CAT_HUE[category] ?? 190
+  return light
+    ? {
+        bg: `hsl(${h} 62% 42% / 0.10)`,
+        border: `hsl(${h} 55% 36% / 0.40)`,
+        num: `hsl(${h} 72% 30%)`,
+      }
+    : {
+        bg: `hsl(${h} 70% 62% / 0.10)`,
+        border: `hsl(${h} 70% 62% / 0.32)`,
+        num: `hsl(${h} 80% 72%)`,
+      }
+}
+const GRID18 = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(18, minmax(0, 1fr))',
+  gap: 'clamp(2px, 0.3vw, 4px)',
+}
 function PeriodicTable({ Z, onPick }) {
-  // Standard 18-column layout with placeholder cells for the lanthanide
-  // and actinide rows (labels 57-71 and 89-103 go into the f-block strip).
+  const light = useSiteTheme() === 'light'
   const rows = [1, 2, 3, 4, 5, 6, 7]
+  const lanth = ELEMENTS.filter(e => e.Z >= 57 && e.Z <= 71)
+  const actin = ELEMENTS.filter(e => e.Z >= 89 && e.Z <= 98)
   return (
-    <div className='overflow-x-auto -mx-1 px-1'>
-      <div className='inline-grid gap-[3px]' style={{ gridTemplateColumns: 'repeat(18, minmax(28px, 1fr))', minWidth: 500 }}>
-        {rows.flatMap(period => {
-          const cells = []
-          for (let g = 1; g <= 18; g++) {
-            const el = ELEMENTS.find(e => e.period === period && e.group === g &&
-              !(period === 6 && e.Z > 56 && e.Z < 72 && g === 3) &&
-              !(period === 7 && e.Z > 88 && e.Z < 104 && g === 3))
-            if (period === 6 && g === 3) {
-              cells.push(<Cell key={`${period}-${g}-la`}
-                el={{ Z: '57-71', symbol: 'La–Lu', category: 'lanthanide' }} placeholder onPick={() => onPick(57)} active={Z >= 57 && Z <= 71} />)
-              continue
+    <div>
+      {/* ≥sm — classic 18-column layout, fluid, never scrolls */}
+      <div className='hidden sm:block'>
+        <div style={GRID18}>
+          {rows.flatMap(period => {
+            const cells = []
+            for (let g = 1; g <= 18; g++) {
+              const el = ELEMENTS.find(e => e.period === period && e.group === g &&
+                !(period === 6 && e.Z > 56 && e.Z < 72 && g === 3) &&
+                !(period === 7 && e.Z > 88 && e.Z < 104 && g === 3))
+              if (period === 6 && g === 3) {
+                cells.push(<Cell key={`${period}-${g}-la`} light={light}
+                  el={{ Z: '57-71', symbol: 'La–Lu', category: 'lanthanide' }} placeholder onPick={() => onPick(57)} active={Z >= 57 && Z <= 71} />)
+                continue
+              }
+              if (period === 7 && g === 3) {
+                cells.push(<Cell key={`${period}-${g}-ac`} light={light}
+                  el={{ Z: '89-98', symbol: 'Ac–Cf', category: 'actinide' }} placeholder onPick={() => onPick(89)} active={Z >= 89 && Z <= 98} />)
+                continue
+              }
+              if (el) cells.push(<Cell key={el.Z} el={el} light={light} active={el.Z === Z} onPick={() => onPick(el.Z)} />)
+              else    cells.push(<div key={`${period}-${g}`} />)
             }
-            if (period === 7 && g === 3) {
-              cells.push(<Cell key={`${period}-${g}-ac`}
-                el={{ Z: '89-98', symbol: 'Ac–Cf', category: 'actinide' }} placeholder onPick={() => onPick(89)} active={Z >= 89 && Z <= 98} />)
-              continue
-            }
-            if (el) cells.push(<Cell key={el.Z} el={el} active={el.Z === Z} onPick={() => onPick(el.Z)} />)
-            else    cells.push(<div key={`${period}-${g}`} />)
-          }
-          return cells
+            return cells
+          })}
+        </div>
+        {/* f-block strips */}
+        <div className='mt-1' style={GRID18}>
+          <div style={{ gridColumn: 'span 3' }} />
+          {lanth.map(e => <Cell key={e.Z} el={e} light={light} active={e.Z === Z} onPick={() => onPick(e.Z)} />)}
+        </div>
+        <div style={{ ...GRID18, marginTop: 'clamp(2px, 0.3vw, 4px)' }}>
+          <div style={{ gridColumn: 'span 3' }} />
+          {actin.map(e => <Cell key={e.Z} el={e} light={light} active={e.Z === Z} onPick={() => onPick(e.Z)} />)}
+        </div>
+      </div>
+
+      {/* <sm — stacked periods, all 98 elements visible, nothing scrolls */}
+      <div className='sm:hidden space-y-2'>
+        {rows.map(period => {
+          const els = ELEMENTS.filter(e => e.period === period &&
+            !(e.Z >= 57 && e.Z <= 71) && !(e.Z >= 89 && e.Z <= 98))
+          if (!els.length) return null
+          return (
+            <div key={period} className='flex items-start gap-1.5'>
+              <span className='font-mono text-[9px] text-ink-3 w-6 pt-3 shrink-0'>P{period}</span>
+              <div className='flex flex-wrap gap-1'>
+                {els.map(e => <Cell key={e.Z} el={e} light={light} compact active={e.Z === Z} onPick={() => onPick(e.Z)} />)}
+              </div>
+            </div>
+          )
         })}
-      </div>
-      {/* f-block */}
-      <div className='mt-1 inline-grid gap-[3px]' style={{ gridTemplateColumns: 'repeat(18, minmax(28px, 1fr))', minWidth: 500 }}>
-        {/* spacer 1..2 */}
-        <div style={{ gridColumn: 'span 3' }} />
-        {ELEMENTS.filter(e => e.Z >= 57 && e.Z <= 71).map(e =>
-          <Cell key={e.Z} el={e} active={e.Z === Z} onPick={() => onPick(e.Z)} />)}
-      </div>
-      <div className='mt-[3px] inline-grid gap-[3px]' style={{ gridTemplateColumns: 'repeat(18, minmax(28px, 1fr))', minWidth: 500 }}>
-        <div style={{ gridColumn: 'span 3' }} />
-        {ELEMENTS.filter(e => e.Z >= 89 && e.Z <= 98).map(e =>
-          <Cell key={e.Z} el={e} active={e.Z === Z} onPick={() => onPick(e.Z)} />)}
+        <div className='flex items-start gap-1.5'>
+          <span className='font-mono text-[9px] text-ink-3 w-6 pt-3 shrink-0'>4f</span>
+          <div className='flex flex-wrap gap-1'>
+            {lanth.map(e => <Cell key={e.Z} el={e} light={light} compact active={e.Z === Z} onPick={() => onPick(e.Z)} />)}
+          </div>
+        </div>
+        <div className='flex items-start gap-1.5'>
+          <span className='font-mono text-[9px] text-ink-3 w-6 pt-3 shrink-0'>5f</span>
+          <div className='flex flex-wrap gap-1'>
+            {actin.map(e => <Cell key={e.Z} el={e} light={light} compact active={e.Z === Z} onPick={() => onPick(e.Z)} />)}
+          </div>
+        </div>
       </div>
     </div>
   )
 }
-function Cell({ el, active, onPick, placeholder }) {
-  const c = CAT_COLORS[el.category] || CAT_COLORS['nonmetal']
+function Cell({ el, active, onPick, placeholder, light, compact }) {
+  const t = catTint(el.category, light)
   return (
     <button
       type='button'
       onClick={onPick}
+      aria-pressed={!!active}
       title={`${el.symbol}${el.name ? ' · ' + el.name : ''}${el.Astable ? ' · A=' + el.Astable : ''}${el.decay ? ' · ' + el.decay : ''}`}
-      className={`aspect-square flex flex-col items-center justify-center rounded ${c.bg} ${c.border} border transition-all
-        ${active ? 'ring-2 ring-amber-400 scale-105' : 'hover:ring-1 hover:ring-white/30 hover:scale-[1.03]'}`}
+      style={{ background: t.bg, borderColor: active ? 'var(--accent)' : t.border }}
+      className={`${compact
+          ? 'h-10 min-w-[2.4rem] px-1 flex-col'
+          : 'aspect-square w-full min-w-0 flex-col'
+        } flex items-center justify-center rounded-md border transition-transform duration-150 will-change-transform
+        ${active
+          ? 'ring-2 ring-accent -translate-y-0.5'
+          : 'hover:-translate-y-0.5 hover:scale-[1.04] focus-visible:-translate-y-0.5 motion-reduce:transform-none'}`}
     >
-      <div className={`text-[9px] font-mono ${c.text} opacity-70`}>{el.Z}</div>
-      <div className={`text-[11px] font-bold ${c.text} leading-none`}>{el.symbol}</div>
-      {!placeholder && el.Astable && <div className={`text-[8px] font-mono ${c.text} opacity-70 mt-0.5`}>A{el.Astable}</div>}
+      <span className='font-mono leading-none' style={{ color: t.num, fontSize: compact ? 8 : 'clamp(7px, 0.75vw, 9px)' }}>{el.Z}</span>
+      <span className='font-bold leading-tight text-ink-1' style={{ fontSize: compact ? 12 : 'clamp(9px, 1vw, 13px)' }}>{el.symbol}</span>
+      {!placeholder && !compact && el.name && (
+        <span className='hidden lg:block font-mono text-ink-3 leading-none truncate max-w-full px-0.5' style={{ fontSize: 7 }}>{el.name}</span>
+      )}
     </button>
   )
 }
@@ -1419,7 +1549,7 @@ function DecayGraph({ chain, currentSym, onPick }) {
                   ? 'bg-amber-500/15 border-amber-400/50 ring-1 ring-amber-400/40'
                   : n.mode === 'stable'
                   ? 'bg-emerald-500/10 border-emerald-400/30 hover:bg-emerald-500/20'
-                  : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.08]'}`}
+                  : 'bg-ink-1/[0.03] border-line hover:bg-ink-1/[0.08]'}`}
             >
               <div className='text-[11px] font-mono text-fg-primary'>{n.id}</div>
               <div className='text-[9px] font-mono text-fg-muted'>
@@ -1428,7 +1558,7 @@ function DecayGraph({ chain, currentSym, onPick }) {
             </button>
             {i < chain.nodes.length - 1 && (
               <div className='flex flex-col items-center'>
-                <span className='text-[10px] font-mono text-amber-300 leading-none'>{n.mode}</span>
+                <span className='text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] leading-none'>{n.mode}</span>
                 <span className='text-fg-muted text-lg leading-none'>→</span>
               </div>
             )}
@@ -1443,6 +1573,7 @@ function DecayGraph({ chain, currentSym, onPick }) {
 // Canonical U-235 thermal-neutron fission — Kr-92 + Ba-141 + 2-3 n.
 // Energy release ~200 MeV total (170 MeV kinetic + 30 MeV delayed).
 function spawnFissionProducts(x, y, emissionsRef, pushEvent, chainOn, curZ, curA) {
+  const P = atomPalette()
   const nNeut = 2 + Math.round(Math.random())    // 2 or 3
   // Two heavy daughters — asymmetric (canonical yield curve).
   const α1 = Math.random() * Math.PI * 2
@@ -1450,18 +1581,18 @@ function spawnFissionProducts(x, y, emissionsRef, pushEvent, chainOn, curZ, curA
   const spd = 80
   emissionsRef.current.push({
     x, y, vx: Math.cos(α1) * spd, vy: Math.sin(α1) * spd,
-    color: '#f472b6', label: '⁹²Kr', born: performance.now(),
+    color: P.daughterA, label: '⁹²Kr', born: performance.now(),
   })
   emissionsRef.current.push({
     x, y, vx: Math.cos(α2) * spd, vy: Math.sin(α2) * spd,
-    color: '#c4b5fd', label: '¹⁴¹Ba', born: performance.now(),
+    color: P.daughterB, label: '¹⁴¹Ba', born: performance.now(),
   })
   // Fast neutrons — can trigger neighbouring U-235 if chain is on.
   for (let i = 0; i < nNeut; i++) {
     const a = Math.random() * Math.PI * 2
     emissionsRef.current.push({
       x, y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210,
-      color: NEUTRON_COLOR, label: 'n (fast · 2 MeV)', born: performance.now(),
+      color: P.neutron, label: 'n (fast · 2 MeV)', born: performance.now(),
       isNeutron: true, canFission: chainOn,
     })
   }
@@ -1519,8 +1650,8 @@ function WasmStatusCard({ nodeRef, ready, error, sizeKB, loadMs, exports, pulse,
         // Amber → emerald gradient border to signal "engine running".
         // Uses double-background trick so the interior stays luxe-glass.
         background:
-          'linear-gradient(#0a0a0e,#0a0a0e) padding-box, ' +
-          `linear-gradient(135deg, ${ready ? '#f59e0b' : (error ? '#f43f5e' : '#f59e0b')} 0%, ${ready ? '#10b981' : (error ? '#f43f5e' : '#a78bfa')} 100%) border-box`,
+          'linear-gradient(var(--surface-1),var(--surface-1)) padding-box, ' +
+          `linear-gradient(135deg, ${ready ? 'var(--accent)' : (error ? 'var(--rose)' : 'var(--accent)')} 0%, ${ready ? 'var(--cat-game)' : (error ? 'var(--rose)' : 'var(--cat-sim)')} 100%) border-box`,
         border: '1px solid transparent',
       }}
     >
@@ -1534,7 +1665,7 @@ function WasmStatusCard({ nodeRef, ready, error, sizeKB, loadMs, exports, pulse,
                   error
                     ? 'bg-rose-400'
                     : ready
-                    ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]'
+                    ? 'bg-emerald-400 shadow-[0_0_10px_var(--cat-game)]'
                     : 'bg-amber-400'
                 }`}
                 style={
@@ -1543,7 +1674,7 @@ function WasmStatusCard({ nodeRef, ready, error, sizeKB, loadMs, exports, pulse,
                     : undefined
                 }
               />
-              <p className='eyebrow-mono font-bold text-emerald-300/90'>Engine</p>
+              <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>Engine</p>
               <span className='text-fg-muted text-xs'>·</span>
               <span className='text-[10px] font-mono uppercase tracking-widest text-fg-muted'>
                 {error ? 'offline' : ready ? 'live' : 'booting'}
@@ -1569,14 +1700,14 @@ function WasmStatusCard({ nodeRef, ready, error, sizeKB, loadMs, exports, pulse,
             <StatusMetric label='Compute'      value={
               <span className='inline-flex items-center gap-1.5'>
                 <HexGrid active={!!computeActive && !reducedMotion} />
-                <span className={computeActive ? 'text-emerald-200' : 'text-fg-muted'}>{computeActive ? 'active' : 'idle'}</span>
+                <span className={computeActive ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-fg-muted'}>{computeActive ? 'active' : 'idle'}</span>
               </span>
             } accent='emerald' />
           </div>
         </div>
 
         {/* Activity ticker */}
-        <div className='mt-4 pt-3 border-t border-white/[0.06]'>
+        <div className='mt-4 pt-3 border-t border-ink-1/[0.06]'>
           <div className='flex items-center gap-2 mb-1.5'>
             <span className='text-[10px] font-mono uppercase tracking-widest text-fg-muted'>Last calls</span>
             <span className='text-[10px] font-mono text-fg-dim'>· live</span>
@@ -1598,8 +1729,8 @@ function WasmStatusCard({ nodeRef, ready, error, sizeKB, loadMs, exports, pulse,
       {/* Keyframes — inline so nothing else needs to be touched. */}
       <style>{`
         @keyframes wasmPulse {
-          0%,100% { transform: scale(1);   opacity: 1;   box-shadow: 0 0 10px rgba(52,211,153,0.9); }
-          50%     { transform: scale(1.4); opacity: 0.7; box-shadow: 0 0 18px rgba(52,211,153,1);   }
+          0%,100% { transform: scale(1);   opacity: 1;   box-shadow: 0 0 10px var(--cat-game); }
+          50%     { transform: scale(1.4); opacity: 0.7; box-shadow: 0 0 18px var(--cat-game); }
         }
         @keyframes wasmHex {
           0%,100% { opacity: 0.25; }
@@ -1612,13 +1743,13 @@ function WasmStatusCard({ nodeRef, ready, error, sizeKB, loadMs, exports, pulse,
 
 function StatusMetric({ label, value, sub, accent = 'amber' }) {
   const accentText = {
-    amber:   'text-amber-200',
-    cyan:    'text-cyan-200',
-    fuchsia: 'text-fuchsia-200',
-    emerald: 'text-emerald-200',
-  }[accent] || 'text-amber-200'
+    amber:   'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]',
+    cyan:    'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]',
+    fuchsia: 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]',
+    emerald: 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]',
+  }[accent] || 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
   return (
-    <div className='rounded-xl border border-white/[0.08] bg-white/[0.02] px-3 py-2'>
+    <div className='rounded-xl border border-ink-1/[0.08] bg-ink-1/[0.02] px-3 py-2'>
       <div className='text-[10px] font-mono uppercase tracking-widest text-fg-muted'>{label}</div>
       <div className={`font-mono text-lg leading-tight mt-0.5 ${accentText}`}>{value}</div>
       {sub && <div className='text-[10px] font-mono text-fg-dim mt-0.5'>{sub}</div>}
@@ -1642,7 +1773,7 @@ function HexGrid({ active }) {
           width={3}
           height={3}
           rx={0.6}
-          fill='#34d399'
+          fill='var(--cat-game)'
           style={active
             ? { animation: `wasmHex 0.9s ease-in-out ${delay}s infinite` }
             : { opacity: 0.25 }
@@ -1672,10 +1803,10 @@ function ActivityChip({ rec, idx, reducedMotion }) {
       className='inline-flex items-center gap-1.5 font-mono text-[11px] whitespace-nowrap'
       style={style}
     >
-      <span className='text-emerald-300/90'>_{rec.name}</span>
+      <span className='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>_{rec.name}</span>
       <span className='text-fg-dim'>({argStr})</span>
       <span className='text-fg-muted'>→</span>
-      <span className='text-amber-200'>{msStr}</span>
+      <span className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>{msStr}</span>
     </span>
   )
 }
@@ -1691,8 +1822,8 @@ function BenchmarkCard({ open, setOpen, benchJs, benchWasm, running, onRunJs, on
         onClick={() => setOpen(o => !o)}
         className='w-full flex items-center gap-2 text-left'
       >
-        <ThunderboltFilled className='text-emerald-300' />
-        <p className='eyebrow-mono font-bold text-emerald-300/90'>Native speed benchmark</p>
+        <ThunderboltFilled className='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' />
+        <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>Native speed benchmark</p>
         <span className='ml-auto text-[10px] font-mono text-fg-muted'>{open ? 'collapse' : 'expand'}</span>
       </button>
       {open && (
@@ -1709,10 +1840,10 @@ function BenchmarkCard({ open, setOpen, benchJs, benchWasm, running, onRunJs, on
               disabled={running !== null}
               className='rounded-lg border border-cyan-400/40 bg-gradient-to-br from-cyan-500/20 to-sky-500/10 hover:from-cyan-500/30 px-3 py-2 text-left transition disabled:opacity-50 disabled:cursor-not-allowed'
             >
-              <div className='font-mono text-[13px] font-semibold text-cyan-100'>
+              <div className='font-mono text-[13px] font-semibold text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>
                 {running === 'js' ? 'Running JavaScript baseline…' : 'Run JavaScript baseline'}
               </div>
-              <div className='text-[10px] text-cyan-200/70 mt-0.5 font-mono'>
+              <div className='text-[10px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] mt-0.5 font-mono'>
                 pure JS · same CDF sampling logic
               </div>
             </button>
@@ -1722,24 +1853,24 @@ function BenchmarkCard({ open, setOpen, benchJs, benchWasm, running, onRunJs, on
               disabled={running !== null || !wasmReady}
               className='rounded-lg border border-emerald-400/40 bg-gradient-to-br from-emerald-500/25 to-amber-500/10 hover:from-emerald-500/35 px-3 py-2 text-left transition disabled:opacity-50 disabled:cursor-not-allowed'
             >
-              <div className='font-mono text-[13px] font-semibold text-emerald-100'>
+              <div className='font-mono text-[13px] font-semibold text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>
                 {running === 'wasm' ? 'Running C++ WebAssembly…' : 'Run C++ WebAssembly'}
               </div>
-              <div className='text-[10px] text-emerald-200/70 mt-0.5 font-mono'>
+              <div className='text-[10px] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] mt-0.5 font-mono'>
                 native code · same sampler
               </div>
             </button>
           </div>
 
           {/* Result panel */}
-          <div className='mt-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3'>
+          <div className='mt-3 rounded-xl border border-ink-1/[0.08] bg-ink-1/[0.02] p-3'>
             <BenchRow label='JavaScript'     result={benchJs}   accent='cyan'    maxMs={maxMs} />
             <BenchRow label='C++ WebAssembly' result={benchWasm} accent='emerald' maxMs={maxMs} />
             {speedup && (
-              <div className='mt-3 pt-2 border-t border-white/[0.06] flex items-center flex-wrap gap-2'>
+              <div className='mt-3 pt-2 border-t border-ink-1/[0.06] flex items-center flex-wrap gap-2'>
                 <span className='text-[11px] font-mono text-fg-muted'>Result</span>
-                <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-emerald-400/50 bg-emerald-500/15 font-mono text-[12px] text-emerald-100'>
-                  <ThunderboltFilled className='text-emerald-300' />
+                <span className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-emerald-400/50 bg-emerald-500/15 font-mono text-[12px] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>
+                  <ThunderboltFilled className='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' />
                   WASM is <b>{speedup.toFixed(1)}×</b> faster
                 </span>
                 <span className='text-[10px] font-mono text-fg-dim'>
@@ -1763,14 +1894,14 @@ function BenchRow({ label, result, accent, maxMs }) {
     emerald: 'bg-emerald-400',
   }[accent] || 'bg-amber-400'
   const accentText = {
-    cyan:    'text-cyan-200',
-    emerald: 'text-emerald-200',
-  }[accent] || 'text-amber-200'
+    cyan:    'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]',
+    emerald: 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]',
+  }[accent] || 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
   const pct = result ? Math.min(100, (result.ms / maxMs) * 100) : 0
   return (
     <div className='flex items-center gap-3 py-1.5'>
       <div className={`w-32 shrink-0 font-mono text-[12px] ${accentText}`}>{label}</div>
-      <div className='flex-1 min-w-[60px] h-2 rounded-full bg-white/[0.05] overflow-hidden'>
+      <div className='flex-1 min-w-[60px] h-2 rounded-full bg-ink-1/[0.05] overflow-hidden'>
         <div className={`h-full ${accentBar}`} style={{ width: `${pct}%`, transition: 'width 400ms ease-out' }} />
       </div>
       <div className='w-40 shrink-0 text-right font-mono text-[11px] text-fg-muted'>
@@ -1791,8 +1922,8 @@ function HowItWorks({ open, setOpen }) {
         onClick={() => setOpen(o => !o)}
         className='w-full flex items-center gap-2 text-left'
       >
-        <InfoCircleOutlined className='text-fuchsia-300' />
-        <p className='eyebrow-mono font-bold text-fuchsia-300/90'>How this works</p>
+        <InfoCircleOutlined className='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]' />
+        <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'>How this works</p>
         <span className='ml-auto text-[10px] font-mono text-fg-muted'>{open ? 'collapse' : 'expand'}</span>
       </button>
       {open && (
@@ -1800,7 +1931,7 @@ function HowItWorks({ open, setOpen }) {
           <p>
             WebAssembly is a compact binary format that runs at near-native speed in every modern
             browser. The physics kernel here was written in C++ and compiled to a small
-            <code className='mx-1 px-1 py-0.5 rounded bg-white/5 font-mono text-amber-200'>.wasm</code>
+            <code className='mx-1 px-1 py-0.5 rounded bg-surface-2 font-mono text-accent'>.wasm</code>
             binary — the browser fetches it once and calls the exported functions directly.
             No interpretation, no reparsing, no JIT warmup.
           </p>

@@ -477,11 +477,11 @@ export default function SnakeAi() {
       extraStats={
         <>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Gen</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Gen</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{generation}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Avg</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Avg</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{avgScore.toFixed(1)}</span>
           </div>
         </>
@@ -492,17 +492,17 @@ export default function SnakeAi() {
       ]}
       footer={
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3 sm:col-span-2">
-            <div className="text-[11px] uppercase tracking-widest text-white/50 mb-2">Playback speed</div>
+          <div className="rounded-xl border border-line bg-white/5 p-3 sm:col-span-2">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Playback speed</div>
             <input
               type="range" min={1} max={30} value={speed}
               onChange={(e) => setSpeed(Number(e.target.value))}
               className="w-full accent-fuchsia-400"
             />
-            <div className="text-xs text-white/60 mt-1">{speed}× — higher = faster training, harder to watch individual moves</div>
+            <div className="text-xs text-ink-1/60 mt-1">{speed}× — higher = faster training, harder to watch individual moves</div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-white/50 mb-2">Fast forward</div>
+          <div className="rounded-xl border border-line bg-white/5 p-3">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Fast forward</div>
             <button
               type="button"
               onClick={skipToNextGen}

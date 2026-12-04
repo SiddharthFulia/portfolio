@@ -584,7 +584,7 @@ export default function MissileCommand() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[78vh] block bg-black cursor-crosshair" />
+      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[78vh] block bg-bg cursor-crosshair" />
     </GameShell>
   )
 }

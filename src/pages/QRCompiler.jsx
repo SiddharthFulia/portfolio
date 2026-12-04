@@ -34,6 +34,8 @@ import QRScenes3D from '../components/qr/QRScenes3D'
 import TattooStudio from '../components/qr/TattooStudio'
 import VisionStudio from '../components/qr/VisionStudio'
 import useQueryState from '../hooks/useQueryState'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import { cssVar } from '../components/redesign/theme'
 
 // URL-safe slug helpers for the top-level tab + payload kind. Segmented
 // values include spaces / mixed-case — the URL wants kebab-case.
@@ -53,7 +55,7 @@ function renderTex(src, opts = {}) {
       strict: 'ignore',
       output: 'html',
     })
-  } catch (e) { return `<span class="text-rose-400">${String(src)}</span>` }
+  } catch (e) { return `<span class="text-rose-brand">${String(src)}</span>` }
 }
 function Tex({ src, display, className = '' }) {
   const html = useMemo(() => renderTex(src, { display }), [src, display])
@@ -68,14 +70,14 @@ function Sym({ tex, help, className = '' }) {
   return (
     <Tooltip title={help} placement='top' overlayStyle={{ maxWidth: 380 }}>
       <span
-        className={`katex-host inline-block cursor-help border-b border-dashed border-white/20 hover:border-amber-300/60 ${className}`}
+        className={`katex-host inline-block cursor-help border-b border-dashed border-line-strong hover:border-accent ${className}`}
         dangerouslySetInnerHTML={{ __html: renderTex(tex) }}
       />
     </Tooltip>
   )
 }
 function FieldHelp({ children }) {
-  return <p className='text-[11px] text-fg-muted mt-1 leading-snug'>{children}</p>
+  return <p className='text-[11px] text-ink-2 mt-1 leading-snug'>{children}</p>
 }
 
 // ─── Symbol glossary at physics-major depth ─────────────────────────
@@ -806,16 +808,16 @@ function Row({ label, help, tex, children }) {
   return (
     <div>
       <div className='flex items-center justify-between mb-1'>
-        <div className='text-xs uppercase tracking-wide text-fg-muted flex items-center gap-1.5'>
+        <div className='text-xs uppercase tracking-wide text-ink-2 flex items-center gap-1.5'>
           {tex
             ? <Tooltip title={help} overlayStyle={{ maxWidth: 380 }}>
-                <span className='katex-host cursor-help border-b border-dashed border-white/15'
+                <span className='katex-host cursor-help border-b border-dashed border-line-strong'
                   dangerouslySetInnerHTML={{ __html: renderTex(tex) }} />
               </Tooltip>
             : <span>{label}</span>}
           {help && !tex
             ? <Tooltip title={help} overlayStyle={{ maxWidth: 380 }}>
-                <InfoCircleOutlined className='text-fg-muted text-[10px]' />
+                <InfoCircleOutlined className='text-ink-2 text-[10px]' />
               </Tooltip>
             : null}
         </div>
@@ -1159,13 +1161,19 @@ export default function QRCompiler() {
     const ctx = c.getContext('2d')
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, w, h)
+    // Resolve theme tokens at draw time so the chart matches both themes.
+    const inkCh   = cssVar('--ink-3-c') || '148 155 170'
+    const labelCh = cssVar('--ink-2-c') || '180 186 200'
+    const lineCol = cssVar('--accent') || '#fbbf24'
+    const okCol   = cssVar('--cat-game') || '#34d399'
+    const badCol  = cssVar('--rose') || '#fb7185'
     // Axes
-    ctx.strokeStyle = 'rgba(255,255,255,0.15)'
+    ctx.strokeStyle = `rgb(${inkCh} / 0.3)`
     ctx.lineWidth = 2
     ctx.beginPath(); ctx.moveTo(50, 10); ctx.lineTo(50, h - 30); ctx.lineTo(w - 10, h - 30); ctx.stroke()
     // Line
     if (!pts.length) return
-    ctx.strokeStyle = '#fbbf24'
+    ctx.strokeStyle = lineCol
     ctx.lineWidth = 3
     ctx.beginPath()
     pts.forEach((p, i) => {
@@ -1178,11 +1186,11 @@ export default function QRCompiler() {
     pts.forEach((p) => {
       const x = 50 + (p.d / 40) * (w - 60)
       const y = 10 + (1 - p.ok) * (h - 40)
-      ctx.fillStyle = p.ok ? '#34d399' : '#fb7185'
+      ctx.fillStyle = p.ok ? okCol : badCol
       ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill()
     })
     // Labels
-    ctx.fillStyle = 'rgba(255,255,255,0.6)'
+    ctx.fillStyle = `rgb(${labelCh} / 0.9)`
     ctx.font = '20px system-ui'
     ctx.fillText('0%', 40, h - 6)
     ctx.fillText('40% damage', w - 180, h - 6)
@@ -1597,13 +1605,14 @@ ${inner}
 
   // ─── Render ───────────────────────────────────────────────────────
   return (
-    <div className='min-h-screen bg-bg text-ink-1'>
+    <div className='relative min-h-screen bg-bg text-ink-1 overflow-hidden'>
+      <AmbientBackdrop hues={['var(--cat-tool)', 'var(--fuchsia)', 'var(--accent)']} />
       {/* Hero strip */}
-      <div className='max-w-7xl mx-auto pt-28 px-4 md:px-6 pb-4 min-w-0'>
-        <div className='bg-surface-1 border border-line rounded-card p-5 md:p-6'>
+      <div className='relative max-w-7xl mx-auto pt-28 px-4 md:px-6 pb-4 min-w-0'>
+        <div className='glass-surface rounded-card p-5 md:p-6'>
           <div className='flex flex-col md:flex-row md:items-end md:justify-between gap-4'>
             <div className='min-w-0'>
-              <p className='eyebrow'>Studio · QR Compiler</p>
+              <p className='eyebrow font-mono'>~/qr</p>
               <h1 className='mt-3 text-3xl md:text-5xl font-semibold tracking-tight text-ink-1 break-words'>
                 Compile a <span className='serif-accent text-grad'>scannable</span> QR
               </h1>
@@ -1622,8 +1631,8 @@ ${inner}
               </span>
               <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs border
                 ${scan.ok
-                  ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200'
-                  : 'border-rose-400/30 bg-rose-500/10 text-rose-200'}`}>
+                  ? 'border-accent-emerald/30 bg-accent-emerald/10 text-accent-emerald'
+                  : 'border-rose-brand/30 bg-rose-brand/10 text-rose-brand'}`}>
                 {scan.ok ? <CheckCircleFilled /> : <CloseCircleFilled />}
                 {scan.ok ? 'Scannable' : 'Broken'}
               </span>
@@ -1634,18 +1643,18 @@ ${inner}
 
       {/* Payload input row */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='bg-surface-1 border border-line rounded-card p-5'>
+        <div className='glass-surface rounded-card p-5'>
           <div className='flex items-center gap-2 mb-3'>
             <h2 className='font-bold text-lg'>1. Payload</h2>
             <Tooltip title='Any string the scanner sees. Each type below is just a well-known convention for encoding the string so the OS knows what to do with it (open browser, join Wi-Fi, save contact, …).' overlayStyle={{ maxWidth: 380 }}>
-              <InfoCircleOutlined className='text-fg-muted' />
+              <InfoCircleOutlined className='text-ink-2' />
             </Tooltip>
           </div>
           <Segmented value={payloadKind} onChange={setPayloadKind}
             options={PAYLOAD_TYPES} block />
           <div className='mt-4'>{renderPayloadFields()}</div>
           <div className='mt-4'>
-            <div className='text-xs uppercase tracking-wide text-fg-muted mb-1'>Encoded string (what actually goes into the QR)</div>
+            <div className='text-xs uppercase tracking-wide text-ink-2 mb-1'>Encoded string (what actually goes into the QR)</div>
             <Input.TextArea
               rows={2}
               value={payload}
@@ -1660,14 +1669,14 @@ ${inner}
       {/* Top-level view switch: 2D Editor vs 3D Scenes.
           The payload above is shared, so encoding once shows up in both. */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='bg-surface-1 border border-line rounded-card p-3'>
+        <div className='glass-surface rounded-card p-3'>
           <Segmented
             block
             value={topTab}
             onChange={setTopTab}
             options={['2D Editor', '3D Scenes', 'Tattoo Studio', 'Vision Studio']}
           />
-          <p className='text-[11px] text-fg-muted mt-2 leading-snug px-1'>
+          <p className='text-[11px] text-ink-2 mt-2 leading-snug px-1'>
             2D Editor gives you every classic knob — cell shapes, gradients, ECC, logo overlay, damage sim. 3D Scenes reinterprets the same matrix as an isometric world. Tattoo Studio reads a tattoo photo with Gemini Vision and auto-styles a QR from its palette, motifs, and energy. Vision Studio scans any image entirely offline — dominant colours, OCR text, composition metadata — and auto-fills the editor from what it sees.
           </p>
         </div>
@@ -1816,7 +1825,7 @@ ${inner}
 
       {/* Style controls */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='bg-surface-1 border border-line rounded-card p-5'>
+        <div className='glass-surface rounded-card p-5'>
           <div className='flex items-center gap-2 mb-3'>
             <h2 className='font-bold text-lg'>2. Style &amp; encoding</h2>
           </div>
@@ -1837,16 +1846,16 @@ ${inner}
             <Row label='Foreground'>
               <div className='flex items-center gap-3'>
                 <input type='color' value={fgColor} onChange={(e) => setFgColor(e.target.value)}
-                  className='h-9 w-14 rounded border border-white/10 bg-transparent' />
-                <span className='text-sm font-mono text-fg-muted'>{fgColor}</span>
+                  className='h-9 w-14 rounded border border-line bg-transparent' />
+                <span className='text-sm font-mono text-ink-2'>{fgColor}</span>
               </div>
               <FieldHelp>Dark modules colour. Anything with sufficient contrast against the background will scan — most decoders threshold at ~40% luminance delta.</FieldHelp>
             </Row>
             <Row label='Background'>
               <div className='flex items-center gap-3'>
                 <input type='color' value={bgColor} onChange={(e) => setBgColor(e.target.value)}
-                  className='h-9 w-14 rounded border border-white/10 bg-transparent' />
-                <span className='text-sm font-mono text-fg-muted'>{bgColor}</span>
+                  className='h-9 w-14 rounded border border-line bg-transparent' />
+                <span className='text-sm font-mono text-ink-2'>{bgColor}</span>
               </div>
               <FieldHelp>Light modules + the quiet-zone margin. Some scanners require a bright bg — dark-on-dark rarely reads.</FieldHelp>
             </Row>
@@ -1857,7 +1866,7 @@ ${inner}
                   options={['linear', 'radial']} disabled={!gradientOn} />
                 <input type='color' value={fgColor2} onChange={(e) => setFgColor2(e.target.value)}
                   disabled={!gradientOn}
-                  className='h-8 w-12 rounded border border-white/10 bg-transparent disabled:opacity-40' />
+                  className='h-8 w-12 rounded border border-line bg-transparent disabled:opacity-40' />
               </div>
               <div className='mt-2 opacity-90'>
                 <SliderNum min={0} max={360} value={gradientAngle} onChange={setGradientAngle} accent='fuchsia' />
@@ -1896,7 +1905,7 @@ ${inner}
                 <Upload {...uploadHandler(setLogoImg)}>
                   <Button size='small' variant='ghost' icon={<UploadOutlined />}>Upload</Button>
                 </Upload>
-                <div className='flex items-center gap-2 text-xs text-fg-muted'>
+                <div className='flex items-center gap-2 text-xs text-ink-2'>
                   <Switch size='small' checked={logoPad} onChange={setLogoPad} /> pad
                   <Switch size='small' checked={logoRound} onChange={setLogoRound} /> round
                 </div>
@@ -1910,7 +1919,7 @@ ${inner}
             <Row label='Silhouette mask' help='Extract a subject silhouette from Vision or Tattoo Studio, then clip the QR to that shape. Finder / alignment / timing modules always render so the code still scans.'>
               <div className='flex items-center gap-3'>
                 <Switch checked={silhouetteOn} onChange={setSilhouetteOn} disabled={!silhouetteMask} />
-                <span className='text-xs text-fg-muted'>
+                <span className='text-xs text-ink-2'>
                   {silhouetteMask
                     ? 'Constrain QR modules to the extracted subject shape'
                     : 'Analyse an image in Vision or Tattoo Studio first'}
@@ -1920,7 +1929,7 @@ ${inner}
                 <div className='mt-2 flex items-center gap-3'>
                   <img
                     src={silhouetteMask}
-                    className='w-24 h-24 rounded border border-white/10 bg-black/40 object-contain'
+                    className='w-24 h-24 rounded border border-line bg-black/40 object-contain'
                     alt='Silhouette mask'
                   />
                   <Button
@@ -1957,31 +1966,45 @@ ${inner}
       {/* Preview + scan */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
         <div className='grid grid-cols-1 lg:grid-cols-3 gap-4'>
-          <div className='bg-surface-1 border border-line rounded-card p-5 lg:col-span-2'>
+          <div className='glass-surface rounded-card p-5 lg:col-span-2'>
             <div className='flex items-center justify-between mb-3'>
               <h2 className='font-bold text-lg'>3. Live preview</h2>
-              <span className='text-[11px] text-fg-muted'>DPR-aware canvas</span>
+              <span className='text-[11px] text-ink-2'>DPR-aware canvas</span>
             </div>
-            <div className='flex justify-center'>
-              <div className='rounded-lg overflow-hidden shadow-2xl' style={{ background: bgColor }}>
-                <canvas ref={canvasRef} />
+            <div className='flex justify-center py-2'>
+              {/* Lit plinth — glow ring + pedestal around the live canvas.
+                  bgColor stays as the inner backing: it IS the QR's quiet zone. */}
+              <div
+                className='relative rounded-2xl p-3 border border-line-strong'
+                style={{
+                  background: 'linear-gradient(180deg, rgb(var(--surface-2-c) / 0.7), rgb(var(--bg-c) / 0.6))',
+                  boxShadow: `0 0 0 1px color-mix(in srgb, ${scan.ok ? 'var(--cat-game)' : 'var(--rose)'} 25%, transparent), 0 18px 48px -18px color-mix(in srgb, ${scan.ok ? 'var(--cat-game)' : 'var(--rose)'} 45%, transparent)`,
+                }}>
+                <div className='rounded-lg overflow-hidden' style={{ background: bgColor }}>
+                  <canvas ref={canvasRef} />
+                </div>
+                <div
+                  aria-hidden
+                  className='absolute -bottom-2 left-1/2 -translate-x-1/2 h-2 w-3/4 rounded-full blur-md opacity-60'
+                  style={{ background: `color-mix(in srgb, ${scan.ok ? 'var(--cat-game)' : 'var(--rose)'} 55%, transparent)` }}
+                />
               </div>
             </div>
           </div>
 
-          <div className='bg-surface-1 border border-line rounded-card p-5'>
+          <div className='glass-surface rounded-card p-5'>
             <div className='flex items-center justify-between mb-3'>
               <h2 className='font-bold text-lg'>4. Live scan-test</h2>
-              <ScanOutlined className='text-amber-300 text-lg' />
+              <ScanOutlined className='text-accent text-lg' />
             </div>
             <div className={`rounded-lg p-4 border
               ${scan.ok
-                ? 'border-emerald-400/40 bg-emerald-500/10'
-                : 'border-rose-400/40 bg-rose-500/10'}`}>
+                ? 'border-accent-emerald/40 bg-accent-emerald/10'
+                : 'border-rose-brand/40 bg-rose-brand/10'}`}>
               <div className='flex items-center gap-2 text-lg font-bold'>
                 {scan.ok
-                  ? <><CheckCircleFilled className='text-emerald-300' /> Scannable</>
-                  : <><CloseCircleFilled className='text-rose-300' /> Broken</>}
+                  ? <><CheckCircleFilled className='text-accent-emerald' /> Scannable</>
+                  : <><CloseCircleFilled className='text-rose-brand' /> Broken</>}
               </div>
               <div className='text-[12px] font-mono break-all mt-2 opacity-80 max-h-24 overflow-y-auto'>
                 {scan.ok ? scan.data : (brokenReason || 'Decoder returned null.')}
@@ -1990,20 +2013,20 @@ ${inner}
 
             <div className='grid grid-cols-3 gap-2 mt-4 text-center'>
               <div className='bg-surface-2 border border-line rounded-xl p-2'>
-                <div className='text-[10px] uppercase text-fg-muted'>Decode ms</div>
-                <div className='font-mono font-bold text-amber-300'>{scan.ms.toFixed(1)}</div>
+                <div className='text-[10px] uppercase text-ink-2'>Decode ms</div>
+                <div className='font-mono font-bold text-accent'>{scan.ms.toFixed(1)}</div>
               </div>
               <div className='bg-surface-2 border border-line rounded-xl p-2'>
-                <div className='text-[10px] uppercase text-fg-muted'>Tries</div>
-                <div className='font-mono font-bold text-fuchsia-300'>{scan.tries}</div>
+                <div className='text-[10px] uppercase text-ink-2'>Tries</div>
+                <div className='font-mono font-bold text-accent-fuchsia'>{scan.tries}</div>
               </div>
               <div className='bg-surface-2 border border-line rounded-xl p-2'>
-                <div className='text-[10px] uppercase text-fg-muted'>Budget</div>
-                <div className='font-mono font-bold text-emerald-300'>{(ECC_BUDGET[ecc] * 100).toFixed(0)}%</div>
+                <div className='text-[10px] uppercase text-ink-2'>Budget</div>
+                <div className='font-mono font-bold text-accent-emerald'>{(ECC_BUDGET[ecc] * 100).toFixed(0)}%</div>
               </div>
             </div>
 
-            <div className='mt-4 text-[11px] text-fg-muted leading-relaxed'>
+            <div className='mt-4 text-[11px] text-ink-2 leading-relaxed'>
               We feed the canvas ImageData into <span className='font-mono'>jsQR</span>, retry at 90°/180°/270° for robustness, and report the raw decoded bytes.
             </div>
           </div>
@@ -2012,10 +2035,10 @@ ${inner}
 
       {/* Damage simulator */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='bg-surface-1 border border-line rounded-card p-5'>
+        <div className='glass-surface rounded-card p-5'>
           <div className='flex items-center justify-between mb-3'>
             <h2 className='font-bold text-lg'>5. Damage simulator</h2>
-            <RadarChartOutlined className='text-rose-300 text-lg' />
+            <RadarChartOutlined className='text-rose-brand text-lg' />
           </div>
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-5'>
             <div>
@@ -2033,10 +2056,10 @@ ${inner}
               </div>
             </div>
             <div>
-              <div className='text-[11px] uppercase text-fg-muted mb-2'>Decodes ✓ vs damage %</div>
+              <div className='text-[11px] uppercase text-ink-2 mb-2'>Decodes ✓ vs damage %</div>
               <canvas ref={sweepRef} className='w-full h-40 block' />
               {!sweep.length && (
-                <div className='text-[11px] text-fg-muted mt-1'>
+                <div className='text-[11px] text-ink-2 mt-1'>
                   Press "Run 0→40% sweep" to plot the RS survival curve for the current config.
                 </div>
               )}
@@ -2047,14 +2070,14 @@ ${inner}
 
       {/* Image bake-in */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='bg-surface-1 border border-line rounded-card p-5'>
+        <div className='glass-surface rounded-card p-5'>
           <div className='flex items-center justify-between mb-3'>
             <h2 className='font-bold text-lg'>6. Image bake-in</h2>
-            <PictureOutlined className='text-fuchsia-300 text-lg' />
+            <PictureOutlined className='text-accent-fuchsia text-lg' />
           </div>
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-5'>
             <div>
-              <p className='text-sm text-fg-muted leading-relaxed'>
+              <p className='text-sm text-ink-2 leading-relaxed'>
                 Drop an image. We sample it to <Sym tex='N \times N' help='The QR module grid at the current version. e.g. version 8 = 49×49 cells.' /> greyscale, then <Sym tex='\oplus' help={HELP.xor} /> a subset of body cells toward the image intensity while keeping the flip count under the <Sym tex='B' help={HELP.budget} /> budget. Finder / timing patterns are preserved.
               </p>
               <div className='mt-3 flex items-center gap-3'>
@@ -2074,8 +2097,8 @@ ${inner}
                 </Row>
               </div>
             </div>
-            <div className='text-[12px] leading-relaxed text-fg-muted space-y-2'>
-              <div className='font-bold text-fg-primary'>Algorithm</div>
+            <div className='text-[12px] leading-relaxed text-ink-2 space-y-2'>
+              <div className='font-bold text-ink-1'>Algorithm</div>
               <div>1. Sample the drop image at the <Sym tex='N \times N' help='current QR module grid' /> resolution using cover-fit + luma <Tex src='(0.299R + 0.587G + 0.114B)' />.</div>
               <div>2. For every body cell (skipping finder / timing / alignment), score how much flipping it toward the desired intensity would reduce the <Tex src='|I_{desired} - I_{current}|' /> residual.</div>
               <div>3. Sort candidates by score, take the top <Tex src='\lfloor 0.9\,B\,\eta\,N^2 \rfloor'/> flips (η = influence, safety factor 0.9), and stamp them into the render mask.</div>
@@ -2087,10 +2110,10 @@ ${inner}
 
       {/* Optimizer */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='bg-surface-1 border border-line rounded-card p-5'>
+        <div className='glass-surface rounded-card p-5'>
           <div className='flex items-center justify-between mb-3'>
             <h2 className='font-bold text-lg'>7. Auto-optimize</h2>
-            <BulbOutlined className='text-amber-300 text-lg' />
+            <BulbOutlined className='text-accent text-lg' />
           </div>
           <div className='flex flex-col md:flex-row md:items-center gap-4'>
             <Button variant='primary' size='large' icon={<ThunderboltFilled />}
@@ -2098,12 +2121,12 @@ ${inner}
               Run grid search
             </Button>
             <div className='flex-1'>
-              <Progress percent={Math.round(optProgress)} status={optRunning ? 'active' : 'normal'} strokeColor='#fbbf24' />
+              <Progress percent={Math.round(optProgress)} status={optRunning ? 'active' : 'normal'} strokeColor='var(--accent)' trailColor='rgb(var(--surface-2-c))' />
               <FieldHelp>
                 Sweeps QR version × ECC × cell shape × gradient. Scores each candidate on (a) clean scan, (b) scan under 20% damage, (c) small size, (d) style preservation. Best pick is auto-applied.
               </FieldHelp>
               {optBest && (
-                <div className='text-xs text-emerald-300 mt-2 font-mono'>
+                <div className='text-xs text-accent-emerald mt-2 font-mono'>
                   Picked: v{optBest.v || 'auto'} · ECC {optBest.e} · {optBest.sh} · gradient {optBest.gr ? 'on' : 'off'} · N={optBest.N} · score {optBest.score}
                 </div>
               )}
@@ -2114,7 +2137,7 @@ ${inner}
 
       {/* Download row */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='bg-surface-1 border border-line rounded-card p-5'>
+        <div className='glass-surface rounded-card p-5'>
           <div className='flex items-center justify-between mb-3'>
             <h2 className='font-bold text-lg'>8. Export</h2>
           </div>
@@ -2138,22 +2161,22 @@ ${inner}
 
       {/* Theory panel */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-4'>
-        <div className='bg-surface-1 border border-line rounded-card p-5'>
+        <div className='glass-surface rounded-card p-5'>
           <h2 className='font-bold text-lg mb-3'>9. How this works</h2>
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-6 text-[13px] leading-relaxed text-fg-muted'>
+          <div className='grid grid-cols-1 md:grid-cols-2 gap-6 text-[13px] leading-relaxed text-ink-2'>
             <div className='space-y-3'>
               <div>
-                <div className='text-fg-primary font-bold mb-1'>Reed–Solomon over <Sym tex='GF(2^8)' help={HELP.gf} /></div>
+                <div className='text-ink-1 font-bold mb-1'>Reed–Solomon over <Sym tex='GF(2^8)' help={HELP.gf} /></div>
                 Every QR codeword is a polynomial over the 256-element field. The singleton bound gives us{' '}
                 <Tex src='n = k + 2t' display /> so the encoder appends <Sym tex='2t' help={HELP.t} /> parity bytes and can correct up to{' '}
                 <Sym tex='t' help={HELP.t} /> byte errors anywhere in the block.
               </div>
               <div>
-                <div className='text-fg-primary font-bold mb-1'>ECC → correctable fraction</div>
+                <div className='text-ink-1 font-bold mb-1'>ECC → correctable fraction</div>
                 Level <Sym tex='L' help={HELP.L} /> keeps <Tex src='k/n \approx 0.93' />, level <Sym tex='H' help={HELP.H} /> pushes <Tex src='k/n \approx 0.70' />. That gap is the pixel budget we spend on logos and image bakes.
               </div>
               <div>
-                <div className='text-fg-primary font-bold mb-1'>Galois arithmetic sample</div>
+                <div className='text-ink-1 font-bold mb-1'>Galois arithmetic sample</div>
                 Because the multiplicative group is cyclic of order 255,{' '}
                 <Tex src='\alpha^{7} \cdot \alpha^{12} = \alpha^{19} = \alpha^{19 \bmod 255}' display />
                 every product reduces to one of 255 log entries — the reason RS encoders ship an antilog table.
@@ -2161,13 +2184,13 @@ ${inner}
             </div>
             <div className='space-y-3'>
               <div>
-                <div className='text-fg-primary font-bold mb-1'>Masking</div>
+                <div className='text-ink-1 font-bold mb-1'>Masking</div>
                 After data + ECC bits fill the matrix the encoder XORs one of eight mask functions{' '}
                 <Sym tex='f(i,j)' help={HELP.mask} /> to break up long same-colour runs. The chosen mask minimises a 4-term "penalty score" the spec defines (runs, blocks, finder-like patterns, dark-ratio bias).
               </div>
               <div>
-                <div className='text-fg-primary font-bold mb-1'>Why you can put a logo on it</div>
-                <ol className='list-decimal ml-4 mt-1 space-y-1 text-fg-muted'>
+                <div className='text-ink-1 font-bold mb-1'>Why you can put a logo on it</div>
+                <ol className='list-decimal ml-4 mt-1 space-y-1 text-ink-2'>
                   <li>The decoder locates the three <Sym tex='F' help={HELP.finder} /> patterns and computes a perspective transform — a logo dead-centre never touches them.</li>
                   <li>Every module the logo hides is an erasure the RS decoder can fill from parity, up to the <Sym tex='B' help={HELP.budget} /> budget.</li>
                   <li>Higher ECC = more parity = larger safe logo. H-level gives ~30%.</li>
@@ -2183,7 +2206,7 @@ ${inner}
           share URL at /qr/s/:id. Public toggle + delete are owner-only
           (identified by the X-QR-Owner fingerprint header). */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-16'>
-        <div className='bg-surface-1 border border-line rounded-card p-5'>
+        <div className='glass-surface rounded-card p-5'>
           <div className='flex items-center justify-between mb-3'>
             <div>
               <h2 className='font-bold text-lg'>10. My library</h2>
@@ -2201,21 +2224,21 @@ ${inner}
             </div>
           </div>
           {historyErr && (
-            <div className='text-sm text-rose-300 bg-rose-500/10 border border-rose-400/30 rounded-lg px-3 py-2 mb-3'>
+            <div className='text-sm text-rose-brand bg-rose-brand/10 border border-rose-brand/30 rounded-lg px-3 py-2 mb-3'>
               {historyErr}
             </div>
           )}
           {!historyLoading && !history.length && !historyErr && (
-            <div className='text-sm text-fg-muted py-6 text-center'>
+            <div className='text-sm text-ink-2 py-6 text-center'>
               Nothing saved yet. Hit "Save current" or "Save to my library" (in the Export panel) to create your first shareable QR.
             </div>
           )}
           <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
             {history.map((h) => (
-              <div key={h.id} className='luxe-card p-3 flex flex-col gap-2 group'>
+              <div key={h.id} className='glass-surface rounded-card p-3 flex flex-col gap-2 group'>
                 <div className='flex items-start justify-between gap-2'>
                   <div className='min-w-0'>
-                    <span className='text-[10px] uppercase tracking-widest text-amber-300 font-bold'>
+                    <span className='text-[10px] uppercase tracking-widest text-accent font-bold'>
                       {(KIND_FROM_BE[h.payloadKind] || h.payloadKind).toUpperCase()}
                     </span>
                     <div className='font-bold text-sm line-clamp-2 leading-tight' title={h.title || 'Untitled'}>
@@ -2233,7 +2256,7 @@ ${inner}
                 <div className='font-mono text-[11px] break-all opacity-70 line-clamp-2'>
                   {h.payload}
                 </div>
-                <div className='flex items-center justify-between text-[10px] text-fg-muted'>
+                <div className='flex items-center justify-between text-[10px] text-ink-2'>
                   <span>{h.views} view{h.views === 1 ? '' : 's'}</span>
                   <span>{new Date(h.createdAt).toLocaleDateString()}</span>
                 </div>

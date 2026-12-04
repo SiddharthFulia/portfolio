@@ -761,15 +761,15 @@ export default function MiniRts() {
       extraStats={
         <>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Gold</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Gold</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{gold}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Wood</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Wood</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-lime-300">{wood}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Pop</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Pop</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{pop.used}/{pop.cap}</span>
           </div>
         </>
@@ -784,8 +784,8 @@ export default function MiniRts() {
       ]}
       footer={
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-white/50 mb-2">Build (click to place)</div>
+          <div className="rounded-xl border border-line bg-white/5 p-3">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Build (click to place)</div>
             <div className="grid grid-cols-3 gap-2">
               {['farm', 'barracks', 'tower'].map((k) => {
                 const info = BUILDINGS[k]
@@ -794,7 +794,7 @@ export default function MiniRts() {
                     type="button"
                     key={k}
                     onClick={() => setSelBuilding(k === selBuilding ? null : k)}
-                    className={`rounded-lg border p-2 text-left transition-all ${selBuilding === k ? 'border-amber-400 bg-amber-400/10' : 'border-white/10 hover:border-white/30'}`}
+                    className={`rounded-lg border p-2 text-left transition-all ${selBuilding === k ? 'border-amber-400 bg-amber-400/10' : 'border-line hover:border-white/30'}`}
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="w-3 h-3 rounded-sm" style={{ background: info.color }} />
@@ -806,8 +806,8 @@ export default function MiniRts() {
               })}
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-white/50 mb-2">Train peasant</div>
+          <div className="rounded-xl border border-line bg-white/5 p-3">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Train peasant</div>
             <button
               type="button"
               onClick={() => playerTH && trainUnit(playerTH.id, 'peasant')}
@@ -816,12 +816,12 @@ export default function MiniRts() {
             >
               +Peasant · 15g
             </button>
-            <div className="mt-2 text-[10px] text-white/50">
+            <div className="mt-2 text-[10px] text-ink-1/50">
               Queue: {playerTH?.trainQueue.length || 0}
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-white/50 mb-2">Barracks</div>
+          <div className="rounded-xl border border-line bg-white/5 p-3">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Barracks</div>
             <div className="grid grid-cols-3 gap-1.5">
               {['sword', 'archer', 'cavalry'].map((k) => (
                 <button
@@ -833,7 +833,7 @@ export default function MiniRts() {
                   style={{ color: UNITS[k].color }}
                 >
                   <div className="capitalize">{k}</div>
-                  <div className="text-white/60">{UNITS[k].cost.g}g·{UNITS[k].cost.w}w</div>
+                  <div className="text-ink-1/60">{UNITS[k].cost.g}g·{UNITS[k].cost.w}w</div>
                 </button>
               ))}
             </div>

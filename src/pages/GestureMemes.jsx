@@ -2,6 +2,10 @@
 // (Vite bundles it); WASM/models pulled from Google CDN at runtime.
 import { useEffect, useRef, useState } from 'react'
 import { HandLandmarker, FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
+import { Button } from '../components/ui'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import CameraPermission from '../components/vision/CameraPermission'
 
 const MEDIAPIPE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
 const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
@@ -67,6 +71,7 @@ export default function GestureMemes() {
   const [yaw, setYaw] = useState(0)
   const [error, setError] = useState(null)
   const [running, setRunning] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [showHud, setShowHud] = useState(true)
   const stateRef = useRef({
     handLM: null, faceLM: null, lastVideoTime: -1,
@@ -78,6 +83,7 @@ export default function GestureMemes() {
 
   const start = async () => {
     setError(null)
+    setStarting(true)
     try {
       const fileset = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM)
       stateRef.current.handLM = await HandLandmarker.createFromOptions(fileset, {
@@ -98,6 +104,8 @@ export default function GestureMemes() {
       requestAnimationFrame(loop)
     } catch (e) {
       setError(e.message || String(e))
+    } finally {
+      setStarting(false)
     }
   }
 
@@ -202,66 +210,79 @@ export default function GestureMemes() {
   }
 
   return (
-    <div className='min-h-screen bg-[var(--luxe-bg-base)] text-fg-primary pt-24 sm:pt-28 pb-16 px-3 sm:px-6'>
+    <div className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-28 pb-16 px-3 sm:px-6'>
+      <AmbientBackdrop hues={['var(--cat-game)', 'var(--accent)']} />
       <div className='max-w-6xl mx-auto'>
-        <header className='mb-6'>
-          <p className='eyebrow-mono mb-2 text-amber-300/80'>Hand Gesture · MediaPipe</p>
-          <h1 className='text-3xl sm:text-4xl font-bold gradient-text-amber leading-tight'>Gesture Memes</h1>
-          <p className='text-sm text-fg-muted mt-1 max-w-2xl'>
-            Point your camera at yourself. Make one of 11 gestures below and the matching cat meme swaps in live.
-            Runs 100% in your browser via MediaPipe tasks-vision — no server, no upload.
+        <header className='mb-8'>
+          <p className='eyebrow font-mono mb-3'>~/gesture-memes</p>
+          <SplitHeading as='h1' className='text-h1 font-extrabold tracking-tight' text='Pull a face, *summon a cat*' />
+          <p className='text-body text-ink-2 mt-3 max-w-2xl'>
+            Eleven hand and face gestures, each mapped to a cat meme that swaps in live as you move.
           </p>
+          <div className='mt-4 flex flex-wrap gap-2 font-mono text-caption text-ink-3'>
+            <span className='px-2.5 py-1 rounded-full border border-line bg-surface-1'>11 gestures</span>
+            <span className='px-2.5 py-1 rounded-full border border-line bg-surface-1'>MediaPipe tasks-vision</span>
+            <span className='px-2.5 py-1 rounded-full border border-line bg-surface-1'>
+              {running ? <>live · <span className='text-accent'>{gesture}</span></> : 'runs in-browser'}
+            </span>
+          </div>
         </header>
 
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
-          <div className='luxe-glass p-3 flex flex-col gap-3'>
-            <div className='relative rounded-xl overflow-hidden bg-black aspect-[4/3]'>
+          <div className='glass-surface rounded-card p-3 flex flex-col gap-3'>
+            <div className='relative rounded-lg overflow-hidden bg-bg aspect-[4/3]'>
               <video ref={videoRef} playsInline muted className='w-full h-full object-cover [transform:scaleX(-1)]' />
               {!running && (
-                <div className='absolute inset-0 flex items-center justify-center bg-black/50'>
-                  <button onClick={start} className='luxe-btn luxe-btn-primary'>Start camera</button>
-                </div>
+                <CameraPermission
+                  icon='hand'
+                  hue='var(--cat-game)'
+                  title='Camera needed for gestures'
+                  note='Hands and face are tracked entirely in your browser with MediaPipe — no frame ever leaves your device.'
+                  loading={starting}
+                  loadingLabel='Loading models…'
+                  error={error}
+                  onStart={start}
+                />
               )}
               {running && showHud && (
-                <div className='absolute top-2 left-2 px-2 py-1 rounded bg-black/60 text-[11px] font-mono text-amber-200 leading-snug'>
-                  gesture: {gesture}<br />
+                <div className='absolute top-2 left-2 px-2 py-1 rounded bg-bg/70 border border-line text-[11px] font-mono text-ink-2 leading-snug'>
+                  gesture: <span className='text-accent'>{gesture}</span><br />
                   yaw: {yaw >= 0 ? '+' : ''}{yaw.toFixed(1)}°  (thr ±{SIDE_EYE_YAW_DEG})
                 </div>
               )}
             </div>
-            <div className='flex items-center justify-between text-xs'>
-              <button onClick={() => setShowHud(s => !s)} className='luxe-btn luxe-btn-ghost text-xs'>
+            <div className='flex items-center justify-between'>
+              <Button variant='ghost' size='small' onClick={() => setShowHud(s => !s)}>
                 {showHud ? 'Hide' : 'Show'} debug
-              </button>
-              {running && <button onClick={stop} className='luxe-btn luxe-btn-secondary text-xs'>Stop</button>}
+              </Button>
+              {running && <Button variant='secondary' size='small' onClick={stop}>Stop camera</Button>}
             </div>
-            {error && <p className='text-rose-400 text-xs font-mono'>{error}</p>}
           </div>
 
-          <div className='luxe-glass p-3 flex items-center justify-center'>
+          <div className='glass-surface rounded-card p-3 flex items-center justify-center'>
             <img
               key={gesture}
               src={currentMeme()}
               alt={gesture}
-              className='max-w-full max-h-[420px] object-contain rounded-xl'
+              className='max-w-full max-h-[420px] object-contain rounded-lg'
             />
           </div>
         </div>
 
-        <div className='mt-6 luxe-glass p-4'>
-          <p className='eyebrow-mono mb-3 text-amber-300/80'>How to trigger each meme</p>
-          <ul className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-1.5 text-xs'>
-            <li><b className='text-amber-200'>Fist</b> — all four fingers curled</li>
-            <li><b className='text-amber-200'>Rockstar</b> — thumb + pinky out, others curled</li>
-            <li><b className='text-amber-200'>One finger up</b> — index only, held away from face</li>
-            <li><b className='text-amber-200'>Shhh</b> — index only, tip near mouth</li>
-            <li><b className='text-amber-200'>Two fingers together</b> — both index tips touching</li>
-            <li><b className='text-amber-200'>Two hands on head</b> — both hands above head</li>
-            <li><b className='text-amber-200'>Crash-out cat</b> — hands beside face, not above</li>
-            <li><b className='text-amber-200'>Hand cover face</b> — palm where mouth just was</li>
-            <li><b className='text-amber-200'>Hand stretched out</b> — open palm, all fingers extended</li>
-            <li><b className='text-amber-200'>Side eye</b> — turn head to the side (yaw &gt; 15°)</li>
-            <li><b className='text-amber-200'>Default</b> — nothing in particular</li>
+        <div className='mt-6 glass-surface rounded-card p-5'>
+          <p className='eyebrow font-mono mb-4'>How to trigger each meme</p>
+          <ul className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-caption text-ink-2'>
+            <li><b className='text-ink-1 font-semibold'>Fist</b> — all four fingers curled</li>
+            <li><b className='text-ink-1 font-semibold'>Rockstar</b> — thumb + pinky out, others curled</li>
+            <li><b className='text-ink-1 font-semibold'>One finger up</b> — index only, held away from face</li>
+            <li><b className='text-ink-1 font-semibold'>Shhh</b> — index only, tip near mouth</li>
+            <li><b className='text-ink-1 font-semibold'>Two fingers together</b> — both index tips touching</li>
+            <li><b className='text-ink-1 font-semibold'>Two hands on head</b> — both hands above head</li>
+            <li><b className='text-ink-1 font-semibold'>Crash-out cat</b> — hands beside face, not above</li>
+            <li><b className='text-ink-1 font-semibold'>Hand cover face</b> — palm where mouth just was</li>
+            <li><b className='text-ink-1 font-semibold'>Hand stretched out</b> — open palm, all fingers extended</li>
+            <li><b className='text-ink-1 font-semibold'>Side eye</b> — turn head to the side (yaw &gt; 15°)</li>
+            <li><b className='text-ink-1 font-semibold'>Default</b> — nothing in particular</li>
           </ul>
         </div>
       </div>

@@ -60,13 +60,13 @@ const DIFF_COLORS = {
 function CodeBlock({ code, isAscii }) {
   return (
     <div className="my-3 rounded-lg border border-gray-700/60 overflow-hidden">
-      <div className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-800/80 border-b border-gray-700/40">
+      <div className="flex items-center gap-1.5 px-3 py-1.5 bg-surface-2/80 border-b border-gray-700/40">
         <span className="w-2.5 h-2.5 rounded-full bg-red-500/70" />
         <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/70" />
         <span className="w-2.5 h-2.5 rounded-full bg-green-500/70" />
-        <span className="ml-2 text-[10px] text-gray-500 font-mono">{isAscii ? 'diagram' : 'code'}</span>
+        <span className="ml-2 text-[10px] text-ink-3 font-mono">{isAscii ? 'diagram' : 'code'}</span>
       </div>
-      <pre className={`bg-gray-950 p-4 overflow-x-auto font-mono leading-relaxed whitespace-pre ${
+      <pre className={`bg-bg p-4 overflow-x-auto font-mono leading-relaxed whitespace-pre ${
         isAscii ? 'text-cyan-300/90 text-[11px] md:text-xs' : 'text-green-300 text-xs md:text-sm'
       }`}>
         <code>{code}</code>
@@ -92,16 +92,16 @@ function StepContent({ step }) {
       return inlineParts.map((part, j) => {
         const key = `${i}-${j}`
         if (part.startsWith('**') && part.endsWith('**')) {
-          return <strong key={key} className="text-white font-semibold">{part.slice(2, -2)}</strong>
+          return <strong key={key} className="text-ink-1 font-semibold">{part.slice(2, -2)}</strong>
         }
         if (part.startsWith('~') && part.endsWith('~') && part.length > 2) {
-          return <code key={key} className="bg-gray-800 text-cyan-300 px-1.5 py-0.5 rounded text-[13px] font-mono">{part.slice(1, -1)}</code>
+          return <code key={key} className="bg-surface-2 text-cyan-300 px-1.5 py-0.5 rounded text-[13px] font-mono">{part.slice(1, -1)}</code>
         }
         // Plain text — handle line-level formatting
         return part.split('\n').map((line, k) => {
           const lk = `${key}-${k}`
-          if (line.startsWith('- ')) return <li key={lk} className="ml-4 text-gray-300 list-disc">{line.slice(2)}</li>
-          if (line.match(/^\d+\.\s/)) return <li key={lk} className="ml-4 text-gray-300 list-decimal">{line.replace(/^\d+\.\s*/, '')}</li>
+          if (line.startsWith('- ')) return <li key={lk} className="ml-4 text-ink-2 list-disc">{line.slice(2)}</li>
+          if (line.match(/^\d+\.\s/)) return <li key={lk} className="ml-4 text-ink-2 list-decimal">{line.replace(/^\d+\.\s*/, '')}</li>
           if (line.trim() === '') return <br key={lk} />
           return <span key={lk}>{line}</span>
         })
@@ -110,7 +110,7 @@ function StepContent({ step }) {
   }
 
   return (
-    <div className="prose prose-invert max-w-none space-y-2 text-gray-300 leading-relaxed text-sm">
+    <div className="prose prose-invert max-w-none space-y-2 text-ink-2 leading-relaxed text-sm">
       {renderContent(step.content)}
       {step.code && <CodeBlock code={step.code} />}
     </div>
@@ -1666,26 +1666,26 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
   return (
     <div className={`luxe-card-hover rounded-2xl border transition-all duration-300 overflow-hidden ${
       isOpen
-        ? 'border-purple-600/50 bg-gray-900/80 col-span-full'
-        : 'border-gray-800 bg-gray-900/60 hover:border-gray-700 hover:bg-gray-900 cursor-pointer'
+        ? 'border-purple-600/50 bg-surface-1/80 col-span-full'
+        : 'border-line bg-surface-1/60 hover:border-gray-700 hover:bg-surface-1 cursor-pointer'
     }`}>
       {/* Card header — always visible */}
-      <div className={`p-5 ${isOpen ? 'border-b border-gray-800' : ''}`} onClick={!isOpen ? onToggle : undefined}>
+      <div className={`p-5 ${isOpen ? 'border-b border-line' : ''}`} onClick={!isOpen ? onToggle : undefined}>
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3 flex-1 min-w-0">
             <span className="text-2xl shrink-0 mt-0.5">{tutorial.icon}</span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-1">
-                <h3 className="text-white font-bold text-base leading-snug">{tutorial.title}</h3>
+                <h3 className="text-ink-1 font-bold text-base leading-snug">{tutorial.title}</h3>
                 <span className={`px-2 py-0.5 rounded-full text-xs font-semibold border ${DIFF_COLORS[tutorial.difficulty]}`}>
                   {tutorial.difficulty}
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-xs bg-gray-800 text-gray-400 border border-gray-700">
+                <span className="px-2 py-0.5 rounded-full text-xs bg-surface-2 text-ink-2 border border-gray-700">
                   {tutorial.category}
                 </span>
               </div>
-              <p className="text-gray-400 text-sm leading-relaxed">{tutorial.description}</p>
-              <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
+              <p className="text-ink-2 text-sm leading-relaxed">{tutorial.description}</p>
+              <div className="flex items-center gap-3 mt-2 text-xs text-ink-3">
                 <span>⏱ {tutorial.time}</span>
                 <span>📋 {totalSteps} steps</span>
                 {completed && <span className="text-green-400 font-semibold">✓ Completed</span>}
@@ -1696,8 +1696,8 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
             onClick={(e) => { e.stopPropagation(); onToggle() }}
             className={`shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
               isOpen
-                ? 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-                : 'bg-purple-700 text-white hover:bg-purple-600'
+                ? 'bg-surface-2 text-ink-2 hover:bg-gray-700'
+                : 'bg-purple-700 text-ink-1 hover:bg-purple-600'
             }`}
           >
             {isOpen ? '✕ Close' : 'Start Learning →'}
@@ -1710,11 +1710,11 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
         <div className="p-5 md:p-6">
           {/* Progress bar */}
           <div className="mb-5">
-            <div className="flex justify-between text-xs text-gray-500 mb-1.5">
+            <div className="flex justify-between text-xs text-ink-3 mb-1.5">
               <span>Step {step + 1} of {totalSteps}</span>
               <span>{Math.round(progress)}% complete</span>
             </div>
-            <div className="h-1.5 bg-gray-800 rounded-full overflow-hidden">
+            <div className="h-1.5 bg-surface-2 rounded-full overflow-hidden">
               <div
                 className="h-full bg-amber-500 rounded-full transition-all duration-500"
                 style={{ width: `${progress}%` }}
@@ -1730,10 +1730,10 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
                 onClick={() => setStep(i)}
                 className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
                   i === step
-                    ? 'bg-purple-600 text-white'
+                    ? 'bg-purple-600 text-ink-1'
                     : i < step
-                      ? 'bg-gray-700 text-gray-300 hover:bg-gray-600'
-                      : 'bg-gray-800 text-gray-500 hover:bg-gray-700'
+                      ? 'bg-gray-700 text-ink-2 hover:bg-gray-600'
+                      : 'bg-surface-2 text-ink-3 hover:bg-gray-700'
                 }`}
               >
                 {i + 1}. {s.title.slice(0, 22)}{s.title.length > 22 ? '…' : ''}
@@ -1743,7 +1743,7 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
 
           {/* Step content */}
           <div className="mb-6">
-            <h4 className="text-white font-bold text-lg mb-4 flex items-center gap-2">
+            <h4 className="text-ink-1 font-bold text-lg mb-4 flex items-center gap-2">
               <span className="text-purple-400 text-sm font-mono">Step {step + 1}</span>
               <span>{currentStep.title}</span>
             </h4>
@@ -1753,7 +1753,7 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
           {/* Visual embed */}
           {currentStep.visual && VISUAL_MAP[currentStep.visual] && (
             <div className="mb-6 rounded-xl overflow-hidden border border-gray-700/60">
-              <div className="px-4 py-2 bg-gray-800/60 border-b border-gray-700/40 text-xs text-gray-400 font-mono">
+              <div className="px-4 py-2 bg-surface-2/60 border-b border-gray-700/40 text-xs text-ink-2 font-mono">
                 Interactive Demo
               </div>
               {VISUAL_MAP[currentStep.visual]}
@@ -1761,11 +1761,11 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
           )}
 
           {/* Navigation */}
-          <div className="flex items-center justify-between gap-3 pt-4 border-t border-gray-800">
+          <div className="flex items-center justify-between gap-3 pt-4 border-t border-line">
             <button
               onClick={() => setStep(s => Math.max(0, s - 1))}
               disabled={step === 0}
-              className="px-4 py-2 bg-gray-800 hover:bg-gray-700 disabled:opacity-30 text-gray-300 text-sm rounded-lg font-semibold transition-colors"
+              className="px-4 py-2 bg-surface-2 hover:bg-gray-700 disabled:opacity-30 text-ink-2 text-sm rounded-lg font-semibold transition-colors"
             >
               ← Previous
             </button>
@@ -1773,14 +1773,14 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
             {step === totalSteps - 1 ? (
               <button
                 onClick={() => { onComplete(tutorial.id); setStep(0) }}
-                className="px-5 py-2 bg-green-700 hover:bg-green-600 text-white text-sm rounded-lg font-semibold transition-colors"
+                className="px-5 py-2 bg-green-700 hover:bg-green-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors"
               >
                 {completed ? '✓ Completed' : 'Mark as Complete ✓'}
               </button>
             ) : (
               <button
                 onClick={() => setStep(s => Math.min(totalSteps - 1, s + 1))}
-                className="px-4 py-2 bg-purple-700 hover:bg-purple-600 text-white text-sm rounded-lg font-semibold transition-colors"
+                className="px-4 py-2 bg-purple-700 hover:bg-purple-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors"
               >
                 Next →
               </button>
@@ -2005,7 +2005,7 @@ export default function Learn() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white">
+    <div className="min-h-screen bg-bg text-ink-1">
       {/* Subtle grid bg */}
       <div className="fixed inset-0 pointer-events-none opacity-[0.03]"
         style={{ backgroundImage: 'radial-gradient(circle, #a855f7 1px, transparent 1px)', backgroundSize: '28px 28px' }} />
@@ -2021,7 +2021,7 @@ export default function Learn() {
           <h1 className="font-poppins font-black text-5xl md:text-6xl gradient-text-amber leading-tight">
             Learn CS
           </h1>
-          <p className="text-gray-400 mt-3 text-base max-w-xl">
+          <p className="text-ink-2 mt-3 text-base max-w-xl">
             Interactive tutorials on DSA, system design &amp; competitive programming — with live visualizers you can play with.
           </p>
         </FadeIn>
@@ -2037,7 +2037,7 @@ export default function Learn() {
             ].map(([n, l, color]) => (
               <div key={l} className="luxe-card luxe-card-hover text-center px-5 py-3">
                 <div className={`text-3xl font-black tabular-nums ${color}`}>{n}</div>
-                <div className="text-xs text-gray-500 mt-0.5">{l}</div>
+                <div className="text-xs text-ink-3 mt-0.5">{l}</div>
               </div>
             ))}
           </div>
@@ -2046,14 +2046,14 @@ export default function Learn() {
         {/* Radial Orbital Timeline — knowledge graph */}
         <FadeIn delay={0.15}>
           <div className="mt-12 mb-4">
-            <h2 className="font-poppins font-bold text-2xl md:text-3xl text-white">
+            <h2 className="font-poppins font-bold text-2xl md:text-3xl text-ink-1">
               Knowledge Orbit
             </h2>
-            <p className="text-gray-500 text-sm mt-1">
+            <p className="text-ink-3 text-sm mt-1">
               Click a node to expand. Related topics pulse. Click empty space to resume rotation.
             </p>
           </div>
-          <div className="rounded-2xl overflow-hidden border border-white/10 bg-black mb-12">
+          <div className="rounded-2xl overflow-hidden border border-line bg-bg mb-12">
             <RadialTimeline
               timelineData={TIMELINE_DATA}
               className="h-[560px] md:h-[640px]"
@@ -2109,8 +2109,8 @@ export default function Learn() {
         {filtered.length === 0 && (
           <div className="text-center py-16 luxe-card mt-6 p-8">
             <div className="text-5xl mb-3" aria-hidden>📚</div>
-            <p className="text-gray-300 font-semibold mb-1">No tutorials in this category yet</p>
-            <p className="text-gray-500 text-sm mb-4">More are on the way — try "All" for now.</p>
+            <p className="text-ink-2 font-semibold mb-1">No tutorials in this category yet</p>
+            <p className="text-ink-3 text-sm mb-4">More are on the way — try "All" for now.</p>
             <button
               onClick={() => setActiveCategory('All')}
               className="luxe-btn luxe-btn-secondary tap-44"

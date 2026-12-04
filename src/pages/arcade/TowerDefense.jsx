@@ -627,11 +627,11 @@ export default function TowerDefense() {
   const extraStats = (
     <>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Gold</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Gold</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{gold}</span>
       </div>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Lives</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{lives}</span>
       </div>
     </>
@@ -665,8 +665,8 @@ export default function TowerDefense() {
       ]}
       footer={
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-white/50 mb-2">Buy tower</div>
+          <div className="rounded-xl border border-line bg-white/5 p-3">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Buy tower</div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {TOWER_KEYS.map((k) => {
                 const t = TOWERS[k]
@@ -677,28 +677,28 @@ export default function TowerDefense() {
                     type="button"
                     key={k}
                     onClick={() => setSelectedType(k)}
-                    className={`rounded-lg border p-2 text-left transition-all ${active ? 'border-amber-400 bg-amber-400/10' : 'border-white/10 hover:border-white/30'}`}
+                    className={`rounded-lg border p-2 text-left transition-all ${active ? 'border-amber-400 bg-amber-400/10' : 'border-line hover:border-white/30'}`}
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="w-3 h-3 rounded-full" style={{ background: t.accent }} />
                       <span className="text-sm font-semibold">{t.name}</span>
                     </div>
-                    <div className="text-[10px] text-white/60 leading-tight mb-1">{t.desc}</div>
+                    <div className="text-[10px] text-ink-1/60 leading-tight mb-1">{t.desc}</div>
                     <div className="text-xs text-amber-300 font-bold">{cost}g</div>
                   </button>
                 )
               })}
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-white/50 mb-2">Selected</div>
+          <div className="rounded-xl border border-line bg-white/5 p-3">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Selected</div>
             {towerAtSelected ? (
               <div className="space-y-2">
                 <div className="text-sm">
                   <span className="font-semibold" style={{ color: TOWERS[towerAtSelected.type].accent }}>
                     {TOWERS[towerAtSelected.type].name}
                   </span>{' '}
-                  <span className="text-white/60">Tier {towerAtSelected.tier + 1}</span>
+                  <span className="text-ink-1/60">Tier {towerAtSelected.tier + 1}</span>
                 </div>
                 <div className="flex gap-2">
                   <button
@@ -719,18 +719,18 @@ export default function TowerDefense() {
                 </div>
               </div>
             ) : (
-              <div className="text-xs text-white/50">Click a tower to see its stats + upgrade path.</div>
+              <div className="text-xs text-ink-1/50">Click a tower to see its stats + upgrade path.</div>
             )}
-            <div className="mt-3 pt-3 border-t border-white/10">
-              <div className="text-[11px] uppercase tracking-widest text-white/50 mb-1">Next wave preview</div>
-              <div className="text-xs text-white/80">
+            <div className="mt-3 pt-3 border-t border-line">
+              <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">Next wave preview</div>
+              <div className="text-xs text-ink-1/80">
                 Wave {nextWavePreview.n}{nextWavePreview.isBoss ? ' — BOSS' : ''} · {nextWavePreview.enemies.length} enemies
               </div>
               <button
                 type="button"
                 onClick={startWave}
                 disabled={inWave || status === 'over'}
-                className="mt-2 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-rose-500 text-white text-sm font-semibold disabled:opacity-40"
+                className="mt-2 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-rose-500 text-ink-1 text-sm font-semibold disabled:opacity-40"
               >
                 {inWave ? 'Wave in progress' : 'Start next wave'}
               </button>
@@ -744,7 +744,7 @@ export default function TowerDefense() {
             <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-300 bg-clip-text text-transparent mb-2">
               Game Over
             </div>
-            <div className="text-white/70 mb-4">Reached wave {wave}</div>
+            <div className="text-ink-1/70 mb-4">Reached wave {wave}</div>
             <button
               type="button"
               onClick={onRestart}

@@ -21,6 +21,7 @@ import {
   getChatJobStatus, updateConversation,
   compactConversationApi, finalizeCompactApi,
 } from '../api/ai'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 // ─── Provider catalog ────────────────────────────────────────────────
 // Tabs across the top of the chat. Each provider has a curated model
@@ -34,10 +35,10 @@ import {
 // the provider switcher doesn't surface it. Restore the line + set
 // GEMINI_ENABLED=1 in BE .env to re-enable.
 const PROVIDERS = [
-  { id: '5090',          label: 'Studio Pro',     icon: <ThunderboltOutlined />, blurb: 'Premium · private · multimodal',                      accent: 'bg-amber-500' },
-  { id: 'cloud-groq',    label: 'Groq Cloud',     icon: <CloudOutlined />,      blurb: 'Hosted · sub-second tokens · Llama / GPT-OSS',         accent: 'bg-cyan-500' },
-  // { id: 'cloud-gemini',  label: 'Gemini',         icon: <GoogleOutlined />,    blurb: 'Google · multimodal · fast + free tier',               accent: 'bg-cyan-500' },
-  { id: 'oracle-ollama', label: 'Standby',        icon: <DesktopOutlined />,    blurb: 'Lightweight fallback when other lanes are busy',       accent: 'bg-emerald-500' },
+  { id: '5090',          label: 'Studio Pro',     icon: <ThunderboltOutlined />, blurb: 'Premium · private · multimodal',                      accent: 'bg-accent' },
+  { id: 'cloud-groq',    label: 'Groq Cloud',     icon: <CloudOutlined />,      blurb: 'Hosted · sub-second tokens · Llama / GPT-OSS',         accent: 'bg-accent-cyan' },
+  // { id: 'cloud-gemini',  label: 'Gemini',         icon: <GoogleOutlined />,    blurb: 'Google · multimodal · fast + free tier',               accent: 'bg-accent-cyan' },
+  { id: 'oracle-ollama', label: 'Standby',        icon: <DesktopOutlined />,    blurb: 'Lightweight fallback when other lanes are busy',       accent: 'bg-accent-emerald' },
 ]
 
 const GROQ_MODELS = [
@@ -347,12 +348,12 @@ const AIChat = () => {
     }
     const willCompact = Math.max(0, liveCharStats.count - 4)
     Modal.confirm({
-      title: <span className="text-white font-bold text-base">Compact this chat?</span>,
+      title: <span className="text-ink-1 font-bold text-base">Compact this chat?</span>,
       icon: null,
       // Force the modal itself dark so all the light-on-dark text below
       // is readable. AntD's default white background eats white text.
       styles: {
-        content: { background: 'var(--luxe-bg-base)', border: '1px solid var(--luxe-border)', boxShadow: '0 20px 60px rgba(0, 0, 0, 0.6)' },
+        content: { background: 'var(--surface-1)', border: '1px solid var(--line-strong)', boxShadow: '0 20px 60px rgba(0, 0, 0, 0.6)' },
         header:  { background: 'transparent', borderBottom: '1px solid rgba(55, 65, 81, 0.6)', paddingBottom: 12 },
         body:    { background: 'transparent', color: '#e5e7eb', paddingTop: 16 },
         footer:  { background: 'transparent', borderTop: '1px solid rgba(55, 65, 81, 0.6)', paddingTop: 12 },
@@ -361,25 +362,25 @@ const AIChat = () => {
       content: (
         <div className="text-sm space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            <div className="p-3 rounded-lg bg-amber-500/12 border border-amber-500/40">
-              <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Will compact</div>
-              <div className="text-2xl font-black text-white leading-tight">{willCompact}</div>
-              <div className="text-[10px] text-amber-200">older messages</div>
+            <div className="p-3 rounded-lg bg-accent/12 border border-accent/40">
+              <div className="text-[10px] uppercase tracking-wider text-accent font-bold">Will compact</div>
+              <div className="text-2xl font-black text-ink-1 leading-tight">{willCompact}</div>
+              <div className="text-[10px] text-accent">older messages</div>
             </div>
-            <div className="p-3 rounded-lg bg-cyan-500/15 border border-cyan-500/40">
-              <div className="text-[10px] uppercase tracking-wider text-cyan-300 font-bold">Will keep</div>
-              <div className="text-2xl font-black text-white leading-tight">4</div>
-              <div className="text-[10px] text-cyan-200">latest as-is</div>
+            <div className="p-3 rounded-lg bg-accent-cyan/15 border border-accent-cyan/40">
+              <div className="text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold">Will keep</div>
+              <div className="text-2xl font-black text-ink-1 leading-tight">4</div>
+              <div className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">latest as-is</div>
             </div>
           </div>
-          <p className="text-[13px] text-gray-100 leading-relaxed">
+          <p className="text-[13px] text-ink-1 leading-relaxed">
             Summarised into one system note so the model stays fast.
             Nothing is deleted — older messages are just hidden from the prompt.
           </p>
-          <div className="text-[12px] text-emerald-100 bg-emerald-500/12 border border-emerald-500/40 rounded-lg px-3 py-2.5 flex items-start gap-2">
+          <div className="text-[12px] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] bg-accent-emerald/12 border border-accent-emerald/40 rounded-lg px-3 py-2.5 flex items-start gap-2">
             <LockOutlined className="text-base mt-0.5" />
             <span>
-              Runs on your <span className="font-bold text-white">Studio Pro</span> when online —
+              Runs on your <span className="font-bold text-ink-1">Studio Pro</span> when online —
               chat stays private. Falls back to cloud only if 5090 is offline.
             </span>
           </div>
@@ -548,7 +549,16 @@ const AIChat = () => {
 
   // ─── Render ─────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32">
+    <div className="ai-chat-page relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32">
+      {/* Scoped contrast fix: antd resolves the Select placeholder too dim
+          on the dark theme (≈2.3:1). Bump it to the ink-2 token — still
+          visibly a placeholder, but readable on both themes. */}
+      <style>{`
+        .ai-chat-page .ant-select-selection-placeholder { color: rgb(var(--ink-2-c)); }
+        /* Disabled Select still carries real info ("No local models…") — keep it legible */
+        .ai-chat-page .ant-select-disabled .ant-select-selection-placeholder { color: rgb(var(--ink-2-c) / 0.85); }
+      `}</style>
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="flex">
         <ChatSidebar
           refreshKey={sidebarRefresh}
@@ -570,9 +580,11 @@ const AIChat = () => {
               </h1>
               {provider === '5090' && (
                 <span className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[10px] uppercase tracking-wider font-mono font-medium ${
-                  localOnline ? 'text-emerald-300' : 'text-rose-300'
+                  localOnline
+                    ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+                    : 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
                 }`}>
-                  <span className={`w-1.5 h-1.5 rounded-full ${localOnline ? 'bg-emerald-400 animate-pulse' : 'bg-rose-400'}`} />
+                  <span className={`w-1.5 h-1.5 rounded-full ${localOnline ? 'bg-accent-emerald motion-safe:animate-pulse' : 'bg-accent-rose'}`} />
                   {localOnline ? 'Studio Pro online' : 'Studio Pro offline'}
                 </span>
               )}
@@ -834,7 +846,7 @@ function WelcomeHero({ provider, localModels, localOnline, onPickProvider, onNew
             </span>
           </div>
           {!localOnline && (
-            <p className="text-xs text-rose-300 leading-snug mb-2">
+            <p className="text-xs text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] leading-snug mb-2">
               The personal 5090 lane is taking a break right now — try a cloud provider above.
             </p>
           )}
@@ -904,7 +916,7 @@ function VisionSwitchHint({ provider, available5090Vision, onSwitchProvider, onS
           {/* §76 — "Use Gemini" suggestion chip hidden (Gemini disabled). */}
           {false && provider !== 'cloud-gemini' && (
             <button onClick={() => onSwitchProvider('cloud-gemini')}
-              className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-cyan-400/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-100 hover:text-white transition-colors">
+              className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-cyan/50 bg-accent-cyan/15 hover:bg-accent-cyan/25 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] hover:text-ink-1 transition-colors">
               <GoogleOutlined /> Use Gemini
             </button>
           )}
@@ -946,7 +958,7 @@ function CopyReplyButton({ text }) {
         onClick={handle}
         className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-full border transition-colors ${
           done
-            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+            ? 'border-accent-emerald/40 bg-accent-emerald/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
             : 'border-line bg-surface-2 hover:border-line-strong text-ink-2 hover:text-ink-1'
         }`}>
         {done ? <CheckOutlined /> : <CopyOutlined />}
@@ -970,7 +982,7 @@ function MessageBubble({ msg }) {
         isUser
           ? 'rounded-card rounded-br-lg bg-accent/10 border border-accent/25 text-ink-1'
           : msg._failed
-            ? 'rounded-card rounded-bl-lg bg-rose-500/10 border border-rose-500/30 text-rose-200'
+            ? 'rounded-card rounded-bl-lg bg-accent-rose/10 border border-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
             : 'rounded-card rounded-bl-lg bg-surface-1 border border-line text-ink-1'
       }`}>
         {msg.imageUrl && (

@@ -24,6 +24,8 @@ import {
 } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
 import ThinkOrb from "../components/loaders/ThinkOrb";
+import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
+import EmptyState from "../components/redesign/studio/EmptyState";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";   // local in-flight tracker, same key /realism uses
@@ -130,38 +132,34 @@ export default function RealismLibrary() {
   const vaultCount  = items.filter((i) =>  i.vault).length;
 
   return (
-    <div className="relative min-h-screen w-full bg-[#05050a] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[60vw] h-[60vw] rounded-full bg-rose-500/10 blur-[120px]" />
-      </div>
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.32em] text-rose-300/80">
-              — Realism library
-            </p>
-            <h1 className="mt-2 font-poppins font-black text-3xl sm:text-4xl md:text-5xl">
-              My renders
+            <p className="eyebrow">~/realism/library</p>
+            <h1 className="mt-2 font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
+              My <span className="serif-accent text-grad">renders</span>
             </h1>
-            <p className="mt-2 text-sm text-gray-400 flex items-center gap-3 flex-wrap">
+            <p className="mt-2 text-sm text-ink-2 flex items-center gap-3 flex-wrap">
               <span>{total} on disk</span>
               <span>·</span>
               <span>{publicCount} public</span>
               {isUnlocked ? (
                 <>
                   <span>·</span>
-                  <span className="text-fuchsia-300">{vaultCount} private (vault)</span>
+                  <span className="text-accent-fuchsia">{vaultCount} private (vault)</span>
                 </>
               ) : (
-                <span className="inline-flex items-center gap-1 text-fuchsia-300/80">
+                <span className="inline-flex items-center gap-1 text-accent-fuchsia/80">
                   <LockOutlined /> Private items hidden — unlock vault to see them
                 </span>
               )}
               {inFlight.length > 0 && (
                 <>
                   <span>·</span>
-                  <span className="inline-flex items-center gap-1 text-amber-300">
+                  <span className="inline-flex items-center gap-1 text-accent">
                     <LoadingOutlined spin /> {inFlight.length} rendering
                   </span>
                 </>
@@ -171,7 +169,7 @@ export default function RealismLibrary() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => navigate("/realism")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-rose hover:opacity-90 text-ink-1 text-sm font-semibold transition-colors"
             >
               <ThunderboltOutlined /> New render
             </button>
@@ -179,7 +177,7 @@ export default function RealismLibrary() {
               onClick={fetchList}
               disabled={refreshing}
               title="Refresh"
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-white text-sm"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 text-sm"
             >
               <ReloadOutlined spin={refreshing} />
             </button>
@@ -191,15 +189,14 @@ export default function RealismLibrary() {
             <ThinkOrb state="searching" label="Loading library…" />
           </div>
         ) : error ? (
-          <p className="text-sm text-rose-300">{error}</p>
+          <p className="text-sm text-accent-rose">{error}</p>
         ) : (items.length === 0 && inFlight.length === 0) ? (
-          <div className="rounded-2xl ring-1 ring-white/10 bg-white/[0.02] px-8 py-12 text-center">
-            <CloudUploadOutlined className="text-3xl text-rose-300/70 mb-3" />
-            <p className="text-white font-semibold">No renders yet</p>
-            <p className="text-xs text-gray-400 mt-1">
-              Head to <strong>/realism</strong>, type a prompt, hit Generate — they&apos;ll land here automatically.
-            </p>
-          </div>
+          <EmptyState
+            icon={<CloudUploadOutlined />}
+            title="No renders yet"
+            hint="Head to /realism, type a prompt, hit Generate — finished renders land here automatically."
+            example={'Try: "golden-hour portrait, shallow depth of field, 35mm"'}
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {inFlight.map((h) => (
@@ -219,18 +216,18 @@ export default function RealismLibrary() {
       </div>
 
       {viewing && (
-        <div className="fixed inset-0 z-[60] bg-black/90 backdrop-blur-md grid place-items-center p-4" onClick={() => setViewing(null)}>
+        <div className="fixed inset-0 z-[60] bg-bg/90 backdrop-blur-md grid place-items-center p-4" onClick={() => setViewing(null)}>
           <div className="relative w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
             <div className="absolute -top-10 left-0 right-0 flex items-center justify-between text-sm">
-              <span className="text-white font-semibold truncate pr-4">{viewing.title}</span>
+              <span className="text-ink-1 font-semibold truncate pr-4">{viewing.title}</span>
               <div className="flex items-center gap-2 shrink-0">
-                <a href={viewing.url} download className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs">
+                <a href={viewing.url} download className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-1 text-xs">
                   <DownloadOutlined /> Download
                 </a>
-                <button onClick={() => setViewing(null)} className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-lg">×</button>
+                <button onClick={() => setViewing(null)} className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-1 text-lg">×</button>
               </div>
             </div>
-            <video src={viewing.url} controls autoPlay playsInline className="w-full max-h-[80vh] rounded-2xl bg-black ring-1 ring-white/10" />
+            <video src={viewing.url} controls autoPlay playsInline className="w-full max-h-[80vh] rounded-2xl bg-bg ring-1 ring-line" />
           </div>
         </div>
       )}
@@ -242,14 +239,14 @@ function PendingTile({ entry, onOpen }) {
   return (
     <button
       onClick={onOpen}
-      className="text-left rounded-2xl overflow-hidden ring-1 ring-amber-400/40 bg-amber-500/[0.04] hover:bg-amber-500/[0.07] transition-colors"
+      className="text-left rounded-2xl overflow-hidden ring-1 ring-accent/40 bg-accent/[0.04] hover:bg-accent/[0.07] transition-colors"
     >
-      <div className="aspect-video bg-black grid place-items-center">
+      <div className="aspect-video bg-bg grid place-items-center">
         <ThinkOrb state="shaping" size={64} label={entry.status || "rendering"} />
       </div>
       <div className="px-3 py-2.5">
-        <p className="text-sm font-semibold text-white line-clamp-2 leading-tight" title={entry.title}>{entry.title}</p>
-        <p className="text-[11px] text-amber-200/80 truncate font-mono">{entry.progressMessage || "Worker is processing…"}</p>
+        <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={entry.title}>{entry.title}</p>
+        <p className="text-[11px] text-accent/80 truncate font-mono">{entry.progressMessage || "Worker is processing…"}</p>
       </div>
     </button>
   );
@@ -273,53 +270,53 @@ function Tile({ item, onView, onLogs, onDelete }) {
 
   return (
     <div
-      className={`group relative rounded-2xl overflow-hidden ring-1 transition-all ring-white/10 hover:ring-white/30`}
+      className={`group relative rounded-2xl overflow-hidden ring-1 transition-all ring-line hover:ring-line-strong`}
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
     >
-      <div className="aspect-video bg-black relative">
+      <div className="aspect-video bg-bg relative">
         <video ref={videoRef} src={fullUrl} poster={posterUrl} preload="metadata" muted loop playsInline className="w-full h-full object-cover" />
         <div className="absolute inset-0 grid place-items-center pointer-events-none opacity-100 group-hover:opacity-0 transition-opacity bg-gradient-to-t from-black/50 via-black/10 to-transparent">
-          <PlayCircleOutlined className="text-4xl text-white/70" />
+          <PlayCircleOutlined className="text-4xl text-ink-1/70" />
         </div>
         {item.vault ? (
-          <div className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-fuchsia-500/20 ring-1 ring-fuchsia-400/40 text-fuchsia-200 text-[10px] font-mono uppercase tracking-[0.18em]">
+          <div className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-fuchsia/20 ring-1 ring-accent-fuchsia/40 text-accent-fuchsia text-[10px] font-mono uppercase tracking-[0.18em]">
             <LockOutlined className="text-[9px]" /> vault
           </div>
         ) : null}
-        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-mono">
+        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-bg/60 backdrop-blur-md text-ink-1 text-[10px] font-mono">
           {fmtBytes(item.bytes)}
         </div>
         {item.model && (
-          <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-mono">
+          <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-bg/60 backdrop-blur-md text-ink-1 text-[10px] font-mono">
             {item.model}
           </div>
         )}
       </div>
 
-      <div className="px-3 py-2.5 bg-black/40 backdrop-blur-sm">
-        <p className="text-sm font-semibold text-white line-clamp-2 leading-tight" title={item.title}>{item.title}</p>
+      <div className="px-3 py-2.5 bg-bg/40 backdrop-blur-sm">
+        <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={item.title}>{item.title}</p>
         <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="text-[11px] text-gray-500 truncate flex-1 min-w-0">
+          <p className="text-[11px] text-ink-3 truncate flex-1 min-w-0">
             {[item.resolution, item.steps ? `${item.steps} steps` : null, fmtDate(item.createdAt)].filter(Boolean).join(" · ")}
           </p>
           <div className="shrink-0 flex items-center gap-0.5">
             {item.sourceJobId && (
               <button onClick={(e) => { e.stopPropagation(); onLogs(); }} title="Job logs"
-                className="inline-flex items-center justify-center w-7 h-7 rounded-md text-gray-300 hover:text-white hover:bg-white/10">
+                className="inline-flex items-center justify-center w-7 h-7 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2">
                 <FileSearchOutlined className="text-[12px]" />
               </button>
             )}
             <button onClick={(e) => { e.stopPropagation(); onView(); }} title="View"
-              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-gray-300 hover:text-white hover:bg-white/10">
+              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2">
               <EyeOutlined className="text-[12px]" />
             </button>
             <a href={fullUrl} download={`${item.title || item.id}.mp4`} onClick={(e) => e.stopPropagation()} title="Download"
-              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-gray-300 hover:text-white hover:bg-white/10">
+              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2">
               <DownloadOutlined className="text-[12px]" />
             </a>
             <button onClick={(e) => { e.stopPropagation(); onDelete(); }} title="Delete"
-              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-rose-300 hover:text-white hover:bg-rose-500/20">
+              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-accent-rose hover:text-ink-1 hover:bg-accent-rose/20">
               <DeleteOutlined className="text-[12px]" />
             </button>
           </div>

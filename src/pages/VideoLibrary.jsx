@@ -25,6 +25,8 @@ import {
   EyeOutlined,
 } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
+import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
+import EmptyState from "../components/redesign/studio/EmptyState";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -201,31 +203,27 @@ export default function VideoLibrary() {
   const vaultCount   = items.filter((i) => i.vault).length;
 
   return (
-    <div className="relative min-h-screen w-full bg-[var(--luxe-bg-base)] text-fg-primary pt-24 sm:pt-32 pb-32 px-4 sm:px-6 overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[60vw] h-[60vw] rounded-full bg-rose-500/10 blur-[120px]" />
-      </div>
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-24 sm:pt-32 pb-32 px-4 sm:px-6 overflow-hidden">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.32em] text-rose-300/80">
-              — Edited videos
-            </p>
-            <h1 className="mt-2 font-poppins font-black tracking-tight text-3xl sm:text-4xl md:text-5xl">
-              My library
+            <p className="eyebrow">~/edit/library</p>
+            <h1 className="mt-2 font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
+              My <span className="serif-accent text-grad">library</span>
             </h1>
-            <p className="mt-3 text-sm text-gray-400 flex items-center gap-3 flex-wrap">
+            <p className="mt-3 text-sm text-ink-2 flex items-center gap-3 flex-wrap">
               <span>{total} total</span>
               <span>·</span>
               <span>{publicCount} public</span>
               {isUnlocked ? (
                 <>
                   <span>·</span>
-                  <span className="text-fuchsia-300">{vaultCount} private (vault)</span>
+                  <span className="text-accent-fuchsia">{vaultCount} private (vault)</span>
                 </>
               ) : (
-                <span className="inline-flex items-center gap-1 text-fuchsia-300/80">
+                <span className="inline-flex items-center gap-1 text-accent-fuchsia/80">
                   <LockOutlined /> Private items hidden — unlock vault to see them
                 </span>
               )}
@@ -243,21 +241,21 @@ export default function VideoLibrary() {
               onClick={() => importInputRef.current?.click()}
               disabled={importing}
               title="Import any MP4 from your device (e.g. an Export from the timeline editor)"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-rose-400/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-100 text-sm font-semibold transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-accent-rose/40 bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose text-sm font-semibold transition-colors disabled:opacity-50"
             >
               {importing ? <LoadingOutlined /> : <ImportOutlined />}
               {importing ? "Importing…" : "Import from device"}
             </button>
             <button
               onClick={() => navigate("/edit")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-rose hover:opacity-90 text-ink-1 text-sm font-semibold transition-colors"
             >
               <ScissorOutlined /> New edit
             </button>
             <button
               onClick={fetchList}
               title="Refresh"
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-white text-sm transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 text-sm transition-colors"
             >
               <ReloadOutlined />
             </button>
@@ -269,16 +267,16 @@ export default function VideoLibrary() {
           <div className="mb-4 flex items-center gap-3 text-xs">
             <button
               onClick={toggleAll}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ring-1 ring-white/15 text-gray-300 hover:text-white hover:bg-white/[0.04]"
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ring-1 ring-line-strong text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04]"
             >
               <span className={`w-3.5 h-3.5 rounded grid place-items-center ring-1 ${
-                allSelected ? "bg-rose-500 ring-rose-400" : "ring-white/30"
+                allSelected ? "bg-accent-rose ring-accent-rose" : "ring-line-strong"
               }`}>
-                {allSelected && <CheckOutlined className="text-[8px] text-white" />}
+                {allSelected && <CheckOutlined className="text-[8px] text-ink-1" />}
               </span>
               {allSelected ? "Deselect all" : "Select all"}
             </button>
-            <span className="text-gray-500">
+            <span className="text-ink-3">
               {selected.size} of {items.length} selected
             </span>
           </div>
@@ -286,18 +284,16 @@ export default function VideoLibrary() {
 
         {/* Grid */}
         {loading ? (
-          <p className="text-sm text-gray-400">Loading…</p>
+          <p className="text-sm text-ink-2">Loading…</p>
         ) : error ? (
-          <p className="text-sm text-rose-300">{error}</p>
+          <p className="text-sm text-accent-rose">{error}</p>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl ring-1 ring-white/10 bg-white/[0.02] px-8 py-12 text-center">
-            <AppstoreOutlined className="text-3xl text-rose-300/70 mb-3" />
-            <p className="text-white font-semibold">No saved edits yet</p>
-            <p className="text-xs text-gray-400 mt-1">
-              Click <strong>New edit</strong>, drop clips into OpenReel, export
-              with <em>Save to library</em> and they&apos;ll appear here.
-            </p>
-          </div>
+          <EmptyState
+            icon={<AppstoreOutlined />}
+            title="No saved edits yet"
+            hint="Click New edit, drop clips into the editor, export with Save to library — finished cuts appear here."
+            example={'Try: trim a phone clip to 15s and add a music bed'}
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {items.map((it) => (
@@ -317,7 +313,7 @@ export default function VideoLibrary() {
       {/* Full-screen play modal */}
       {viewing && (
         <div
-          className="fixed inset-0 z-[60] bg-black/90 backdrop-blur-md grid place-items-center p-4"
+          className="fixed inset-0 z-[60] bg-bg/90 backdrop-blur-md grid place-items-center p-4"
           onClick={() => setViewing(null)}
         >
           <div
@@ -325,18 +321,18 @@ export default function VideoLibrary() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="absolute -top-10 left-0 right-0 flex items-center justify-between text-sm">
-              <span className="text-white font-semibold truncate pr-4">{viewing.title}</span>
+              <span className="text-ink-1 font-semibold truncate pr-4">{viewing.title}</span>
               <div className="flex items-center gap-2 shrink-0">
                 <a
                   href={viewing.url}
                   download
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-1 text-xs"
                 >
                   <DownloadOutlined /> Download
                 </a>
                 <button
                   onClick={() => setViewing(null)}
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white text-lg"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-1 text-lg"
                   aria-label="Close"
                 >
                   ×
@@ -348,7 +344,7 @@ export default function VideoLibrary() {
               controls
               autoPlay
               playsInline
-              className="w-full max-h-[80vh] rounded-2xl bg-black ring-1 ring-white/10"
+              className="w-full max-h-[80vh] rounded-2xl bg-bg ring-1 ring-line"
             />
           </div>
         </div>
@@ -356,18 +352,18 @@ export default function VideoLibrary() {
 
       {/* Floating bulk-action bar */}
       {selected.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 rounded-2xl px-4 py-3 backdrop-blur-xl bg-black/70 ring-1 ring-white/15 shadow-2xl flex items-center gap-4">
-          <span className="text-sm text-white font-semibold">{selected.size} selected</span>
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 rounded-2xl px-4 py-3 backdrop-blur-xl bg-bg/70 ring-1 ring-line-strong shadow-2xl flex items-center gap-4">
+          <span className="text-sm text-ink-1 font-semibold">{selected.size} selected</span>
           <button
             onClick={() => setSelected(new Set())}
-            className="text-xs text-gray-400 hover:text-white"
+            className="text-xs text-ink-2 hover:text-ink-1"
           >
             Clear
           </button>
-          <span className="w-px h-5 bg-white/20" />
+          <span className="w-px h-5 bg-surface-2" />
           <button
             onClick={deleteBulk}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-rose hover:opacity-90 text-ink-1 text-xs font-bold"
           >
             <DeleteOutlined /> Delete {selected.size}
             {!isUnlocked && <LockOutlined className="ml-1 opacity-80" />}
@@ -398,14 +394,14 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
     <div
       className={`group relative rounded-2xl overflow-hidden ring-1 transition-all ${
         selected
-          ? "ring-rose-400 shadow-[0_0_40px_-8px_rgba(244,63,94,0.5)]"
-          : "ring-white/10 hover:ring-white/30"
+          ? "ring-accent-rose shadow-[0_0_40px_-8px_rgba(244,63,94,0.5)]"
+          : "ring-line hover:ring-line-strong"
       }`}
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
     >
       {/* Video / poster */}
-      <div className="aspect-video bg-black relative">
+      <div className="aspect-video bg-bg relative">
         <video
           ref={videoRef}
           src={fullUrl}
@@ -418,18 +414,18 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
         />
         {/* Play glyph in resting state */}
         <div className="absolute inset-0 grid place-items-center pointer-events-none opacity-100 group-hover:opacity-0 transition-opacity bg-gradient-to-t from-black/50 via-black/10 to-transparent">
-          <PlayCircleOutlined className="text-4xl text-white/70" />
+          <PlayCircleOutlined className="text-4xl text-ink-1/70" />
         </div>
 
         {/* Vault badge */}
         {item.vault ? (
-          <div className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-fuchsia-500/20 ring-1 ring-fuchsia-400/40 text-fuchsia-200 text-[10px] font-mono uppercase tracking-[0.18em]">
+          <div className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-fuchsia/20 ring-1 ring-accent-fuchsia/40 text-accent-fuchsia text-[10px] font-mono uppercase tracking-[0.18em]">
             <LockOutlined className="text-[9px]" /> vault
           </div>
         ) : null}
 
         {/* Size badge (top-right of the media area, per user ask) */}
-        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white text-[10px] font-mono">
+        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-bg/60 backdrop-blur-md text-ink-1 text-[10px] font-mono">
           {fmtBytes(item.bytes)}
         </div>
 
@@ -438,20 +434,20 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
           onClick={(e) => { e.stopPropagation(); onToggle(); }}
           className={`absolute bottom-2 left-2 w-7 h-7 rounded-md grid place-items-center transition-all ${
             selected
-              ? "bg-rose-500 ring-2 ring-rose-300"
-              : "bg-black/50 ring-1 ring-white/20 hover:ring-white/60 opacity-0 group-hover:opacity-100"
+              ? "bg-accent-rose ring-2 ring-accent-rose"
+              : "bg-bg/50 ring-1 ring-line-strong hover:ring-line-strong opacity-0 group-hover:opacity-100"
           }`}
           aria-label={selected ? "Deselect" : "Select"}
         >
-          {selected && <CheckOutlined className="text-white text-[12px]" />}
+          {selected && <CheckOutlined className="text-ink-1 text-[12px]" />}
         </button>
       </div>
 
       {/* Footer */}
-      <div className="px-3 py-2.5 bg-black/40 backdrop-blur-sm">
-        <p className="text-sm font-semibold text-white line-clamp-2 leading-tight" title={item.title}>{item.title}</p>
+      <div className="px-3 py-2.5 bg-bg/40 backdrop-blur-sm">
+        <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={item.title}>{item.title}</p>
         <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="text-[11px] text-gray-500 truncate flex-1 min-w-0">
+          <p className="text-[11px] text-ink-3 truncate flex-1 min-w-0">
             {[item.aspectRatio, item.durationSec ? `${Math.round(item.durationSec)}s` : null, fmtDate(item.createdAt)]
               .filter(Boolean).join(" · ")}
           </p>
@@ -459,7 +455,7 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
             <button
               onClick={(e) => { e.stopPropagation(); onView?.(); }}
               title="View"
-              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-gray-300 hover:text-white hover:bg-white/10"
+              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2"
             >
               <EyeOutlined className="text-[12px]" />
             </button>
@@ -468,14 +464,14 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
               download={`${item.title || item.id}.mp4`}
               onClick={(e) => e.stopPropagation()}
               title="Download"
-              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-gray-300 hover:text-white hover:bg-white/10"
+              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2"
             >
               <DownloadOutlined className="text-[12px]" />
             </a>
             <button
               onClick={(e) => { e.stopPropagation(); onDelete(); }}
               title="Delete"
-              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-rose-300 hover:text-white hover:bg-rose-500/20"
+              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-accent-rose hover:text-ink-1 hover:bg-accent-rose/20"
             >
               <DeleteOutlined className="text-[12px]" />
             </button>

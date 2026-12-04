@@ -15,6 +15,7 @@ import {
   CopyOutlined,
 } from "@ant-design/icons";
 import { message } from "antd";
+import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";
@@ -75,25 +76,21 @@ export default function RealismJob() {
   const isFailed = status === "failed";
 
   return (
-    <div className="relative min-h-screen w-full bg-[#05050a] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[60vw] h-[60vw] rounded-full bg-rose-500/10 blur-[120px]" />
-      </div>
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+      <AmbientBackdrop hues={["var(--rose)", "var(--cat-ai)"]} />
 
       <div className="relative z-10 max-w-5xl mx-auto">
         <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.32em] text-rose-300/80">
-              — Realism job
-            </p>
+            <p className="eyebrow">~/realism/job</p>
             <h1 className="mt-2 font-poppins font-black text-2xl sm:text-3xl truncate max-w-2xl" title={entry?.title || jobId}>
               {entry?.title || "Untitled render"}
             </h1>
-            <p className="mt-1 text-[11px] text-gray-500 font-mono break-all">
+            <p className="mt-1 text-[11px] text-ink-3 font-mono break-all">
               {jobId}
               <button
                 onClick={() => { navigator.clipboard.writeText(jobId).then(() => message.success("Copied")); }}
-                className="ml-2 text-gray-400 hover:text-white"
+                className="ml-2 text-ink-2 hover:text-ink-1"
               >
                 <CopyOutlined />
               </button>
@@ -102,13 +99,13 @@ export default function RealismJob() {
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={() => navigate("/realism/library")}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] text-white text-xs font-semibold"
+              className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-lg border border-line-strong bg-surface-1/60 hover:bg-surface-2 text-ink-1 text-xs font-semibold"
             >
               <AppstoreOutlined /> Library
             </button>
             <button
               onClick={() => navigate("/realism")}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold"
+              className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-lg bg-accent text-accent-ink hover:opacity-90 text-xs font-semibold"
             >
               New render
             </button>
@@ -116,52 +113,52 @@ export default function RealismJob() {
         </header>
 
         {/* Status banner */}
-        <div className={`mb-5 rounded-2xl px-5 py-4 ring-1 ${
-          isDone   ? "ring-emerald-400/40 bg-emerald-500/10" :
-          isFailed ? "ring-rose-400/40    bg-rose-500/10"    :
-                     "ring-amber-400/40   bg-amber-500/10"
+        <div className={`mb-5 rounded-card px-5 py-4 ring-1 ${
+          isDone   ? "ring-accent-emerald/40 bg-accent-emerald/10" :
+          isFailed ? "ring-accent-rose/40 bg-accent-rose/10"       :
+                     "ring-accent/40 bg-accent/10"
         }`}>
           <div className="flex items-center gap-3 flex-wrap">
             <span className="text-2xl">
-              {isDone ? <CheckCircleFilled className="text-emerald-300" /> :
-               isFailed ? <CloseCircleFilled className="text-rose-300" /> :
-               <LoadingOutlined spin className="text-amber-300" />}
+              {isDone ? <CheckCircleFilled className="text-accent-emerald" /> :
+               isFailed ? <CloseCircleFilled className="text-accent-rose" /> :
+               <LoadingOutlined spin className="text-accent" />}
             </span>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-white">
+              <p className="text-sm font-semibold text-ink-1">
                 {isDone ? "Render complete" : isFailed ? "Render failed" : `Worker · ${status}`}
               </p>
-              <p className="text-[11px] text-gray-300 truncate">
+              <p className="text-[11px] text-ink-2 truncate">
                 {row?.progressMessage || row?.message || (isDone ? "Video ready below." : "Polling every 3s…")}
               </p>
             </div>
             {entry && (
-              <div className="text-[10px] text-gray-400 font-mono shrink-0 text-right">
+              <div className="text-[10px] text-ink-2 font-mono shrink-0 text-right">
                 {entry.model && <p>model · {entry.model}</p>}
                 {entry.resolution && <p>{entry.resolution} · {entry.steps} steps</p>}
                 {entry.createdAt && <p>{new Date(entry.createdAt).toLocaleString()}</p>}
               </div>
             )}
           </div>
-          {err && <p className="mt-2 text-[11px] text-rose-300">{err}</p>}
+          {err && <p className="mt-2 text-[11px] text-accent-rose">{err}</p>}
         </div>
 
         {/* Video result */}
         {isDone && videoUrl && (
-          <div className="mb-5 rounded-2xl overflow-hidden ring-1 ring-white/10 bg-black">
-            <video src={videoUrl} controls autoPlay loop className="w-full aspect-video bg-black" />
+          <div className="mb-5 glass-surface rounded-card overflow-hidden">
+            <video src={videoUrl} controls autoPlay loop className="w-full aspect-video bg-bg" />
             <div className="px-4 py-3 flex items-center gap-3 text-xs">
               <a
                 href={videoUrl}
                 download
                 target="_blank" rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-semibold"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg bg-accent text-accent-ink hover:opacity-90 font-semibold"
               >
                 <DownloadOutlined /> Download MP4
               </a>
               <a
                 href={videoUrl} target="_blank" rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 hover:bg-white/[0.06] text-white"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg border border-line-strong hover:bg-surface-2 text-ink-1"
               >
                 Open original
               </a>
@@ -170,29 +167,30 @@ export default function RealismJob() {
         )}
 
         {/* Live logs */}
-        <div className="rounded-2xl ring-1 ring-white/10 bg-black/40 backdrop-blur p-4">
+        {/* Dark terminal island — worker log stream stays dark in light mode */}
+        <div data-theme="dark" className="rounded-card border border-line-strong bg-surface-1 p-4">
           <div className="flex items-center gap-2 mb-3">
-            <div className={`w-1.5 h-1.5 rounded-full ${isDone ? "bg-emerald-400" : isFailed ? "bg-rose-400" : "bg-rose-400 animate-pulse"}`} />
-            <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-gray-400">Live · worker · {logs.length} lines</p>
+            <div className={`w-1.5 h-1.5 rounded-full ${isDone ? "bg-accent-emerald" : isFailed ? "bg-accent-rose" : "bg-accent motion-safe:animate-pulse"}`} />
+            <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-ink-2">Live · worker · {logs.length} lines</p>
             <button
               onClick={fetchOnce}
-              className="ml-auto text-[10px] font-mono uppercase tracking-[0.18em] text-gray-500 hover:text-gray-200"
+              className="ml-auto text-[10px] font-mono uppercase tracking-[0.18em] text-ink-3 hover:text-ink-1 min-h-[32px]"
             >
               <ReloadOutlined /> refresh
             </button>
           </div>
           {logs.length === 0 ? (
-            <p className="text-[11px] text-gray-500 font-mono">waiting for first log line…</p>
+            <p className="text-[11px] text-ink-3 font-mono">waiting for first log line…</p>
           ) : (
-            <div className="space-y-1 max-h-[480px] overflow-y-auto pr-1 text-[11px] font-mono leading-snug">
+            <div className="space-y-1 max-h-[480px] overflow-y-auto pr-1 text-[11px] font-mono leading-snug" data-lenis-prevent>
               {logs.map((line, i) => {
                 const msg = typeof line === "string" ? line : (line?.msg ?? line?.message ?? String(line));
                 const ts  = typeof line === "object" && line?.ts ? new Date(line.ts) : null;
                 const isErr = /error|failed|exception/i.test(msg);
                 return (
-                  <div key={i} className={`flex gap-2 ${isErr ? "text-rose-300" : "text-gray-300"}`}>
+                  <div key={i} className={`flex gap-2 ${isErr ? "text-accent-rose" : "text-ink-2"}`}>
                     {ts && (
-                      <span className="text-gray-600 shrink-0">
+                      <span className="text-ink-3 shrink-0">
                         {ts.toLocaleTimeString([], { hour12: false }).slice(3)}
                       </span>
                     )}

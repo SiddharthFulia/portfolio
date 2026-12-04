@@ -266,7 +266,7 @@ function Matrix({ dist, k, changed }) {
   const n = dist.length
   const cellSize = 40
   return (
-    <div className='overflow-x-auto rounded-lg border border-white/10 bg-black/30 p-3'>
+    <div className='overflow-x-auto rounded-lg border border-line bg-surface-2/60 p-3'>
       <table className='text-xs font-mono border-collapse'>
         <thead>
           <tr>
@@ -274,7 +274,7 @@ function Matrix({ dist, k, changed }) {
             {Array.from({ length: n }, (_, j) => (
               <th
                 key={j}
-                className={`px-2 py-1 text-center font-medium ${j === k ? 'text-amber-300' : 'text-white/45'}`}
+                className={`px-2 py-1 text-center font-medium ${j === k ? 'text-amber-300' : 'text-ink-1/45'}`}
                 style={{ minWidth: cellSize }}
               >
                 {j}
@@ -286,7 +286,7 @@ function Matrix({ dist, k, changed }) {
           {dist.map((row, i) => (
             <tr key={i}>
               <th
-                className={`px-2 py-1 text-center font-medium ${i === k ? 'text-amber-300' : 'text-white/45'}`}
+                className={`px-2 py-1 text-center font-medium ${i === k ? 'text-amber-300' : 'text-ink-1/45'}`}
               >
                 {i}
               </th>
@@ -294,7 +294,7 @@ function Matrix({ dist, k, changed }) {
                 const isChanged = changed.has(`${i}-${j}`)
                 const inCol = j === k
                 const inRow = i === k
-                let cls = 'bg-black/40 text-white/85'
+                let cls = 'bg-black/40 text-ink-1/85'
                 if (isChanged) cls = 'bg-emerald-400/30 text-emerald-100 border-emerald-300/60'
                 else if (inRow || inCol) cls = 'bg-amber-400/10 text-amber-100'
                 return (
@@ -355,7 +355,7 @@ export default function FloydWarshall() {
       <VisualiserSection>
         <VizPanel>
           <Matrix dist={f.dist} k={f.k} changed={f.changed} />
-          <div className='mt-3 text-xs text-white/70 font-mono'>
+          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f.msg}
           </div>
         </VizPanel>
@@ -392,7 +392,7 @@ export default function FloydWarshall() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Path reconstruction</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           Distances alone aren't a route. To reconstruct the path, keep
           a second matrix <TeX tex='next[i][j]' /> — the first node on
           the shortest path from <TeX tex='i' /> to <TeX tex='j' />.
@@ -404,7 +404,7 @@ export default function FloydWarshall() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Related APSP algorithms</h2>
-        <ul className='text-sm text-gray-300 space-y-2 list-disc list-inside'>
+        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Johnson's algorithm</b> — <TeX tex='O(V^2 \\log V + VE)' />{' '}
             on sparse graphs. Uses Bellman–Ford once to reweight

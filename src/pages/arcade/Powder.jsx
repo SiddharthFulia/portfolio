@@ -419,7 +419,7 @@ export default function Powder() {
     >
       <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row">
         <div className="flex-1 min-w-0">
-          <div className="relative rounded-xl overflow-hidden border border-white/10 bg-[#0b0b12]">
+          <div className="relative rounded-xl overflow-hidden border border-line bg-[#0b0b12]">
             <canvas
               ref={canvasRef}
               width={COLS}
@@ -443,8 +443,8 @@ export default function Powder() {
             />
           </div>
 
-          <div className="mt-3 p-3 rounded-xl bg-white/5 border border-white/10">
-            <div className="flex justify-between text-xs text-white/60 mb-1">
+          <div className="mt-3 p-3 rounded-xl bg-white/5 border border-line">
+            <div className="flex justify-between text-xs text-ink-1/60 mb-1">
               <span>Brush size</span>
               <span className="text-fuchsia-300 font-mono">{brush}px</span>
             </div>
@@ -453,8 +453,8 @@ export default function Powder() {
         </div>
 
         <div className="w-full lg:w-72 shrink-0 space-y-3">
-          <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-            <div className="text-[11px] uppercase tracking-widest text-white/40 mb-2">Materials</div>
+          <div className="p-3 rounded-xl bg-white/5 border border-line">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Materials</div>
             <div className="grid grid-cols-2 gap-2">
               {MATERIALS.map((m) => {
                 const active = material === m.id
@@ -464,7 +464,7 @@ export default function Powder() {
                     key={m.id}
                     type="button"
                     onClick={() => setMaterial(m.id)}
-                    className={`px-2 py-2 rounded-lg border text-xs flex items-center gap-2 transition-colors ${active ? 'bg-white/15 border-white/40 text-white' : 'bg-white/5 border-white/10 hover:border-white/25 text-white/80'}`}
+                    className={`px-2 py-2 rounded-lg border text-xs flex items-center gap-2 transition-colors ${active ? 'bg-white/15 border-white/40 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
                   >
                     <span
                       className="w-4 h-4 rounded-sm border border-white/20"
@@ -477,7 +477,7 @@ export default function Powder() {
               <button
                 type="button"
                 onClick={() => setMaterial(EMPTY)}
-                className={`px-2 py-2 rounded-lg border text-xs flex items-center gap-2 col-span-2 ${material === EMPTY ? 'bg-white/15 border-white/40 text-white' : 'bg-white/5 border-white/10 hover:border-white/25 text-white/80'}`}
+                className={`px-2 py-2 rounded-lg border text-xs flex items-center gap-2 col-span-2 ${material === EMPTY ? 'bg-white/15 border-white/40 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
               >
                 <span className="w-4 h-4 rounded-sm border border-white/20 bg-[#0b0b12]" />
                 <span>Eraser</span>
@@ -485,8 +485,8 @@ export default function Powder() {
             </div>
           </div>
 
-          <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-            <div className="text-[11px] uppercase tracking-widest text-white/40 mb-2">Canvas</div>
+          <div className="p-3 rounded-xl bg-white/5 border border-line">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Canvas</div>
             <div className="grid grid-cols-2 gap-2">
               <button type="button" onClick={() => saveCanvas(1)} className="px-3 py-2 rounded-lg font-semibold border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-xs">Save 1</button>
               <button type="button" onClick={() => loadCanvas(1)} className="px-3 py-2 rounded-lg font-semibold border border-white/15 bg-white/5 hover:bg-white/10 text-xs">Load 1</button>
@@ -497,8 +497,8 @@ export default function Powder() {
             {flash && <div className="mt-2 text-[11px] text-emerald-300">{flash}</div>}
           </div>
 
-          <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-white/60 leading-relaxed">
-            <div className="text-[11px] uppercase tracking-widest text-white/40 mb-2">Interactions</div>
+          <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Interactions</div>
             <ul className="space-y-1">
               <li>· fire + water → steam</li>
               <li>· water + salt → salt dissolves</li>

@@ -35,10 +35,13 @@ import {
   chessIdentifyOpening, chessGetOpening,
 } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
+import { Button } from '../components/ui'
 import { buildVariantGame, ENGINE_SUPPORTED_MODES } from '../lib/variantGame'
 import { generate960Fen } from '../lib/chess960'
 import { getBestMove as localBestMove, skillLevelFromElo } from '../lib/stockfishLocal'
 import { InlineThinkOrb } from '../components/loaders/ThinkOrb'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
 
 // Mode catalogue — drives the chip row near the page heading. `engine`
 // flags whether Stockfish can play this variant (KoTH / 3-Check play under
@@ -944,21 +947,21 @@ export default function ChessPage() {
 
   if (fullscreen) {
     return (
-      <div className="fixed inset-0 bg-[#0a0a0e] z-50 flex items-center justify-center p-3 sm:p-6">
+      <div className="fixed inset-0 bg-bg z-50 flex items-center justify-center p-3 sm:p-6">
         {promotionPicker}
         {/* Back button — top-left corner, always visible */}
         <button onClick={() => setFullscreen(false)}
           className="absolute top-4 left-4 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                     bg-gray-900/80 backdrop-blur border border-gray-700 hover:border-amber-400/60
-                     text-gray-200 hover:text-amber-200 text-xs font-semibold transition-colors">
+                     bg-surface-1/80 backdrop-blur border border-line-strong hover:border-accent/60
+                     text-ink-1 hover:text-accent text-xs font-semibold transition-colors">
           <ArrowLeftOutlined /> Back
         </button>
         {/* Status pill — fullscreen has no status bar, surface the basics */}
         <div className="absolute top-4 right-4 z-10 flex items-center gap-2 text-[11px]">
           <span className={`px-2 py-0.5 rounded-lg border font-mono ${
-            status.kind === 'error' ? 'border-rose-400/40 bg-rose-500/10 text-rose-300'
-            : (thinking || status.kind === 'thinking' || status.kind === 'analyzing') ? 'border-cyan-400/40 bg-cyan-500/10 text-cyan-300'
-            : 'border-gray-700 bg-gray-900/60 text-gray-400'
+            status.kind === 'error' ? 'border-accent-rose/40 bg-accent-rose/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+            : (thinking || status.kind === 'thinking' || status.kind === 'analyzing') ? 'border-accent-cyan/40 bg-accent-cyan/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
+            : 'border-line-strong bg-surface-1/60 text-ink-2'
           }`}>
             {(thinking || status.kind === 'thinking' || status.kind === 'analyzing') && (
               <InlineThinkOrb state="solving" className="mr-1.5" aria-label="Engine solving" />
@@ -1005,7 +1008,8 @@ export default function ChessPage() {
     ? variantGameRef.current.threeCheckCounts() : null
 
   return (
-    <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-3 sm:px-6">
+    <div className="relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-3 sm:px-6">
+      <AmbientBackdrop hues={['var(--cat-eng)', 'var(--accent)']} className="fixed" />
       {promotionPicker}
       <div className="max-w-6xl mx-auto">
         <Header engineHealth={engineHealth} onFullscreen={() => setFullscreen(true)} />
@@ -1027,8 +1031,10 @@ export default function ChessPage() {
             />
 
             <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[1fr_320px] mt-4">
-              {/* ── Board column ── */}
-              <div className="space-y-3">
+              {/* ── Board column ── Board renders FIRST on mobile (order -1)
+                  so the playing surface is the first thing on screen; the
+                  settings ModeBar drops below it until lg. */}
+              <div className="flex flex-col gap-3">
                 <ModeBar
                   engineMode={engineMode} setEngineMode={setEngineMode}
                   playerColor={playerColor} setPlayerColor={setPlayerColor}
@@ -1050,7 +1056,7 @@ export default function ChessPage() {
                   />
                 )}
 
-                <div className="flex gap-2 sm:gap-3 touch-manipulation">
+                <div className="flex gap-2 sm:gap-3 touch-manipulation -order-1 lg:order-none">
                   {/* EvalBar — disabled in variants where Stockfish would
                       lie (atomic explosions / antichess captures-only /
                       horde / crazyhouse / racing kings). Stockfish only
@@ -1071,7 +1077,13 @@ export default function ChessPage() {
                       />
                     </div>
                   )}
-                  <div className="flex-1 min-w-0 max-w-[min(640px,calc(100vw-32px))] mx-auto">
+                  {/* Board sized from the viewport: as wide as the column
+                      allows, capped by the window height minus page chrome so
+                      the whole board fits on screen without scrolling. */}
+                  <div
+                    className="flex-1 min-w-0 w-full mx-auto"
+                    style={{ maxWidth: 'min(100%, max(300px, calc(100vh - 240px)))' }}
+                  >
                     <ChessBoard
                       key={`board-${mode}-${boardKey}`}
                       chess={activeGameInstance}
@@ -1123,7 +1135,7 @@ export default function ChessPage() {
                     <Variations variations={variations} chess={chessRef.current} />
                   </div>
                 )}
-                <div className="luxe-card p-3">
+                <div className="glass-surface rounded-2xl p-3">
                   {openingInfo && openingInfo.matchedPly >= 3 && mode === 'standard' && (
                     <OpeningHeading
                       info={openingInfo}
@@ -1132,12 +1144,12 @@ export default function ChessPage() {
                       detail={openingDetail}
                     />
                   )}
-                  <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Moves</p>
+                  <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">Moves</p>
                   <MoveList history={history} evalHistory={evalHistory} />
                 </div>
                 {showEval && mode === 'standard' && evalHistory.some(e => e?.score) && (
-                  <div className="luxe-card p-3 hidden md:block">
-                    <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Eval over time</p>
+                  <div className="glass-surface rounded-2xl p-3 hidden md:block">
+                    <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">Eval over time</p>
                     <EvalGraph history={evalHistory} />
                   </div>
                 )}
@@ -1168,9 +1180,9 @@ export default function ChessPage() {
         {topTab === 'online' && (
           <div className="mt-2 space-y-4">
             <LiveGamesLobby defaultOpen={true} />
-            <div className="luxe-card p-4">
-              <p className="text-sm text-gray-300">
-                Challenge a friend from the Play tab's <span className="text-amber-300">Challenge</span> button —
+            <div className="glass-surface rounded-2xl p-4">
+              <p className="text-sm text-ink-2">
+                Challenge a friend from the Play tab's <span className="text-accent">Challenge</span> button —
                 or join an open match above.
               </p>
             </div>
@@ -1195,7 +1207,7 @@ export default function ChessPage() {
         cancelText="Cancel"
       >
         <div className="space-y-3 py-2">
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-ink-2">
             Give this game a name. {history.length} ply, {isGameOver ? 'finished' : 'in progress'}.
           </p>
           <Input
@@ -1228,35 +1240,41 @@ export default function ChessPage() {
 function Header({ engineHealth, onFullscreen }) {
   return (
     <header className="mb-6">
-      <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
+      <div className="flex items-end justify-between gap-3 mb-2 flex-wrap">
         <div>
-          <div className="eyebrow-mono mb-1">// Stockfish analysis board</div>
-          <h1 className="text-2xl sm:text-3xl font-bold gradient-text-amber">
-            ♛ Chess
-          </h1>
+          <p className="eyebrow mb-2">~/chess</p>
+          <SplitHeading
+            as="h1"
+            className="text-h2 font-semibold tracking-tight"
+            text="Play, analyze, *outthink.*"
+            animateOnMount
+          />
+          <p className="mt-1 text-xs font-mono text-ink-3">
+            {MODES.length} variants · lichess puzzles · Stockfish analysis
+          </p>
         </div>
         <div className="flex items-center gap-2 text-[10px]">
           <button onClick={onFullscreen}
             title="Fullscreen board (ESC to exit)"
-            className="px-2 py-1 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 font-semibold inline-flex items-center gap-1">
+            className="px-2 py-1 rounded-lg border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 font-semibold inline-flex items-center gap-1">
             <FullscreenOutlined /> Fullscreen
           </button>
           {engineHealth?.status === 'ok' ? (
-            <span className="px-2 py-0.5 rounded-lg border border-emerald-400/40 bg-emerald-500/10 text-emerald-300">
+            <span className="px-2 py-0.5 rounded-lg border border-accent-emerald/40 bg-accent-emerald/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">
               Stockfish online
             </span>
           ) : engineHealth?.status === 'missing' ? (
-            <span className="px-2 py-0.5 rounded-lg border border-rose-400/40 bg-rose-500/10 text-rose-300">
+            <span className="px-2 py-0.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">
               Stockfish not installed
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded-lg border border-gray-700 bg-gray-900/60 text-gray-400">
+            <span className="px-2 py-0.5 rounded-lg border border-line-strong bg-surface-1/60 text-ink-2">
               Engine status…
             </span>
           )}
         </div>
       </div>
-      <p className="text-sm text-gray-400 max-w-2xl">
+      <p className="text-sm text-ink-2 max-w-2xl">
         Stockfish on the server, chessground board on the client. Play vs the engine,
         analyze any position, or import a FEN / export a PGN.
       </p>
@@ -1275,13 +1293,14 @@ function TopTabs({ value, onChange }) {
     { id: 'saved',   label: 'Saved',   icon: <SaveOutlined /> },
   ]
   return (
-    <div className="luxe-card p-2 mb-4 flex items-center gap-1 flex-wrap">
+    <div className="glass-surface rounded-2xl p-2 mb-4 flex items-center gap-1 flex-wrap">
       {tabs.map(t => (
         <button key={t.id} onClick={() => onChange(t.id)}
-          className={`text-xs font-semibold px-3 py-2 min-h-[40px] sm:min-h-0 sm:py-1.5 rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
+          aria-pressed={value === t.id}
+          className={`text-xs font-semibold px-3 min-h-[44px] sm:min-h-[34px] sm:py-1.5 rounded-lg transition-colors inline-flex items-center gap-1.5 ${
             value === t.id
-              ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-              : 'border-transparent text-gray-400 hover:text-gray-200 hover:bg-gray-900/40'
+              ? 'bg-accent/90 text-accent-ink shadow-sm'
+              : 'text-ink-2 hover:text-ink-1 hover:bg-surface-2/70'
           }`}>
           {t.icon}
           {t.label}
@@ -1295,23 +1314,30 @@ function TopTabs({ value, onChange }) {
 // the mode resets the board to that variant's starting position. The board
 // component below uses chess.js for standard/960/offline and the chessops
 // adapter for everything else; same chessground render in either case.
+// Variant picker — themed segmented control. Every variant stays visible
+// (the row wraps on small screens, never scrolls); the active segment is a
+// solid accent pill, the rest sit flat on the glass track. ≥44px targets
+// on touch via min-height.
 function ModeChips({ value, onChange, modes }) {
   return (
-    <div className="luxe-card p-3">
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-[10px] uppercase tracking-wider text-gray-500 mr-1">Mode</span>
+    <div className="glass-surface rounded-2xl p-2" role="group" aria-label="Game variant">
+      <div className="flex items-center gap-1 flex-wrap">
+        <span className="text-[10px] uppercase tracking-wider text-ink-3 px-2">Mode</span>
         {modes.map(m => (
           <button key={m.id} onClick={() => onChange(m.id)}
+            aria-pressed={value === m.id}
             title={m.engine ? `${m.label} · Stockfish supported` : `${m.label} · Pass-and-play only (chessops rules)`}
-            className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
+            className={`text-[11px] font-semibold px-3 min-h-[44px] sm:min-h-[34px] sm:py-1.5 rounded-lg transition-colors inline-flex items-center gap-1.5 ${
               value === m.id
-                ? 'border-amber-400/60 bg-amber-500/20 text-amber-100 ring-1 ring-amber-400/40'
-                : 'border-gray-800 bg-gray-900/40 text-gray-300 hover:border-amber-500/40 hover:text-amber-200'
+                ? 'bg-accent/90 text-accent-ink shadow-sm'
+                : 'text-ink-2 hover:text-ink-1 hover:bg-surface-2/70'
             }`}>
             <span className="text-sm leading-none">{m.icon}</span>
             {m.label}
             {!m.engine && m.id !== 'offline' && (
-              <span className="text-[9px] uppercase tracking-wider text-fuchsia-300/80 ml-0.5">chessops</span>
+              <span className={`text-[9px] uppercase tracking-wider ml-0.5 ${
+                value === m.id ? 'text-accent-ink' : 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'
+              }`}>chessops</span>
             )}
           </button>
         ))}
@@ -1337,21 +1363,21 @@ function VariantInfoStrip({ modeId, threeCheckCounts }) {
   const blurb = VARIANT_BLURB[modeId]
   if (!blurb) return null
   return (
-    <div className="luxe-card p-3 flex items-start gap-3 flex-wrap">
-      <p className="text-xs text-gray-300 leading-relaxed flex-1 min-w-[200px]">
+    <div className="glass-surface rounded-2xl p-3 flex items-start gap-3 flex-wrap">
+      <p className="text-xs text-ink-2 leading-relaxed flex-1 min-w-[200px]">
         {blurb}
       </p>
       {modeId === 'threeCheck' && threeCheckCounts && (
         <div className="flex items-center gap-2 text-[11px] font-mono shrink-0">
-          <span className="text-gray-400">Checks:</span>
-          <span className="text-amber-200">W {threeCheckCounts.white}/3</span>
-          <span className="text-gray-600">·</span>
-          <span className="text-amber-200">B {threeCheckCounts.black}/3</span>
+          <span className="text-ink-2">Checks:</span>
+          <span className="text-accent">W {threeCheckCounts.white}/3</span>
+          <span className="text-ink-3">·</span>
+          <span className="text-accent">B {threeCheckCounts.black}/3</span>
         </div>
       )}
       {modeId === 'koth' && (
-        <div className="text-[11px] font-mono shrink-0 text-amber-200">
-          <span className="text-gray-500">Hill:</span> d4 · e4 · d5 · e5
+        <div className="text-[11px] font-mono shrink-0 text-accent">
+          <span className="text-ink-3">Hill:</span> d4 · e4 · d5 · e5
         </div>
       )}
     </div>
@@ -1362,6 +1388,10 @@ function VariantInfoStrip({ modeId, threeCheckCounts }) {
 // forcedPassAndPlay = true when the active variant has rules Stockfish can't
 // play (atomic, antichess, etc.). We grey-out Play / Analyze in that case and
 // surface a helpful pill explaining why.
+// antd size presets don't cover the compact chip sizing these bars use.
+const CHIP_CLS = '!text-[11px] !font-semibold !h-auto !px-3 !py-2 sm:!px-2.5 sm:!py-1 min-h-[40px] sm:min-h-0 !rounded-lg'
+const TOGGLE_CLS = '!text-[10px] !font-semibold !h-auto !px-2 !py-1 !rounded-lg'
+
 function ModeBar({ engineMode, setEngineMode, playerColor, setPlayerColor, engineElo, setEngineElo, analyzeDepth, setAnalyzeDepth, multiPv, setMultiPv, autoQueenWhite, setAutoQueenWhite, autoQueenBlack, setAutoQueenBlack, forcedPassAndPlay, modeId }) {
   const ENGINE_MODES = [
     { id: 'play',            label: 'Play vs engine', icon: <AimOutlined />,    engine: true },
@@ -1369,93 +1399,79 @@ function ModeBar({ engineMode, setEngineMode, playerColor, setPlayerColor, engin
     { id: 'human-vs-human',  label: 'Pass and play',  icon: <TeamOutlined />,   engine: false },
   ]
   return (
-    <div className="luxe-card p-3 flex items-center gap-2 flex-wrap">
+    <div className="glass-surface rounded-2xl p-3 flex items-center gap-2 flex-wrap">
       {ENGINE_MODES.map(m => {
         const disabled = m.engine && forcedPassAndPlay
         return (
-        <button key={m.id} onClick={() => !disabled && setEngineMode(m.id)}
+        <Button key={m.id} onClick={() => !disabled && setEngineMode(m.id)}
           disabled={disabled}
+          variant={engineMode === m.id ? 'tonal' : 'ghost'}
           title={disabled ? `Stockfish can't play ${modeId} — Pass-and-play only.` : ''}
-          className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
-            disabled
-              ? 'border-gray-900 bg-gray-900/30 text-gray-600 cursor-not-allowed'
-              : engineMode === m.id
-                ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                : 'border-gray-800 bg-gray-900/40 text-gray-400 hover:text-gray-200'
-          }`}>
-          {m.icon}
+          icon={m.icon}
+          className="!text-xs !font-semibold !h-auto !px-3 !py-1.5 !rounded-lg">
           {m.label}
-        </button>
+        </Button>
       )})}
       {forcedPassAndPlay && (
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-gray-700 bg-gray-900/60 text-gray-400 ml-1">
+        <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-line-strong bg-surface-1/60 text-ink-2 ml-1">
           Engine: variant unsupported
         </span>
       )}
       {engineMode === 'play' && !forcedPassAndPlay && (
         <>
-          <span className="text-[10px] text-gray-600 mx-1">·</span>
-          <span className="text-[10px] text-gray-400">You:</span>
+          <span className="text-[10px] text-ink-3 mx-1">·</span>
+          <span className="text-[10px] text-ink-2">You:</span>
           <div className="flex items-center gap-1">
             {[{ id: 'white', label: 'White' }, { id: 'black', label: 'Black' }].map(c => (
-              <button key={c.id} onClick={() => setPlayerColor(c.id)}
-                className={`text-[10px] font-semibold px-2 py-1 rounded-lg border ${
-                  playerColor === c.id
-                    ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                    : 'border-gray-800 bg-gray-900/40 text-gray-400'
-                }`}>{c.label}</button>
+              <Button key={c.id} onClick={() => setPlayerColor(c.id)}
+                variant={playerColor === c.id ? 'tonal' : 'ghost'}
+                className={TOGGLE_CLS}>{c.label}</Button>
             ))}
           </div>
-          <span className="text-[10px] text-gray-600 mx-1">·</span>
-          <label className="text-[10px] text-gray-400 flex items-center gap-1.5">
+          <span className="text-[10px] text-ink-3 mx-1">·</span>
+          <label className="text-[10px] text-ink-2 flex items-center gap-1.5">
             Engine ELO
             <input type="range" min="1320" max="3190" step="50" value={engineElo}
               onChange={e => setEngineElo(parseInt(e.target.value, 10))}
-              className="w-24 accent-amber-400" />
-            <span className="text-amber-300 font-mono text-[11px] w-10 text-right">{engineElo}</span>
+              className="w-24 accent-accent" />
+            <span className="text-accent font-mono text-[11px] w-10 text-right">{engineElo}</span>
           </label>
         </>
       )}
       {engineMode === 'analyze' && (
         <>
-          <span className="text-[10px] text-gray-600 mx-1">·</span>
-          <label className="text-[10px] text-gray-400 flex items-center gap-1.5">
+          <span className="text-[10px] text-ink-3 mx-1">·</span>
+          <label className="text-[10px] text-ink-2 flex items-center gap-1.5">
             Depth
             <input type="range" min="6" max="22" step="1" value={analyzeDepth}
               onChange={e => setAnalyzeDepth(parseInt(e.target.value, 10))}
-              className="w-24 accent-cyan-400" />
-            <span className="text-cyan-300 font-mono text-[11px] w-6 text-right">{analyzeDepth}</span>
+              className="w-24 accent-accent-cyan" />
+            <span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-mono text-[11px] w-6 text-right">{analyzeDepth}</span>
           </label>
-          <span className="text-[10px] text-gray-600 mx-1">·</span>
-          <label className="text-[10px] text-gray-400 flex items-center gap-1.5"
+          <span className="text-[10px] text-ink-3 mx-1">·</span>
+          <label className="text-[10px] text-ink-2 flex items-center gap-1.5"
                  title="How many parallel best lines Stockfish returns. 1 = best move only (fast). 3-5 = see runners-up.">
             MultiPV
             <input type="range" min="1" max="5" step="1" value={multiPv}
               onChange={e => setMultiPv(parseInt(e.target.value, 10))}
-              className="w-16 accent-fuchsia-400" />
-            <span className="text-fuchsia-300 font-mono text-[11px] w-4 text-right">{multiPv}</span>
+              className="w-16 accent-accent-fuchsia" />
+            <span className="text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] font-mono text-[11px] w-4 text-right">{multiPv}</span>
           </label>
         </>
       )}
       {/* Per-side auto-queen toggles — always visible, toggleable mid-game.
           OFF = pop the promotion picker; ON = silently queen for that side. */}
-      <span className="text-[10px] text-gray-600 mx-1">·</span>
+      <span className="text-[10px] text-ink-3 mx-1">·</span>
       <div className="flex items-center gap-1">
-        <span className="text-[10px] text-gray-500">Auto-Q</span>
-        <button onClick={() => setAutoQueenWhite(v => !v)}
+        <span className="text-[10px] text-ink-3">Auto-Q</span>
+        <Button onClick={() => setAutoQueenWhite(v => !v)}
           title="Auto-queen for white promotions"
-          className={`text-[10px] font-semibold px-2 py-1 rounded-lg border ${
-            autoQueenWhite
-              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
-              : 'border-gray-800 bg-gray-900/40 text-gray-500'
-          }`}>♕ W</button>
-        <button onClick={() => setAutoQueenBlack(v => !v)}
+          variant={autoQueenWhite ? 'tonal' : 'ghost'}
+          className={TOGGLE_CLS}>♕ W</Button>
+        <Button onClick={() => setAutoQueenBlack(v => !v)}
           title="Auto-queen for black promotions"
-          className={`text-[10px] font-semibold px-2 py-1 rounded-lg border ${
-            autoQueenBlack
-              ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
-              : 'border-gray-800 bg-gray-900/40 text-gray-500'
-          }`}>♛ B</button>
+          variant={autoQueenBlack ? 'tonal' : 'ghost'}
+          className={TOGGLE_CLS}>♛ B</Button>
       </div>
     </div>
   )
@@ -1464,11 +1480,11 @@ function ModeBar({ engineMode, setEngineMode, playerColor, setPlayerColor, engin
 // ── Status + action buttons row ──
 function StatusBar({ status, thinking, isGameOver, gameOverReason, onUndo, onFlip, onReset, onCopyPgn, onSave, onChallenge, showEval, onToggleEval, undoSupported = true }) {
   return (
-    <div className="luxe-card p-3 flex items-center justify-between gap-2 flex-wrap">
+    <div className="glass-surface rounded-2xl p-3 flex items-center justify-between gap-2 flex-wrap">
       <span className={`text-xs font-mono ${
-        status.kind === 'error' ? 'text-rose-300'
-        : status.kind === 'thinking' || status.kind === 'analyzing' ? 'text-cyan-300'
-        : 'text-gray-300'
+        status.kind === 'error' ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+        : status.kind === 'thinking' || status.kind === 'analyzing' ? 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
+        : 'text-ink-2'
       }`}>
         {thinking && <InlineThinkOrb state="solving" className="mr-2" aria-label="Engine solving" />}
         {status.text}
@@ -1478,46 +1494,39 @@ function StatusBar({ status, thinking, isGameOver, gameOverReason, onUndo, onFli
           cram into a single line on narrow screens. Each button has a
           40×40 minimum tap target on mobile per Apple HIG / Material. */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <button onClick={onUndo}
+        <Button onClick={onUndo}
           disabled={!undoSupported}
           title={undoSupported ? 'Roll one move back (two in engine play)' : 'Take back not supported in this variant'}
-          className="text-[11px] font-semibold px-3 py-2 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg border border-gray-800 hover:border-gray-600 text-gray-300 inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed">
-          <UndoOutlined /> Take back
-        </button>
-        <button onClick={onFlip}
-          className="text-[11px] font-semibold px-3 py-2 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg border border-gray-800 hover:border-gray-600 text-gray-300 inline-flex items-center gap-1.5">
-          <SwapOutlined /> Flip
-        </button>
+          variant="ghost" icon={<UndoOutlined />} className={CHIP_CLS}>
+          Take back
+        </Button>
+        <Button onClick={onFlip} variant="ghost" icon={<SwapOutlined />} className={CHIP_CLS}>
+          Flip
+        </Button>
         {/* Eval visibility toggle — off during play / human-vs-human so
             Stockfish's score doesn't give away the answer; user can
             still peek with one click. Auto-syncs to the mode default
             (analyze=on, play/HvH=off) on mode change. */}
-        <button onClick={onToggleEval}
+        <Button onClick={onToggleEval}
           title={showEval ? 'Hide engine eval' : 'Show engine eval'}
-          className={`text-[11px] font-semibold px-3 py-2 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
-            showEval
-              ? 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20'
-              : 'border-gray-800 hover:border-gray-600 text-gray-400'
-          }`}>
-          {showEval ? <EyeOutlined /> : <EyeInvisibleOutlined />} Eval
-        </button>
-        <button onClick={onReset}
-          className="text-[11px] font-semibold px-3 py-2 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1.5">
-          <ReloadOutlined /> New game
-        </button>
-        <button onClick={onCopyPgn}
-          className="text-[11px] font-semibold px-3 py-2 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 inline-flex items-center gap-1.5">
-          <CopyOutlined /> Copy PGN
-        </button>
-        <button onClick={onSave}
-          className="text-[11px] font-semibold px-3 py-2 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 inline-flex items-center gap-1.5">
-          <SaveOutlined /> Save game
-        </button>
+          variant={showEval ? 'info' : 'ghost'}
+          icon={showEval ? <EyeOutlined /> : <EyeInvisibleOutlined />}
+          className={CHIP_CLS}>
+          Eval
+        </Button>
+        <Button onClick={onReset} variant="danger" icon={<ReloadOutlined />} className={CHIP_CLS}>
+          New game
+        </Button>
+        <Button onClick={onCopyPgn} variant="tonal" icon={<CopyOutlined />} className={CHIP_CLS}>
+          Copy PGN
+        </Button>
+        <Button onClick={onSave} variant="success" icon={<SaveOutlined />} className={CHIP_CLS}>
+          Save game
+        </Button>
         {onChallenge && (
-          <button onClick={onChallenge}
-            className="text-[11px] font-semibold px-3 py-2 sm:px-2.5 sm:py-1 min-h-[40px] sm:min-h-0 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 inline-flex items-center gap-1.5">
-            <SendOutlined /> Challenge
-          </button>
+          <Button onClick={onChallenge} variant="tonal" icon={<SendOutlined />} className={CHIP_CLS}>
+            Challenge
+          </Button>
         )}
       </div>
     </div>
@@ -1539,31 +1548,31 @@ function PromotionPicker({ color, pieceSet, onPick, onCancel }) {
   // Filename letter for the SVG (cburnett etc. use uppercase role letters).
   const colorLetter = color === 'w' ? 'w' : 'b'
   return (
-    <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+    <div className="fixed inset-0 z-[60] bg-bg/70 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onCancel}>
       <div onClick={e => e.stopPropagation()}
-        className="luxe-card p-6 max-w-md w-full">
+        className="glass-surface rounded-2xl p-6 max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-bold text-amber-300">
+          <h3 className="text-base font-bold text-accent">
             Promote pawn
           </h3>
           <button onClick={onCancel}
-            className="text-xs text-gray-500 hover:text-gray-200 px-2 py-1 rounded border border-gray-800 hover:border-gray-600 inline-flex items-center gap-1">
+            className="text-xs text-ink-3 hover:text-ink-1 px-2 py-1 rounded border border-line hover:border-line-strong inline-flex items-center gap-1">
             <CloseOutlined /> Cancel
           </button>
         </div>
-        <p className="text-xs text-gray-400 mb-4">Pick what your pawn becomes.</p>
+        <p className="text-xs text-ink-2 mb-4">Pick what your pawn becomes.</p>
         <div className="grid grid-cols-4 gap-2">
           {choices.map(c => (
             <button key={c.piece}
               onClick={() => onPick(c.piece)}
-              className="group aspect-square rounded-lg bg-gray-900/60 border-2 border-gray-800 hover:border-amber-400 hover:bg-amber-500/10 transition-colors flex flex-col items-center justify-center p-1">
+              className="group aspect-square rounded-lg bg-surface-1/60 border-2 border-line hover:border-accent hover:bg-accent/10 transition-colors flex flex-col items-center justify-center p-1">
               <img
                 src={`/piece/${pieceSet}/${colorLetter}${c.piece.toUpperCase()}.svg`}
                 alt={c.label}
                 className="w-full h-full max-w-[88px] max-h-[88px] object-contain"
               />
-              <span className="text-[10px] uppercase tracking-wider text-gray-500 group-hover:text-amber-300 mt-1">
+              <span className="text-[10px] uppercase tracking-wider text-ink-3 group-hover:text-accent mt-1">
                 {c.label}
               </span>
             </button>
@@ -1577,19 +1586,19 @@ function PromotionPicker({ color, pieceSet, onPick, onCancel }) {
 // ── FEN import box ──
 function FenImport({ value, setValue, onLoad, currentFen }) {
   return (
-    <div className="luxe-card p-3 space-y-2">
-      <label className="text-[10px] uppercase tracking-wider text-gray-500 block">Import FEN</label>
+    <div className="glass-surface rounded-2xl p-3 space-y-2">
+      <label className="text-[10px] uppercase tracking-wider text-ink-3 block">Import FEN</label>
       <div className="flex gap-2">
         <input value={value} onChange={e => setValue(e.target.value)}
           placeholder="rnbqkbnr/... w KQkq - 0 1"
-          className="flex-1 bg-surface-elevated border border-line rounded-lg px-3 py-1.5 text-xs font-mono text-gray-200 focus:outline-none focus:border-amber-500/60" />
+          className="flex-1 bg-surface-elevated border border-line rounded-lg px-3 py-1.5 text-xs font-mono text-ink-1 focus:outline-none focus:border-accent/60" />
         <button onClick={onLoad}
           disabled={!value.trim()}
-          className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 disabled:opacity-40 disabled:cursor-not-allowed">
+          className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-accent/40 bg-accent/15 text-accent hover:bg-accent/25 disabled:opacity-40 disabled:cursor-not-allowed">
           Load
         </button>
       </div>
-      <p className="text-[10px] text-gray-500 font-mono truncate">Current: {currentFen}</p>
+      <p className="text-[10px] text-ink-3 font-mono truncate">Current: {currentFen}</p>
     </div>
   )
 }
@@ -1599,15 +1608,15 @@ function FenImport({ value, setValue, onLoad, currentFen }) {
 // PGN export already lives behind the 'Copy PGN' button on the status bar.
 function PgnImport({ value, setValue, onLoad }) {
   return (
-    <div className="luxe-card p-3 space-y-2">
-      <label className="text-[10px] uppercase tracking-wider text-gray-500 block">Import PGN</label>
+    <div className="glass-surface rounded-2xl p-3 space-y-2">
+      <label className="text-[10px] uppercase tracking-wider text-ink-3 block">Import PGN</label>
       <textarea value={value} onChange={e => setValue(e.target.value)}
         placeholder={'1. e4 e5 2. Nf3 Nc6 3. Bb5 ...'}
         rows={3}
-        className="w-full bg-surface-elevated border border-line rounded-lg px-3 py-1.5 text-xs font-mono text-gray-200 focus:outline-none focus:border-amber-500/60 resize-y" />
+        className="w-full bg-surface-elevated border border-line rounded-lg px-3 py-1.5 text-xs font-mono text-ink-1 focus:outline-none focus:border-accent/60 resize-y" />
       <button onClick={onLoad}
         disabled={!value.trim()}
-        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 disabled:opacity-40 disabled:cursor-not-allowed">
+        className="text-xs font-semibold px-3 py-1.5 rounded-lg border border-accent/40 bg-accent/15 text-accent hover:bg-accent/25 disabled:opacity-40 disabled:cursor-not-allowed">
         Load PGN
       </button>
     </div>
@@ -1636,36 +1645,36 @@ function OpeningHeading({ info, expanded, onToggle, detail }) {
         onClick={onToggle}
         className={`w-full flex items-center justify-between gap-2 text-left rounded-lg border px-2.5 py-1.5 transition-colors
           ${expanded
-            ? 'border-amber-500/50 bg-amber-500/10'
-            : 'border-amber-500/25 bg-amber-500/5 hover:bg-amber-500/10'}`}
+            ? 'border-accent/50 bg-accent/10'
+            : 'border-accent/25 bg-accent/5 hover:bg-accent/10'}`}
         title={info.name}
       >
         <span className="flex items-center gap-2 min-w-0">
-          <span className={`inline-block text-[10px] leading-none transition-transform ${expanded ? 'rotate-90' : ''} text-amber-300`}>▶</span>
-          <span className="text-[10px] uppercase tracking-wider text-amber-300/80">Opening</span>
-          <span className="text-amber-200 font-mono text-[11px] tabular-nums shrink-0">{info.eco}</span>
-          <span className="text-amber-100 text-xs font-semibold truncate">{info.name}</span>
+          <span className={`inline-block text-[10px] leading-none transition-transform ${expanded ? 'rotate-90' : ''} text-accent`}>▶</span>
+          <span className="text-[10px] uppercase tracking-wider text-accent">Opening</span>
+          <span className="text-accent font-mono text-[11px] tabular-nums shrink-0">{info.eco}</span>
+          <span className="text-accent text-xs font-semibold truncate">{info.name}</span>
         </span>
         {info.outOfBook && (
-          <span className="text-[9px] uppercase tracking-wider text-amber-400/70 font-mono shrink-0">out of book</span>
+          <span className="text-[9px] uppercase tracking-wider text-accent font-mono shrink-0">out of book</span>
         )}
       </button>
       {expanded && (
-        <div className="mt-2 rounded-lg border border-amber-500/20 bg-surface-elevated p-2.5 space-y-2">
+        <div className="mt-2 rounded-lg border border-accent/20 bg-surface-elevated p-2.5 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[10px] uppercase tracking-wider text-gray-500">Canonical line · {info.matchedPly} ply</p>
+            <p className="text-[10px] uppercase tracking-wider text-ink-3">Canonical line · {info.matchedPly} ply</p>
             <button
               type="button"
               onClick={copyPgn}
               disabled={!detail?.pgn}
-              className="text-[10px] font-mono px-2 py-0.5 rounded border border-gray-700 text-gray-400 hover:text-amber-200 hover:border-amber-500/50 disabled:opacity-30">
+              className="text-[10px] font-mono px-2 py-0.5 rounded border border-line-strong text-ink-2 hover:text-accent hover:border-accent/50 disabled:opacity-30">
               Copy PGN
             </button>
           </div>
           {!detail ? (
-            <p className="text-[11px] text-gray-500 font-mono">Loading…</p>
+            <p className="text-[11px] text-ink-3 font-mono">Loading…</p>
           ) : (
-            <p className="text-[11px] text-gray-200 font-mono break-words leading-relaxed">
+            <p className="text-[11px] text-ink-1 font-mono break-words leading-relaxed">
               {detail.pgn || (Array.isArray(detail.moves) ? renderPairs(detail.moves) : '—')}
             </p>
           )}

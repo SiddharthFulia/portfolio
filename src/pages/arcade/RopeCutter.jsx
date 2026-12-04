@@ -615,7 +615,7 @@ export default function RopeCutter() {
       onRestart={reset}
       extraStats={
         <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-white/40">Stars</span>
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Stars</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{stars}/3</span>
         </div>
       }
@@ -634,13 +634,13 @@ export default function RopeCutter() {
       overlay={status === 'won' ? (
         <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
           <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-400 bg-clip-text text-transparent">Monster is full!</div>
-          <div className="text-white/70 text-sm">Final score {score.toLocaleString()}</div>
+          <div className="text-ink-1/70 text-sm">Final score {score.toLocaleString()}</div>
           <button type="button" onClick={reset} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Play again</button>
         </div>
       ) : status === 'over' ? (
         <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
           <div className="text-4xl font-bold text-rose-300">Candy lost!</div>
-          <div className="text-white/70 text-sm">Score {score.toLocaleString()}</div>
+          <div className="text-ink-1/70 text-sm">Score {score.toLocaleString()}</div>
           <button type="button" onClick={() => loadLevel(level)} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Retry level</button>
         </div>
       ) : null}

@@ -388,11 +388,11 @@ export default function Checkers() {
       extraStats={
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Kings</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Kings</span>
             <span className="text-xl font-bold text-amber-300 tabular-nums">{hKing} / {aKing}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Turn</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
             <span className={`text-sm font-bold ${turn === 'human' ? 'text-amber-300' : 'text-rose-300'}`}>
               {aiThinking ? 'AI thinking…' : turn === 'human' ? 'Your move' : 'AI'}
             </span>
@@ -412,11 +412,11 @@ export default function Checkers() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       footer={
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-white/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-white">{difficultyLabel} <span className="text-white/50 font-normal">· depth {depth}</span></p>
+              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {[4, 6, 8].map((d) => (
@@ -431,7 +431,7 @@ export default function Checkers() {
               ))}
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] uppercase tracking-widest text-white/50">Theme</span>
+              <span className="text-[11px] uppercase tracking-widest text-ink-1/50">Theme</span>
               {Object.keys(THEMES).map((k) => (
                 <Button
                   key={k}
@@ -448,7 +448,7 @@ export default function Checkers() {
               <Button variant="primary" onClick={resetGame}>New game</Button>
             </div>
           </div>
-          <p className="mt-3 text-[12px] text-white/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
             Forced captures on. Multi-jumps chain automatically. Alpha-beta minimax with king-weighted material (kings 3× men), advancement bonus, and centre-control term.
           </p>
         </div>

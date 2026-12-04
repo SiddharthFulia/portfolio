@@ -30,6 +30,7 @@ import {
   RocketOutlined, GithubOutlined, SmileOutlined, LockOutlined,
 } from '@ant-design/icons'
 import { Button } from '../components/ui'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { LuxeLoader } from '../components/loaders'
 import { pickViz } from '../components/osint/viz'
 import { TOOL_DEFAULTS, STAGGER_MS, KICKOFF_DELAY_MS } from '../components/osint/defaults'
@@ -178,14 +179,15 @@ const TOOL_TO_CAT = (() => {
   return m
 })()
 
-// Tone → gradient class table, reused by StatCard + category header pill.
-const TONE_GRADIENTS = {
-  amber   : 'from-amber-400/25 to-rose-500/10 border-amber-400/25 text-amber-300',
-  rose    : 'from-rose-500/25 to-fuchsia-500/10 border-rose-500/25 text-rose-300',
-  fuchsia : 'from-fuchsia-500/25 to-violet-500/10 border-fuchsia-500/25 text-fuchsia-300',
-  violet  : 'from-violet-500/25 to-indigo-500/10 border-violet-500/25 text-violet-300',
-  cyan    : 'from-cyan-500/25 to-sky-500/10 border-cyan-500/25 text-cyan-300',
-  emerald : 'from-emerald-500/25 to-teal-500/10 border-emerald-500/25 text-emerald-300',
+// Tone → theme hue var, reused by StatCard + category header pill.
+// Inline-style accents so both themes resolve through tokens.css.
+const TONE_HUES = {
+  amber   : 'var(--accent)',
+  rose    : 'var(--rose)',
+  fuchsia : 'var(--fuchsia)',
+  violet  : 'var(--cat-sim)',
+  cyan    : 'var(--cat-eng)',
+  emerald : 'var(--cat-game)',
 }
 
 // ── Live telemetry (6 widgets, polling every 30 s) ──────────
@@ -255,11 +257,17 @@ function useRecentTools() {
 
 // ── UI atoms ─────────────────────────────────────────────────
 const StatCard = ({ icon, label, value, ctx, tone = 'amber', loading, updated }) => {
+  const hue = TONE_HUES[tone] || 'var(--accent)'
   return (
-    <div className={`luxe-glass relative overflow-hidden border rounded-xl p-2.5 sm:p-3 bg-gradient-to-br ${TONE_GRADIENTS[tone]}`}>
-      <div className='flex items-center gap-1.5 mb-0.5'>
-        <span className='opacity-90 text-xs'>{icon}</span>
-        <span className='text-[9px] uppercase tracking-widest text-gray-400 font-bold truncate'>{label}</span>
+    <div className='glass-surface relative overflow-hidden rounded-xl p-2.5 sm:p-3'>
+      <div
+        aria-hidden
+        className='absolute inset-0 pointer-events-none'
+        style={{ background: `radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, ${hue} 14%, transparent), transparent 60%)` }}
+      />
+      <div className='relative flex items-center gap-1.5 mb-0.5'>
+        <span className='text-xs' style={{ color: hue }}>{icon}</span>
+        <span className='text-[9px] uppercase tracking-widest text-ink-2 font-bold truncate'>{label}</span>
       </div>
       {loading ? (
         <div className='py-1'><LuxeLoader variant='osint' size='sm' /></div>
@@ -269,15 +277,15 @@ const StatCard = ({ icon, label, value, ctx, tone = 'amber', loading, updated })
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className='text-white font-bold text-base sm:text-lg leading-tight truncate'
+          className='relative text-ink-1 font-bold text-base sm:text-lg leading-tight truncate'
           title={String(value)}
         >
           {value}
         </motion.div>
       )}
-      {ctx && <div className='text-[9px] text-gray-400 mt-0.5 leading-snug line-clamp-1'>{ctx}</div>}
+      {ctx && <div className='relative text-[9px] text-ink-2 mt-0.5 leading-snug break-words'>{ctx}</div>}
       {updated && (
-        <div className='absolute top-1.5 right-2 h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]' />
+        <div aria-hidden className='absolute top-1.5 right-2 h-1.5 w-1.5 rounded-full' style={{ background: 'var(--cat-game)' }} />
       )}
     </div>
   )
@@ -394,30 +402,30 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
   const Viz = pickViz(tool.name)
 
   const badge = lastStatus === 'ok'
-    ? <Tooltip title='last run passed'><CheckCircleFilled className='text-emerald-400' /></Tooltip>
+    ? <Tooltip title='last run passed'><CheckCircleFilled style={{ color: 'var(--cat-game)' }} /></Tooltip>
     : lastStatus === 'err'
-      ? <Tooltip title='last run failed'><CloseCircleFilled className='text-rose-400' /></Tooltip>
+      ? <Tooltip title='last run failed'><CloseCircleFilled style={{ color: 'var(--rose)' }} /></Tooltip>
       : !tool.configured
-        ? <Tooltip title={`needs ${tool.needsKey}`}><ExclamationCircleFilled className='text-amber-400' /></Tooltip>
-        : <Tooltip title='queued'><span className='inline-block w-2 h-2 rounded-full bg-gray-600' /></Tooltip>
+        ? <Tooltip title={`needs ${tool.needsKey}`}><ExclamationCircleFilled className='text-accent' /></Tooltip>
+        : <Tooltip title='queued'><span className='inline-block w-2 h-2 rounded-full bg-line-strong' /></Tooltip>
 
   const noInput = (tool.paramSchema || []).length === 0
 
   return (
-    <div className='luxe-glass rounded-xl p-3 border border-white/[0.06] bg-white/[0.02] flex flex-col'>
+    <div className='luxe-glass rounded-xl p-3 border border-ink-1/[0.06] bg-ink-1/[0.02] flex flex-col'>
       {/* Title row */}
       <div className='flex items-start gap-2 mb-2'>
-        {!compact && <ExperimentOutlined className='text-cyan-400 mt-0.5' />}
+        {!compact && <ExperimentOutlined className='mt-0.5' style={{ color: 'var(--cat-eng)' }} />}
         <div className='flex-1 min-w-0'>
           <div className='flex items-center gap-2 flex-wrap'>
-            <span className='text-white font-bold text-xs font-mono'>{tool.name}</span>
+            <span className='text-ink-1 font-bold text-xs font-mono'>{tool.name}</span>
             {badge}
             {tool.needsKey
               ? <Tag color='orange' className='!m-0 !text-[9px]'>auth</Tag>
               : <Tag color='green' className='!m-0 !text-[9px]'>no-key</Tag>}
             {noInput && <Tag color='default' className='!m-0 !text-[9px]'>no input</Tag>}
           </div>
-          <p className={`text-gray-400 text-[11px] leading-snug mt-0.5 ${compact ? 'line-clamp-1' : 'line-clamp-2'}`}>{tool.description}</p>
+          <p className='text-ink-2 text-[11px] leading-snug mt-0.5 break-words'>{tool.description}</p>
         </div>
       </div>
 
@@ -426,8 +434,8 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-2'>
           {tool.paramSchema.map((f) => (
             <div key={f.key}>
-              <label className='text-[9px] uppercase tracking-widest text-gray-500 font-bold'>
-                {f.label}{f.required && <span className='text-rose-400'> *</span>}
+              <label className='text-[9px] uppercase tracking-widest text-ink-3 font-bold'>
+                {f.label}{f.required && <span className='text-[var(--rose)]'> *</span>}
               </label>
               {f.type === 'number' ? (
                 <InputNumber
@@ -446,7 +454,7 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
                   onPressEnter={() => run(inputs, { fromUser: true })}
                 />
               )}
-              <div className='text-[9px] text-gray-500 mt-0.5 leading-snug line-clamp-1' title={f.helper}>{f.helper}</div>
+              <div className='text-[9px] text-ink-3 mt-0.5 leading-snug break-words'>{f.helper}</div>
             </div>
           ))}
         </div>
@@ -464,7 +472,7 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
           {loading ? 'Running…' : 'Re-run'}
         </Button>
         {!tool.configured && (
-          <span className='text-[9px] text-amber-300 ml-auto'>
+          <span className='text-[9px] text-accent ml-auto'>
             env {tool.needsKey} not set
           </span>
         )}
@@ -475,10 +483,10 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
         {loading ? (
           <div className='flex items-center gap-2 py-3'>
             <LuxeLoader variant='osint' size='sm' />
-            <span className='text-[11px] text-gray-500'>Contacting upstream…</span>
+            <span className='text-[11px] text-ink-3'>Contacting upstream…</span>
           </div>
         ) : error ? (
-          <div className='rounded-lg border border-rose-400/20 bg-rose-500/5 p-2 text-rose-200 text-xs'>
+          <div className='rounded-lg border border-[color-mix(in_srgb,var(--rose)_30%,transparent)] bg-[color-mix(in_srgb,var(--rose)_8%,transparent)] p-2 text-[var(--rose)] text-xs'>
             {error}
           </div>
         ) : data != null ? (
@@ -571,7 +579,7 @@ function CategorizedTools({ manifest, q, filter, activeSlug, onRun }) {
   if (sections.length === 0 && !showUncat) {
     return (
       <div className='luxe-glass rounded-xl p-5'>
-        <Empty description={<span className='text-gray-500'>no tools match</span>} />
+        <Empty description={<span className='text-ink-3'>no tools match</span>} />
       </div>
     )
   }
@@ -645,8 +653,8 @@ function FeaturedStrip({ manifest, onRun }) {
   return (
     <section aria-label='Featured tools' className='space-y-2'>
       <div className='flex items-center gap-2'>
-        <StarFilled className='text-amber-300' />
-        <span className='text-[10px] uppercase tracking-widest text-gray-500 font-bold'>Featured — start here</span>
+        <StarFilled className='text-accent' />
+        <span className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Featured — start here</span>
       </div>
       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3'>
         {items.map((t, i) => (
@@ -674,8 +682,8 @@ function RecentStrip({ manifest, recent, onRun }) {
   return (
     <section aria-label='Recently used tools' className='space-y-2'>
       <div className='flex items-center gap-2'>
-        <ClockCircleFilled className='text-cyan-300' />
-        <span className='text-[10px] uppercase tracking-widest text-gray-500 font-bold'>Recently used</span>
+        <ClockCircleFilled style={{ color: 'var(--cat-eng)' }} />
+        <span className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Recently used</span>
       </div>
       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
         {items.map((t, i) => (
@@ -742,15 +750,15 @@ const FullCatalog = () => {
     label: (
       <div className='flex items-center gap-2 min-w-0'>
         <span className='text-lg'>{CATEGORY_ICONS[cat.name] || '📂'}</span>
-        <span className='text-white text-sm font-bold line-clamp-2 leading-tight'>{cat.name}</span>
-        <Badge count={cat.apis.length} style={{ backgroundColor: 'rgba(251,191,36,0.2)', color: '#fbbf24', boxShadow: 'none' }} />
+        <span className='text-ink-1 text-sm font-bold break-words leading-tight'>{cat.name}</span>
+        <Badge count={cat.apis.length} style={{ backgroundColor: 'color-mix(in srgb, var(--accent) 20%, transparent)', color: 'var(--accent)', boxShadow: 'none' }} />
       </div>
     ),
     children: (
       <div className='overflow-x-auto -mx-3'>
         <table className='w-full min-w-[560px] text-xs'>
           <thead>
-            <tr className='text-left text-gray-500 border-b border-white/5'>
+            <tr className='text-left text-ink-3 border-b border-line'>
               <th className='px-3 py-2 font-medium w-1/4'>Name</th>
               <th className='px-3 py-2 font-medium'>Description</th>
               <th className='px-3 py-2 font-medium w-20'>Pricing</th>
@@ -759,13 +767,13 @@ const FullCatalog = () => {
           </thead>
           <tbody>
             {cat.apis.map((a, i) => (
-              <tr key={`${a.name}-${i}`} className='border-b border-white/[0.03] hover:bg-white/[0.02] transition-colors'>
+              <tr key={`${a.name}-${i}`} className='border-b border-ink-1/[0.03] hover:bg-ink-1/[0.02] transition-colors'>
                 <td className='px-3 py-2 align-top'>
-                  <div className='text-white font-medium'>{a.name}</div>
-                  {a.categoryPath?.[1] && <div className='text-[10px] text-gray-500 mt-0.5'>{a.categoryPath[1]}</div>}
+                  <div className='text-ink-1 font-medium'>{a.name}</div>
+                  {a.categoryPath?.[1] && <div className='text-[10px] text-ink-3 mt-0.5'>{a.categoryPath[1]}</div>}
                 </td>
-                <td className='px-3 py-2 align-top text-gray-400'>
-                  <div className='line-clamp-2'>{a.description || a.bestFor || '—'}</div>
+                <td className='px-3 py-2 align-top text-ink-2'>
+                  <div className='break-words'>{a.description || a.bestFor || '—'}</div>
                 </td>
                 <td className='px-3 py-2 align-top'>
                   <PricingTag pricing={a.pricing} />
@@ -776,7 +784,7 @@ const FullCatalog = () => {
                     <Tooltip title={a.url}>
                       <a
                         href={a.url} target='_blank' rel='noopener noreferrer'
-                        className='inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200'
+                        className='inline-flex items-center gap-1 text-accent hover:opacity-80 transition-opacity'
                         aria-label={`Open ${a.name}`}
                       >
                         <LinkOutlined />
@@ -799,12 +807,12 @@ const FullCatalog = () => {
           <Input
             allowClear
             size='middle'
-            prefix={<SearchOutlined className='text-gray-500' />}
+            prefix={<SearchOutlined className='text-ink-3' />}
             placeholder={`Search ${catalog.stats.total} APIs across ${catalog.stats.categoriesCount} categories…`}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <p className='text-[11px] text-fg-muted leading-snug mt-1'>
+          <p className='text-[11px] text-ink-3 leading-snug mt-1'>
             Search across names, descriptions, and use cases.
           </p>
         </div>
@@ -820,12 +828,12 @@ const FullCatalog = () => {
               { label: 'Paid',     value: 'paid' },
             ]}
           />
-          <p className='text-[11px] text-fg-muted leading-snug mt-1'>
+          <p className='text-[11px] text-ink-3 leading-snug mt-1'>
             Free = no key or free tier available.
           </p>
         </div>
       </div>
-      <div className='text-[10px] text-gray-500 mb-2'>
+      <div className='text-[10px] text-ink-3 mb-2'>
         showing {totalShown} of {catalog.stats.total} APIs in {filteredCats.length} categor{filteredCats.length === 1 ? 'y' : 'ies'}
       </div>
       <AnimatePresence mode='wait'>
@@ -837,7 +845,7 @@ const FullCatalog = () => {
           transition={{ duration: 0.2 }}
         >
           {collapseItems.length === 0 ? (
-            <Empty description={<span className='text-gray-500'>no APIs match your filters</span>} />
+            <Empty description={<span className='text-ink-3'>no APIs match your filters</span>} />
           ) : (
             <Collapse
               accordion={false}
@@ -861,29 +869,29 @@ const CoverageStrip = () => {
     <div className='luxe-glass rounded-xl p-3 sm:p-4'>
       <div className='grid grid-cols-2 sm:grid-cols-5 gap-3 items-end'>
         <div>
-          <div className='text-[10px] uppercase tracking-widest text-gray-500 font-bold'>Total APIs</div>
-          <div className='text-white font-bold text-xl'>{s.total}</div>
+          <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Total APIs</div>
+          <div className='text-ink-1 font-bold text-xl'>{s.total}</div>
         </div>
         <div>
-          <div className='text-[10px] uppercase tracking-widest text-gray-500 font-bold'>Categories</div>
-          <div className='text-white font-bold text-xl'>{s.categoriesCount}</div>
+          <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Categories</div>
+          <div className='text-ink-1 font-bold text-xl'>{s.categoriesCount}</div>
         </div>
         <div>
-          <div className='text-[10px] uppercase tracking-widest text-gray-500 font-bold'>Free / freemium</div>
-          <div className='text-emerald-300 font-bold text-xl'>{s.free + s.freemium}</div>
+          <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Free / freemium</div>
+          <div className='font-bold text-xl' style={{ color: 'var(--cat-game)' }}>{s.free + s.freemium}</div>
         </div>
         <div>
-          <div className='text-[10px] uppercase tracking-widest text-gray-500 font-bold'>Paid</div>
-          <div className='text-amber-300 font-bold text-xl'>{s.paid}</div>
+          <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Paid</div>
+          <div className='text-accent font-bold text-xl'>{s.paid}</div>
         </div>
         <div className='col-span-2 sm:col-span-1'>
-          <div className='text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-0.5'>Free-tier coverage · {freePct}%</div>
+          <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold mb-0.5'>Free-tier coverage · {freePct}%</div>
           <Progress
             percent={freePct}
             showInfo={false}
             size='small'
-            strokeColor={{ from: '#10b981', to: '#22d3ee' }}
-            trailColor='rgba(255,255,255,0.05)'
+            strokeColor='var(--accent)'
+            trailColor='var(--line)'
           />
         </div>
       </div>
@@ -912,13 +920,13 @@ function CategoryChips({ counts, active, onChange }) {
               'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all',
               'border',
               isActive
-                ? 'bg-gradient-to-br from-amber-400/30 to-rose-500/20 border-amber-300/50 text-white shadow-[0_0_0_1px_rgba(251,191,36,0.2)]'
-                : 'bg-white/[0.03] border-white/10 text-gray-300 hover:bg-white/[0.06] hover:text-white',
+                ? 'bg-accent text-accent-ink border-transparent'
+                : 'bg-surface-1 border-line text-ink-2 hover:border-line-strong hover:text-ink-1',
             ].join(' ')}
             aria-pressed={isActive}
           >
             <span>{c.label}</span>
-            <span className={`text-[9px] font-mono ${isActive ? 'text-amber-100' : 'text-gray-500'}`}>
+            <span className={`text-[9px] font-mono ${isActive ? 'text-accent-ink/70' : 'text-ink-3'}`}>
               {c.count}
             </span>
           </button>
@@ -973,7 +981,8 @@ export default function OsintHub() {
   }, [manifest, total])
 
   return (
-    <div className='min-h-screen bg-bg text-ink-1 pt-28 pb-16'>
+    <div className='relative isolate min-h-screen bg-bg text-ink-1 pt-28 pb-16'>
+      <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)', 'var(--cat-tool)']} />
       <div className='max-w-container mx-auto px-4 sm:px-6 space-y-4'>
 
         {/* ── Compact hero + telemetry ────────────────────── */}
@@ -985,7 +994,7 @@ export default function OsintHub() {
               <div className='flex-1 min-w-0'>
                 <p className='eyebrow mb-2 flex items-center gap-2'>
                   <span aria-hidden className='inline-block h-1.5 w-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none' />
-                  {total || catalog.stats.total} tools · 6 live feeds · {ageSeconds != null ? `updated ${ageSeconds}s ago` : 'connecting…'}
+                  ~/osint · {total || catalog.stats.total} tools · 6 live feeds · {ageSeconds != null ? `updated ${ageSeconds}s ago` : 'connecting…'}
                 </p>
                 <h1 className='text-2xl sm:text-4xl font-semibold tracking-tight leading-tight text-ink-1'>
                   OSINT <span className='serif-accent text-grad'>powerhouse</span>
@@ -1006,7 +1015,7 @@ export default function OsintHub() {
 
         {/* ── Sticky top bar: tabs + search + category chips ─ */}
         <div className='sticky top-16 z-20 -mx-4 sm:mx-0'>
-          <div className='luxe-glass mx-4 sm:mx-0 rounded-xl p-2 sm:p-3 backdrop-blur-xl border border-white/[0.06] space-y-2'>
+          <div className='luxe-glass mx-4 sm:mx-0 rounded-xl p-2 sm:p-3 backdrop-blur-xl border border-ink-1/[0.06] space-y-2'>
             <Tabs
               activeKey={tab}
               onChange={setTab}
@@ -1018,7 +1027,7 @@ export default function OsintHub() {
                     allowClear
                     size='small'
                     style={{ width: 220 }}
-                    prefix={<SearchOutlined className='text-gray-500' />}
+                    prefix={<SearchOutlined className='text-ink-3' />}
                     placeholder={total ? `Search ${total} tools…` : 'Loading tools…'}
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
@@ -1047,7 +1056,7 @@ export default function OsintHub() {
               <Input
                 allowClear
                 size='small'
-                prefix={<SearchOutlined className='text-gray-500' />}
+                prefix={<SearchOutlined className='text-ink-3' />}
                 placeholder={total ? `Search ${total} tools…` : 'Loading tools…'}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
@@ -1069,7 +1078,7 @@ export default function OsintHub() {
             {tab === 'tools' && manifest && (
               <div>
                 <CategoryChips counts={counts} active={activeSlug} onChange={setActiveSlug} />
-                <p className='text-[10px] text-gray-500 mt-1 leading-snug'>
+                <p className='text-[10px] text-ink-3 mt-1 leading-snug'>
                   Tap a chip to focus one category. All tools stay on this page — no next pages, no per-tool routes.
                 </p>
               </div>
@@ -1081,9 +1090,9 @@ export default function OsintHub() {
         {tab === 'live' && (
           <div className='space-y-3'>
             <CoverageStrip />
-            <div className='luxe-glass rounded-xl p-4 text-xs text-gray-400 leading-relaxed'>
-              <div className='text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-1'>What's on this page</div>
-              Six live feeds refresh every 30 seconds (top strip). The <span className='text-white font-bold'>Tools</span> tab groups every runnable endpoint into {CATEGORIES.length} categories with visible counts and auto-fires each card on mount so results are ready as you scroll — click <span className='text-white font-bold'>Re-run</span> to re-execute with edited inputs. The <span className='text-white font-bold'>Catalog</span> tab lists the {catalog.stats.total}-entry OSINT Framework directory, searchable.
+            <div className='luxe-glass rounded-xl p-4 text-xs text-ink-2 leading-relaxed'>
+              <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold mb-1'>What's on this page</div>
+              Six live feeds refresh every 30 seconds (top strip). The <span className='text-ink-1 font-bold'>Tools</span> tab groups every runnable endpoint into {CATEGORIES.length} categories with visible counts and auto-fires each card on mount so results are ready as you scroll — click <span className='text-ink-1 font-bold'>Re-run</span> to re-execute with edited inputs. The <span className='text-ink-1 font-bold'>Catalog</span> tab lists the {catalog.stats.total}-entry OSINT Framework directory, searchable.
             </div>
           </div>
         )}
@@ -1091,7 +1100,7 @@ export default function OsintHub() {
         {tab === 'tools' && (
           <div>
             {manifestErr ? (
-              <div className='luxe-glass rounded-xl p-5 text-rose-300 text-sm'>Could not load tool manifest — {manifestErr}</div>
+              <div className='luxe-glass rounded-xl p-5 text-[var(--rose)] text-sm'>Could not load tool manifest — {manifestErr}</div>
             ) : !manifest ? (
               <div className='luxe-glass rounded-xl p-8 flex flex-col items-center'>
                 <LuxeLoader variant='osint' size='md' label='Loading tool registry…' />
@@ -1130,8 +1139,8 @@ export default function OsintHub() {
           scatter a one-off page's chrome across the global stylesheets. */}
       <style>{`
         .osint-collapse .ant-collapse-item {
-          background: rgba(255,255,255,0.02);
-          border: 1px solid rgba(255,255,255,0.06) !important;
+          background: rgb(var(--ink-1-c) / 0.02);
+          border: 1px solid var(--line) !important;
           border-radius: 10px !important;
           margin-bottom: 8px;
           overflow: hidden;

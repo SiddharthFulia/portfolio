@@ -293,11 +293,11 @@ function TextRow({ chars, active, matched = [], label, tone = 'gray' }) {
   const cellCls = (i) => {
     if (matched.includes(i)) return 'bg-emerald-400/30 text-emerald-100 border-emerald-300/60'
     if (active === i) return 'bg-amber-400/30 text-amber-100 border-amber-300/70'
-    return 'bg-white/[0.05] text-white/85 border-white/10'
+    return 'bg-ink-1/[0.05] text-ink-1/85 border-line'
   }
   return (
     <div>
-      <div className='text-[10px] uppercase tracking-wider text-white/45 mb-1'>{label}</div>
+      <div className='text-[10px] uppercase tracking-wider text-ink-1/45 mb-1'>{label}</div>
       <div className='flex flex-wrap gap-1'>
         {chars.map((c, i) => (
           <div key={i} className={`w-7 h-7 sm:w-8 sm:h-8 rounded border font-mono text-xs sm:text-sm flex items-center justify-center ${cellCls(i)}`}>
@@ -314,18 +314,18 @@ function PatternUnderText({ text, pat, i, j }) {
   const chars = text.split('')
   return (
     <div>
-      <div className='text-[10px] uppercase tracking-wider text-white/45 mb-1'>alignment (i={i}, j={j})</div>
+      <div className='text-[10px] uppercase tracking-wider text-ink-1/45 mb-1'>alignment (i={i}, j={j})</div>
       <div className='flex flex-wrap gap-1'>
         {chars.map((c, k) => (
           <div key={k} className={`w-7 h-7 sm:w-8 sm:h-8 rounded border font-mono text-xs sm:text-sm flex items-center justify-center ${
-            k === i ? 'bg-amber-400/30 border-amber-300/70 text-amber-100' : 'bg-white/[0.03] border-white/10 text-white/80'
+            k === i ? 'bg-amber-400/30 border-amber-300/70 text-amber-100' : 'bg-ink-1/[0.03] border-line text-ink-1/80'
           }`}>{c}</div>
         ))}
       </div>
       <div className='flex gap-1 mt-1' style={{ paddingLeft: `calc(${patStart} * (max(1.75rem, 2rem) + 0.25rem))` }}>
         {pat.split('').map((c, k) => (
           <div key={k} className={`w-7 h-7 sm:w-8 sm:h-8 rounded border font-mono text-xs sm:text-sm flex items-center justify-center ${
-            k === j ? 'bg-rose-400/30 border-rose-300/70 text-rose-100' : 'bg-white/[0.03] border-fuchsia-500/25 text-fuchsia-200/80'
+            k === j ? 'bg-rose-400/30 border-rose-300/70 text-rose-100' : 'bg-ink-1/[0.03] border-fuchsia-500/25 text-fuchsia-200/80'
           }`}>{c}</div>
         ))}
       </div>
@@ -336,28 +336,28 @@ function PatternUnderText({ text, pat, i, j }) {
 function FailureTable({ pat, pi, highlight }) {
   return (
     <div className='overflow-x-auto mt-3'>
-      <div className='text-[10px] uppercase tracking-wider text-white/45 mb-1'>failure function π</div>
+      <div className='text-[10px] uppercase tracking-wider text-ink-1/45 mb-1'>failure function π</div>
       <table className='text-xs sm:text-sm font-mono border-collapse'>
         <tbody>
           <tr>
-            <td className='px-2 py-1 text-white/50'>i</td>
+            <td className='px-2 py-1 text-ink-1/50'>i</td>
             {pat.split('').map((_, i) => (
-              <td key={i} className='px-2 py-1 border border-white/10 text-white/60 text-center'>{i}</td>
+              <td key={i} className='px-2 py-1 border border-line text-ink-1/60 text-center'>{i}</td>
             ))}
           </tr>
           <tr>
-            <td className='px-2 py-1 text-white/50'>pat[i]</td>
+            <td className='px-2 py-1 text-ink-1/50'>pat[i]</td>
             {pat.split('').map((c, i) => (
-              <td key={i} className='px-2 py-1 border border-white/10 text-white/85 text-center'>{c}</td>
+              <td key={i} className='px-2 py-1 border border-line text-ink-1/85 text-center'>{c}</td>
             ))}
           </tr>
           <tr>
-            <td className='px-2 py-1 text-white/50'>π[i]</td>
+            <td className='px-2 py-1 text-ink-1/50'>π[i]</td>
             {pi.map((v, i) => (
               <td
                 key={i}
                 className={`px-2 py-1 border text-center ${
-                  highlight === i ? 'bg-amber-400/30 border-amber-300/70 text-amber-100' : 'border-white/10 text-emerald-300'
+                  highlight === i ? 'bg-amber-400/30 border-amber-300/70 text-amber-100' : 'border-line text-emerald-300'
                 }`}
               >
                 {v}
@@ -414,7 +414,7 @@ export default function KMP() {
             <PatternUnderText text={text} pat={pat} i={f.i} j={f.j} />
             <FailureTable pat={pat} pi={pi} highlight={jumpTargetPi} />
           </div>
-          <div className='mt-3 text-xs text-white/70 font-mono'>
+          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f.msg} · matches so far
             <span className='text-emerald-300 ml-1'>[{matches.filter((_, k) => k * pat.length <= f.i).length}]</span>
           </div>
@@ -455,7 +455,7 @@ export default function KMP() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Why π is what it is</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           <TeX tex='\\pi[i]' /> = length of the longest proper prefix of
           <TeX tex='pat[0..i]' /> that is also a suffix of it. When the
           text pointer <TeX tex='i' /> and pattern pointer <TeX tex='j' />{' '}
@@ -466,7 +466,7 @@ export default function KMP() {
           prefix aligns with the same suffix, and continue at
           <TeX tex='j = \\pi[j-1]' />.
         </p>
-        <p className='text-sm text-gray-300 leading-relaxed'>
+        <p className='text-sm text-ink-2 leading-relaxed'>
           Amortised cost: each character in the text is only ever
           compared O(1) times per phase (any run of failed comparisons
           decreases <TeX tex='j' /> monotonically, so total decreases ≤
@@ -476,7 +476,7 @@ export default function KMP() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Related string algorithms</h2>
-        <ul className='text-sm text-gray-300 space-y-2 list-disc list-inside'>
+        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Z-algorithm</b> — computes the "Z-array" where
             <TeX tex='Z[i]' /> is the length of the longest substring

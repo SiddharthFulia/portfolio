@@ -132,7 +132,7 @@ function ArrayViz({ frame }) {
                   )}
                 </AnimatePresence>
               </motion.div>
-              <div className="text-[10px] text-gray-500 font-mono mt-1">{i}</div>
+              <div className="text-[10px] text-ink-3 font-mono mt-1">{i}</div>
             </div>
           )
         })}
@@ -242,7 +242,7 @@ export default function Arrays() {
       <VisualiserSection>
         <VizPanel>
           <ArrayViz frame={current} />
-          <div className="mt-3 text-xs text-gray-400 text-center min-h-[16px]">
+          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">
             {current?.msg}
           </div>
           <div className="mt-3">
@@ -261,7 +261,7 @@ export default function Arrays() {
             onSpeed={engine.setSpeed}
           />
 
-          <div className="h-px bg-white/10 my-1" />
+          <div className="h-px bg-line my-1" />
 
           <Field label="Insert" helper="Shifts elements to the right of the index.">
             <div className="grid grid-cols-2 gap-1.5">

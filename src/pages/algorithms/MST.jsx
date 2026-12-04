@@ -217,7 +217,7 @@ export default function MST() {
             <Chip tone="fuchsia">running total: {total}</Chip>
             <Chip tone="cyan">final MST: {totalFinal}</Chip>
           </div>
-          <div className="mt-3 text-xs text-gray-400 text-center min-h-[16px]">{current?.msg}</div>
+          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
           <div className="mt-3">
             <OperationLog frames={frames} activeFrame={engine.i} />
           </div>

@@ -108,10 +108,10 @@ function StackViz({ frame, input, mode }) {
           })}
         </AnimatePresence>
         {stack.length === 0 && (
-          <div className="py-8 text-center text-xs text-gray-500">(empty)</div>
+          <div className="py-8 text-center text-xs text-ink-3">(empty)</div>
         )}
       </div>
-      <div className="mt-2 text-[10px] text-gray-500 uppercase tracking-widest">stack — LIFO</div>
+      <div className="mt-2 text-[10px] text-ink-3 uppercase tracking-widest">stack — LIFO</div>
       {mode === 'brackets' && (
         <div className="mt-4 font-mono text-sm text-gray-200">
           {input.split('').map((c, i) => (
@@ -216,7 +216,7 @@ export default function Stacks() {
       <VisualiserSection>
         <VizPanel>
           <StackViz frame={current} input={brackets} mode={mode} />
-          <div className="mt-3 text-xs text-gray-400 text-center min-h-[16px]">{current?.msg}</div>
+          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
           <div className="mt-3">
             <OperationLog frames={frames} activeFrame={engine.i} />
           </div>

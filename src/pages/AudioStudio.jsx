@@ -10,6 +10,7 @@ import AudioRecorder from '../components/AudioRecorder'
 import VoiceCloneAnalysis from '../components/VoiceCloneAnalysis'
 import { FastTTS } from '../components/aitools'
 import useQueryState from '../hooks/useQueryState'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const KINDS = [
   { value: 'fast-tts',     label: 'Fast TTS',          icon: <ThunderboltOutlined />, blurb: 'Instant TTS via Browser voice or Cloud — no queue, sub-second.',       defaultModel: 'browser-or-cloud' },
@@ -363,6 +364,7 @@ export default function AudioStudio() {
 
   return (
     <section className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div aria-hidden className="ambient-orb -top-32 left-1/2 -translate-x-1/2" />
       <div aria-hidden className="ambient-orb ambient-orb-cool -bottom-40 -right-32" />
       <div className="relative max-w-4xl mx-auto min-w-0">
@@ -394,7 +396,7 @@ export default function AudioStudio() {
 
         <section className="mb-6 space-y-4">
           <div>
-            <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">Model</label>
+            <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Model</label>
             <Select className="w-full" value={model} onChange={setModel}
               showSearch allowClear
               placeholder="Search model…"
@@ -403,8 +405,8 @@ export default function AudioStudio() {
               options={MODELS[kind]} optionLabelProp="label"
               optionRender={(o) => (
                 <div className="py-0.5">
-                  <div className="text-[12px] font-semibold text-gray-100">{o.data.label}</div>
-                  <div className="text-[10px] text-gray-500">{o.data.blurb}</div>
+                  <div className="text-[12px] font-semibold text-ink-1">{o.data.label}</div>
+                  <div className="text-[10px] text-ink-3">{o.data.blurb}</div>
                 </div>
               )}
             />
@@ -420,7 +422,7 @@ export default function AudioStudio() {
             // but absorbing 600+ lines into a sub-component would risk
             // breakage. Iframe is the pragmatic move: same UX, lives
             // inside the Audio Studio tab so users don't go hunting.
-            <div className="rounded-lg border border-amber-500/30 overflow-hidden bg-black"
+            <div className="rounded-lg border border-accent/30 overflow-hidden bg-bg"
                  style={{ height: 'min(80vh, 900px)' }}>
               <iframe title="Lip Sync" src="/lipsync"
                 allow="camera; microphone; autoplay"
@@ -432,7 +434,7 @@ export default function AudioStudio() {
             // alternative wired up.
             <>
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">Song</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Song</label>
                 {sttDataUrl ? (
                   <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                     {/* Show as <video> if we got a video file, else <audio>.
@@ -441,10 +443,10 @@ export default function AudioStudio() {
                     {sttFile?.type?.startsWith('video/')
                       ? <video src={sttDataUrl} controls className="w-full max-h-48 rounded-lg" />
                       : <audio src={sttDataUrl} controls className="w-full" />}
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                       <span className="truncate">{sttFile?.name || 'uploaded song'}</span>
                       <button onClick={() => { setSttFile(null); setSttDataUrl(''); setSepResult(null) }}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-rose-500/40 hover:border-rose-400 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 transition-colors">
+                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
                       </button>
                     </div>
@@ -454,22 +456,22 @@ export default function AudioStudio() {
                     accept="audio/*,video/*"
                     beforeUpload={handleSttUpload}
                     style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '24px 0' }}>
-                    <UploadOutlined className="text-3xl text-amber-400 mb-2" />
-                    <p className="text-sm text-gray-300">Drop a song or music video</p>
-                    <p className="text-[10px] text-gray-500 mt-1">mp3 · wav · m4a · mp4 · webm · max 100 MB · audio track auto-extracted from video · runs on 5090</p>
+                    <UploadOutlined className="text-3xl text-accent mb-2" />
+                    <p className="text-sm text-ink-2">Drop a song or music video</p>
+                    <p className="text-[10px] text-ink-3 mt-1">mp3 · wav · m4a · mp4 · webm · max 100 MB · audio track auto-extracted from video · runs on 5090</p>
                   </Upload.Dragger>
                 )}
               </div>
               <label className="flex items-center justify-between gap-2 p-3 rounded-lg border border-line bg-surface-1 cursor-pointer">
                 <span className="flex items-center gap-2">
-                  <AudioOutlined className="text-base text-amber-300" />
-                  <span className="text-xs font-semibold text-gray-200">Transcribe vocals → lyrics</span>
-                  <span className="text-[10px] text-gray-500">+10-20s · Whisper on the vocals stem</span>
+                  <AudioOutlined className="text-base text-accent" />
+                  <span className="text-xs font-semibold text-ink-2">Transcribe vocals → lyrics</span>
+                  <span className="text-[10px] text-ink-3">+10-20s · Whisper on the vocals stem</span>
                 </span>
                 <input type="checkbox" checked={sepWithLyrics} onChange={e => setSepWithLyrics(e.target.checked)}
-                  className="w-4 h-4 accent-amber-500" />
+                  className="w-4 h-4 accent-accent" />
               </label>
-              <p className="text-[10px] text-gray-600 leading-snug">
+              <p className="text-[10px] text-ink-3 leading-snug">
                 Demucs splits the song into 4 audio stems: vocals, drums, bass, and everything else.
                 Each comes back as a separate playable / downloadable file. Runs on Sid's RTX 5090 —
                 beast.py must be online. First call downloads ~80 MB once.
@@ -484,7 +486,7 @@ export default function AudioStudio() {
                   (slower, Whisper-large-v3, fully local). We deliberately
                   don't name the cloud provider — keeps the brand neutral. */}
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">Engine</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Engine</label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { id: 'cloud', label: 'Cloud',     icon: <ThunderboltOutlined />, desc: 'Fast · sub-2s · Whisper auto-fallback' },
@@ -498,27 +500,27 @@ export default function AudioStudio() {
                             ? 'border-accent/60 bg-accent/10'
                             : 'border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2'
                         }`}>
-                        <div className={`text-xs font-semibold inline-flex items-center gap-1.5 ${active ? 'text-white' : 'text-gray-200'}`}>{p.icon}{p.label}</div>
-                        <div className={`text-[10px] leading-snug mt-0.5 ${active ? 'text-white/70' : 'text-gray-500'}`}>{p.desc}</div>
+                        <div className={`text-xs font-semibold inline-flex items-center gap-1.5 ${active ? 'text-ink-1' : 'text-ink-2'}`}>{p.icon}{p.label}</div>
+                        <div className={`text-[10px] leading-snug mt-0.5 ${active ? 'text-ink-1/70' : 'text-ink-3'}`}>{p.desc}</div>
                       </button>
                     )
                   })}
                 </div>
                 {sttProvider === '5090' && (
-                  <p className="text-[10px] text-gray-600 mt-1.5 leading-snug">
+                  <p className="text-[10px] text-ink-3 mt-1.5 leading-snug">
                     Runs on Sid's RTX 5090 — beast.py must be online. First call downloads ~3 GB once.
                   </p>
                 )}
               </div>
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">Audio</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Audio</label>
                 {sttDataUrl ? (
                   <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                     <audio src={sttDataUrl} controls className="w-full" />
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                       <span className="truncate">{sttFile?.name || 'recorded audio'}</span>
                       <button onClick={() => { setSttFile(null); setSttDataUrl(''); setSttResult(null) }}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-rose-500/40 hover:border-rose-400 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 transition-colors">
+                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
                       </button>
                     </div>
@@ -529,17 +531,17 @@ export default function AudioStudio() {
                       accept="audio/*,video/*"
                       beforeUpload={handleSttUpload}
                       style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '24px 0' }}>
-                      <UploadOutlined className="text-3xl text-amber-400 mb-2" />
-                      <p className="text-sm text-gray-300">Drop audio or click to upload</p>
-                      <p className="text-[10px] text-gray-500 mt-1">mp3 · wav · m4a · ogg · video (audio track) · max 25 MB</p>
+                      <UploadOutlined className="text-3xl text-accent mb-2" />
+                      <p className="text-sm text-ink-2">Drop audio or click to upload</p>
+                      <p className="text-[10px] text-ink-3 mt-1">mp3 · wav · m4a · ogg · video (audio track) · max 25 MB</p>
                     </Upload.Dragger>
                     {/* Speak directly into the mic as an alternative to upload.
                         Whisper happily transcribes the webm/opus the recorder
                         produces — no transcode step needed. */}
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-px bg-gray-800" />
-                      <span className="text-[10px] uppercase tracking-wider text-gray-600">or</span>
-                      <div className="flex-1 h-px bg-gray-800" />
+                      <div className="flex-1 h-px bg-surface-2" />
+                      <span className="text-[10px] uppercase tracking-wider text-ink-3">or</span>
+                      <div className="flex-1 h-px bg-surface-2" />
                     </div>
                     <AudioRecorder accentColor="#e879f9" maxSeconds={120}
                       onComplete={(d) => { setSttDataUrl(d); setSttFile(null); setSttResult(null); setError(null) }} />
@@ -547,9 +549,9 @@ export default function AudioStudio() {
                 )}
               </div>
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">Language hint</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Language hint</label>
                 <Select className="w-full" value={sttLanguage} onChange={setSttLanguage} options={STT_LANGUAGES} />
-                <p className="text-[10px] text-gray-600 mt-1">
+                <p className="text-[10px] text-ink-3 mt-1">
                   Auto-detect works well for clips ≥10s. Set a hint for short / mixed-language clips.
                 </p>
               </div>
@@ -559,16 +561,16 @@ export default function AudioStudio() {
             // (for voice-sing) optional melody track + consent gate.
             <>
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">
+                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">
                   Reference voice clip · 6–30s of clean speech
                 </label>
                 {vcRefDataUrl ? (
                   <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                     <audio src={vcRefDataUrl} controls className="w-full" />
-                    <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
+                    <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                       <span className="truncate">{vcRefFile?.name || 'recorded clip'}</span>
                       <button onClick={() => { setVcRefFile(null); setVcRefDataUrl('') }}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-rose-500/40 hover:border-rose-400 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 transition-colors">
+                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
                       </button>
                     </div>
@@ -579,14 +581,14 @@ export default function AudioStudio() {
                       accept="audio/*"
                       beforeUpload={handleVcRefUpload}
                       style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '24px 0' }}>
-                      <UploadOutlined className="text-3xl text-amber-400 mb-2" />
-                      <p className="text-sm text-gray-300">Drop a reference clip or click to upload</p>
-                      <p className="text-[10px] text-gray-500 mt-1">mp3 · wav · m4a · ogg · max 8 MB · 6–30s ideal</p>
+                      <UploadOutlined className="text-3xl text-accent mb-2" />
+                      <p className="text-sm text-ink-2">Drop a reference clip or click to upload</p>
+                      <p className="text-[10px] text-ink-3 mt-1">mp3 · wav · m4a · ogg · max 8 MB · 6–30s ideal</p>
                     </Upload.Dragger>
                     <div className="flex items-center gap-2">
-                      <div className="flex-1 h-px bg-gray-800" />
-                      <span className="text-[10px] uppercase tracking-wider text-gray-600">or record</span>
-                      <div className="flex-1 h-px bg-gray-800" />
+                      <div className="flex-1 h-px bg-surface-2" />
+                      <span className="text-[10px] uppercase tracking-wider text-ink-3">or record</span>
+                      <div className="flex-1 h-px bg-surface-2" />
                     </div>
                     <AudioRecorder accentColor="#e879f9" maxSeconds={30}
                       onComplete={(d) => { setVcRefDataUrl(d); setVcRefFile(null); setError(null) }} />
@@ -596,16 +598,16 @@ export default function AudioStudio() {
 
               {kind === 'voice-sing' && (
                 <div>
-                  <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">
-                    Melody track <span className="text-gray-600 normal-case font-normal">(optional · falls back to flat speech if empty)</span>
+                  <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">
+                    Melody track <span className="text-ink-3 normal-case font-normal">(optional · falls back to flat speech if empty)</span>
                   </label>
                   {vcMelodyDataUrl ? (
                     <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                       <audio src={vcMelodyDataUrl} controls className="w-full" />
-                      <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
+                      <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                         <span className="truncate">{vcMelodyFile?.name || 'hummed melody'}</span>
                         <button onClick={() => { setVcMelodyFile(null); setVcMelodyDataUrl('') }}
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-rose-500/40 hover:border-rose-400 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 transition-colors">
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                           <SyncOutlined className="text-[9px]" /> Replace
                         </button>
                       </div>
@@ -616,8 +618,8 @@ export default function AudioStudio() {
                         accept="audio/*"
                         beforeUpload={handleVcMelodyUpload}
                         style={{ background: 'transparent', borderColor: 'var(--luxe-border)', padding: '16px 0' }}>
-                        <UploadOutlined className="text-2xl text-amber-400 mb-1" />
-                        <p className="text-xs text-gray-300">Upload a hummed / sung melody (max 16 MB)</p>
+                        <UploadOutlined className="text-2xl text-accent mb-1" />
+                        <p className="text-xs text-ink-2">Upload a hummed / sung melody (max 16 MB)</p>
                       </Upload.Dragger>
                       <AudioRecorder accentColor="#fbbf24" maxSeconds={60}
                         onComplete={(d) => { setVcMelodyDataUrl(d); setVcMelodyFile(null); setError(null) }} />
@@ -628,12 +630,12 @@ export default function AudioStudio() {
 
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="text-[10px] uppercase tracking-wider text-gray-500">
+                  <label className="text-[10px] uppercase tracking-wider text-ink-3">
                     {kind === 'voice-sing' ? 'Lyrics' : 'Text to speak'}
                   </label>
                   {prompt && (
                     <button type="button" onClick={() => setPrompt('')}
-                      className="text-[10px] text-gray-500 hover:text-gray-300 transition-colors">clear</button>
+                      className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors">clear</button>
                   )}
                 </div>
                 <Input.TextArea value={prompt} onChange={e => setPrompt(e.target.value)}
@@ -646,22 +648,22 @@ export default function AudioStudio() {
               </div>
 
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">Language</label>
+                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Language</label>
                 <Select className="w-full" value={vcLanguage} onChange={setVcLanguage}
                   showSearch allowClear
                   placeholder="Search language…"
                   filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
                   options={XTTS_LANGUAGES} />
-                <p className="text-[10px] text-gray-600 mt-1">
+                <p className="text-[10px] text-ink-3 mt-1">
                   Pick the language of the lyrics — XTTS chooses the phoneme set from this.
                 </p>
               </div>
 
-              <label className="flex items-start gap-2 p-3 rounded-lg border border-amber-500/30 bg-amber-500/[0.04] cursor-pointer">
+              <label className="flex items-start gap-2 p-3 rounded-lg border border-accent/30 bg-accent/[0.04] cursor-pointer">
                 <input type="checkbox" checked={vcConsent}
                   onChange={e => setVcConsent(e.target.checked)}
-                  className="mt-0.5 accent-amber-400" />
-                <span className="text-[11px] text-amber-100/85 leading-relaxed">
+                  className="mt-0.5 accent-accent" />
+                <span className="text-[11px] text-accent/85 leading-relaxed">
                   I confirm I have the right to use this voice (my own, a consenting subject, or a licensed/public-domain source).
                   No real-person impersonation of public figures.
                 </span>
@@ -671,18 +673,18 @@ export default function AudioStudio() {
             <>
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <label className="text-[10px] uppercase tracking-wider text-gray-500">
+                  <label className="text-[10px] uppercase tracking-wider text-ink-3">
                     {kind === 'tts' ? 'Text to speak' : 'Prompt'}
                   </label>
                   <div className="flex items-center gap-1.5">
                     <button type="button" onClick={() => setHelperOpen(true)}
                       title="AI prompt helper + sample prompts"
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-amber-500/40 hover:border-amber-400 bg-amber-500/12 hover:bg-amber-500/20 text-amber-300 transition-colors">
+                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent transition-colors">
                       <BulbOutlined className="text-[10px]" /> Help me write
                     </button>
                     {prompt && (
                       <button type="button" onClick={() => setPrompt('')}
-                        className="text-[10px] text-gray-500 hover:text-gray-300 transition-colors">
+                        className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors">
                         clear
                       </button>
                     )}
@@ -700,8 +702,8 @@ export default function AudioStudio() {
               </div>
 
               <div>
-                <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">
-                  Duration · <span className="text-amber-300 font-mono">{duration}s</span>
+                <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">
+                  Duration · <span className="text-accent font-mono">{duration}s</span>
                 </label>
                 <Slider min={kind === 'tts' ? 1 : 3} max={kind === 'sfx' ? 47 : kind === 'music' ? 30 : 20}
                   value={duration} onChange={setDuration} />
@@ -709,7 +711,7 @@ export default function AudioStudio() {
 
               {kind === 'tts' && (
                 <div>
-                  <label className="text-[10px] uppercase tracking-wider text-gray-500 mb-1 block">Voice</label>
+                  <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Voice</label>
                   <Select className="w-full" value={voice} onChange={setVoice}
                     showSearch allowClear
                     placeholder="Search voice…"
@@ -731,17 +733,17 @@ export default function AudioStudio() {
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
                 {[
-                  { key: 'vocals', label: 'Vocals', tint: 'border-amber-500/40 bg-amber-500/5' },
-                  { key: 'drums',  label: 'Drums',  tint: 'border-amber-500/40 bg-amber-500/5' },
-                  { key: 'bass',   label: 'Bass',   tint: 'border-emerald-500/40 bg-emerald-500/5' },
-                  { key: 'other',  label: 'Other',  tint: 'border-cyan-500/40 bg-cyan-500/5' },
+                  { key: 'vocals', label: 'Vocals', tint: 'border-accent/40 bg-accent/5' },
+                  { key: 'drums',  label: 'Drums',  tint: 'border-accent/40 bg-accent/5' },
+                  { key: 'bass',   label: 'Bass',   tint: 'border-accent-emerald/40 bg-accent-emerald/5' },
+                  { key: 'other',  label: 'Other',  tint: 'border-accent-cyan/40 bg-accent-cyan/5' },
                 ].map(s => (
                   <div key={s.key} className={`rounded-lg border p-3 ${s.tint}`}>
                     <div className="flex items-center justify-between gap-2 mb-2">
-                      <span className="text-xs font-semibold text-gray-100">{s.label}</span>
+                      <span className="text-xs font-semibold text-ink-1">{s.label}</span>
                       {sepResult.stems?.[s.key] && (
                         <a href={sepResult.stems[s.key]} download
-                          className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300">
+                          className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-surface-2 hover:bg-surface-2 text-ink-2">
                           <DownloadOutlined /> Save
                         </a>
                       )}
@@ -749,24 +751,24 @@ export default function AudioStudio() {
                     {sepResult.stems?.[s.key] ? (
                       <audio src={sepResult.stems[s.key]} controls className="w-full" />
                     ) : (
-                      <p className="text-[10px] text-gray-500">not produced</p>
+                      <p className="text-[10px] text-ink-3">not produced</p>
                     )}
                   </div>
                 ))}
               </div>
               {sepResult.stems?.lyrics ? (
                 <details className="rounded-lg border border-line bg-surface-elevated p-3 mb-3">
-                  <summary className="text-xs font-semibold text-amber-300 cursor-pointer inline-flex items-center gap-1.5">
+                  <summary className="text-xs font-semibold text-accent cursor-pointer inline-flex items-center gap-1.5">
                     <EditOutlined /> Lyrics (Whisper on vocals stem)
                   </summary>
-                  <p className="mt-2 text-sm text-gray-100 leading-relaxed whitespace-pre-wrap">
+                  <p className="mt-2 text-sm text-ink-1 leading-relaxed whitespace-pre-wrap">
                     {sepResult.stems.lyrics}
                   </p>
                 </details>
               ) : sepWithLyrics ? (
-                <p className="text-[10px] text-gray-500 mb-3">Lyrics transcription was requested but came back empty.</p>
+                <p className="text-[10px] text-ink-3 mb-3">Lyrics transcription was requested but came back empty.</p>
               ) : null}
-              <div className="flex items-center justify-between gap-2 text-[10px] text-gray-500 font-mono">
+              <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                 <span>{sepResult.model}{sepResult.elapsedMs ? ` · ${(sepResult.elapsedMs/1000).toFixed(1)}s` : ''}</span>
                 <span>{job?.jobId}</span>
               </div>
@@ -776,28 +778,28 @@ export default function AudioStudio() {
           kind === 'stt' && sttResult ? (
             <>
               <div className="rounded-lg bg-surface-elevated border border-line p-3 mb-3 max-h-72 overflow-y-auto">
-                <p className="text-sm text-gray-100 leading-relaxed whitespace-pre-wrap">{sttResult.text || '(empty)'}</p>
+                <p className="text-sm text-ink-1 leading-relaxed whitespace-pre-wrap">{sttResult.text || '(empty)'}</p>
               </div>
               {Array.isArray(sttResult.chunks) && sttResult.chunks.length > 0 && (
                 <details className="mb-3">
-                  <summary className="text-[10px] uppercase tracking-wider text-gray-500 cursor-pointer hover:text-gray-300">
+                  <summary className="text-[10px] uppercase tracking-wider text-ink-3 cursor-pointer hover:text-ink-2">
                     Timestamps · {sttResult.chunks.length} segments
                   </summary>
                   <ul className="mt-2 space-y-0.5 max-h-40 overflow-y-auto bg-surface-elevated rounded p-2">
                     {sttResult.chunks.map((c, i) => (
-                      <li key={i} className="text-[10px] font-mono text-gray-400">
-                        <span className="text-amber-300">[{(c.timestamp?.[0] ?? 0).toFixed(1)}s → {(c.timestamp?.[1] ?? 0).toFixed(1)}s]</span> {c.text}
+                      <li key={i} className="text-[10px] font-mono text-ink-2">
+                        <span className="text-accent">[{(c.timestamp?.[0] ?? 0).toFixed(1)}s → {(c.timestamp?.[1] ?? 0).toFixed(1)}s]</span> {c.text}
                       </li>
                     ))}
                   </ul>
                 </details>
               )}
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[10px] text-gray-500 font-mono">
+                <span className="text-[10px] text-ink-3 font-mono">
                   {sttResult.model} · {sttResult.elapsedMs}ms
                 </span>
                 <button onClick={copyTranscript}
-                  className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40">
+                  className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent border border-accent/40">
                   <CopyOutlined /> Copy transcript
                 </button>
               </div>
@@ -806,9 +808,9 @@ export default function AudioStudio() {
             <>
               <audio src={job.outputUrl} controls className="w-full" />
               <div className="mt-3 flex items-center justify-between">
-                <span className="text-[10px] text-gray-500 font-mono">{job.jobId}</span>
+                <span className="text-[10px] text-ink-3 font-mono">{job.jobId}</span>
                 <a href={job.outputUrl} download
-                  className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40">
+                  className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent border border-accent/40">
                   <DownloadOutlined /> Download
                 </a>
               </div>
@@ -825,12 +827,12 @@ export default function AudioStudio() {
             </>
           ) : working ? (
             <div className="py-6 flex flex-col items-center gap-2">
-              <div className="w-8 h-8 rounded-full border-2 border-amber-500/30 border-t-amber-400 animate-spin" />
-              <p className="text-amber-300 text-sm font-semibold">{job?.status === 'processing' ? 'Generating audio…' : 'Queued'}</p>
+              <div className="w-8 h-8 rounded-full border-2 border-accent/30 border-t-accent motion-safe:animate-spin" />
+              <p className="text-accent text-sm font-semibold">{job?.status === 'processing' ? 'Generating audio…' : 'Queued'}</p>
               {Array.isArray(job?.logs) && job.logs.length > 0 && (
                 <ul className="mt-3 w-full max-h-40 overflow-y-auto bg-surface-elevated rounded-lg p-2 space-y-0.5">
                   {job.logs.slice(-10).map((l, i) => (
-                    <li key={i} className="text-[10px] font-mono text-amber-200/80 break-all">{l.msg}</li>
+                    <li key={i} className="text-[10px] font-mono text-accent/80 break-all">{l.msg}</li>
                   ))}
                 </ul>
               )}
@@ -843,13 +845,13 @@ export default function AudioStudio() {
               description={error}
               action={
                 <button onClick={generate}
-                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-300 hover:bg-amber-500/20 inline-flex items-center gap-1">
+                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent/40 bg-accent/12 text-accent hover:bg-accent/20 inline-flex items-center gap-1">
                   <ReloadOutlined /> Retry
                 </button>
               }
             />
           ) : (
-            <p className="text-xs text-gray-600 text-center py-8">Output will appear here</p>
+            <p className="text-xs text-ink-3 text-center py-8">Output will appear here</p>
           )}
         </section>
         )}
@@ -938,15 +940,15 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
     ? (typeof item.stems === 'string' ? (() => { try { return JSON.parse(item.stems) } catch { return null } })() : item.stems)
     : null
   return (
-    <div className={`luxe-card-hover group relative rounded-lg overflow-hidden border transition-colors bg-gray-900/40 p-3 ${
+    <div className={`luxe-card-hover group relative rounded-lg overflow-hidden border transition-colors bg-surface-1/40 p-3 ${
       checked
-        ? 'border-amber-400 ring-2 ring-amber-400/40'
-        : 'border-gray-800 hover:border-amber-400/50'
+        ? 'border-accent ring-2 ring-accent/40'
+        : 'border-line hover:border-accent/50'
     }`} onClick={handleClick}>
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-base text-amber-300">{kindIcon}</span>
-        <span className="text-[10px] uppercase tracking-wider text-gray-500 font-mono">{item.model}</span>
-        <span className="text-[10px] text-gray-600 ml-auto">
+        <span className="text-base text-accent">{kindIcon}</span>
+        <span className="text-[10px] uppercase tracking-wider text-ink-3 font-mono">{item.model}</span>
+        <span className="text-[10px] text-ink-3 ml-auto">
           {item.kind === 'separate' && stemsObj ? `${Object.keys(stemsObj).filter(k => k !== 'lyrics').length} stems`
            : item.kind === 'stt' && item.transcript ? `${item.transcript.length} ch`
            : item.duration ? `${item.duration}s`
@@ -957,14 +959,14 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       {item.kind === 'separate' && stemsObj ? (
         <div className="grid grid-cols-2 gap-1.5" onClick={e => e.stopPropagation()}>
           {[
-            { key: 'vocals', tint: 'border-amber-500/40' },
-            { key: 'drums',  tint: 'border-amber-500/40' },
-            { key: 'bass',   tint: 'border-emerald-500/40' },
-            { key: 'other',  tint: 'border-cyan-500/40' },
+            { key: 'vocals', tint: 'border-accent/40' },
+            { key: 'drums',  tint: 'border-accent/40' },
+            { key: 'bass',   tint: 'border-accent-emerald/40' },
+            { key: 'other',  tint: 'border-accent-cyan/40' },
           ].map(s => stemsObj[s.key] ? (
             <div key={s.key} className={`rounded-md border ${s.tint} p-1 bg-surface-elevated`}>
               <div className="flex items-center gap-1 mb-0.5">
-                <span className="text-[9px] uppercase text-gray-500 font-semibold">{s.key}</span>
+                <span className="text-[9px] uppercase text-ink-3 font-semibold">{s.key}</span>
               </div>
               <audio src={stemsObj[s.key]} controls className="w-full h-6" preload="none"
                 style={{ height: '24px' }} />
@@ -974,7 +976,7 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       ) :
       /* STT completed cards: show the transcript snippet inline */
       item.kind === 'stt' && item.transcript ? (
-        <div className="rounded-md border border-line bg-surface-elevated p-2 text-[11px] text-gray-200 leading-snug line-clamp-3"
+        <div className="rounded-md border border-line bg-surface-elevated p-2 text-[11px] text-ink-2 leading-snug line-clamp-3"
           onClick={e => e.stopPropagation()}>
           {item.transcript}
         </div>
@@ -984,37 +986,37 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       ) : isActive ? (
         <Link to={`/audio/${encodeURIComponent(item.jobId)}`}
           onClick={(e) => e.stopPropagation()}
-          className="h-10 flex flex-col items-center justify-center bg-gray-950 rounded hover:bg-gray-900 transition-colors">
-          <span className="text-xs text-amber-300 font-semibold inline-flex items-center gap-1.5">
+          className="h-10 flex flex-col items-center justify-center bg-bg rounded hover:bg-surface-1 transition-colors">
+          <span className="text-xs text-accent font-semibold inline-flex items-center gap-1.5">
             {item.status === 'processing' ? <><ThunderboltOutlined /> Watch live logs</> : 'Open detail'}
           </span>
         </Link>
       ) : (
-        <div className="h-10 flex items-center justify-center bg-gray-950 rounded">
-          <span className="text-xs uppercase tracking-wider text-gray-500 font-mono">failed</span>
+        <div className="h-10 flex items-center justify-center bg-bg rounded">
+          <span className="text-xs uppercase tracking-wider text-ink-3 font-mono">failed</span>
         </div>
       )}
       {/* Lyrics teaser line on stem-split cards */}
       {item.kind === 'separate' && stemsObj?.lyrics && (
-        <p className="text-[10px] text-amber-300/70 mt-2 line-clamp-2 leading-snug italic">
+        <p className="text-[10px] text-accent/70 mt-2 line-clamp-2 leading-snug italic">
           <EditOutlined /> {stemsObj.lyrics.slice(0, 100)}{stemsObj.lyrics.length > 100 ? '…' : ''}
         </p>
       )}
       {!(item.kind === 'separate' || item.kind === 'stt') && (
-        <p className="text-[10px] text-gray-500 mt-2 line-clamp-2 leading-snug">{item.prompt}</p>
+        <p className="text-[10px] text-ink-3 mt-2 line-clamp-2 leading-snug">{item.prompt}</p>
       )}
       {selectMode && <SelectCheckbox checked={checked} onToggle={onToggleSelect} />}
       {item.status !== 'completed' && (
         <div className={`pointer-events-none absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
-          item.status === 'failed' ? 'bg-rose-500/80 text-white'
-          : item.status === 'processing' ? 'bg-cyan-500/80 text-white'
-          : 'bg-amber-500/80 text-black'
+          item.status === 'failed' ? 'bg-accent-rose/80 text-ink-1'
+          : item.status === 'processing' ? 'bg-accent-cyan/80 text-ink-1'
+          : 'bg-accent/80 text-accent-ink'
         }`}>{item.status}</div>
       )}
       {!selectMode && onDelete && (
         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete() }}
           title="Delete"
-          className="absolute top-1.5 right-1.5 w-7 h-7 flex items-center justify-center rounded-lg bg-surface-elevated hover:bg-rose-600 text-gray-200 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity">
+          className="absolute top-1.5 right-1.5 w-7 h-7 flex items-center justify-center rounded-lg bg-surface-elevated hover:bg-accent-rose text-ink-2 hover:text-ink-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <DeleteOutlined className="text-xs" />
         </button>
       )}
@@ -1037,10 +1039,10 @@ function KindCard({ kind: k, active, onSelect }) {
         </span>
       )}
       <div className="relative">
-        <p className={`text-sm font-bold inline-flex items-center gap-2 ${active ? 'text-white' : 'text-gray-200'}`}>
+        <p className={`text-sm font-bold inline-flex items-center gap-2 ${active ? 'text-ink-1' : 'text-ink-2'}`}>
           {k.icon}{k.label}
         </p>
-        <p className={`text-[10px] mt-0.5 leading-snug ${active ? 'text-gray-300' : 'text-gray-500'}`}>{k.blurb}</p>
+        <p className={`text-[10px] mt-0.5 leading-snug ${active ? 'text-ink-2' : 'text-ink-3'}`}>{k.blurb}</p>
       </div>
     </button>
   )

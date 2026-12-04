@@ -682,7 +682,7 @@ export default function Pacman() {
       status={status}
       extraStats={
         <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-white/40">Lives</span>
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-yellow-300">{lives}</span>
         </div>
       }
@@ -710,13 +710,13 @@ export default function Pacman() {
         />
       </div>
 
-      <div className="sm:hidden grid grid-cols-3 gap-2 p-3 border-t border-white/10 bg-white/5">
+      <div className="sm:hidden grid grid-cols-3 gap-2 p-3 border-t border-line bg-white/5">
         <div />
-        <button type="button" onTouchStart={() => nudge('up')}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-white text-lg active:bg-white/20">↑</button>
+        <button type="button" onTouchStart={() => nudge('up')}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
         <div />
-        <button type="button" onTouchStart={() => nudge('left')}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-white text-lg active:bg-white/20">←</button>
-        <button type="button" onTouchStart={() => nudge('down')}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-white text-lg active:bg-white/20">↓</button>
-        <button type="button" onTouchStart={() => nudge('right')} className="h-12 rounded-lg bg-white/10 border border-white/20 text-white text-lg active:bg-white/20">→</button>
+        <button type="button" onTouchStart={() => nudge('left')}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
+        <button type="button" onTouchStart={() => nudge('down')}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
+        <button type="button" onTouchStart={() => nudge('right')} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
       </div>
     </GameShell>
   )

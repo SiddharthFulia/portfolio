@@ -581,7 +581,7 @@ export default function Frogger() {
       title="Frogger"
       category="Arcade"
       score={score} level={level} status={status}
-      extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-white/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
+      extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-ink-1/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
       soundOn={soundOn} onSoundToggle={() => setSoundOn((v) => !v)}
       onRestart={reset}
       onPause={() => setStatus((v) => v === 'paused' ? 'playing' : (v === 'playing' ? 'paused' : v))}
@@ -599,7 +599,7 @@ export default function Frogger() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[82vh] block bg-black" />
+      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[82vh] block bg-bg" />
     </GameShell>
   )
 }

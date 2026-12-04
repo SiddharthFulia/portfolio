@@ -1,69 +1,46 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { projects } from "../constants";
+import { projects, publications } from "../constants";
 import Reveal from "../components/redesign/motion/Reveal";
 import SplitHeading from "../components/redesign/motion/SplitHeading";
-import SpotlightCard from "../components/redesign/ui/SpotlightCard";
+import GlassCard from "../components/redesign/ui/GlassCard";
+import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import CountUp from "../components/redesign/ui/CountUp";
-import BigFooterCTA from "../components/redesign/sections/BigFooterCTA";
+import MediaPoster from "../components/redesign/media/MediaPoster";
+import { PROJECT_COVERS } from "../components/redesign/covers";
 
 /* ── Data mapping (presentation only — source of truth stays constants/index.js) ──
    Flagships = the entries that ship with an iconUrl (the 7 headline projects).
    OSS repos = everything else, grouped by the first segment of their tag.
-   Chess appears exactly once (the old page duplicated it as a second
-   hand-written "live" card). The header count is derived from these two
-   arrays, so it always equals what is actually rendered. */
+   Chess appears exactly once. Header counts derive from these arrays, so they
+   always equal what is actually rendered. */
 
 const flagshipSource = projects.filter((p) => p.iconUrl);
 const ossRepos = projects.filter((p) => !p.iconUrl);
 const TOTAL = flagshipSource.length + ossRepos.length;
 
-// Per-flagship layout metadata: bento span, stack chips, optional live route.
-// Keys match `name` in constants/index.js — unknown names fall back to a 1x1 tile.
-const FLAGSHIP_META = {
-  "Chess Platform": {
-    order: 0,
-    size: "xl",
-    route: "/chess",
-    routeLabel: "Visualize Live",
-    stack: ["Stockfish 17 WASM", "chess.js", "Web Workers", "SQLite", "React + Vite"],
-    note: "Engine repo is private — request access via GitHub.",
-  },
-  "Passionfruit Platform": {
-    order: 1,
-    size: "wide",
-    stack: ["Node", "RabbitMQ", "GA4", "Mailgun"],
-  },
-  GrabPhisher: {
-    order: 2,
-    size: "sm",
-    stack: ["EvolveGCN", "Node2vec", "PyTorch"],
-  },
-  CrickSpeakAI: {
-    order: 3,
-    size: "sm",
-    stack: ["CNN", "LSTM", "LLM commentary"],
-  },
-  "IoT Soil Testing & Crop Recommender": {
-    order: 4,
-    size: "wide",
-    stack: ["Arduino", "ML", "IEEE Xplore"],
-  },
-  "Quantum-Resistant Cryptography": {
-    order: 5,
-    size: "sm",
-    stack: ["Post-quantum", "100MB+ files"],
-  },
-  "LTTS Knowledge Graph": {
-    order: 6,
-    size: "sm",
-    stack: ["NLP", "Knowledge graphs"],
-  },
-};
-
+/* Per-flagship layout metadata — bento span, stack chips, category hue,
+   optional in-app route and MediaPoster slug — now lives ON the entries in
+   constants/index.js (order / size / route / routeLabel / slug / hue /
+   stack / note). Art priority inside a tile: PROJECT_COVERS SVG (research
+   work with no live UI) → MediaPoster slug (live site route: poster +
+   hover-play loop; falls back to a typographic tile until media is
+   captured). Entries missing the fields fall back to order 99 / sm / []. */
 const flagships = flagshipSource
-  .map((p) => ({ ...p, meta: FLAGSHIP_META[p.name] || { order: 99, size: "sm", stack: [] } }))
+  .map((p) => ({
+    ...p,
+    meta: {
+      order: p.order ?? 99,
+      size: p.size ?? "sm",
+      route: p.route,
+      routeLabel: p.routeLabel,
+      slug: p.slug,
+      hue: p.hue,
+      stack: p.stack ?? [],
+      note: p.note,
+    },
+  }))
   .sort((a, b) => a.meta.order - b.meta.order);
 
 const SPAN = {
@@ -72,12 +49,18 @@ const SPAN = {
   sm: "",
 };
 
-// OSS group labels, keyed by the first segment of the tag ("AI · OSS" → "AI").
+/* ── OSS groups: label + category hue keyed by the first tag segment ── */
 const OSS_GROUP_LABELS = {
   AI: "AI tooling",
   Video: "Video tooling",
   "3D": "3D & splats",
   Frontend: "Frontend",
+};
+const OSS_GROUP_HUES = {
+  AI: "var(--cat-ai)",
+  Video: "var(--cat-sim)",
+  "3D": "var(--cat-game)",
+  Frontend: "var(--cat-tool)",
 };
 
 const ossGroups = (() => {
@@ -91,10 +74,15 @@ const ossGroups = (() => {
     }
     byKey.get(key).push(repo);
   }
-  return order.map((key) => ({ key, label: OSS_GROUP_LABELS[key] || key, items: byKey.get(key) }));
+  return order.map((key) => ({
+    key,
+    label: OSS_GROUP_LABELS[key] || key,
+    hue: OSS_GROUP_HUES[key] || "var(--accent)",
+    items: byKey.get(key),
+  }));
 })();
 
-/* ── Share buttons (functionality unchanged — restyled to kit tokens, 44px targets) ── */
+/* ── Share buttons (functionality unchanged — kit tokens, 44px targets) ── */
 const ShareButtons = ({ url, className = "" }) => {
   const [copied, setCopied] = useState(false);
   const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`;
@@ -102,12 +90,9 @@ const ShareButtons = ({ url, className = "" }) => {
   const copyLink = (e) => {
     e?.preventDefault?.();
     e?.stopPropagation?.();
-    // navigator.clipboard.writeText returns a promise that rejects when
-    // clipboard permission is denied — headless browsers, iframes, and
-    // insecure origins all reject. Swallow it so the smoke test (and
-    // real users on those environments) don't see an unhandled rejection.
-    // Fall back to a hidden textarea + execCommand for older / restricted
-    // contexts.
+    // navigator.clipboard.writeText rejects when clipboard permission is
+    // denied (headless browsers, iframes, insecure origins). Swallow it and
+    // fall back to a hidden textarea + execCommand for restricted contexts.
     const doCopy = async () => {
       try {
         if (navigator.clipboard?.writeText) {
@@ -163,27 +148,53 @@ const ShareButtons = ({ url, className = "" }) => {
 const ACTION_PRIMARY =
   "inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-accent px-5 text-[15px] font-semibold text-accent-ink transition-opacity hover:opacity-90";
 const ACTION_SECONDARY =
-  "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line-strong px-5 text-[15px] font-medium text-ink-1 transition-colors hover:bg-white/5";
+  "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-line-strong px-5 text-[15px] font-medium text-ink-1 transition-colors hover:bg-surface-2";
 
-/* ── Flagship bento tile — the kit BentoProjects pattern, inlined so each
-     tile can carry multiple real links (route + repo) and the share buttons.
-     No media files exist for these projects, so every tile uses the kit's
-     typographic fallback (ghost serif glyph) instead of stock photos. ── */
+/* ── Stack chip ── */
+const StackChips = ({ items }) =>
+  items?.length ? (
+    <ul className="mt-4 flex flex-wrap gap-1.5">
+      {items.map((s) => (
+        <li key={s} className="rounded-full border border-line bg-surface-1/70 px-2.5 py-1 font-mono text-[11px] text-ink-2 backdrop-blur">
+          {s}
+        </li>
+      ))}
+    </ul>
+  ) : null;
+
+/* ── Flagship bento tile — art band on top (cover SVG / MediaPoster with
+     hover-play loop / typographic fallback), full blurb + stack + links
+     below. Nothing is clamped or scrolled. ── */
 const FlagshipTile = ({ project, index }) => {
   const { meta } = project;
   const isXl = meta.size === "xl";
+  const Cover = PROJECT_COVERS[project.name];
   return (
     <Reveal delay={(index % 4) * 0.06} className={SPAN[meta.size] || ""}>
-      <SpotlightCard className="flex h-full min-w-0 flex-col justify-end p-6 sm:p-7">
-        {/* Typographic placeholder — intentional, unlike a mismatched stock photo */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-          <span className={`absolute -top-6 right-0 select-none font-serif italic leading-none text-white/[0.04] ${isXl ? "text-[11rem]" : "text-[7rem]"}`}>
-            {project.name.slice(0, 2)}
-          </span>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0e]/70 via-transparent to-transparent" />
+      <GlassCard hue={meta.hue || "var(--accent)"} className="flex h-full min-w-0 flex-col">
+        {/* Art band */}
+        <div
+          className={`relative w-full shrink-0 overflow-hidden border-b border-line ${
+            isXl ? "min-h-[220px] flex-1" : "h-[150px] sm:h-[170px]"
+          }`}
+        >
+          <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:transform-none">
+            {Cover ? (
+              <Cover className="h-full w-full" />
+            ) : (
+              <MediaPoster
+                slug={meta.slug || project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+                title={project.name}
+                alt={`${project.name} preview`}
+                play="hover"
+                className="h-full w-full"
+              />
+            )}
+          </div>
         </div>
 
-        <div className="relative min-w-0">
+        {/* Content — always fully visible */}
+        <div className="relative min-w-0 p-6 sm:p-7">
           <span className="eyebrow">{project.tag}</span>
           <h3 className={`mt-2 break-words font-bold tracking-tight text-ink-1 ${isXl ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
             {project.name}
@@ -192,15 +203,7 @@ const FlagshipTile = ({ project, index }) => {
             {project.description}
           </p>
 
-          {meta.stack.length > 0 && (
-            <ul className="mt-4 flex flex-wrap gap-1.5">
-              {meta.stack.map((s) => (
-                <li key={s} className="rounded-full border border-line bg-black/30 px-2.5 py-1 font-mono text-[11px] text-ink-2 backdrop-blur">
-                  {s}
-                </li>
-              ))}
-            </ul>
-          )}
+          <StackChips items={meta.stack} />
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
             {meta.route && (
@@ -228,102 +231,170 @@ const FlagshipTile = ({ project, index }) => {
             </p>
           )}
         </div>
-      </SpotlightCard>
+      </GlassCard>
     </Reveal>
   );
 };
 
-const Projects = () => (
-  <section className="relative min-h-screen overflow-hidden bg-bg pt-28 text-ink-1">
-    <div className="mx-auto w-full max-w-container px-5 sm:px-8">
-
-      {/* ── Page header ── */}
-      <Reveal>
-        <p className="eyebrow">
-          Work · <CountUp to={TOTAL} /> projects
-        </p>
-      </Reveal>
-      <SplitHeading
-        as="h1"
-        className="mt-4 max-w-[16ch] text-h1 font-extrabold tracking-tight"
-        text="Selected *projects*"
+/* ── OSS repo card — typographic MediaPoster cover (its built-in fallback;
+     upgrades automatically if media is ever captured for the slug), full
+     description, stack chips from the repo entry, GitHub + share. ── */
+const OssCard = ({ repo, hue, index }) => (
+  <Reveal delay={(index % 3) * 0.06} className="h-full">
+    <GlassCard hue={hue} className="flex h-full min-w-0 flex-col">
+      <MediaPoster
+        slug={repo.name}
+        title={repo.name}
+        alt={`${repo.name} cover`}
+        className="aspect-[16/7] w-full shrink-0 border-b border-line"
       />
-      <Reveal delay={0.15}>
-        <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-2">
-          {flagshipSource.length} flagship builds — production, research and a full chess
-          platform — plus {ossRepos.length} open-source tools, grouped by what they do.
-        </p>
-      </Reveal>
-
-      {/* ── Flagship work: bento grid ── */}
-      <div className="mt-16">
-        <Reveal>
-          <div className="flex flex-wrap items-baseline gap-3">
-            <h2 className="eyebrow">Flagship work</h2>
-            <span className="font-mono text-[12px] tabular-nums text-ink-3">{flagships.length}</span>
-            <span aria-hidden className="h-px min-w-8 flex-1 bg-line" />
-          </div>
-        </Reveal>
-        <div className="mt-6 grid grid-flow-dense grid-cols-1 gap-4 md:auto-rows-[minmax(250px,auto)] md:grid-cols-4">
-          {flagships.map((p, i) => (
-            <FlagshipTile key={p.name} project={p} index={i} />
-          ))}
+      <div className="flex min-w-0 flex-1 flex-col p-5">
+        <span className="eyebrow">{repo.tag}</span>
+        <h4 className="mt-1.5 break-words font-mono text-[15px] font-medium text-ink-1">{repo.name}</h4>
+        <p className="mt-2 text-[14px] leading-relaxed text-ink-2">{repo.description}</p>
+        <StackChips items={repo.stack} />
+        <div className="mt-auto flex flex-wrap items-center gap-1 pt-4">
+          {repo.link && (
+            <a
+              href={repo.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1 pr-2 text-[14px] font-medium text-ink-2 transition-colors hover:text-accent"
+            >
+              {repo.linkLabel} <span aria-hidden>↗</span>
+            </a>
+          )}
+          <ShareButtons url={repo.link || window.location.href} className="ml-auto" />
         </div>
       </div>
+    </GlassCard>
+  </Reveal>
+);
 
-      {/* ── Open-source tooling: compact grouped list, everything visible ── */}
-      <div className="mt-20">
+/* ── Filter chip (≥44px touch target, pressed state, live count) ── */
+const FilterChip = ({ active, onClick, label, count }) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    onClick={onClick}
+    className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-5 text-[14px] font-medium transition-colors ${
+      active
+        ? "border-transparent bg-accent text-accent-ink"
+        : "border-line-strong bg-surface-1/60 text-ink-2 hover:text-ink-1"
+    }`}
+  >
+    {label}
+    <span className={`font-mono text-[11px] tabular-nums ${active ? "text-accent-ink/80" : "text-ink-3"}`}>{count}</span>
+  </button>
+);
+
+const FILTERS = [
+  { key: "all", label: "All", count: TOTAL },
+  { key: "flagship", label: "Flagship", count: flagships.length },
+  ...ossGroups.map((g) => ({ key: g.key, label: g.label, count: g.items.length })),
+];
+
+const Projects = () => {
+  const [filter, setFilter] = useState("all");
+
+  const showFlagships = filter === "all" || filter === "flagship";
+  const visibleGroups = useMemo(
+    () => (filter === "all" ? ossGroups : ossGroups.filter((g) => g.key === filter)),
+    [filter]
+  );
+  const visibleOssCount = visibleGroups.reduce((n, g) => n + g.items.length, 0);
+
+  return (
+    <section className="relative min-h-screen overflow-hidden bg-bg pt-28 text-ink-1">
+      <AmbientBackdrop hues={["var(--accent)", "var(--cat-eng)", "var(--fuchsia)"]} />
+      <div className="mx-auto w-full max-w-container px-5 sm:px-8">
+
+        {/* ── Page header ── */}
         <Reveal>
-          <div className="flex flex-wrap items-baseline gap-3">
-            <h2 className="eyebrow">Open source</h2>
-            <span className="font-mono text-[12px] tabular-nums text-ink-3">{ossRepos.length} repos</span>
-            <span aria-hidden className="h-px min-w-8 flex-1 bg-line" />
+          <p className="eyebrow">~/projects</p>
+        </Reveal>
+        <SplitHeading
+          as="h1"
+          className="mt-4 max-w-[18ch] text-h1 font-extrabold tracking-tight"
+          text="Work that *shipped*"
+        />
+        <Reveal delay={0.12}>
+          <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-2">
+            {flagships.length} flagship builds — production systems, published research and a
+            full chess platform — plus {ossRepos.length} open-source tools, grouped by what they do.
+          </p>
+        </Reveal>
+        <Reveal delay={0.18}>
+          <p className="mt-3 font-mono text-[13px] tabular-nums text-ink-3">
+            <CountUp to={TOTAL} /> projects · <CountUp to={publications.length} /> research papers
+          </p>
+        </Reveal>
+
+        {/* ── Filter chips — live counts, show/hide only (everything in the
+              active filter stays fully visible; no pagination) ── */}
+        <Reveal delay={0.22}>
+          <div role="group" aria-label="Filter projects by category" className="mt-8 flex flex-wrap gap-2">
+            {FILTERS.map((f) => (
+              <FilterChip
+                key={f.key}
+                active={filter === f.key}
+                onClick={() => setFilter(f.key)}
+                label={f.label}
+                count={f.count}
+              />
+            ))}
           </div>
         </Reveal>
 
-        {ossGroups.map((group) => (
-          <Reveal key={group.key} className="mt-10 first:mt-6">
-            <h3 className="font-serif text-2xl italic text-ink-1">
-              {group.label} <span className="font-mono not-italic text-[12px] tabular-nums text-ink-3">{group.items.length}</span>
-            </h3>
-            <ul className="mt-4 border-t border-line">
-              {group.items.map((repo) => (
-                <li
-                  key={repo.name}
-                  className="grid grid-cols-1 items-center gap-x-6 gap-y-1 border-b border-line py-4 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)_auto]"
-                >
-                  <h4 className="min-w-0 break-words font-mono text-[15px] font-medium text-ink-1">
-                    {repo.name}
-                  </h4>
-                  <p className="min-w-0 break-words text-[15px] leading-relaxed text-ink-2">
-                    {repo.description}
-                  </p>
-                  <div className="flex min-w-0 flex-wrap items-center gap-1 md:justify-end">
-                    {repo.link && (
-                      <a
-                        href={repo.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-1 px-2 text-[15px] font-medium text-ink-2 transition-colors hover:text-accent"
-                      >
-                        {repo.linkLabel} <span aria-hidden>↗</span>
-                      </a>
-                    )}
-                    <ShareButtons url={repo.link || window.location.href} />
-                  </div>
-                </li>
+        {/* ── Flagship work: bento grid ── */}
+        {showFlagships && (
+          <div className="mt-14">
+            <Reveal>
+              <div className="flex flex-wrap items-baseline gap-3">
+                <h2 className="eyebrow">Flagship work</h2>
+                <span className="font-mono text-[12px] tabular-nums text-ink-3">{flagships.length}</span>
+                <span aria-hidden className="h-px min-w-8 flex-1 bg-line" />
+              </div>
+            </Reveal>
+            <div className="mt-6 grid grid-flow-dense grid-cols-1 gap-4 md:auto-rows-[minmax(250px,auto)] md:grid-cols-4">
+              {flagships.map((p, i) => (
+                <FlagshipTile key={p.name} project={p} index={i} />
               ))}
-            </ul>
-          </Reveal>
-        ))}
-      </div>
-    </div>
+            </div>
+          </div>
+        )}
 
-    {/* ── Big closing CTA ── */}
-    <div className="mt-24">
-      <BigFooterCTA />
-    </div>
-  </section>
-);
+        {/* ── Open-source tooling: grouped cards, everything visible ── */}
+        {visibleGroups.length > 0 && (
+          <div className={showFlagships ? "mt-20" : "mt-14"}>
+            <Reveal>
+              <div className="flex flex-wrap items-baseline gap-3">
+                <h2 className="eyebrow">Open source</h2>
+                <span className="font-mono text-[12px] tabular-nums text-ink-3">{visibleOssCount} repos</span>
+                <span aria-hidden className="h-px min-w-8 flex-1 bg-line" />
+              </div>
+            </Reveal>
+
+            {visibleGroups.map((group) => (
+              <div key={group.key} className="mt-10 first-of-type:mt-6">
+                <Reveal>
+                  <h3 className="font-serif text-2xl italic text-ink-1">
+                    {group.label}{" "}
+                    <span className="font-mono not-italic text-[12px] tabular-nums text-ink-3">{group.items.length}</span>
+                  </h3>
+                </Reveal>
+                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {group.items.map((repo, i) => (
+                    <OssCard key={repo.name} repo={repo} hue={group.hue} index={i} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
 
 export default Projects;

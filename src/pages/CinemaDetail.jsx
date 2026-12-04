@@ -101,18 +101,18 @@ function CinemaOutput({ job }) {
           tracking — keeps the page tidy for fresh, never-rendered
           projects. */}
       {(downloadHref || latestRender) && (
-        <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/8 to-amber-500/8 p-4 flex flex-wrap items-center gap-3 justify-between">
+        <div className="rounded-2xl border border-accent-emerald/30 bg-gradient-to-br from-accent-emerald/10 to-accent/10 p-4 flex flex-wrap items-center gap-3 justify-between">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-emerald-300/80">Latest render</p>
-            <p className="text-sm text-white mt-1">
+            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent-emerald">Latest render</p>
+            <p className="text-sm text-ink-1 mt-1">
               {latestRender
-                ? <>render <span className="font-mono text-amber-200">{latestRender.renderId.slice(-12)}</span> · status <span className="font-mono text-amber-200">{latestRender.status}</span></>
+                ? <>render <span className="font-mono text-accent">{latestRender.renderId.slice(-12)}</span> · status <span className="font-mono text-accent">{latestRender.status}</span></>
                 : 'No render attempts yet — hit "Render" on a shot to start.'}
             </p>
           </div>
           {downloadHref && (
             <a href={downloadHref}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-emerald-500/50 bg-emerald-500/15 text-emerald-100 hover:bg-emerald-500/25">
+              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-accent-emerald/50 bg-accent-emerald/15 text-accent-emerald hover:bg-accent-emerald/25">
               <DownloadOutlined /> Download combined mp4
             </a>
           )}
@@ -121,35 +121,35 @@ function CinemaOutput({ job }) {
 
       {/* Per-shot list + per-shot Render-in-AI-Video shortcut */}
       {shots.length > 0 && (
-        <div className="rounded-2xl border border-amber-500/30 bg-gray-900/40 p-4 space-y-3">
+        <div className="glass-surface rounded-card p-4 space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-amber-300">{shots.length} planned shots</h3>
-            <span className="text-[10px] font-mono text-gray-500">
+            <h3 className="text-sm font-semibold text-accent">{shots.length} planned shots</h3>
+            <span className="text-[10px] font-mono text-ink-3">
               {job.shotCount || shots.length} · {job.aspectRatio} · {job.resolution}
             </span>
           </div>
           {job.masterPrompt && (
-            <p className="text-[11px] text-gray-400 leading-relaxed italic border-l-2 border-amber-500/40 pl-3">
+            <p className="text-[11px] text-ink-2 leading-relaxed italic border-l-2 border-accent/40 pl-3">
               {job.masterPrompt}
             </p>
           )}
           <ol className="space-y-2">
             {shots.map((p, i) => (
-              <li key={i} className="rounded-lg border border-line bg-surface-elevated p-3 hover:border-amber-500/40 transition-colors">
+              <li key={i} className="rounded-lg border border-line bg-surface-elevated p-3 hover:border-accent/40 transition-colors">
                 <div className="flex items-center justify-between mb-1 gap-2 flex-wrap">
-                  <span className="text-[10px] font-mono text-amber-400 font-bold">SHOT {i + 1}</span>
+                  <span className="text-[10px] font-mono text-accent font-bold">SHOT {i + 1}</span>
                   <div className="flex items-center gap-1">
                     <button onClick={() => copy(p)}
-                      className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-300">
+                      className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-surface-2 hover:bg-surface-2/70 text-ink-2 min-h-[32px]">
                       <CopyOutlined /> Copy
                     </button>
                     <button onClick={() => sendToAIVideo(p)}
-                      className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-cyan-500/12 hover:bg-cyan-500/20 text-cyan-200 border border-cyan-500/40">
+                      className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-accent/10 hover:bg-accent/20 text-accent border border-accent/40 min-h-[32px]">
                       <SendOutlined /> Render
                     </button>
                   </div>
                 </div>
-                <p className="text-[11px] text-gray-300 font-mono leading-relaxed">{p}</p>
+                <p className="text-[11px] text-ink-2 font-mono leading-relaxed">{p}</p>
               </li>
             ))}
           </ol>
@@ -161,26 +161,26 @@ function CinemaOutput({ job }) {
           come from job_logs filtered by cinemaRenderId, ordered ASC by
           ts, with `shotIndex` computed server-side. */}
       {latestRender && (
-        <section className="rounded-2xl border border-gray-800 bg-gray-900/40 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-800 bg-gradient-to-r from-amber-500/8 to-fuchsia-500/5">
+        <section className="glass-surface rounded-card overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-line bg-gradient-to-r from-accent/5 to-transparent">
             <div className="flex items-center gap-2">
               <span className={`w-1.5 h-1.5 rounded-full ${
-                latestRender.status === 'completed' ? 'bg-emerald-400'
-                : latestRender.status === 'failed' ? 'bg-rose-400'
-                : 'bg-amber-400 animate-pulse'
+                latestRender.status === 'completed' ? 'bg-accent-emerald'
+                : latestRender.status === 'failed' ? 'bg-accent-rose'
+                : 'bg-accent motion-safe:animate-pulse'
               }`} />
-              <span className="text-[10px] uppercase tracking-wider font-semibold text-gray-300">
+              <span className="text-[10px] uppercase tracking-wider font-semibold text-ink-2">
                 Combined logs · {logs.length} {logs.length === 1 ? 'event' : 'events'}
               </span>
             </div>
             <button onClick={refreshLogs}
-              className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white transition-colors">
+              className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-line hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
               <ReloadOutlined className="text-[9px]" /> Refresh
             </button>
           </div>
-          <div className="max-h-96 overflow-y-auto p-3 bg-surface-elevated">
+          <div data-theme="dark" className="max-h-96 overflow-y-auto p-3 bg-surface-1" data-lenis-prevent>
             {logs.length === 0 ? (
-              <p className="text-center text-gray-600 text-xs py-6">
+              <p className="text-center text-ink-3 text-xs py-6">
                 No logs yet — they stream in as each shot runs.
               </p>
             ) : (
@@ -191,11 +191,11 @@ function CinemaOutput({ job }) {
                     : (line.shotIndex != null ? `SHOT ${String(line.shotIndex + 1).padStart(2, '0')}` : '─')
                   const shotTone = line.shotIndex === -1
                     ? 'text-violet-300'
-                    : (line.shotIndex != null ? 'text-amber-300' : 'text-gray-500')
+                    : (line.shotIndex != null ? 'text-accent' : 'text-ink-3')
                   return (
                     <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_1fr] gap-2 items-baseline">
                       <span className={`${shotTone} text-[9px] uppercase tracking-wider`}>{shotLabel}</span>
-                      <span className="text-gray-300 break-words">{line.msg}</span>
+                      <span className="text-ink-2 break-words">{line.msg}</span>
                     </li>
                   )
                 })}
@@ -212,7 +212,7 @@ export default function CinemaDetail() {
   return <JobDetailPage
     lane="cinema"
     title="Cinema"
-    accentClass="text-white"
+    accentClass="text-ink-1"
     backTo="/cinema"
     getStatus={getCinemaStatus}
     idKey="projectId"

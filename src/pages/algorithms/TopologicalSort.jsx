@@ -277,14 +277,14 @@ export default function TopologicalSort() {
         <VizPanel>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
             <div className='min-w-0'>
-              <div className='text-xs text-white/60 mb-1'>Kahn · step {kEng.i + 1}/{kahn.frames.length}</div>
+              <div className='text-xs text-ink-1/60 mb-1'>Kahn · step {kEng.i + 1}/{kahn.frames.length}</div>
               <GraphSVG nodes={nodes} edges={edges} frame={kF} kahn={true} />
               <div className='text-xs mt-1 font-mono break-words'>
-                <span className='text-white/60'>queue: </span>
+                <span className='text-ink-1/60'>queue: </span>
                 <span className='text-rose-300'>[{(kF?.q || []).join(', ')}]</span>
               </div>
               <div className='text-xs mt-1 font-mono break-words'>
-                <span className='text-white/60'>order: </span>
+                <span className='text-ink-1/60'>order: </span>
                 <span className='text-emerald-300'>{(kF?.order || []).join(' → ')}</span>
               </div>
               {kahn.hasCycle && (
@@ -292,14 +292,14 @@ export default function TopologicalSort() {
               )}
             </div>
             <div className='min-w-0'>
-              <div className='text-xs text-white/60 mb-1'>DFS (post-order) · step {dEng.i + 1}/{dfs.frames.length}</div>
+              <div className='text-xs text-ink-1/60 mb-1'>DFS (post-order) · step {dEng.i + 1}/{dfs.frames.length}</div>
               <GraphSVG nodes={nodes} edges={edges} frame={dF} kahn={false} />
               <div className='text-xs mt-1 font-mono break-words'>
-                <span className='text-white/60'>finished (rev to get order): </span>
+                <span className='text-ink-1/60'>finished (rev to get order): </span>
                 <span className='text-cyan-300'>[{(dF?.finished || []).join(', ')}]</span>
               </div>
               <div className='text-xs mt-1 font-mono break-words'>
-                <span className='text-white/60'>topo order: </span>
+                <span className='text-ink-1/60'>topo order: </span>
                 <span className='text-emerald-300'>{dfs.order.join(' → ')}</span>
               </div>
               {dF?.kind === 'back-edge' && (

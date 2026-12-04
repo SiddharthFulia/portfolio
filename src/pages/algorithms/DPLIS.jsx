@@ -133,7 +133,7 @@ const PATIENCE_PSEUDO = [
 function DPPanel({ a, frame }) {
   const cellW = 34
   return (
-    <div className='overflow-x-auto rounded-lg border border-white/10 bg-black/30 p-3'>
+    <div className='overflow-x-auto rounded-lg border border-line bg-surface-2/60 p-3'>
       <div className='flex gap-1 mb-2'>
         {a.map((v, i) => {
           const isI = frame?.i === i
@@ -143,7 +143,7 @@ function DPPanel({ a, frame }) {
             isPath ? 'bg-amber-400/30 border-amber-300 text-amber-100' :
             isI ? 'bg-rose-400/30 border-rose-300 text-rose-100' :
             isJ ? 'bg-cyan-400/30 border-cyan-300 text-cyan-100' :
-            'bg-white/[0.05] border-white/15 text-white/85'
+            'bg-ink-1/[0.05] border-white/15 text-ink-1/85'
           return (
             <div key={i} className={`rounded border font-mono text-xs flex items-center justify-center ${cls}`} style={{ width: cellW, height: cellW }}>
               {v}
@@ -153,19 +153,19 @@ function DPPanel({ a, frame }) {
       </div>
       <div className='flex gap-1'>
         {(frame?.dp || []).map((v, i) => (
-          <div key={i} className='rounded border font-mono text-[10px] flex items-center justify-center bg-black/40 border-white/10 text-emerald-300' style={{ width: cellW, height: 22 }}>
+          <div key={i} className='rounded border font-mono text-[10px] flex items-center justify-center bg-black/40 border-line text-emerald-300' style={{ width: cellW, height: 22 }}>
             {v}
           </div>
         ))}
       </div>
-      <div className='text-[10px] text-white/45 mt-1 font-mono'>dp[i]</div>
+      <div className='text-[10px] text-ink-1/45 mt-1 font-mono'>dp[i]</div>
     </div>
   )
 }
 
 function PatiencePanel({ a, frame }) {
   return (
-    <div className='overflow-x-auto rounded-lg border border-white/10 bg-black/30 p-3'>
+    <div className='overflow-x-auto rounded-lg border border-line bg-surface-2/60 p-3'>
       <div className='flex gap-1 mb-3'>
         {a.map((v, i) => {
           const isI = frame?.i === i
@@ -173,7 +173,7 @@ function PatiencePanel({ a, frame }) {
           const cls =
             isPath ? 'bg-amber-400/30 border-amber-300 text-amber-100' :
             isI ? 'bg-rose-400/30 border-rose-300 text-rose-100' :
-            'bg-white/[0.05] border-white/15 text-white/85'
+            'bg-ink-1/[0.05] border-white/15 text-ink-1/85'
           return (
             <div key={i} className={`rounded border font-mono text-xs w-8 h-8 flex items-center justify-center ${cls}`}>
               {v}
@@ -189,7 +189,7 @@ function PatiencePanel({ a, frame }) {
                 {c}
               </div>
             ))}
-            <div className='text-[9px] text-white/40 font-mono text-center'>{k}</div>
+            <div className='text-[9px] text-ink-1/40 font-mono text-center'>{k}</div>
           </div>
         ))}
       </div>
@@ -245,14 +245,14 @@ export default function DPLIS() {
         <VizPanel>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
             <div>
-              <div className='text-xs text-white/60 mb-1'>DP · O(n²) · step {dpEng.i + 1}/{dp.length}</div>
+              <div className='text-xs text-ink-1/60 mb-1'>DP · O(n²) · step {dpEng.i + 1}/{dp.length}</div>
               <DPPanel a={a} frame={dpF} />
               <div className='text-xs text-emerald-300 font-mono mt-1'>
                 length {Math.max(1, ...(dpF?.dp || [1]))}
               </div>
             </div>
             <div>
-              <div className='text-xs text-white/60 mb-1'>Patience · O(n log n) · step {patEng.i + 1}/{pat.length}</div>
+              <div className='text-xs text-ink-1/60 mb-1'>Patience · O(n log n) · step {patEng.i + 1}/{pat.length}</div>
               <PatiencePanel a={a} frame={patF} />
               <div className='text-xs text-emerald-300 font-mono mt-1'>
                 piles {patF?.piles?.length || 0}

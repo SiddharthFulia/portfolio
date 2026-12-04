@@ -1,4 +1,4 @@
-import { Button } from 'antd'
+import { Button } from '../components/ui'
 import { DownloadOutlined, LinkOutlined, CustomerServiceOutlined, SoundOutlined, AudioOutlined } from '@ant-design/icons'
 import JobDetailPage from '../components/JobDetailPage'
 import { getAudioStatus } from '../api/ai'
@@ -13,14 +13,14 @@ function AudioOutput({ job }) {
     ? <AudioOutlined />
     : <CustomerServiceOutlined />
   return (
-    <div className="rounded-2xl overflow-hidden border border-gray-800 bg-gray-900/60 p-4 space-y-3">
+    <div className="glass-surface rounded-card overflow-hidden p-4 space-y-3">
       <div className="flex items-center gap-2">
-        <span className="text-xl text-gray-300">{kindIcon}</span>
-        <span className="text-[10px] uppercase tracking-wider text-gray-500 font-mono">{job.model}</span>
-        {job.duration && <span className="text-[10px] text-gray-600 ml-auto">{job.duration}s</span>}
+        <span className="text-xl text-ink-2">{kindIcon}</span>
+        <span className="text-[10px] uppercase tracking-wider text-ink-3 font-mono">{job.model}</span>
+        {job.duration && <span className="text-[10px] text-ink-3 ml-auto">{job.duration}s</span>}
       </div>
       <audio src={job.outputUrl} controls className="w-full" />
-      {job.prompt && <p className="text-gray-300 text-sm leading-relaxed">{job.prompt}</p>}
+      {job.prompt && <p className="text-ink-2 text-sm leading-relaxed">{job.prompt}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
         <Button onClick={() => {
           const a = document.createElement('a')
@@ -29,7 +29,7 @@ function AudioOutput({ job }) {
           a.target = '_blank'; a.click()
         }} icon={<DownloadOutlined />}>Download</Button>
         <a href={job.outputUrl} target="_blank" rel="noreferrer"
-          className="inline-flex items-center gap-1.5 text-[11px] text-gray-500 hover:text-amber-400 transition-colors break-all">
+          className="inline-flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent transition-colors break-all">
           <LinkOutlined /><span className="truncate max-w-[300px]">{job.outputUrl}</span>
         </a>
       </div>
@@ -41,7 +41,7 @@ export default function AudioDetail() {
   return <JobDetailPage
     lane="audio"
     title="Audio Studio"
-    accentClass="text-white"
+    accentClass="text-ink-1"
     backTo="/audio"
     getStatus={getAudioStatus}
     idKey="jobId"

@@ -15,15 +15,23 @@
 // KaTeX equations, antd primitives, mobile-friendly stack under `md:`.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { Segmented, Switch, Tooltip, InputNumber } from 'antd'
-import { Slider } from '../components/ui'
+import { Segmented, Tooltip, InputNumber } from 'antd'
+import { useReducedMotion } from 'framer-motion'
+import { Slider, Button as UIButton } from '../components/ui'
 import {
-  PlayCircleFilled, ReloadOutlined, WarningFilled, FireFilled,
+  ReloadOutlined, WarningFilled, FireFilled,
   CloudServerOutlined, LoadingOutlined, InfoCircleOutlined,
-  RadarChartOutlined, ExperimentOutlined,
+  RadarChartOutlined, ExperimentOutlined, SoundOutlined,
 } from '@ant-design/icons'
 import katex from 'katex'
 import useQueryState from '../hooks/useQueryState'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import CoreChannelMap from '../components/chernobyl/CoreChannelMap'
+import InstrumentCluster from '../components/chernobyl/InstrumentCluster'
+import ScramButton from '../components/chernobyl/ScramButton'
+import { useAccidentReplay, ReplayPanel, ReplayCaption } from '../components/chernobyl/AccidentReplay'
+import { ChernobylFx, DangerOverlay, AlarmLamp, useGeiger } from '../components/chernobyl/DangerEffects'
 
 // URL-safe numeric serialize (trim trailing zeros) so ?rod=60 stays clean.
 const parseNumChernobyl = (s) => {
@@ -49,7 +57,7 @@ function renderTex(src, opts = {}) {
       output: 'html',
     })
   } catch (e) {
-    return `<span class="text-rose-400">${String(src)}</span>`
+    return `<span class="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">${String(src)}</span>`
   }
 }
 
@@ -869,42 +877,42 @@ function MaterialAccountingPanel({ series, last }) {
 
   return (
     <div className='luxe-glass p-4'>
-      <p className='eyebrow-mono font-bold mb-3 text-amber-300/80 flex items-center gap-2'>
+      <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] flex items-center gap-2'>
         <ExperimentOutlined /> — Fuel inventory · energy · radiation
         <Tooltip title='RBMK-1000 fuel load ≈ 190 t of UO₂ (~114 t uranium) enriched to 2 % U-235. Panel integrates cumulative fission events using instantaneous power × 3.12 × 10¹⁶ fissions/MW/s. Fission-product yields and Pu breeding factors are real (IAEA-TECDOC-1250).'>
           <InfoCircleOutlined className='text-fg-muted text-[10px]' />
         </Tooltip>
       </p>
       <div className='grid grid-cols-2 lg:grid-cols-4 gap-3 text-[11px] font-mono'>
-        <InvCell label='U-235 remaining' value={`${safe(inv.u235).toFixed(1)} kg`}   c='text-cyan-300'   note='fissile inventory' />
-        <InvCell label='U-238 remaining' value={`${safe(inv.u238).toFixed(0)} kg`}   c='text-cyan-200'   note='fertile bulk' />
-        <InvCell label='Pu-239 bred'     value={`${safe(inv.pu239).toFixed(3)} kg`}  c='text-fuchsia-300' note='(n,γ) chain' />
-        <InvCell label='Xe-135'          value={`${safe(inv.xe135).toFixed(1)} g`}   c='text-violet-300' note='neutron poison' />
-        <InvCell label='I-131'           value={`${safe(inv.i131).toFixed(1)} g`}    c='text-amber-300'  note='t½ 8.02 d' />
-        <InvCell label='Cs-137'          value={`${safe(inv.cs137).toFixed(1)} g`}   c='text-rose-300'   note='t½ 30.17 y' />
-        <InvCell label='Sr-90'           value={`${safe(inv.sr90).toFixed(1)} g`}    c='text-orange-300' note='t½ 28.79 y' />
-        <InvCell label='Energy released' value={`${(safe(inv.cumEnergyMJ)/3600).toFixed(2)} MWh`} c='text-emerald-300' note={`${safe(inv.cumEnergyMJ).toFixed(0)} MJ`} />
+        <InvCell label='U-235 remaining' value={`${safe(inv.u235).toFixed(1)} kg`}   c='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'   note='fissile inventory' />
+        <InvCell label='U-238 remaining' value={`${safe(inv.u238).toFixed(0)} kg`}   c='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'   note='fertile bulk' />
+        <InvCell label='Pu-239 bred'     value={`${safe(inv.pu239).toFixed(3)} kg`}  c='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]' note='(n,γ) chain' />
+        <InvCell label='Xe-135'          value={`${safe(inv.xe135).toFixed(1)} g`}   c='text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]' note='neutron poison' />
+        <InvCell label='I-131'           value={`${safe(inv.i131).toFixed(1)} g`}    c='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'  note='t½ 8.02 d' />
+        <InvCell label='Cs-137'          value={`${safe(inv.cs137).toFixed(1)} g`}   c='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'   note='t½ 30.17 y' />
+        <InvCell label='Sr-90'           value={`${safe(inv.sr90).toFixed(1)} g`}    c='text-[color-mix(in_srgb,theme(colors.orange.400)_55%,rgb(var(--ink-1-c)))]' note='t½ 28.79 y' />
+        <InvCell label='Energy released' value={`${(safe(inv.cumEnergyMJ)/3600).toFixed(2)} MWh`} c='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' note={`${safe(inv.cumEnergyMJ).toFixed(0)} MJ`} />
       </div>
 
       <div className='mt-4 grid grid-cols-1 md:grid-cols-2 gap-3'>
         <div>
-          <p className='eyebrow-mono font-bold mb-1 text-rose-300/80 text-[11px]'>Radiation output (dose rate @ 1 m, log scale)</p>
+          <p className='eyebrow-mono font-bold mb-1 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[11px]'>Radiation output (dose rate @ 1 m, log scale)</p>
           <DoseBar label='α'   sv={doseAlpha}   c='#fbbf24' help='Alpha — Helium nuclei. Stopped by paper. Deadly if inhaled/ingested.' />
           <DoseBar label='β⁻'  sv={doseBeta}    c='#a78bfa' help='Beta — high-energy electrons. Stopped by aluminium foil / plastic.' />
           <DoseBar label='γ'   sv={doseGamma}   c='#22d3ee' help='Gamma — high-energy photons. Need lead / concrete. Cs-137 line: 662 keV.' />
           <DoseBar label='n⁰'  sv={doseNeutron} c='#f472b6' help='Neutrons — deeply penetrating. Best moderated/absorbed by hydrogen (water, polyethylene, borated concrete).' />
           <p className='text-[10px] text-fg-muted mt-1 leading-snug'>
             Total ≈ {(doseAlpha + doseBeta + doseGamma + doseNeutron).toFixed(2)} Sv/h.
-            <span className='text-rose-300'> Lethal dose (LD-50) is 4.5 Sv acute whole-body.</span>
+            <span className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'> Lethal dose (LD-50) is 4.5 Sv acute whole-body.</span>
           </p>
         </div>
         <div>
-          <p className='eyebrow-mono font-bold mb-1 text-emerald-300/80 text-[11px]'>Energy accounting</p>
+          <p className='eyebrow-mono font-bold mb-1 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-[11px]'>Energy accounting</p>
           <div className='text-[11px] leading-snug text-fg-muted space-y-1'>
-            <p>Each fission liberates <b className='text-amber-300'>≈ 200 MeV</b> = 3.204 × 10⁻¹¹ J.</p>
+            <p>Each fission liberates <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>≈ 200 MeV</b> = 3.204 × 10⁻¹¹ J.</p>
             <p>Fission rate: {(rawPower * 3.12e16).toExponential(2)} fissions/s at current power.</p>
-            <p>Cumulative fissions: <b className='text-cyan-300'>{safe(inv.cumFissions).toExponential(2)}</b></p>
-            <p>Cumulative energy: <b className='text-emerald-300'>{safe(inv.cumEnergyMJ).toFixed(1)} MJ</b> ≈ <b>{(safe(inv.cumEnergyMJ)/3600).toFixed(2)} MWh</b>.</p>
+            <p>Cumulative fissions: <b className='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>{safe(inv.cumFissions).toExponential(2)}</b></p>
+            <p>Cumulative energy: <b className='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>{safe(inv.cumEnergyMJ).toFixed(1)} MJ</b> ≈ <b>{(safe(inv.cumEnergyMJ)/3600).toFixed(2)} MWh</b>.</p>
             <p className='text-[10px] italic'>By comparison, the AZ-5 excursion released roughly 60 GJ of extra thermal energy in 4 seconds — enough to vaporise the fuel.</p>
           </div>
         </div>
@@ -915,7 +923,7 @@ function MaterialAccountingPanel({ series, last }) {
 
 function InvCell({ label, value, c, note }) {
   return (
-    <div className='rounded-md border border-white/5 bg-black/30 px-2.5 py-2'>
+    <div className='rounded-md border border-line bg-surface-2/60 px-2.5 py-2'>
       <div className='text-[10px] text-fg-muted uppercase tracking-wide'>{label}</div>
       <div className={`text-[15px] ${c || 'text-fg-primary'} leading-tight`}>{value}</div>
       {note && <div className='text-[9px] text-fg-dim mt-0.5'>{note}</div>}
@@ -932,11 +940,11 @@ function DoseBar({ label, sv, c, help }) {
     <div className='mb-1.5'>
       <div className='flex items-center justify-between text-[10px] font-mono'>
         <Tooltip title={help}>
-          <span className='text-fg-muted cursor-help border-b border-dashed border-white/10'>{label}</span>
+          <span className='text-fg-muted cursor-help border-b border-dashed border-line'>{label}</span>
         </Tooltip>
-        <span style={{ color: c }}>{sv.toFixed(4)} Sv/h</span>
+        <span style={{ color: `color-mix(in srgb, ${c} 55%, rgb(var(--ink-1-c)))` }}>{sv.toFixed(4)} Sv/h</span>
       </div>
-      <div className='w-full h-1.5 bg-white/5 rounded overflow-hidden mt-0.5'>
+      <div className='w-full h-1.5 bg-ink-1/10 rounded overflow-hidden mt-0.5'>
         <div className='h-full' style={{ width: `${pct}%`, background: c }} />
       </div>
     </div>
@@ -961,7 +969,7 @@ function RadiationExplainer() {
 
   return (
     <div className='luxe-glass p-4'>
-      <p className='eyebrow-mono font-bold mb-3 text-cyan-300/80 flex items-center gap-2'>
+      <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] flex items-center gap-2'>
         <RadarChartOutlined /> — Radiation types · reference
         <Tooltip title='Alpha, beta, gamma, and neutron radiation differ enormously in charge, mass, and penetrating power. This is why shielding design matters — one shield does not stop every ray.'>
           <InfoCircleOutlined className='text-fg-muted text-[10px]' />
@@ -985,7 +993,7 @@ function RadiationExplainer() {
         <RadRow
           swatch='#22d3ee'
           title='Gamma (γ)'
-          detail={<>A photon emitted when an excited nucleus drops to a lower state. Chernobyl γ-lines: <b className='text-amber-300'>Cs-137 at 662 keV</b>, <b className='text-amber-300'>Co-60 at 1.17 & 1.33 MeV</b>. Needs lead or concrete to stop.</>}
+          detail={<>A photon emitted when an excited nucleus drops to a lower state. Chernobyl γ-lines: <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>Cs-137 at 662 keV</b>, <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>Co-60 at 1.17 & 1.33 MeV</b>. Needs lead or concrete to stop.</>}
           eq={String.raw`E_\gamma = E_i - E_f`}
         />
         <RadRow
@@ -997,7 +1005,7 @@ function RadiationExplainer() {
       </div>
 
       <div className='mt-4 border-t border-white/5 pt-3'>
-        <p className='eyebrow-mono font-bold mb-2 text-rose-300/80'>Interactive · stop the ray</p>
+        <p className='eyebrow-mono font-bold mb-2 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>Interactive · stop the ray</p>
         <div className='grid grid-cols-2 gap-2 text-[11px]'>
           <div>
             <div className='text-fg-muted mb-1'>Shield material</div>
@@ -1021,9 +1029,9 @@ function RadiationExplainer() {
           </div>
         </div>
         <div className={`mt-3 rounded border px-3 py-2 text-[12px] font-mono
-                         ${stopsResult === 'stops'   ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
-                         : stopsResult === 'partial' ? 'border-amber-500/40   bg-amber-500/10   text-amber-200'
-                                                     : 'border-rose-500/40    bg-rose-500/10    text-rose-200'}`}>
+                         ${stopsResult === 'stops'   ? 'border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+                         : stopsResult === 'partial' ? 'border-amber-500/40   bg-amber-500/10   text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
+                                                     : 'border-rose-500/40    bg-rose-500/10    text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'}`}>
           {stopsResult === 'stops'   && `✓  ${label(material)} stops ${label(ray)}.`}
           {stopsResult === 'partial' && `~  ${label(material)} partially attenuates ${label(ray)} — additional shielding recommended.`}
           {stopsResult === 'passes'  && `✗  ${label(ray)} passes through ${label(material)}. Choose a denser or hydrogen-rich shield.`}
@@ -1166,7 +1174,7 @@ function FissionBreakdownPanel() {
   const total = parts.reduce((a, b) => a + b.mev, 0)
   return (
     <div className='luxe-glass p-4'>
-      <p className='eyebrow-mono font-bold mb-3 text-fuchsia-300/80 flex items-center gap-2'>
+      <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] flex items-center gap-2'>
         <ExperimentOutlined /> — Fission event · U-235 (n,f)
         <Tooltip title='Canonical U-235 thermal-neutron fission. On average each event yields two mid-mass daughters and ν ≈ 2.42 free neutrons — the multiplication factor that runs a reactor.'>
           <InfoCircleOutlined className='text-fg-muted text-[10px]' />
@@ -1175,31 +1183,31 @@ function FissionBreakdownPanel() {
       <div className='text-[12px] leading-relaxed mb-2'>
         <Tex display src={String.raw`{}^{235}_{92}U + n \rightarrow {}^{92}_{36}Kr + {}^{141}_{56}Ba + 3n + \sim 200\ \text{MeV}`} />
         <p className='text-fg-muted mt-1'>
-          The <b className='text-amber-300'>Kr-92 + Ba-141</b> pair is the canonical example — but any pair on the mass-yield curve is possible.
+          The <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>Kr-92 + Ba-141</b> pair is the canonical example — but any pair on the mass-yield curve is possible.
           Average ν ≈ 2.42 prompt neutrons per fission. Delayed neutrons follow the six-group precursor decay.
         </p>
       </div>
 
-      <p className='eyebrow-mono font-bold mb-1 text-amber-300/80 text-[11px]'>Mass-yield distribution (camel hump)</p>
+      <p className='eyebrow-mono font-bold mb-1 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] text-[11px]'>Mass-yield distribution (camel hump)</p>
       <FissionYieldChart height={140} />
       <p className='text-[10px] text-fg-muted mt-1'>Two peaks at A ≈ 95 and A ≈ 137; symmetric fission (A ≈ 118) is ~600× less likely.</p>
 
-      <p className='eyebrow-mono font-bold mt-3 mb-1 text-emerald-300/80 text-[11px]'>Energy release breakdown (per fission)</p>
+      <p className='eyebrow-mono font-bold mt-3 mb-1 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-[11px]'>Energy release breakdown (per fission)</p>
       <div className='space-y-1.5'>
         {parts.map((p, i) => (
           <div key={i}>
             <div className='flex items-center justify-between text-[10px] font-mono'>
               <span className='text-fg-muted'>{p.label}</span>
-              <span style={{ color: p.c }}>{p.mev} MeV</span>
+              <span style={{ color: `color-mix(in srgb, ${p.c} 55%, rgb(var(--ink-1-c)))` }}>{p.mev} MeV</span>
             </div>
-            <div className='w-full h-2 bg-white/5 rounded overflow-hidden'>
+            <div className='w-full h-2 bg-ink-1/10 rounded overflow-hidden'>
               <div className='h-full' style={{ width: `${(p.mev / total) * 100}%`, background: p.c }} />
             </div>
           </div>
         ))}
       </div>
       <p className='text-[10px] text-fg-muted mt-2'>
-        Total ≈ <b className='text-amber-300'>{total} MeV</b> = 3.2 × 10⁻¹¹ J.
+        Total ≈ <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>{total} MeV</b> = 3.2 × 10⁻¹¹ J.
         The 10 MeV in antineutrinos escapes the shielding entirely — the reason reactor thermal output is ~190 MeV recoverable per fission, not 200.
       </p>
     </div>
@@ -1216,7 +1224,7 @@ function FuelBurnupCard() {
   ]
   return (
     <div className='luxe-glass p-4'>
-      <p className='eyebrow-mono font-bold mb-3 text-cyan-300/80 flex items-center gap-2'>
+      <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] flex items-center gap-2'>
         <FireFilled /> — Fuel burnup lifecycle
         <Tooltip title='RBMK fuel cycles for ~3 years at typical burnup 20 MWd/kg U. Each fresh assembly starts blue in the grid, glows red as it fissions, fades to grey as fission products (Xe, Cs, Sr, I) accumulate, and ends nearly black when discharged for reprocessing.'>
           <InfoCircleOutlined className='text-fg-muted text-[10px]' />
@@ -1224,7 +1232,7 @@ function FuelBurnupCard() {
       </p>
       <div className='grid grid-cols-2 md:grid-cols-4 gap-2 text-[11px]'>
         {stages.map((s, i) => (
-          <div key={i} className='rounded-md border border-white/5 bg-black/30 p-2'>
+          <div key={i} className='rounded-md border border-line bg-surface-2/60 p-2'>
             <div className='flex items-center gap-2 mb-1'>
               <span className='inline-block w-3 h-3 rounded-full' style={{ background: s.c }} />
               <span className='font-mono text-fg-primary'>{s.l}</span>
@@ -1377,6 +1385,54 @@ export default function Chernobyl() {
   const reactivityDollars = currentReactivity / 0.0065
   const reactivityCents = reactivityDollars * 100
 
+  // ── Instrument-room derived state ────────────────────────────
+  const reduceMotion = useReducedMotion()
+
+  // ORM — operating reactivity margin in equivalent rods. Scaled so the
+  // nominal state (rod 60 % out) reads ~46 rods and the accident state
+  // (95 % out) reads ~6 — matching the historical numbers.
+  const orm = Math.max(0, Math.round(211 * (1 - rod / 100) * 0.55))
+
+  // Reactor period τ from the tail of the displayed series.
+  const period = useMemo(() => {
+    if (display.length < 6) return Infinity
+    const a = display[display.length - 6]
+    const b = display[display.length - 1]
+    const dtSec = (b.t - a.t) || 1
+    const w = Math.log(Math.max(1e-6, b.power) / Math.max(1e-6, a.power)) / dtSec
+    return Math.abs(w) < 1e-4 ? Infinity : 1 / w
+  }, [display])
+
+  // Xe-135 relative to equilibrium (fallback stores Xe on a 1e15 scale).
+  const xenonRel = useMemo(() => {
+    const raw = last?.Xe ? last.Xe / 1e15 : xenon0
+    return Math.max(0, Math.min(4, Number.isFinite(raw) ? raw : xenon0))
+  }, [last, xenon0])
+
+  // Danger thresholds: 0 nominal · 1 warning · 2 critical.
+  const dangerLevel = useMemo(() => {
+    if (!last) return 0
+    if (verdict === 'meltdown' || last.Tf > MELT_LINE || last.rho >= 0.0065) return 2
+    if (verdict === 'runaway' || currentPower > 6400 || rod > 90 || last.alpha > 0.6) return 1
+    return 0
+  }, [last, verdict, currentPower, rod])
+
+  // Geiger audio — OFF by default, behind a visible toggle.
+  const [geigerOn, setGeigerOn] = useState(false)
+  useGeiger(geigerOn, Math.log10(Math.max(1, currentPower)) / 5)
+
+  // Replay engine: drives the SAME setters as the manual controls, plus
+  // the existing fireAz5 action. beginLocal re-seeds the client-side
+  // fallback series (same call reset() makes) so slider-driven recompute
+  // is live for the duration of the replay.
+  const beginLocal = useCallback((vals) => {
+    setBeError('')
+    setDuration(60)
+    setDt(0.05)
+    setData(fallbackSeries({ rod: vals.rod, flow: vals.flow, power: vals.power, xenon: vals.xenon, duration: 60, dt: 0.05 }))
+  }, [])
+  const replay = useAccidentReplay({ setRod, setFlow, setPowerSet, setXenon0, setScenario, fireAz5, beginLocal })
+
   // Chart canvas refs
   const chartPowerRef = useRef(null)
   const chartTempRef  = useRef(null)
@@ -1421,21 +1477,25 @@ export default function Chernobyl() {
   }, [display])
 
   return (
-    <div className='min-h-screen bg-[var(--luxe-bg-base)] text-fg-primary pt-24 sm:pt-28 pb-16 px-3 sm:px-6'
+    <div className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-28 pb-16 px-3 sm:px-6 overflow-x-clip'
          style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <ChernobylFx />
+      <DangerOverlay level={dangerLevel} />
+      <AmbientBackdrop hues={['var(--cat-sim)', 'var(--rose)']} />
       <div className='max-w-7xl mx-auto'>
-        <header className='mb-6'>
-          <p className='eyebrow-mono font-bold mb-2 text-rose-300/80 flex items-center gap-2'>
-            <RadarChartOutlined /> — Simulations · RBMK-1000 Reactor
+        <header className='mb-8'>
+          <p className='eyebrow mb-3 flex items-center gap-2'>
+            <RadarChartOutlined aria-hidden /> ~/chernobyl
           </p>
-          <h1 className='text-3xl sm:text-4xl font-bold gradient-text-amber leading-tight'>
-            Chernobyl · Point-Kinetics Simulator
-          </h1>
-          <p className='text-sm text-fg-muted mt-1 max-w-3xl'>
-            Six delayed-neutron groups, iodine → xenon poison chain, positive void coefficient,
-            and the graphite-tip anomaly baked in. Pull the rods above 90 %, drop the flow,
-            hit AZ-5, and watch the same physics that turned Reactor 4 into a fountain of neutrons at
-            01:23:43 on 26 April 1986.
+          <SplitHeading
+            as='h1'
+            className='text-3xl sm:text-5xl font-extrabold leading-[1.08] tracking-tight'
+            text='The control room of *Reactor 4*'
+          />
+          <p className='text-sm text-ink-2 mt-3 max-w-3xl'>
+            A point-kinetics RBMK-1000 simulator — six delayed-neutron groups, the iodine → xenon
+            poison chain, a positive void coefficient and the graphite-tip anomaly. Fly it by hand,
+            or replay the night of 26 April 1986.
           </p>
         </header>
 
@@ -1445,42 +1505,76 @@ export default function Chernobyl() {
             <div className='flex-1 min-w-0'>
               <p className='eyebrow-mono font-bold text-fg-muted'>Reactor status</p>
               <div className='flex flex-wrap items-baseline gap-x-4 gap-y-1 mt-1'>
-                <span className='text-3xl font-bold font-mono text-amber-300'>{currentPower.toFixed(0)}</span>
+                <span className='text-3xl font-bold font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>{currentPower.toFixed(0)}</span>
                 <span className='text-fg-muted text-sm'>MW thermal</span>
-                <span className='ml-2 text-lg font-mono text-cyan-300'>{reactivityCents >= 0 ? '+' : ''}{reactivityCents.toFixed(1)}</span>
+                <span className='ml-2 text-lg font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>{reactivityCents >= 0 ? '+' : ''}{reactivityCents.toFixed(1)}</span>
                 <span className='text-fg-muted text-sm'>¢ reactivity</span>
-                <span className='ml-2 text-sm font-mono text-fuchsia-300'>${reactivityDollars.toFixed(3)}</span>
+                <span className='ml-2 text-sm font-mono text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'>${reactivityDollars.toFixed(3)}</span>
               </div>
               <div className='mt-2 text-[11px] text-fg-muted flex flex-wrap items-center gap-x-3 gap-y-1'>
-                <span>Rod: <b className='text-amber-300'>{rod.toFixed(0)}%</b> withdrawn</span>
-                <span>Flow: <b className='text-cyan-300'>{flow.toFixed(0)} kg/s</b></span>
-                <span>Tf: <b className={last && last.Tf > MELT_LINE ? 'text-rose-300' : 'text-amber-200'}>{last ? last.Tf.toFixed(0) : '—'} °C</b></span>
-                <span>α: <b className='text-fuchsia-200'>{last ? last.alpha.toFixed(2) : '—'}</b></span>
+                <span>Rod: <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>{rod.toFixed(0)}%</b> withdrawn</span>
+                <span>Flow: <b className='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>{flow.toFixed(0)} kg/s</b></span>
+                <span>Tf: <b className={last && last.Tf > MELT_LINE ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'}>{last ? last.Tf.toFixed(0) : '—'} °C</b></span>
+                <span>α: <b className='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'>{last ? last.alpha.toFixed(2) : '—'}</b></span>
                 <span>Verdict: <VerdictBadge verdict={verdict} /></span>
               </div>
             </div>
-            <button
-              onClick={fireAz5}
-              disabled={beLoading}
-              className={`shrink-0 relative rounded-xl px-5 py-3.5 font-bold text-white shadow-[0_0_30px_rgba(244,63,94,0.4)]
-                          bg-gradient-to-b from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600
-                          border border-rose-400/50 transition-all
-                          ${az5Fired ? 'animate-pulse scale-95' : ''}
-                          disabled:opacity-60 disabled:cursor-not-allowed`}>
-              <WarningFilled className='mr-2' />
-              AZ-5 SCRAM
-              <span className='block text-[10px] font-mono opacity-80 mt-0.5'>emergency shutdown</span>
-            </button>
+            <div className='shrink-0 flex flex-col items-start md:items-end gap-2'>
+              <AlarmLamp level={dangerLevel} />
+              <UIButton
+                variant={geigerOn ? 'primary' : 'ghost'}
+                size='middle'
+                icon={<SoundOutlined />}
+                onClick={() => setGeigerOn(v => !v)}
+                aria-pressed={geigerOn}
+                className='!min-h-[44px]'
+              >
+                Geiger audio {geigerOn ? 'on' : 'off'}
+              </UIButton>
+            </div>
           </div>
+        </div>
+
+        {/* ── 1.5 · Control room — core map + instrument wall ──── */}
+        <div className={`grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4 ${dangerLevel >= 2 && !reduceMotion ? 'chx-shake' : ''}`}>
+          <div className='lg:col-span-7'>
+            <CoreChannelMap
+              power={currentPower}
+              rodPos={rod}
+              voidFrac={last?.alpha ?? 0}
+              az5Fired={az5Fired}
+              danger={dangerLevel}
+            >
+              <ReplayCaption replay={replay} />
+            </CoreChannelMap>
+          </div>
+          <div className='lg:col-span-5 flex flex-col gap-4'>
+            <InstrumentCluster
+              power={currentPower}
+              orm={orm}
+              period={period}
+              xenonRel={xenonRel}
+              voidFrac={Math.max(0, Math.min(1, last?.alpha ?? 0))}
+            />
+            {/* Control desk — dark instrument island in both themes */}
+            <div data-theme='dark' className='glass-surface rounded-card p-4 flex-1 flex items-center'>
+              <ScramButton onFire={fireAz5} disabled={beLoading} fired={az5Fired} />
+            </div>
+          </div>
+        </div>
+
+        {/* ── 1.75 · Scripted replay of 26 April 1986 ──────────── */}
+        <div className='mb-4'>
+          <ReplayPanel replay={replay} />
         </div>
 
         {/* ── 2 · Reactor core + Controls (mobile stack) ───────── */}
         <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
           <div className='luxe-glass p-3'>
             <div className='flex items-center justify-between mb-2'>
-              <p className='eyebrow-mono font-bold text-rose-300/80 flex items-center gap-1'>
-                <FireFilled /> — Reactor core · per-channel view
-                <Tooltip title='Top-down view of the RBMK core lattice — one dot per fuel channel. Blue = fresh (U-235 rich), grey = baseline U-238 dominated, red = currently fissioning, dark = spent. Small hollow rings mark U-238 (n,γ) capture events (route to Pu-239). White dots are live neutrons; long black bars are the 211 control rods dropping from the top.'>
+              <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] flex items-center gap-1'>
+                <FireFilled /> — Core elevation · neutron transport
+                <Tooltip title='Side elevation of the RBMK core lattice — one dot per fuel cell. Blue = fresh (U-235 rich), grey = baseline U-238 dominated, red = currently fissioning, dark = spent. Small hollow rings mark U-238 (n,γ) capture events (route to Pu-239). White dots are live neutrons; long black bars are the 211 control rods dropping from the top.'>
                   <InfoCircleOutlined className='text-fg-muted text-[10px]' />
                 </Tooltip>
               </p>
@@ -1514,20 +1608,20 @@ export default function Chernobyl() {
                 <span className='inline-block w-3 h-3 rounded' style={{ background: '#1a1a22', border: '1px solid rgba(255,255,255,0.2)' }} /> spent
               </span>
               <span className='inline-flex items-center gap-1'>
-                <span className='inline-block w-3 h-3 rounded-full border border-white/40' /> capture
+                <span className='inline-block w-3 h-3 rounded-full border border-ink-1/40' /> capture
               </span>
               <span className='inline-flex items-center gap-1'>
-                <span className='inline-block w-1.5 h-1.5 rounded-full bg-white/90' /> neutron
+                <span className='inline-block w-1.5 h-1.5 rounded-full bg-ink-1/90' /> neutron
               </span>
             </div>
             {gridEvents.length > 0 && (
-              <div className='mt-2 w-full rounded border border-white/5 bg-black/40 px-2 py-1.5 max-h-40 overflow-y-auto'>
+              <div className='mt-2 w-full rounded border border-line bg-surface-2/60 px-2 py-1.5 max-h-40 overflow-y-auto'>
                 <div className='text-[9px] font-mono text-fg-dim uppercase mb-1'>event log</div>
                 <ul className='space-y-1 w-full'>
                   {gridEvents.map(e => (
                     <li key={e.id} className='w-full flex items-start gap-2 text-[10px] font-mono'>
                       <span className='shrink-0 text-fg-muted tabular-nums'>Event {e.id}</span>
-                      <span className={`flex-1 min-w-0 break-words ${e.kind === 'critical' ? 'text-rose-300' : 'text-cyan-300'}`}>
+                      <span className={`flex-1 min-w-0 break-words ${e.kind === 'critical' ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'}`}>
                         {e.text}
                       </span>
                     </li>
@@ -1539,7 +1633,7 @@ export default function Chernobyl() {
 
           <div className='luxe-glass p-4 space-y-4'>
             <div>
-              <p className='eyebrow-mono font-bold mb-1 text-cyan-300/80'>Scenario</p>
+              <p className='eyebrow-mono font-bold mb-1 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>Scenario</p>
               <Segmented
                 size='small'
                 value={scenario}
@@ -1566,7 +1660,7 @@ export default function Chernobyl() {
                 <div className='flex-1 min-w-0'>
                   <Slider min={0} max={100} step={1} value={rod} onChange={setRod}
                     accent='rose'
-                    marks={{ 0: '0', 90: { label: <span className='text-rose-400 text-[10px]'>90</span> }, 100: '100' }}
+                    marks={{ 0: '0', 90: { label: <span className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[10px]'>90</span> }, 100: '100' }}
                     tooltip={{ open: false }} />
                 </div>
                 <InputNumber
@@ -1574,7 +1668,7 @@ export default function Chernobyl() {
                   min={0} max={100} step={1} precision={0}
                   parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
                   value={rod} onChange={v => Number.isFinite(v) && setRod(v)}
-                  className={`w-[92px] shrink-0 font-mono ${rod > 90 ? 'text-rose-300' : 'text-amber-300'}`}
+                  className={`w-[92px] shrink-0 font-mono ${rod > 90 ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'}`}
                   onBlur={(e) => {
                     const n = Number(e.target.value)
                     if (Number.isFinite(n)) setRod(Math.min(100, Math.max(0, n)))
@@ -1583,7 +1677,7 @@ export default function Chernobyl() {
               </div>
               <FieldHelp>
                 0 = rods fully in (max negative reactivity), 100 = fully out.
-                <b className='text-rose-300'> Above 90 % is the danger zone</b> — the graphite tip inserts positive reactivity on re-entry.
+                <b className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'> Above 90 % is the danger zone</b> — the graphite tip inserts positive reactivity on re-entry.
                 This is the mechanism that killed Chernobyl.
               </FieldHelp>
             </div>
@@ -1603,7 +1697,7 @@ export default function Chernobyl() {
                   min={500} max={12000} step={100} precision={0}
                   parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
                   value={flow} onChange={v => Number.isFinite(v) && setFlow(v)}
-                  className='w-[92px] shrink-0 font-mono text-cyan-300'
+                  className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
                   onBlur={(e) => {
                     const n = Number(e.target.value)
                     if (Number.isFinite(n)) setFlow(Math.min(12000, Math.max(500, n)))
@@ -1628,14 +1722,14 @@ export default function Chernobyl() {
                   min={50} max={4200} step={10} precision={0}
                   parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
                   value={powerSet} onChange={v => Number.isFinite(v) && setPowerSet(v)}
-                  className='w-[92px] shrink-0 font-mono text-amber-300'
+                  className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
                   onBlur={(e) => {
                     const n = Number(e.target.value)
                     if (Number.isFinite(n)) setPowerSet(Math.min(4200, Math.max(50, n)))
                   }}
                 />
               </div>
-              <FieldHelp>Power set-point. RBMK-1000 nominal = 3200 MW_th. <b className='text-rose-300'>Below 700 MW</b> is the forbidden low-power zone where the accident began.</FieldHelp>
+              <FieldHelp>Power set-point. RBMK-1000 nominal = 3200 MW_th. <b className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>Below 700 MW</b> is the forbidden low-power zone where the accident began.</FieldHelp>
             </div>
 
             <div>
@@ -1652,7 +1746,7 @@ export default function Chernobyl() {
                   size='small'
                   min={0} max={4} step={0.05} precision={2}
                   value={xenon0} onChange={v => Number.isFinite(v) && setXenon0(v)}
-                  className='w-[92px] shrink-0 font-mono text-fuchsia-300'
+                  className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'
                   onBlur={(e) => {
                     const n = Number(e.target.value)
                     if (Number.isFinite(n)) setXenon0(Math.min(4, Math.max(0, n)))
@@ -1676,7 +1770,7 @@ export default function Chernobyl() {
                     min={10} max={300} step={5} precision={0}
                     parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
                     value={duration} onChange={v => Number.isFinite(v) && setDuration(v)}
-                    className='w-[92px] shrink-0 font-mono text-amber-300'
+                    className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
                     onBlur={(e) => {
                       const n = Number(e.target.value)
                       if (Number.isFinite(n)) setDuration(Math.min(300, Math.max(10, n)))
@@ -1697,7 +1791,7 @@ export default function Chernobyl() {
                     size='small'
                     min={0.001} max={0.2} step={0.001} precision={3}
                     value={dt} onChange={v => Number.isFinite(v) && setDt(v)}
-                    className='w-[92px] shrink-0 font-mono text-emerald-300'
+                    className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
                     onBlur={(e) => {
                       const n = Number(e.target.value)
                       if (Number.isFinite(n)) setDt(Math.min(0.2, Math.max(0.001, n)))
@@ -1723,7 +1817,7 @@ export default function Chernobyl() {
               </span>
             </div>
             {beError && (
-              <div className='rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 text-xs px-3 py-2 font-mono'>
+              <div className='rounded border border-rose-500/40 bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs px-3 py-2 font-mono'>
                 {beError}
               </div>
             )}
@@ -1742,27 +1836,27 @@ export default function Chernobyl() {
 
         {/* ── 3 · Telemetry chart row ────────────────────────── */}
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4'>
-          <ChartPanel title='Neutron power (log MW)' color='text-rose-300/80'
+          <ChartPanel title='Neutron power (log MW)' color='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#f472b6' /> P(t)</>}>
             <canvas ref={chartPowerRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
-          <ChartPanel title='Fuel · coolant temperature' color='text-amber-300/80'
+          <ChartPanel title='Fuel · coolant temperature' color='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#fbbf24' /> Tf &nbsp;<Dot c='#22d3ee' /> Tc &nbsp;<Dot c='#f43f5e' /> melt</>}>
             <canvas ref={chartTempRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
-          <ChartPanel title='Reactivity components (Δk/k)' color='text-cyan-300/80'
+          <ChartPanel title='Reactivity components (Δk/k)' color='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#22d3ee' /> ρ_c &nbsp;<Dot c='#f472b6' /> ρ_v &nbsp;<Dot c='#4ade80' /> ρ_d &nbsp;<Dot c='#a78bfa' /> ρ_Xe</>}>
             <canvas ref={chartRhoRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
-          <ChartPanel title='I-135 · Xe-135 concentration' color='text-fuchsia-300/80'
+          <ChartPanel title='I-135 · Xe-135 concentration' color='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#fbbf24' /> I &nbsp;<Dot c='#a78bfa' /> Xe</>}>
             <canvas ref={chartXeRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
-          <ChartPanel title='Void fraction · coolant flow' color='text-pink-300/80'
+          <ChartPanel title='Void fraction · coolant flow' color='text-[color-mix(in_srgb,theme(colors.pink.400)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#f472b6' /> α &nbsp;<Dot c='#22d3ee' /> W</>}>
             <canvas ref={chartVoidRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
-          <ChartPanel title='Delayed neutron precursors ΣCᵢ' color='text-emerald-300/80'
+          <ChartPanel title='Delayed neutron precursors ΣCᵢ' color='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#fbbf24' /> ΣCᵢ</>}>
             <canvas ref={chartCRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
@@ -1771,12 +1865,12 @@ export default function Chernobyl() {
         {/* ── 4 · Event timeline ──────────────────────────────── */}
         <div className='luxe-glass p-4 mb-4'>
           <div className='flex items-center gap-2 mb-3'>
-            <ExperimentOutlined className='text-rose-300' />
-            <p className='eyebrow-mono font-bold text-rose-300/80'>Event timeline</p>
+            <ExperimentOutlined className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' />
+            <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>Event timeline</p>
             <span className='ml-auto text-[10px] font-mono text-fg-muted'>{events.length} events</span>
           </div>
           {events.length === 0 ? (
-            <p className='text-[11px] text-fg-muted italic'>No noteworthy events yet — the reactor is stable at the current set-point. Try withdrawing the rods above 90 % or reducing coolant flow, then hit <b className='text-rose-300'>AZ-5 SCRAM</b>.</p>
+            <p className='text-[11px] text-fg-muted italic'>No noteworthy events yet — the reactor is stable at the current set-point. Try withdrawing the rods above 90 % or reducing coolant flow, then hit <b className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>AZ-5 SCRAM</b>.</p>
           ) : (
             <ol className='space-y-2'>
               {events.map((e, i) => (
@@ -1786,7 +1880,7 @@ export default function Chernobyl() {
                     <div className='text-[11px] font-mono'>
                       <span className={severityText(e.severity)}>{(e.severity || 'info').toUpperCase()}</span>
                       <span className='text-fg-muted mx-2'>·</span>
-                      <span className='text-amber-300'>t = {(e.t ?? 0).toFixed(2)} s</span>
+                      <span className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>t = {(e.t ?? 0).toFixed(2)} s</span>
                     </div>
                     <div className='text-sm text-fg-primary/90 mt-0.5'>{e.text || e.message || 'Event.'}</div>
                     {e.detail && <div className='text-[11px] text-fg-muted mt-0.5'>{e.detail}</div>}
@@ -1800,7 +1894,7 @@ export default function Chernobyl() {
         {/* ── 5 · Equations ──────────────────────────────────── */}
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4'>
           <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono font-bold mb-3 text-cyan-300/80'>Point kinetics · 6 delayed groups</p>
+            <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>Point kinetics · 6 delayed groups</p>
             <div className='space-y-4 text-sm leading-relaxed'>
               <div>
                 <div className='text-fg-muted mb-1 flex items-center gap-2'>
@@ -1818,13 +1912,13 @@ export default function Chernobyl() {
                 Six precursor groups, half-lives ~55 s down to ~0.2 s.
                 <Sym tex='\beta' help={HELP.beta} /> ≈ 0.0065 for U-235,
                 <Sym tex='\Lambda' help={HELP.Lambda} /> ≈ 10⁻³ s for RBMK.
-                When <Sym tex='\rho \geq \beta' help='prompt criticality — delayed neutrons stop mattering, only the prompt cascade counts. Runaway.' />, the reactor is <b className='text-rose-300'>prompt critical</b>. This is what happened at 01:23:43.
+                When <Sym tex='\rho \geq \beta' help='prompt criticality — delayed neutrons stop mattering, only the prompt cascade counts. Runaway.' />, the reactor is <b className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>prompt critical</b>. This is what happened at 01:23:43.
               </p>
             </div>
           </div>
 
           <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono font-bold mb-3 text-fuchsia-300/80'>Iodine → Xenon chain (Bateman)</p>
+            <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'>Iodine → Xenon chain (Bateman)</p>
             <div className='space-y-4 text-sm leading-relaxed'>
               <div>
                 <div className='text-fg-muted mb-1'><Sym tex='\dfrac{dI}{dt}' help={HELP.I} /> =</div>
@@ -1836,27 +1930,27 @@ export default function Chernobyl() {
               </div>
               <p className='text-[11px] text-fg-muted'>
                 <Sym tex='\sigma_X^a' help='Thermal-neutron absorption cross-section of Xe-135 — about 2.65 million barns, the largest of any known nuclide. This is why Xe-135 is such a potent poison.' /> ≈ 2.65 × 10⁶ barns.
-                When the reactor is shut down, <Sym tex='X' help={HELP.X} /> keeps building from decaying <Sym tex='I' help={HELP.I} /> for hours → the <b className='text-fuchsia-300'>xenon pit</b>. Operators fighting the pit lifted almost every rod, leaving no shutdown margin.
+                When the reactor is shut down, <Sym tex='X' help={HELP.X} /> keeps building from decaying <Sym tex='I' help={HELP.I} /> for hours → the <b className='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'>xenon pit</b>. Operators fighting the pit lifted almost every rod, leaving no shutdown margin.
               </p>
             </div>
           </div>
 
           <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono font-bold mb-3 text-rose-300/80'>Reactivity balance</p>
+            <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>Reactivity balance</p>
             <Tex display src={String.raw`\rho(t) = \rho_{\text{control}}(t) + \rho_{\text{void}}(\alpha) + \rho_D(T_f) + \rho_{Xe}(X)`} />
             <ul className='mt-3 space-y-1.5 text-[12px]'>
-              <li className='flex gap-2'><span className='inline-block w-2 h-2 rounded-full bg-cyan-400 mt-1.5' /><span><Sym tex='\rho_{\text{control}}' help={HELP.rho_c} /> — rod position. In RBMK the graphite tip briefly adds <b className='text-rose-300'>positive</b> reactivity on re-entry.</span></li>
-              <li className='flex gap-2'><span className='inline-block w-2 h-2 rounded-full bg-fuchsia-400 mt-1.5' /><span><Sym tex='\rho_{\text{void}}' help={HELP.rho_v} /> — <b className='text-rose-300'>positive</b> void coefficient. This is the RBMK design flaw.</span></li>
+              <li className='flex gap-2'><span className='inline-block w-2 h-2 rounded-full bg-cyan-400 mt-1.5' /><span><Sym tex='\rho_{\text{control}}' help={HELP.rho_c} /> — rod position. In RBMK the graphite tip briefly adds <b className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>positive</b> reactivity on re-entry.</span></li>
+              <li className='flex gap-2'><span className='inline-block w-2 h-2 rounded-full bg-fuchsia-400 mt-1.5' /><span><Sym tex='\rho_{\text{void}}' help={HELP.rho_v} /> — <b className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>positive</b> void coefficient. This is the RBMK design flaw.</span></li>
               <li className='flex gap-2'><span className='inline-block w-2 h-2 rounded-full bg-emerald-400 mt-1.5' /><span><Sym tex='\rho_D' help={HELP.rho_d} /> — Doppler broadening in U-238. Negative, fast, but weak.</span></li>
               <li className='flex gap-2'><span className='inline-block w-2 h-2 rounded-full bg-violet-400 mt-1.5' /><span><Sym tex='\rho_{Xe}' help={HELP.rho_x} /> — Xe-135 absorption. Negative, slow (hours).</span></li>
             </ul>
           </div>
 
           <div className='luxe-glass p-4'>
-            <p className='eyebrow-mono font-bold mb-3 text-amber-300/80'>Way-Wigner decay heat</p>
+            <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>Way-Wigner decay heat</p>
             <Tex display src={String.raw`\frac{P(t)}{P_0} \approx 0.066\left[\,t^{-0.2} - (t + T)^{-0.2}\right]`} />
             <p className='mt-2 text-[11px] text-fg-muted'>
-              Even after SCRAM, fission-product decay produces ~<b className='text-amber-300'>7 %</b> of nominal power for the first minute, dropping to ~1 % after a day. In a loss-of-coolant event this is enough to melt the core.
+              Even after SCRAM, fission-product decay produces ~<b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>7 %</b> of nominal power for the first minute, dropping to ~1 % after a day. In a loss-of-coolant event this is enough to melt the core.
               <Sym tex='T' help={HELP.decay_heat} /> is the operating time before shutdown.
             </p>
           </div>
@@ -1864,36 +1958,36 @@ export default function Chernobyl() {
 
         {/* ── 6 · Why the accident happened ──────────────────── */}
         <div className='luxe-glass p-4 mb-4 border border-rose-500/20'>
-          <p className='eyebrow-mono font-bold mb-3 text-rose-300/80 flex items-center gap-2'>
+          <p className='eyebrow-mono font-bold mb-3 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] flex items-center gap-2'>
             <WarningFilled /> — Why Chernobyl actually happened
           </p>
           <ol className='space-y-2 text-sm leading-relaxed text-fg-primary/90'>
             <li className='flex gap-3'>
-              <span className='shrink-0 w-6 h-6 rounded-full bg-rose-500/20 text-rose-300 font-mono text-xs flex items-center justify-center'>1</span>
+              <span className='shrink-0 w-6 h-6 rounded-full bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono text-xs flex items-center justify-center'>1</span>
               <div>
                 <b>The safety test.</b> Reactor 4 was running a turbine coast-down test — could the residual spin of the turbine power the coolant pumps long enough for diesels to start? To run the test they needed to be at ~700 MW. They overshot the throttle-back and fell to ~30 MW.
               </div>
             </li>
             <li className='flex gap-3'>
-              <span className='shrink-0 w-6 h-6 rounded-full bg-rose-500/20 text-rose-300 font-mono text-xs flex items-center justify-center'>2</span>
+              <span className='shrink-0 w-6 h-6 rounded-full bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono text-xs flex items-center justify-center'>2</span>
               <div>
                 <b>Xenon poisoning.</b> The low-power operation flooded the core with Xe-135 — the "xenon pit". To restore power the operators pulled almost all 211 control rods, leaving a reserve of only ~6-8 rods when the safety minimum was 15.
               </div>
             </li>
             <li className='flex gap-3'>
-              <span className='shrink-0 w-6 h-6 rounded-full bg-rose-500/20 text-rose-300 font-mono text-xs flex items-center justify-center'>3</span>
+              <span className='shrink-0 w-6 h-6 rounded-full bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono text-xs flex items-center justify-center'>3</span>
               <div>
                 <b>Positive void coefficient.</b> At low power the coolant was already close to boiling. As pumps started coasting down for the test, flow dropped, boiling ratio rose, void fraction climbed, and <Sym tex='\rho_{\text{void}}' help={HELP.rho_v} /> pushed reactivity up. Power began to climb on its own.
               </div>
             </li>
             <li className='flex gap-3'>
-              <span className='shrink-0 w-6 h-6 rounded-full bg-rose-500/20 text-rose-300 font-mono text-xs flex items-center justify-center'>4</span>
+              <span className='shrink-0 w-6 h-6 rounded-full bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono text-xs flex items-center justify-center'>4</span>
               <div>
-                <b>AZ-5 · the graphite-tip anomaly.</b> At 01:23:40 Toptunov pressed AZ-5 to end the test. All 211 rods began descending together. But RBMK rods have a <b className='text-rose-300'>graphite displacer at the tip</b> — for the first few seconds this graphite <b>displaces water (a neutron absorber) with graphite (a neutron moderator)</b> in the lower core. Reactivity spikes <b>positive</b>. Prompt critical.
+                <b>AZ-5 · the graphite-tip anomaly.</b> At 01:23:40 Toptunov pressed AZ-5 to end the test. All 211 rods began descending together. But RBMK rods have a <b className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>graphite displacer at the tip</b> — for the first few seconds this graphite <b>displaces water (a neutron absorber) with graphite (a neutron moderator)</b> in the lower core. Reactivity spikes <b>positive</b>. Prompt critical.
               </div>
             </li>
             <li className='flex gap-3'>
-              <span className='shrink-0 w-6 h-6 rounded-full bg-rose-500/20 text-rose-300 font-mono text-xs flex items-center justify-center'>5</span>
+              <span className='shrink-0 w-6 h-6 rounded-full bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono text-xs flex items-center justify-center'>5</span>
               <div>
                 <b>Steam explosion.</b> Power went from ~200 MW to an estimated 30 000 MW in about 4 seconds. Fuel vaporised. Coolant flashed to steam. The 2000-ton upper biological shield ("Elena") was blown off the reactor. A second explosion — probably hydrogen — followed seconds later. The graphite caught fire and burned for 10 days.
               </div>
@@ -1905,17 +1999,17 @@ export default function Chernobyl() {
         <div className='luxe-glass p-4 text-[12px] text-fg-muted leading-relaxed'>
           <p className='eyebrow-mono font-bold mb-2 text-fg-dim'>Reactor 4 · Chernobyl Nuclear Power Plant · Pripyat, Ukrainian SSR</p>
           <p>
-            <b className='text-amber-300'>25 April 1986 · 01:06</b> — Power reduction begins for a planned turbine coast-down test.
+            <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>25 April 1986 · 01:06</b> — Power reduction begins for a planned turbine coast-down test.
             &nbsp;·&nbsp;
-            <b className='text-amber-300'>25 April · 14:00</b> — Test postponed 9 hours by grid dispatcher.
+            <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>25 April · 14:00</b> — Test postponed 9 hours by grid dispatcher.
             &nbsp;·&nbsp;
-            <b className='text-amber-300'>26 April · 00:28</b> — Operator error drops power to ~30 MW (should have held at ~700).
+            <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>26 April · 00:28</b> — Operator error drops power to ~30 MW (should have held at ~700).
             &nbsp;·&nbsp;
-            <b className='text-amber-300'>26 April · 01:23:04</b> — Test begins. Coolant flow drops.
+            <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>26 April · 01:23:04</b> — Test begins. Coolant flow drops.
             &nbsp;·&nbsp;
-            <b className='text-rose-300'>26 April · 01:23:40</b> — Toptunov presses AZ-5.
+            <b className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>26 April · 01:23:40</b> — Toptunov presses AZ-5.
             &nbsp;·&nbsp;
-            <b className='text-rose-300'>26 April · 01:23:43</b> — Steam explosion. Core destroyed.
+            <b className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>26 April · 01:23:43</b> — Steam explosion. Core destroyed.
           </p>
           <p className='mt-2'>
             The RBMK-1000 was a graphite-moderated, water-cooled channel-type reactor unique to the Soviet Union — its <b>positive void coefficient</b>,
@@ -1957,9 +2051,9 @@ function FluxSwatch({ v, label }) {
 
 function VerdictBadge({ verdict }) {
   const map = {
-    stable:   { c: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40', label: 'STABLE' },
-    runaway:  { c: 'bg-amber-500/15 text-amber-300 border-amber-500/40',       label: 'RUNAWAY' },
-    meltdown: { c: 'bg-rose-500/15 text-rose-300 border-rose-500/40',          label: 'MELTDOWN' },
+    stable:   { c: 'bg-emerald-500/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-emerald-500/40', label: 'STABLE' },
+    runaway:  { c: 'bg-amber-500/15 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] border-amber-500/40',       label: 'RUNAWAY' },
+    meltdown: { c: 'bg-rose-500/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-rose-500/40',          label: 'MELTDOWN' },
   }
   const m = map[verdict] || map.stable
   return <span className={`inline-block px-2 py-0.5 rounded-md border font-mono text-[10px] ${m.c}`}>{m.label}</span>
@@ -1972,8 +2066,8 @@ function severityDot(s) {
   return 'bg-white/50'
 }
 function severityText(s) {
-  if (s === 'critical') return 'text-rose-300'
-  if (s === 'warning')  return 'text-amber-300'
-  if (s === 'info')     return 'text-cyan-300'
+  if (s === 'critical') return 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+  if (s === 'warning')  return 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
+  if (s === 'info')     return 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
   return 'text-fg-muted'
 }

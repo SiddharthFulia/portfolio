@@ -357,9 +357,9 @@ export default function IcyTower() {
   const overlay = status === 'over' && gameOver ? (
     <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="bg-slate-900/90 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-[80%]">
-        <div className="text-white/70 text-xs uppercase tracking-widest mb-1">Toasted</div>
-        <div className="text-white text-3xl font-bold mb-2">Floor: {gameOver.score}</div>
-        <div className="text-white/60 text-xs mb-4">Best floor: {best}</div>
+        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">Toasted</div>
+        <div className="text-ink-1 text-3xl font-bold mb-2">Floor: {gameOver.score}</div>
+        <div className="text-ink-1/60 text-xs mb-4">Best floor: {best}</div>
         <button type="button" onClick={reset}
           className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-cyan-400 to-fuchsia-400 text-slate-900 hover:brightness-110 transition">
           Climb again
@@ -389,7 +389,7 @@ export default function IcyTower() {
       overlay={overlay}
       extraStats={combo > 1 ? (
         <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-white/40">Combo</span>
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Combo</span>
           <span className="text-xl font-bold text-fuchsia-300 tabular-nums">x{combo}</span>
         </div>
       ) : null}

@@ -192,7 +192,7 @@ function activeLinesFor(frame) {
 function Grid({ state, p, mark, n }) {
   const cols = n <= 100 ? 10 : n <= 400 ? 20 : 25
   return (
-    <div className='overflow-auto rounded-lg border border-white/10 bg-black/30 p-2'>
+    <div className='overflow-auto rounded-lg border border-line bg-black/30 p-2'>
       <div
         className='grid gap-1'
         style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
@@ -201,8 +201,8 @@ function Grid({ state, p, mark, n }) {
           if (i < 2) return null
           const cls =
             s === 'prime' ? 'bg-amber-400/25 text-amber-200 border-amber-300/60' :
-            s === 'composite' ? 'bg-white/[0.02] text-white/25 line-through border-white/5' :
-            'bg-white/[0.05] text-white/80 border-white/10'
+            s === 'composite' ? 'bg-ink-1/[0.02] text-ink-1/25 line-through border-white/5' :
+            'bg-ink-1/[0.05] text-ink-1/80 border-line'
           const ring = i === p ? 'ring-2 ring-emerald-300' : i === mark ? 'ring-2 ring-rose-400' : ''
           return (
             <div
@@ -261,7 +261,7 @@ export default function Sieve() {
       <VisualiserSection>
         <VizPanel>
           <Grid state={f.state} p={f.p} mark={f.mark} n={n} />
-          <div className='mt-3 text-xs text-white/70 font-mono'>
+          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f.msg} · primes so far
             <span className='text-amber-300 ml-1'>{primeCount}</span>
           </div>
@@ -279,25 +279,25 @@ export default function Sieve() {
             <Chip tone='gray'>pending</Chip>
             <Chip tone='rose'>crossed</Chip>
           </div>
-          <div className='pt-2 text-xs text-white/60'>
+          <div className='pt-2 text-xs text-ink-1/60'>
             √N ≈ <span className='font-mono text-emerald-300'>{Math.floor(Math.sqrt(n))}</span> — sieve stops here.
           </div>
-          <div className='pt-2 mt-2 border-t border-white/10 space-y-1'>
-            <div className='text-[10px] uppercase tracking-widest text-white/45'>stats</div>
+          <div className='pt-2 mt-2 border-t border-line space-y-1'>
+            <div className='text-[10px] uppercase tracking-widest text-ink-1/45'>stats</div>
             <div className='text-xs font-mono flex justify-between'>
-              <span className='text-white/60'>π(N) exact</span>
+              <span className='text-ink-1/60'>π(N) exact</span>
               <span className='text-amber-300'>{finalCount}</span>
             </div>
             <div className='text-xs font-mono flex justify-between'>
-              <span className='text-white/60'>N / ln(N)</span>
+              <span className='text-ink-1/60'>N / ln(N)</span>
               <span className='text-emerald-300'>{pntEst}</span>
             </div>
             <div className='text-xs font-mono flex justify-between'>
-              <span className='text-white/60'>density</span>
+              <span className='text-ink-1/60'>density</span>
               <span className='text-cyan-300'>{density.toFixed(1)}%</span>
             </div>
             <div className='text-xs font-mono flex justify-between'>
-              <span className='text-white/60'>twin primes</span>
+              <span className='text-ink-1/60'>twin primes</span>
               <span className='text-fuchsia-300'>{twins.length}</span>
             </div>
           </div>
@@ -307,7 +307,7 @@ export default function Sieve() {
       {/* Extra deep-dive panel */}
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Twin primes so far</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-3'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-3'>
           Two primes that differ by exactly 2 (like 11 &amp; 13 or 41 &amp; 43)
           form a <b>twin pair</b>. The Twin Prime Conjecture — still open
           — claims infinitely many exist. Below is every twin pair
@@ -315,7 +315,7 @@ export default function Sieve() {
         </p>
         <div className='flex flex-wrap gap-1.5'>
           {twins.length === 0
-            ? <span className='text-xs text-white/40 italic'>no twin primes in this range yet</span>
+            ? <span className='text-xs text-ink-1/40 italic'>no twin primes in this range yet</span>
             : twins.map(([a, b]) => (
                 <span key={a} className='rounded border border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-100 font-mono text-xs px-2 py-0.5'>
                   ({a}, {b})
@@ -327,7 +327,7 @@ export default function Sieve() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Variations</h2>
-        <ul className='text-sm text-gray-300 space-y-2 list-disc list-inside'>
+        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Linear (Euler) sieve</b> — each composite is crossed by
             its <i>smallest</i> prime factor exactly once, giving

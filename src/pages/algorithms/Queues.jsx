@@ -118,7 +118,7 @@ function LinearViz({ frame }) {
       <div className="flex items-center gap-1 flex-wrap justify-center">
         <span className="text-[10px] text-emerald-400 mr-1 font-mono">HEAD →</span>
         <AnimatePresence>
-          {order.length === 0 && <div className="text-xs text-gray-500 px-2">(empty)</div>}
+          {order.length === 0 && <div className="text-xs text-ink-3 px-2">(empty)</div>}
           {order.map((n, i) => (
             <motion.div
               key={`${n.pos}-${n.v}-${i}`}
@@ -140,7 +140,7 @@ function LinearViz({ frame }) {
         </AnimatePresence>
         <span className="text-[10px] text-rose-400 ml-1 font-mono">← TAIL</span>
       </div>
-      <div className="text-[10px] text-gray-500 mt-1 uppercase tracking-widest">Logical FIFO order</div>
+      <div className="text-[10px] text-ink-3 mt-1 uppercase tracking-widest">Logical FIFO order</div>
     </div>
   )
 }
@@ -217,7 +217,7 @@ export default function Queues() {
             <CircularViz frame={current} />
             <LinearViz frame={current} />
           </div>
-          <div className="mt-3 text-xs text-gray-400 text-center min-h-[16px]">{current?.msg}</div>
+          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
           <div className="mt-3">
             <OperationLog frames={frames} activeFrame={engine.i} />
           </div>

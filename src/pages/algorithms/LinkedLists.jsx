@@ -139,7 +139,7 @@ function ListViz({ frame, doubly }) {
   const W = 92
   return (
     <div className="w-full min-h-[240px] flex flex-col items-center justify-center py-6">
-      {list.length === 0 && <div className="text-gray-500 text-sm">empty list — head → null</div>}
+      {list.length === 0 && <div className="text-ink-3 text-sm">empty list — head → null</div>}
       <div className="flex items-center gap-0 flex-wrap justify-center">
         {list.map((n, i) => {
           const isTouch = n.id === frame.touch
@@ -159,20 +159,20 @@ function ListViz({ frame, doubly }) {
               >
                 <div className="flex items-baseline gap-1">
                   <span className={isTouch ? 'text-amber-100' : 'text-gray-100'}>{n.v}</span>
-                  <span className="text-[9px] text-gray-500">#{i}</span>
+                  <span className="text-[9px] text-ink-3">#{i}</span>
                 </div>
               </motion.div>
               {i < list.length - 1 && (
                 <div className="flex flex-col items-center px-1">
-                  <span className="text-gray-500">→</span>
-                  {doubly && <span className="text-gray-500 -mt-1">←</span>}
+                  <span className="text-ink-3">→</span>
+                  {doubly && <span className="text-ink-3 -mt-1">←</span>}
                 </div>
               )}
             </div>
           )
         })}
         {list.length > 0 && (
-          <div className="ml-2 text-gray-500 font-mono text-xs">→ null</div>
+          <div className="ml-2 text-ink-3 font-mono text-xs">→ null</div>
         )}
       </div>
       <div className="mt-4 flex gap-2 flex-wrap justify-center">
@@ -289,7 +289,7 @@ export default function LinkedLists() {
       <VisualiserSection>
         <VizPanel>
           <ListViz frame={current} doubly={doubly} />
-          <div className="mt-3 text-xs text-gray-400 text-center min-h-[16px]">{current?.msg}</div>
+          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
           <div className="mt-3">
             <OperationLog frames={frames} activeFrame={engine.i} />
           </div>

@@ -23,6 +23,7 @@ import { Alert, Modal } from 'antd'
 import { ArrowLeftOutlined, ReloadOutlined, ExpandAltOutlined, FileSearchOutlined } from '@ant-design/icons'
 import { getCinemaRender, getCinemaRenderLogs } from '../api/ai'
 import CinemaRenderer from '../components/cinema/CinemaRenderer'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const POLL_INTERVAL_MS = 3000
 
@@ -104,9 +105,9 @@ export default function CinemaRenderPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
+      <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto">
-          <p className="text-xs text-gray-500 font-mono">
+          <p className="text-xs text-ink-3 font-mono">
             <ReloadOutlined spin /> Loading render…
           </p>
         </div>
@@ -116,9 +117,9 @@ export default function CinemaRenderPage() {
 
   if (error || !render) {
     return (
-      <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
+      <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto space-y-3">
-          <Link to="/ai-video?tab=cinema" className="text-xs text-gray-400 hover:text-gray-200 inline-flex items-center gap-1">
+          <Link to="/ai-video?tab=cinema" className="text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1">
             <ArrowLeftOutlined /> Back to Cinema
           </Link>
           <Alert
@@ -136,10 +137,11 @@ export default function CinemaRenderPage() {
   // every transition. The user clicks Start / Resume to drive the
   // chain from whatever shot we're up to.
   return (
-    <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 pb-16 px-4 sm:px-6">
+    <div className="relative min-h-screen bg-bg text-ink-1 pt-24 pb-16 px-4 sm:px-6">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="max-w-5xl mx-auto space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <Link to="/ai-video?tab=cinema" className="text-xs text-gray-400 hover:text-gray-200 inline-flex items-center gap-1">
+          <Link to="/ai-video?tab=cinema" className="text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1">
             <ArrowLeftOutlined /> Back to Cinema
           </Link>
           <div className="flex items-center gap-2">
@@ -147,17 +149,17 @@ export default function CinemaRenderPage() {
               type="button"
               onClick={() => setSpecsOpen(true)}
               title="See every input + rule the chain is using for this render"
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 transition-colors"
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border border-accent-cyan/40 bg-accent-cyan/10 text-accent-cyan hover:bg-accent-cyan/20 transition-colors"
             >
               <FileSearchOutlined className="text-[11px]" /> Render specs
             </button>
-            <div className="text-[10px] font-mono text-gray-500">
-              render <span className="text-gray-300">{renderId}</span>
+            <div className="text-[10px] font-mono text-ink-3">
+              render <span className="text-ink-2">{renderId}</span>
             </div>
           </div>
         </div>
 
-        <header className="pb-2 border-b border-gray-800">
+        <header className="pb-2 border-b border-line">
           <p className="eyebrow-mono mb-2">Cinema · live render</p>
           {(() => {
             const fullTitle = project?.masterPrompt || 'Untitled render'
@@ -169,7 +171,7 @@ export default function CinemaRenderPage() {
             return (
               <>
                 <h1
-                  className={`text-2xl sm:text-3xl font-bold text-white leading-tight ${isTruncated ? 'cursor-pointer hover:text-amber-200' : ''}`}
+                  className={`text-2xl sm:text-3xl font-bold text-ink-1 leading-tight ${isTruncated ? 'cursor-pointer hover:text-accent' : ''}`}
                   onClick={() => isTruncated && setTitleModalOpen(true)}
                   title={isTruncated ? 'Click to read the full prompt' : undefined}>
                   {isTruncated ? fullTitle.slice(0, 120) + '…' : fullTitle}
@@ -177,13 +179,13 @@ export default function CinemaRenderPage() {
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); setTitleModalOpen(true) }}
-                      className="ml-2 inline-flex items-center gap-1 text-[11px] font-mono text-amber-300/80 hover:text-amber-200 underline align-middle">
+                      className="ml-2 inline-flex items-center gap-1 text-[11px] font-mono text-accent/80 hover:text-accent underline align-middle">
                       <ExpandAltOutlined /> full
                     </button>
                   )}
                 </h1>
-                <p className="text-[11px] font-mono text-gray-500 mt-1">
-                  project {render.projectId} · {render.shotCount} shots · status <span className="text-amber-300">{render.status}</span>
+                <p className="text-[11px] font-mono text-ink-3 mt-1">
+                  project {render.projectId} · {render.shotCount} shots · status <span className="text-accent">{render.status}</span>
                 </p>
               </>
             )
@@ -201,7 +203,7 @@ export default function CinemaRenderPage() {
           width={640}
           title="Master prompt"
         >
-          <p className="text-sm text-gray-200 leading-relaxed whitespace-pre-wrap font-mono">
+          <p className="text-sm text-ink-2 leading-relaxed whitespace-pre-wrap font-mono">
             {project?.masterPrompt || '—'}
           </p>
         </Modal>
@@ -227,19 +229,19 @@ export default function CinemaRenderPage() {
             aria-expanded={unifiedLogsOpen}
             className="w-full flex items-center justify-between text-left">
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80">Unified logs</p>
+              <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent/80">Unified logs</p>
               <p className="text-xs text-fg-muted mt-1">
                 Every log line across all {render.shotCount} shots + the combine step, ordered by time.
               </p>
             </div>
-            <span className="text-[11px] font-mono text-gray-400">
+            <span className="text-[11px] font-mono text-ink-2">
               {unifiedLogsOpen ? '▾ collapse' : '▸ open'}
             </span>
           </button>
           {unifiedLogsOpen && (
             <div className="mt-3 max-h-[480px] overflow-y-auto rounded-md border border-line bg-surface-elevated p-2">
               {unifiedLogs.length === 0 ? (
-                <p className="text-xs text-gray-500 py-6 text-center">
+                <p className="text-xs text-ink-3 py-6 text-center">
                   No logs yet — they stream in as each shot runs.
                 </p>
               ) : (
@@ -249,12 +251,12 @@ export default function CinemaRenderPage() {
                       ? 'COMBINE'
                       : (line.shotIndex != null ? `SHOT ${String(line.shotIndex + 1).padStart(2, '0')}` : '─')
                     const shotTone = line.shotIndex === -1
-                      ? 'text-violet-300'
-                      : (line.shotIndex != null ? 'text-amber-300' : 'text-gray-500')
+                      ? 'text-accent-fuchsia'
+                      : (line.shotIndex != null ? 'text-accent' : 'text-ink-3')
                     return (
                       <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_1fr] gap-2 items-baseline">
                         <span className={`${shotTone} text-[9px] uppercase tracking-wider`}>{shotLabel}</span>
-                        <span className="text-gray-300 break-words">{line.msg}</span>
+                        <span className="text-ink-2 break-words">{line.msg}</span>
                       </li>
                     )
                   })}
@@ -306,21 +308,21 @@ function RenderSpecsModal({ open, onClose, project, render }) {
   // — small read-only key/value row used throughout the modal.
   const KV = ({ k, v, mono = true }) => (
     <div className="grid grid-cols-[120px_1fr] gap-2 items-baseline">
-      <span className="text-[10px] font-mono uppercase tracking-wider text-gray-500">{k}</span>
-      <span className={`text-[12px] text-gray-200 ${mono ? 'font-mono' : ''} break-words`}>
-        {v != null && v !== '' ? String(v) : <span className="text-gray-600 italic">—</span>}
+      <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">{k}</span>
+      <span className={`text-[12px] text-ink-2 ${mono ? 'font-mono' : ''} break-words`}>
+        {v != null && v !== '' ? String(v) : <span className="text-ink-3 italic">—</span>}
       </span>
     </div>
   )
   const Section = ({ title, accent = 'amber', children }) => {
-    const toneText  = accent === 'cyan'    ? 'text-cyan-300/80'
-                    : accent === 'emerald' ? 'text-emerald-300/80'
-                    : accent === 'rose'    ? 'text-rose-300/80'
-                    :                         'text-amber-300/80'
-    const toneBorder = accent === 'cyan'    ? 'border-cyan-500/30'
-                     : accent === 'emerald' ? 'border-emerald-500/30'
-                     : accent === 'rose'    ? 'border-rose-500/30'
-                     :                         'border-amber-500/30'
+    const toneText  = accent === 'cyan'    ? 'text-accent-cyan/80'
+                    : accent === 'emerald' ? 'text-accent-emerald/80'
+                    : accent === 'rose'    ? 'text-accent-rose/80'
+                    :                         'text-accent/80'
+    const toneBorder = accent === 'cyan'    ? 'border-accent-cyan/30'
+                     : accent === 'emerald' ? 'border-accent-emerald/30'
+                     : accent === 'rose'    ? 'border-accent-rose/30'
+                     :                         'border-accent/30'
     return (
       <section className={`luxe-card p-3 border ${toneBorder}`}>
         <p className={`text-[10px] font-mono uppercase tracking-[0.3em] ${toneText} mb-2`}>{title}</p>
@@ -340,7 +342,7 @@ function RenderSpecsModal({ open, onClose, project, render }) {
         <span className="inline-flex items-center gap-2">
           <FileSearchOutlined />
           <span>Render specs</span>
-          <span className="text-[10px] font-mono text-gray-500 font-normal normal-case tracking-normal">read-only · what the chain is using</span>
+          <span className="text-[10px] font-mono text-ink-3 font-normal normal-case tracking-normal">read-only · what the chain is using</span>
         </span>
       }
       styles={{ body: { maxHeight: '70vh', overflowY: 'auto' } }}
@@ -358,9 +360,9 @@ function RenderSpecsModal({ open, onClose, project, render }) {
             <KV k="resolution" v={project?.resolution} />
           </div>
           <div className="mt-2 pt-2 border-t border-line/30">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">master prompt</p>
-            <p className="text-[12px] text-gray-200 leading-relaxed font-mono whitespace-pre-wrap">
-              {project?.masterPrompt || <span className="text-gray-600 italic">—</span>}
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">master prompt</p>
+            <p className="text-[12px] text-ink-2 leading-relaxed font-mono whitespace-pre-wrap">
+              {project?.masterPrompt || <span className="text-ink-3 italic">—</span>}
             </p>
           </div>
         </Section>
@@ -390,11 +392,11 @@ function RenderSpecsModal({ open, onClose, project, render }) {
               alt="hero"
               className="w-full max-w-md aspect-video object-cover rounded border border-line"
             />
-            <p className="text-[10px] font-mono text-gray-500 mt-1.5 break-all">{project.heroImageUrl}</p>
+            <p className="text-[10px] font-mono text-ink-3 mt-1.5 break-all">{project.heroImageUrl}</p>
           </Section>
         ) : (
           <Section title="Hero image" accent="amber">
-            <p className="text-[11px] text-gray-500 italic">No hero set — chain ran T2V on shot 1.</p>
+            <p className="text-[11px] text-ink-3 italic">No hero set — chain ran T2V on shot 1.</p>
           </Section>
         )}
 
@@ -430,9 +432,9 @@ function RenderSpecsModal({ open, onClose, project, render }) {
 
         <Section title={`Negative continuity rules · ${rules.length}`} accent="rose">
           {rules.length === 0 ? (
-            <p className="text-[11px] text-gray-500 italic">No rules — chain uses only the built-in director negatives.</p>
+            <p className="text-[11px] text-ink-3 italic">No rules — chain uses only the built-in director negatives.</p>
           ) : (
-            <ul className="space-y-0.5 text-[12px] font-mono leading-snug text-gray-200 list-disc pl-4">
+            <ul className="space-y-0.5 text-[12px] font-mono leading-snug text-ink-2 list-disc pl-4">
               {rules.map((r, i) => <li key={i}>{r}</li>)}
             </ul>
           )}
@@ -443,17 +445,17 @@ function RenderSpecsModal({ open, onClose, project, render }) {
             {shotPrompts.map((action, idx) => (
               <li key={idx} className="rounded-md border border-line bg-surface-elevated p-2.5">
                 <div className="flex items-center justify-between gap-2 mb-1 flex-wrap">
-                  <span className="text-[10px] font-mono text-amber-400 font-bold">
+                  <span className="text-[10px] font-mono text-accent font-bold">
                     SHOT {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-gray-500">
-                    {shotMusic[idx] && <span className="text-emerald-300">music ON</span>}
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-ink-3">
+                    {shotMusic[idx] && <span className="text-accent-emerald">music ON</span>}
                     {shotJobIds[idx] && (
-                      <span className="text-gray-400">job {String(shotJobIds[idx]).slice(-10)}</span>
+                      <span className="text-ink-2">job {String(shotJobIds[idx]).slice(-10)}</span>
                     )}
                   </div>
                 </div>
-                <p className="text-[12px] text-gray-200 font-mono leading-relaxed whitespace-pre-wrap">
+                <p className="text-[12px] text-ink-2 font-mono leading-relaxed whitespace-pre-wrap">
                   {action}
                 </p>
               </li>

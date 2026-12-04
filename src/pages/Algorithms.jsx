@@ -26,7 +26,8 @@ import {
 } from '../components/algorithms'
 import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
-import SpotlightCard from '../components/redesign/ui/SpotlightCard'
+import GlassCard from '../components/redesign/ui/GlassCard'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 /* ── Category hue — small dot / label only, per the --cat-* convention ── */
 const CATEGORY_HUES = {
@@ -37,7 +38,7 @@ const CATEGORY_HUES = {
 function TopicCard({ topic }) {
   const hue = CATEGORY_HUES[topic.category] || 'var(--accent)'
   return (
-    <SpotlightCard
+    <GlassCard
       as={Link}
       to={`/algorithms/${topic.slug}`}
       hue={hue}
@@ -63,13 +64,13 @@ function TopicCard({ topic }) {
       <span className="mt-auto text-[11px] font-mono text-ink-3 group-hover:text-accent transition-colors flex items-center gap-1">
         Open <ArrowRightOutlined className="text-[10px] transition-transform group-hover:translate-x-0.5" />
       </span>
-    </SpotlightCard>
+    </GlassCard>
   )
 }
 
 function FeaturedCard({ topic }) {
   return (
-    <SpotlightCard
+    <GlassCard
       as={Link}
       to={`/algorithms/${topic.slug}`}
       className="flex h-full min-w-0 flex-col p-5 min-h-[168px]"
@@ -87,7 +88,7 @@ function FeaturedCard({ topic }) {
           Open <ArrowRightOutlined className="text-[10px] transition-transform group-hover:translate-x-0.5" />
         </span>
       </div>
-    </SpotlightCard>
+    </GlassCard>
   )
 }
 
@@ -127,13 +128,14 @@ export default function Algorithms() {
   const shown = filtered.length
 
   return (
-    <div className="min-h-screen bg-bg text-ink-1 pt-28 pb-16">
+    <div className="relative isolate min-h-screen bg-bg text-ink-1 pt-28 pb-16">
+      <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)']} />
       <div className="mx-auto max-w-container px-4 sm:px-6 lg:px-8">
 
         {/* ── Header ── */}
         <header className="mb-12">
           <Reveal>
-            <p className="eyebrow">Algorithms — {total} interactive visualisers, all in your browser</p>
+            <p className="eyebrow">~/algorithms · {total} interactive topics · browser-native</p>
           </Reveal>
           <SplitHeading
             as="h1"
@@ -197,12 +199,14 @@ export default function Algorithms() {
                 </h2>
                 <span className="eyebrow">{featured.length} to start with</span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                {featured.map((t) => (
-                  <FeaturedCard key={t.slug} topic={t} />
-                ))}
-              </div>
             </Reveal>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+              {featured.map((t, i) => (
+                <Reveal key={t.slug} delay={(i % 3) * 0.06} className="h-full">
+                  <FeaturedCard topic={t} />
+                </Reveal>
+              ))}
+            </div>
           </section>
         )}
 
@@ -222,12 +226,14 @@ export default function Algorithms() {
                     {items.length} topics
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  {items.map((t) => (
-                    <TopicCard key={t.slug} topic={t} />
-                  ))}
-                </div>
               </Reveal>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                {items.map((t, i) => (
+                  <Reveal key={t.slug} delay={(i % 4) * 0.05} className="h-full">
+                    <TopicCard topic={t} />
+                  </Reveal>
+                ))}
+              </div>
             </section>
           )
         })}

@@ -239,7 +239,7 @@ export default function Trees() {
         <VizPanel>
           <TreeSVG root={root} visits={visits} currentIdx={currentIdx} />
           <div className="mt-3">
-            <div className="text-[10px] text-gray-500 uppercase tracking-widest mb-1">Visit order</div>
+            <div className="text-[10px] text-ink-3 uppercase tracking-widest mb-1">Visit order</div>
             <div className="flex flex-wrap gap-1">
               {visits.slice(0, currentIdx + 1).map((v, i) => (
                 <motion.span

@@ -384,15 +384,15 @@ export default function Minesweeper() {
       extraStats={
         <>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Mines</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Mines</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{bombsLeft}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Time</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Time</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{seconds}s</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Board</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Board</span>
             <span className="text-sm font-semibold text-emerald-300">{w}×{h}</span>
           </div>
         </>
@@ -421,7 +421,7 @@ export default function Minesweeper() {
             <button
               key={k}
               onClick={() => setPreset(k)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize transition ${preset===k ? 'bg-rose-500 text-black border-rose-400' : 'bg-white/5 text-white/70 border-white/10 hover:bg-white/10'}`}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize transition ${preset===k ? 'bg-rose-500 text-black border-rose-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
             >
               {k} · {p.w}×{p.h}
             </button>
@@ -455,7 +455,7 @@ export default function Minesweeper() {
           />
 
           {genLoading && (
-            <div className="absolute inset-0 rounded-xl bg-black/70 backdrop-blur-sm flex items-center justify-center text-white/80 text-sm font-semibold">
+            <div className="absolute inset-0 rounded-xl bg-black/70 backdrop-blur-sm flex items-center justify-center text-ink-1/80 text-sm font-semibold">
               Generating no-guess board…
             </div>
           )}
@@ -463,7 +463,7 @@ export default function Minesweeper() {
             <div className="absolute inset-0 rounded-xl bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-3">
               <div className="text-4xl">🏆</div>
               <div className="text-3xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">Cleared</div>
-              <div className="text-white/70 text-sm">{seconds}s · {preset}</div>
+              <div className="text-ink-1/70 text-sm">{seconds}s · {preset}</div>
               <button onClick={reset} className="mt-1 px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-black font-semibold">New board</button>
             </div>
           )}
@@ -475,11 +475,11 @@ export default function Minesweeper() {
             </div>
           )}
           {paused && status === 'playing' && (
-            <div className="absolute inset-0 rounded-xl bg-black/60 backdrop-blur-sm flex items-center justify-center text-white/80 font-semibold">Paused</div>
+            <div className="absolute inset-0 rounded-xl bg-black/60 backdrop-blur-sm flex items-center justify-center text-ink-1/80 font-semibold">Paused</div>
           )}
         </div>
 
-        <div className="text-white/50 text-xs text-center max-w-md">
+        <div className="text-ink-1/50 text-xs text-center max-w-md">
           First click is always safe. Board is regenerated until it's solvable without guessing. Right-click flags, both mouse buttons chord-clicks, long-press flags on mobile.
         </div>
       </div>

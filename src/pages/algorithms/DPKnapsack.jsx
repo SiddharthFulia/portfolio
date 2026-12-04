@@ -311,26 +311,26 @@ function DPGrid({ dp, cur, taken = [], phase }) {
   const cellW = 26
   const cellH = 22
   return (
-    <div className='overflow-x-auto rounded-lg border border-white/10 bg-black/30 p-2'>
+    <div className='overflow-x-auto rounded-lg border border-line bg-surface-2/60 p-2'>
       <table className='text-[10px] sm:text-xs font-mono border-collapse'>
         <thead>
           <tr>
-            <th className='px-1.5 py-1 text-white/45'>i \ w</th>
+            <th className='px-1.5 py-1 text-ink-1/45'>i \ w</th>
             {Array.from({ length: cols }, (_, w) => (
-              <th key={w} className='px-1.5 py-1 text-white/45 text-center' style={{ minWidth: cellW }}>{w}</th>
+              <th key={w} className='px-1.5 py-1 text-ink-1/45 text-center' style={{ minWidth: cellW }}>{w}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {dp.map((row, i) => (
             <tr key={i}>
-              <td className='px-1.5 py-1 text-white/45'>{i}</td>
+              <td className='px-1.5 py-1 text-ink-1/45'>{i}</td>
               {row.map((v, w) => {
                 const isCur = cur?.i === i && cur?.w === w
                 const isRef = cur?.phase === 'fill' && cur?.i - 1 === i && cur?.w === w
                 const isRefDiag = cur?.phase === 'fill' && cur?.item && cur?.i - 1 === i && cur?.w - cur.item.w === w
                 const isBack = phase === 'back' && cur?.i === i && cur?.w === w
-                let cls = 'bg-black/40 text-white/85 border border-white/5'
+                let cls = 'bg-black/40 text-ink-1/85 border border-white/5'
                 if (isCur) cls = 'bg-amber-400/40 text-amber-100 border-2 border-amber-300'
                 if (isRef) cls = 'bg-cyan-400/25 text-cyan-100 border border-cyan-400/60'
                 if (isRefDiag) cls = 'bg-fuchsia-400/25 text-fuchsia-100 border border-fuchsia-400/60'
@@ -362,7 +362,7 @@ function ItemsList({ items, taken }) {
           <div
             key={it.id}
             className={`rounded-md border p-2 text-xs font-mono ${
-              isTaken ? 'bg-amber-400/15 border-amber-300/50 text-amber-100' : 'bg-white/[0.03] border-white/10 text-white/60'
+              isTaken ? 'bg-amber-400/15 border-amber-300/50 text-amber-100' : 'bg-ink-1/[0.03] border-line text-ink-1/60'
             }`}
           >
             <div>item {i + 1}</div>
@@ -416,7 +416,7 @@ export default function DPKnapsack() {
         <VizPanel>
           <DPGrid dp={f.dp} cur={f} taken={f.taken} phase={f.phase} />
           <ItemsList items={items} taken={f.taken} />
-          <div className='mt-3 text-xs text-white/70 font-mono'>
+          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f.msg}
           </div>
           <div className='mt-1 text-xs text-emerald-300 font-mono'>
@@ -457,7 +457,7 @@ export default function DPKnapsack() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Pseudo-polynomial vs polynomial</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           The DP runs in <TeX tex='O(nC)' /> time. That looks polynomial —
           and it is, in the numeric <i>value</i> of <TeX tex='C' />. But
           the input size is <TeX tex='\\log C' /> bits, so this is
@@ -465,7 +465,7 @@ export default function DPKnapsack() {
           polynomial" means, and it's why 0/1 knapsack is NP-hard in
           general even though our DP feels efficient.
         </p>
-        <p className='text-sm text-gray-300 leading-relaxed'>
+        <p className='text-sm text-ink-2 leading-relaxed'>
           Once <TeX tex='C \\approx 10^9' /> the table doesn't fit. Then
           you drop back to branch-and-bound with a fractional upper
           bound, or a meet-in-the-middle attack for
@@ -475,7 +475,7 @@ export default function DPKnapsack() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Space optimisation</h2>
-        <p className='text-sm text-gray-300 leading-relaxed mb-2'>
+        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           Notice <TeX tex='dp[i][w]' /> only depends on
           <TeX tex='dp[i-1][*]' />. Drop <TeX tex='O(n)' /> rows and keep
           a 1-D array of size <TeX tex='C+1' />. Iterate
@@ -489,7 +489,7 @@ export default function DPKnapsack() {
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
         <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Variants</h2>
-        <ul className='text-sm text-gray-300 space-y-2 list-disc list-inside'>
+        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Unbounded knapsack</b> — items can be taken infinitely.
             Iterate <TeX tex='w' /> ascending in the rolled DP.

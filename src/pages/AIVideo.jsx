@@ -25,6 +25,8 @@ import useQueryState from '../hooks/useQueryState'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
 import { ThinkingOrb } from 'thinking-orbs'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import EmptyState from '../components/redesign/studio/EmptyState'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -40,7 +42,7 @@ const PROVIDERS = [
     label: 'ZSky AI',
     desc: 'Hosted • ~60-90s',
     badge: 'Default',
-    accent: 'from-sky-500 to-blue-400',
+    accent: 'from-sky-500 to-accent-cyan',
     border: 'border-sky-500/60',
     glow: 'shadow-sky-500/20',
   },
@@ -49,9 +51,9 @@ const PROVIDERS = [
     label: 'GPU Worker',
     desc: 'ComfyUI on Lightning • offline for now',
     badge: 'Off',
-    accent: 'from-emerald-500 to-cyan-400',
-    border: 'border-emerald-500/60',
-    glow: 'shadow-emerald-500/20',
+    accent: 'from-accent-emerald to-accent-cyan',
+    border: 'border-accent-emerald/60',
+    glow: 'shadow-accent-emerald/20',
     disabled: true,
   },
   {
@@ -59,9 +61,9 @@ const PROVIDERS = [
     label: '5090 Optimized',
     desc: 'Speed-tuned • LTX distilled / Wan 2.2 / cache acceleration',
     badge: 'Fast',
-    accent: 'from-cyan-300 via-fuchsia-400 to-purple-500',
-    border: 'border-cyan-300/60',
-    glow: 'shadow-cyan-300/30',
+    accent: 'from-accent-cyan via-accent-fuchsia to-accent-fuchsia',
+    border: 'border-accent-cyan/60',
+    glow: 'shadow-accent-cyan/30',
     luxe: true,
   },
   {
@@ -69,9 +71,9 @@ const PROVIDERS = [
     label: '5090 Beast',
     desc: 'My RTX 5090 • text + image-to-video • ~30-60s',
     badge: 'Luxury',
-    accent: 'from-amber-400 via-rose-400 to-fuchsia-500',
-    border: 'border-amber-400/60',
-    glow: 'shadow-amber-400/30',
+    accent: 'from-accent via-accent-rose to-accent-fuchsia',
+    border: 'border-accent/60',
+    glow: 'shadow-accent/30',
     luxe: true,
   },
 ]
@@ -83,7 +85,7 @@ const modelOpt = (value, name, tagline, disabled = false) => ({
   label: (
     <div className="leading-tight py-0.5">
       <div className="text-sm">{name}</div>
-      <div className="text-[10px] text-gray-500">{tagline}</div>
+      <div className="text-[10px] text-ink-3">{tagline}</div>
     </div>
   ),
 })
@@ -125,21 +127,21 @@ const OPTIMIZED_MODES = [
     label: 'Fast Preview',
     desc: 'LTX distilled • 8 steps • ~10-25 sec',
     target: '~15s',
-    accent: 'from-cyan-300 to-blue-400',
+    accent: 'from-accent-cyan to-accent-cyan',
   },
   {
     id: 'balanced',
     label: 'Balanced',
     desc: 'Wan 2.2 5B • 14 steps • ~30-90 sec',
     target: '~60s',
-    accent: 'from-fuchsia-400 to-purple-500',
+    accent: 'from-accent-fuchsia to-accent-fuchsia',
   },
   {
     id: 'quality',
     label: 'Quality',
     desc: 'HunyuanVideo • 16 steps • slow but premium output',
     target: '~30min',
-    accent: 'from-amber-400 via-rose-400 to-fuchsia-500',
+    accent: 'from-accent via-accent-rose to-accent-fuchsia',
   },
 ]
 
@@ -216,9 +218,9 @@ const thumbFromVideo = (videoUrl, opts = {}) => {
 
 const Tag = ({ children, tone = 'gray' }) => {
   const tones = {
-    gray: 'bg-[color:var(--luxe-surface-hi)] text-gray-400 border-gray-700',
+    gray: 'bg-[color:var(--luxe-surface-hi)] text-ink-2 border-line-strong',
     sky: 'bg-sky-900/40 text-sky-300 border-sky-700/60',
-    emerald: 'bg-emerald-900/40 text-emerald-300 border-emerald-700/60',
+    emerald: 'bg-accent-emerald/40 text-accent-emerald border-accent-emerald/60',
   }
   return (
     <span className={`px-2 py-0.5 text-[10px] uppercase tracking-wider rounded-md border ${tones[tone] || tones.gray}`}>
@@ -229,23 +231,23 @@ const Tag = ({ children, tone = 'gray' }) => {
 
 const VideoCard = ({ video, label = 'Latest', tone = 'cyan', compact = false }) => {
   const tones = {
-    cyan: 'bg-cyan-500',
-    pink: 'bg-amber-500',
+    cyan: 'bg-accent-cyan',
+    pink: 'bg-accent',
   }
   if (!video?.videoUrl) return null
   return (
-    <div className="rounded-lg overflow-hidden border border-gray-800 bg-gray-900/60">
-      <div className="relative bg-black">
+    <div className="rounded-lg overflow-hidden border border-line bg-surface-1/60">
+      <div className="relative bg-bg">
         <video src={resolveVideoUrl(video.videoUrl)} controls playsInline loop muted={compact}
           className={`w-full ${compact ? 'aspect-[9/16] object-cover' : 'max-h-[70vh] object-contain'}`} />
-        <div className={`absolute top-2 left-2 px-2.5 py-1 rounded-lg text-[10px] font-semibold uppercase tracking-wider ${tones[tone]} text-black`}>
+        <div className={`absolute top-2 left-2 px-2.5 py-1 rounded-lg text-[10px] font-semibold uppercase tracking-wider ${tones[tone]} text-accent-ink`}>
           {label}
         </div>
       </div>
       <div className="p-3 space-y-2">
-        <p className={`text-gray-300 ${compact ? 'text-xs line-clamp-2' : 'text-sm'} leading-relaxed`}>{video.prompt}</p>
+        <p className={`text-ink-2 ${compact ? 'text-xs line-clamp-2' : 'text-sm'} leading-relaxed`}>{video.prompt}</p>
         {!compact && video.caption && (
-          <p className="text-gray-500 text-xs italic border-l-2 border-gray-700 pl-3 whitespace-pre-line">{video.caption}</p>
+          <p className="text-ink-3 text-xs italic border-l-2 border-line-strong pl-3 whitespace-pre-line">{video.caption}</p>
         )}
         <div className="flex flex-wrap gap-1.5 pt-0.5">
           <Tag tone={video.provider === 'zsky' ? 'sky' : 'emerald'}>{video.provider}</Tag>
@@ -285,14 +287,14 @@ const fmtTs = (ts) => {
 // Tone-from-text — same rules used in the inline feed and the modal so the
 // expanded view shows the exact same colour coding the user saw in-card.
 const logTone = (text) => {
-  if (text.startsWith('✗')) return 'text-rose-400'
-  if (text.startsWith('🎬')) return 'text-emerald-300'
-  if (text.startsWith('✓')) return 'text-emerald-400/80'
-  if (text.startsWith('⚡')) return 'text-amber-300'
-  if (text.startsWith('⏱')) return 'text-cyan-300'
-  if (text.startsWith('→') || text.startsWith('↑')) return 'text-amber-300'
+  if (text.startsWith('✗')) return 'text-accent-rose'
+  if (text.startsWith('🎬')) return 'text-accent-emerald'
+  if (text.startsWith('✓')) return 'text-accent-emerald/80'
+  if (text.startsWith('⚡')) return 'text-accent'
+  if (text.startsWith('⏱')) return 'text-accent-cyan'
+  if (text.startsWith('→') || text.startsWith('↑')) return 'text-accent'
   if (text.startsWith('sampler')) return 'text-sky-300'
-  return 'text-gray-400'
+  return 'text-ink-2'
 }
 
 const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
@@ -312,10 +314,10 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
   const allLogs = Array.isArray(job?.logs) ? job.logs : []
   const copy = STATUS_COPY[status] || STATUS_COPY.queued
   const ringColor = {
-    cyan: 'border-cyan-500/40 border-t-cyan-400',
-    fuchsia: 'border-amber-500/40 border-t-amber-400',
-    amber: 'border-amber-400/40 border-t-amber-300',
-  }[copy.tone] || 'border-cyan-500/40 border-t-cyan-400'
+    cyan: 'border-accent-cyan/40 border-t-accent-cyan',
+    fuchsia: 'border-accent/40 border-t-accent',
+    amber: 'border-accent/40 border-t-accent',
+  }[copy.tone] || 'border-accent-cyan/40 border-t-accent-cyan'
   // queued/local_queued sit behind the render worker → weaving (merging
   // sources / long job). Anything actually running maps to shaping
   // (transforming pixels).
@@ -336,24 +338,24 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
     : null
 
   const barColor = {
-    cyan: 'bg-cyan-500',
-    fuchsia: 'bg-amber-500',
-    amber: 'bg-amber-500',
-  }[copy.tone] || 'bg-cyan-500'
+    cyan: 'bg-accent-cyan',
+    fuchsia: 'bg-accent',
+    amber: 'bg-accent',
+  }[copy.tone] || 'bg-accent-cyan'
 
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-900/40 overflow-hidden">
-      <div className="aspect-[9/16] sm:aspect-video bg-gray-800/60 flex items-center justify-center relative overflow-hidden">
+    <div className="rounded-lg border border-line bg-surface-1/40 overflow-hidden">
+      <div className="aspect-[9/16] sm:aspect-video bg-surface-2/60 flex items-center justify-center relative overflow-hidden">
         <div className="relative text-center space-y-3 px-6 max-w-sm w-full">
           <div className="flex items-center justify-center">
             <ThinkingOrb state={orbState} size={64} theme="auto" aria-label={`${copy.label} — ${orbState}`} />
           </div>
-          <p className="text-gray-200 text-sm font-semibold">{copy.label}…</p>
+          <p className="text-ink-2 text-sm font-semibold">{copy.label}…</p>
 
           {job?.progressMessage ? (
-            <p className="text-gray-300 text-xs leading-relaxed">{job.progressMessage}</p>
+            <p className="text-ink-2 text-xs leading-relaxed">{job.progressMessage}</p>
           ) : (
-            <p className="text-gray-500 text-xs">{copy.hint}</p>
+            <p className="text-ink-3 text-xs">{copy.hint}</p>
           )}
 
           {pct != null && (
@@ -362,16 +364,16 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
                 <div className={`h-full ${barColor} transition-all duration-1000 ease-linear`}
                   style={{ width: `${pct}%` }} />
               </div>
-              <div className="flex justify-between text-[10px] text-gray-500 font-mono">
+              <div className="flex justify-between text-[10px] text-ink-3 font-mono">
                 <span>elapsed {fmtSec(elapsed)}</span>
-                <span className="text-gray-300">{pct}%</span>
+                <span className="text-ink-2">{pct}%</span>
                 <span>~{fmtSec(remaining)} left</span>
               </div>
             </>
           )}
 
           {pct == null && estTotal && (
-            <p className="text-[10px] text-gray-600">
+            <p className="text-[10px] text-ink-3">
               ETA ~{fmtSec(estTotal)} once it picks up
             </p>
           )}
@@ -387,8 +389,8 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
             <div className="mt-4 w-full">
               {onTogglePause && (
                 <div className="flex items-center justify-between mb-2 px-1">
-                  <span className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider ${paused ? 'text-amber-400' : 'text-emerald-400'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${paused ? 'bg-amber-400' : 'bg-emerald-400 animate-pulse'}`} />
+                  <span className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider ${paused ? 'text-accent' : 'text-accent-emerald'}`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${paused ? 'bg-accent' : 'bg-accent-emerald motion-safe:animate-pulse'}`} />
                     {paused ? 'paused' : 'live'} · {allLogs.length} {allLogs.length === 1 ? 'event' : 'events'}
                   </span>
                   <div className="flex items-center gap-1">
@@ -399,19 +401,19 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
                         e.stopPropagation()
                         setLogsView(v => v === 'flat' ? 'plan' : 'flat')
                       }}
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-amber-500/40 hover:border-amber-400 bg-amber-500/12 hover:bg-amber-500/20 text-amber-300 hover:text-amber-200 transition-colors"
+                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent hover:text-accent transition-colors"
                       title={logsView === 'flat' ? 'Switch to Plan view' : 'Switch to Logs view'}
                     >
                       {logsView === 'flat' ? 'Plan' : 'Logs'}
                     </button>
                     <button type="button" onClick={(e) => { e.stopPropagation(); onTogglePause() }}
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white transition-colors">
+                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-line-strong hover:border-accent/40 text-ink-2 hover:text-ink-1 transition-colors">
                       {paused ? <><CaretRightOutlined className="text-[9px]" /> Resume</>
                               : <><PauseOutlined className="text-[9px]" /> Pause</>}
                     </button>
                     {allLogs.length > 0 && logsView === 'flat' && (
                       <button type="button" onClick={(e) => { e.stopPropagation(); setLogsOpen(true) }}
-                        className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-cyan-500/40 hover:border-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 hover:text-cyan-200 transition-colors">
+                        className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent-cyan/40 hover:border-accent-cyan bg-accent-cyan/10 hover:bg-accent-cyan/20 text-accent-cyan hover:text-accent-cyan transition-colors">
                         <ExpandAltOutlined className="text-[9px]" /> Expand
                       </button>
                     )}
@@ -432,7 +434,7 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
               )}
               {logsView === 'flat' && allLogs.length > 0 && (
                 <button type="button" onClick={() => setLogsOpen(true)}
-                  className="block w-full text-left rounded-lg bg-black/60 border border-gray-800/80 hover:border-cyan-500/40 transition-colors overflow-hidden group">
+                  className="block w-full text-left rounded-lg bg-bg/60 border border-line/80 hover:border-accent-cyan/40 transition-colors overflow-hidden group">
                   {/* Bumped max-h so 22 lines breathe. Old 72/80 (288/320px)
                       cut off mid-message on long ComfyUI status lines. */}
                   <div className="max-h-[28rem] sm:max-h-[34rem] overflow-y-auto p-3">
@@ -445,7 +447,7 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
                       ))}
                     </ul>
                     {allLogs.length > 40 && (
-                      <p className="text-[10px] text-gray-500 mt-2 text-center group-hover:text-cyan-300 transition-colors">
+                      <p className="text-[10px] text-ink-3 mt-2 text-center group-hover:text-accent-cyan transition-colors">
                         + {allLogs.length - 40} earlier events — click to view all
                       </p>
                     )}
@@ -461,33 +463,33 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
           <Modal open={logsOpen} onCancel={() => setLogsOpen(false)} footer={null}
             width={760}
             styles={{
-              content: { background: '#0b0f17', padding: 0, borderRadius: 16, border: '1px solid rgba(34,211,238,0.25)' },
+              content: { padding: 0, borderRadius: 16, overflow: 'hidden' },
               body: { padding: 0 },
               header: { display: 'none' },
               mask: { backdropFilter: 'blur(6px)' },
             }}
             closeIcon={null}
             centered>
-            <div className="flex items-center justify-between px-5 py-3 border-b border-gray-800/80 bg-cyan-500/8">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-line/80 bg-accent-cyan/8">
               <div className="flex items-center gap-2">
-                <span className={`w-2 h-2 rounded-full ${paused ? 'bg-amber-400' : 'bg-emerald-400 animate-pulse'}`} />
-                <h3 className="text-sm font-semibold text-white tracking-wide">
-                  Worker activity · <span className="font-mono text-cyan-300">{jobId}</span>
+                <span className={`w-2 h-2 rounded-full ${paused ? 'bg-accent' : 'bg-accent-emerald motion-safe:animate-pulse'}`} />
+                <h3 className="text-sm font-semibold text-ink-1 tracking-wide">
+                  Worker activity · <span className="font-mono text-accent-cyan">{jobId}</span>
                 </h3>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase tracking-wider text-gray-500">
+                <span className="text-[10px] uppercase tracking-wider text-ink-3">
                   {allLogs.length} {allLogs.length === 1 ? 'event' : 'events'}
                 </span>
                 {onTogglePause && (
                   <button type="button" onClick={onTogglePause}
-                    className="flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white transition-colors">
+                    className="flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg border border-line-strong hover:border-accent/40 text-ink-2 hover:text-ink-1 transition-colors">
                     {paused ? <><CaretRightOutlined className="text-[9px]" /> Resume</>
                             : <><PauseOutlined className="text-[9px]" /> Pause</>}
                   </button>
                 )}
                 <button type="button" onClick={() => setLogsOpen(false)}
-                  className="text-gray-400 hover:text-white text-xs px-2 py-1 rounded inline-flex items-center"
+                  className="text-ink-2 hover:text-ink-1 text-xs px-2 py-1 rounded inline-flex items-center"
                   aria-label="Close">
                   ×
                 </button>
@@ -495,12 +497,12 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
             </div>
             <div ref={modalScrollRef} className="max-h-[65vh] overflow-y-auto p-5 bg-surface-overlay">
               {allLogs.length === 0 ? (
-                <p className="text-gray-500 text-sm text-center py-12">Waiting for the worker to emit its first event…</p>
+                <p className="text-ink-3 text-sm text-center py-12">Waiting for the worker to emit its first event…</p>
               ) : (
                 <ul className="space-y-1.5">
                   {allLogs.map((entry, i) => (
                     <li key={`${entry?.ts || i}-${i}`} className="flex gap-3 items-start">
-                      <span className="text-[10px] font-mono text-gray-600 shrink-0 pt-0.5 select-none">
+                      <span className="text-[10px] font-mono text-ink-3 shrink-0 pt-0.5 select-none">
                         {fmtTs(entry?.ts)}
                       </span>
                       <span className={`text-[12px] font-mono leading-relaxed break-all ${logTone(entry?.msg || '')}`}>
@@ -836,7 +838,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
       {/* Form */}
       <div className="lg:col-span-3 space-y-5">
         <div>
-          <p className="text-gray-500 text-[10px] font-semibold uppercase tracking-wider mb-2">1 — Pick a provider</p>
+          <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">1 — Pick a provider</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {PROVIDERS.map(p => {
               const active = provider === p.id
@@ -854,25 +856,25 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                         : ''
                   }`}>
                   {active && (
-                    <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-lg bg-amber-500 flex items-center justify-center text-black z-10">
+                    <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
                       <CheckOutlined className="text-[9px] font-bold" />
                     </div>
                   )}
                   <div className="relative flex items-start justify-between gap-1 mb-1">
                     <div className="flex items-center gap-1.5">
-                      <span className={`text-sm font-bold ${active ? 'text-white' : 'text-gray-300'}`}>{p.label}</span>
+                      <span className={`text-sm font-bold ${active ? 'text-ink-1' : 'text-ink-2'}`}>{p.label}</span>
                       {isOnline === true && (
-                        <span title="Worker online" className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span title="Worker online" className="w-1.5 h-1.5 rounded-full bg-accent-emerald motion-safe:animate-pulse" />
                       )}
                       {isOnline === false && (
                         <span title="Worker offline" className="w-1.5 h-1.5 rounded-full bg-gray-600" />
                       )}
                     </div>
-                    <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-lg bg-amber-500/12 border border-amber-500/40 text-amber-200 whitespace-nowrap">
+                    <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-lg bg-accent/12 border border-accent/40 text-accent whitespace-nowrap">
                       {p.badge}
                     </span>
                   </div>
-                  <p className={`relative text-[11px] leading-snug ${active ? 'text-gray-400' : 'text-gray-500'}`}>{p.desc}</p>
+                  <p className={`relative text-[11px] leading-snug ${active ? 'text-ink-2' : 'text-ink-3'}`}>{p.desc}</p>
                 </button>
               )
             })}
@@ -880,14 +882,14 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
 
           {provider === 'local' && (
             <div className="mt-3">
-              <label className="text-[10px] text-gray-500 block mb-1 uppercase tracking-wider">Model</label>
+              <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Model</label>
               <Select size="middle" value={model} onChange={setModel} style={{ width: '100%' }}
                 popupMatchSelectWidth={false}
                 showSearch allowClear
                 placeholder="Search model…"
                 filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
                 options={MODELS_BY_PROVIDER.local} />
-              <p className="text-[10px] text-gray-600 mt-1">
+              <p className="text-[10px] text-ink-3 mt-1">
                 7 models live: LTX, Wan 2.1, Wan 2.1 I2V, Wan 2.2, Hunyuan, Mochi, SVD-XT.
               </p>
             </div>
@@ -895,7 +897,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
 
           {provider === 'optimized' && (
             <div className="mt-3 space-y-2">
-              <label className="text-[10px] text-gray-500 block uppercase tracking-wider">
+              <label className="text-[10px] text-ink-3 block uppercase tracking-wider">
                 Speed mode
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -905,25 +907,25 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                     <button key={m.id} onClick={() => setOptimizedMode(m.id)} type="button"
                       className={`p-2.5 rounded-lg border text-left transition-colors ${
                         active
-                          ? 'border-cyan-300/70 bg-cyan-500/12'
-                          : 'border-gray-800 bg-gray-900/40 hover:border-gray-700 hover:bg-gray-900'
+                          ? 'border-accent-cyan/70 bg-accent-cyan/12'
+                          : 'border-line bg-surface-1/40 hover:border-line-strong hover:bg-surface-1'
                       }`}>
                       <div className="flex items-baseline justify-between mb-0.5">
-                        <span className={`text-xs font-semibold ${active ? 'text-white' : 'text-gray-200'}`}>
+                        <span className={`text-xs font-semibold ${active ? 'text-ink-1' : 'text-ink-2'}`}>
                           {m.label}
                         </span>
-                        <span className={`text-[9px] font-mono ${active ? 'text-white/80' : 'text-gray-500'}`}>
+                        <span className={`text-[9px] font-mono ${active ? 'text-ink-1/80' : 'text-ink-3'}`}>
                           {m.target}
                         </span>
                       </div>
-                      <p className={`text-[10px] leading-snug ${active ? 'text-white/70' : 'text-gray-500'}`}>
+                      <p className={`text-[10px] leading-snug ${active ? 'text-ink-1/70' : 'text-ink-3'}`}>
                         {m.desc}
                       </p>
                     </button>
                   )
                 })}
               </div>
-              <p className="text-[10px] text-gray-600">
+              <p className="text-[10px] text-ink-3">
                 Mode picks the model + step count for you (the "speed" knobs).
                 Duration / resolution / aspect ratio stay yours — set them below.
               </p>
@@ -933,12 +935,12 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           {/* Background music — 5090 lanes only. Worker generates audio via
               MusicGen on the local GPU and ffmpeg-muxes it into the mp4. */}
           {(provider === 'local' || provider === 'optimized') && (
-            <div className="mt-4 p-3 rounded-lg border border-gray-800 bg-gray-900/40">
+            <div className="mt-4 p-3 rounded-lg border border-line bg-surface-1/40">
               <label className="flex items-center justify-between gap-2 cursor-pointer">
                 <span className="flex items-center gap-2">
-                  <CustomerServiceOutlined className="text-base text-amber-300" />
-                  <span className="text-xs font-semibold text-gray-200">Add background music</span>
-                  <span className="text-[10px] text-gray-500">+10-30s · MusicGen on 5090</span>
+                  <CustomerServiceOutlined className="text-base text-accent" />
+                  <span className="text-xs font-semibold text-ink-2">Add background music</span>
+                  <span className="text-[10px] text-ink-3">+10-30s · MusicGen on 5090</span>
                 </span>
                 <Switch size="small" checked={withMusic} onChange={setWithMusic} />
               </label>
@@ -958,9 +960,9 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
 
         <div>
           {provider === 'local' && MODEL_CAPS[model]?.prompt === false ? (
-            <div className="p-4 rounded-lg bg-amber-500/8 border border-amber-400/20 text-xs text-gray-300">
-              <p className="font-semibold text-amber-200 mb-1">No prompt needed for SVD-XT</p>
-              <p className="text-gray-400 leading-relaxed">
+            <div className="p-4 rounded-lg bg-accent/8 border border-accent/20 text-xs text-ink-2">
+              <p className="font-semibold text-accent mb-1">No prompt needed for SVD-XT</p>
+              <p className="text-ink-2 leading-relaxed">
                 SVD-XT animates the source image directly using motion priors. Skip the prompt and
                 paste an image URL below.
               </p>
@@ -970,16 +972,16 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
               {/* flex-wrap so the Help button drops below the label on narrow
                   screens instead of overflowing the row. */}
               <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-                <p className="text-gray-500 text-[10px] font-semibold uppercase tracking-wider">2 — Describe your video</p>
+                <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider">2 — Describe your video</p>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button type="button" onClick={() => setHelperOpen(true)}
                     title="AI prompt helper + sample prompts"
-                    className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-amber-500/40 hover:border-amber-400 bg-amber-500/12 hover:bg-amber-500/20 text-amber-300 transition-colors">
+                    className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent transition-colors">
                     <BulbOutlined className="text-[10px]" /> Help me write
                   </button>
                   {prompt && (
                     <button type="button" onClick={() => setPrompt('')}
-                      className="text-[10px] text-gray-500 hover:text-gray-300 transition-colors">
+                      className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors">
                       clear
                     </button>
                   )}
@@ -995,7 +997,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                   safety filter" tag. Pick to set the textarea; clear to wipe.
                   Type to filter — handy as the preset list grows. */}
               <div className="mt-3">
-                <label className="text-[10px] text-gray-500 font-semibold uppercase tracking-wider mb-1.5 block">
+                <label className="text-[10px] text-ink-3 font-semibold uppercase tracking-wider mb-1.5 block">
                   Saved prompts
                 </label>
                 <Select
@@ -1022,9 +1024,9 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
             const required = mc?.imageRequired
             return (
               <div className="mt-3">
-                <label className="text-[10px] text-gray-500 block mb-1 uppercase tracking-wider">
+                <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">
                   Source image
-                  <span className={`normal-case ml-1 ${required ? 'text-rose-400' : 'text-gray-700'}`}>
+                  <span className={`normal-case ml-1 ${required ? 'text-accent-rose' : 'text-gray-700'}`}>
                     — {required ? 'required' : 'optional, animates a still photo'}
                   </span>
                 </label>
@@ -1048,11 +1050,11 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                 {imageUrl && (
                   <div className="mt-2 flex items-center gap-2 flex-wrap">
                     <img src={imageUrl} alt="source preview"
-                      className="w-16 h-16 object-cover rounded-md border border-gray-700"
+                      className="w-16 h-16 object-cover rounded-md border border-line-strong"
                       onError={(e) => { e.currentTarget.style.display = 'none' }} />
-                    <span className="text-[10px] text-gray-500 break-all">{imageUrl.slice(0, 80)}{imageUrl.length > 80 ? '…' : ''}</span>
+                    <span className="text-[10px] text-ink-3 break-all">{imageUrl.slice(0, 80)}{imageUrl.length > 80 ? '…' : ''}</span>
                     {sourceIsVault && (
-                      <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-lg border border-amber-500/50 bg-amber-500/12 text-amber-300 inline-flex items-center gap-1">
+                      <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-lg border border-accent/50 bg-accent/12 text-accent inline-flex items-center gap-1">
                         <LockOutlined /> Vault · output → Vault
                       </span>
                     )}
@@ -1069,7 +1071,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                     }}
                   />
                 )}
-                <p className="text-[10px] text-gray-600 mt-1">
+                <p className="text-[10px] text-ink-3 mt-1">
                   Accepts JPG, PNG, WEBP, HEIC, BMP — any image your browser can read.
                 </p>
               </div>
@@ -1078,10 +1080,10 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
         </div>
 
         <div>
-          <p className="text-gray-500 text-[10px] font-semibold uppercase tracking-wider mb-2">3 — Tune it</p>
+          <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">3 — Tune it</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <div>
-              <label className="text-[10px] text-gray-500 block mb-1 uppercase tracking-wider">Aspect</label>
+              <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Aspect</label>
               <Select size="middle" value={aspectRatio} onChange={setAspectRatio} style={{ width: '100%' }}
                 popupMatchSelectWidth={false}
                 options={[
@@ -1091,7 +1093,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                 ]} />
             </div>
             <div>
-              <label className="text-[10px] text-gray-500 block mb-1 uppercase tracking-wider">Resolution</label>
+              <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Resolution</label>
               <Select size="middle" value={resolution} onChange={setResolution} style={{ width: '100%' }}
                 popupMatchSelectWidth={false}
                 options={[
@@ -1101,7 +1103,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
             </div>
             {CAPABILITIES[provider]?.style && (
               <div>
-                <label className="text-[10px] text-gray-500 block mb-1 uppercase tracking-wider">Style</label>
+                <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Style</label>
                 <Select size="middle" value={style} onChange={setStyle} style={{ width: '100%' }}
                   popupMatchSelectWidth={false}
                   options={[
@@ -1115,7 +1117,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
               </div>
             )}
             <div>
-              <label className="text-[10px] text-gray-500 block mb-1 uppercase tracking-wider">Duration</label>
+              <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Duration</label>
               <Select size="middle" value={duration} onChange={setDuration} style={{ width: '100%' }}
                 popupMatchSelectWidth={false}
                 options={[
@@ -1126,7 +1128,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
             </div>
             {provider === 'local' && (
               <div>
-                <label className="text-[10px] text-gray-500 block mb-1 uppercase tracking-wider">Steps</label>
+                <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Steps</label>
                 <Select size="middle" value={steps} onChange={setSteps} style={{ width: '100%' }}
                   popupMatchSelectWidth={false}
                   options={[
@@ -1139,17 +1141,17 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
             )}
             {CAPABILITIES[provider]?.audio && (
               <div className="col-span-2 sm:col-span-1">
-                <label className="text-[10px] text-gray-500 block mb-1 uppercase tracking-wider">Audio</label>
-                <div className="h-[36px] flex items-center px-3 rounded-md bg-gray-900/60 border border-gray-800">
+                <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Audio</label>
+                <div className="h-[36px] flex items-center px-3 rounded-md bg-surface-1/60 border border-line">
                   <Switch checked={audio} onChange={setAudio} size="small" />
-                  <span className="ml-2 text-xs text-gray-400">{audio ? 'on' : 'off'}</span>
+                  <span className="ml-2 text-xs text-ink-2">{audio ? 'on' : 'off'}</span>
                 </div>
               </div>
             )}
           </div>
 
-          <label className="flex items-center justify-between p-3 rounded-lg bg-gray-900/60 border border-gray-800 cursor-pointer mt-3">
-            <span className="text-xs text-gray-400">Auto-write Reel caption (Groq)</span>
+          <label className="flex items-center justify-between p-3 rounded-lg bg-surface-1/60 border border-line cursor-pointer mt-3">
+            <span className="text-xs text-ink-2">Auto-write Reel caption (Groq)</span>
             <Switch checked={withCaption} onChange={setWithCaption} size="small" />
           </label>
         </div>
@@ -1169,23 +1171,23 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           {loading ? 'Generating…' : 'Generate Video'}
         </Button>
 
-        <div className="relative overflow-hidden rounded-lg border border-amber-400/25 bg-amber-500/8">
+        <div className="relative overflow-hidden rounded-lg border border-accent/25 bg-accent/8">
           <div className="relative p-3.5 flex items-start gap-3">
-            <div className="shrink-0 mt-0.5 w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center">
-              <ThunderboltOutlined className="text-black text-xs" />
+            <div className="shrink-0 mt-0.5 w-7 h-7 rounded-lg bg-accent flex items-center justify-center">
+              <ThunderboltOutlined className="text-accent-ink text-xs" />
             </div>
             <div className="text-[11px] leading-relaxed">
               <p className="mb-0.5">
-                <span className="font-semibold text-amber-200 tracking-wide">
+                <span className="font-semibold text-accent tracking-wide">
                   5090 Beast
                 </span>
-                <span className="text-gray-500"> · the personal lane</span>
+                <span className="text-ink-3"> · the personal lane</span>
               </p>
-              <p className="text-gray-400">
+              <p className="text-ink-2">
                 Real RTX 5090 in Siddharth's home, polling for jobs in real time. Renders the same workflows that ship in ComfyUI's official examples — LTX, Wan, Hunyuan, Mochi, SVD —
                 with thermal-managed power capping and live progress streaming back to this page.
               </p>
-              <p className="text-[10px] text-gray-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
+              <p className="text-[10px] text-ink-3 mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
                 <span>· status dot on each card shows live availability</span>
                 <span>· capped at {`${import.meta.env.VITE_GPU_POWER_LIMIT_W || 525}W`} for cool-running stability</span>
               </p>
@@ -1227,7 +1229,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                   Open detail page
                 </Button>
               </div>
-              <p className="text-[10px] text-gray-600 text-center">
+              <p className="text-[10px] text-ink-3 text-center">
                 Job continues in the background even after you stop watching.
               </p>
             </div>
@@ -1237,18 +1239,18 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
               detail page. The detail page survives refreshes — useful when
               the user wants to close this tab and check progress later. */}
           {!loading && job && !video && !error && (
-            <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/5 p-4 space-y-2">
-              <p className="text-sm text-cyan-200 font-semibold">
+            <div className="rounded-2xl border border-accent-cyan/30 bg-accent-cyan/5 p-4 space-y-2">
+              <p className="text-sm text-accent-cyan font-semibold">
                 Job <span className="font-mono">{job.jobId || job.videoId}</span> still running
               </p>
-              <p className="text-xs text-gray-400 leading-relaxed">
+              <p className="text-xs text-ink-2 leading-relaxed">
                 You stopped watching but the worker is still rendering. Re-attach the
                 live log feed below, or open the standalone detail page that survives
                 a refresh.
               </p>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Button onClick={resumeWatching} icon={<CaretRightOutlined />} type="primary"
-                  style={{ background: 'linear-gradient(135deg, #06b6d4, #7c3aed)', border: 'none' }}>
+                  style={{ backgroundImage: 'var(--grad)', border: 'none' }}>
                   Watch logs again
                 </Button>
                 <Button onClick={openJobDetail} icon={<ExpandAltOutlined />}>
@@ -1268,18 +1270,18 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                 </Button>
               </div>
               <a href={resolveVideoUrl(video.videoUrl)} target="_blank" rel="noreferrer"
-                className="flex items-center gap-1.5 text-[11px] text-gray-500 hover:text-cyan-400 transition-colors break-all">
+                className="flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent-cyan transition-colors break-all">
                 <LinkOutlined /><span className="truncate">{video.videoUrl}</span>
               </a>
             </div>
           )}
 
           {!loading && error && (
-            <div className={`p-4 rounded-xl ${isPolicy ? 'bg-orange-950/40 border border-orange-700/50' : 'bg-gray-900/60 border border-yellow-700/40'}`}>
-              <p className={`text-sm font-semibold mb-1 ${isPolicy ? 'text-orange-300' : 'text-yellow-400'}`}>
+            <div className={`p-4 rounded-xl ${isPolicy ? 'bg-accent/40 border border-accent/50' : 'bg-surface-1/60 border border-accent/40'}`}>
+              <p className={`text-sm font-semibold mb-1 ${isPolicy ? 'text-accent' : 'text-accent'}`}>
                 {isPolicy ? 'Prompt flagged' : 'Generation failed'}
               </p>
-              <p className="text-gray-400 text-xs leading-relaxed mb-3">{error}</p>
+              <p className="text-ink-2 text-xs leading-relaxed mb-3">{error}</p>
               <div className="flex flex-wrap gap-2">
                 <Button size="small" icon={<ReloadOutlined />} onClick={generate}>Try again</Button>
               </div>
@@ -1288,12 +1290,12 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
 
           {!loading && !video && !error && (
             <>
-              <div className="text-[10px] uppercase tracking-wider text-gray-600 font-semibold">Latest video</div>
+              <div className="text-[10px] uppercase tracking-wider text-ink-3 font-semibold">Latest video</div>
               {today ? (
                 <VideoCard video={today} label="Latest" tone="pink" />
               ) : (
-                <div className="aspect-[9/16] sm:aspect-video rounded-2xl border-2 border-dashed border-gray-800 flex items-center justify-center">
-                  <div className="text-center text-gray-600 px-6">
+                <div className="aspect-[9/16] sm:aspect-video rounded-2xl border-2 border-dashed border-line flex items-center justify-center">
+                  <div className="text-center text-ink-3 px-6">
                     <VideoCameraOutlined style={{ fontSize: 36 }} />
                     <p className="text-sm mt-2">No videos yet</p>
                     <p className="text-[11px] mt-1">Generate the first one →</p>
@@ -1324,8 +1326,8 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
   const navigate = useNavigate()
   const provColor =
     video.provider === 'zsky'  ? 'bg-sky-500' :
-    video.provider === 'local' ? 'bg-amber-500' :
-                                 'bg-emerald-500'
+    video.provider === 'local' ? 'bg-accent' :
+                                 'bg-accent-emerald'
   const date = new Date(video.createdAt)
   const dateLabel = isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
   const thumb = thumbFromVideo(resolveVideoUrl(video.videoUrl))
@@ -1342,11 +1344,11 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
   return (
     <div className={`luxe-card luxe-card-hover group relative overflow-hidden ${
       isSelected
-        ? 'ring-2 ring-cyan-400/60'
+        ? 'ring-2 ring-accent-cyan/60'
         : ''
     }`}>
       <button onClick={handleClick} className="w-full text-left">
-        <div className="relative aspect-[9/16] bg-gray-900 overflow-hidden">
+        <div className="relative aspect-[9/16] bg-surface-1 overflow-hidden">
           {thumb ? (
             <img src={thumb} alt={video.prompt} loading="lazy"
               className={`w-full h-full object-cover transition-transform duration-300 ${
@@ -1360,29 +1362,29 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/30 opacity-100" />
           {!selectMode && (
             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <PlayCircleOutlined className="text-5xl text-white" />
+              <PlayCircleOutlined className="text-5xl text-ink-1" />
             </div>
           )}
-          <div className={`absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider ${provColor} text-black`}>
+          <div className={`absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider ${provColor} text-accent-ink`}>
             {video.provider}
           </div>
           {dateLabel && (
-            <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-lg text-[9px] bg-black/60 text-gray-300 border border-white/10">
+            <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-lg text-[9px] bg-bg/60 text-ink-2 border border-line">
               {dateLabel}
             </div>
           )}
           {selectMode && (
             <div className={`absolute top-2 right-2 w-6 h-6 flex items-center justify-center rounded-md border-2 transition-colors ${
               isSelected
-                ? 'bg-cyan-400 border-cyan-400 text-black'
-                : 'bg-black/60 border-white/40 text-white/0'
+                ? 'bg-accent-cyan border-accent-cyan text-accent-ink'
+                : 'bg-bg/60 border-line-strong text-ink-1/0'
             }`}>
               <CheckOutlined className="text-[12px] font-bold" />
             </div>
           )}
         </div>
         <div className="p-2.5">
-          <p className="text-xs text-gray-200 line-clamp-2 leading-snug min-h-[2.4em]">
+          <p className="text-xs text-ink-2 line-clamp-2 leading-snug min-h-[2.4em]">
             {video.prompt}
           </p>
         </div>
@@ -1391,7 +1393,7 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
         <button
           onClick={(e) => { e.stopPropagation(); onDelete?.(video) }}
           title="Delete video"
-          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-lg bg-black/60 hover:bg-rose-600 text-gray-300 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity z-10">
+          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-lg bg-bg/60 hover:bg-accent-rose text-ink-2 hover:text-ink-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
           <DeleteOutlined className="text-xs" />
         </button>
       )}
@@ -1406,22 +1408,22 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
 // status filter change, page change, or every 4s if there are still active
 // jobs (queued/processing). Completed-only view = no polling at all.
 const JOB_STATUS_META = {
-  queued:     { tone: 'amber',   ring: 'border-amber-400/60',   chip: 'bg-amber-500/15 text-amber-300 border-amber-500/40',   label: 'Queued' },
-  processing: { tone: 'cyan',    ring: 'border-cyan-400/70',    chip: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',     label: 'Processing' },
-  completed:  { tone: 'emerald', ring: 'border-emerald-500/50', chip: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40', label: 'Completed' },
-  failed:     { tone: 'rose',    ring: 'border-rose-500/60',    chip: 'bg-rose-500/15 text-rose-300 border-rose-500/40',     label: 'Failed' },
+  queued:     { tone: 'amber',   ring: 'border-accent/60',   chip: 'bg-accent/15 text-accent border-accent/40',   label: 'Queued' },
+  processing: { tone: 'cyan',    ring: 'border-accent-cyan/70',    chip: 'bg-accent-cyan/15 text-accent-cyan border-accent-cyan/40',     label: 'Processing' },
+  completed:  { tone: 'emerald', ring: 'border-accent-emerald/50', chip: 'bg-accent-emerald/15 text-accent-emerald border-accent-emerald/40', label: 'Completed' },
+  failed:     { tone: 'rose',    ring: 'border-accent-rose/60',    chip: 'bg-accent-rose/15 text-accent-rose border-accent-rose/40',     label: 'Failed' },
 }
 
 const LANE_COPY = {
-  optimized: { label: '5090 Optimized', bg: 'bg-cyan-500' },
-  local:     { label: '5090 Beast',     bg: 'bg-amber-500' },
-  worker:    { label: 'GPU Worker',     bg: 'bg-emerald-500' },
+  optimized: { label: '5090 Optimized', bg: 'bg-accent-cyan' },
+  local:     { label: '5090 Beast',     bg: 'bg-accent' },
+  worker:    { label: 'GPU Worker',     bg: 'bg-accent-emerald' },
   zsky:      { label: 'ZSky',           bg: 'bg-sky-500' },
 }
 
 const JobCard = ({ job, onDelete, checked = false, onToggleSelect }) => {
   const meta = JOB_STATUS_META[job.status] || JOB_STATUS_META.queued
-  const lane = LANE_COPY[job.lane] || { label: job.lane || '?', bg: 'bg-gray-700' }
+  const lane = LANE_COPY[job.lane] || { label: job.lane || '?', bg: 'bg-surface-2' }
   const created = job.createdAt ? new Date(job.createdAt) : null
   const ago = created ? timeAgo(created) : ''
   const errShort = (job.error || '').slice(0, 120)
@@ -1430,7 +1432,7 @@ const JobCard = ({ job, onDelete, checked = false, onToggleSelect }) => {
 
   return (
     <div className={`luxe-card luxe-card-hover group relative overflow-hidden ring-1 transition-shadow ${
-      checked ? 'ring-amber-400' : meta.ring.replace('border-', 'ring-')
+      checked ? 'ring-accent' : meta.ring.replace('border-', 'ring-')
     }`}>
       {/* Multi-select checkbox — top-left corner. Click anywhere on
           the card (outside the existing buttons) ALSO toggles, so
@@ -1442,13 +1444,13 @@ const JobCard = ({ job, onDelete, checked = false, onToggleSelect }) => {
           aria-label={checked ? 'Deselect job' : 'Select job'}
           className={`absolute top-2 left-2 z-10 w-6 h-6 rounded-md grid place-items-center border transition-colors ${
             checked
-              ? 'border-amber-400 bg-amber-500/30 text-amber-100'
-              : 'border-line bg-black/60 text-fg-muted opacity-0 group-hover:opacity-100 focus:opacity-100'
+              ? 'border-accent bg-accent/30 text-accent'
+              : 'border-line bg-bg/60 text-fg-muted opacity-0 group-hover:opacity-100 focus:opacity-100'
           }`}>
           {checked ? '✓' : '☐'}
         </button>
       )}
-      <div className="aspect-video bg-black/40 relative overflow-hidden"
+      <div className="aspect-video bg-bg/40 relative overflow-hidden"
         onClick={selectable ? onToggleSelect : undefined}
         style={selectable ? { cursor: 'pointer' } : undefined}>
         {job.status === 'completed' && job.videoUrl ? (
@@ -1458,13 +1460,13 @@ const JobCard = ({ job, onDelete, checked = false, onToggleSelect }) => {
             className="w-full h-full object-cover" />
         ) : (
           <div className={`w-full h-full flex items-center justify-center ${lane.bg} opacity-25`}>
-            <span className="text-[10px] uppercase tracking-wider font-mono text-black/80">{meta.label}</span>
+            <span className="text-[10px] uppercase tracking-wider font-mono text-accent-ink/80">{meta.label}</span>
           </div>
         )}
         <div className={`glass absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${meta.chip}`}>
           {meta.label}
         </div>
-        <div className={`absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[9px] font-semibold uppercase tracking-wider ${lane.bg} text-black`}>
+        <div className={`absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[9px] font-semibold uppercase tracking-wider ${lane.bg} text-accent-ink`}>
           {lane.label}
         </div>
         {/* Delete / cancel — top-right corner, only renders if a handler
@@ -1479,23 +1481,23 @@ const JobCard = ({ job, onDelete, checked = false, onToggleSelect }) => {
             title={isLive ? 'Cancel this job' : 'Delete this job'}
             aria-label={isLive ? 'Cancel job' : 'Delete job'}
             className="absolute bottom-2 right-2 w-7 h-7 rounded-md grid place-items-center
-                       border border-rose-500/40 bg-rose-500/10 text-rose-300
-                       hover:bg-rose-500/25 hover:text-rose-100 transition-colors
+                       border border-accent-rose/40 bg-accent-rose/10 text-accent-rose
+                       hover:bg-accent-rose/25 hover:text-accent-rose transition-colors
                        opacity-0 group-hover:opacity-100 focus:opacity-100">
             <DeleteOutlined className="text-xs" />
           </button>
         )}
       </div>
       <div className="p-3 space-y-1.5">
-        <p className="text-xs text-gray-200 line-clamp-2 leading-snug min-h-[2.4em]">
+        <p className="text-xs text-ink-2 line-clamp-2 leading-snug min-h-[2.4em]">
           {job.prompt || '(no prompt)'}
         </p>
-        <div className="flex items-center justify-between text-[10px] text-gray-500 font-mono">
+        <div className="flex items-center justify-between text-[10px] text-ink-3 font-mono">
           <span>{job.model || '?'} · {job.duration ?? '?'}s · {job.resolution}</span>
           <span>{ago}</span>
         </div>
         {job.status === 'failed' && errShort && (
-          <p className="text-[10px] text-rose-400/80 font-mono line-clamp-2 pt-1 border-t border-rose-500/20">
+          <p className="text-[10px] text-accent-rose/80 font-mono line-clamp-2 pt-1 border-t border-accent-rose/20">
             {errShort}
           </p>
         )}
@@ -1549,7 +1551,7 @@ const JobsTab = ({ refreshKey }) => {
       content: (
         <div className="text-xs space-y-2">
           <p>Removes the row(s) + Cloudinary asset(s) for completed videos. In-flight jobs are cancelled (the GPU may still finish the current one but the row is gone).</p>
-          <p className="text-rose-300/80">Cannot be undone.</p>
+          <p className="text-accent-rose/80">Cannot be undone.</p>
         </div>
       ),
       okText: 'Delete', cancelText: 'Back',
@@ -1634,8 +1636,8 @@ const JobsTab = ({ refreshKey }) => {
             <button key={f.v} onClick={() => setStatusFilter(f.v)}
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
                 active
-                  ? meta ? meta.chip : 'bg-cyan-600/20 text-cyan-300 border-cyan-500/40'
-                  : 'bg-[color:var(--luxe-surface-hi)]/60 hover:bg-[color:var(--luxe-surface-hi)] text-gray-400 border-transparent hover:border-gray-700'
+                  ? meta ? meta.chip : 'bg-accent-cyan/20 text-accent-cyan border-accent-cyan/40'
+                  : 'bg-[color:var(--luxe-surface-hi)]/60 hover:bg-[color:var(--luxe-surface-hi)] text-ink-2 border-transparent hover:border-line-strong'
               }`}>
               {meta && <span>{meta.icon}</span>}
               <span>{f.label}</span>
@@ -1655,13 +1657,13 @@ const JobsTab = ({ refreshKey }) => {
               className="text-[10px] font-semibold px-2 py-1 rounded border border-line hover:border-line-strong text-fg-muted inline-flex items-center gap-1">
               {selected.size === data.items.length && data.items.length > 0 ? '☐ Clear selection' : '☑ Select all on page'}
             </button>
-            <span className="text-[10px] font-mono text-gray-500">
+            <span className="text-[10px] font-mono text-ink-3">
               {selected.size} selected · {data.items.length} on this page
             </span>
           </div>
           {selected.size > 0 && (
             <button onClick={onBulkDelete} disabled={bulkActing}
-              className="text-[11px] font-semibold px-3 py-1.5 rounded border border-rose-500/40 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20 inline-flex items-center gap-1.5 disabled:opacity-40">
+              className="text-[11px] font-semibold px-3 py-1.5 rounded border border-accent-rose/40 bg-accent-rose/10 text-accent-rose hover:bg-accent-rose/20 inline-flex items-center gap-1.5 disabled:opacity-40">
               <DeleteOutlined /> Delete {selected.size} job{selected.size === 1 ? '' : 's'}
             </button>
           )}
@@ -1672,13 +1674,16 @@ const JobsTab = ({ refreshKey }) => {
       {loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1,2,3,4,5,6].map(i => (
-            <div key={i} className="aspect-[4/3] rounded-2xl bg-gray-900/40 animate-pulse" />
+            <div key={i} className="aspect-[4/3] rounded-2xl bg-surface-1/40 motion-safe:animate-pulse" />
           ))}
         </div>
       ) : data.items.length === 0 ? (
-        <div className="py-16 text-center text-gray-500 text-sm">
-          No {statusFilter === 'all' ? '' : statusFilter} jobs yet.
-        </div>
+        <EmptyState
+          icon={<VideoCameraOutlined />}
+          title={statusFilter === 'all' ? 'No jobs yet' : `No ${statusFilter} jobs yet`}
+          hint="Queue a generation in the form above — every job shows up here with live status."
+          example={statusFilter === 'all' ? 'Try: "a slow dolly through a neon market at dusk"' : undefined}
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {data.items.map(j => (
@@ -1694,12 +1699,12 @@ const JobsTab = ({ refreshKey }) => {
       {data.pages > 1 && (
         <div className="flex items-center justify-center gap-2 pt-2">
           <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-            className="px-3 py-1.5 text-xs rounded-lg bg-[color:var(--luxe-surface-hi)] hover:bg-gray-700 text-gray-300 disabled:opacity-30 disabled:cursor-not-allowed">
+            className="px-3 py-1.5 text-xs rounded-lg bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 disabled:opacity-30 disabled:cursor-not-allowed">
             <LeftOutlined />
           </button>
-          <span className="text-xs text-gray-500 font-mono">{page} / {data.pages}</span>
+          <span className="text-xs text-ink-3 font-mono">{page} / {data.pages}</span>
           <button onClick={() => setPage(p => Math.min(data.pages, p + 1))} disabled={page === data.pages}
-            className="px-3 py-1.5 text-xs rounded-lg bg-[color:var(--luxe-surface-hi)] hover:bg-gray-700 text-gray-300 disabled:opacity-30 disabled:cursor-not-allowed">
+            className="px-3 py-1.5 text-xs rounded-lg bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 disabled:opacity-30 disabled:cursor-not-allowed">
             <RightOutlined />
           </button>
         </div>
@@ -1750,7 +1755,7 @@ const LibraryTab = ({ refreshKey }) => {
     Modal.confirm({
       title: `Delete ${ids.length} video${ids.length === 1 ? '' : 's'}?`,
       content: (
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-ink-3">
           Permanently removes them from Cloudinary. Can't be undone.
         </p>
       ),
@@ -1796,9 +1801,9 @@ const LibraryTab = ({ refreshKey }) => {
     Modal.confirm({
       title: 'Delete this video?',
       content: (
-        <div className="text-sm text-gray-300">
+        <div className="text-sm text-ink-2">
           <p className="mb-2 italic">"{video.prompt}"</p>
-          <p className="text-xs text-gray-500">This permanently removes the video from Cloudinary. Can't be undone.</p>
+          <p className="text-xs text-ink-3">This permanently removes the video from Cloudinary. Can't be undone.</p>
         </div>
       ),
       okText: 'Delete',
@@ -1839,8 +1844,8 @@ const LibraryTab = ({ refreshKey }) => {
           {filters.map(f => (
             <button key={f.v} onClick={() => setFilter(f.v)}
               className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
-                filter === f.v ? 'bg-cyan-600/20 text-cyan-300 border border-cyan-500/40'
-                                : 'bg-[color:var(--luxe-surface-hi)] hover:bg-gray-700 text-gray-400 border border-transparent'
+                filter === f.v ? 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/40'
+                                : 'bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 border border-transparent'
               }`}>
               {f.label}
             </button>
@@ -1849,7 +1854,7 @@ const LibraryTab = ({ refreshKey }) => {
         <div className="flex items-center gap-2 flex-wrap">
           {!selectMode ? (
             <>
-              <span className="text-[11px] text-gray-500">
+              <span className="text-[11px] text-ink-3">
                 {data.total > 0 ? `${data.total} video${data.total === 1 ? '' : 's'}` : ''}
               </span>
               {data.items.length > 0 && (
@@ -1858,7 +1863,7 @@ const LibraryTab = ({ refreshKey }) => {
             </>
           ) : (
             <>
-              <span className="text-[11px] text-cyan-300">
+              <span className="text-[11px] text-accent-cyan">
                 {selectedIds.size} selected
               </span>
               <Button size="small" onClick={allOnPageSelected ? clearSelection : selectAllOnPage}>
@@ -1882,11 +1887,11 @@ const LibraryTab = ({ refreshKey }) => {
       {loading && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {[...Array(8)].map((_, i) => (
-            <div key={i} className="rounded-xl overflow-hidden border border-gray-800">
-              <div className="aspect-[9/16] bg-gray-800/60 animate-pulse" />
-              <div className="p-2.5 space-y-1.5 bg-gray-900/40">
-                <div className="h-3 w-full rounded bg-[color:var(--luxe-surface-hi)] animate-pulse" />
-                <div className="h-3 w-2/3 rounded bg-[color:var(--luxe-surface-hi)] animate-pulse" />
+            <div key={i} className="rounded-xl overflow-hidden border border-line">
+              <div className="aspect-[9/16] bg-surface-2/60 motion-safe:animate-pulse" />
+              <div className="p-2.5 space-y-1.5 bg-surface-1/40">
+                <div className="h-3 w-full rounded bg-[color:var(--luxe-surface-hi)] motion-safe:animate-pulse" />
+                <div className="h-3 w-2/3 rounded bg-[color:var(--luxe-surface-hi)] motion-safe:animate-pulse" />
               </div>
             </div>
           ))}
@@ -1894,13 +1899,12 @@ const LibraryTab = ({ refreshKey }) => {
       )}
 
       {!loading && data.items.length === 0 && (
-        <div className="aspect-video rounded-2xl border-2 border-dashed border-gray-800 flex items-center justify-center">
-          <div className="text-center text-gray-600 px-6">
-            <AppstoreOutlined style={{ fontSize: 36 }} />
-            <p className="text-sm mt-2">No videos yet{filter !== 'all' ? ` for ${filter}` : ''}</p>
-            <p className="text-[11px] mt-1">Generated videos will appear here</p>
-          </div>
-        </div>
+        <EmptyState
+          icon={<AppstoreOutlined />}
+          title={filter !== 'all' ? `No videos yet for ${filter}` : 'No videos yet'}
+          hint="Generated videos appear here with thumbnails the moment a render finishes."
+          example={'Try: "cinematic drone shot over a misty coastline"'}
+        />
       )}
 
       {!loading && data.items.length > 0 && (
@@ -1927,8 +1931,8 @@ const LibraryTab = ({ refreshKey }) => {
                 onClick={() => setPage(p => Math.max(1, p - 1))}>
                 Prev
               </Button>
-              <span className="text-xs text-gray-400">
-                Page <span className="text-white font-semibold">{data.page}</span> of {data.pages}
+              <span className="text-xs text-ink-2">
+                Page <span className="text-ink-1 font-semibold">{data.page}</span> of {data.pages}
               </span>
               <Button
                 disabled={page >= data.pages}
@@ -1982,11 +1986,12 @@ const AIVideo = () => {
   const onCompleted = () => setRefreshKey(k => k + 1)
 
   return (
-    <div className="min-h-screen bg-bg text-ink-1">
+    <div className="relative min-h-screen bg-bg text-ink-1">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="relative overflow-hidden">
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-8 min-w-0">
           <div className="eyebrow mb-3 inline-flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-accent animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-accent motion-safe:animate-pulse" />
             {activeKey === 'cinema' ? 'Studio · Multi-shot orchestrator · 5090' : 'Studio · Multi-provider · 5090'}
           </div>
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-tight text-ink-1 mb-2 break-words">
@@ -2024,7 +2029,7 @@ const AIVideo = () => {
               label: <span><VideoCameraOutlined /> Cinema</span>,
               children: (
                 <Suspense fallback={
-                  <div className="py-10 flex items-center justify-center text-gray-500 text-sm">
+                  <div className="py-10 flex items-center justify-center text-ink-3 text-sm">
                     Loading Cinema…
                   </div>
                 }>
@@ -2037,7 +2042,7 @@ const AIVideo = () => {
               label: <span><VideoCameraOutlined /> Cinema Library</span>,
               children: (
                 <Suspense fallback={
-                  <div className="py-10 flex items-center justify-center text-gray-500 text-sm">
+                  <div className="py-10 flex items-center justify-center text-ink-3 text-sm">
                     Loading Cinema Library…
                   </div>
                 }>
@@ -2112,14 +2117,14 @@ function LibraryPickerModal({ open, onClose, onPick }) {
           ]}
         />
         {!hasVault && (
-          <p className='text-[11px] text-gray-500 inline-flex items-center gap-1.5'>
+          <p className='text-[11px] text-ink-3 inline-flex items-center gap-1.5'>
             <LockOutlined /> Vault images are hidden — unlock the Vault on the Image Studio page first to see your private items here.
           </p>
         )}
         {err && <Alert type='error' showIcon message={err} className='!mb-1' />}
-        {loading && <p className='text-xs text-gray-500'>Loading…</p>}
+        {loading && <p className='text-xs text-ink-3'>Loading…</p>}
         {!loading && !items.length && (
-          <p className='text-xs text-gray-500 py-6 text-center'>No images in this tab yet.</p>
+          <p className='text-xs text-ink-3 py-6 text-center'>No images in this tab yet.</p>
         )}
         <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto'>
           {items.map(item => {
@@ -2131,15 +2136,15 @@ function LibraryPickerModal({ open, onClose, onPick }) {
                 key={item.imageId || url}
                 type='button'
                 onClick={() => onPick(item)}
-                className='group relative aspect-square rounded-lg overflow-hidden border border-gray-700 hover:border-amber-400 transition-colors'
+                className='group relative aspect-square rounded-lg overflow-hidden border border-line-strong hover:border-accent transition-colors'
               >
                 <img src={url} alt='' className='w-full h-full object-cover' onError={(e) => { e.currentTarget.style.opacity = 0.2 }} />
                 {isVault && (
-                  <span className='absolute top-1 right-1 text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-lg border border-amber-400/70 bg-amber-900/70 text-amber-100 inline-flex items-center gap-1'>
+                  <span className='absolute top-1 right-1 text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-lg border border-accent/70 bg-accent/70 text-accent inline-flex items-center gap-1'>
                     <LockOutlined /> Vault
                   </span>
                 )}
-                <span className='absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent text-[10px] px-2 py-1 text-gray-200 opacity-0 group-hover:opacity-100 transition-opacity truncate'>
+                <span className='absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent text-[10px] px-2 py-1 text-ink-2 opacity-0 group-hover:opacity-100 transition-opacity truncate'>
                   {(item.prompt || '').slice(0, 60) || 'pick'}
                 </span>
               </button>

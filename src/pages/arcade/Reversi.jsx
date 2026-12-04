@@ -363,7 +363,7 @@ export default function Reversi() {
           style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
           {black > white ? 'You Win!' : black < white ? 'AI Wins' : 'Draw'}
         </div>
-        <div className="text-white/70 text-sm">Black {black} — White {white}</div>
+        <div className="text-ink-1/70 text-sm">Black {black} — White {white}</div>
       </div>
     </div>
   ) : null
@@ -385,12 +385,12 @@ export default function Reversi() {
       extraStats={
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Empty</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Empty</span>
             <span className="text-xl font-bold text-cyan-300 tabular-nums">{empty}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Turn</span>
-            <span className={`text-sm font-bold ${turn === BLACK ? 'text-white' : 'text-rose-300'}`}>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
+            <span className={`text-sm font-bold ${turn === BLACK ? 'text-ink-1' : 'text-rose-300'}`}>
               {passInfo || (aiThinking ? 'AI thinking…' : turn === BLACK ? 'Black (you)' : 'White (AI)')}
             </span>
           </div>
@@ -408,11 +408,11 @@ export default function Reversi() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       footer={
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-white/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-white">{difficultyLabel} <span className="text-white/50 font-normal">· depth {depth}</span></p>
+              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {[2, 4, 6, 8].map((d) => (
@@ -428,7 +428,7 @@ export default function Reversi() {
             </div>
             <Button variant="primary" onClick={resetGame}>New game</Button>
           </div>
-          <p className="mt-3 text-[12px] text-white/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
             AI blends positional weights (corners +120, X-squares -40), mobility differential, corner ownership, and frontier discs. In the endgame (≤10 empties) it searches to the leaf for perfect play.
           </p>
         </div>

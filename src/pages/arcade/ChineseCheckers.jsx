@@ -407,11 +407,11 @@ export default function ChineseCheckers() {
       extraStats={
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Mode</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Mode</span>
             <span className="text-sm font-bold text-fuchsia-300">{vsAI ? 'vs AI' : '2 Player'}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Turn</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
             <span className={`text-sm font-bold ${state.turn === HUMAN ? 'text-cyan-300' : 'text-rose-300'}`}>
               {aiThinking ? 'AI thinking…' : state.turn === HUMAN ? (vsAI ? 'Your turn' : 'Blue turn') : (vsAI ? 'AI turn' : 'Red turn')}
             </span>
@@ -430,11 +430,11 @@ export default function ChineseCheckers() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       footer={
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-white/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-white">{difficultyLabel} <span className="text-white/50 font-normal">· look-ahead {depth}</span></p>
+              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· look-ahead {depth}</span></p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {[1, 2, 3, 4].map((d) => (
@@ -458,7 +458,7 @@ export default function ChineseCheckers() {
             </div>
             <Button variant="primary" onClick={resetGame}>New game</Button>
           </div>
-          <p className="mt-3 text-[12px] text-white/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
             Move one step to an empty adjacent node, or jump chains over any pieces. First side to fill the opposite triangle wins. AI uses BFS-based jump-chain enumeration + centroid-progress scoring, with an optional 2-ply look-ahead on Hard / Master.
           </p>
         </div>

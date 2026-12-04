@@ -606,7 +606,7 @@ export default function Centipede() {
       status={status}
       extraStats={
         <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-white/40">Lives</span>
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{lives}</span>
         </div>
       }
@@ -633,11 +633,11 @@ export default function Centipede() {
           style={{ imageRendering: 'pixelated', touchAction: 'none' }}
         />
       </div>
-      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-white/10 bg-white/5">
-        <button type="button" onTouchStart={() => touchHold('ArrowLeft', true)}  onTouchEnd={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-white text-lg active:bg-white/20">←</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowUp', true)}    onTouchEnd={() => touchHold('ArrowUp', false)}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-white text-lg active:bg-white/20">↑</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowDown', true)}  onTouchEnd={() => touchHold('ArrowDown', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-white text-lg active:bg-white/20">↓</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowRight', true)} onTouchEnd={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-white text-lg active:bg-white/20">→</button>
+      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5">
+        <button type="button" onTouchStart={() => touchHold('ArrowLeft', true)}  onTouchEnd={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
+        <button type="button" onTouchStart={() => touchHold('ArrowUp', true)}    onTouchEnd={() => touchHold('ArrowUp', false)}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
+        <button type="button" onTouchStart={() => touchHold('ArrowDown', true)}  onTouchEnd={() => touchHold('ArrowDown', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
+        <button type="button" onTouchStart={() => touchHold('ArrowRight', true)} onTouchEnd={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
         <div className="col-span-4">
           <button type="button" onTouchStart={touchFire} className="w-full h-12 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
         </div>

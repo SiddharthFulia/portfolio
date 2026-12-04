@@ -491,15 +491,15 @@ export default function Golf() {
       extraStats={
         <>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Par</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Par</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{HOLES[holeIdx].par}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Strokes</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Strokes</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{strokes}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Total</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Total</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{totalStrokes}</span>
           </div>
         </>
@@ -519,7 +519,7 @@ export default function Golf() {
       overlay={status === 'won' ? (
         <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
           <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-400 bg-clip-text text-transparent">Tournament complete!</div>
-          <div className="text-white/70 text-sm">Total {totalStrokes} strokes · Best {best === 999 ? '—' : best}</div>
+          <div className="text-ink-1/70 text-sm">Total {totalStrokes} strokes · Best {best === 999 ? '—' : best}</div>
           <button type="button" onClick={reset} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Play again</button>
         </div>
       ) : null}

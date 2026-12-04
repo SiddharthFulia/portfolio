@@ -31,6 +31,7 @@ import {
 import 'chessground/assets/chessground.base.css'
 import 'chessground/assets/chessground.brown.css'
 
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import ChessBoard from '../components/chess/ChessBoard'
 import Clocks from '../components/chess/Clocks'
 import usePieceSet from '../components/chess/usePieceSet'
@@ -433,13 +434,13 @@ export default function ChessLive() {
   // No match yet, but we're still trying (or first fetch hasn't come back).
   if (!match && !error && !givenUp) {
     return (
-      <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 flex items-center justify-center">
-        <div className="luxe-card p-6 max-w-md w-full text-center space-y-2">
-          <div className="text-sm text-gray-300">
+      <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 flex items-center justify-center">
+        <div className="glass-surface rounded-2xl p-6 max-w-md w-full text-center space-y-2">
+          <div className="text-sm text-ink-2">
             {notFoundAttempts > 0 ? 'Waiting for match to start…' : 'Loading match…'}
           </div>
           {notFoundAttempts > 0 && (
-            <p className="text-[11px] text-gray-500 font-mono">
+            <p className="text-[11px] text-ink-3 font-mono">
               The link is valid — retrying ({notFoundAttempts}/{NOTFOUND_RETRY_MAX}).
             </p>
           )}
@@ -452,17 +453,17 @@ export default function ChessLive() {
   // refresh-to-try-again copy explicitly.
   if (!match && givenUp) {
     return (
-      <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 flex items-center justify-center">
-        <div className="luxe-card p-6 max-w-md w-full text-center space-y-3">
-          <h2 className="text-lg font-bold text-rose-300">Match not found</h2>
-          <p className="text-xs text-gray-400">Refresh to try again.</p>
+      <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 flex items-center justify-center">
+        <div className="glass-surface rounded-2xl p-6 max-w-md w-full text-center space-y-3">
+          <h2 className="text-lg font-bold text-accent-rose">Match not found</h2>
+          <p className="text-xs text-ink-2">Refresh to try again.</p>
           <div className="flex items-center justify-center gap-2">
             <button onClick={() => { setNotFoundAttempts(0); setGivenUp(false); fetchState() }}
-              className="text-xs font-semibold px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 inline-flex items-center gap-1.5">
+              className="text-xs font-semibold px-4 py-2 rounded-lg border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 inline-flex items-center gap-1.5">
               <ReloadOutlined /> Try again
             </button>
             <button onClick={() => navigate('/chess')}
-              className="text-xs font-semibold px-4 py-2 rounded-lg border border-gray-700 bg-gray-900/60 text-gray-300 hover:border-gray-500 inline-flex items-center gap-1.5">
+              className="text-xs font-semibold px-4 py-2 rounded-lg border border-line-strong bg-surface-1/60 text-ink-2 hover:border-line-strong inline-flex items-center gap-1.5">
               <ArrowLeftOutlined /> Back to /chess
             </button>
           </div>
@@ -473,12 +474,12 @@ export default function ChessLive() {
 
   if (error && !match) {
     return (
-      <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 flex items-center justify-center">
-        <div className="luxe-card p-6 max-w-md w-full text-center space-y-3">
-          <h2 className="text-lg font-bold text-rose-300">Match unavailable</h2>
-          <p className="text-xs text-gray-400 font-mono break-all">{error}</p>
+      <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 flex items-center justify-center">
+        <div className="glass-surface rounded-2xl p-6 max-w-md w-full text-center space-y-3">
+          <h2 className="text-lg font-bold text-accent-rose">Match unavailable</h2>
+          <p className="text-xs text-ink-2 font-mono break-all">{error}</p>
           <button onClick={() => navigate('/chess')}
-            className="text-xs font-semibold px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 inline-flex items-center gap-1.5">
+            className="text-xs font-semibold px-4 py-2 rounded-lg border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 inline-flex items-center gap-1.5">
             <ArrowLeftOutlined /> Back to /chess
           </button>
         </div>
@@ -525,7 +526,8 @@ export default function ChessLive() {
   })()
 
   return (
-    <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
+    <div className="relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
+      <AmbientBackdrop hues={['var(--cat-eng)', 'var(--accent)']} className="fixed" />
       {pendingPromotion && (
         <PromotionPicker
           color={pendingPromotion.color}
@@ -534,41 +536,41 @@ export default function ChessLive() {
           onCancel={() => setPendingPromotion(null)}
         />
       )}
-      <div className="max-w-3xl mx-auto space-y-4">
+      <div className="relative max-w-3xl mx-auto space-y-4">
         {/* Header */}
         <header className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <div className="eyebrow-mono mb-1">// Live online challenge</div>
-            <h1 className="text-2xl sm:text-3xl font-bold gradient-text-amber">
-              ♛ Live match
+            <p className="eyebrow mb-1">~/chess/live</p>
+            <h1 className="text-h2 font-semibold tracking-tight">
+              Live <span className="serif-accent text-grad">match</span>
             </h1>
           </div>
           <div className="flex items-center gap-2 text-[10px]">
             <span className={`px-2 py-0.5 rounded-lg border font-mono ${
-              isDone ? 'border-amber-400/40 bg-amber-500/10 text-amber-300'
-              : isActive ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300'
-              : 'border-gray-700 bg-gray-900/60 text-gray-400'
+              isDone ? 'border-accent/40 bg-accent/10 text-accent'
+              : isActive ? 'border-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald'
+              : 'border-line-strong bg-surface-1/60 text-ink-2'
             }`}>
               {isWaiting && 'Waiting for opponent'}
               {isActive && 'Match active'}
               {isDone && 'Completed'}
               {isAborted && 'Aborted — both players left'}
             </span>
-            <span className="px-2 py-0.5 rounded-lg border border-gray-700 bg-gray-900/60 text-gray-400 font-mono">
+            <span className="px-2 py-0.5 rounded-lg border border-line-strong bg-surface-1/60 text-ink-2 font-mono">
               #{matchId}
             </span>
           </div>
         </header>
 
         {/* Player strip */}
-        <div className="luxe-card p-3 grid grid-cols-3 items-center gap-2">
+        <div className="glass-surface rounded-2xl p-3 grid grid-cols-3 items-center gap-2">
           <PlayerTag side="white" name={whoIsWhite} isTurn={turnSide === 'white' && isActive} />
-          <div className="text-center text-[11px] text-gray-500 font-mono">
+          <div className="text-center text-[11px] text-ink-3 font-mono">
             {isActive && (
               <span>{turnSide === 'white' ? '♙' : '♟'} {turnSide} to move</span>
             )}
-            {isWaiting && <span className="text-amber-300">Share the link →</span>}
-            {isOver && resultText && <span className="text-amber-300">{resultText}</span>}
+            {isWaiting && <span className="text-accent">Share the link →</span>}
+            {isOver && resultText && <span className="text-accent">{resultText}</span>}
           </div>
           <PlayerTag side="black" name={whoIsBlack} isTurn={turnSide === 'black' && isActive} align="right" />
         </div>
@@ -576,10 +578,10 @@ export default function ChessLive() {
         {/* Share button — opens a modal (touch-friendly, easier to read
             the full URL on phones than a one-line truncated bar). */}
         {!isOver && (
-          <div className="luxe-card p-3 flex items-center gap-2 justify-between">
-            <span className="text-[11px] text-gray-400">Share this link so a friend can join.</span>
+          <div className="glass-surface rounded-2xl p-3 flex items-center gap-2 justify-between">
+            <span className="text-[11px] text-ink-2">Share this link so a friend can join.</span>
             <button onClick={() => setShareOpen(true)}
-              className="text-xs font-semibold px-4 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 shrink-0 inline-flex items-center gap-1.5">
+              className="text-xs font-semibold px-4 py-2 rounded-lg border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 shrink-0 inline-flex items-center gap-1.5">
               <LinkOutlined /> Share link
             </button>
           </div>
@@ -587,13 +589,13 @@ export default function ChessLive() {
 
         {/* Join CTA — only when waiting and we don't already have a session */}
         {isWaiting && !session && (
-          <div className="luxe-card p-4 flex items-center justify-between gap-3 flex-wrap border border-amber-500/30 bg-amber-500/5">
+          <div className="glass-surface rounded-2xl p-4 flex items-center justify-between gap-3 flex-wrap border border-accent/30 bg-accent/5">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-amber-200">Someone challenged you to a chess game.</p>
-              <p className="text-xs text-gray-400 mt-0.5">You'll be playing as Black.</p>
+              <p className="text-sm font-semibold text-accent">Someone challenged you to a chess game.</p>
+              <p className="text-xs text-ink-2 mt-0.5">You'll be playing as Black.</p>
             </div>
             <button onClick={onJoin} disabled={joining}
-              className="text-sm font-semibold px-5 py-3 rounded-lg border border-amber-500/60 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 disabled:opacity-50 shrink-0 inline-flex items-center gap-1.5">
+              className="text-sm font-semibold px-5 py-3 rounded-lg border border-accent/60 bg-accent/15 text-accent hover:bg-accent/25 disabled:opacity-50 shrink-0 inline-flex items-center gap-1.5">
               <ThunderboltOutlined /> {joining ? 'Joining…' : 'Join as Black'}
             </button>
           </div>
@@ -601,7 +603,7 @@ export default function ChessLive() {
 
         {/* Error pill (non-fatal — match still rendered) */}
         {error && match && (
-          <div className="text-xs text-rose-300 font-mono px-3 py-2 rounded-lg border border-rose-500/30 bg-rose-500/10">
+          <div className="text-xs text-accent-rose font-mono px-3 py-2 rounded-lg border border-accent-rose/30 bg-accent-rose/10">
             {error}
           </div>
         )}
@@ -611,22 +613,22 @@ export default function ChessLive() {
             ignore it (declining is one click; moving also clears it on
             the BE). Unlimited per match — no counter shown. */}
         {opponentIsRequester && isActive && session && (
-          <div className="luxe-card p-4 border border-amber-400/40 bg-amber-500/5 flex items-center justify-between gap-3 flex-wrap">
+          <div className="glass-surface rounded-2xl p-4 border border-accent/40 bg-accent/5 flex items-center justify-between gap-3 flex-wrap">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-amber-200 inline-flex items-center gap-1.5">
+              <p className="text-sm font-semibold text-accent inline-flex items-center gap-1.5">
                 <RollbackOutlined /> Opponent requests a takeback
               </p>
-              <p className="text-[11px] text-gray-400 mt-0.5">
+              <p className="text-[11px] text-ink-2 mt-0.5">
                 Revert {Math.max(1, (takebackReq?.requestedAtPly ?? 0) - (takebackReq?.plyToRevertTo ?? 0))} move(s) — back to ply {takebackReq?.plyToRevertTo ?? 0}.
               </p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button onClick={onAcceptTakeback} disabled={takebackBusy}
-                className="text-xs font-semibold px-3 py-2 rounded-lg border border-emerald-500/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50 inline-flex items-center gap-1.5">
+                className="text-xs font-semibold px-3 py-2 rounded-lg border border-accent-emerald/50 bg-accent-emerald/15 text-accent-emerald hover:bg-accent-emerald/25 disabled:opacity-50 inline-flex items-center gap-1.5">
                 <CheckOutlined /> Accept
               </button>
               <button onClick={onDeclineTakeback} disabled={takebackBusy}
-                className="text-xs font-semibold px-3 py-2 rounded-lg border border-gray-700 bg-gray-900/60 text-gray-300 hover:border-gray-500 disabled:opacity-50 inline-flex items-center gap-1.5">
+                className="text-xs font-semibold px-3 py-2 rounded-lg border border-line-strong bg-surface-1/60 text-ink-2 hover:border-line-strong disabled:opacity-50 inline-flex items-center gap-1.5">
                 <CloseOutlined /> Decline
               </button>
             </div>
@@ -637,7 +639,7 @@ export default function ChessLive() {
             Tickdown is interpolated locally; BE values are re-anchored on
             every poll / move response. */}
         {match?.baseMs ? (
-          <div className="luxe-card p-3">
+          <div className="glass-surface rounded-2xl p-3">
             <div className="max-w-[640px] mx-auto">
               <Clocks
                 white={whiteMsLocal} black={blackMsLocal}
@@ -648,9 +650,10 @@ export default function ChessLive() {
           </div>
         ) : null}
 
-        {/* Board */}
-        <div className="luxe-card p-2 sm:p-3">
-          <div className="max-w-[640px] mx-auto">
+        {/* Board — viewport-sized: fills the column, capped by window
+            height minus page chrome so the full board stays on screen. */}
+        <div className="glass-surface rounded-2xl p-2 sm:p-3">
+          <div className="mx-auto w-full" style={{ maxWidth: 'min(100%, max(300px, calc(100vh - 260px)))' }}>
             <ChessBoard
               chess={chessRef.current}
               fen={fen}
@@ -663,8 +666,8 @@ export default function ChessLive() {
         </div>
 
         {/* Action row */}
-        <div className="luxe-card p-3 flex items-center justify-between gap-2 flex-wrap">
-          <span className="text-[11px] text-gray-500 font-mono">
+        <div className="glass-surface rounded-2xl p-3 flex items-center justify-between gap-2 flex-wrap">
+          <span className="text-[11px] text-ink-3 font-mono">
             {match?.moveCount || 0} {match?.moveCount === 1 ? 'move' : 'moves'} played
           </span>
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -675,37 +678,37 @@ export default function ChessLive() {
             {isActive && session && (match?.moveCount || 0) >= 1 && !opponentIsRequester && (
               iAmRequester ? (
                 <button onClick={onCancelOwnTakeback} disabled={takebackBusy}
-                  className="text-xs font-semibold px-3 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 inline-flex items-center gap-1.5">
+                  className="text-xs font-semibold px-3 py-2 rounded-lg border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 inline-flex items-center gap-1.5">
                   <RollbackOutlined /> Takeback requested · cancel
                 </button>
               ) : (
                 <button onClick={onRequestTakeback} disabled={takebackBusy}
-                  className="text-xs font-semibold px-3 py-2 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 inline-flex items-center gap-1.5">
+                  className="text-xs font-semibold px-3 py-2 rounded-lg border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 inline-flex items-center gap-1.5">
                   <RollbackOutlined /> {takebackBusy ? 'Requesting…' : 'Takeback'}
                 </button>
               )
             )}
             {isActive && session && (
               <button onClick={onResign}
-                className="text-xs font-semibold px-3 py-2 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1.5">
+                className="text-xs font-semibold px-3 py-2 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-accent-rose hover:bg-accent-rose/20 inline-flex items-center gap-1.5">
                 <FlagOutlined /> Resign
               </button>
             )}
             {isOver && (
               <>
                 {isAborted && (
-                  <span className="text-xs font-semibold text-gray-400 mr-2">Match aborted</span>
+                  <span className="text-xs font-semibold text-ink-2 mr-2">Match aborted</span>
                 )}
                 {!isAborted && youWonText && (
-                  <span className="text-xs font-semibold text-amber-300 mr-2">{youWonText}</span>
+                  <span className="text-xs font-semibold text-accent mr-2">{youWonText}</span>
                 )}
                 {endCountdown != null && (
-                  <span className="text-[11px] font-mono text-gray-500 mr-1">
+                  <span className="text-[11px] font-mono text-ink-3 mr-1">
                     Closing in {endCountdown}s…
                   </span>
                 )}
                 <button onClick={onNewGame}
-                  className="text-xs font-semibold px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 inline-flex items-center gap-1.5">
+                  className="text-xs font-semibold px-3 py-2 rounded-lg border border-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald hover:bg-accent-emerald/20 inline-flex items-center gap-1.5">
                   <ReloadOutlined /> New game
                 </button>
               </>
@@ -715,9 +718,9 @@ export default function ChessLive() {
 
         {/* PGN preview — handy for sharing the move list */}
         {match?.pgn && (
-          <div className="luxe-card p-3">
-            <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-1">Moves</p>
-            <p className="text-xs font-mono text-gray-300 whitespace-pre-wrap break-words">{match.pgn}</p>
+          <div className="glass-surface rounded-2xl p-3">
+            <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">Moves</p>
+            <p className="text-xs font-mono text-ink-2 whitespace-pre-wrap break-words">{match.pgn}</p>
           </div>
         )}
       </div>
@@ -731,14 +734,14 @@ export default function ChessLive() {
         title="Share this match"
       >
         <div className="space-y-3 py-2">
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-ink-3">
             Send this link to whoever you want to play. The first person to open it joins as Black.
           </p>
-          <code className="block text-xs font-mono text-gray-700 break-all bg-gray-100 px-3 py-2 rounded border border-gray-200">
+          <code className="block text-xs font-mono text-ink-2 break-all bg-surface-2 px-3 py-2 rounded border border-line">
             {shareUrl}
           </code>
           <button onClick={onCopyLink}
-            className="w-full text-sm font-semibold px-4 py-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 inline-flex items-center justify-center gap-1.5">
+            className="w-full text-sm font-semibold px-4 py-3 rounded-lg border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 inline-flex items-center justify-center gap-1.5">
             {copied ? <><CheckOutlined /> Copied to clipboard</> : <><CopyOutlined /> Copy link</>}
           </button>
         </div>
@@ -751,9 +754,9 @@ function PlayerTag({ side, name, isTurn, align = 'left' }) {
   return (
     <div className={`flex items-center gap-2 ${align === 'right' ? 'justify-end' : 'justify-start'}`}>
       <span className={`inline-block w-2.5 h-2.5 rounded-full ${
-        side === 'white' ? 'bg-gray-200' : 'bg-gray-900 border border-gray-500'
-      } ${isTurn ? 'ring-2 ring-emerald-400/70' : ''}`} />
-      <span className={`text-xs font-semibold ${isTurn ? 'text-emerald-200' : 'text-gray-300'}`}>
+        side === 'white' ? 'bg-ink-1' : 'bg-surface-1 border border-line-strong'
+      } ${isTurn ? 'ring-2 ring-accent-emerald/70' : ''}`} />
+      <span className={`text-xs font-semibold ${isTurn ? 'text-accent-emerald' : 'text-ink-2'}`}>
         {name}
       </span>
     </div>
@@ -772,31 +775,31 @@ function PromotionPicker({ color, pieceSet, onPick, onCancel }) {
   ]
   const colorLetter = color === 'w' ? 'w' : 'b'
   return (
-    <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+    <div className="fixed inset-0 z-[60] bg-bg/70 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onCancel}>
       <div onClick={e => e.stopPropagation()}
-        className="luxe-card p-6 max-w-md w-full">
+        className="glass-surface rounded-2xl p-6 max-w-md w-full">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-bold text-amber-300">
+          <h3 className="text-base font-bold text-accent">
             Promote pawn
           </h3>
           <button onClick={onCancel}
-            className="text-xs text-gray-500 hover:text-gray-200 px-2 py-1 rounded border border-gray-800 hover:border-gray-600 inline-flex items-center gap-1">
+            className="text-xs text-ink-3 hover:text-ink-1 px-2 py-1 rounded border border-line hover:border-line-strong inline-flex items-center gap-1">
             <CloseOutlined /> Cancel
           </button>
         </div>
-        <p className="text-xs text-gray-400 mb-4">Pick what your pawn becomes.</p>
+        <p className="text-xs text-ink-2 mb-4">Pick what your pawn becomes.</p>
         <div className="grid grid-cols-4 gap-2">
           {choices.map(c => (
             <button key={c.piece}
               onClick={() => onPick(c.piece)}
-              className="group aspect-square rounded-lg bg-gray-900/60 border-2 border-gray-800 hover:border-amber-400 hover:bg-amber-500/10 transition-colors flex flex-col items-center justify-center p-1">
+              className="group aspect-square rounded-lg bg-surface-1/60 border-2 border-line hover:border-accent hover:bg-accent/10 transition-colors flex flex-col items-center justify-center p-1">
               <img
                 src={`/piece/${pieceSet}/${colorLetter}${c.piece.toUpperCase()}.svg`}
                 alt={c.label}
                 className="w-full h-full max-w-[88px] max-h-[88px] object-contain"
               />
-              <span className="text-[10px] uppercase tracking-wider text-gray-500 group-hover:text-amber-300 mt-1">
+              <span className="text-[10px] uppercase tracking-wider text-ink-3 group-hover:text-accent mt-1">
                 {c.label}
               </span>
             </button>

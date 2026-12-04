@@ -5,8 +5,9 @@ import { generateImage, geminiVision, summarizeText, textToSpeech } from '../api
 import ReactMarkdown from 'react-markdown'
 import CameraCapture from '../components/CameraCapture'
 import ThinkOrb from '../components/loaders/ThinkOrb'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
-const P = 'animate-pulse bg-gray-800 rounded-xl'
+const P = 'motion-safe:animate-pulse bg-surface-2 rounded-xl'
 
 // ─── Image Generation ───
 const PROVIDERS = [
@@ -76,10 +77,10 @@ const ImageGen = () => {
       {error && (
         <div className="p-4 bg-surface-1 border border-line rounded-card">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-yellow-900/50 text-yellow-500 flex items-center justify-center shrink-0">!</div>
+            <div className="w-8 h-8 rounded-full bg-accent/50 text-accent flex items-center justify-center shrink-0">!</div>
             <div>
-              <p className="text-yellow-400 text-sm font-medium">{error.includes('429') || error.includes('rate') || error.includes('limit') || error.includes('quota') ? 'High demand right now' : 'Generation failed'}</p>
-              <p className="text-gray-500 text-xs mt-0.5">{error.includes('loading') ? 'The AI model is warming up. Please try again in 30 seconds.' : error.includes('429') || error.includes('rate') || error.includes('quota') ? 'Too many requests. Please wait a moment and try again.' : error}</p>
+              <p className="text-accent text-sm font-medium">{error.includes('429') || error.includes('rate') || error.includes('limit') || error.includes('quota') ? 'High demand right now' : 'Generation failed'}</p>
+              <p className="text-ink-3 text-xs mt-0.5">{error.includes('loading') ? 'The AI model is warming up. Please try again in 30 seconds.' : error.includes('429') || error.includes('rate') || error.includes('quota') ? 'Too many requests. Please wait a moment and try again.' : error}</p>
             </div>
           </div>
         </div>
@@ -93,9 +94,9 @@ const ImageGen = () => {
 
       {image && (
         <div className="rounded-card overflow-hidden border border-line bg-surface-1">
-          <img src={image} alt={prompt} className="w-full max-h-[500px] object-contain bg-black" />
+          <img src={image} alt={prompt} className="w-full max-h-[500px] object-contain bg-bg" />
           <div className="flex items-center justify-between p-3 bg-surface-2">
-            <span className="text-gray-400 text-xs truncate max-w-[70%]">{prompt}</span>
+            <span className="text-ink-2 text-xs truncate max-w-[70%]">{prompt}</span>
             <Button icon={<DownloadOutlined />} onClick={download} size="small">Download</Button>
           </div>
         </div>
@@ -154,7 +155,7 @@ const VisionAI = () => {
         <div>
           {image ? (
             <div className="rounded-xl overflow-hidden border border-line bg-surface-1">
-              <img src={image} alt="Upload" className="w-full max-h-80 object-contain bg-black" />
+              <img src={image} alt="Upload" className="w-full max-h-80 object-contain bg-bg" />
               <div className="p-2 flex justify-between">
                 <Button size="small" onClick={() => fileRef.current?.click()}>Change</Button>
                 <Button size="small" onClick={() => { setImage(null); setResult(null) }}>Clear</Button>
@@ -167,9 +168,9 @@ const VisionAI = () => {
                 <div className="text-center text-ink-3"><PictureOutlined style={{ fontSize: 40 }} /><p className="text-sm mt-2">Click to upload image</p></div>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex-1 h-px bg-gray-800" />
-                <span className="text-[10px] uppercase tracking-wider text-gray-600">or snap</span>
-                <div className="flex-1 h-px bg-gray-800" />
+                <div className="flex-1 h-px bg-surface-2" />
+                <span className="text-[10px] uppercase tracking-wider text-ink-3">or snap</span>
+                <div className="flex-1 h-px bg-surface-2" />
               </div>
               <CameraCapture accentColor="#22d3ee" onSnap={(dataUrl) => setImage(dataUrl)} />
             </div>
@@ -184,17 +185,17 @@ const VisionAI = () => {
             </div>
           )}
           {isOffline && (
-            <div className="p-4 bg-amber-900/20 border border-amber-700/40 rounded-xl">
-              <p className="text-amber-300 text-sm font-semibold">Image vision is offline</p>
-              <p className="text-gray-400 text-xs mt-1 leading-relaxed">
+            <div className="p-4 bg-accent/20 border border-accent/40 rounded-xl">
+              <p className="text-accent text-sm font-semibold">Image vision is offline</p>
+              <p className="text-ink-2 text-xs mt-1 leading-relaxed">
                 The image-vision lane is currently disabled. Try the
-                <span className="text-cyan-300"> Summarizer</span> tab or head to the
-                <span className="text-cyan-300"> AI Chat</span> page and pick a Studio Pro
+                <span className="text-accent-cyan"> Summarizer</span> tab or head to the
+                <span className="text-accent-cyan"> AI Chat</span> page and pick a Studio Pro
                 vision model (Qwen2.5-VL, Llama Vision) for image Q&amp;A.
               </p>
             </div>
           )}
-          {error && !isOffline && <div className="p-4 bg-red-900/20 border border-red-800/40 rounded-xl text-red-400 text-sm">{error}</div>}
+          {error && !isOffline && <div className="p-4 bg-accent-rose/20 border border-accent-rose/40 rounded-xl text-accent-rose text-sm">{error}</div>}
           {result && (
             <div className="p-4 bg-surface-1 border border-line rounded-card max-h-80 overflow-y-auto">
               <div className="text-sm text-ink-1 leading-relaxed prose-invert">
@@ -297,20 +298,20 @@ const TTS = () => {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Voice</label>
+              <label className="text-xs text-ink-2 mb-1 block">Voice</label>
               <Select value={selectedVoice} onChange={setSelectedVoice} size="small" style={{ width: '100%' }}
                 showSearch filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
                 options={voices.map(v => ({ value: v.name, label: `${v.name} (${v.lang})` }))} />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Speed: {rate}x</label>
+              <label className="text-xs text-ink-2 mb-1 block">Speed: {rate}x</label>
               <input type="range" min="0.5" max="2" step="0.1" value={rate} onChange={e => setRate(parseFloat(e.target.value))}
-                className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-amber-500" />
+                className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-accent" />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Pitch: {pitch}</label>
+              <label className="text-xs text-ink-2 mb-1 block">Pitch: {pitch}</label>
               <input type="range" min="0.5" max="2" step="0.1" value={pitch} onChange={e => setPitch(parseFloat(e.target.value))}
-                className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-amber-500" />
+                className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-accent" />
             </div>
           </div>
           <div className="flex gap-2">
@@ -322,7 +323,7 @@ const TTS = () => {
       ) : (
         <>
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">Voice</label>
+            <label className="text-xs text-ink-2 mb-1 block">Voice</label>
             <Select value={cloudVoice} onChange={setCloudVoice} size="small" style={{ width: 240 }}
               showSearch allowClear
               placeholder="Search voice…"
@@ -334,7 +335,7 @@ const TTS = () => {
 
           {error && (
             <div className="p-4 bg-surface-1 border border-line rounded-card">
-              <p className="text-amber-300 text-sm font-medium">Cloud TTS unavailable</p>
+              <p className="text-accent text-sm font-medium">Cloud TTS unavailable</p>
               <p className="text-ink-3 text-xs mt-1">Google Cloud TTS requires billing setup. Use Browser Voice instead — it works instantly with no setup.</p>
               <Button size="small" className="mt-2" onClick={() => setMode('browser')}>Switch to Browser Voice</Button>
             </div>
@@ -384,7 +385,7 @@ const Summarizer = () => {
         {loading ? 'Summarizing...' : 'Summarize'}
       </Button>
 
-      {error && <div className="p-4 bg-red-900/20 border border-red-800/40 rounded-xl text-red-400 text-sm">{error}</div>}
+      {error && <div className="p-4 bg-accent-rose/20 border border-accent-rose/40 rounded-xl text-accent-rose text-sm">{error}</div>}
 
       {summary && (
         <div className="p-4 bg-surface-1 border border-line rounded-card">
@@ -394,7 +395,7 @@ const Summarizer = () => {
               {copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
-          <p className="text-gray-200 text-sm leading-relaxed">{summary}</p>
+          <p className="text-ink-2 text-sm leading-relaxed">{summary}</p>
         </div>
       )}
     </div>
@@ -404,7 +405,8 @@ const Summarizer = () => {
 // ─── Main Page ───
 const AIStudio = () => {
   return (
-    <div className="min-h-screen bg-bg text-ink-1">
+    <div className="relative min-h-screen bg-bg text-ink-1">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="relative overflow-hidden">
         <div className="relative max-w-5xl mx-auto px-5 sm:px-6 pt-28 sm:pt-32 pb-6 min-w-0">
           <p className="eyebrow">Studio · 4 tools · multi-provider</p>

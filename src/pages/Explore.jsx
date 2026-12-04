@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
 import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
-import SpotlightCard from '../components/redesign/ui/SpotlightCard'
+import GlassCard from '../components/redesign/ui/GlassCard'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const MODULES = [
   { id: 'pokedex',   label: 'Pokedex',           hue: 'var(--cat-tool)', desc: '386 Pokemon across three generations, with stats, types, and abilities.' },
@@ -28,11 +29,12 @@ const ICONS = {
 }
 
 const Explore = () => (
-  <div className="min-h-screen bg-bg text-ink-1">
+  <div className="relative isolate min-h-screen bg-bg text-ink-1">
+    <AmbientBackdrop hues={['var(--accent)', 'var(--cat-game)', 'var(--cat-tool)']} />
     {/* ── Header ── */}
     <header className="mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-12">
       <Reveal>
-        <p className="eyebrow">Explore — {MODULES.length} public-API modules</p>
+        <p className="eyebrow">~/explore · {MODULES.length} live public-API modules</p>
       </Reveal>
       <SplitHeading
         as="h1"
@@ -57,32 +59,48 @@ const Explore = () => (
 
     {/* ── Module grid ── */}
     <div className="mx-auto max-w-container px-6 pb-24">
-      <Reveal delay={0.1}>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {MODULES.map((m) => (
-            <SpotlightCard
-              key={m.id}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {MODULES.map((m, i) => (
+          <Reveal key={m.id} delay={(i % 3) * 0.06} className="h-full">
+            <GlassCard
               as={Link}
               to={`/explore/${m.id}`}
               hue={m.hue}
-              className="flex h-full min-w-0 flex-col p-5 sm:p-6"
+              className="flex h-full min-w-0 flex-col"
             >
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-ink-3 transition-colors group-hover:text-ink-1">{ICONS[m.id]}</span>
-                <svg className="w-4 h-4 mt-1 shrink-0 text-ink-3 transition-colors group-hover:text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                </svg>
+              {/* Typographic header tile tinted by the module hue */}
+              <div className="relative h-24 shrink-0 overflow-hidden border-b border-line bg-surface-2">
+                <div
+                  aria-hidden
+                  className="absolute inset-0 pointer-events-none"
+                  style={{ background: `radial-gradient(130% 100% at 85% -15%, color-mix(in srgb, ${m.hue} 22%, transparent), transparent 62%)` }}
+                />
+                <span aria-hidden className="absolute top-2.5 left-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-3">
+                  ./{m.id}
+                </span>
+                <span aria-hidden className="absolute -bottom-3 -right-1 select-none font-mono text-[56px] font-bold leading-none tracking-tighter text-ink-3/20">
+                  {m.id.slice(0, 4)}
+                </span>
+                <span className="absolute bottom-2.5 left-3 text-ink-3 transition-colors group-hover:text-ink-1">{ICONS[m.id]}</span>
               </div>
-              <h3 className="mt-4 text-[17px] font-semibold text-ink-1 break-words">{m.label}</h3>
-              <p className="mt-1.5 text-body text-ink-2 leading-relaxed break-words">{m.desc}</p>
-              <span className="mt-auto flex items-center gap-2 pt-5 text-caption font-mono uppercase tracking-[0.18em] text-ink-3">
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: m.hue }} />
-                Live module
-              </span>
-            </SpotlightCard>
-          ))}
-        </div>
-      </Reveal>
+
+              <div className="flex flex-1 min-w-0 flex-col p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-[17px] font-semibold text-ink-1 break-words">{m.label}</h3>
+                  <svg className="w-4 h-4 mt-1 shrink-0 text-ink-3 transition-colors group-hover:text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                  </svg>
+                </div>
+                <p className="mt-1.5 text-body text-ink-2 leading-relaxed break-words">{m.desc}</p>
+                <span className="mt-auto flex items-center gap-2 pt-5 text-caption font-mono uppercase tracking-[0.18em] text-ink-3">
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: m.hue }} />
+                  Live module
+                </span>
+              </div>
+            </GlassCard>
+          </Reveal>
+        ))}
+      </div>
     </div>
   </div>
 )

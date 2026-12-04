@@ -552,16 +552,16 @@ export default function NineMensMorris() {
       extraStats={
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Phase</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Phase</span>
             <span className="text-sm font-bold text-amber-300">{phaseLabel}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Reserve</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Reserve</span>
             <span className="text-sm font-bold text-fuchsia-300 tabular-nums">{humanRemaining} / {aiRemaining}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Turn</span>
-            <span className="text-sm font-bold text-white">{promptText}</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
+            <span className="text-sm font-bold text-ink-1">{promptText}</span>
           </div>
         </div>
       }
@@ -576,11 +576,11 @@ export default function NineMensMorris() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       footer={
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5">
+        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-white/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-white">{difficultyLabel} <span className="text-white/50 font-normal">· depth {depth}</span></p>
+              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {[3, 4, 5, 6].map((d) => (
@@ -595,7 +595,7 @@ export default function NineMensMorris() {
               ))}
             </div>
           </div>
-          <p className="mt-3 text-[12px] text-white/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
             Form three in a row along any of the 16 mill lines to remove one opponent piece. Placing → Moving → Flying (once you're down to three pieces). Alpha-beta minimax with mill-aware move ordering, potential-mill counts, and mobility term.
           </p>
         </div>

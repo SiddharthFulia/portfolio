@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button, Tooltip, Slider } from 'antd'
+import { Button, Slider } from '../components/ui'
 import {
   PlayCircleFilled, PauseCircleFilled, ReloadOutlined, DownloadOutlined,
   EyeOutlined, HighlightOutlined, AimOutlined, ClearOutlined,
@@ -7,6 +7,10 @@ import {
 } from '@ant-design/icons'
 import notify from '../utils/notify'
 import { FILTERS, GESTURE_DEFAULTS, FAMILY_ORDER, FAMILY_LABELS } from '../components/luxe/HandFilters'
+import { cssVar, onThemeChange } from '../components/redesign/theme'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
+import CameraPermission from '../components/vision/CameraPermission'
 
 // Hand-tracking page. MediaPipe HandLandmarker runs in WebAssembly on
 // the user's machine — no BE round-trip, ~30-60fps on modern hardware.
@@ -40,13 +44,13 @@ const COLORS = [
 // Cursor visual presets — purely CSS / SVG, no model change. Each renders
 // inside the same fixed-position element so only `class` + content swap.
 const CURSORS = [
-  { id: 'bullseye',  label: '🎯 Bullseye', accent: '#fbbf24' },
-  { id: 'dot',       label: '⚪ Dot',       accent: '#22d3ee' },
-  { id: 'ring',      label: '⭕ Ring',      accent: '#a78bfa' },
-  { id: 'crosshair', label: '✚ Crosshair', accent: '#34d399' },
-  { id: 'star',      label: '⭐ Star',      accent: '#fde047' },
-  { id: 'sparkle',   label: '✨ Sparkle',   accent: '#f472b6' },
-  { id: 'laser',     label: '🔴 Laser',     accent: '#f87171' },
+  { id: 'bullseye',  label: '🎯 Bullseye', accent: 'var(--accent)' },
+  { id: 'dot',       label: '⚪ Dot',       accent: 'var(--cat-eng)' },
+  { id: 'ring',      label: '⭕ Ring',      accent: 'var(--cat-sim)' },
+  { id: 'crosshair', label: '✚ Crosshair', accent: 'var(--cat-game)' },
+  { id: 'star',      label: '⭐ Star',      accent: 'var(--cat-ai)' },
+  { id: 'sparkle',   label: '✨ Sparkle',   accent: 'var(--cat-tool)' },
+  { id: 'laser',     label: '🔴 Laser',     accent: 'var(--rose)' },
 ]
 
 // Renders the active cursor's visual. `state` is 'idle' | 'click' so each
@@ -59,7 +63,7 @@ function CursorVisual({ id, accent, state }) {
       <svg viewBox="0 0 24 24" className={`w-7 h-7 ${common}`}>
         <circle cx="12" cy="12" r="10" fill="none" stroke={accent} strokeWidth="1.5" opacity="0.55" />
         <circle cx="12" cy="12" r="6"  fill="none" stroke={accent} strokeWidth="1.5" />
-        <circle cx="12" cy="12" r="2.5" fill={clicking ? '#fff' : accent} />
+        <circle cx="12" cy="12" r="2.5" fill={clicking ? 'var(--accent-ink)' : accent} />
       </svg>
     )
   }
@@ -69,7 +73,7 @@ function CursorVisual({ id, accent, state }) {
   }
   if (id === 'ring') {
     return <div className={`w-7 h-7 rounded-full border-[3px] ${common}`}
-      style={{ borderColor: accent, background: clicking ? `${accent}55` : 'transparent' }} />
+      style={{ borderColor: accent, background: clicking ? `color-mix(in srgb, ${accent} 33%, transparent)` : 'transparent' }} />
   }
   if (id === 'crosshair') {
     return (
@@ -95,7 +99,7 @@ function CursorVisual({ id, accent, state }) {
       <svg viewBox="0 0 24 24" className={`w-8 h-8 ${common}`}>
         <path d="M12 3 L13 11 L21 12 L13 13 L12 21 L11 13 L3 12 L11 11 Z"
           fill={accent} />
-        {clicking && <circle cx="12" cy="12" r="3" fill="white" opacity="0.7" />}
+        {clicking && <circle cx="12" cy="12" r="3" fill="var(--accent-ink)" opacity="0.7" />}
       </svg>
     )
   }
@@ -103,7 +107,7 @@ function CursorVisual({ id, accent, state }) {
   return (
     <div className={`relative w-5 h-5 ${common}`}>
       <div className="absolute inset-0 rounded-full"
-        style={{ background: accent, boxShadow: `0 0 18px 6px ${accent}, 0 0 4px 1px #fff inset` }} />
+        style={{ background: accent, boxShadow: `0 0 18px 6px ${accent}, 0 0 4px 1px var(--glass-hi) inset` }} />
       {clicking && <div className="absolute -inset-2 rounded-full border-2 animate-ping"
         style={{ borderColor: accent }} />}
     </div>
@@ -197,6 +201,26 @@ export default function HandTracking() {
   // click, gestures stop overriding until the user toggles Auto back on.
   const [userPickedFilter, setUserPickedFilter] = useState(false)
   const [cursorStyle, setCursorStyle] = useState('bullseye')
+
+  // Canvas overlay palette — resolved from design tokens once, then
+  // re-resolved whenever the site theme flips (canvas can't read CSS
+  // vars natively, and per-frame getComputedStyle would be too slow).
+  const paletteRef = useRef(null)
+  useEffect(() => {
+    const resolve = () => {
+      paletteRef.current = {
+        joint:  cssVar('--accent'),                                   // landmark dots
+        bone:   cssVar('--cat-game'),                                 // skeleton connections
+        pinch:  cssVar('--rose'),                                     // pinch highlight
+        marker: `rgb(${cssVar('--ink-1-c')})`,                        // neutral dot over video
+        markerSoft: `rgb(${cssVar('--ink-1-c')} / 0.7)`,
+        pinchSoft:  `rgb(${cssVar('--accent-c')} / 0.6)`,
+        tips: [cssVar('--cat-ai'), cssVar('--cat-eng'), cssVar('--cat-sim'), cssVar('--cat-tool'), cssVar('--cat-game')],
+      }
+    }
+    resolve()
+    return onThemeChange(resolve)
+  }, [])
   const [whiteboard, setWhiteboard] = useState(false)  // hide video → canvas-only
   const [facingMode, setFacingMode] = useState('user') // 'user' (front) | 'environment' (back) — relevant on phones
   const [error, setError] = useState(null)
@@ -398,19 +422,20 @@ export default function HandTracking() {
     const W = overlay.canvas.width, H = overlay.canvas.height
     const mode = modeRef.current
 
+    const pal = paletteRef.current
     const summary = hands.map((pts, i) => {
       const fingers = fingersUp(pts)
       const pinch = isPinching(pts)
       if (mode === 'filters') {
-        // Filters mode shows ONLY a single white dot on the index tip —
+        // Filters mode shows ONLY a single dot on the index tip —
         // no skeleton, no fingertip dots. The visual focus belongs to
         // the gesture-driven filter overlay drawn below.
-        overlay.fillStyle = '#fff'
+        overlay.fillStyle = pal.marker
         overlay.beginPath()
         overlay.arc(pts[8].x * W, pts[8].y * H, 9, 0, Math.PI * 2)
         overlay.fill()
         overlay.lineWidth = 2.5
-        overlay.strokeStyle = 'rgba(255, 255, 255, 0.7)'
+        overlay.strokeStyle = pal.markerSoft
         overlay.beginPath()
         overlay.arc(pts[8].x * W, pts[8].y * H, 15, 0, Math.PI * 2)
         overlay.stroke()
@@ -420,36 +445,36 @@ export default function HandTracking() {
         // work which is the biggest fps win when both hands are tracked.
         const tipX = ((pts[4].x + pts[8].x) / 2) * W
         const tipY = ((pts[4].y + pts[8].y) / 2) * H
-        overlay.fillStyle = pinch ? '#fbbf24' : 'rgba(255,255,255,0.9)'
+        overlay.fillStyle = pinch ? pal.joint : pal.marker
         overlay.beginPath()
         overlay.arc(tipX, tipY, pinch ? 9 : 6, 0, Math.PI * 2)
         overlay.fill()
         if (pinch) {
           overlay.lineWidth = 2
-          overlay.strokeStyle = 'rgba(251, 191, 36, 0.6)'
+          overlay.strokeStyle = pal.pinchSoft
           overlay.beginPath()
           overlay.arc(tipX, tipY, 16, 0, Math.PI * 2)
           overlay.stroke()
         }
       } else {
-        // Full skeleton (View / Cursor modes).
+        // Full skeleton (View / Cursor modes) — emerald connections,
+        // accent joints, category-hue fingertips (all design tokens).
         overlay.lineWidth = 3
-        overlay.strokeStyle = pinch ? '#fbbf24' : '#22d3ee'
+        overlay.strokeStyle = pinch ? pal.pinch : pal.bone
         overlay.beginPath()
         for (const [a, b] of HAND_BONES) {
           overlay.moveTo(pts[a].x * W, pts[a].y * H)
           overlay.lineTo(pts[b].x * W, pts[b].y * H)
         }
         overlay.stroke()
-        overlay.fillStyle = '#fff'
+        overlay.fillStyle = pal.joint
         for (const p of pts) {
           overlay.beginPath()
           overlay.arc(p.x * W, p.y * H, 4, 0, Math.PI * 2)
           overlay.fill()
         }
-        const tipPalette = ['#fbbf24', '#22d3ee', '#a78bfa', '#f472b6', '#34d399']
         Object.values(FINGERTIPS).forEach((idx, i) => {
-          overlay.fillStyle = tipPalette[i]
+          overlay.fillStyle = pal.tips[i]
           overlay.beginPath()
           overlay.arc(pts[idx].x * W, pts[idx].y * H, 7, 0, Math.PI * 2)
           overlay.fill()
@@ -576,24 +601,15 @@ export default function HandTracking() {
     // overflow-x-hidden defensively prevents any overlong row (chips,
     // status pill, gesture chip) from forcing a horizontal scrollbar
     // on narrow phones.
-    <div className="min-h-screen bg-black text-gray-100 pt-24 sm:pt-32 pb-12 overflow-x-hidden">
+    <div className="relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-12 overflow-x-hidden">
+      <AmbientBackdrop hues={['var(--cat-game)', 'var(--cat-eng)']} />
       <div className="relative max-w-5xl mx-auto px-3 sm:px-6">
-        {/* Hero — mobile-tuned: shorter pill text, smaller H1 + body on
-            phone, no horizontal overflow. */}
-        <header className="text-center mb-5 sm:mb-6">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg
-                          bg-cyan-500/12
-                          border border-cyan-500/30 text-[9px] sm:text-[10px] uppercase tracking-wider
-                          text-cyan-200 font-semibold mb-2.5 sm:mb-3 max-w-full">
-            <span>MediaPipe Hand Tracking</span>
-            <span className="hidden sm:inline opacity-70">· runs in-browser, no upload</span>
-          </div>
-          <h1 className="text-2xl sm:text-4xl md:text-5xl font-black leading-tight pb-1
-                         text-white">
-            Track hands. Draw with your finger.
-          </h1>
-          <p className="text-gray-400 text-[12px] sm:text-sm md:text-base mt-2
-                        max-w-xl mx-auto leading-relaxed px-2">
+        {/* Hero — mobile-tuned: shorter body on phone, no horizontal overflow. */}
+        <header className="text-center mb-6 sm:mb-8">
+          <p className="eyebrow font-mono mb-3">~/hand</p>
+          <SplitHeading as="h1" className="text-h2 sm:text-h1 font-extrabold tracking-tight"
+            text="Track hands, *draw with a pinch*" />
+          <p className="text-ink-2 text-[13px] sm:text-body mt-3 max-w-xl mx-auto leading-relaxed px-2">
             <span className="hidden sm:inline">
               21-point hand skeleton, four modes — inspect the bones, draw on a
               whiteboard by pinching, pilot a cursor, or paint live filters with
@@ -603,6 +619,13 @@ export default function HandTracking() {
               4 modes: skeleton, draw, filters &amp; cursor. All in-browser.
             </span>
           </p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2 font-mono text-caption text-ink-3">
+            <span className="px-2.5 py-1 rounded-full border border-line bg-surface-1">21 landmarks</span>
+            <span className="px-2.5 py-1 rounded-full border border-line bg-surface-1">50 filters</span>
+            <span className="px-2.5 py-1 rounded-full border border-line bg-surface-1">
+              {running ? `live · ${fps.toFixed(0)} fps` : 'runs in-browser'}
+            </span>
+          </div>
         </header>
 
         {/* Mode chips — top-level tabs for the page. Cursor mode is
@@ -613,22 +636,22 @@ export default function HandTracking() {
                         overflow-x-auto -mx-1 px-1 pb-1
                         snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
-            { id: 'view',    icon: <EyeOutlined />,       label: 'Skeleton',  color: 'bg-cyan-500' },
-            { id: 'draw',    icon: <HighlightOutlined />, label: 'Draw',      color: 'bg-amber-500' },
-            ...(isTouch ? [] : [{ id: 'cursor', icon: <AimOutlined />, label: 'Cursor', color: 'bg-amber-500' }]),
-            { id: 'filters', icon: <BgColorsOutlined />,  label: 'Filters',   color: 'bg-cyan-500' },
-            { id: 'laser',   icon: <ThunderboltOutlined />, label: 'Laser AR',  color: 'bg-emerald-500' },
+            { id: 'view',    icon: <EyeOutlined />,       label: 'Skeleton' },
+            { id: 'draw',    icon: <HighlightOutlined />, label: 'Draw' },
+            ...(isTouch ? [] : [{ id: 'cursor', icon: <AimOutlined />, label: 'Cursor' }]),
+            { id: 'filters', icon: <BgColorsOutlined />,  label: 'Filters' },
+            { id: 'laser',   icon: <ThunderboltOutlined />, label: 'Laser AR' },
           ].map(m => {
             const active = mode === m.id
             return (
               <button key={m.id} onClick={() => setMode(m.id)}
                 className={`shrink-0 snap-start inline-flex items-center gap-1.5
-                            px-3 py-2 sm:py-1.5 min-h-[40px] sm:min-h-0
+                            px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0
                             rounded-lg text-[11px] sm:text-xs font-bold
                             border-2 transition-colors ${
                   active
-                    ? `border-transparent ${m.color} text-white`
-                    : 'border-gray-800 bg-gray-900/40 text-gray-400 hover:border-gray-700 hover:text-gray-200'
+                    ? 'border-transparent bg-accent text-accent-ink'
+                    : 'border-line bg-surface-1/40 text-ink-2 hover:border-line-strong hover:text-ink-1'
                 }`}>
                 {m.icon} {m.label}
               </button>
@@ -664,7 +687,7 @@ export default function HandTracking() {
             existing video element stays mounted so flipping back to other
             modes is instant. */}
         {mode === 'laser' && (
-          <div className="relative rounded-lg overflow-hidden border border-emerald-500/40 bg-black"
+          <div className="relative rounded-lg overflow-hidden border border-emerald-500/40 bg-bg"
             style={{ aspectRatio: '16 / 10' }}>
             <iframe
               title="Laser Hands AR"
@@ -674,13 +697,13 @@ export default function HandTracking() {
               style={{ border: 0 }}
             />
             <div className="absolute top-3 left-3 inline-flex items-center gap-2 px-2.5 py-1
-                            rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-[10px] font-mono text-emerald-200">
+                            rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" /> Laser AR
             </div>
             <a href="/laserhands.html" target="_blank" rel="noopener noreferrer"
               className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1
-                         rounded-lg bg-gray-950/85 border border-gray-700 hover:border-emerald-400
-                         text-[10px] font-semibold text-gray-300 hover:text-emerald-200 transition-colors">
+                         rounded-lg bg-bg/85 border border-line-strong hover:border-emerald-400
+                         text-[10px] font-semibold text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] transition-colors">
               <FullscreenOutlined /> Open fullscreen
             </a>
           </div>
@@ -691,7 +714,7 @@ export default function HandTracking() {
             on a clean dark canvas, not over their face. The video keeps
             playing in the background (kept off-screen, not paused) so
             MediaPipe still receives frames. */}
-        <div className="relative rounded-lg overflow-hidden border border-gray-800 bg-gray-950"
+        <div className="relative rounded-lg overflow-hidden border border-line bg-bg"
           style={{ aspectRatio: '4 / 3', display: mode === 'laser' ? 'none' : 'block' }}>
           <video ref={videoRef}
             className="absolute inset-0 w-full h-full block object-cover"
@@ -704,7 +727,7 @@ export default function HandTracking() {
             playsInline muted />
           {/* Whiteboard background — visible only when the video is hidden */}
           {mode === 'draw' && whiteboard && (
-            <div className="absolute inset-0 bg-gray-950" />
+            <div className="absolute inset-0 bg-bg" />
           )}
           <canvas ref={canvasRef}
             className="absolute inset-0 w-full h-full pointer-events-none"
@@ -714,8 +737,8 @@ export default function HandTracking() {
 
           {/* Status pill */}
           <div className="absolute top-3 left-3 inline-flex items-center gap-2 px-2.5 py-1
-                          rounded-lg bg-gray-950/85 border border-gray-700 text-[10px] font-mono">
-            <span className={`w-2 h-2 rounded-full ${running ? 'bg-emerald-400 animate-pulse' : 'bg-gray-500'}`} />
+                          rounded-lg bg-bg/85 border border-line-strong text-[10px] font-mono">
+            <span className={`w-2 h-2 rounded-full ${running ? 'bg-emerald-400 animate-pulse' : 'bg-ink-3'}`} />
             {running ? `${fps.toFixed(0)} fps` : ready ? 'ready' : 'loading…'}
           </div>
 
@@ -733,8 +756,8 @@ export default function HandTracking() {
               }}
               title="Switch camera"
               className="absolute bottom-3 right-3 w-10 h-10 inline-flex items-center justify-center
-                         rounded-lg bg-gray-950/85 hover:bg-cyan-500/30 border border-gray-700
-                         hover:border-cyan-400 text-gray-200 hover:text-white backdrop-blur-sm
+                         rounded-lg bg-bg/85 hover:bg-cyan-500/30 border border-line-strong
+                         hover:border-cyan-400 text-ink-2 hover:text-ink-1 backdrop-blur-sm
                          transition-colors">
               <ReloadOutlined />
             </button>
@@ -744,14 +767,14 @@ export default function HandTracking() {
               stage on phone so it can't push the camera frame around. */}
           {gestures && running && (
             <div className="absolute top-3 right-3 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg
-                            bg-gray-950/85 backdrop-blur-sm border border-gray-700
+                            bg-bg/85 backdrop-blur-sm border border-line-strong
                             text-[10px] sm:text-[11px] max-w-[55%]">
-              <div className="text-cyan-300 font-bold mb-0.5 truncate">
+              <div className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold mb-0.5 truncate">
                 {gestures.hand}{gestures.pinch && ' · pinch'}
               </div>
-              <div className="font-mono text-gray-400 text-[9px] sm:text-[10px] whitespace-nowrap">
+              <div className="font-mono text-ink-2 text-[9px] sm:text-[10px] whitespace-nowrap">
                 {Object.entries(gestures.fingers).map(([k, up]) => (
-                  <span key={k} className={up ? 'text-emerald-300' : 'text-gray-600'}>
+                  <span key={k} className={up ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}>
                     {k[0]}{up ? '↑' : '·'}{' '}
                   </span>
                 ))}
@@ -760,36 +783,31 @@ export default function HandTracking() {
           )}
 
           {!running && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/70">
-              <Button type="primary" size="large" icon={<PlayCircleFilled />}
-                disabled={!ready} loading={!ready}
-                onClick={start}
-                style={{ background: '#f59e0b', border: 'none', fontWeight: 700 }}
-                className="!h-12 !px-6">
-                {ready ? 'Start camera' : 'Loading MediaPipe…'}
-              </Button>
-            </div>
+            <CameraPermission
+              icon="hand"
+              hue="var(--cat-game)"
+              title="Camera needed for hand tracking"
+              note="The 21-point skeleton is computed in your browser with MediaPipe WebAssembly — no frame ever leaves your device."
+              loading={!ready}
+              loadingLabel="Loading MediaPipe…"
+              error={error}
+              onStart={start}
+            />
           )}
         </div>
-
-        {error && (
-          <div className="mt-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
-            {error}
-          </div>
-        )}
 
         {/* Toolbar — switches contents based on the active mode */}
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Mode-specific tool panel */}
           {mode === 'draw' && (
-            <div className="luxe-card p-3 border-amber-500/40">
-              <div className="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-2 flex items-center justify-between">
+            <div className="glass-surface rounded-card p-3">
+              <div className="text-[10px] uppercase tracking-wider text-ink-3 font-bold mb-2 flex items-center justify-between">
                 <span>Drawing — pinch index + thumb to draw</span>
                 <button onClick={() => setWhiteboard(w => !w)}
                   className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border transition-colors ${
                     whiteboard
-                      ? 'bg-amber-500/20 border-amber-400 text-amber-100'
-                      : 'border-gray-700 bg-gray-900/60 text-gray-300 hover:border-gray-600'
+                      ? 'bg-amber-500/20 border-amber-400 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
+                      : 'border-line bg-surface-1/60 text-ink-2 hover:border-line-strong'
                   }`}>
                   {whiteboard ? 'Whiteboard ON' : 'Whiteboard'}
                 </button>
@@ -798,23 +816,21 @@ export default function HandTracking() {
                 {COLORS.map(c => (
                   <button key={c} onClick={() => setColor(c)}
                     className={`w-7 h-7 rounded-lg border-2 transition-transform ${
-                      color === c ? 'border-white scale-110' : 'border-gray-700'
+                      color === c ? 'border-accent scale-110' : 'border-line-strong'
                     }`}
                     style={{ background: c }}
                     title={c} />
                 ))}
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] text-gray-500 font-bold shrink-0">Brush</span>
-                <Slider min={2} max={24} value={brush} onChange={setBrush} className="flex-1"
+                <span className="text-[10px] text-ink-3 font-bold shrink-0">Brush</span>
+                <Slider accent="amber" min={2} max={24} value={brush} onChange={setBrush} className="flex-1"
                   tooltip={{ formatter: (v) => `${v}px` }} />
-                <span className="text-[10px] font-mono text-gray-400 w-8">{brush}px</span>
+                <span className="text-[10px] font-mono text-ink-2 w-8">{brush}px</span>
               </div>
               <div className="flex items-center gap-2 mt-3">
-                <Button size="small" icon={<ClearOutlined />} onClick={clearDrawing} className="luxe-btn luxe-btn-secondary">Clear</Button>
-                <Button size="small" type="primary" icon={<DownloadOutlined />} onClick={saveDrawing}
-                  style={{ background: '#f59e0b', border: 'none' }}
-                  className="luxe-btn luxe-btn-secondary">
+                <Button size="small" icon={<ClearOutlined />} onClick={clearDrawing}>Clear</Button>
+                <Button size="small" variant="primary" icon={<DownloadOutlined />} onClick={saveDrawing}>
                   Save PNG
                 </Button>
               </div>
@@ -823,8 +839,8 @@ export default function HandTracking() {
 
           {/* Cursor mode — pick a cursor style */}
           {mode === 'cursor' && (
-            <div className="luxe-card p-3 border-amber-500/40">
-              <div className="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-2 inline-flex items-center gap-1.5">
+            <div className="glass-surface rounded-card p-3">
+              <div className="text-[10px] uppercase tracking-wider text-ink-3 font-bold mb-2 inline-flex items-center gap-1.5">
                 <AimOutlined /> Cursor — pick a style
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
@@ -836,15 +852,15 @@ export default function HandTracking() {
                                   border-2 transition-colors ${
                         active
                           ? 'border-amber-400 bg-amber-500/15'
-                          : 'border-gray-800 bg-gray-900/40 hover:border-gray-700'
+                          : 'border-line bg-surface-1/40 hover:border-line-strong'
                       }`}>
                       <CursorVisual id={c.id} accent={c.accent} state="idle" />
-                      <span className="text-[10px] font-semibold text-gray-300">{c.label.split(' ')[1]}</span>
+                      <span className="text-[10px] font-semibold text-ink-2">{c.label.split(' ')[1]}</span>
                     </button>
                   )
                 })}
               </div>
-              <p className="text-[10px] text-gray-500 mt-2 leading-snug">
+              <p className="text-[10px] text-ink-3 mt-2 leading-snug">
                 Index fingertip = cursor · pinch = click. The cursor floats over
                 the whole page so you can hover and click any button.
               </p>
@@ -854,13 +870,13 @@ export default function HandTracking() {
           {/* Filters mode — gesture map + a chip strip for the full catalog.
               Auto mode lets gestures choose; clicking a chip locks in a pick. */}
           {mode === 'filters' && (
-            <div className="luxe-card p-3 border-cyan-500/40 sm:col-span-2">
-              <div className="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-2 flex items-center justify-between gap-2">
+            <div className="glass-surface rounded-card p-3 sm:col-span-2">
+              <div className="text-[10px] uppercase tracking-wider text-ink-3 font-bold mb-2 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5"><BgColorsOutlined /> Filters — {userPickedFilter ? 'manual pick' : 'gesture-driven (Auto)'}</span>
                 <div className="flex items-center gap-1.5">
                   {activeFilter && (
                     <span className="text-[10px] font-mono px-1.5 py-0.5 rounded
-                                     bg-cyan-500/15 text-cyan-200 border border-cyan-500/40">
+                                     bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-cyan-500/40">
                       gesture: {activeFilter}
                     </span>
                   )}
@@ -869,8 +885,8 @@ export default function HandTracking() {
                     title="Resume gesture-driven filter selection"
                     className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border transition-colors ${
                       !userPickedFilter
-                        ? 'bg-cyan-500/20 border-cyan-400 text-cyan-100'
-                        : 'border-gray-700 bg-gray-900/60 text-gray-300 hover:border-gray-600'
+                        ? 'bg-cyan-500/20 border-cyan-400 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
+                        : 'border-line bg-surface-1/60 text-ink-2 hover:border-line-strong'
                     }`}>
                     {userPickedFilter ? 'Auto OFF' : 'Auto ON'}
                   </button>
@@ -891,12 +907,12 @@ export default function HandTracking() {
                       className={`p-2 rounded-lg border ${
                         on
                           ? 'border-cyan-400 bg-cyan-500/10'
-                          : 'border-gray-800 bg-gray-900/40'
+                          : 'border-line bg-surface-1/40'
                       }`}>
-                      <div className={`text-xs font-bold ${on ? 'text-white' : 'text-gray-300'}`}>
+                      <div className={`text-xs font-bold ${on ? 'text-ink-1' : 'text-ink-2'}`}>
                         {g.label}
                       </div>
-                      <div className="text-[10px] text-gray-500">→ {g.effect}</div>
+                      <div className="text-[10px] text-ink-3">→ {g.effect}</div>
                     </div>
                   )
                 })}
@@ -904,14 +920,14 @@ export default function HandTracking() {
 
               {/* Chip picker — 50 filters grouped by family. Horizontal
                   scroll strip per family so it stays compact on phones. */}
-              <div className="border-t border-gray-800 pt-3 space-y-2.5">
+              <div className="border-t border-line pt-3 space-y-2.5">
                 {FAMILY_ORDER.map(fam => {
                   const items = FILTERS.filter(f => f.family === fam)
                   if (items.length === 0) return null
                   return (
                     <div key={fam}>
-                      <div className="text-[9px] uppercase tracking-wider text-gray-500 font-bold mb-1 pl-0.5">
-                        {FAMILY_LABELS[fam]} <span className="text-gray-700">· {items.length}</span>
+                      <div className="text-[9px] uppercase tracking-wider text-ink-3 font-bold mb-1 pl-0.5">
+                        {FAMILY_LABELS[fam]} <span className="text-ink-3">· {items.length}</span>
                       </div>
                       <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1
                                       [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -931,14 +947,16 @@ export default function HandTracking() {
                                           px-2 py-1 rounded-lg text-[10px] font-semibold
                                           border transition-colors ${
                                 active
-                                  ? 'border-cyan-400 bg-cyan-500/15 text-white'
-                                  : 'border-gray-800 bg-gray-900/40 text-gray-300 hover:border-gray-700 hover:text-gray-100'
+                                  ? 'border-cyan-400 bg-cyan-500/15 text-ink-1'
+                                  : 'border-line bg-surface-1/40 text-ink-2 hover:border-line-strong hover:text-ink-1'
                               }`}>
                               <span className="text-[13px] leading-none">{f.icon}</span>
                               <span className="whitespace-nowrap">{f.name}</span>
                               {gesture && (
                                 <span className={`ml-0.5 text-[10px] leading-none ${
-                                  active ? 'text-amber-200' : 'text-amber-400/80'
+                                  active
+                                    ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
+                                    : 'text-[color-mix(in_srgb,theme(colors.accent.amber)_45%,rgb(var(--ink-1-c)))]'
                                 }`}>
                                   {GESTURE_GLYPH[gesture]}
                                 </span>
@@ -952,7 +970,7 @@ export default function HandTracking() {
                 })}
               </div>
 
-              <p className="text-[10px] text-gray-500 mt-2 leading-snug">
+              <p className="text-[10px] text-ink-3 mt-2 leading-snug">
                 A white dot tracks your index fingertip. In Auto mode, fist / peace /
                 point / open-hand cycle through 4 default filters. Click a chip to
                 lock in any of the 50 effects.
@@ -962,11 +980,11 @@ export default function HandTracking() {
 
           {/* View mode — small instruction card */}
           {mode === 'view' && (
-            <div className="luxe-card p-3 border-cyan-500/40">
-              <div className="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-2 inline-flex items-center gap-1.5">
+            <div className="glass-surface rounded-card p-3">
+              <div className="text-[10px] uppercase tracking-wider text-ink-3 font-bold mb-2 inline-flex items-center gap-1.5">
                 <EyeOutlined /> Skeleton view
               </div>
-              <p className="text-[11px] text-gray-300 leading-relaxed">
+              <p className="text-[11px] text-ink-2 leading-relaxed">
                 21 landmarks per hand (up to 2 hands) rendered as a live skeleton.
                 Fingertips colored per finger: thumb amber, index cyan, middle
                 violet, ring pink, pinky green.
@@ -975,17 +993,16 @@ export default function HandTracking() {
           )}
 
           {/* Controls + Tips */}
-          <div className="luxe-card p-3">
-            <div className="text-[10px] uppercase tracking-wider text-gray-500 font-bold mb-2">
+          <div className="glass-surface rounded-card p-3">
+            <div className="text-[10px] uppercase tracking-wider text-ink-3 font-bold mb-2">
               Controls
             </div>
             <div className="flex items-center gap-2 flex-wrap mb-3">
               {running ? (
                 <Button icon={<PauseCircleFilled />} onClick={stop}>Stop camera</Button>
               ) : (
-                <Button type="primary" icon={<PlayCircleFilled />} onClick={start}
-                  disabled={!ready}
-                  style={{ background: '#f59e0b', border: 'none' }}>
+                <Button variant="primary" icon={<PlayCircleFilled />} onClick={start}
+                  disabled={!ready}>
                   Start camera
                 </Button>
               )}
@@ -994,10 +1011,10 @@ export default function HandTracking() {
                 Restart
               </Button>
             </div>
-            <ul className="text-[11px] text-gray-400 leading-relaxed space-y-1 pl-4 list-disc">
-              <li><span className="text-cyan-300 font-semibold">Skeleton mode</span> — just visualize the bones</li>
-              <li><span className="text-amber-300 font-semibold">Draw mode</span> — pinch index + thumb to draw, release to lift the pen</li>
-              <li><span className="text-amber-300 font-semibold">Cursor mode</span> — index fingertip moves a pointer; pinch fires a click</li>
+            <ul className="text-[11px] text-ink-2 leading-relaxed space-y-1 pl-4 list-disc">
+              <li><span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-semibold">Skeleton mode</span> — just visualize the bones</li>
+              <li><span className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] font-semibold">Draw mode</span> — pinch index + thumb to draw, release to lift the pen</li>
+              <li><span className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] font-semibold">Cursor mode</span> — index fingertip moves a pointer; pinch fires a click</li>
               <li>Everything runs in-browser. Nothing leaves your device.</li>
             </ul>
           </div>

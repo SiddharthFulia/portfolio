@@ -1,24 +1,34 @@
-import { useState } from "react";
 import { experiences, skills, publications, achievements, competitiveProgramming } from "../constants";
 import GitHubHeatmap from "../components/GitHubHeatmap";
 import TypingTerminal from "../components/TypingTerminal";
 import Reveal from "../components/redesign/motion/Reveal";
 import SplitHeading from "../components/redesign/motion/SplitHeading";
-import SpotlightCard from "../components/redesign/ui/SpotlightCard";
+import GlassCard from "../components/redesign/ui/GlassCard";
 import CountUp from "../components/redesign/ui/CountUp";
-import BigFooterCTA from "../components/redesign/sections/BigFooterCTA";
+import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
+import RatingArc from "../components/redesign/sections/RatingArc";
+import { PROJECT_COVERS } from "../components/redesign/covers";
 
 // ── Pill button recipes (kit tokens, ≥44px touch targets) ──
 const BTN_PRIMARY =
   "inline-flex min-h-[44px] items-center justify-center rounded-full bg-accent px-6 py-2.5 text-[15px] font-semibold text-accent-ink transition hover:brightness-110";
 const BTN_SECONDARY =
-  "inline-flex min-h-[44px] items-center justify-center rounded-full border border-line-strong px-6 py-2.5 text-[15px] font-medium text-ink-1 transition-colors hover:bg-white/5";
+  "inline-flex min-h-[44px] items-center justify-center rounded-full border border-line-strong px-6 py-2.5 text-[15px] font-medium text-ink-1 transition-colors hover:bg-ink-1/5";
+
+// Publications → theme-aware SVG cover art (PROJECT_COVERS is keyed by the
+// project names in src/constants; map each paper title to its cover key).
+const PUB_COVER_KEY = {
+  "Quantum-Resistant Cryptography: Proprietary Algorithm Outperforming AES":
+    "Quantum-Resistant Cryptography",
+  "Innovative Model For Soil Testing With Intelligent Crop Recommendation System":
+    "IoT Soil Testing & Crop Recommender",
+  "CrickSpeakAI: Revolutionizing Cricket Analytics and Commentary": "CrickSpeakAI",
+};
 
 const EXPERTISE = [
   {
     id: 'backend',
     title: 'Backend Architecture',
-    color: 'from-blue-600 to-cyan-500',
     tags: ['Node.js', 'Express.js', 'REST APIs', 'RabbitMQ', 'Redis', 'PM2'],
     summary: 'Built 100+ production REST APIs powering analytics, reporting, and AI-driven insights at scale.',
     details: [
@@ -32,7 +42,6 @@ const EXPERTISE = [
   {
     id: 'frontend',
     title: 'Frontend & UI',
-    color: 'from-purple-600 to-pink-500',
     tags: ['React', 'Next.js 15', 'TailwindCSS', 'Ant Design', 'MUI', 'Framer Motion', 'Three.js'],
     summary: 'Pixel-perfect responsive interfaces with 3D effects, complex data dashboards, and rich text editors.',
     details: [
@@ -46,7 +55,6 @@ const EXPERTISE = [
   {
     id: 'ai',
     title: 'AI & ML Systems',
-    color: 'from-green-600 to-emerald-500',
     tags: ['LangChain', 'OpenAI API', 'Anthropic SDK', 'Google Vertex AI', 'PyTorch', 'GNNs'],
     summary: 'From LLM-powered product features to graph neural networks for blockchain security research.',
     details: [
@@ -60,7 +68,6 @@ const EXPERTISE = [
   {
     id: 'database',
     title: 'Databases & Data',
-    color: 'from-orange-600 to-yellow-500',
     tags: ['MongoDB', 'PostgreSQL', 'MySQL', 'Redis', 'Google BigQuery', 'Knex.js'],
     summary: 'Multi-database architecture with optimized queries, indexing strategies, and cloud data warehousing.',
     details: [
@@ -74,7 +81,6 @@ const EXPERTISE = [
   {
     id: 'devops',
     title: 'DevOps & Cloud',
-    color: 'from-cyan-600 to-blue-500',
     tags: ['Docker', 'Google Cloud', 'Puppeteer', 'Node-cron', 'CI/CD'],
     summary: 'Containerized deployments, automated scraping pipelines, and scheduled cloud workflows.',
     details: [
@@ -88,7 +94,6 @@ const EXPERTISE = [
   {
     id: 'sysdesign',
     title: 'System Design',
-    color: 'from-red-600 to-rose-500',
     tags: ['Microservices', 'Message Queues', 'Caching', 'Rate Limiting', 'API Design'],
     summary: 'Designed distributed systems handling 10K+ daily jobs with fault tolerance and horizontal scalability.',
     details: [
@@ -102,51 +107,34 @@ const EXPERTISE = [
 ];
 
 function ExpertiseCard({ item }) {
-  const [open, setOpen] = useState(false);
+  // Everything visible at once — no disclosure toggles, no hidden panels.
   return (
-    <SpotlightCard className={`h-full ${open ? '!border-accent/40' : ''}`}>
-      {/* Header — always visible, clickable */}
-      <button
-        onClick={() => setOpen(o => !o)}
-        aria-expanded={open}
-        className="w-full text-left"
-      >
-        <div className="flex min-h-[44px] items-center justify-between gap-4 border-b border-line p-6">
-          <div className="min-w-0">
-            <h4 className="text-lg font-semibold text-ink-1">{item.title}</h4>
-            <p className="mt-1 max-w-md text-[15px] leading-relaxed text-ink-2">{item.summary}</p>
-          </div>
-          <span className={`shrink-0 text-2xl leading-none text-accent transition-transform duration-300 ${open ? 'rotate-45' : ''}`}>+</span>
-        </div>
-      </button>
+    <GlassCard className="h-full">
+      <div className="border-b border-line p-6">
+        <h4 className="text-lg font-semibold text-ink-1">{item.title}</h4>
+        <p className="mt-1 max-w-md text-[15px] leading-relaxed text-ink-2">{item.summary}</p>
+      </div>
 
-      {/* Tags — always visible */}
       <div className="flex flex-wrap gap-1.5 border-b border-line px-6 py-4">
         {item.tags.map(t => (
           <span
             key={t}
-            className="rounded-md border border-line bg-white/[0.03] px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-ink-2"
+            className="rounded-md border border-line bg-ink-1/[0.03] px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-ink-2"
           >
             {t}
           </span>
         ))}
       </div>
 
-      {/* Expandable details */}
-      <div
-        className="overflow-hidden transition-all duration-500 ease-in-out"
-        style={{ maxHeight: open ? '600px' : '0px', opacity: open ? 1 : 0 }}
-      >
-        <ul className="grid gap-3 p-6">
-          {item.details.map((d, i) => (
-            <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-ink-2">
-              <span className="mt-[9px] h-[5px] w-[5px] shrink-0 rounded-full bg-accent" />
-              <span className="min-w-0 break-words">{d}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </SpotlightCard>
+      <ul className="grid gap-3 p-6">
+        {item.details.map((d, i) => (
+          <li key={i} className="flex gap-3 text-[15px] leading-relaxed text-ink-2">
+            <span className="mt-[9px] h-[5px] w-[5px] shrink-0 rounded-full bg-accent" />
+            <span className="min-w-0 break-words">{d}</span>
+          </li>
+        ))}
+      </ul>
+    </GlassCard>
   );
 }
 
@@ -164,7 +152,7 @@ const SKILL_GROUPS = [
 
 function SkillGroupCard({ group }) {
   return (
-    <SpotlightCard className="h-full p-6">
+    <GlassCard className="h-full p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="eyebrow">{group.key}</p>
@@ -176,7 +164,7 @@ function SkillGroupCard({ group }) {
             <div
               key={s.name}
               title={s.name}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-line bg-white/[0.04]"
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-line bg-ink-1/[0.04]"
             >
               <img src={s.imageUrl} alt={s.name} className="h-4 w-4 object-contain opacity-90" />
             </div>
@@ -188,13 +176,13 @@ function SkillGroupCard({ group }) {
         {group.items.map((s) => (
           <span
             key={s.name}
-            className="rounded-md border border-line bg-white/[0.03] px-2 py-1 text-[13px] text-ink-2"
+            className="rounded-md border border-line bg-ink-1/[0.03] px-2 py-1 text-[13px] text-ink-2"
           >
             {s.name}
           </span>
         ))}
       </div>
-    </SpotlightCard>
+    </GlassCard>
   );
 }
 
@@ -209,12 +197,13 @@ const About = () => {
   return (
     <>
       <section className="relative min-h-screen overflow-x-clip bg-bg pb-28 pt-28 text-ink-1 sm:pt-32">
+        <AmbientBackdrop hues={["var(--accent)", "var(--cat-sim)", "var(--cat-eng)"]} />
         <div className="mx-auto max-w-container px-4 sm:px-6">
 
           {/* ── Flagship hero — recruiter dwell-time peaks here. ── */}
           <div className="max-w-4xl">
             <Reveal y={16} blur={false}>
-              <p className="eyebrow">About</p>
+              <p className="eyebrow">~/about</p>
             </Reveal>
             <SplitHeading
               as="h1"
@@ -300,11 +289,10 @@ const About = () => {
                 { node: <CountUp to={200} suffix="+" />,                    label: 'GSC / GA4 sites' },
                 { node: <CountUp to={186} />,                               label: 'Hacker Cup global' },
               ].map((s) => (
-                <div key={s.label}
-                     className="flex min-w-0 flex-col gap-1.5 rounded-card border border-line bg-surface-1 p-5 sm:p-6">
+                <GlassCard key={s.label} className="flex min-w-0 flex-col gap-1.5 p-5 sm:p-6">
                   <p className="w-fit font-serif text-3xl italic leading-none text-grad sm:text-4xl">{s.node}</p>
                   <p className="text-[12px] uppercase tracking-wider text-ink-3">{s.label}</p>
-                </div>
+                </GlassCard>
               ))}
             </div>
           </Reveal>
@@ -331,13 +319,13 @@ const About = () => {
 
           {/* ── GitHub contributions ── */}
           <Reveal className="mt-8">
-            <div className="rounded-card border border-line bg-surface-1 p-5 sm:p-7">
+            <GlassCard className="p-5 sm:p-7">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base font-semibold text-ink-1">GitHub contributions</h3>
                 <span className="font-mono text-[12px] text-ink-3">@Sid-passion</span>
               </div>
               <GitHubHeatmap username="Sid-passion" />
-            </div>
+            </GlassCard>
           </Reveal>
 
           {/* ── Experience — kit ExperienceTimeline pattern: sticky title, glowing
@@ -381,7 +369,15 @@ const About = () => {
                             {exp.company_name} ↗
                           </a>
                         </h3>
-                        <p className="mt-1.5 text-[15px]" style={{ color: meta.hue }}>{exp.title}</p>
+                        {/* Role subtitle — raw category hues (amber/violet) sit near 1.85:1 on light
+                            paper, so bias the hue toward ink-1 (same recipe as ui/Button.jsx) to clear
+                            AA in both themes while keeping the per-company tint. */}
+                        <p
+                          className="mt-1.5 text-[15px]"
+                          style={{ color: `color-mix(in srgb, ${meta.hue} 55%, rgb(var(--ink-1-c)))` }}
+                        >
+                          {exp.title}
+                        </p>
                         <ul className="mt-4 grid gap-2 text-[15px] leading-relaxed text-ink-2">
                           {exp.points.map((point, j) => (
                             <li key={j} className="flex gap-3">
@@ -395,7 +391,7 @@ const About = () => {
                         <div className="flex flex-col justify-end md:items-end md:text-right">
                           <span
                             className="whitespace-nowrap font-serif text-[clamp(44px,5vw,80px)] italic leading-none"
-                            style={{ color: meta.hue }}
+                            style={{ color: `color-mix(in srgb, ${meta.hue} 70%, rgb(var(--ink-1-c)))` }}
                           >
                             {meta.metric.value}
                           </span>
@@ -460,45 +456,51 @@ const About = () => {
                 3 papers published / accepted in international journals and conferences.
               </p>
             </Reveal>
-            <div className="mt-10 grid gap-4 md:gap-5">
+            <div className="mt-10 grid grid-cols-1 gap-4 md:gap-5 lg:grid-cols-3">
               {publications.map((pub, i) => {
+                const Cover = PROJECT_COVERS[PUB_COVER_KEY[pub.title]];
                 const card = (
-                  <SpotlightCard className="p-6 md:p-8">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <span className="rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-accent">
-                          {pub.status}
-                        </span>
-                        <p className="mt-2 text-[13px] text-ink-3">{pub.conference}</p>
-                      </div>
-                      {pub.linkLabel && (
-                        <span className="whitespace-nowrap text-[14px] font-semibold text-accent group-hover:underline">
-                          {pub.linkLabel} ↗
-                        </span>
+                  <GlassCard
+                    as={pub.link ? "a" : "div"}
+                    {...(pub.link ? { href: pub.link, target: "_blank", rel: "noreferrer" } : {})}
+                    className="flex h-full flex-col"
+                  >
+                    {/* cover art — theme-aware SVG, no screenshot needed */}
+                    <div className="relative aspect-[8/5] shrink-0 overflow-hidden border-b border-line">
+                      {Cover && (
+                        <Cover className="transition-transform duration-700 ease-out-expo group-hover:scale-[1.04]" />
                       )}
+                      <span className="absolute left-4 top-4 rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-accent backdrop-blur-sm">
+                        {pub.status}
+                      </span>
                     </div>
-                    <h4 className="mt-4 text-lg font-semibold leading-snug text-ink-1 transition-colors group-hover:text-accent md:text-xl">
-                      {pub.title}
-                    </h4>
-                    <ul className="mt-4 grid gap-2">
-                      {pub.highlights.map((h, j) => (
-                        <li key={j} className="flex gap-3 text-[15px] leading-relaxed text-ink-2">
-                          <span className="mt-[9px] h-[5px] w-[5px] shrink-0 rounded-full bg-accent" />
-                          <span className="min-w-0 break-words">{h}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </SpotlightCard>
+
+                    <div className="flex flex-1 flex-col p-6">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[13px] text-ink-3">{pub.conference}</p>
+                        {pub.linkLabel && (
+                          <span className="whitespace-nowrap text-[14px] font-semibold text-accent group-hover:underline">
+                            {pub.linkLabel} ↗
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="mt-3 text-lg font-semibold leading-snug text-ink-1 transition-colors group-hover:text-accent">
+                        {pub.title}
+                      </h4>
+                      <ul className="mt-4 grid gap-2">
+                        {pub.highlights.map((h, j) => (
+                          <li key={j} className="flex gap-3 text-[14px] leading-relaxed text-ink-2">
+                            <span className="mt-[8px] h-[5px] w-[5px] shrink-0 rounded-full bg-accent" />
+                            <span className="min-w-0 break-words">{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </GlassCard>
                 );
                 return (
-                  <Reveal key={pub.title} delay={i * 0.06}>
-                    {pub.link ? (
-                      <a href={pub.link} target="_blank" rel="noreferrer" className="block">
-                        {card}
-                      </a>
-                    ) : (
-                      card
-                    )}
+                  <Reveal key={pub.title} delay={(i % 3) * 0.06} className="min-w-0">
+                    {card}
                   </Reveal>
                 );
               })}
@@ -519,7 +521,7 @@ const About = () => {
             <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {achievements.map((ach, i) => (
                 <Reveal key={ach.title} delay={i * 0.06} className="min-w-0">
-                  <SpotlightCard className="flex h-full flex-col p-6">
+                  <GlassCard className="flex h-full flex-col p-6">
                     <h4 className="text-base font-semibold leading-snug text-ink-1">{ach.title}</h4>
                     <p className="mt-2 w-fit font-serif text-[clamp(28px,2.5vw,36px)] italic leading-none text-grad">
                       {ach.rank}
@@ -535,7 +537,7 @@ const About = () => {
                         Certificate ↗
                       </a>
                     </div>
-                  </SpotlightCard>
+                  </GlassCard>
                 </Reveal>
               ))}
             </div>
@@ -556,7 +558,7 @@ const About = () => {
             <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
               {competitiveProgramming.map((cp, i) => (
                 <Reveal key={cp.platform} delay={i * 0.08} className="min-w-0">
-                  <SpotlightCard className="h-full">
+                  <GlassCard className="h-full">
                     {/* Header */}
                     <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-6">
                       <div className="min-w-0">
@@ -570,6 +572,14 @@ const About = () => {
                         <p className="text-[12px] text-ink-3">{cp.highlightSub}</p>
                       </div>
                     </div>
+
+                    {/* Rating gauge — hand-coded SVG dial, only where the
+                        platform has a numeric rating to plot. */}
+                    {Number.isFinite(Number(cp.rating)) && (
+                      <div className="border-b border-line px-6 pb-5 pt-6">
+                        <RatingArc rating={Number(cp.rating)} />
+                      </div>
+                    )}
 
                     {/* Stats row */}
                     <div className="grid grid-cols-2 gap-y-5 border-b border-line p-6 sm:grid-cols-4">
@@ -595,16 +605,13 @@ const About = () => {
                         )}
                       </div>
                     </div>
-                  </SpotlightCard>
+                  </GlassCard>
                 </Reveal>
               ))}
             </div>
           </div>
         </div>
       </section>
-
-      {/* ── Big closing CTA (replaces the small CTA strip; keeps the /contact link) ── */}
-      <BigFooterCTA />
     </>
   );
 };

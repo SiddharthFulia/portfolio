@@ -211,25 +211,25 @@ export default function Simon() {
   const extraStats = (
     <>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Streak</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Streak</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-orange-300">{streak}</span>
       </div>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Sequence</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Sequence</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{seq.current.length}</span>
       </div>
     </>
   )
 
   const modeSwitch = (
-    <div className="absolute top-3 right-3 z-10 flex gap-1 bg-black/60 border border-white/10 rounded-full p-1">
+    <div className="absolute top-3 right-3 z-10 flex gap-1 bg-black/60 border border-line rounded-full p-1">
       {['easy','hard'].map((m) => (
         <button
           key={m}
           type="button"
           disabled={status === 'playing'}
           onClick={() => setMode(m)}
-          className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors ${mode === m ? 'bg-white text-black' : 'text-white/70 hover:text-white'} disabled:opacity-50 disabled:cursor-not-allowed`}
+          className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'} disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           {m === 'easy' ? '4 pads' : '6 pads'}
         </button>
@@ -243,8 +243,8 @@ export default function Simon() {
         <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
           Simon says
         </h2>
-        <p className="text-white/70 max-w-md mx-auto mb-6">Watch. Then repeat. Every round adds one.</p>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-bold text-lg">
+        <p className="text-ink-1/70 max-w-md mx-auto mb-6">Watch. Then repeat. Every round adds one.</p>
+        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
           Start
         </button>
       </div>
@@ -253,9 +253,9 @@ export default function Simon() {
     <div className="absolute inset-0 z-20 grid place-items-center bg-black/80 backdrop-blur">
       <div className="text-center px-6">
         <h2 className="text-4xl font-bold text-rose-300 mb-2">Wrong pad</h2>
-        <p className="text-white/70 mb-1">Sequence reached: <span className="text-white font-bold">{seq.current.length}</span></p>
-        <p className="text-white/70 mb-6">Longest ever: <span className="text-white font-bold">{Math.max(best, seq.current.length - 1)}</span></p>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-bold text-lg">
+        <p className="text-ink-1/70 mb-1">Sequence reached: <span className="text-ink-1 font-bold">{seq.current.length}</span></p>
+        <p className="text-ink-1/70 mb-6">Longest ever: <span className="text-ink-1 font-bold">{Math.max(best, seq.current.length - 1)}</span></p>
+        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
           Try again
         </button>
       </div>
@@ -338,7 +338,7 @@ export default function Simon() {
         </div>
         <div className="absolute pointer-events-none">
           <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-900 border-4 border-slate-700 grid place-items-center shadow-inner">
-            <span className={`font-bold text-lg tracking-widest ${phase === 'showing' ? 'text-amber-300' : phase === 'input' ? 'text-emerald-300' : 'text-white/50'}`}>
+            <span className={`font-bold text-lg tracking-widest ${phase === 'showing' ? 'text-amber-300' : phase === 'input' ? 'text-emerald-300' : 'text-ink-1/50'}`}>
               {phase === 'showing' ? 'WATCH' : phase === 'input' ? 'GO' : 'SIMON'}
             </span>
           </div>

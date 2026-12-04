@@ -91,7 +91,7 @@ function heapPositions(arr) {
 }
 
 function HeapTree({ frame }) {
-  if (!frame || frame.arr.length === 0) return <div className="text-gray-500 text-xs p-4">(empty heap)</div>
+  if (!frame || frame.arr.length === 0) return <div className="text-ink-3 text-xs p-4">(empty heap)</div>
   const raw = heapPositions(frame.arr)
   const w = 340, h = Math.max(120, (Math.floor(Math.log2(frame.arr.length)) + 1) * 52 + 20)
   const pos = raw.map(p => ({ ...p, x: p.x * w }))
@@ -143,7 +143,7 @@ function HeapArrayStrip({ frame }) {
             }}
           >
             <span>{v}</span>
-            <span className="text-[9px] text-gray-500">{i}</span>
+            <span className="text-[9px] text-ink-3">{i}</span>
           </motion.div>
         )
       })}
@@ -239,10 +239,10 @@ export default function Heaps() {
         <VizPanel>
           <HeapTree frame={current} />
           <div className="mt-3">
-            <div className="text-[10px] uppercase tracking-widest text-gray-500 mb-1">Array backing store</div>
+            <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">Array backing store</div>
             <HeapArrayStrip frame={current} />
           </div>
-          <div className="mt-3 text-xs text-gray-400 text-center min-h-[16px]">{current?.msg}</div>
+          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
           <div className="mt-3">
             <OperationLog frames={frames} activeFrame={engine.i} />
           </div>

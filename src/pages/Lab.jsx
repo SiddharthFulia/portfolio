@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import useQueryState from '../hooks/useQueryState'
 import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
-import SpotlightCard from '../components/redesign/ui/SpotlightCard'
+import GlassCard from '../components/redesign/ui/GlassCard'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CountUp from '../components/redesign/ui/CountUp'
 
 /* ─────────────────────────────────────────────────────────────────
@@ -60,51 +61,51 @@ const CATEGORIES = [
 ]
 
 /* ── Demo registry ──
- * `preview` is a CSS gradient string used as the card thumbnail —
- * cheap, always renders, and keeps the grid legible on mobile. */
+ * Card thumbnails are typographic tiles (PreviewTile) tinted by the
+ * category hue token — theme-safe, cheap, always renders. */
 const DEMOS = [
   // Motion (6)
-  { id: 'aurora',      cat: 'motion',       title: 'Aurora Borealis',       desc: 'Pure CSS aurora + starfield · blend-modes · zero JS.',           tags: ['CSS', 'Starfield', 'Blend'],           preview: 'linear-gradient(135deg,#0f766e,#4c1d95,#1e293b)',            Comp: AuroraEffect       },
-  { id: 'morphing',    cat: 'motion',       title: 'Morphing Blob',         desc: 'Border-radius blob morphs to the mouse · frosted glass.',        tags: ['Border-radius', 'Glass', 'Mouse'],     preview: 'radial-gradient(circle at 30% 30%,#22d3ee,#ec4899,#7c3aed)', Comp: MorphingBlob       },
-  { id: 'marquee',     cat: 'motion',       title: 'Infinite Marquee',      desc: 'Glassmorphic shimmering marquee · hover to pause.',              tags: ['Glass', 'Shimmer', 'Loop'],            preview: 'linear-gradient(90deg,#f59e0b,#ec4899,#22d3ee)',             Comp: InfiniteMarquee    },
-  { id: 'textanim',    cat: 'motion',       title: 'Text Animator',         desc: '8 effects · type your own text · color + speed controls.',      tags: ['8 effects', 'Custom text', 'Speed'],   preview: 'linear-gradient(135deg,#f472b6,#818cf8,#22d3ee)',            Comp: TextAnimator       },
-  { id: 'neon',        cat: 'motion',       title: 'Neon Sign Text',        desc: 'CSS glow · flicker · letter-by-letter reveal.',                  tags: ['CSS Glow', 'Flicker'],                 preview: 'radial-gradient(circle at 50% 50%,#f472b6,#0a0a0e)',         Comp: NeonText           },
-  { id: 'wave',        cat: 'motion',       title: 'Wave Visualizer',       desc: 'Sine · triangle · square · layered wave engine on canvas.',      tags: ['Canvas', 'Sine/Tri/Sq', 'Layers'],     preview: 'linear-gradient(180deg,#0ea5e9,#22d3ee,#0f172a)',            Comp: WaveGenerator      },
+  { id: 'aurora',      cat: 'motion',       title: 'Aurora Borealis',       desc: 'Pure CSS aurora + starfield · blend-modes · zero JS.',           tags: ['CSS', 'Starfield', 'Blend'],           Comp: AuroraEffect       },
+  { id: 'morphing',    cat: 'motion',       title: 'Morphing Blob',         desc: 'Border-radius blob morphs to the mouse · frosted glass.',        tags: ['Border-radius', 'Glass', 'Mouse'],     Comp: MorphingBlob       },
+  { id: 'marquee',     cat: 'motion',       title: 'Infinite Marquee',      desc: 'Glassmorphic shimmering marquee · hover to pause.',              tags: ['Glass', 'Shimmer', 'Loop'],            Comp: InfiniteMarquee    },
+  { id: 'textanim',    cat: 'motion',       title: 'Text Animator',         desc: '8 effects · type your own text · color + speed controls.',      tags: ['8 effects', 'Custom text', 'Speed'],   Comp: TextAnimator       },
+  { id: 'neon',        cat: 'motion',       title: 'Neon Sign Text',        desc: 'CSS glow · flicker · letter-by-letter reveal.',                  tags: ['CSS Glow', 'Flicker'],                 Comp: NeonText           },
+  { id: 'wave',        cat: 'motion',       title: 'Wave Visualizer',       desc: 'Sine · triangle · square · layered wave engine on canvas.',      tags: ['Canvas', 'Sine/Tri/Sq', 'Layers'],     Comp: WaveGenerator      },
 
   // Effects (7)
-  { id: 'warp',        cat: 'effects',      title: 'Warp Drive',            desc: 'Starfield warp · blue-shift trails · pure canvas.',              tags: ['Canvas', 'Starfield', 'Blue-shift'],   preview: 'radial-gradient(ellipse at center,#0ea5e9,#0a0a0e 70%)',     Comp: WarpSpeed          },
-  { id: 'neural',      cat: 'effects',      title: 'Neural Particles',      desc: 'Particles that repel the cursor · connective lines.',            tags: ['Canvas', 'Mouse repel'],               preview: 'radial-gradient(circle at 40% 60%,#22d3ee,#0a0a0e 70%)',     Comp: ParticleCanvas     },
-  { id: 'particles',   cat: 'effects',      title: 'Particle Playground',   desc: 'Attract / repel · gravity wells · pick a palette.',              tags: ['Canvas', 'Gravity wells', 'Palettes'], preview: 'linear-gradient(135deg,#f97316,#ec4899,#7c3aed)',            Comp: ParticlePlayground },
-  { id: 'glitch',      cat: 'effects',      title: 'Glitch Text',           desc: 'Type text · RGB split · VHS scanline · canvas glitch.',          tags: ['Canvas', 'RGB Split', 'VHS'],          preview: 'linear-gradient(135deg,#ef4444,#22d3ee,#0a0a0e)',            Comp: GlitchText         },
-  { id: 'matrix',      cat: 'effects',      title: 'Matrix Rain',           desc: 'Katakana rain · canvas · that Matrix feeling.',                  tags: ['Katakana', 'Canvas'],                  preview: 'linear-gradient(180deg,#052e16,#16a34a,#0a0a0e)',            Comp: MatrixRain         },
-  { id: 'fractal',     cat: 'effects',      title: 'Mandelbrot Fractal',    desc: 'Infinite zoom · complex-plane fractal · pan + zoom.',            tags: ['Infinite zoom', 'Complex plane'],      preview: 'radial-gradient(circle at 50% 50%,#f59e0b,#7c3aed,#0a0a0e)', Comp: FractalExplorer    },
-  { id: 'holographic', cat: 'effects',      title: 'Holographic Card',      desc: '3D tilt · rainbow foil overlay · mouse tracked.',                tags: ['3D Tilt', 'Rainbow', 'Mouse'],         preview: 'linear-gradient(135deg,#22d3ee,#f472b6,#f59e0b)',            Comp: HolographicCard    },
+  { id: 'warp',        cat: 'effects',      title: 'Warp Drive',            desc: 'Starfield warp · blue-shift trails · pure canvas.',              tags: ['Canvas', 'Starfield', 'Blue-shift'],   Comp: WarpSpeed          },
+  { id: 'neural',      cat: 'effects',      title: 'Neural Particles',      desc: 'Particles that repel the cursor · connective lines.',            tags: ['Canvas', 'Mouse repel'],               Comp: ParticleCanvas     },
+  { id: 'particles',   cat: 'effects',      title: 'Particle Playground',   desc: 'Attract / repel · gravity wells · pick a palette.',              tags: ['Canvas', 'Gravity wells', 'Palettes'], Comp: ParticlePlayground },
+  { id: 'glitch',      cat: 'effects',      title: 'Glitch Text',           desc: 'Type text · RGB split · VHS scanline · canvas glitch.',          tags: ['Canvas', 'RGB Split', 'VHS'],          Comp: GlitchText         },
+  { id: 'matrix',      cat: 'effects',      title: 'Matrix Rain',           desc: 'Katakana rain · canvas · that Matrix feeling.',                  tags: ['Katakana', 'Canvas'],                  Comp: MatrixRain         },
+  { id: 'fractal',     cat: 'effects',      title: 'Mandelbrot Fractal',    desc: 'Infinite zoom · complex-plane fractal · pan + zoom.',            tags: ['Infinite zoom', 'Complex plane'],      Comp: FractalExplorer    },
+  { id: 'holographic', cat: 'effects',      title: 'Holographic Card',      desc: '3D tilt · rainbow foil overlay · mouse tracked.',                tags: ['3D Tilt', 'Rainbow', 'Mouse'],         Comp: HolographicCard    },
 
   // Interactions (5)
-  { id: 'thinking-orbs', cat: 'interactions', title: 'Thinking Orbs',        desc: 'UI/UX guide for AI loading states · 9 states · 2 sizes · live controls.', tags: ['AI UX', '9 states', 'MIT'],           preview: 'radial-gradient(circle at 40% 40%,#fbbf24,#fb7185,#0a0a0e 75%)', Comp: ThinkingOrbsGallery },
-  { id: 'magnetic',    cat: 'interactions', title: 'Magnetic Button',       desc: 'Cursor pulls the button · ripple · gradient border.',            tags: ['Cursor', 'Ripple', 'Gradient'],        preview: 'linear-gradient(135deg,#f59e0b,#f472b6,#7c3aed)',            Comp: MagneticButton     },
-  { id: 'cube',        cat: 'interactions', title: '3D Tech Cube',          desc: 'CSS 3D cube · drag to rotate · touch friendly.',                 tags: ['CSS 3D', 'Drag', 'Touch'],             preview: 'linear-gradient(135deg,#f472b6,#22d3ee,#0a0a0e)',            Comp: Cube3D             },
-  { id: 'gradient',    cat: 'interactions', title: 'Gradient Generator',    desc: 'Color-picker · presets · copy CSS · pick your palette.',         tags: ['Color', 'Presets', 'Copy CSS'],        preview: 'linear-gradient(135deg,#22d3ee,#7c3aed,#f472b6)',            Comp: GradientGenerator  },
-  { id: 'shadow',      cat: 'interactions', title: 'Shadow Generator',      desc: 'Multi-layer shadow builder · presets · copy CSS · neumorphism.', tags: ['Multi-layer', 'Presets'],              preview: 'linear-gradient(180deg,#94a3b8,#0a0a0e)',                    Comp: ShadowGenerator    },
+  { id: 'thinking-orbs', cat: 'interactions', title: 'Thinking Orbs',        desc: 'UI/UX guide for AI loading states · 9 states · 2 sizes · live controls.', tags: ['AI UX', '9 states', 'MIT'],           Comp: ThinkingOrbsGallery },
+  { id: 'magnetic',    cat: 'interactions', title: 'Magnetic Button',       desc: 'Cursor pulls the button · ripple · gradient border.',            tags: ['Cursor', 'Ripple', 'Gradient'],        Comp: MagneticButton     },
+  { id: 'cube',        cat: 'interactions', title: '3D Tech Cube',          desc: 'CSS 3D cube · drag to rotate · touch friendly.',                 tags: ['CSS 3D', 'Drag', 'Touch'],             Comp: Cube3D             },
+  { id: 'gradient',    cat: 'interactions', title: 'Gradient Generator',    desc: 'Color-picker · presets · copy CSS · pick your palette.',         tags: ['Color', 'Presets', 'Copy CSS'],        Comp: GradientGenerator  },
+  { id: 'shadow',      cat: 'interactions', title: 'Shadow Generator',      desc: 'Multi-layer shadow builder · presets · copy CSS · neumorphism.', tags: ['Multi-layer', 'Presets'],              Comp: ShadowGenerator    },
 
   // Simulations (3)
-  { id: 'solar',       cat: 'simulations',  title: 'Solar System',          desc: 'Three.js · 8 planets on orbital mechanics · zoom & pan.',        tags: ['Three.js', 'Orbits'],                  preview: 'radial-gradient(circle at 50% 50%,#fde68a,#7c3aed,#0a0a0e)', Comp: SolarSystem3D      },
-  { id: 'gameoflife',  cat: 'simulations',  title: "Conway's Game of Life", desc: 'Cellular automaton · click cells · watch emergence.',            tags: ['Cellular', 'Emergence', 'Canvas'],     preview: 'linear-gradient(135deg,#22c55e,#0f172a)',                    Comp: GameOfLife         },
-  { id: 'gravity',     cat: 'simulations',  title: 'N-Body Gravity',        desc: 'F=Gm₁m₂/r² · drop planets · watch field lines.',                 tags: ['Physics', 'Field lines'],              preview: 'radial-gradient(circle at 40% 60%,#f59e0b,#0f172a)',         Comp: GravitySimulator   },
+  { id: 'solar',       cat: 'simulations',  title: 'Solar System',          desc: 'Three.js · 8 planets on orbital mechanics · zoom & pan.',        tags: ['Three.js', 'Orbits'],                  Comp: SolarSystem3D      },
+  { id: 'gameoflife',  cat: 'simulations',  title: "Conway's Game of Life", desc: 'Cellular automaton · click cells · watch emergence.',            tags: ['Cellular', 'Emergence', 'Canvas'],     Comp: GameOfLife         },
+  { id: 'gravity',     cat: 'simulations',  title: 'N-Body Gravity',        desc: 'F=Gm₁m₂/r² · drop planets · watch field lines.',                 tags: ['Physics', 'Field lines'],              Comp: GravitySimulator   },
 
   // Algorithms (7)
-  { id: 'sorting',     cat: 'algorithms',   title: 'Sorting Algorithms',    desc: 'Bubble · Quick · Merge · O(n²) vs O(n log n) side-by-side.',     tags: ['Bubble', 'Quick', 'Merge'],            preview: 'linear-gradient(90deg,#22c55e,#facc15,#f97316)',             Comp: SortingVisualizer  },
-  { id: 'pathfinding', cat: 'algorithms',   title: 'Pathfinding',           desc: 'A* · BFS · DFS · draw walls · watch the shortest path.',         tags: ['A*', 'BFS', 'DFS'],                    preview: 'linear-gradient(90deg,#22d3ee,#0ea5e9,#1e40af)',             Comp: PathfindingVisualizer },
-  { id: 'bst',         cat: 'algorithms',   title: 'Binary Search Tree',    desc: 'Insert · search · in/pre/post-order · SVG rendering.',           tags: ['Insert', 'Search', 'SVG'],             preview: 'linear-gradient(135deg,#22c55e,#0f172a)',                    Comp: BSTVisualizer      },
-  { id: 'graph',       cat: 'algorithms',   title: 'Graph Traversal',       desc: 'BFS · DFS · queue vs stack visualised in real time.',            tags: ['BFS', 'DFS', 'Queue'],                 preview: 'linear-gradient(135deg,#f472b6,#7c3aed,#0a0a0e)',            Comp: GraphTraversal     },
-  { id: 'rbtree',      cat: 'algorithms',   title: 'Red-Black Tree',        desc: 'Self-balancing tree · rotations · O(log n) guaranteed.',         tags: ['Self-balancing', 'Rotations'],         preview: 'linear-gradient(135deg,#ef4444,#0f172a)',                    Comp: RedBlackTree       },
-  { id: 'heap',        cat: 'algorithms',   title: 'Heap & PQ',             desc: 'Min / max heap · sift-up · sift-down · priority-queue.',         tags: ['Min heap', 'Max heap'],                preview: 'linear-gradient(135deg,#facc15,#f97316,#0f172a)',            Comp: HeapVisualizer     },
-  { id: 'dp',          cat: 'algorithms',   title: 'Dynamic Programming',   desc: 'Memoisation · tabulation · LCS · Knapsack side-by-side.',        tags: ['Memoise', 'LCS', 'Knapsack'],          preview: 'linear-gradient(135deg,#22d3ee,#7c3aed,#0f172a)',            Comp: DPVisualizer       },
+  { id: 'sorting',     cat: 'algorithms',   title: 'Sorting Algorithms',    desc: 'Bubble · Quick · Merge · O(n²) vs O(n log n) side-by-side.',     tags: ['Bubble', 'Quick', 'Merge'],            Comp: SortingVisualizer  },
+  { id: 'pathfinding', cat: 'algorithms',   title: 'Pathfinding',           desc: 'A* · BFS · DFS · draw walls · watch the shortest path.',         tags: ['A*', 'BFS', 'DFS'],                    Comp: PathfindingVisualizer },
+  { id: 'bst',         cat: 'algorithms',   title: 'Binary Search Tree',    desc: 'Insert · search · in/pre/post-order · SVG rendering.',           tags: ['Insert', 'Search', 'SVG'],             Comp: BSTVisualizer      },
+  { id: 'graph',       cat: 'algorithms',   title: 'Graph Traversal',       desc: 'BFS · DFS · queue vs stack visualised in real time.',            tags: ['BFS', 'DFS', 'Queue'],                 Comp: GraphTraversal     },
+  { id: 'rbtree',      cat: 'algorithms',   title: 'Red-Black Tree',        desc: 'Self-balancing tree · rotations · O(log n) guaranteed.',         tags: ['Self-balancing', 'Rotations'],         Comp: RedBlackTree       },
+  { id: 'heap',        cat: 'algorithms',   title: 'Heap & PQ',             desc: 'Min / max heap · sift-up · sift-down · priority-queue.',         tags: ['Min heap', 'Max heap'],                Comp: HeapVisualizer     },
+  { id: 'dp',          cat: 'algorithms',   title: 'Dynamic Programming',   desc: 'Memoisation · tabulation · LCS · Knapsack side-by-side.',        tags: ['Memoise', 'LCS', 'Knapsack'],          Comp: DPVisualizer       },
 
   // Games & Data (3)
-  { id: 'tictactoe',   cat: 'games-data',   title: 'Minimax Tic-Tac-Toe',   desc: 'Minimax + alpha-beta pruning · unbeatable AI · try to draw.',    tags: ['Minimax', 'Alpha-Beta'],               preview: 'linear-gradient(135deg,#818cf8,#7c3aed,#0a0a0e)',            Comp: TicTacToe          },
-  { id: 'sql',         cat: 'games-data',   title: 'SQL Playground',        desc: 'SELECT · JOIN · GROUP BY · in-browser SQL engine.',              tags: ['SELECT', 'JOIN', 'GROUP BY'],          preview: 'linear-gradient(135deg,#22d3ee,#0f172a)',                    Comp: SQLPlayground      },
-  { id: 'code',        cat: 'games-data',   title: 'JavaScript REPL',       desc: 'Run JS · console.log · sandboxed · example snippets.',           tags: ['console.log', 'Sandbox'],              preview: 'linear-gradient(135deg,#94a3b8,#0f172a)',                    Comp: CodeRunner         },
+  { id: 'tictactoe',   cat: 'games-data',   title: 'Minimax Tic-Tac-Toe',   desc: 'Minimax + alpha-beta pruning · unbeatable AI · try to draw.',    tags: ['Minimax', 'Alpha-Beta'],               Comp: TicTacToe          },
+  { id: 'sql',         cat: 'games-data',   title: 'SQL Playground',        desc: 'SELECT · JOIN · GROUP BY · in-browser SQL engine.',              tags: ['SELECT', 'JOIN', 'GROUP BY'],          Comp: SQLPlayground      },
+  { id: 'code',        cat: 'games-data',   title: 'JavaScript REPL',       desc: 'Run JS · console.log · sandboxed · example snippets.',           tags: ['console.log', 'Sandbox'],              Comp: CodeRunner         },
 ]
 
 /* ── Loader ── */
@@ -155,16 +156,28 @@ const DemoFrame = ({ demo, onClose }) => {
   )
 }
 
-/* ── Preview tile (used as the card thumbnail) ── */
+/* ── Preview tile (used as the card thumbnail) ──
+ * Typographic/mono tile — hue comes from the category token so it
+ * re-resolves on theme flips, never from a hardcoded gradient. */
 const PreviewTile = ({ demo }) => {
   const cat = CATEGORIES.find(c => c.id === demo.cat)
+  const hue = cat?.hue || 'var(--accent)'
   return (
-    <div className='relative w-full h-28 rounded-[12px] overflow-hidden border border-line'
-         style={{ background: demo.preview }}>
-      <div className='absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/10 pointer-events-none' />
-      <div className='absolute bottom-2 left-2 flex items-center gap-1.5'>
-        <span aria-hidden className='w-1.5 h-1.5 rounded-full shadow' style={{ background: cat?.hue }} />
-        <span className='text-[10px] font-mono text-white/85 uppercase tracking-[0.18em] drop-shadow'>
+    <div className='relative w-full h-28 rounded-[12px] overflow-hidden border border-line bg-surface-2'>
+      <div
+        aria-hidden
+        className='absolute inset-0 pointer-events-none'
+        style={{ background: `radial-gradient(130% 100% at 85% -15%, color-mix(in srgb, ${hue} 24%, transparent), transparent 62%)` }}
+      />
+      <span aria-hidden className='absolute top-2.5 left-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-3'>
+        ./{demo.id}
+      </span>
+      <span aria-hidden className='absolute -bottom-4 -right-1 select-none font-mono text-[68px] font-bold leading-none tracking-tighter text-ink-3/20'>
+        {demo.id.slice(0, 2)}
+      </span>
+      <div className='absolute bottom-2 left-3 flex items-center gap-1.5'>
+        <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: hue }} />
+        <span className='text-[10px] font-mono text-ink-2 uppercase tracking-[0.18em]'>
           {cat?.label}
         </span>
       </div>
@@ -217,11 +230,12 @@ const Lab = () => {
   }, [])
 
   return (
-    <div className='min-h-screen bg-bg text-ink-1'>
+    <div className='relative isolate min-h-screen bg-bg text-ink-1'>
+      <AmbientBackdrop hues={['var(--accent)', 'var(--cat-sim)', 'var(--cat-eng)']} />
       {/* ── Header ── */}
       <header className='mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-6'>
         <Reveal>
-          <p className='eyebrow'>Lab — browser-native demos</p>
+          <p className='eyebrow'>~/lab · {DEMOS.length} demos · {CATEGORIES.length} categories</p>
         </Reveal>
         <SplitHeading
           as='h1'
@@ -325,14 +339,13 @@ const Lab = () => {
             </button>
           </div>
         ) : (
-          <Reveal delay={0.1}>
-            <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-              {filtered.map((d) => {
-                const cat = CATEGORIES.find(c => c.id === d.cat)
-                const isOpen = openId === d.id
-                return (
-                  <SpotlightCard
-                    key={d.id}
+          <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+            {filtered.map((d, i) => {
+              const cat = CATEGORIES.find(c => c.id === d.cat)
+              const isOpen = openId === d.id
+              return (
+                <Reveal key={d.id} delay={(i % 3) * 0.06} className='h-full'>
+                  <GlassCard
                     as='button'
                     type='button'
                     onClick={() => openDemo(d.id)}
@@ -365,11 +378,11 @@ const Lab = () => {
                         {isOpen ? 'Close ←' : 'Open →'}
                       </span>
                     </div>
-                  </SpotlightCard>
-                )
-              })}
-            </div>
-          </Reveal>
+                  </GlassCard>
+                </Reveal>
+              )
+            })}
+          </div>
         )}
 
         {/* Cross-link to DSA tutorials — used to live here as a category */}

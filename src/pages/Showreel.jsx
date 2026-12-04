@@ -44,10 +44,10 @@ const CHAPTERS = [
     tagline: "Fast generalist · T2V + I2V",
     body:
       "2 B-parameter text-to-video and image-to-video. The everyday workhorse on the 5090 — fast iteration, clean motion, opens any prompt in seconds. Ships in three weight variants: 0.9, 0.9.5, 0.9.6-distilled.",
-    accent: "from-cyan-500/30 via-sky-500/15 to-violet-500/20",
+    accent: "from-accent-cyan/30 via-sky-500/15 to-accent-fuchsia/20",
     glow: "shadow-[0_0_120px_-20px_rgba(34,211,238,0.45)]",
     icon: <ThunderboltOutlined />,
-    dot: "bg-cyan-300",
+    dot: "bg-accent-cyan",
   },
   {
     n: "02",
@@ -55,10 +55,10 @@ const CHAPTERS = [
     tagline: "Tencent DiT · T2V + I2V · 720p",
     body:
       "The big gun. 13 B parameter DiT for cinematic motion and physical realism. Auto-switched to low-VRAM mode when it hits the queue so a 32 GB card survives the VAE decode.",
-    accent: "from-rose-500/30 via-pink-500/15 to-fuchsia-500/20",
+    accent: "from-accent-rose/30 via-pink-500/15 to-accent-fuchsia/20",
     glow: "shadow-[0_0_120px_-20px_rgba(244,63,94,0.45)]",
     icon: <VideoCameraOutlined />,
-    dot: "bg-rose-300",
+    dot: "bg-accent-rose",
   },
   {
     n: "03",
@@ -66,10 +66,10 @@ const CHAPTERS = [
     tagline: "Cinematic motion · 14 B I2V",
     body:
       "Stillness to camera move — Wan reads the input frame and invents believable depth + parallax. Wrapper node ComfyUI-WanVideoWrapper handles the 480p I2V path and stitches into the same queue.",
-    accent: "from-amber-500/30 via-orange-500/15 to-rose-500/20",
+    accent: "from-accent/30 via-accent/15 to-accent-rose/20",
     glow: "shadow-[0_0_120px_-20px_rgba(245,158,11,0.45)]",
     icon: <PlayCircleOutlined />,
-    dot: "bg-amber-300",
+    dot: "bg-accent",
   },
   {
     n: "04",
@@ -77,10 +77,10 @@ const CHAPTERS = [
     tagline: "Open-weight T2V",
     body:
       "Mochi-1 preview weights for experimental open-source video generation. Slower than LTX but a useful diversity lane when the planner wants something neither LTX nor Hunyuan would have made.",
-    accent: "from-emerald-500/30 via-teal-500/15 to-cyan-500/20",
+    accent: "from-accent-emerald/30 via-teal-500/15 to-accent-cyan/20",
     glow: "shadow-[0_0_120px_-20px_rgba(16,185,129,0.45)]",
     icon: <ExperimentOutlined />,
-    dot: "bg-emerald-300",
+    dot: "bg-accent-emerald",
   },
   {
     n: "05",
@@ -88,10 +88,10 @@ const CHAPTERS = [
     tagline: "Dev · Schnell · Fill · Kontext",
     body:
       "Every I2V chain starts from an image. Flux Dev does premium T2I, Schnell does fast iteration, Fill inpaints, Kontext does identity-aware edits — the upstream that feeds Wan and Hunyuan I2V.",
-    accent: "from-violet-500/30 via-fuchsia-500/15 to-rose-500/20",
+    accent: "from-accent-fuchsia/30 via-accent-fuchsia/15 to-accent-rose/20",
     glow: "shadow-[0_0_120px_-20px_rgba(139,92,246,0.45)]",
     icon: <PictureOutlined />,
-    dot: "bg-violet-300",
+    dot: "bg-accent-fuchsia",
   },
   {
     n: "06",
@@ -99,10 +99,10 @@ const CHAPTERS = [
     tagline: "ComfyUI · RabbitMQ · Oracle BE · Cloudinary",
     body:
       "Submit from the browser → BE pins a job in chat_jobs → RabbitMQ dispatches to the home 5090 → ComfyUI runs the workflow → output lands on Cloudinary → FE polls and the final clip drops into the gallery. End-to-end orchestration, observable per shot, restartable per job.",
-    accent: "from-amber-500/30 via-rose-500/20 to-fuchsia-500/25",
+    accent: "from-accent/30 via-accent-rose/20 to-accent-fuchsia/25",
     glow: "shadow-[0_0_120px_-20px_rgba(244,63,94,0.45)]",
     icon: <ApiOutlined />,
-    dot: "bg-amber-300",
+    dot: "bg-accent",
   },
 ];
 
@@ -164,7 +164,7 @@ export default function Showreel() {
   }, []);
 
   return (
-    <div ref={containerRef} className="relative min-h-screen bg-[var(--luxe-bg-base)] text-fg-primary overflow-hidden">
+    <div ref={containerRef} className="relative min-h-screen bg-bg text-ink-1 overflow-hidden">
       {/* Fixed Three.js volumetric backdrop — drifts behind every chapter. */}
       <div className="fixed inset-0 -z-10">
         <Canvas
@@ -208,7 +208,7 @@ export default function Showreel() {
             </button>
           </div>
 
-          <p className="mt-16 text-[10px] font-mono uppercase tracking-[0.28em] text-gray-500 animate-bounce" style={{ animationDuration: "2.6s" }}>
+          <p className="mt-16 text-[10px] font-mono uppercase tracking-[0.28em] text-ink-3 motion-safe:animate-bounce" style={{ animationDuration: "2.6s" }}>
             ↓ scroll to start
           </p>
         </div>
@@ -227,24 +227,24 @@ export default function Showreel() {
           />
 
           <div className="relative z-10 max-w-5xl mx-auto w-full">
-            <p className="chapter-n text-[10px] font-mono uppercase tracking-[0.32em] text-gray-500 mb-4">
+            <p className="chapter-n text-[10px] font-mono uppercase tracking-[0.32em] text-ink-3 mb-4">
               Chapter {c.n}
             </p>
             <div className="chapter-title flex items-start gap-4 sm:gap-6">
-              <div className={`shrink-0 mt-2 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/[0.06] ring-1 ring-white/15 grid place-items-center text-2xl sm:text-3xl text-white ${c.glow}`}>
+              <div className={`shrink-0 mt-2 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-ink-1/[0.06] ring-1 ring-line-strong grid place-items-center text-2xl sm:text-3xl text-ink-1 ${c.glow}`}>
                 {c.icon}
               </div>
               <div>
-                <h2 className="font-poppins font-black tracking-tight leading-[1.02] text-4xl sm:text-5xl md:text-6xl text-white [text-shadow:0_2px_30px_rgba(0,0,0,0.55)]">
+                <h2 className="font-poppins font-black tracking-tight leading-[1.02] text-4xl sm:text-5xl md:text-6xl text-ink-1 [text-shadow:0_2px_30px_rgba(0,0,0,0.55)]">
                   {c.title}
                 </h2>
-                <p className="mt-2 text-sm sm:text-base text-gray-400 inline-flex items-center gap-2">
-                  <span className={`w-1.5 h-1.5 rounded-full ${c.dot} animate-pulse`} />
+                <p className="mt-2 text-sm sm:text-base text-ink-2 inline-flex items-center gap-2">
+                  <span className={`w-1.5 h-1.5 rounded-full ${c.dot} motion-safe:animate-pulse`} />
                   {c.tagline}
                 </p>
               </div>
             </div>
-            <p className="chapter-body mt-8 max-w-2xl text-base sm:text-lg leading-relaxed text-gray-300">
+            <p className="chapter-body mt-8 max-w-2xl text-base sm:text-lg leading-relaxed text-ink-2">
               {c.body}
             </p>
           </div>

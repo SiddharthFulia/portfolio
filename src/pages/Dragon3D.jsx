@@ -11,6 +11,8 @@ import MeshLibrary from '../components/luxe/MeshLibrary'
 import MeshVisualize from '../components/luxe/MeshVisualize'
 import IslandFlyScene from '../components/luxe/IslandFlyScene'
 import useQueryState from '../hooks/useQueryState'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SplitHeading from '../components/redesign/motion/SplitHeading'
 
 // /3d — five tabs:
 //   1) Generate          — Groq DSL → live Three.js
@@ -47,13 +49,17 @@ export default function Dragon3D() {
   }
 
   return (
-    <div className="min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-20 px-4 sm:px-6">
+    <div className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-20 px-4 sm:px-6">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="max-w-container mx-auto min-w-0">
         <header className="text-center mb-6 sm:mb-10">
-          <p className="eyebrow">Studio · Interactive 3D</p>
-          <h1 className="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight text-ink-1">
-            Generate a <span className="serif-accent text-grad">3D scene</span>
-          </h1>
+          <p className="eyebrow">~/3d · 5 panes</p>
+          <SplitHeading
+            as="h1"
+            animateOnMount
+            text="Generate a *3D scene*"
+            className="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight text-ink-1"
+          />
           <p className="mt-3 max-w-xl mx-auto text-[15px] leading-relaxed text-ink-2">
             Type a description — get a Three.js scene live, render a real
             mesh on the 5090, browse past jobs, or drop in your own model.
@@ -108,7 +114,7 @@ export default function Dragon3D() {
                     <SplineScene scene={SHOWCASE_SCENE_URL} className="!w-full !h-full" />
                     <div className="absolute top-4 right-4 bg-surface-2/90 border border-line rounded-lg px-3 py-2 text-[11px] text-ink-2">
                       <span className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-accent motion-safe:animate-pulse" />
                         Drag · Scroll · Click
                       </span>
                     </div>

@@ -385,20 +385,20 @@ export default function Flappy() {
   const overlay = status === 'over' && gameOverInfo ? (
     <div className="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm">
       <div className="bg-slate-900/90 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-[80%]">
-        <div className="text-white/70 text-xs uppercase tracking-widest mb-1">Game Over</div>
-        <div className="text-white text-3xl font-bold mb-3">Score: {gameOverInfo.score}</div>
+        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">Game Over</div>
+        <div className="text-ink-1 text-3xl font-bold mb-3">Score: {gameOverInfo.score}</div>
         {gameOverInfo.medal ? (
           <div className="flex items-center gap-3 justify-center mb-3">
             <div className="w-11 h-11 rounded-full flex items-center justify-center border-4"
                  style={{ background: gameOverInfo.medal.tint, borderColor: gameOverInfo.medal.ring }}>
               <span className="text-slate-900 font-black text-xs">M</span>
             </div>
-            <div className="text-white/90 font-semibold">{gameOverInfo.medal.name} medal</div>
+            <div className="text-ink-1/90 font-semibold">{gameOverInfo.medal.name} medal</div>
           </div>
         ) : (
-          <div className="text-white/50 text-sm mb-3">Keep going — 4 pipes for Bronze.</div>
+          <div className="text-ink-1/50 text-sm mb-3">Keep going — 4 pipes for Bronze.</div>
         )}
-        <div className="text-white/60 text-xs mb-4">Best: {best.toLocaleString()}</div>
+        <div className="text-ink-1/60 text-xs mb-4">Best: {best.toLocaleString()}</div>
         <button type="button" onClick={reset}
           className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-amber-400 to-rose-500 text-slate-900 hover:brightness-110 transition">
           Play again

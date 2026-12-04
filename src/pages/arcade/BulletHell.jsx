@@ -658,19 +658,19 @@ export default function BulletHell() {
   const extraStats = (
     <>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Lives</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lives</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{'♥'.repeat(lives) || '—'}</span>
       </div>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Bombs</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bombs</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{'●'.repeat(bombs) || '—'}</span>
       </div>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Graze</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Graze</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{graze}</span>
       </div>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Bullets</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bullets</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{maxBullets}</span>
       </div>
     </>
@@ -682,14 +682,14 @@ export default function BulletHell() {
         <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
           Bullet Hell
         </h2>
-        <p className="text-white/70 mb-6">Tiny hitbox. Big bullets. Weave. Graze. Bomb.</p>
-        <div className="text-left text-white/70 text-xs sm:text-sm mb-6 grid grid-cols-2 gap-y-1 gap-x-4">
+        <p className="text-ink-1/70 mb-6">Tiny hitbox. Big bullets. Weave. Graze. Bomb.</p>
+        <div className="text-left text-ink-1/70 text-xs sm:text-sm mb-6 grid grid-cols-2 gap-y-1 gap-x-4">
           <div><kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-mono">← ↑ → ↓</kbd> Move</div>
           <div><kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-mono">Space</kbd> Fire (auto)</div>
           <div><kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-mono">Shift</kbd> Focus (slow)</div>
           <div><kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-mono">X</kbd> Bomb</div>
         </div>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-bold text-lg">
+        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
           Start
         </button>
       </div>
@@ -699,12 +699,12 @@ export default function BulletHell() {
       <div className="text-center px-6">
         <h2 className="text-4xl font-bold text-rose-300 mb-2">Down</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-left">
-          <div><div className="text-[10px] uppercase text-white/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>
-          <div><div className="text-[10px] uppercase text-white/40">Wave</div><div className="text-2xl font-bold text-fuchsia-300">{wave}</div></div>
-          <div><div className="text-[10px] uppercase text-white/40">Graze</div><div className="text-2xl font-bold text-fuchsia-300">{graze}</div></div>
-          <div><div className="text-[10px] uppercase text-white/40">Peak</div><div className="text-2xl font-bold text-cyan-300">{maxBullets}</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Wave</div><div className="text-2xl font-bold text-fuchsia-300">{wave}</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Graze</div><div className="text-2xl font-bold text-fuchsia-300">{graze}</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Peak</div><div className="text-2xl font-bold text-cyan-300">{maxBullets}</div></div>
         </div>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-bold text-lg">
+        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
           Retry
         </button>
       </div>
@@ -759,7 +759,7 @@ export default function BulletHell() {
           ref={canvasRef}
           width={FIELD_W}
           height={FIELD_H}
-          className="block w-full h-auto bg-black"
+          className="block w-full h-auto bg-bg"
           style={{ imageRendering: 'auto' }}
         />
         {chromaticLayer}
@@ -770,14 +770,14 @@ export default function BulletHell() {
             onPointerDown={() => { g.current.touch.focus = true }}
             onPointerUp={() => { g.current.touch.focus = false }}
             onPointerLeave={() => { g.current.touch.focus = false }}
-            className="w-14 h-14 rounded-full bg-rose-500/80 backdrop-blur border border-rose-300/40 text-white font-bold text-xs shadow-lg active:scale-95"
+            className="w-14 h-14 rounded-full bg-rose-500/80 backdrop-blur border border-rose-300/40 text-ink-1 font-bold text-xs shadow-lg active:scale-95"
           >
             FOCUS
           </button>
           <button
             type="button"
             onPointerDown={() => bomb()}
-            className="w-14 h-14 rounded-full bg-amber-500/80 backdrop-blur border border-amber-300/40 text-white font-bold text-xs shadow-lg active:scale-95"
+            className="w-14 h-14 rounded-full bg-amber-500/80 backdrop-blur border border-amber-300/40 text-ink-1 font-bold text-xs shadow-lg active:scale-95"
           >
             BOMB
           </button>

@@ -17,6 +17,7 @@ import {
 import { Button } from '../components/ui';
 import { getQrSave, patchQrSave, deleteQrSave } from '../api/qrSaves';
 import { notice } from '../lib/notice';
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop';
 
 // Payload kinds that contain a secret we shouldn't paste in the clear
 // on the share page. Wi-Fi is the obvious one (contains the password).
@@ -35,19 +36,20 @@ function maskPayload(payload, kind) {
 
 function KindPill({ kind }) {
   const label = (kind || '').toUpperCase();
-  const colour = {
-    url:   'from-amber-300 to-rose-300',
-    text:  'from-slate-300 to-slate-500',
-    wifi:  'from-cyan-300 to-blue-400',
-    vcard: 'from-emerald-300 to-teal-400',
-    sms:   'from-fuchsia-300 to-violet-400',
-    email: 'from-amber-300 to-orange-400',
-    geo:   'from-lime-300 to-emerald-400',
-    upi:   'from-orange-300 to-rose-400',
-    kofi:  'from-rose-300 to-fuchsia-400',
-  }[kind] || 'from-slate-300 to-slate-500';
+  // Category hues from the token system — readable in both themes.
+  const hue = {
+    url:   'var(--accent)',
+    text:  'rgb(var(--ink-2-c))',
+    wifi:  'var(--cat-eng)',
+    vcard: 'var(--cat-game)',
+    sms:   'var(--cat-sim)',
+    email: 'var(--cat-ai)',
+    geo:   'var(--cat-game)',
+    upi:   'var(--cat-tool)',
+    kofi:  'var(--rose)',
+  }[kind] || 'rgb(var(--ink-2-c))';
   return (
-    <span className={`inline-block bg-gradient-to-r ${colour} bg-clip-text text-transparent text-[10px] uppercase tracking-widest font-bold`}>
+    <span className='inline-block text-[10px] uppercase tracking-widest font-bold' style={{ color: hue }}>
       {label}
     </span>
   );
@@ -135,24 +137,26 @@ export default function QRShare() {
   };
 
   return (
-    <div className='min-h-screen bg-[#0a0a0e] text-fg-primary'>
-      <div className='max-w-4xl mx-auto pt-24 md:pt-28 px-4 md:px-6 pb-16'>
+    <div className='relative min-h-screen bg-bg text-ink-1 overflow-hidden'>
+      <AmbientBackdrop hues={['var(--cat-tool)', 'var(--accent)']} />
+      <div className='relative max-w-4xl mx-auto pt-24 md:pt-28 px-4 md:px-6 pb-16'>
         {/* Back link */}
-        <div className='mb-4'>
-          <Link to='/qr' className='inline-flex items-center gap-2 text-sm text-fg-muted hover:text-fg-primary transition-colors'>
+        <div className='mb-4 flex items-center justify-between gap-3'>
+          <Link to='/qr' className='inline-flex items-center gap-2 text-sm text-ink-2 hover:text-ink-1 transition-colors'>
             <ArrowLeftOutlined /> QR Compiler
           </Link>
+          <p className='eyebrow font-mono'>~/qr/share</p>
         </div>
 
         {loading ? (
-          <div className='luxe-glass p-6 md:p-8 flex items-center justify-center min-h-[240px]'>
+          <div className='glass-surface rounded-card p-6 md:p-8 flex items-center justify-center min-h-[240px]'>
             <LuxeLoader variant='qr' size='md' label='Fetching your QR…' />
           </div>
         ) : err ? (
-          <div className='luxe-glass p-8 text-center'>
-            <WarningFilled className='text-4xl text-rose-300 mb-3' />
+          <div className='glass-surface rounded-card p-8 text-center'>
+            <WarningFilled className='text-4xl text-rose-brand mb-3' />
             <h1 className='font-bold text-2xl mb-2'>QR not found</h1>
-            <p className='text-fg-muted'>
+            <p className='text-ink-2'>
               This link may be private or was deleted by its owner.
             </p>
             <div className='mt-6'>
@@ -162,7 +166,7 @@ export default function QRShare() {
         ) : item ? (
           <div className='grid grid-cols-1 md:grid-cols-2 gap-5'>
             {/* Preview */}
-            <div className='luxe-glass p-5 md:p-6 flex flex-col items-center'>
+            <div className='glass-surface rounded-card p-5 md:p-6 flex flex-col items-center'>
               <div className='mb-3 self-stretch flex items-center justify-between gap-3'>
                 <div>
                   <KindPill kind={item.payloadKind} />
@@ -170,37 +174,50 @@ export default function QRShare() {
                     {item.title || 'Untitled QR'}
                   </h1>
                 </div>
-                <div className='text-right text-[11px] text-fg-muted flex items-center gap-1'>
+                <div className='text-right text-[11px] text-ink-2 flex items-center gap-1'>
                   <EyeOutlined /> {item.views}
                 </div>
               </div>
               {item.pngDataUrl ? (
-                <div className='rounded-lg overflow-hidden shadow-2xl bg-white'>
-                  <img
-                    src={item.pngDataUrl}
-                    alt='QR code'
-                    className='block w-full max-w-[420px] h-auto'
+                <div
+                  className='relative rounded-2xl p-3 border border-line-strong'
+                  style={{
+                    background: 'linear-gradient(180deg, rgb(var(--surface-2-c) / 0.7), rgb(var(--bg-c) / 0.6))',
+                    boxShadow: '0 0 0 1px color-mix(in srgb, var(--cat-tool) 25%, transparent), 0 18px 48px -18px color-mix(in srgb, var(--cat-tool) 45%, transparent)',
+                  }}>
+                  {/* bg-white stays — it is the QR's own quiet zone, required for scanning. */}
+                  <div className='rounded-lg overflow-hidden bg-white'>
+                    <img
+                      src={item.pngDataUrl}
+                      alt='QR code'
+                      className='block w-full max-w-[420px] h-auto'
+                    />
+                  </div>
+                  <div
+                    aria-hidden
+                    className='absolute -bottom-2 left-1/2 -translate-x-1/2 h-2 w-3/4 rounded-full blur-md opacity-60'
+                    style={{ background: 'color-mix(in srgb, var(--cat-tool) 55%, transparent)' }}
                   />
                 </div>
               ) : (
-                <div className='w-full max-w-[420px] aspect-square rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-fg-muted text-sm'>
+                <div className='w-full max-w-[420px] aspect-square rounded-lg bg-ink-1/[0.04] border border-line flex items-center justify-center text-ink-2 text-sm'>
                   No preview available
                 </div>
               )}
-              <div className='mt-3 text-xs text-fg-muted text-center'>
+              <div className='mt-3 text-xs text-ink-2 text-center'>
                 Point your phone camera at the code to scan.
               </div>
             </div>
 
             {/* Meta */}
-            <div className='luxe-glass p-5 md:p-6 flex flex-col gap-4'>
+            <div className='glass-surface rounded-card p-5 md:p-6 flex flex-col gap-4'>
               <div>
-                <div className='text-xs uppercase tracking-widest text-fg-muted mb-1'>Encoded payload</div>
-                <div className='rounded-lg border border-white/10 bg-white/[0.03] p-3 font-mono text-[12px] break-all max-h-40 overflow-y-auto'>
+                <div className='text-xs uppercase tracking-widest text-ink-2 mb-1'>Encoded payload</div>
+                <div className='rounded-lg border border-line bg-ink-1/[0.03] p-3 font-mono text-[12px] break-all max-h-40 overflow-y-auto'>
                   {displayPayload || <span className='opacity-60'>—</span>}
                 </div>
                 {SENSITIVE_KINDS.has(item.payloadKind) && (
-                  <p className='text-[11px] text-fg-muted mt-1 leading-snug'>
+                  <p className='text-[11px] text-ink-2 mt-1 leading-snug'>
                     Wi-Fi password is masked. Scanning the QR still connects normally.
                   </p>
                 )}
@@ -215,18 +232,18 @@ export default function QRShare() {
                 </Button>
               </div>
 
-              <div className='text-[11px] text-fg-muted leading-relaxed'>
+              <div className='text-[11px] text-ink-2 leading-relaxed'>
                 Saved {new Date(item.createdAt).toLocaleString()} · viewed {item.views} time{item.views === 1 ? '' : 's'}
               </div>
 
               {isOwner && (
-                <div className='mt-3 pt-4 border-t border-white/10 space-y-3'>
-                  <div className='text-xs uppercase tracking-widest text-fg-muted'>Owner controls</div>
+                <div className='mt-3 pt-4 border-t border-line space-y-3'>
+                  <div className='text-xs uppercase tracking-widest text-ink-2'>Owner controls</div>
 
                   <div className='flex items-center justify-between gap-3'>
                     <div>
                       <div className='text-sm font-bold'>Public share</div>
-                      <div className='text-[11px] text-fg-muted'>
+                      <div className='text-[11px] text-ink-2'>
                         Off = only you can view this link.
                       </div>
                     </div>

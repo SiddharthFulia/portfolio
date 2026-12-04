@@ -197,7 +197,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
             <p className="eyebrow-mono">AI Studio · Cinema</p>
             <div className="flex items-center gap-3 mt-2">
               <VideoCameraOutlined className="text-amber-400 text-2xl" />
-              <h1 className="text-3xl sm:text-5xl font-bold leading-tight text-white">
+              <h1 className="text-3xl sm:text-5xl font-bold leading-tight text-ink-1">
                 Cinema
               </h1>
             </div>
@@ -219,7 +219,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
                   new line below the label instead of overflowing. tap-44 on
                   the action chips so the hit area meets WCAG on phone. */}
               <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-                <label className="text-[11px] uppercase tracking-wider text-gray-400 font-mono">Master prompt</label>
+                <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono">Master prompt</label>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button type="button" onClick={() => setHelperOpen(true)}
                     title="AI helper + sample stories"
@@ -228,7 +228,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
                   </button>
                   {masterPrompt && (
                     <button type="button" onClick={requestClearPrompt}
-                      className="tap-44 px-2 text-[11px] text-gray-500 hover:text-gray-300 transition-colors">
+                      className="tap-44 px-2 text-[11px] text-ink-3 hover:text-ink-2 transition-colors">
                       clear
                     </button>
                   )}
@@ -248,25 +248,25 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
               style={{ fontVariantNumeric: 'tabular-nums' }}
             >
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-gray-400 font-mono mb-2 block">
+                <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono mb-2 block">
                   Shot count · <span className="text-amber-300">{shotCount}</span>
                 </label>
                 <Slider accent="amber" min={2} max={12} value={shotCount} onChange={setShotCount} />
               </div>
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-gray-400 font-mono mb-2 block">
+                <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono mb-2 block">
                   Sec per shot · <span className="text-amber-300">{durationPerShot}s</span>
                 </label>
                 <Slider accent="amber" min={3} max={10} value={durationPerShot} onChange={setDurationPerShot} />
               </div>
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-gray-400 font-mono mb-2 block">Aspect</label>
+                <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono mb-2 block">Aspect</label>
                 <Select className="w-full" value={aspectRatio} onChange={setAspectRatio}
                   options={['16:9','9:16','1:1','21:9'].map(v => ({ value: v, label: v }))}
                   style={{ width: '100%' }} />
               </div>
               <div>
-                <label className="text-[11px] uppercase tracking-wider text-gray-400 font-mono mb-2 block">Resolution</label>
+                <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono mb-2 block">Resolution</label>
                 <Select className="w-full" value={resolution} onChange={setResolution}
                   options={['480p','720p','1080p'].map(v => ({ value: v, label: v }))}
                   style={{ width: '100%' }} />
@@ -373,7 +373,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
 
   if (embedded) return <div>{content}</div>
   return (
-    <section className="relative min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <section className="relative min-h-screen bg-bg text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
       <div aria-hidden className="ambient-orb -top-32 left-1/2 -translate-x-1/2" />
       <div aria-hidden className="ambient-orb ambient-orb-cool -bottom-40 -right-32" />
       <div className="relative">{content}</div>
@@ -683,34 +683,34 @@ function PlannedShotsPanel({ project, navigate }) {
       {/* Provider + mode pickers — apply to every shot in the chain. */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
         <div>
-          <p className="text-[10px] font-mono uppercase tracking-wider text-gray-400 mb-1.5">Engine</p>
+          <p className="text-[10px] font-mono uppercase tracking-wider text-ink-2 mb-1.5">Engine</p>
           <div className="grid grid-cols-1 gap-1.5">
             {CINEMA_PROVIDERS.map(p => (
               <button key={p.id} type="button" onClick={() => setRenderProvider(p.id)}
                 className={`text-left p-2.5 rounded-md border transition-colors ${
                   renderProvider === p.id
                     ? 'border-amber-400/60 bg-amber-500/12 ring-1 ring-amber-400/40'
-                    : 'border-gray-800 bg-gray-900/40 hover:border-gray-700'
+                    : 'border-line bg-surface-1/40 hover:border-gray-700'
                 }`}>
-                <p className="text-xs font-semibold text-white">{p.label}</p>
-                <p className="text-[11px] text-gray-400 mt-0.5">{p.blurb}</p>
+                <p className="text-xs font-semibold text-ink-1">{p.label}</p>
+                <p className="text-[11px] text-ink-2 mt-0.5">{p.blurb}</p>
               </button>
             ))}
           </div>
         </div>
         {showModePicker && (
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-400 mb-1.5">Mode</p>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-2 mb-1.5">Mode</p>
             <div className="grid grid-cols-1 gap-1.5">
               {CINEMA_MODES.map(m => (
                 <button key={m.id} type="button" onClick={() => setRenderMode(m.id)}
                   className={`text-left p-2.5 rounded-md border transition-colors ${
                     renderMode === m.id
                       ? 'border-amber-400/60 bg-amber-500/12 ring-1 ring-amber-400/40'
-                      : 'border-gray-800 bg-gray-900/40 hover:border-gray-700'
+                      : 'border-line bg-surface-1/40 hover:border-gray-700'
                   }`}>
-                  <p className="text-xs font-semibold text-white">{m.label}</p>
-                  <p className="text-[11px] text-gray-400 mt-0.5">{m.blurb}</p>
+                  <p className="text-xs font-semibold text-ink-1">{m.label}</p>
+                  <p className="text-[11px] text-ink-2 mt-0.5">{m.blurb}</p>
                 </button>
               ))}
             </div>
@@ -718,7 +718,7 @@ function PlannedShotsPanel({ project, navigate }) {
         )}
         {showBeastModelPicker && (
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-400 mb-1.5">
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-2 mb-1.5">
               Model — applies to ALL shots
             </p>
             <Select
@@ -729,13 +729,13 @@ function PlannedShotsPanel({ project, navigate }) {
                 value: m.id,
                 label: (
                   <div>
-                    <div className="font-semibold text-white text-xs">{m.label}</div>
-                    <div className="text-[10px] text-gray-400">{m.blurb}</div>
+                    <div className="font-semibold text-ink-1 text-xs">{m.label}</div>
+                    <div className="text-[10px] text-ink-2">{m.blurb}</div>
                   </div>
                 ),
               }))}
             />
-            <p className="text-[10px] text-gray-500 font-mono mt-1.5">
+            <p className="text-[10px] text-ink-3 font-mono mt-1.5">
               One model · one seed · one bible · across every shot. The key to continuity.
             </p>
           </div>
@@ -763,7 +763,7 @@ function PlannedShotsPanel({ project, navigate }) {
             className="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input type="checkbox" checked={!!t.value}
               onChange={(e) => t.onChange(e.target.checked)} className="accent-amber-400" />
-            <span className={`text-[11px] font-mono ${t.value ? 'text-emerald-300' : 'text-gray-500'}`}>
+            <span className={`text-[11px] font-mono ${t.value ? 'text-emerald-300' : 'text-ink-3'}`}>
               {t.label}{t.value ? ' · ON' : ' · off'}
             </span>
           </label>
@@ -780,7 +780,7 @@ function PlannedShotsPanel({ project, navigate }) {
             <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-cyan-300/80">
               — Continuity director state
             </p>
-            <p className="text-[11px] text-gray-400 mt-0.5">
+            <p className="text-[11px] text-ink-2 mt-0.5">
               Physical + camera state stays locked across every shot. Emotion arc shapes the narrative; negative rules forbid world resets.
             </p>
           </div>
@@ -789,7 +789,7 @@ function PlannedShotsPanel({ project, navigate }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {/* physicalState */}
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">Physical state</p>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Physical state</p>
             <div className="space-y-1.5">
               {[
                 ['screenDirection', 'left_to_right'],
@@ -801,7 +801,7 @@ function PlannedShotsPanel({ project, navigate }) {
                 ['timeOfDay',        'golden hour'],
               ].map(([k, ph]) => (
                 <div key={k} className="grid grid-cols-[120px_1fr] gap-2 items-center">
-                  <span className="text-[10px] font-mono text-gray-500 uppercase tracking-wider">{k}</span>
+                  <span className="text-[10px] font-mono text-ink-3 uppercase tracking-wider">{k}</span>
                   <Input size="small" value={directorState.physicalState?.[k] || ''}
                     onChange={(e) => updateDirectorField('physicalState', k, e.target.value)}
                     placeholder={ph} className="!font-mono !text-[11px]" />
@@ -813,7 +813,7 @@ function PlannedShotsPanel({ project, navigate }) {
           {/* cameraState + emotionArc */}
           <div className="space-y-3">
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">Camera state</p>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Camera state</p>
               <div className="space-y-1.5">
                 {[
                   ['lens',          '35mm anamorphic'],
@@ -823,7 +823,7 @@ function PlannedShotsPanel({ project, navigate }) {
                   ['stabilization', 'slightly handheld with subtle operator sway'],
                 ].map(([k, ph]) => (
                   <div key={k} className="grid grid-cols-[120px_1fr] gap-2 items-center">
-                    <span className="text-[10px] font-mono text-gray-500 uppercase tracking-wider">{k}</span>
+                    <span className="text-[10px] font-mono text-ink-3 uppercase tracking-wider">{k}</span>
                     <Input size="small" value={directorState.cameraState?.[k] || ''}
                       onChange={(e) => updateDirectorField('cameraState', k, e.target.value)}
                       placeholder={ph} className="!font-mono !text-[11px]" />
@@ -832,7 +832,7 @@ function PlannedShotsPanel({ project, navigate }) {
               </div>
             </div>
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">Emotion arc</p>
+              <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Emotion arc</p>
               <div className="space-y-1.5">
                 {[
                   ['start',  'searching and alert'],
@@ -840,7 +840,7 @@ function PlannedShotsPanel({ project, navigate }) {
                   ['end',    'reveal and recognition'],
                 ].map(([k, ph]) => (
                   <div key={k} className="grid grid-cols-[120px_1fr] gap-2 items-center">
-                    <span className="text-[10px] font-mono text-gray-500 uppercase tracking-wider">{k}</span>
+                    <span className="text-[10px] font-mono text-ink-3 uppercase tracking-wider">{k}</span>
                     <Input size="small" value={directorState.emotionArc?.[k] || ''}
                       onChange={(e) => updateDirectorField('emotionArc', k, e.target.value)}
                       placeholder={ph} className="!font-mono !text-[11px]" />
@@ -854,7 +854,7 @@ function PlannedShotsPanel({ project, navigate }) {
         {/* negative continuity rules */}
         <div className="mt-3 pt-3 border-t border-cyan-500/20">
           <div className="flex items-center justify-between mb-1.5">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500">Negative continuity rules</p>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Negative continuity rules</p>
             <button type="button" onClick={addNegativeRule}
               className="text-[10px] font-semibold px-2 py-0.5 rounded border border-line hover:border-line-strong text-fg-muted">
               + Add rule
@@ -874,7 +874,7 @@ function PlannedShotsPanel({ project, navigate }) {
               </div>
             ))}
             {(directorState.negativeContinuityRules || []).length === 0 && (
-              <p className="text-[10px] text-gray-500 italic">No rules yet — Groq usually adds 10 by default. Hit "+ Add rule" to start one manually.</p>
+              <p className="text-[10px] text-ink-3 italic">No rules yet — Groq usually adds 10 by default. Hit "+ Add rule" to start one manually.</p>
             )}
           </div>
         </div>
@@ -891,7 +891,7 @@ function PlannedShotsPanel({ project, navigate }) {
             <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80">
               — Continuity bible
             </p>
-            <p className="text-[11px] text-gray-400 mt-0.5">
+            <p className="text-[11px] text-ink-2 mt-0.5">
               Locked world facts. Prepended to every shot's prompt so the model rebuilds the same world each clip.
             </p>
           </div>
@@ -907,7 +907,7 @@ function PlannedShotsPanel({ project, navigate }) {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {['subject', 'wardrobe', 'environment', 'lighting', 'camera', 'palette'].map(key => (
             <div key={key}>
-              <label className="text-[10px] font-mono uppercase tracking-wider text-gray-500">{key}</label>
+              <label className="text-[10px] font-mono uppercase tracking-wider text-ink-3">{key}</label>
               <Input
                 size="small"
                 value={bible[key] || ''}
@@ -935,7 +935,7 @@ function PlannedShotsPanel({ project, navigate }) {
             value for the chosen model + resolution. */}
         <div className="luxe-card p-3 border-line">
           <div className="flex items-center justify-between mb-1.5">
-            <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-gray-400">Steps per shot</p>
+            <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2">Steps per shot</p>
             <button type="button" onClick={() => setStepsLocked(l => !l)}
               className={`text-[10px] inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${
                 stepsLocked
@@ -957,14 +957,14 @@ function PlannedShotsPanel({ project, navigate }) {
             ≈ {stepsEtaLabel} per shot
             {stepsEtaSec >= 1800 && <span className="ml-1 text-rose-200">⚠ slow — {Math.ceil(stepsEtaSec * (project.shotPrompts?.length || 1) / 60)}m total</span>}
           </p>
-          <p className="text-[10px] text-gray-500 mt-1">
+          <p className="text-[10px] text-ink-3 mt-1">
             Locked at 30 by default. Same value across every shot. Range 4–200.
           </p>
         </div>
         {/* Seed */}
         <div className="luxe-card p-3 border-line">
           <div className="flex items-center justify-between mb-1.5">
-            <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-gray-400">Locked seed</p>
+            <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2">Locked seed</p>
             <button type="button" onClick={() => setSeedLocked(l => !l)}
               className={`text-[10px] inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${
                 seedLocked
@@ -989,14 +989,14 @@ function PlannedShotsPanel({ project, navigate }) {
               ↻
             </button>
           </div>
-          <p className="text-[10px] text-gray-500 mt-1">
+          <p className="text-[10px] text-ink-3 mt-1">
             Same seed = same noise init across every shot. Don't change mid-render.
           </p>
         </div>
 
         {/* Motion strength — only when model honours it */}
         <div className={`luxe-card p-3 border-line ${motionApplies ? '' : 'opacity-40 pointer-events-none'}`}>
-          <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-gray-400 mb-1.5">
+          <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2 mb-1.5">
             Motion strength <span className="text-amber-300">{motion.toFixed(2)}</span>
           </p>
           <Slider
@@ -1008,7 +1008,7 @@ function PlannedShotsPanel({ project, navigate }) {
             onChange={(v) => setMotion(Number(v))}
             onChangeComplete={(v) => commitMotion(Number(v))}
           />
-          <p className="text-[10px] text-gray-500 mt-1">
+          <p className="text-[10px] text-ink-3 mt-1">
             Lower = subject identity stable. Higher = bigger motion, more mutation. {motionApplies ? '' : 'Pick a Wan/Hunyuan model first.'}
           </p>
         </div>
@@ -1032,12 +1032,12 @@ function PlannedShotsPanel({ project, navigate }) {
       {/* Bulk music controls (per-shot toggle stays in the card row). */}
       <div className="flex flex-wrap items-center gap-3 mb-3 pt-3 border-t border-line/40">
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-gray-400">Music</span>
+          <span className="text-[10px] font-mono uppercase tracking-wider text-ink-2">Music</span>
           <button type="button" onClick={() => bulkMusic(true)}
             className={`text-[11px] px-2 py-1 rounded border transition-colors ${
               allMusicOn
                 ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
-                : 'border-gray-800 text-gray-400 hover:border-gray-700'
+                : 'border-line text-ink-2 hover:border-gray-700'
             }`}>
             All on
           </button>
@@ -1045,11 +1045,11 @@ function PlannedShotsPanel({ project, navigate }) {
             className={`text-[11px] px-2 py-1 rounded border transition-colors ${
               !anyMusicOn
                 ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                : 'border-gray-800 text-gray-400 hover:border-gray-700'
+                : 'border-line text-ink-2 hover:border-gray-700'
             }`}>
             All off
           </button>
-          <span className="text-[10px] text-gray-500 font-mono">
+          <span className="text-[10px] text-ink-3 font-mono">
             ({shotMusic.filter(Boolean).length}/{shotCount} on)
           </span>
         </div>
@@ -1101,33 +1101,33 @@ const RISK_LEGEND_CONTENT = (
     <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-300/80 mb-2">
       — Continuity risk score
     </p>
-    <p className="text-[11px] text-gray-400 mb-3">
+    <p className="text-[11px] text-ink-2 mb-3">
       Live-updates as you type. 0–100, higher = more likely to break continuity between shots.
     </p>
 
     <table className="w-full text-[11px] border-collapse">
       <thead>
         <tr className="border-b border-line/60">
-          <th className="text-left font-mono uppercase tracking-wider text-gray-500 py-1.5 pr-2">Score</th>
-          <th className="text-left font-mono uppercase tracking-wider text-gray-500 py-1.5 pr-2">Level</th>
-          <th className="text-left font-mono uppercase tracking-wider text-gray-500 py-1.5">What it's saying</th>
+          <th className="text-left font-mono uppercase tracking-wider text-ink-3 py-1.5 pr-2">Score</th>
+          <th className="text-left font-mono uppercase tracking-wider text-ink-3 py-1.5 pr-2">Level</th>
+          <th className="text-left font-mono uppercase tracking-wider text-ink-3 py-1.5">What it's saying</th>
         </tr>
       </thead>
       <tbody>
         <tr className="border-b border-line/30 align-top">
           <td className="py-1.5 pr-2 font-mono text-emerald-300">0–19</td>
           <td className="py-1.5 pr-2"><span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">safe</span></td>
-          <td className="py-1.5 text-gray-300">Continuation-friendly. World locked, action fits budget, model + motion well-matched.</td>
+          <td className="py-1.5 text-ink-2">Continuation-friendly. World locked, action fits budget, model + motion well-matched.</td>
         </tr>
         <tr className="border-b border-line/30 align-top">
           <td className="py-1.5 pr-2 font-mono text-amber-300">20–44</td>
           <td className="py-1.5 pr-2"><span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">medium</span></td>
-          <td className="py-1.5 text-gray-300">Some risk — action a bit too wordy, weaker model, or hero missing. Often still renders OK.</td>
+          <td className="py-1.5 text-ink-2">Some risk — action a bit too wordy, weaker model, or hero missing. Often still renders OK.</td>
         </tr>
         <tr className="align-top">
           <td className="py-1.5 pr-2 font-mono text-rose-300">45–100</td>
           <td className="py-1.5 pr-2"><span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-rose-500/40 bg-rose-500/10 text-rose-300">risky</span></td>
-          <td className="py-1.5 text-gray-300">Likely to break. Drift words, action too complex, motion too high. Use "Fix with AI".</td>
+          <td className="py-1.5 text-ink-2">Likely to break. Drift words, action too complex, motion too high. Use "Fix with AI".</td>
         </tr>
       </tbody>
     </table>
@@ -1135,7 +1135,7 @@ const RISK_LEGEND_CONTENT = (
     <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-300/80 mt-3 mb-1.5">
       — Six factors that bump the score
     </p>
-    <ul className="text-[11px] text-gray-300 space-y-0.5 list-disc pl-4">
+    <ul className="text-[11px] text-ink-2 space-y-0.5 list-disc pl-4">
       <li>Drift words detected (<span className="font-mono">teleport · surreal · whip pan · transforms · …</span>)</li>
       <li>Action too wordy for the duration (&gt; 6 words/sec)</li>
       <li>Weak model for continuity (LTX) or duration over model's max</li>
@@ -1143,7 +1143,7 @@ const RISK_LEGEND_CONTENT = (
       <li>Shot 1 with no hero image (T2V drift)</li>
       <li>Bible &lt; 3 / 6 fields filled</li>
     </ul>
-    <p className="text-[10px] text-gray-500 italic mt-2">Hover the badge itself to see the exact warnings for this shot.</p>
+    <p className="text-[10px] text-ink-3 italic mt-2">Hover the badge itself to see the exact warnings for this shot.</p>
   </div>
 )
 
@@ -1157,7 +1157,7 @@ function RiskLegendButton() {
       arrow={{ pointAtCenter: true }}
     >
       <button type="button" aria-label="What does the risk score mean?"
-        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-gray-500 hover:text-amber-200 hover:bg-amber-500/10 transition-colors">
+        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-ink-3 hover:text-amber-200 hover:bg-amber-500/10 transition-colors">
         <InfoCircleOutlined className="text-[12px]" />
       </button>
     </Popover>
@@ -1174,42 +1174,42 @@ const DIRECTOR_MODES_LEGEND_CONTENT = (
     <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-300/80 mb-2">
       — Director modes
     </p>
-    <p className="text-[11px] text-gray-400 mb-3">
+    <p className="text-[11px] text-ink-2 mb-3">
       Three toggles that change how aggressive the continuity director is. All persist on the project row.
     </p>
 
     <table className="w-full text-[11px] border-collapse">
       <thead>
         <tr className="border-b border-line/60">
-          <th className="text-left font-mono uppercase tracking-wider text-gray-500 py-1.5 pr-2">Mode</th>
-          <th className="text-left font-mono uppercase tracking-wider text-gray-500 py-1.5">What it does</th>
+          <th className="text-left font-mono uppercase tracking-wider text-ink-3 py-1.5 pr-2">Mode</th>
+          <th className="text-left font-mono uppercase tracking-wider text-ink-3 py-1.5">What it does</th>
         </tr>
       </thead>
       <tbody>
         <tr className="border-b border-line/30 align-top">
           <td className="py-1.5 pr-2">
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">Continuity</span>
-            <p className="text-[9px] text-gray-500 mt-0.5">default ON</p>
+            <p className="text-[9px] text-ink-3 mt-0.5">default ON</p>
           </td>
-          <td className="py-1.5 text-gray-300">
+          <td className="py-1.5 text-ink-2">
             Glues the <span className="text-amber-300">bible + physical state + camera state + continuation language</span> to the front of every shot. Strips drift words like "teleport / surreal / whip pan", builds a tone-aware <span className="text-amber-300">negative prompt</span>, and shows the live risk badge per shot. Off = chain falls back to the old bible-only path.
           </td>
         </tr>
         <tr className="border-b border-line/30 align-top">
           <td className="py-1.5 pr-2">
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">Realism</span>
-            <p className="text-[9px] text-gray-500 mt-0.5">default ON</p>
+            <p className="text-[9px] text-ink-3 mt-0.5">default ON</p>
           </td>
-          <td className="py-1.5 text-gray-300">
+          <td className="py-1.5 text-ink-2">
             Appends a documentary-cinematography line to every prompt: <span className="font-mono">"natural imperfect motion, subtle camera operator sway, real lens behaviour, no plastic AI texture, no over-smoothed AI look"</span>. Helps the model avoid the slick CGI look. Off = no realism line.
           </td>
         </tr>
         <tr className="align-top">
           <td className="py-1.5 pr-2">
             <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">Overlap</span>
-            <p className="text-[9px] text-gray-500 mt-0.5">default OFF</p>
+            <p className="text-[9px] text-ink-3 mt-0.5">default OFF</p>
           </td>
-          <td className="py-1.5 text-gray-300">
+          <td className="py-1.5 text-ink-2">
             Render each shot a bit <span className="text-amber-300">longer than needed</span> (say 6s for a 5s budget), then ffmpeg-trim the wobbly first 0.5s + last 0.5s before stitching. AI models tend to jitter at clip starts + drift at clip ends; the trimmed middle is the cleanest part. Costs ~30% more GPU per shot.<br/>
             <span className="text-rose-300/80 text-[10px] italic">⚠ Toggle wired but trim pass is still stubbed — turning it on today is currently a no-op. Coming in §70.</span>
           </td>
@@ -1217,7 +1217,7 @@ const DIRECTOR_MODES_LEGEND_CONTENT = (
       </tbody>
     </table>
 
-    <p className="text-[10px] text-gray-500 italic mt-2">Hover any of the three labels in the card for a one-line tooltip.</p>
+    <p className="text-[10px] text-ink-3 italic mt-2">Hover any of the three labels in the card for a one-line tooltip.</p>
   </div>
 )
 
@@ -1230,7 +1230,7 @@ function DirectorModesLegendButton() {
       arrow={{ pointAtCenter: true }}
     >
       <button type="button" aria-label="What do these director modes do?"
-        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-gray-500 hover:text-amber-200 hover:bg-amber-500/10 transition-colors">
+        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-ink-3 hover:text-amber-200 hover:bg-amber-500/10 transition-colors">
         <InfoCircleOutlined className="text-[12px]" />
       </button>
     </Popover>
@@ -1393,7 +1393,7 @@ function ShotPromptRow({
     <li className="luxe-card p-3">
       <div className="flex items-center justify-between mb-1.5 gap-2 flex-wrap">
         <p className="text-[10px] font-mono text-amber-400 font-bold tabular-nums inline-flex items-center gap-2 flex-wrap">
-          <span>SHOT {String(shotIndex + 1).padStart(2, '0')} <span className="text-gray-500 font-normal normal-case tracking-normal">· action only</span> <span className="text-gray-500">· {durationPerShot}s budget</span></span>
+          <span>SHOT {String(shotIndex + 1).padStart(2, '0')} <span className="text-ink-3 font-normal normal-case tracking-normal">· action only</span> <span className="text-ink-3">· {durationPerShot}s budget</span></span>
           {/* Continuity risk badge — live-updates as the user types.
               The (i) next to it opens a Popover with the full
               legend (hover on desktop, tap on phone). */}
@@ -1408,7 +1408,7 @@ function ShotPromptRow({
           )}
         </p>
         <div className="flex items-center gap-2 flex-wrap">
-          {saving && <span className="text-[10px] font-mono text-gray-500">saving…</span>}
+          {saving && <span className="text-[10px] font-mono text-ink-3">saving…</span>}
           <button type="button" onClick={() => { setFixOpen(true); setFixResult(null) }}
             disabled={!continuityMode}
             title={continuityMode ? 'Rewrite as a continuation-safe action' : 'Turn Continuity mode on to use Fix with AI'}
@@ -1435,14 +1435,14 @@ function ShotPromptRow({
           render level so continuity holds across the chain. */}
       <div className="mt-2 flex flex-wrap items-center gap-3 pt-2 border-t border-line/30">
         <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-gray-500">Music</span>
+          <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Music</span>
           <input
             type="checkbox"
             checked={!!musicOn}
             onChange={(e) => onToggleMusic?.(e.target.checked)}
             className="accent-amber-400"
           />
-          <span className={`text-[10px] font-mono ${musicOn ? 'text-emerald-300' : 'text-gray-500'}`}>
+          <span className={`text-[10px] font-mono ${musicOn ? 'text-emerald-300' : 'text-ink-3'}`}>
             {musicOn ? 'ON · MusicGen' : 'off'}
           </span>
         </label>
@@ -1460,7 +1460,7 @@ function ShotPromptRow({
             now — Gemini was previously offered but is disabled on BE per
             §76 (cost). See ENGINE_OPTIONS above for commented entries. */}
         <div className="flex items-center gap-2 mb-3 flex-wrap">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-gray-500">Engine</span>
+          <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Engine</span>
           {ENGINE_OPTIONS.map(opt => (
             <button key={opt.id} type="button"
               onClick={() => setReviewEngineId(opt.id)}
@@ -1468,7 +1468,7 @@ function ShotPromptRow({
               className={`text-[11px] px-2 py-1 rounded border ${
                 reviewEngineId === opt.id
                   ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                  : 'border-gray-800 text-gray-400 hover:border-gray-700'
+                  : 'border-line text-ink-2 hover:border-gray-700'
               }`}>
               {opt.label}
             </button>
@@ -1477,9 +1477,9 @@ function ShotPromptRow({
 
         <div className="space-y-3">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">Current prompt</p>
-            <div className="p-2.5 rounded-md border border-gray-800 bg-gray-900/40 text-[12px] font-mono leading-relaxed text-gray-200">
-              {text || <span className="text-gray-500 italic">empty</span>}
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Current prompt</p>
+            <div className="p-2.5 rounded-md border border-line bg-surface-1/40 text-[12px] font-mono leading-relaxed text-gray-200">
+              {text || <span className="text-ink-3 italic">empty</span>}
             </div>
           </div>
 
@@ -1492,14 +1492,14 @@ function ShotPromptRow({
           {reviewResult && (
             <>
               <div>
-                <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">
+                <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">
                   Assessment · <span className={assessmentTone}>{reviewResult.assessment.replace('_', ' ')}</span>
-                  <span className="text-gray-600 ml-2">({reviewResult.engine})</span>
+                  <span className="text-ink-3 ml-2">({reviewResult.engine})</span>
                 </p>
-                <p className="text-[12px] text-gray-300 leading-relaxed">{reviewResult.feedback}</p>
+                <p className="text-[12px] text-ink-2 leading-relaxed">{reviewResult.feedback}</p>
               </div>
               <div>
-                <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">AI suggestion</p>
+                <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">AI suggestion</p>
                 <div className="p-2.5 rounded-md border border-amber-400/40 bg-amber-500/8 text-[12px] font-mono leading-relaxed text-amber-100">
                   {reviewResult.suggested}
                 </div>
@@ -1529,14 +1529,14 @@ function ShotPromptRow({
         width={640}
       >
         <div className="flex items-center gap-2 mb-3 flex-wrap">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-gray-500">Engine</span>
+          <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Engine</span>
           {FIX_ENGINE_OPTIONS.map(opt => (
             <button key={opt.id} type="button"
               onClick={() => setFixEngineId(opt.id)} disabled={fixLoading}
               className={`text-[11px] px-2 py-1 rounded border ${
                 fixEngineId === opt.id
                   ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
-                  : 'border-gray-800 text-gray-400 hover:border-gray-700'
+                  : 'border-line text-ink-2 hover:border-gray-700'
               }`}>
               {opt.label}
             </button>
@@ -1544,9 +1544,9 @@ function ShotPromptRow({
         </div>
         <div className="space-y-3">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">Current action</p>
-            <div className="p-2.5 rounded-md border border-gray-800 bg-gray-900/40 text-[12px] font-mono leading-relaxed text-gray-200">
-              {text || <span className="text-gray-500 italic">empty</span>}
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Current action</p>
+            <div className="p-2.5 rounded-md border border-line bg-surface-1/40 text-[12px] font-mono leading-relaxed text-gray-200">
+              {text || <span className="text-ink-3 italic">empty</span>}
             </div>
           </div>
           {!fixResult && (
@@ -1573,11 +1573,11 @@ function ShotPromptRow({
                 </div>
               </div>
               <div>
-                <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">Why</p>
-                <p className="text-[12px] text-gray-300 leading-relaxed">{fixResult.reason}</p>
+                <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Why</p>
+                <p className="text-[12px] text-ink-2 leading-relaxed">{fixResult.reason}</p>
               </div>
               <div>
-                <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1">Safer action</p>
+                <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Safer action</p>
                 <div className="p-2.5 rounded-md border border-cyan-400/40 bg-cyan-500/8 text-[12px] font-mono leading-relaxed text-cyan-100">
                   {fixResult.saferAction}
                 </div>
@@ -1731,7 +1731,7 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
                     <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${statusTone(r.status)}`}>
                       {r.status}
                     </span>
-                    <span className="text-[10px] font-mono text-gray-500">
+                    <span className="text-[10px] font-mono text-ink-3">
                       shot {Math.min(completed, total) || 0}/{total}
                     </span>
                     {r.phase && (
@@ -1745,7 +1745,7 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
                       </span>
                     )}
                   </div>
-                  <p className="text-[11px] font-mono text-gray-400 truncate">
+                  <p className="text-[11px] font-mono text-ink-2 truncate">
                     render <span className="text-gray-200">{r.renderId}</span>
                   </p>
                   {r.error && (
@@ -1795,12 +1795,12 @@ function CinemaDiskStatsBanner({ refreshKey }) {
     <div className="luxe-card p-3 mb-3 flex flex-wrap items-center justify-between gap-3">
       <div>
         <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80">Cinema disk usage</p>
-        <p className="text-sm text-white mt-1 tabular-nums">
+        <p className="text-sm text-ink-1 mt-1 tabular-nums">
           <span className="font-mono text-amber-200">{total.count.toLocaleString()}</span> rendered combine{total.count === 1 ? '' : 's'} ·{' '}
           <span className="font-mono text-amber-200">{fmt(total.bytes)}</span> on disk
         </p>
       </div>
-      <p className="text-[10px] text-gray-500 font-mono max-w-md text-right">
+      <p className="text-[10px] text-ink-3 font-mono max-w-md text-right">
         Counts Cinema-driven combines only (`combined_videos` rows joined against `cinema_renders.combineJobId`). Build-tab ad-hoc combines aren't included.
       </p>
     </div>
@@ -1955,7 +1955,7 @@ function HeroImagePanel({
   return (
     <div className="luxe-card p-3 border-line">
       <div className="flex items-center justify-between mb-1.5">
-        <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-gray-400">
+        <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2">
           <PictureOutlined /> Hero image
         </p>
         <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
@@ -1965,14 +1965,14 @@ function HeroImagePanel({
             onChange={(e) => toggleUseHero(e.target.checked)}
             className="accent-amber-400"
           />
-          <span className={`text-[10px] font-mono ${useHero ? 'text-emerald-300' : 'text-gray-500'}`}>
+          <span className={`text-[10px] font-mono ${useHero ? 'text-emerald-300' : 'text-ink-3'}`}>
             {useHero ? 'ON' : 'off'}
           </span>
         </label>
       </div>
 
       {!useHero ? (
-        <p className="text-[11px] text-gray-500">
+        <p className="text-[11px] text-ink-3">
           Hero disabled — shot 1 will text-to-video from the bible + first shot prompt. Other shots still chain from last-frame.
         </p>
       ) : heroImageUrl ? (
@@ -2023,7 +2023,7 @@ function HeroImagePanel({
         className="hidden"
       />
       {useHero && (
-        <p className="text-[10px] text-gray-500 mt-1">
+        <p className="text-[10px] text-ink-3 mt-1">
           Becomes shot 1's source image. Anchors the look so the chain is I2V→I2V→… instead of T2V→I2V→…
         </p>
       )}
@@ -2040,7 +2040,7 @@ function HeroImagePanel({
       >
         <div className="space-y-3">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500 mb-1.5">Model</p>
+            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1.5">Model</p>
             <div className="grid grid-cols-1 gap-1.5">
               {HERO_T2I_MODELS.map(m => (
                 <button key={m.id} type="button"
@@ -2049,10 +2049,10 @@ function HeroImagePanel({
                   className={`text-left p-2 rounded-md border ${
                     model === m.id
                       ? 'border-amber-400/60 bg-amber-500/12 ring-1 ring-amber-400/40'
-                      : 'border-gray-800 bg-gray-900/40 hover:border-gray-700'
+                      : 'border-line bg-surface-1/40 hover:border-gray-700'
                   }`}>
-                  <p className="text-xs font-semibold text-white">{m.label}</p>
-                  <p className="text-[10px] text-gray-400">{m.blurb}</p>
+                  <p className="text-xs font-semibold text-ink-1">{m.label}</p>
+                  <p className="text-[10px] text-ink-2">{m.blurb}</p>
                 </button>
               ))}
             </div>
@@ -2060,7 +2060,7 @@ function HeroImagePanel({
 
           <div>
             <div className="flex items-center justify-between mb-1">
-              <p className="text-[10px] font-mono uppercase tracking-wider text-gray-500">
+              <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">
                 Prompt — auto-filled from bible + first shot
               </p>
               <button type="button" onClick={suggestWithAI} disabled={generating || coaching}
@@ -2150,10 +2150,10 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
     : null
   return (
     <div onClick={handleClick}
-      className={`group relative rounded-lg overflow-hidden border transition-colors bg-gray-900/40 cursor-pointer ${
+      className={`group relative rounded-lg overflow-hidden border transition-colors bg-surface-1/40 cursor-pointer ${
         checked
           ? 'border-amber-400 ring-2 ring-amber-400/40'
-          : 'border-gray-800 hover:border-amber-400/50'
+          : 'border-line hover:border-amber-400/50'
       }`}>
       {/* Video preview thumb (Cloudinary-style) — completed cinemas
           inline-stream the combined mp4 right in the card. Click to
@@ -2163,7 +2163,7 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       {item.status === 'completed' && downloadHref ? (
         <video
           src={downloadHref}
-          className="w-full aspect-video object-cover bg-black"
+          className="w-full aspect-video object-cover bg-bg"
           muted
           playsInline
           preload="metadata"
@@ -2179,7 +2179,7 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       <div className="p-3">
         <div className="flex items-center gap-2 mb-2">
           <VideoCameraOutlined className="text-amber-400" />
-          <span className="text-[10px] uppercase tracking-wider text-gray-500 font-mono">
+          <span className="text-[10px] uppercase tracking-wider text-ink-3 font-mono">
             {item.shotCount} shots · {item.aspectRatio}
           </span>
           <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded uppercase font-bold ${
@@ -2188,7 +2188,7 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
             : 'bg-amber-500/20 text-amber-300'
           }`}>{item.status}</span>
         </div>
-        <p className="text-[11px] text-gray-300 line-clamp-3 leading-snug">{item.masterPrompt}</p>
+        <p className="text-[11px] text-ink-2 line-clamp-3 leading-snug">{item.masterPrompt}</p>
 
         {/* Download chip — only on completed renders. Stop-prop so
             clicking it doesn't fire the card's navigate handler. */}

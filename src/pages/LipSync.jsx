@@ -8,6 +8,7 @@ import StudioLibrary, { SelectCheckbox } from '../components/StudioLibrary'
 import AudioRecorder from '../components/AudioRecorder'
 import CameraCapture from '../components/CameraCapture'
 import useQueryState from '../hooks/useQueryState'
+import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const MODELS = [
   { value: 'latentsync',   label: 'LatentSync 1.5',  blurb: 'Best mouth detail. ByteDance. ~1-3min for a 10s clip on 5090.' },
@@ -106,6 +107,7 @@ export default function LipSync() {
 
   return (
     <section className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div aria-hidden className="ambient-orb ambient-orb-cool -top-32 left-1/2 -translate-x-1/2" />
       <div aria-hidden className="ambient-orb -bottom-40 -right-32" />
       <div className="relative max-w-5xl mx-auto min-w-0">
@@ -140,9 +142,9 @@ export default function LipSync() {
                   ? <video controls src={audioDataUrl} className="w-full max-h-[40vh] rounded-lg" />
                   : <audio controls src={audioDataUrl} className="w-full" />}
                 <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-[10px] text-gray-600 font-mono truncate">{audioFile?.name || 'recorded audio'}</span>
+                  <span className="text-[10px] text-ink-3 font-mono truncate">{audioFile?.name || 'recorded audio'}</span>
                   <button onClick={() => { setAudioFile(null); setAudioDataUrl('') }}
-                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-rose-500/40 hover:border-rose-400 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 hover:text-rose-200 transition-colors">
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] transition-colors">
                     <SyncOutlined className="text-[9px]" /> Replace
                   </button>
                 </div>
@@ -154,12 +156,12 @@ export default function LipSync() {
                   beforeUpload={handleAudio}
                   style={{ background: 'transparent', borderColor: 'transparent', padding: '12px 0' }}>
                   <UploadOutlined className="text-3xl text-accent mb-2" />
-                  <p className="text-sm text-gray-300">
+                  <p className="text-sm text-ink-2">
                     {model === 'liveportrait'
                       ? 'Drop driver video — the portrait will mimic its expressions'
                       : 'Drop audio or click to upload'}
                   </p>
-                  <p className="text-[10px] text-gray-500 mt-1">
+                  <p className="text-[10px] text-ink-3 mt-1">
                     {model === 'liveportrait' ? 'mp4 / webm · short clip recommended' : 'mp3 / wav / m4a · max 60s'}
                   </p>
                 </Upload.Dragger>
@@ -171,9 +173,9 @@ export default function LipSync() {
                 {model !== 'liveportrait' && (
                   <div className="pt-1">
                     <div className="flex items-center gap-2 mb-2">
-                      <div className="flex-1 h-px bg-gray-800" />
-                      <span className="text-[10px] uppercase tracking-wider text-gray-600 whitespace-nowrap">or speak now</span>
-                      <div className="flex-1 h-px bg-gray-800" />
+                      <div className="flex-1 h-px bg-surface-2" />
+                      <span className="text-[10px] uppercase tracking-wider text-ink-3 whitespace-nowrap">or speak now</span>
+                      <div className="flex-1 h-px bg-surface-2" />
                     </div>
                     <AudioRecorder accentColor="#34d399" maxSeconds={60} compact
                       onComplete={(d) => { setAudioDataUrl(d); setAudioFile(null); setError(null) }} />
@@ -190,7 +192,7 @@ export default function LipSync() {
               <div className="relative">
                 <img src={portraitDataUrl} alt="portrait" className="w-full max-h-72 object-contain rounded-lg" />
                 <button onClick={() => { setPortraitFile(null); setPortraitDataUrl('') }}
-                  className="absolute top-2 right-2 inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-black/70 hover:bg-rose-600 text-gray-200 hover:text-white border border-white/10 transition-colors">
+                  className="absolute top-2 right-2 inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-bg/70 hover:bg-accent-rose text-ink-2 hover:text-ink-1 border border-line transition-colors">
                   <SyncOutlined className="text-[9px]" /> Replace
                 </button>
               </div>
@@ -200,13 +202,13 @@ export default function LipSync() {
                   accept="image/*" beforeUpload={handlePortrait}
                   style={{ background: 'transparent', borderColor: 'transparent', padding: '20px 0' }}>
                   <UploadOutlined className="text-3xl text-accent mb-2" />
-                  <p className="text-sm text-gray-300">Drop portrait or click to upload</p>
-                  <p className="text-[10px] text-gray-500 mt-1">Single face, front-facing works best</p>
+                  <p className="text-sm text-ink-2">Drop portrait or click to upload</p>
+                  <p className="text-[10px] text-ink-3 mt-1">Single face, front-facing works best</p>
                 </Upload.Dragger>
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 h-px bg-gray-800" />
-                  <span className="text-[10px] uppercase tracking-wider text-gray-600">or snap</span>
-                  <div className="flex-1 h-px bg-gray-800" />
+                  <div className="flex-1 h-px bg-surface-2" />
+                  <span className="text-[10px] uppercase tracking-wider text-ink-3">or snap</span>
+                  <div className="flex-1 h-px bg-surface-2" />
                 </div>
                 <CameraCapture accentColor="#22d3ee"
                   onSnap={(dataUrl) => { setPortraitDataUrl(dataUrl); setPortraitFile(null) }} />
@@ -232,22 +234,22 @@ export default function LipSync() {
             <>
               <video src={job.outputUrl} controls className="w-full max-h-96 rounded-lg" />
               <div className="mt-3 flex items-center justify-between">
-                <span className="text-[10px] text-gray-500 font-mono">{job.jobId}</span>
+                <span className="text-[10px] text-ink-3 font-mono">{job.jobId}</span>
                 <a href={job.outputUrl} download
-                  className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40">
+                  className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent-emerald/20 hover:bg-accent-emerald/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-accent-emerald/40">
                   <DownloadOutlined /> Download
                 </a>
               </div>
             </>
           ) : working ? (
             <div className="py-6 flex flex-col items-center gap-2">
-              <div className="w-8 h-8 rounded-full border-2 border-emerald-500/30 border-t-emerald-400 animate-spin" />
-              <p className="text-emerald-300 text-sm font-semibold">{job?.status === 'processing' ? 'Generating lip-sync…' : 'Queued'}</p>
-              {job?.jobId && <p className="text-[9px] text-gray-700 font-mono">{job.jobId}</p>}
+              <div className="w-8 h-8 rounded-full border-2 border-accent-emerald/30 border-t-accent-emerald motion-safe:animate-spin" />
+              <p className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-sm font-semibold">{job?.status === 'processing' ? 'Generating lip-sync…' : 'Queued'}</p>
+              {job?.jobId && <p className="text-[9px] text-ink-3 font-mono">{job.jobId}</p>}
               {Array.isArray(job?.logs) && job.logs.length > 0 && (
-                <ul className="mt-3 w-full max-h-40 overflow-y-auto bg-black/40 rounded-lg p-2 space-y-0.5">
+                <ul className="mt-3 w-full max-h-40 overflow-y-auto bg-bg/40 rounded-lg p-2 space-y-0.5">
                   {job.logs.slice(-10).map((l, i) => (
-                    <li key={i} className="text-[10px] font-mono text-emerald-200/80 break-all">{l.msg}</li>
+                    <li key={i} className="text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] break-all">{l.msg}</li>
                   ))}
                 </ul>
               )}
@@ -260,7 +262,7 @@ export default function LipSync() {
               description={error}
               action={
                 <button onClick={generate}
-                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/12 text-emerald-300 hover:bg-emerald-500/20 inline-flex items-center gap-1">
+                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-emerald/40 bg-accent-emerald/12 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-emerald/20 inline-flex items-center gap-1">
                   <ReloadOutlined /> Retry
                 </button>
               }
@@ -273,7 +275,7 @@ export default function LipSync() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2">
           {(audioDataUrl || portraitDataUrl) && (
             <button onClick={reset}
-              className="tap-44 px-4 text-sm text-gray-400 hover:text-gray-200 border border-line hover:border-line-strong rounded-lg transition-colors">
+              className="tap-44 px-4 text-sm text-ink-2 hover:text-ink-1 border border-line hover:border-line-strong rounded-lg transition-colors">
               Clear
             </button>
           )}
@@ -324,10 +326,10 @@ function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
     ? { to: href }
     : { href, target: '_blank', rel: 'noopener' }
   return (
-    <div className={`group relative aspect-video rounded-lg overflow-hidden border transition-colors bg-gray-900/40 ${
+    <div className={`group relative aspect-video rounded-lg overflow-hidden border transition-colors bg-surface-1/40 ${
       checked
-        ? 'border-emerald-400 ring-2 ring-emerald-400/40'
-        : 'border-gray-800 hover:border-emerald-400/50'
+        ? 'border-accent-emerald ring-2 ring-accent-emerald/40'
+        : 'border-line hover:border-accent-emerald/50'
     }`}>
       <Linker {...linkerProps} onClick={handleClick}
         className={`block w-full h-full ${selectMode ? 'cursor-pointer' : ''}`}>
@@ -335,28 +337,28 @@ function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
           <video src={url} muted playsInline preload="metadata"
             className={`w-full h-full object-cover ${selectMode && !checked ? 'opacity-60' : ''}`} />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gray-950">
-            <span className="text-xs uppercase tracking-wider text-gray-500 font-mono">
+          <div className="w-full h-full flex items-center justify-center bg-bg">
+            <span className="text-xs uppercase tracking-wider text-ink-3 font-mono">
               {item.status === 'failed' ? 'failed' : item.status === 'processing' ? 'rendering' : 'queued'}
             </span>
           </div>
         )}
       </Linker>
       {selectMode && <SelectCheckbox checked={checked} onToggle={onToggleSelect} />}
-      <div className="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-black/60 text-white border border-white/10">
+      <div className="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-bg/60 text-ink-1 border border-line">
         {item.model || 'lip'}
       </div>
       {item.status !== 'completed' && (
         <div className={`pointer-events-none absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
-          item.status === 'failed' ? 'bg-rose-500/80 text-white'
-          : item.status === 'processing' ? 'bg-cyan-500/80 text-white'
-          : 'bg-amber-500/80 text-black'
+          item.status === 'failed' ? 'bg-accent-rose/80 text-ink-1'
+          : item.status === 'processing' ? 'bg-accent-cyan/80 text-ink-1'
+          : 'bg-accent/80 text-accent-ink'
         }`}>{item.status}</div>
       )}
       {!selectMode && onDelete && (
         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete() }}
           title="Delete"
-          className="absolute bottom-1.5 right-1.5 w-7 h-7 flex items-center justify-center rounded-lg bg-black/70 hover:bg-rose-600 text-gray-200 hover:text-white opacity-0 group-hover:opacity-100 transition-opacity">
+          className="absolute bottom-1.5 right-1.5 w-7 h-7 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent-rose text-ink-2 hover:text-ink-1 opacity-0 group-hover:opacity-100 transition-opacity">
           <DeleteOutlined className="text-xs" />
         </button>
       )}
@@ -379,8 +381,8 @@ function ModelCard({ model: m, active, onSelect }) {
         </span>
       )}
       <div className="relative">
-        <p className={`text-sm font-bold ${active ? 'text-white' : 'text-gray-200'}`}>{m.label}</p>
-        <p className={`text-[10px] mt-0.5 leading-snug ${active ? 'text-gray-300' : 'text-gray-500'}`}>{m.blurb}</p>
+        <p className={`text-sm font-bold ${active ? 'text-ink-1' : 'text-ink-2'}`}>{m.label}</p>
+        <p className={`text-[10px] mt-0.5 leading-snug ${active ? 'text-ink-2' : 'text-ink-3'}`}>{m.blurb}</p>
       </div>
     </button>
   )

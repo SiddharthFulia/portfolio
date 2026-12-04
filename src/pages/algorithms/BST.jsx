@@ -137,7 +137,7 @@ function edges(root) {
 /* ---------- render ---------- */
 
 function TreeSVG({ root, current, path, title, tone = 'amber' }) {
-  if (!root) return <div className="text-gray-500 text-xs p-3">(empty)</div>
+  if (!root) return <div className="text-ink-3 text-xs p-3">(empty)</div>
   const pos = layout(root)
   const ed = edges(root)
   const w = Math.max(320, Math.max(...pos.map(p => p.x)) + 30)
@@ -145,7 +145,7 @@ function TreeSVG({ root, current, path, title, tone = 'amber' }) {
   const pathSet = new Set(path || [])
   return (
     <div>
-      {title && <div className="text-[10px] uppercase tracking-widest text-gray-500 mb-1">{title}</div>}
+      {title && <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">{title}</div>}
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
         {ed.map((e, i) => (
           <line key={i} x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y}
@@ -276,7 +276,7 @@ export default function BST() {
             path={current?.path}
             title="live tree"
           />
-          <div className="mt-3 text-xs text-gray-400 text-center min-h-[16px]">{current?.msg}</div>
+          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
           <div className="mt-3">
             <OperationLog frames={frames} activeFrame={engine.i} />
           </div>

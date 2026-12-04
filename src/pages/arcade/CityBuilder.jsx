@@ -564,7 +564,7 @@ export default function CityBuilder() {
       className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-all ${tool === t ? 'border-amber-400 bg-amber-400/10' : 'border-white/15 hover:border-white/30'}`}
       style={tool === t ? {} : { color }}
     >
-      {label} <span className="text-white/50">${TOOL_COSTS[t]}</span>
+      {label} <span className="text-ink-1/50">${TOOL_COSTS[t]}</span>
     </button>
   )
 
@@ -589,11 +589,11 @@ export default function CityBuilder() {
       extraStats={
         <>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Cash</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Cash</span>
             <span className={`text-xl sm:text-2xl font-bold tabular-nums ${money < 0 ? 'text-rose-300' : 'text-emerald-300'}`}>${money}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Tax</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Tax</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{tax}%</span>
           </div>
         </>
@@ -607,8 +607,8 @@ export default function CityBuilder() {
       ]}
       footer={
         <div className="mt-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3 lg:col-span-2">
-            <div className="text-[11px] uppercase tracking-widest text-white/50 mb-2">Tools</div>
+          <div className="rounded-xl border border-line bg-white/5 p-3 lg:col-span-2">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Tools</div>
             <div className="flex flex-wrap gap-1.5">
               {toolBtn(TOOL.BULLDOZE, 'Bulldoze', '#f87171')}
               {toolBtn(TOOL.ROAD, 'Road', '#fbbf24')}
@@ -618,14 +618,14 @@ export default function CityBuilder() {
               {toolBtn(TOOL.I, 'Zone I', '#eab308')}
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-white/50 mb-2">Tax rate</div>
+          <div className="rounded-xl border border-line bg-white/5 p-3">
+            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Tax rate</div>
             <input
               type="range" min={0} max={20} value={tax}
               onChange={(e) => setTax(Number(e.target.value))}
               className="w-full accent-amber-400"
             />
-            <div className="text-xs text-white/60 mt-1">
+            <div className="text-xs text-ink-1/60 mt-1">
               {tax < 4 ? 'Low tax — pop grows fast, cash slow' : tax > 12 ? 'High tax — cash flows, pop shrinks' : 'Balanced'}
             </div>
           </div>
@@ -637,7 +637,7 @@ export default function CityBuilder() {
             <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-300 bg-clip-text text-transparent mb-2">
               Bankrupt
             </div>
-            <div className="text-white/70 mb-4">Population peaked at {best}</div>
+            <div className="text-ink-1/70 mb-4">Population peaked at {best}</div>
             <button type="button" onClick={onRestart} className="px-5 py-2 rounded-lg bg-white text-black font-semibold">Rebuild</button>
           </div>
         </div>

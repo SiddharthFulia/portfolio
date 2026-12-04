@@ -561,7 +561,7 @@ export default function LineRider() {
       onRestart={reset}
       extraStats={
         <div className="flex flex-col items-start">
-          <span className="text-[10px] uppercase tracking-widest text-white/40">Mode</span>
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Mode</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{mode === 'edit' ? 'EDIT' : 'RIDE'}</span>
         </div>
       }
@@ -580,7 +580,7 @@ export default function LineRider() {
       footer={
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
           <button type="button" onClick={toggleTool} disabled={mode !== 'edit'}
-            className={`px-3 py-1.5 rounded-lg border ${tool === 'draw' ? 'bg-amber-500 text-black border-amber-300' : 'bg-white/5 border-white/20 text-white'} disabled:opacity-40`}>
+            className={`px-3 py-1.5 rounded-lg border ${tool === 'draw' ? 'bg-amber-500 text-black border-amber-300' : 'bg-white/5 border-white/20 text-ink-1'} disabled:opacity-40`}>
             {tool === 'draw' ? 'Drawing' : 'Erasing'}
           </button>
           {mode === 'edit' ? (
@@ -588,20 +588,20 @@ export default function LineRider() {
               className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-bold border border-emerald-300">Play</button>
           ) : (
             <button type="button" onClick={stopPlay}
-              className="px-3 py-1.5 rounded-lg bg-rose-500 text-white font-bold border border-rose-300">Stop</button>
+              className="px-3 py-1.5 rounded-lg bg-rose-500 text-ink-1 font-bold border border-rose-300">Stop</button>
           )}
           <button type="button" onClick={clearTrack} disabled={mode !== 'edit'}
-            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-white disabled:opacity-40">Clear</button>
+            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">Clear</button>
           <button type="button" onClick={seedTrack} disabled={mode !== 'edit'}
-            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-white disabled:opacity-40">Seed demo track</button>
+            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">Seed demo track</button>
           <button type="button" onClick={saveTrack} disabled={mode !== 'edit'}
-            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-white disabled:opacity-40">Save</button>
+            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">Save</button>
         </div>
       }
       overlay={status === 'over' ? (
         <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
           <div className="text-4xl font-bold text-rose-300">Sledder fell!</div>
-          <div className="text-white/70 text-sm">Distance {distance}px · Best {best}px</div>
+          <div className="text-ink-1/70 text-sm">Distance {distance}px · Best {best}px</div>
           <button type="button" onClick={reset} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Back to editor</button>
         </div>
       ) : null}

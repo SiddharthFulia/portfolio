@@ -620,10 +620,10 @@ export default function Sokoban() {
             className="px-3 py-2 rounded-lg bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 text-sm font-semibold hover:bg-fuchsia-500/30"
           >Editor</button>
           {hint?.err && <div className="col-span-full text-xs text-rose-300">{hint.err}</div>}
-          {hint?.loading && <div className="col-span-full text-xs text-white/50">Thinking…</div>}
+          {hint?.loading && <div className="col-span-full text-xs text-ink-1/50">Thinking…</div>}
           {hint?.next && <div className="col-span-full text-xs text-amber-300">Suggested next move: {hint.dir}</div>}
           {levelIdx >= 0 && (
-            <div className="col-span-full text-xs text-white/50 mt-2">
+            <div className="col-span-full text-xs text-ink-1/50 mt-2">
               Level {levelIdx + 1}/20 · Par {PAR[levelIdx]} moves · Stars: {stars[levelIdx] || 0}/3
             </div>
           )}
@@ -647,12 +647,12 @@ export default function Sokoban() {
                         onClick={() => loadLevel(i)}
                         className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30 p-3 text-left"
                       >
-                        <div className="text-lg font-bold text-white">{i + 1}</div>
-                        <div className="text-[10px] text-white/50 mb-1">Par {PAR[i]}</div>
+                        <div className="text-lg font-bold text-ink-1">{i + 1}</div>
+                        <div className="text-[10px] text-ink-1/50 mb-1">Par {PAR[i]}</div>
                         <div className="text-xs">
-                          <span className={s >= 1 ? 'text-amber-300' : 'text-white/20'}>★</span>
-                          <span className={s >= 2 ? 'text-amber-300' : 'text-white/20'}>★</span>
-                          <span className={s >= 3 ? 'text-amber-300' : 'text-white/20'}>★</span>
+                          <span className={s >= 1 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
+                          <span className={s >= 2 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
+                          <span className={s >= 3 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
                         </div>
                       </button>
                     )
@@ -671,14 +671,14 @@ export default function Sokoban() {
           {showEditor && (
             <div className="absolute inset-0 bg-black/85 backdrop-blur-sm p-4 overflow-auto">
               <div className="max-w-2xl mx-auto">
-                <div className="text-2xl font-bold text-white mb-2">Level editor</div>
-                <div className="text-xs text-white/60 mb-3">
-                  Symbols: <code className="text-white">#</code> wall · <code className="text-white">.</code> target · <code className="text-white">$</code> box · <code className="text-white">@</code> player · <code className="text-white">*</code> box on target · <code className="text-white">+</code> player on target · space = floor
+                <div className="text-2xl font-bold text-ink-1 mb-2">Level editor</div>
+                <div className="text-xs text-ink-1/60 mb-3">
+                  Symbols: <code className="text-ink-1">#</code> wall · <code className="text-ink-1">.</code> target · <code className="text-ink-1">$</code> box · <code className="text-ink-1">@</code> player · <code className="text-ink-1">*</code> box on target · <code className="text-ink-1">+</code> player on target · space = floor
                 </div>
                 <textarea
                   value={editorText}
                   onChange={(e) => setEditorText(e.target.value)}
-                  className="w-full h-64 rounded-lg border border-white/15 bg-black/40 p-3 font-mono text-sm text-white"
+                  className="w-full h-64 rounded-lg border border-white/15 bg-black/40 p-3 font-mono text-sm text-ink-1"
                   spellCheck={false}
                 />
                 <div className="mt-3 flex gap-2 flex-wrap">
@@ -690,7 +690,7 @@ export default function Sokoban() {
                   <button
                     type="button"
                     onClick={() => setShowEditor(false)}
-                    className="px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm"
+                    className="px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-sm"
                   >Cancel</button>
                   {levelIdx >= 0 && (
                     <button
@@ -699,7 +699,7 @@ export default function Sokoban() {
                         const url = shareUrl()
                         if (url) navigator.clipboard?.writeText(url).catch(() => {})
                       }}
-                      className="ml-auto px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-white text-sm"
+                      className="ml-auto px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-sm"
                     >Copy share URL</button>
                   )}
                 </div>
@@ -712,12 +712,12 @@ export default function Sokoban() {
                 <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
                   Solved!
                 </div>
-                <div className="text-white/70 mb-1">{moves} moves</div>
+                <div className="text-ink-1/70 mb-1">{moves} moves</div>
                 {levelIdx >= 0 && (
                   <div className="text-xl mb-3">
-                    <span className={stars[levelIdx] >= 1 ? 'text-amber-300' : 'text-white/20'}>★</span>
-                    <span className={stars[levelIdx] >= 2 ? 'text-amber-300' : 'text-white/20'}>★</span>
-                    <span className={stars[levelIdx] >= 3 ? 'text-amber-300' : 'text-white/20'}>★</span>
+                    <span className={stars[levelIdx] >= 1 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
+                    <span className={stars[levelIdx] >= 2 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
+                    <span className={stars[levelIdx] >= 3 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
                   </div>
                 )}
                 <div className="flex gap-2 justify-center">
@@ -731,7 +731,7 @@ export default function Sokoban() {
                   <button
                     type="button"
                     onClick={() => setShowLevelSelect(true)}
-                    className="px-5 py-2 rounded-lg bg-white/10 border border-white/20 text-white font-semibold"
+                    className="px-5 py-2 rounded-lg bg-white/10 border border-white/20 text-ink-1 font-semibold"
                   >Level select</button>
                 </div>
               </div>
@@ -740,7 +740,7 @@ export default function Sokoban() {
         </>
       }
     >
-      <div className="w-full flex items-center justify-center bg-black py-4">
+      <div className="w-full flex items-center justify-center bg-bg py-4">
         <canvas
           ref={canvasRef}
           onTouchStart={(e) => {

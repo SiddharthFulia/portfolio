@@ -45,13 +45,13 @@ function AdjacencyList({ nodes, edges, directed }) {
     <div className="space-y-1">
       {nodes.map(n => (
         <div key={n} className="flex items-start gap-2 text-xs font-mono">
-          <span className="text-amber-300 w-6">{n}</span>
-          <span className="text-gray-500">→</span>
-          <span className="text-gray-200 flex-1">
+          <span className="text-accent w-6">{n}</span>
+          <span className="text-ink-3">→</span>
+          <span className="text-ink-1 flex-1">
             {map.get(n).length === 0
-              ? <span className="text-gray-600">∅</span>
+              ? <span className="text-ink-3">∅</span>
               : map.get(n).map((e, i) => (
-                <span key={i} className="inline-block bg-gray-800 border border-gray-600 rounded px-1.5 py-0.5 mr-1 mb-1">
+                <span key={i} className="inline-block bg-surface-2 border border-line-strong rounded px-1.5 py-0.5 mr-1 mb-1">
                   {e.to}{e.w != null ? `(${e.w})` : ''}
                 </span>
               ))}
@@ -78,18 +78,18 @@ function AdjacencyMatrix({ nodes, edges, directed, weighted }) {
         <thead>
           <tr>
             <th className="p-1"></th>
-            {nodes.map(x => <th key={x} className="p-1 text-amber-300 text-center w-8">{x}</th>)}
+            {nodes.map(x => <th key={x} className="p-1 text-accent text-center w-8">{x}</th>)}
           </tr>
         </thead>
         <tbody>
           {nodes.map((row, i) => (
             <tr key={row}>
-              <td className="p-1 text-amber-300 text-right">{row}</td>
+              <td className="p-1 text-accent text-right">{row}</td>
               {nodes.map((_, j) => (
                 <td
                   key={j}
                   className={`p-1 w-8 h-6 text-center border ${
-                    M[i][j] ? 'bg-emerald-900/40 border-emerald-700 text-emerald-200' : 'border-gray-800 text-gray-600'
+                    M[i][j] ? 'bg-accent-emerald/15 border-accent-emerald/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'border-line text-ink-3'
                   }`}
                 >
                   {M[i][j] || '·'}
@@ -212,12 +212,12 @@ export default function Graphs() {
             <Chip tone={weighted ? 'emerald' : 'gray'}>{weighted ? 'weighted' : 'unweighted'}</Chip>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-            <div className="rounded-lg border border-white/10 bg-black/30 p-3">
-              <div className="text-[10px] text-gray-500 uppercase tracking-widest mb-2">Adjacency list</div>
+            <div className="rounded-lg border border-line bg-surface-2/60 p-3">
+              <div className="text-[10px] text-ink-3 uppercase tracking-widest mb-2">Adjacency list</div>
               <AdjacencyList nodes={nodes} edges={edges} directed={directed} />
             </div>
-            <div className="rounded-lg border border-white/10 bg-black/30 p-3">
-              <div className="text-[10px] text-gray-500 uppercase tracking-widest mb-2">Adjacency matrix</div>
+            <div className="rounded-lg border border-line bg-surface-2/60 p-3">
+              <div className="text-[10px] text-ink-3 uppercase tracking-widest mb-2">Adjacency matrix</div>
               <AdjacencyMatrix nodes={nodes} edges={edges} directed={directed} weighted={weighted} />
             </div>
           </div>

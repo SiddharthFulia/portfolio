@@ -283,7 +283,7 @@ export default function DijkstraBellman() {
         <VizPanel>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
             <div>
-              <div className='text-xs text-white/60 mb-1'>
+              <div className='text-xs text-ink-1/60 mb-1'>
                 Dijkstra · step {djEng.i + 1}/{dj.frames.length}
                 {allowNeg && <span className='ml-2 text-rose-300'>(may be wrong with negative edges)</span>}
               </div>
@@ -293,7 +293,7 @@ export default function DijkstraBellman() {
               </div>
             </div>
             <div>
-              <div className='text-xs text-white/60 mb-1'>Bellman–Ford · step {bfEng.i + 1}/{bf.frames.length}</div>
+              <div className='text-xs text-ink-1/60 mb-1'>Bellman–Ford · step {bfEng.i + 1}/{bf.frames.length}</div>
               <GraphSVG nodes={nodes} edges={edges} frame={bfF} tone='cyan' />
               <div className='text-xs text-emerald-300 font-mono mt-1'>
                 dist: [{bf.dist.map(d => d >= INF ? '∞' : d).join(', ')}]

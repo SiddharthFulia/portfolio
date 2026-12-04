@@ -336,11 +336,11 @@ export default function RhythmTap() {
   const extraStats = (
     <>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Combo</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Combo</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-orange-300">×{combo}</span>
       </div>
       <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-white/40">Acc</span>
+        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Acc</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{accuracy}%</span>
       </div>
     </>
@@ -352,21 +352,21 @@ export default function RhythmTap() {
         <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
           Feel the beat
         </h2>
-        <p className="text-white/70 mb-4">Tap when notes cross the hit line. 4 lanes: D F J K.</p>
+        <p className="text-ink-1/70 mb-4">Tap when notes cross the hit line. 4 lanes: D F J K.</p>
         <div className="grid gap-2 mb-6">
           {TRACKS.map((t, i) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTrackIdx(i)}
-              className={`px-4 py-2 rounded-lg border text-left transition-colors ${trackIdx === i ? 'border-fuchsia-400 bg-fuchsia-500/20 text-white' : 'border-white/15 bg-white/5 text-white/80 hover:border-white/30'}`}
+              className={`px-4 py-2 rounded-lg border text-left transition-colors ${trackIdx === i ? 'border-fuchsia-400 bg-fuchsia-500/20 text-ink-1' : 'border-white/15 bg-white/5 text-ink-1/80 hover:border-white/30'}`}
             >
               <div className="font-bold">{t.name}</div>
-              <div className="text-xs text-white/50">{t.bpm} BPM · {t.notes.length} notes · {'★'.repeat(t.difficulty)}</div>
+              <div className="text-xs text-ink-1/50">{t.bpm} BPM · {t.notes.length} notes · {'★'.repeat(t.difficulty)}</div>
             </button>
           ))}
         </div>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-bold text-lg">
+        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
           Play {track.name}
         </button>
       </div>
@@ -376,15 +376,15 @@ export default function RhythmTap() {
       <div className="text-center px-6">
         <h2 className="text-4xl font-bold text-cyan-300 mb-2">Track complete</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-left">
-          <div><div className="text-[10px] uppercase text-white/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>
-          <div><div className="text-[10px] uppercase text-white/40">Max Combo</div><div className="text-2xl font-bold text-orange-300">×{maxCombo}</div></div>
-          <div><div className="text-[10px] uppercase text-white/40">Accuracy</div><div className="text-2xl font-bold text-emerald-300">{accuracy}%</div></div>
-          <div><div className="text-[10px] uppercase text-white/40">Best</div><div className="text-2xl font-bold text-rose-300">{best.toLocaleString()}</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Max Combo</div><div className="text-2xl font-bold text-orange-300">×{maxCombo}</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Accuracy</div><div className="text-2xl font-bold text-emerald-300">{accuracy}%</div></div>
+          <div><div className="text-[10px] uppercase text-ink-1/40">Best</div><div className="text-2xl font-bold text-rose-300">{best.toLocaleString()}</div></div>
         </div>
-        <div className="text-white/70 text-sm mb-4">
+        <div className="text-ink-1/70 text-sm mb-4">
           Perfect {judgeCounts.perfect} · Great {judgeCounts.great} · Good {judgeCounts.good} · Miss {judgeCounts.miss}
         </div>
-        <button type="button" onClick={() => setStatus('ready')} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white font-bold text-lg">
+        <button type="button" onClick={() => setStatus('ready')} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
           Pick another track
         </button>
       </div>
@@ -442,7 +442,7 @@ export default function RhythmTap() {
              style={{ background: 'radial-gradient(circle at 50% 40%, #a855f755 0%, transparent 55%)' }} />
 
         {/* Track name pill */}
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-black/60 border border-white/10 text-xs text-white/80 font-semibold">
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-10 px-3 py-1 rounded-full bg-black/60 border border-line text-xs text-ink-1/80 font-semibold">
           {track.name} · {track.bpm} BPM
         </div>
 
@@ -513,12 +513,12 @@ export default function RhythmTap() {
               key={i}
               type="button"
               onPointerDown={(e) => { e.preventDefault(); tapLane(i) }}
-              className="flex-1 border-l last:border-r border-white/10 touch-manipulation active:brightness-125 focus:outline-none"
+              className="flex-1 border-l last:border-r border-line touch-manipulation active:brightness-125 focus:outline-none"
               style={{ background: `linear-gradient(to top, ${LANE_HUES[i]}66, ${LANE_HUES[i]}00)` }}
               aria-label={`lane ${i + 1}`}
             >
               <div className="w-full h-full grid place-items-center">
-                <span className="font-bold text-white/70 text-sm sm:text-base">{LANE_LABELS[i]}</span>
+                <span className="font-bold text-ink-1/70 text-sm sm:text-base">{LANE_LABELS[i]}</span>
               </div>
             </button>
           ))}

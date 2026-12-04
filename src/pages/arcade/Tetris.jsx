@@ -531,18 +531,18 @@ export default function Tetris() {
       extraStats={
         <>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-white/40">Lines</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lines</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{s.lines}</span>
           </div>
           {s.combo > 0 && (
             <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-white/40">Combo</span>
+              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Combo</span>
               <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">×{s.combo}</span>
             </div>
           )}
           {s.b2b && (
             <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-white/40">Bonus</span>
+              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bonus</span>
               <span className="text-sm font-semibold text-amber-200">B2B</span>
             </div>
           )}
@@ -620,7 +620,7 @@ export default function Tetris() {
             >
               <div className="text-center">
                 <div className="text-lg sm:text-2xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">{pop.text}</div>
-                {pop.sub && <div className="text-xs text-white/70 mt-0.5">{pop.sub}</div>}
+                {pop.sub && <div className="text-xs text-ink-1/70 mt-0.5">{pop.sub}</div>}
               </div>
             </div>
           )}
@@ -630,7 +630,7 @@ export default function Tetris() {
               <div className="text-3xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
                 Stack overflow
               </div>
-              <div className="text-white/70 text-sm">Score {s.score.toLocaleString()} · Lines {s.lines}</div>
+              <div className="text-ink-1/70 text-sm">Score {s.score.toLocaleString()} · Lines {s.lines}</div>
               <button onClick={reset} className="mt-1 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold">
                 Play again
               </button>
@@ -638,7 +638,7 @@ export default function Tetris() {
           )}
 
           {paused && !s.over && (
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center text-white/80 text-lg font-semibold">Paused</div>
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center text-ink-1/80 text-lg font-semibold">Paused</div>
           )}
         </div>
 
@@ -719,8 +719,8 @@ function shade(hex, amt) {
 
 function SidePanel({ title, children }) {
   return (
-    <div className="flex-shrink-0 w-24 sm:w-28 luxe-card-alt rounded-xl bg-white/5 border border-white/10 p-3">
-      <div className="text-[10px] uppercase tracking-widest text-white/40 mb-2">{title}</div>
+    <div className="flex-shrink-0 w-24 sm:w-28 luxe-card-alt rounded-xl bg-white/5 border border-line p-3">
+      <div className="text-[10px] uppercase tracking-widest text-ink-1/40 mb-2">{title}</div>
       {children}
     </div>
   )

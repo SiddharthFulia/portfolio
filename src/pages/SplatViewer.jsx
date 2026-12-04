@@ -20,6 +20,8 @@ import {
   FullscreenOutlined,
   FullscreenExitOutlined,
 } from "@ant-design/icons";
+import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
+import SplitHeading from "../components/redesign/motion/SplitHeading";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -55,6 +57,9 @@ export default function SplatViewer() {
   const frameRef = useRef(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [activeSlug,   setActiveSlug]   = useState(null);
+  // Presentation-only: the SuperSplat iframe boots dark, which reads as an
+  // empty first viewport. Show a title/loading overlay until the frame loads.
+  const [frameReady,   setFrameReady]   = useState(false);
 
   // Re-mount the iframe by bumping the key whenever a chip is
   // clicked. Mutating `src` mid-life on an iframe also works, but
@@ -64,6 +69,7 @@ export default function SplatViewer() {
 
   const openSample = (slug) => {
     setActiveSlug(slug);
+    setFrameReady(false);
     setFrameKey((k) => k + 1);
   };
 
@@ -81,34 +87,30 @@ export default function SplatViewer() {
   }, []);
 
   return (
-    <div className="relative min-h-screen w-full bg-[var(--luxe-bg-base)] text-fg-primary pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
-      {/* Ambient backdrop */}
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[60vw] h-[60vw] rounded-full bg-rose-500/10 blur-[120px]" />
-        <div className="absolute bottom-0 right-0 w-[40vw] h-[40vw] rounded-full bg-amber-500/8 blur-[100px]" />
-      </div>
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-20 sm:pt-24 pb-16 px-4 sm:px-6 overflow-hidden">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
       <div className="relative z-10 max-w-6xl mx-auto">
         {!isFullscreen && (
-          <header className="mb-8 sm:mb-10">
-            <p className="text-[10px] font-mono uppercase tracking-[0.32em] text-rose-300/80">
-              — In-browser splat editor · powered by SuperSplat
-            </p>
-            <h1 className="mt-3 font-poppins font-black tracking-tight text-4xl sm:text-5xl md:text-6xl">
-              Walk through any{" "}
-              <span className="text-rose-500">Gaussian splat</span>
-            </h1>
-            <p className="mt-4 max-w-2xl text-gray-300 text-sm sm:text-base leading-relaxed">
-              Drop a <code className="text-amber-200">.ply</code>,{" "}
-              <code className="text-amber-200">.splat</code>,{" "}
-              <code className="text-amber-200">.ksplat</code>, or{" "}
-              <code className="text-amber-200">.spz</code> file into the editor
+          <header className="mb-6 sm:mb-8">
+            <p className="eyebrow">~/splat · in-browser editor · powered by SuperSplat</p>
+            <SplitHeading
+              as="h1"
+              animateOnMount
+              text="Walk through any *Gaussian splat*"
+              className="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight text-ink-1"
+            />
+            <p className="mt-4 max-w-2xl text-ink-2 text-sm sm:text-base leading-relaxed">
+              Drop a <code className="text-accent">.ply</code>,{" "}
+              <code className="text-accent">.splat</code>,{" "}
+              <code className="text-accent">.ksplat</code>, or{" "}
+              <code className="text-accent">.spz</code> file into the editor
               — or click a sample below. Powered by{" "}
               <a
                 href="https://superspl.at/editor"
                 target="_blank"
                 rel="noreferrer"
-                className="text-rose-300 hover:text-rose-200 underline"
+                className="text-accent hover:opacity-80 underline"
               >
                 PlayCanvas SuperSplat
               </a>
@@ -119,7 +121,7 @@ export default function SplatViewer() {
 
         {/* Editor frame */}
         <div
-          className={`relative overflow-hidden ring-1 ring-white/10 bg-black transition-all ${
+          className={`relative overflow-hidden border border-line-strong bg-bg transition-all ${
             isFullscreen
               ? "fixed inset-0 z-50 rounded-none"
               : "rounded-3xl aspect-[16/10] sm:aspect-[16/9]"
@@ -133,15 +135,31 @@ export default function SplatViewer() {
             title="SuperSplat Editor"
             className="absolute inset-0 w-full h-full border-0"
             allow="clipboard-read; clipboard-write; web-share; xr-spatial-tracking"
+            onLoad={() => setFrameReady(true)}
           />
+
+          {/* Boot overlay — keeps the first viewport legible while the
+              editor's WebGL context spins up; removed once the frame loads. */}
+          {!frameReady && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-surface-1 px-6 text-center"
+            >
+              <span className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
+              <p className="text-sm font-semibold text-ink-1">Loading the SuperSplat editor…</p>
+              <p className="max-w-sm text-xs leading-relaxed text-ink-3">
+                Once it's up, drop a splat file anywhere in the frame or pick a
+                sample scene below.
+              </p>
+            </div>
+          )}
 
           {/* Fullscreen toggle — top-right glass pill */}
           <button
             onClick={() => setIsFullscreen((v) => !v)}
             title={isFullscreen ? "Exit fullscreen (F11)" : "Fullscreen (F11)"}
-            className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                       backdrop-blur-md bg-black/50 hover:bg-black/70 ring-1 ring-white/15
-                       text-gray-100 hover:text-white text-xs font-semibold"
+            className="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg
+                       glass-surface text-ink-1 hover:text-accent text-xs font-semibold"
           >
             {isFullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />}
             {isFullscreen ? "Exit" : "Fullscreen"}
@@ -154,7 +172,7 @@ export default function SplatViewer() {
                 ?load= query so SuperSplat boots straight into the
                 chosen scene. Active chip is highlighted. */}
             <div className="mt-6">
-              <p className="text-[10px] font-mono uppercase tracking-[0.28em] text-gray-500 mb-3">
+              <p className="text-[10px] font-mono uppercase tracking-[0.28em] text-ink-3 mb-3">
                 Or open a sample directly in the editor
               </p>
               <div className="flex flex-wrap gap-2">
@@ -164,25 +182,25 @@ export default function SplatViewer() {
                     <button
                       key={s.slug}
                       onClick={() => openSample(s.slug)}
-                      className={`group rounded-xl px-4 py-3 ring-1 text-left transition-all min-w-[200px] ${
+                      className={`group rounded-xl px-4 py-3 border text-left transition-all min-w-[200px] min-h-[44px] ${
                         active
-                          ? "ring-rose-400/60 bg-rose-500/10"
-                          : "ring-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:ring-rose-400/30"
+                          ? "border-accent/60 bg-accent/10"
+                          : "border-line bg-surface-1/60 hover:bg-surface-2 hover:border-accent/30"
                       }`}
                     >
                       <p
                         className={`text-sm font-semibold ${
-                          active ? "text-rose-200" : "text-white group-hover:text-rose-200"
+                          active ? "text-accent" : "text-ink-1 group-hover:text-accent"
                         }`}
                       >
                         {s.label}
                         {active && (
-                          <span className="ml-2 text-[10px] font-mono uppercase tracking-[0.2em] text-rose-300/80">
+                          <span className="ml-2 text-[10px] font-mono uppercase tracking-[0.2em] text-accent/80">
                             loaded
                           </span>
                         )}
                       </p>
-                      <p className="text-[11px] text-gray-500 mt-0.5">{s.note}</p>
+                      <p className="text-[11px] text-ink-3 mt-0.5">{s.note}</p>
                     </button>
                   );
                 })}
@@ -217,12 +235,12 @@ export default function SplatViewer() {
 
 function SpecCard({ icon, title, body }) {
   return (
-    <div className="rounded-xl px-4 py-3 ring-1 ring-white/10 bg-white/[0.03]">
+    <div className="rounded-xl px-4 py-3 border border-line bg-surface-1/60">
       <div className="flex items-center gap-2 mb-1">
-        <span className="text-rose-300">{icon}</span>
-        <p className="text-sm font-semibold text-white">{title}</p>
+        <span className="text-accent">{icon}</span>
+        <p className="text-sm font-semibold text-ink-1">{title}</p>
       </div>
-      <p className="text-[11px] text-gray-400 leading-relaxed">{body}</p>
+      <p className="text-[11px] text-ink-2 leading-relaxed">{body}</p>
     </div>
   );
 }

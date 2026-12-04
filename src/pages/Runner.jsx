@@ -90,7 +90,7 @@ function RunnerInner() {
 
   // ── In-game view ──
   return (
-    <div className='relative min-h-screen bg-[#0a0a0e] overflow-hidden'>
+    <div className='relative min-h-screen bg-bg overflow-hidden'>
       {/* Three.js scene — fills the viewport via absolute inset. */}
       <GameCanvas playerRef={playerRef} />
 
@@ -108,19 +108,19 @@ function RunnerInner() {
 
       {/* Paused overlay — gentle dim + resume CTA. */}
       {status === 'paused' && (
-        <div className='absolute inset-0 z-30 bg-black/55 backdrop-blur-sm flex items-center justify-center'>
-          <div className='luxe-card p-6 text-center max-w-xs'>
-            <p className='text-xs uppercase tracking-[0.3em] text-gray-400 font-mono'>Paused</p>
-            <h2 className='mt-2 text-2xl font-bold gradient-text-amber'>
-              Catch your breath
+        <div className='absolute inset-0 z-30 bg-bg/60 backdrop-blur-sm flex items-center justify-center p-4'>
+          <div className='glass-surface rounded-card p-6 text-center max-w-xs w-full'>
+            <p className='eyebrow font-mono'>Paused</p>
+            <h2 className='mt-2 text-2xl font-bold text-ink-1'>
+              Catch your <span className='serif-accent text-grad'>breath</span>
             </h2>
-            <div className='mt-4 flex items-center gap-2 justify-center'>
+            <div className='mt-5 flex items-center gap-2 justify-center'>
               <button onClick={resume}
-                className='text-sm font-bold px-5 py-2.5 rounded-lg border border-emerald-500/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 min-h-[44px]'>
+                className='text-sm font-bold px-5 py-2.5 rounded-lg bg-accent text-accent-ink hover:opacity-90 transition-opacity min-h-[44px]'>
                 <CaretRightOutlined /> Resume
               </button>
               <button onClick={() => { reset(); setView('menu') }}
-                className='text-xs font-semibold px-4 py-2.5 rounded-lg border border-gray-700 hover:border-gray-500 text-gray-300 min-h-[44px]'>
+                className='text-xs font-semibold px-4 py-2.5 rounded-lg border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1 transition-colors min-h-[44px]'>
                 <RollbackOutlined /> Menu
               </button>
             </div>
