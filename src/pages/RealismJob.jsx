@@ -16,6 +16,7 @@ import {
 } from "@ant-design/icons";
 import { message } from "antd";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
+import { watchJob } from "../lib/jobWatcher";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";
@@ -56,17 +57,28 @@ export default function RealismJob() {
     } catch (e) { setErr(e.message); return null; }
   };
 
+  // SSE-first watcher (3s poll fallback) — same video-lane events the
+  // worker broadcasts for /ai-video jobs.
   useEffect(() => {
     if (!jobId) return undefined;
-    fetchOnce();
-    pollRef.current = setInterval(async () => {
-      const r = await fetchOnce();
-      if (r && (r.status === "completed" || r.status === "failed")) {
-        clearInterval(pollRef.current);
-        pollRef.current = null;
-      }
-    }, 3000);
-    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+    pollRef.current = watchJob(jobId, {
+      fetchStatus: async () => {
+        const res = await fetch(`${BE_URL}/api/ai-video/status/${jobId}`, { headers: vaultHeaders() });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
+        return body?.data || body;
+      },
+      pollMs: 3000,
+      isTerminal: (r) => !!r && (r.status === "completed" || r.status === "failed"),
+      onUpdate: (r) => {
+        if (!r) return;
+        setRow(r);
+        if (Array.isArray(r.logs)) setLogs(r.logs);
+        setErr(null);
+      },
+      onError: (msg) => { pollRef.current = null; setErr(msg); },
+    });
+    return () => { if (pollRef.current) { pollRef.current(); pollRef.current = null; } };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId]);
 

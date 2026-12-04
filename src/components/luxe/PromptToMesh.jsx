@@ -22,6 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { BulbOutlined } from '@ant-design/icons'
 import { submitMeshJob, getMeshStatus, uploadSourceImage } from '../../api/ai'
 import notify from '../../utils/notify'
+import { watchJob } from '../../lib/jobWatcher'
 import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import PromptHelper from '../PromptHelper'
 import useQueryState from '../../hooks/useQueryState'
@@ -301,12 +302,12 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
   const viewerRef    = useRef(null)
 
   useEffect(() => { writeHistory(history) }, [history])
-  useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current) }, [])
+  useEffect(() => () => { if (pollRef.current) { pollRef.current(); pollRef.current = null } }, [])
 
   const isWorking = submitting || status === 'queued' || status === 'processing'
 
   const stopPolling = () => {
-    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
+    if (pollRef.current) { pollRef.current(); pollRef.current = null }
   }
 
   const pushHistory = (entry) => {
@@ -318,31 +319,47 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
 
   const startPolling = (id) => {
     stopPolling()
-    pollRef.current = setInterval(async () => {
-      const { data, error: pollErr } = await getMeshStatus(id)
-      if (pollErr || !data) return
-      setStatus(data.status || '')
-      setProgressMessage(data.progressMessage || '')
-      setElapsedMs(data.elapsedMs || (Date.now() - startedAtRef.current))
-      if (data.status === 'completed' && data.glbUrl) {
-        stopPolling()
-        setGlbUrl(data.glbUrl)
-        setSubmitting(false)
-        notify.success('Mesh ready · drag to rotate', { title: '3D mesh generated' })
-        pushHistory({
-          jobId: id,
-          prompt: data.prompt || prompt,
-          model: data.model || model,
-          glbUrl: data.glbUrl,
-          at: Date.now(),
-        })
-      } else if (data.status === 'failed') {
-        stopPolling()
-        const msg = data.error || 'Worker reported failure'
+    // SSE-first watcher — refetches the status GET on job events, falls back
+    // to the original POLL_MS interval when SSE is unavailable.
+    pollRef.current = watchJob(id, {
+      fetchStatus: async () => {
+        const { data, error: pollErr } = await getMeshStatus(id)
+        if (pollErr) throw new Error(pollErr)
+        return data
+      },
+      pollMs: POLL_MS,
+      isTerminal: (data) =>
+        !!data && ((data.status === 'completed' && data.glbUrl) || data.status === 'failed'),
+      onUpdate: (data) => {
+        if (!data) return
+        setStatus(data.status || '')
+        setProgressMessage(data.progressMessage || '')
+        setElapsedMs(data.elapsedMs || (Date.now() - startedAtRef.current))
+        if (data.status === 'completed' && data.glbUrl) {
+          pollRef.current = null
+          setGlbUrl(data.glbUrl)
+          setSubmitting(false)
+          notify.success('Mesh ready · drag to rotate', { title: '3D mesh generated' })
+          pushHistory({
+            jobId: id,
+            prompt: data.prompt || prompt,
+            model: data.model || model,
+            glbUrl: data.glbUrl,
+            at: Date.now(),
+          })
+        } else if (data.status === 'failed') {
+          pollRef.current = null
+          const msg = data.error || 'Worker reported failure'
+          setError(msg); setSubmitting(false)
+          notify.error(msg, { title: 'Mesh generation failed' })
+        }
+      },
+      onError: (msg) => {
+        pollRef.current = null
         setError(msg); setSubmitting(false)
         notify.error(msg, { title: 'Mesh generation failed' })
-      }
-    }, POLL_MS)
+      },
+    })
   }
 
   // Upload a local image file to /api/ai-video/upload-image (reusable —

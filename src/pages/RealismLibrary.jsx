@@ -26,6 +26,7 @@ import { useVault } from "../contexts/VaultContext";
 import ThinkOrb from "../components/loaders/ThinkOrb";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import EmptyState from "../components/redesign/studio/EmptyState";
+import { watchJobEvents } from "../lib/jobWatcher";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";   // local in-flight tracker, same key /realism uses
@@ -100,11 +101,13 @@ export default function RealismLibrary() {
   };
 
   useEffect(() => { fetchList(); /* eslint-disable-next-line */ }, [isUnlocked]);
-  // Re-probe live items on a 12s tick.
+  // Re-probe live items: SSE events on each in-flight jobId refresh
+  // immediately; the interval is a safety net (30s with SSE, 12s without).
   useEffect(() => {
     if (inFlight.length === 0) return undefined;
-    const t = setInterval(fetchList, 12000);
-    return () => clearInterval(t);
+    const subs = inFlight.map((h) => watchJobEvents(h.jobId, fetchList)).filter(Boolean);
+    const t = setInterval(fetchList, subs.length ? 30000 : 12000);
+    return () => { clearInterval(t); subs.forEach((s) => s()); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inFlight.length]);
 

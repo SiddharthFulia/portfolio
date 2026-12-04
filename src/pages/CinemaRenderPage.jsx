@@ -22,6 +22,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Alert, Modal } from 'antd'
 import { ArrowLeftOutlined, ReloadOutlined, ExpandAltOutlined, FileSearchOutlined } from '@ant-design/icons'
 import { getCinemaRender, getCinemaRenderLogs } from '../api/ai'
+import { watchJobEvents } from '../lib/jobWatcher'
 import CinemaRenderer from '../components/cinema/CinemaRenderer'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
@@ -71,6 +72,9 @@ export default function CinemaRenderPage() {
       setLoading(false)
     }
     fetchOnce()
+    // SSE events on the renderId refresh immediately; the interval is the
+    // catch-all (15s with SSE live, 3s without).
+    const sub = watchJobEvents(renderId, fetchOnce)
     const id = setInterval(() => {
       // Stop polling once the row is in a terminal state — no point
       // hammering the BE for a row that won't change.
@@ -79,8 +83,8 @@ export default function CinemaRenderPage() {
         return
       }
       fetchOnce()
-    }, POLL_INTERVAL_MS)
-    return () => { cancelled = true; clearInterval(id) }
+    }, sub ? 15000 : POLL_INTERVAL_MS)
+    return () => { cancelled = true; clearInterval(id); if (sub) sub() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renderId])
 
@@ -99,8 +103,9 @@ export default function CinemaRenderPage() {
       }
     }
     fetchTail()
-    const id = setInterval(fetchTail, 1500)
-    return () => { cancelled = true; clearInterval(id) }
+    const sub = watchJobEvents(renderId, fetchTail)
+    const id = setInterval(fetchTail, sub ? 15000 : 1500)
+    return () => { cancelled = true; clearInterval(id); if (sub) sub() }
   }, [unifiedLogsOpen, renderId])
 
   if (loading) {

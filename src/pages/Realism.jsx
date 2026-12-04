@@ -46,6 +46,7 @@ import {
 } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
+import { watchJob } from "../lib/jobWatcher";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -156,7 +157,7 @@ export default function Realism() {
 
     return () => {
       if (heroUrlRef.current) URL.revokeObjectURL(heroUrlRef.current);
-      if (pollRef.current) clearInterval(pollRef.current);
+      if (pollRef.current) { pollRef.current(); pollRef.current = null; }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -282,20 +283,26 @@ export default function Realism() {
   };
 
   const beginPoll = (id) => {
-    const started = Date.now();
-    const HARD = 15 * 60 * 1000;
-    if (pollRef.current) clearInterval(pollRef.current);
-    pollRef.current = setInterval(async () => {
-      try {
+    if (pollRef.current) { pollRef.current(); pollRef.current = null; }
+    // SSE-first watcher (3s poll fallback, 15 min hard ceiling).
+    pollRef.current = watchJob(id, {
+      fetchStatus: async () => {
         const res = await fetch(`${BE_URL}/api/ai-video/status/${id}`, { headers: vaultHeaders() });
         const body = await res.json();
-        const row = body?.data || body;
+        return body?.data || body;
+      },
+      pollMs: 3000,
+      maxMs: 15 * 60 * 1000,
+      timeoutMessage: "Timed out (>15 min)",
+      isTerminal: (row) =>
+        !!row && ((row.status === "completed" && (row.videoUrl || row.video)) || row.status === "failed"),
+      onUpdate: (row) => {
         // Surface live logs whenever the BE returns them. The
         // /api/ai-video/status/:id endpoint already includes the
         // shared job_logs tail.
         if (Array.isArray(row?.logs)) setLogs(row.logs);
         if (row?.status === "completed" && (row.videoUrl || row.video)) {
-          clearInterval(pollRef.current); pollRef.current = null;
+          pollRef.current = null;
           const finalUrl = row.videoUrl || row.video;
           setStatus({ state: "completed", videoUrl: finalUrl, progressMessage: "Done. Saving to local library…" });
           // Mirror to BE local storage so the Realism library reads from
@@ -318,11 +325,8 @@ export default function Realism() {
             }
           }).catch(() => {});
         } else if (row?.status === "failed") {
-          clearInterval(pollRef.current); pollRef.current = null;
+          pollRef.current = null;
           setStatus({ state: "failed", progressMessage: row.error || "Worker reported failure" });
-        } else if (Date.now() - started > HARD) {
-          clearInterval(pollRef.current); pollRef.current = null;
-          setStatus({ state: "failed", progressMessage: "Timed out (>15 min)" });
         } else {
           setStatus((prev) => ({
             ...(prev || {}),
@@ -330,12 +334,16 @@ export default function Realism() {
             progressMessage: row?.progressMessage || row?.message || prev?.progressMessage || "Generating…",
           }));
         }
-      } catch (_) {}
-    }, 3000);
+      },
+      onError: (msg) => {
+        pollRef.current = null;
+        setStatus({ state: "failed", progressMessage: msg });
+      },
+    });
   };
 
   const reset = () => {
-    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    if (pollRef.current) { pollRef.current(); pollRef.current = null; }
     if (heroUrlRef.current) URL.revokeObjectURL(heroUrlRef.current);
     heroUrlRef.current = null;
     setBase(""); setEnrichResult(null);

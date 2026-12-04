@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CopyOutlined, SendOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
 import { notice } from '../lib/notice'
+import { watchJobEvents } from '../lib/jobWatcher'
 import JobDetailPage from '../components/JobDetailPage'
 import { getCinemaStatus, listCinemaRenders, getCinemaRenderLogs } from '../api/ai'
 
@@ -60,13 +61,15 @@ function CinemaOutput({ job }) {
     return () => { cancelled = true }
   }, [job?.projectId])
 
-  // Poll logs every 1.5s when the latest render is still running. Once
+  // Log tail: SSE events on the renderId pull fresh lines immediately; the
+  // interval is just a safety net (15s with SSE live, 1.5s without). Once
   // terminal, drop to a slow refresh (10s) so an already-completed
   // render still gets the occasional sync if the user leaves the tab open.
   useEffect(() => {
     if (!latestRender?.renderId) return undefined
     let cancelled = false
     const tick = async () => {
+      if (cancelled) return
       const { data } = await getCinemaRenderLogs(latestRender.renderId, sinceRef.current, 500)
       if (cancelled || !data) return
       const incoming = Array.isArray(data.logs) ? data.logs : []
@@ -77,8 +80,9 @@ function CinemaOutput({ job }) {
     }
     tick()
     const terminal = ['completed', 'failed', 'cancelled'].includes(latestRender.status)
-    const id = setInterval(tick, terminal ? 10000 : 1500)
-    return () => { cancelled = true; clearInterval(id) }
+    const sub = terminal ? null : watchJobEvents(latestRender.renderId, tick)
+    const id = setInterval(tick, terminal ? 10000 : (sub ? 15000 : 1500))
+    return () => { cancelled = true; clearInterval(id); if (sub) sub() }
   }, [latestRender?.renderId, latestRender?.status])
 
   // Manual refresh — useful when the user just hit Render in another

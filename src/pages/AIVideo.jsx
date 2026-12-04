@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Input, Button, Select, Switch, Tabs, Modal, Upload, Alert } from 'antd'
 
 import { notice } from '../lib/notice'
-import { sseSupported, watchJobEvents } from '../lib/jobWatcher'
+import { sseSupported, watchJob, watchJobEvents } from '../lib/jobWatcher'
 // Cinema lives inside this page as a tab. Lazy-loaded so the Cinema
 // bundle only ships when the user actually opens the tab.
 const Cinema = lazy(() => import('./Cinema'))
@@ -689,7 +689,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
       })
     }
 
-    return () => { if (pollTimer.current) clearInterval(pollTimer.current) }
+    return () => { if (pollTimer.current) { pollTimer.current(); pollTimer.current = null } }
   }, [])
 
   // Reset model to the first usable option when provider changes
@@ -708,37 +708,43 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   }, [model, provider])
 
   const startPolling = (jobId) => {
-    if (pollTimer.current) clearInterval(pollTimer.current)
-    let attempts = 0
-    pollTimer.current = setInterval(async () => {
-      // User-controlled pause — polling halts, elapsed timer keeps ticking via
-      // its own clock so the spinner still shows "live" duration. Resume just
-      // re-enters this branch on the next interval tick (no restart needed).
-      if (pausedRef.current) return
-      attempts += 1
-      const { data, error: err } = await getJobStatus(jobId)
-      if (err) {
-        if (attempts > 5) { clearInterval(pollTimer.current); pollTimer.current = null; setLoading(false); setError(err) }
-        return
-      }
-      if (!data) return
-      setJob(data)
-      if (data.status === 'completed') {
-        clearInterval(pollTimer.current); pollTimer.current = null
-        try { localStorage.removeItem(INFLIGHT_JOB_KEY) } catch {}
-        setVideo(data); setLoading(false)
-        if (!today) setToday(data)
-        onJobCompleted?.()
-      } else if (data.status === 'failed') {
-        clearInterval(pollTimer.current); pollTimer.current = null
-        try { localStorage.removeItem(INFLIGHT_JOB_KEY) } catch {}
-        setLoading(false); setError(data.error || 'Generation failed')
-      }
-      if (attempts > 1200) {
-        clearInterval(pollTimer.current); pollTimer.current = null
-        setLoading(false); setError('Timed out waiting for the job')
-      }
-    }, 1500)   // tighter poll so the log feed and progress bar feel live
+    if (pollTimer.current) { pollTimer.current(); pollTimer.current = null }
+    // SSE-first watcher (1.5s poll fallback). User-controlled pause mirrors
+    // the old pausedRef semantics: while paused, fetchStatus returns a
+    // sentinel that onUpdate/isTerminal ignore, so no state updates land —
+    // the elapsed timer keeps ticking via its own clock.
+    const PAUSED = { paused: true }
+    pollTimer.current = watchJob(jobId, {
+      fetchStatus: async () => {
+        if (pausedRef.current) return PAUSED
+        const { data, error: err } = await getJobStatus(jobId)
+        if (err) throw new Error(err)
+        return data
+      },
+      pollMs: 1500,
+      maxMs: 30 * 60 * 1000,
+      timeoutMessage: 'Timed out waiting for the job',
+      isTerminal: (d) => !!d && d !== PAUSED && ['completed', 'failed'].includes(d.status),
+      onUpdate: (d) => {
+        if (!d || d === PAUSED) return
+        setJob(d)
+        if (d.status === 'completed') {
+          pollTimer.current = null
+          try { localStorage.removeItem(INFLIGHT_JOB_KEY) } catch {}
+          setVideo(d); setLoading(false)
+          if (!today) setToday(d)
+          onJobCompleted?.()
+        } else if (d.status === 'failed') {
+          pollTimer.current = null
+          try { localStorage.removeItem(INFLIGHT_JOB_KEY) } catch {}
+          setLoading(false); setError(d.error || 'Generation failed')
+        }
+      },
+      onError: (msg) => {
+        pollTimer.current = null
+        setLoading(false); setError(msg)
+      },
+    })
   }
 
   const generate = async () => {
@@ -793,7 +799,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   }
 
   const cancel = () => {
-    if (pollTimer.current) clearInterval(pollTimer.current)
+    if (pollTimer.current) pollTimer.current()
     pollTimer.current = null
     // Keep jobId in localStorage so "Watch logs again" + page refresh both
     // know where to re-attach. We just stop polling; the job is still
