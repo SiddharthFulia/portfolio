@@ -196,6 +196,11 @@ export const socialLinks = [
     },
 ];
 
+// Flagship entries (the ones with an iconUrl) also carry presentation
+// metadata consumed by src/pages/Projects.jsx: bento `order` + `size`,
+// optional in-app `route` + `routeLabel`, MediaPoster `slug`, category
+// `hue` (CSS var token), `stack` chips and an optional `note`.
+// OSS repo entries carry `stack: string[]` keyword chips.
 export const projects = [
     {
         iconUrl: summiz,
@@ -205,6 +210,10 @@ export const projects = [
         link: null,
         linkLabel: null,
         tag: 'Research · Accepted',
+        order: 3,
+        size: 'sm',
+        hue: 'var(--cat-ai)',
+        stack: ['CNN', 'LSTM', 'LLM commentary'],
     },
     {
         iconUrl: pricewise,
@@ -214,6 +223,10 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia',
         linkLabel: 'GitHub',
         tag: 'Research · Published',
+        order: 2,
+        size: 'sm',
+        hue: 'var(--cat-ai)',
+        stack: ['EvolveGCN', 'Node2vec', 'PyTorch'],
     },
     {
         iconUrl: snapgram,
@@ -223,6 +236,10 @@ export const projects = [
         link: null,
         linkLabel: null,
         tag: 'Research · Accepted',
+        order: 5,
+        size: 'sm',
+        hue: 'var(--cat-sim)',
+        stack: ['Post-quantum', '100MB+ files'],
     },
     {
         iconUrl: estate,
@@ -232,6 +249,10 @@ export const projects = [
         link: 'https://ieeexplore.ieee.org/document/10307726',
         linkLabel: 'Read Paper',
         tag: 'IEEE Published',
+        order: 4,
+        size: 'wide',
+        hue: 'var(--cat-game)',
+        stack: ['Arduino', 'ML', 'IEEE Xplore'],
     },
     {
         iconUrl: threads,
@@ -241,6 +262,11 @@ export const projects = [
         link: 'https://www.linkedin.com/company/getpassionfruit/posts/?feedView=all',
         linkLabel: 'View Company',
         tag: 'Production · Live',
+        order: 1,
+        size: 'wide',
+        slug: 'passionfruit',
+        hue: 'var(--cat-eng)',
+        stack: ['Node', 'RabbitMQ', 'GA4', 'Mailgun'],
     },
     {
         iconUrl: car,
@@ -250,6 +276,14 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/Chess-engine',
         linkLabel: 'GitHub',
         tag: 'Full Suite · Engine · Variants · Multiplayer',
+        order: 0,
+        size: 'xl',
+        route: '/chess',
+        routeLabel: 'Visualize live',
+        slug: 'chess',
+        hue: 'var(--cat-eng)',
+        stack: ['Stockfish 17 WASM', 'chess.js', 'Web Workers', 'SQLite', 'React + Vite'],
+        note: 'Engine repo is private — request access via GitHub.',
     },
     {
         iconUrl: car,
@@ -259,6 +293,10 @@ export const projects = [
         link: 'https://drive.google.com/file/d/1C-4jtHmv-bGxPHo-0KYpnc8rdv1_Bc2C/view?usp=sharing',
         linkLabel: 'View Certificate',
         tag: 'Top 3 · TECHgium',
+        order: 6,
+        size: 'sm',
+        hue: 'var(--cat-tool)',
+        stack: ['NLP', 'Knowledge graphs'],
     },
     // ── AI / ML / RAG ──
     {
@@ -267,6 +305,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/realism-prompt-engine',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
+        stack: ['SDXL', 'Flux', 'Prompt presets'],
     },
     {
         name: 'groq-llm-router',
@@ -274,6 +313,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/groq-llm-router',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
+        stack: ['Groq', 'SSE streaming', 'Token budget'],
     },
     {
         name: 'rag-cinematic',
@@ -281,6 +321,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/rag-cinematic',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
+        stack: ['RAG', 'Embeddings', 'Scene chunking'],
     },
     {
         name: 'rag-codebase-search',
@@ -288,6 +329,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/rag-codebase-search',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
+        stack: ['BM25 + dense', 'AST chunking'],
     },
     {
         name: 'prompt-arena',
@@ -295,6 +337,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/prompt-arena',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
+        stack: ['Eval harness', 'Rubrics', 'Diff reports'],
     },
     {
         name: 'face-consistency-toolkit',
@@ -302,6 +345,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/face-consistency-toolkit',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
+        stack: ['ArcFace', 'IP-Adapter', 'Drift scoring'],
     },
     {
         name: 'comfyui-job-queue',
@@ -309,6 +353,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/comfyui-job-queue',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
+        stack: ['Redis', 'ComfyUI', 'Webhooks'],
     },
     {
         name: 'wan-i2v-cli',
@@ -316,6 +361,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/wan-i2v-cli',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
+        stack: ['Wan I2V', 'CLI', 'Batch + seeds'],
     },
     {
         name: 'comfy-workflow-builder',
@@ -323,6 +369,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/comfy-workflow-builder',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
+        stack: ['TypeScript', 'Graph JSON'],
     },
     // ── Video / FFmpeg ──
     {
@@ -331,6 +378,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/ffmpeg-edit-server',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
+        stack: ['FFmpeg', 'Job API', 'Progress streams'],
     },
     {
         name: 'video-poster-frames',
@@ -338,6 +386,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/video-poster-frames',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
+        stack: ['FFmpeg', 'Scene score', 'pHash dedup'],
     },
     {
         name: 'scene-cut-detector',
@@ -345,6 +394,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/scene-cut-detector',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
+        stack: ['Shot boundaries', 'EDL / CSV'],
     },
     {
         name: 'vfx-grain-lavfi',
@@ -352,6 +402,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/vfx-grain-lavfi',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
+        stack: ['lavfi', '16mm / 35mm presets'],
     },
     {
         name: 'kinetic-text-ffmpeg',
@@ -359,6 +410,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/kinetic-text-ffmpeg',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
+        stack: ['drawtext', 'Easing', 'Per-syllable'],
     },
     {
         name: 'webcodecs-mp4-stitcher',
@@ -366,6 +418,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/webcodecs-mp4-stitcher',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
+        stack: ['WebCodecs', 'mp4box', 'No re-encode'],
     },
     {
         name: 'rife-frame-bridge',
@@ -373,6 +426,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/rife-frame-bridge',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
+        stack: ['RIFE', '60fps', 'Edge-aware blend'],
     },
     // ── 3D / Splat ──
     {
@@ -381,6 +435,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/handflow-3d',
         linkLabel: 'GitHub',
         tag: '3D · OSS',
+        stack: ['MediaPipe', 'Three.js', 'Quaternions'],
     },
     {
         name: 'gaussian-splat-cache',
@@ -388,6 +443,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/gaussian-splat-cache',
         linkLabel: 'GitHub',
         tag: '3D · OSS',
+        stack: ['Splats', 'Tile streaming', 'LOD'],
     },
     {
         name: 'splat-trimmer',
@@ -395,6 +451,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/splat-trimmer',
         linkLabel: 'GitHub',
         tag: '3D · OSS',
+        stack: ['CLI', '.splat / .ply', 'SH reduction'],
     },
     // ── Frontend ──
     {
@@ -403,6 +460,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/scroll-cinematic-hero',
         linkLabel: 'GitHub',
         tag: 'Frontend · OSS',
+        stack: ['GSAP', 'Framer Motion', 'Parallax'],
     },
     {
         name: 'vault-context-react',
@@ -410,6 +468,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/vault-context-react',
         linkLabel: 'GitHub',
         tag: 'Frontend · OSS',
+        stack: ['WebCrypto', 'AES-GCM', 'React hooks'],
     },
     {
         name: 'gsap-chapter-reel',
@@ -417,6 +476,7 @@ export const projects = [
         link: 'https://github.com/SiddharthFulia/gsap-chapter-reel',
         linkLabel: 'GitHub',
         tag: 'Frontend · OSS',
+        stack: ['ScrollTrigger', 'Snap sections'],
     },
 ];
 

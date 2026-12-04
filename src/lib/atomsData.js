@@ -125,21 +125,6 @@ export const ELEMENTS = [
 // Fast lookup by Z.
 export const BY_Z = new Map(ELEMENTS.map(e => [e.Z, e]))
 
-// Category colours — tuned to sit on the dark #0a0a0e canvas without
-// competing with the amber/rose/fuchsia headline gradient.
-export const CAT_COLORS = {
-  'nonmetal':    { bg: 'bg-emerald-500/10',  border: 'border-emerald-400/30',  text: 'text-emerald-200'  },
-  'noble':       { bg: 'bg-violet-500/10',   border: 'border-violet-400/30',   text: 'text-violet-200'   },
-  'alkali':      { bg: 'bg-rose-500/10',     border: 'border-rose-400/30',     text: 'text-rose-200'     },
-  'alkaline':    { bg: 'bg-pink-500/10',     border: 'border-pink-400/30',     text: 'text-pink-200'     },
-  'metalloid':   { bg: 'bg-cyan-500/10',     border: 'border-cyan-400/30',     text: 'text-cyan-200'     },
-  'halogen':     { bg: 'bg-amber-500/10',    border: 'border-amber-400/30',    text: 'text-amber-200'    },
-  'poor-metal':  { bg: 'bg-sky-500/10',      border: 'border-sky-400/30',      text: 'text-sky-200'      },
-  'transition':  { bg: 'bg-orange-500/10',   border: 'border-orange-400/30',   text: 'text-orange-200'   },
-  'lanthanide':  { bg: 'bg-fuchsia-500/10',  border: 'border-fuchsia-400/30',  text: 'text-fuchsia-200'  },
-  'actinide':    { bg: 'bg-red-500/10',      border: 'border-red-400/30',      text: 'text-red-200'      },
-}
-
 // ────── Isotope table for the decay-chain explorer ──────
 // Half-lives quoted in seconds. Modes: α, β⁻, β⁺/ε, SF, IT.
 // Canonical AME2020 / IAEA LiveChart values.

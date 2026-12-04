@@ -1,21 +1,21 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, BrowserRouter as Router, Routes, useLocation, useParams, Navigate } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
 import { ConfigProvider, theme } from "antd";
-import { Footer, Navbar } from "./components";
+import { Navbar } from "./components";
+import MegaFooter from './components/redesign/sections/MegaFooter';
 import BackToTop from './components/BackToTop';
 import EasterEgg from './components/EasterEgg';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
 import NoticeStack from './components/NoticeStack';
 import { VaultProvider } from './contexts/VaultContext';
 import VaultModal from './components/VaultModal';
-// Redesign kit (Dec 2026) — Lenis smooth scroll, gradient top progress bar,
-// and a page-curtain transition wired AROUND the existing <Routes>. All three
-// respect prefers-reduced-motion (SmoothScroll no-ops, PageTransition returns
-// its child unwrapped). Inner scroll areas (chat list, chess side panels,
-// Monaco, Analyze stdout) are opted out via `data-lenis-prevent`.
+// Redesign kit (Dec 2026) — Lenis smooth scroll + gradient top progress bar.
+// Both respect prefers-reduced-motion (SmoothScroll no-ops). Inner scroll
+// areas (chat list, chess side panels, Monaco, Analyze stdout) are opted out
+// via `data-lenis-prevent`. Route changes themselves use the plain CSS
+// .page-fade-in (see <PageFade> below) — the old AnimatePresence gradient
+// curtain was deleted 2026-12.
 import SmoothScroll from './components/redesign/motion/SmoothScroll';
-import PageTransition from './components/redesign/motion/PageTransition';
 import ScrollProgress from './components/redesign/ui/ScrollProgress';
 import CommandPalette from './components/redesign/nav/CommandPalette';
 
@@ -57,10 +57,9 @@ const lazyWithReload = (importFn) => lazy(() =>
     throw err;
   })
 );
-// PageTransition removed 2026-05 — the fade/slide on every route was the
-// "flashy switch" the user wanted gone. Routes now render directly.
-// VaultGate is now used inline inside each page (only for the "Save to
-// Vault" toggle), not as a page-level gate.
+// Route-change motion lives in <PageFade> below (plain CSS fade-in, no
+// exit animation). VaultGate is used inline inside each page (only for
+// the "Save to Vault" toggle), not as a page-level gate.
 
 /* ── Lazy page imports ── */
 const Home = lazyWithReload(() => import("./pages/Home"));
@@ -156,6 +155,7 @@ const GestureHammy        = lazyWithReload(() => import("./pages/GestureHammy"))
 const Osint               = lazyWithReload(() => import("./pages/OsintHub"));
 const QRCompiler          = lazyWithReload(() => import("./pages/QRCompiler"));
 const QRShare             = lazyWithReload(() => import("./pages/QRShare"));
+const NotFound            = lazyWithReload(() => import("./pages/NotFound"));
 
 /* ── Codex hub + 50 games ──
  * (Formerly "/arcade" — renamed 2026-09 to reflect a curated, expert-
@@ -236,14 +236,14 @@ import GlassFilter from './components/GlassFilter';
  */
 import { PageBoot } from './components/loaders';
 const B = "animate-pulse bg-slate-200 rounded";
-const BD = "animate-pulse bg-gray-800 rounded";
+const BD = "animate-pulse bg-surface-2 rounded";
 
 // About / Projects / Contact were rewritten with a dark theme (#0a0a0e
 // matches their <section> bg). The old skeleton was bg-slate-200, which
 // caused a white flash before the page rendered — visibly jarring.
 // Now matches the page bg so the transition is invisible.
 const LightPageSkeleton = () => (
-  <div className="min-h-screen bg-[#0a0a0e] pt-28 px-6 pb-16">
+  <div className="min-h-screen bg-bg pt-28 px-6 pb-16">
     <div className="max-w-5xl mx-auto space-y-8">
       <div className={`${BD} h-10 w-64`} />
       <div className={`${BD} h-5 w-96 max-w-full`} />
@@ -264,7 +264,7 @@ const HomeSkeleton = () => (
 );
 
 const DarkPageSkeleton = () => (
-  <div className="min-h-screen bg-gray-950 pt-28 px-6">
+  <div className="min-h-screen bg-bg pt-28 px-6">
     <div className="max-w-6xl mx-auto space-y-6">
       <div className={`${BD} h-12 w-72`} />
       <div className={`${BD} h-5 w-96 max-w-full`} />
@@ -279,7 +279,7 @@ const DarkPageSkeleton = () => (
 );
 
 const ScienceSkeleton = () => (
-  <div className="min-h-screen bg-gray-950 pt-28 px-6">
+  <div className="min-h-screen bg-bg pt-28 px-6">
     <div className="max-w-6xl mx-auto space-y-6">
       <div className={`${BD} h-6 w-32`} style={{borderRadius:20}} />
       <div className={`${BD} h-16 w-80`} />
@@ -292,7 +292,7 @@ const ScienceSkeleton = () => (
 );
 
 const ScienceModuleSkeleton = () => (
-  <div className="min-h-screen bg-gray-950 pt-28 px-6">
+  <div className="min-h-screen bg-bg pt-28 px-6">
     <div className="max-w-6xl mx-auto space-y-5">
       <div className={`${BD} h-4 w-28`} />
       <div className="flex items-center gap-3">
@@ -309,7 +309,7 @@ const ScienceModuleSkeleton = () => (
 );
 
 const AIVideoSkeleton = () => (
-  <div className="min-h-screen bg-gray-950 pt-28 px-5 sm:px-6">
+  <div className="min-h-screen bg-bg pt-28 px-5 sm:px-6">
     <div className="max-w-6xl mx-auto space-y-5">
       <div className={`${BD} h-6 w-44`} style={{borderRadius:20}} />
       <div className={`${BD} h-12 w-72`} />
@@ -334,7 +334,7 @@ const AIVideoSkeleton = () => (
 );
 
 const ContactSkeleton = () => (
-  <div className="min-h-screen bg-[#0a0a0e] pt-28 px-6 pb-16">
+  <div className="min-h-screen bg-bg pt-28 px-6 pb-16">
     <div className="max-w-5xl mx-auto">
       <div className={`${BD} h-10 w-48 mb-6`} />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
@@ -359,16 +359,15 @@ const ArcadeSlugRedirect = () => {
   return <Navigate to={`/codex/${slug || ''}`} replace />;
 };
 
-/* ── Conditional footer (hidden on home) ── */
+/* ── Conditional footer ── */
 const ConditionalFooter = () => {
   const { pathname } = useLocation();
-  if (pathname === '/') return null;
   // Codex individual game routes own the entire viewport (GameShell owns
-  // its own top + bottom bars). Rendering the site Footer under them
+  // its own top + bottom bars). Rendering the site footer under them
   // stacks another sticky/absolute strip against the shell's sticky
   // footer — spacing gets awkward and the "immersive" feel breaks.
   if (/^\/codex\/[^/]+/.test(pathname) || /^\/arcade\/[^/]+/.test(pathname)) return null;
-  return <Footer />;
+  return <MegaFooter />;
 };
 
 /* ── Conditional navbar ──
@@ -492,23 +491,126 @@ const RoutesWithBoundary = ({ children }) => {
   return <RouteErrorBoundary key={boundaryKeyFor(pathname)}>{children}</RouteErrorBoundary>;
 };
 
-/* ── useLocation bridge for the AnimatePresence/PageTransition pair ──
- * Exposes `location` via a render prop so we don't have to hoist the
- * hook call into <App /> (which lives outside <Router>) or break the
- * existing Route tree into a separate component. The AnimatePresence
- * key must change on pathname for the gradient curtain transition to
- * fire, and <Routes location={location}> keeps the OUTGOING subtree
- * frozen on the old location while the new one animates in. */
-const WithLocation = ({ children }) => {
-  const location = useLocation();
-  return children(location);
+/* ── Page fade ──
+ * Replaces the old AnimatePresence + gradient-curtain PageTransition
+ * (deleted 2026-12). The new page gets a single 180ms opacity fade-in
+ * on mount via the .page-fade-in CSS keyframe (tokens.css) — there is
+ * NO exit animation, so the outgoing page never lingers on screen.
+ * prefers-reduced-motion kills the keyframe in CSS, so reduced-motion
+ * users get an instant swap.
+ *
+ * Keyed on the TOP-LEVEL path segment (same rule the curtain used):
+ * moving within a section (/algorithms/arrays → /algorithms/graphs
+ * shared shell, /codex → /codex/tetris) keeps the subtree mounted and
+ * doesn't replay the fade. */
+const PageFade = ({ children }) => {
+  const { pathname } = useLocation();
+  return (
+    <div key={'/' + (pathname.split('/')[1] || '')} className="page-fade-in">
+      {children}
+    </div>
+  );
+};
+
+/* ── antd theme bridge ──
+ * ONE token object serves both themes: every bridged antd token is a CSS
+ * var string that resolves from src/styles/tokens.css, so flipping
+ * html[data-theme] recolours antd live. This includes popups — Modal /
+ * Select / Dropdown / Tooltip render in portals on <body>, outside any
+ * data-theme island, but CSS custom properties cascade from <html>, so
+ * portaled surfaces resolve the active theme correctly.
+ *
+ * colorPrimary = rgb(var(--accent-c)) → amber 246 178 60 in dark,
+ * darkened amber 161 98 7 in light — visually identical to the old
+ * two-object setup. antd can't math hover/active tints out of a var()
+ * string (its palette generator needs a parseable colour), so the
+ * derived colorPrimary* shades are pinned explicitly with alpha forms.
+ * The dark/default `algorithm` still switches per theme so every token
+ * we DON'T bridge (errors, fills, shadows) stays theme-correct. */
+const ANTD_TOKENS = {
+  colorPrimary:            'rgb(var(--accent-c))',
+  colorPrimaryHover:       'rgb(var(--accent-c) / 0.85)',
+  colorPrimaryActive:      'rgb(var(--accent-c) / 0.72)',
+  colorPrimaryBg:          'rgb(var(--accent-c) / 0.12)',
+  colorPrimaryBgHover:     'rgb(var(--accent-c) / 0.18)',
+  colorPrimaryBorder:      'rgb(var(--accent-c) / 0.4)',
+  colorPrimaryBorderHover: 'rgb(var(--accent-c) / 0.6)',
+  colorPrimaryText:        'rgb(var(--accent-c))',
+  colorPrimaryTextHover:   'rgb(var(--accent-c) / 0.85)',
+  colorPrimaryTextActive:  'rgb(var(--accent-c) / 0.72)',
+  controlOutline:          'rgb(var(--accent-c) / 0.2)',
+  colorBgContainer:        'rgb(var(--surface-1-c))',
+  colorBgElevated:         'rgb(var(--surface-2-c))',
+  colorBorder:             'var(--line-strong)',
+  colorBorderSecondary:    'var(--line)',
+  colorText:               'rgb(var(--ink-1-c))',
+  colorTextSecondary:      'rgb(var(--ink-2-c))',
+  colorTextTertiary:       'rgb(var(--ink-3-c))',
+  colorTextQuaternary:     'rgb(var(--ink-3-c) / 0.65)',
+  colorTextPlaceholder:    'rgb(var(--ink-3-c))',
+  borderRadius: 10,
+};
+
+/* Popup-heavy components get their surfaces pinned to the elevated /
+ * surface tokens so light-theme popovers read correctly (the old
+ * hardcoded per-theme hexes left several popups near-black on paper). */
+const ANTD_COMPONENTS = {
+  Modal: {
+    contentBg:  'rgb(var(--surface-1-c))',
+    headerBg:   'rgb(var(--surface-1-c))',
+    footerBg:   'transparent',
+    titleColor: 'rgb(var(--ink-1-c))',
+  },
+  Tabs: {
+    itemColor:         'rgb(var(--ink-2-c))',
+    itemHoverColor:    'rgb(var(--ink-1-c))',
+    itemSelectedColor: 'rgb(var(--accent-c))',
+    inkBarColor:       'rgb(var(--accent-c))',
+    cardBg:            'rgb(var(--surface-2-c))',
+  },
+  Upload: {
+    // Dragger idle fill — otherwise derived from an unparseable base.
+    colorFillAlter: 'rgb(var(--surface-2-c))',
+  },
+  Select: {
+    selectorBg:          'rgb(var(--surface-1-c))',
+    optionActiveBg:      'rgb(var(--surface-2-c))',
+    optionSelectedBg:    'rgb(var(--accent-c) / 0.15)',
+    optionSelectedColor: 'rgb(var(--ink-1-c))',
+  },
+  Dropdown: {
+    controlItemBgHover:       'rgb(var(--surface-2-c))',
+    controlItemBgActive:      'rgb(var(--accent-c) / 0.15)',
+    controlItemBgActiveHover: 'rgb(var(--accent-c) / 0.22)',
+  },
+  Tooltip: {
+    // Lift the bubble toward ink so it separates from the page in BOTH
+    // themes (plain surface-2 vanishes against the dark bg).
+    colorBgSpotlight:    'color-mix(in srgb, rgb(var(--surface-2-c)) 85%, rgb(var(--ink-1-c)))',
+    colorTextLightSolid: 'rgb(var(--ink-1-c))',
+  },
+};
+
+/* antd follows <html data-theme> — re-renders on the "themechange"
+ * event dispatched by useTheme so every antd surface flips algorithms
+ * without a reload. */
+const useSiteTheme = () => {
+  const [mode, setMode] = useState(() => document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+  useEffect(() => {
+    const onChange = (e) => setMode(e.detail?.theme === 'light' ? 'light' : 'dark');
+    window.addEventListener('themechange', onChange);
+    return () => window.removeEventListener('themechange', onChange);
+  }, []);
+  return mode;
 };
 
 const App = () => {
+  const mode = useSiteTheme();
   return (
     <ConfigProvider theme={{
-      algorithm: theme.darkAlgorithm,
-      token: { colorPrimary: '#22d3ee', borderRadius: 10, colorBgContainer: '#111827', colorBgElevated: '#1f2937', colorBorder: '#374151' },
+      algorithm: mode === 'light' ? theme.defaultAlgorithm : theme.darkAlgorithm,
+      token: ANTD_TOKENS,
+      components: ANTD_COMPONENTS,
     }}>
     <VaultProvider>
     <VaultModal />
@@ -520,15 +622,9 @@ const App = () => {
         <CommandPalette />
         <ScrollProgress />
         <SmoothScroll>
-        <WithLocation>
-          {(location) => (
-          <AnimatePresence mode="wait">
-          {/* Keyed on the TOP-LEVEL segment, not the full pathname — moving
-              between /algorithms/arrays → /algorithms/graphs (shared shell)
-              or /codex → /codex/tetris shouldn't fire the full curtain. */}
-          <PageTransition key={'/' + (location.pathname.split('/')[1] || '')}>
+        <PageFade>
           <RoutesWithBoundary>
-          <Routes location={location}>
+          <Routes>
           <Route path='/' element={<Suspense fallback={<PageBoot variant="cosmos" />}><Home /></Suspense>} />
           <Route path='/about' element={<Suspense fallback={<PageBoot />}><About /></Suspense>} />
           <Route path='/projects' element={<Suspense fallback={<PageBoot />}><Projects /></Suspense>} />
@@ -745,16 +841,12 @@ const App = () => {
           <Route path='/arcade'        element={<Navigate to='/codex' replace />} />
           <Route path='/arcade/:slug'  element={<ArcadeSlugRedirect />} />
 
-          {/* Catch-all — any unknown URL bounces to home instead of 404.
-              Visitors fat-fingering /settngs or /chses end up somewhere
-              real instead of staring at a blank page. */}
-          <Route path='*' element={<Navigate to='/' replace />} />
+          {/* Catch-all — unknown URLs land on the designed 404 (route
+              search + surprise-me) instead of silently bouncing home. */}
+          <Route path='*' element={<Suspense fallback={<PageBoot />}><NotFound /></Suspense>} />
           </Routes>
           </RoutesWithBoundary>
-          </PageTransition>
-          </AnimatePresence>
-          )}
-        </WithLocation>
+        </PageFade>
         <ConditionalFooter />
         </SmoothScroll>
       </Router>
