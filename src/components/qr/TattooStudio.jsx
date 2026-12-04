@@ -463,7 +463,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
               variant='primary'
               icon={<ThunderboltFilled />}
               loading={analyzing}
-              disabled={!file}
+              disabled={!file || analyzing || offlineRunning}
               onClick={runAnalyze}
               block>
               {analyzing ? 'Analysing with deep vision…' : 'Analyze tattoo'}
@@ -490,6 +490,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                       variant='ghost'
                       icon={<ExperimentOutlined />}
                       loading={offlineRunning}
+                      disabled={!file || analyzing || offlineRunning}
                       onClick={runOfflineAnalyze}>
                       Analyse with deep vision
                     </Button>
@@ -696,7 +697,11 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
               <Button variant='ghost' onClick={usePayloadNow} disabled={!analysis.suggested_qr_payload}>
                 Use suggested payload
               </Button>
-              <Button variant='success' loading={saving} onClick={saveTattooQr}>
+              <Button
+                variant='success'
+                loading={saving}
+                disabled={saving || !(usePayload ? analysis.suggested_qr_payload : (currentPayload || analysis.suggested_qr_payload))}
+                onClick={saveTattooQr}>
                 Save this tattoo QR
               </Button>
             </div>

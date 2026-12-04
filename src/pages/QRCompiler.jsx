@@ -25,9 +25,9 @@ import {
 import katex from 'katex'
 import qrcode from 'qrcode-generator'
 import jsQR from 'jsqr'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import {
-  createQrSave, listQrSaves, deleteQrSave, patchQrSave,
+  createQrSave, listQrSaves, deleteQrSave, patchQrSave, getQrSave,
 } from '../api/qrSaves'
 import { notice } from '../lib/notice'
 import QRScenes3D from '../components/qr/QRScenes3D'
@@ -1415,6 +1415,27 @@ ${inner}
     if (s.logoPct != null) setLogoPct(s.logoPct)
     notice.info(`Restored: ${h.title || 'Untitled'}`)
   }
+  // Round-trip from the share page — QRShare's "Open in editor" navigates
+  // here with { state: { restoreId } }. Fetch that row once and hydrate
+  // the editor through the same restore path the library cards use.
+  const location = useLocation()
+  const restoredIdRef = useRef(null)
+  useEffect(() => {
+    const rid = location.state?.restoreId
+    if (!rid || restoredIdRef.current === rid) return
+    restoredIdRef.current = rid
+    ;(async () => {
+      try {
+        const data = await getQrSave(rid)
+        if (data?.item) restoreHistory(data.item)
+        else notice.error('Could not load the saved QR')
+      } catch (e) {
+        notice.error(e.message || 'Could not load the saved QR')
+      }
+    })()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state])
+
   const deleteHistory = async (id) => {
     try {
       await deleteQrSave(id)
@@ -2047,7 +2068,7 @@ ${inner}
                 <FieldHelp>Sweep this to see the RS ceiling in action. Below the ECC budget, the scan is unaffected — above it, decoding fails abruptly.</FieldHelp>
               </Row>
               <div className='mt-4 flex gap-2 flex-wrap'>
-                <Button variant='primary' icon={<ExperimentOutlined />} onClick={runSweep}>
+                <Button variant='primary' icon={<ExperimentOutlined />} onClick={runSweep} disabled={!matrixData}>
                   Run 0→40% sweep
                 </Button>
                 <Button variant='ghost' onClick={() => setDamageSeed((s) => s + 1)}>
@@ -2117,7 +2138,7 @@ ${inner}
           </div>
           <div className='flex flex-col md:flex-row md:items-center gap-4'>
             <Button variant='primary' size='large' icon={<ThunderboltFilled />}
-              loading={optRunning} onClick={runOptimize}>
+              loading={optRunning} disabled={!payload || optRunning} onClick={runOptimize}>
               Run grid search
             </Button>
             <div className='flex-1'>
@@ -2142,14 +2163,14 @@ ${inner}
             <h2 className='font-bold text-lg'>8. Export</h2>
           </div>
           <div className='flex flex-wrap gap-2'>
-            <Button variant='primary' icon={<DownloadOutlined />} onClick={() => downloadPNG(1)}>
+            <Button variant='primary' icon={<DownloadOutlined />} onClick={() => downloadPNG(1)} disabled={!matrixData}>
               PNG
             </Button>
-            <Button variant='ghost' icon={<DownloadOutlined />} onClick={() => downloadPNG(2)}>PNG 2×</Button>
-            <Button variant='ghost' icon={<DownloadOutlined />} onClick={() => downloadPNG(4)}>PNG 4×</Button>
-            <Button variant='ghost' icon={<DownloadOutlined />} onClick={() => downloadPNG(8)}>PNG 8×</Button>
-            <Button variant='accent' icon={<DownloadOutlined />} onClick={downloadSVG}>SVG</Button>
-            <Button variant='success' loading={saving} onClick={saveToLibrary}>
+            <Button variant='ghost' icon={<DownloadOutlined />} onClick={() => downloadPNG(2)} disabled={!matrixData}>PNG 2×</Button>
+            <Button variant='ghost' icon={<DownloadOutlined />} onClick={() => downloadPNG(4)} disabled={!matrixData}>PNG 4×</Button>
+            <Button variant='ghost' icon={<DownloadOutlined />} onClick={() => downloadPNG(8)} disabled={!matrixData}>PNG 8×</Button>
+            <Button variant='accent' icon={<DownloadOutlined />} onClick={downloadSVG} disabled={!matrixData}>SVG</Button>
+            <Button variant='success' loading={saving} disabled={!payload || saving} onClick={saveToLibrary}>
               Save to my library
             </Button>
           </div>
@@ -2218,7 +2239,7 @@ ${inner}
               <Button variant='ghost' icon={<ReloadOutlined />} loading={historyLoading} onClick={refreshHistory}>
                 Refresh
               </Button>
-              <Button variant='primary' loading={saving} onClick={saveToLibrary}>
+              <Button variant='primary' loading={saving} disabled={!payload || saving} onClick={saveToLibrary}>
                 Save current
               </Button>
             </div>

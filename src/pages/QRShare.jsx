@@ -2,17 +2,21 @@
 // with the link (assuming the row is public) can view + scan. Owners
 // see extra controls (toggle public, delete, open in editor).
 //
-// The rendered QR uses the baked PNG preview stored server-side so we
-// don't need to reproduce the entire QRCompiler pipeline here — the
-// PNG was already scan-tested on the source device.
+// The rendered QR prefers the baked PNG preview stored server-side (it
+// was already scan-tested on the source device). Rows saved without one
+// (e.g. Tattoo Studio) are re-rendered live from payload + styleConfig
+// and verified with jsQR before we claim they scan.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Switch, Tooltip } from 'antd';
+import qrcode from 'qrcode-generator';
+import jsQR from 'jsqr';
 import { LuxeLoader } from '../components/loaders';
 import {
-  ArrowLeftOutlined, CopyOutlined, DeleteOutlined,
+  ArrowLeftOutlined, CopyOutlined, DeleteOutlined, DownloadOutlined,
   EditOutlined, LinkOutlined, EyeOutlined, WarningFilled,
+  CheckCircleFilled, CloseCircleFilled,
 } from '@ant-design/icons';
 import { Button } from '../components/ui';
 import { getQrSave, patchQrSave, deleteQrSave } from '../api/qrSaves';
@@ -32,6 +36,78 @@ function maskPayload(payload, kind) {
     return payload.replace(/(P:)([^;]*)/, (_m, prefix) => `${prefix}••••••••`);
   }
   return payload;
+}
+
+// Live fallback renderer — rows saved without a baked PNG (e.g. Tattoo
+// Studio saves) are re-rendered client-side from payload + styleConfig.
+// A safe subset of the 2D editor's paint path: square / rounded / dot
+// cells, optional two-stop linear gradient, module gap + corner radius.
+function renderSavedQr(canvas, payload, style = {}, size = 560) {
+  let qr;
+  try {
+    const ecc = ['L', 'M', 'Q', 'H'].includes(style.ecc) ? style.ecc : 'H';
+    qr = qrcode(0, ecc);
+    qr.addData(payload);
+    qr.make();
+  } catch { return false; }
+  const N = qr.getModuleCount();
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = style.bgColor || '#ffffff';
+  ctx.fillRect(0, 0, size, size);
+
+  const margin = Math.round(size * 0.06);
+  const cell = (size - margin * 2) / N;
+
+  let fill;
+  if (style.gradientOn && style.fgColor2) {
+    const angle = (((Number(style.gradientAngle) || 135) % 360) * Math.PI) / 180;
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = size / 2;
+    const g = ctx.createLinearGradient(
+      cx - Math.cos(angle) * r, cy - Math.sin(angle) * r,
+      cx + Math.cos(angle) * r, cy + Math.sin(angle) * r,
+    );
+    g.addColorStop(0, style.fgColor || '#0a0a0e');
+    g.addColorStop(1, style.fgColor2);
+    fill = g;
+  } else {
+    fill = style.fgColor || '#0a0a0e';
+  }
+  ctx.fillStyle = fill;
+
+  const gap = Math.max(0, Math.min(0.3, Number(style.gap) || 0));
+  const radiusPct = Math.max(0, Math.min(100, Number(style.radius ?? 60)));
+  const shape = style.cellShape;
+  for (let row = 0; row < N; row++) {
+    for (let col = 0; col < N; col++) {
+      if (!qr.isDark(row, col)) continue;
+      const x = margin + col * cell;
+      const y = margin + row * cell;
+      const w = cell * (1 - gap);
+      const off = (cell - w) / 2;
+      if (shape === 'Dot') {
+        ctx.beginPath();
+        ctx.arc(x + cell / 2, y + cell / 2, w / 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (shape === 'Rounded') {
+        const rr = (w * radiusPct) / 200;
+        ctx.beginPath();
+        ctx.moveTo(x + off + rr, y + off);
+        ctx.arcTo(x + off + w, y + off, x + off + w, y + off + w, rr);
+        ctx.arcTo(x + off + w, y + off + w, x + off, y + off + w, rr);
+        ctx.arcTo(x + off, y + off + w, x + off, y + off, rr);
+        ctx.arcTo(x + off, y + off, x + off + w, y + off, rr);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
+      }
+    }
+  }
+  return true;
 }
 
 function KindPill({ kind }) {
@@ -65,6 +141,13 @@ export default function QRShare() {
   const [isOwner, setIsOwner] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // Live-render state for rows without a baked PNG. `liveOk` is null while
+  // nothing has rendered, true/false once the canvas paint settled.
+  // `liveScan` is the jsQR verification of that canvas.
+  const liveCanvasRef = useRef(null);
+  const [liveOk, setLiveOk] = useState(null);
+  const [liveScan, setLiveScan] = useState(null);
+
   useEffect(() => { document.title = 'Scan · Sid'; }, []);
 
   useEffect(() => {
@@ -85,6 +168,44 @@ export default function QRShare() {
     })();
     return () => { cancel = true; };
   }, [id]);
+
+  useEffect(() => {
+    setLiveOk(null);
+    setLiveScan(null);
+    if (!item || item.pngDataUrl || !item.payload) return;
+    const canvas = liveCanvasRef.current;
+    if (!canvas) return;
+    const ok = renderSavedQr(canvas, item.payload, item.styleConfig || {});
+    setLiveOk(ok);
+    if (!ok) return;
+    try {
+      const ctx = canvas.getContext('2d');
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const res = jsQR(img.data, img.width, img.height);
+      setLiveScan({ ok: !!res && res.data === item.payload, data: res?.data || '' });
+    } catch {
+      setLiveScan({ ok: false, data: '' });
+    }
+  }, [item]);
+
+  const downloadPng = () => {
+    if (!item) return;
+    const name = `qr-${(item.title || 'shared').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${id}.png`;
+    const a = document.createElement('a');
+    if (item.pngDataUrl) {
+      a.href = item.pngDataUrl;
+    } else if (liveOk && liveCanvasRef.current) {
+      a.href = liveCanvasRef.current.toDataURL('image/png');
+    } else {
+      return;
+    }
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+
+  const canDownload = !!(item && (item.pngDataUrl || liveOk));
 
   const shareUrl = useMemo(() => {
     if (typeof window === 'undefined') return '';
@@ -199,6 +320,42 @@ export default function QRShare() {
                     style={{ background: 'color-mix(in srgb, var(--cat-tool) 55%, transparent)' }}
                   />
                 </div>
+              ) : item.payload ? (
+                <>
+                  <div
+                    className={`relative rounded-2xl p-3 border border-line-strong ${liveOk === false ? 'hidden' : ''}`}
+                    style={{
+                      background: 'linear-gradient(180deg, rgb(var(--surface-2-c) / 0.7), rgb(var(--bg-c) / 0.6))',
+                      boxShadow: '0 0 0 1px color-mix(in srgb, var(--cat-tool) 25%, transparent), 0 18px 48px -18px color-mix(in srgb, var(--cat-tool) 45%, transparent)',
+                    }}>
+                    <div className='rounded-lg overflow-hidden bg-white'>
+                      <canvas
+                        ref={liveCanvasRef}
+                        className='block w-full max-w-[420px] h-auto'
+                        aria-label='QR code rendered from the saved style'
+                      />
+                    </div>
+                    <div
+                      aria-hidden
+                      className='absolute -bottom-2 left-1/2 -translate-x-1/2 h-2 w-3/4 rounded-full blur-md opacity-60'
+                      style={{ background: 'color-mix(in srgb, var(--cat-tool) 55%, transparent)' }}
+                    />
+                  </div>
+                  {liveOk === false && (
+                    <div className='w-full max-w-[420px] aspect-square rounded-lg bg-ink-1/[0.04] border border-line flex items-center justify-center text-ink-2 text-sm'>
+                      Payload too large to render here — copy it instead.
+                    </div>
+                  )}
+                  {liveOk && liveScan && (
+                    <div className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs border
+                      ${liveScan.ok
+                        ? 'border-accent-emerald/30 bg-accent-emerald/10 text-accent-emerald'
+                        : 'border-rose-brand/30 bg-rose-brand/10 text-rose-brand'}`}>
+                      {liveScan.ok ? <CheckCircleFilled /> : <CloseCircleFilled />}
+                      {liveScan.ok ? 'Rendered live · scan-verified' : 'Rendered live · could not verify decode'}
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className='w-full max-w-[420px] aspect-square rounded-lg bg-ink-1/[0.04] border border-line flex items-center justify-center text-ink-2 text-sm'>
                   No preview available
@@ -229,6 +386,9 @@ export default function QRShare() {
                 </Button>
                 <Button variant='ghost' icon={<LinkOutlined />} onClick={copyLink}>
                   Copy share link
+                </Button>
+                <Button variant='ghost' icon={<DownloadOutlined />} onClick={downloadPng} disabled={!canDownload}>
+                  Download PNG
                 </Button>
               </div>
 
