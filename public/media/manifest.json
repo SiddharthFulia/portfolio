@@ -1,0 +1,888 @@
+{
+  "about": {
+    "title": "About",
+    "poster": {
+      "dark": "/media/about.dark.webp",
+      "light": "/media/about.light.webp"
+    },
+    "video": "/media/about.webm"
+  },
+  "projects": {
+    "title": "Projects",
+    "poster": {
+      "dark": "/media/projects.dark.webp",
+      "light": "/media/projects.light.webp"
+    },
+    "video": "/media/projects.webm"
+  },
+  "lab": {
+    "title": "Lab",
+    "poster": {
+      "dark": "/media/lab.dark.webp",
+      "light": "/media/lab.light.webp"
+    },
+    "video": "/media/lab.webm"
+  },
+  "contact": {
+    "title": "Contact",
+    "poster": {
+      "dark": "/media/contact.dark.webp",
+      "light": "/media/contact.light.webp"
+    },
+    "video": "/media/contact.webm"
+  },
+  "ai": {
+    "title": "AI Chat",
+    "poster": {
+      "dark": "/media/ai.dark.webp",
+      "light": "/media/ai.light.webp"
+    },
+    "video": "/media/ai.webm"
+  },
+  "ai-studio": {
+    "title": "AI Studio",
+    "poster": {
+      "dark": "/media/ai-studio.dark.webp",
+      "light": "/media/ai-studio.light.webp"
+    },
+    "video": "/media/ai-studio.webm"
+  },
+  "ai-video": {
+    "title": "AI Video Studio",
+    "poster": {
+      "dark": "/media/ai-video.dark.webp",
+      "light": "/media/ai-video.light.webp"
+    },
+    "video": "/media/ai-video.webm"
+  },
+  "ai-video-tab-cinema": {
+    "title": "Cinema",
+    "poster": {
+      "dark": "/media/ai-video-tab-cinema.dark.webp",
+      "light": "/media/ai-video-tab-cinema.light.webp"
+    },
+    "video": "/media/ai-video-tab-cinema.webm"
+  },
+  "image-enhancer": {
+    "title": "Image Studio",
+    "poster": {
+      "dark": "/media/image-enhancer.dark.webp",
+      "light": "/media/image-enhancer.light.webp"
+    },
+    "video": "/media/image-enhancer.webm"
+  },
+  "audio": {
+    "title": "Audio Studio",
+    "poster": {
+      "dark": "/media/audio.dark.webp",
+      "light": "/media/audio.light.webp"
+    },
+    "video": "/media/audio.webm"
+  },
+  "lipsync": {
+    "title": "Lip Sync",
+    "poster": {
+      "dark": "/media/lipsync.dark.webp",
+      "light": "/media/lipsync.light.webp"
+    },
+    "video": "/media/lipsync.webm"
+  },
+  "3d": {
+    "title": "3D Studio",
+    "poster": {
+      "dark": "/media/3d.dark.webp",
+      "light": "/media/3d.light.webp"
+    },
+    "video": "/media/3d.webm"
+  },
+  "room": {
+    "title": "Room Designer",
+    "poster": {
+      "dark": "/media/room.dark.webp",
+      "light": "/media/room.light.webp"
+    },
+    "video": "/media/room.webm"
+  },
+  "realism": {
+    "title": "Realism",
+    "poster": {
+      "dark": "/media/realism.dark.webp",
+      "light": "/media/realism.light.webp"
+    },
+    "video": "/media/realism.webm"
+  },
+  "edit": {
+    "title": "Video Editor",
+    "poster": {
+      "dark": "/media/edit.dark.webp",
+      "light": "/media/edit.light.webp"
+    },
+    "video": "/media/edit.webm"
+  },
+  "showreel": {
+    "title": "Showreel",
+    "poster": {
+      "dark": "/media/showreel.dark.webp",
+      "light": "/media/showreel.light.webp"
+    },
+    "video": "/media/showreel.webm"
+  },
+  "splat": {
+    "title": "Splat Viewer",
+    "poster": {
+      "dark": "/media/splat.dark.webp",
+      "light": "/media/splat.light.webp"
+    },
+    "video": "/media/splat.webm"
+  },
+  "vision": {
+    "title": "Vision",
+    "poster": {
+      "dark": "/media/vision.dark.webp",
+      "light": "/media/vision.light.webp"
+    },
+    "video": "/media/vision.webm"
+  },
+  "chess": {
+    "title": "Chess",
+    "poster": {
+      "dark": "/media/chess.dark.webp",
+      "light": "/media/chess.light.webp"
+    },
+    "video": "/media/chess.webm"
+  },
+  "codex": {
+    "title": "Codex",
+    "poster": {
+      "dark": "/media/codex.dark.webp",
+      "light": "/media/codex.light.webp"
+    },
+    "video": "/media/codex.webm"
+  },
+  "qr": {
+    "title": "QR Compiler",
+    "poster": {
+      "dark": "/media/qr.dark.webp",
+      "light": "/media/qr.light.webp"
+    },
+    "video": "/media/qr.webm"
+  },
+  "osint": {
+    "title": "OSINT Hub",
+    "poster": {
+      "dark": "/media/osint.dark.webp",
+      "light": "/media/osint.light.webp"
+    },
+    "video": "/media/osint.webm"
+  },
+  "pathfinding": {
+    "title": "City Pathfinding",
+    "poster": {
+      "dark": "/media/pathfinding.dark.webp",
+      "light": "/media/pathfinding.light.webp"
+    },
+    "video": "/media/pathfinding.webm"
+  },
+  "science": {
+    "title": "Cosmos",
+    "poster": {
+      "dark": "/media/science.dark.webp",
+      "light": "/media/science.light.webp"
+    },
+    "video": "/media/science.webm"
+  },
+  "physics": {
+    "title": "Double Pendulum",
+    "poster": {
+      "dark": "/media/physics.dark.webp",
+      "light": "/media/physics.light.webp"
+    },
+    "video": "/media/physics.webm"
+  },
+  "chernobyl": {
+    "title": "Chernobyl RBMK",
+    "poster": {
+      "dark": "/media/chernobyl.dark.webp",
+      "light": "/media/chernobyl.light.webp"
+    },
+    "video": "/media/chernobyl.webm"
+  },
+  "atoms": {
+    "title": "Atom Playground",
+    "poster": {
+      "dark": "/media/atoms.dark.webp",
+      "light": "/media/atoms.light.webp"
+    },
+    "video": "/media/atoms.webm"
+  },
+  "explore": {
+    "title": "Explore",
+    "poster": {
+      "dark": "/media/explore.dark.webp",
+      "light": "/media/explore.light.webp"
+    },
+    "video": "/media/explore.webm"
+  },
+  "runner": {
+    "title": "Hand Runner",
+    "poster": {
+      "dark": "/media/runner.dark.webp",
+      "light": "/media/runner.light.webp"
+    },
+    "video": "/media/runner.webm"
+  },
+  "hand": {
+    "title": "Air Drawing",
+    "poster": {
+      "dark": "/media/hand.dark.webp",
+      "light": "/media/hand.light.webp"
+    },
+    "video": "/media/hand.webm"
+  },
+  "gesture-memes": {
+    "title": "Gesture Memes",
+    "poster": {
+      "dark": "/media/gesture-memes.dark.webp",
+      "light": "/media/gesture-memes.light.webp"
+    },
+    "video": "/media/gesture-memes.webm"
+  },
+  "gesture-hammy": {
+    "title": "Gesture Hammy",
+    "poster": {
+      "dark": "/media/gesture-hammy.dark.webp",
+      "light": "/media/gesture-hammy.light.webp"
+    },
+    "video": "/media/gesture-hammy.webm"
+  },
+  "algorithms": {
+    "title": "Algorithms",
+    "poster": {
+      "dark": "/media/algorithms.dark.webp",
+      "light": "/media/algorithms.light.webp"
+    },
+    "video": "/media/algorithms.webm"
+  },
+  "summarizer": {
+    "title": "Summarizer",
+    "poster": {
+      "dark": "/media/summarizer.dark.webp",
+      "light": "/media/summarizer.light.webp"
+    },
+    "video": "/media/summarizer.webm"
+  },
+  "yt-dl": {
+    "title": "YouTube DL",
+    "poster": {
+      "dark": "/media/yt-dl.dark.webp",
+      "light": "/media/yt-dl.light.webp"
+    },
+    "video": "/media/yt-dl.webm"
+  },
+  "science-apod": {
+    "title": "Science · apod",
+    "poster": {
+      "dark": "/media/science-apod.dark.webp",
+      "light": "/media/science-apod.light.webp"
+    },
+    "video": "/media/science-apod.webm"
+  },
+  "science-epic": {
+    "title": "Science · epic",
+    "poster": {
+      "dark": "/media/science-epic.dark.webp",
+      "light": "/media/science-epic.light.webp"
+    },
+    "video": "/media/science-epic.webm"
+  },
+  "science-imagery": {
+    "title": "Science · imagery",
+    "poster": {
+      "dark": "/media/science-imagery.dark.webp",
+      "light": "/media/science-imagery.light.webp"
+    },
+    "video": "/media/science-imagery.webm"
+  },
+  "science-media": {
+    "title": "Science · media",
+    "poster": {
+      "dark": "/media/science-media.dark.webp",
+      "light": "/media/science-media.light.webp"
+    },
+    "video": "/media/science-media.webm"
+  },
+  "science-weather": {
+    "title": "Science · weather",
+    "poster": {
+      "dark": "/media/science-weather.dark.webp",
+      "light": "/media/science-weather.light.webp"
+    },
+    "video": "/media/science-weather.webm"
+  },
+  "science-earth": {
+    "title": "Science · earth",
+    "poster": {
+      "dark": "/media/science-earth.dark.webp",
+      "light": "/media/science-earth.light.webp"
+    },
+    "video": "/media/science-earth.webm"
+  },
+  "science-asteroids": {
+    "title": "Science · asteroids",
+    "poster": {
+      "dark": "/media/science-asteroids.dark.webp",
+      "light": "/media/science-asteroids.light.webp"
+    },
+    "video": "/media/science-asteroids.webm"
+  },
+  "science-fireballs": {
+    "title": "Science · fireballs",
+    "poster": {
+      "dark": "/media/science-fireballs.dark.webp",
+      "light": "/media/science-fireballs.light.webp"
+    },
+    "video": "/media/science-fireballs.webm"
+  },
+  "science-satellites": {
+    "title": "Science · satellites",
+    "poster": {
+      "dark": "/media/science-satellites.dark.webp",
+      "light": "/media/science-satellites.light.webp"
+    },
+    "video": "/media/science-satellites.webm"
+  },
+  "science-tech": {
+    "title": "Science · tech",
+    "poster": {
+      "dark": "/media/science-tech.dark.webp",
+      "light": "/media/science-tech.light.webp"
+    },
+    "video": "/media/science-tech.webm"
+  },
+  "explore-pokedex": {
+    "title": "Explore · pokedex",
+    "poster": {
+      "dark": "/media/explore-pokedex.dark.webp",
+      "light": "/media/explore-pokedex.light.webp"
+    },
+    "video": "/media/explore-pokedex.webm"
+  },
+  "explore-rickmorty": {
+    "title": "Explore · rickmorty",
+    "poster": {
+      "dark": "/media/explore-rickmorty.dark.webp",
+      "light": "/media/explore-rickmorty.light.webp"
+    },
+    "video": "/media/explore-rickmorty.webm"
+  },
+  "explore-launches": {
+    "title": "Explore · launches",
+    "poster": {
+      "dark": "/media/explore-launches.dark.webp",
+      "light": "/media/explore-launches.light.webp"
+    },
+    "video": "/media/explore-launches.webm"
+  },
+  "explore-mtg": {
+    "title": "Explore · mtg",
+    "poster": {
+      "dark": "/media/explore-mtg.dark.webp",
+      "light": "/media/explore-mtg.light.webp"
+    },
+    "video": "/media/explore-mtg.webm"
+  },
+  "explore-memes": {
+    "title": "Explore · memes",
+    "poster": {
+      "dark": "/media/explore-memes.dark.webp",
+      "light": "/media/explore-memes.light.webp"
+    },
+    "video": "/media/explore-memes.webm"
+  },
+  "explore-food": {
+    "title": "Explore · food",
+    "poster": {
+      "dark": "/media/explore-food.dark.webp",
+      "light": "/media/explore-food.light.webp"
+    },
+    "video": "/media/explore-food.webm"
+  },
+  "explore-dogs": {
+    "title": "Explore · dogs",
+    "poster": {
+      "dark": "/media/explore-dogs.dark.webp",
+      "light": "/media/explore-dogs.light.webp"
+    },
+    "video": "/media/explore-dogs.webm"
+  },
+  "explore-countries": {
+    "title": "Explore · countries",
+    "poster": {
+      "dark": "/media/explore-countries.dark.webp",
+      "light": "/media/explore-countries.light.webp"
+    },
+    "video": "/media/explore-countries.webm"
+  },
+  "explore-quotes": {
+    "title": "Explore · quotes",
+    "poster": {
+      "dark": "/media/explore-quotes.dark.webp",
+      "light": "/media/explore-quotes.light.webp"
+    },
+    "video": "/media/explore-quotes.webm"
+  },
+  "codex-breakout": {
+    "title": "Breakout",
+    "poster": {
+      "dark": "/media/codex-breakout.dark.webp",
+      "light": "/media/codex-breakout.light.webp"
+    },
+    "video": "/media/codex-breakout.webm"
+  },
+  "codex-space-invaders": {
+    "title": "Space Invaders",
+    "poster": {
+      "dark": "/media/codex-space-invaders.dark.webp",
+      "light": "/media/codex-space-invaders.light.webp"
+    },
+    "video": "/media/codex-space-invaders.webm"
+  },
+  "codex-asteroids": {
+    "title": "Asteroids",
+    "poster": {
+      "dark": "/media/codex-asteroids.dark.webp",
+      "light": "/media/codex-asteroids.light.webp"
+    },
+    "video": "/media/codex-asteroids.webm"
+  },
+  "codex-missile-command": {
+    "title": "Missile Command",
+    "poster": {
+      "dark": "/media/codex-missile-command.dark.webp",
+      "light": "/media/codex-missile-command.light.webp"
+    },
+    "video": "/media/codex-missile-command.webm"
+  },
+  "codex-frogger": {
+    "title": "Frogger",
+    "poster": {
+      "dark": "/media/codex-frogger.dark.webp",
+      "light": "/media/codex-frogger.light.webp"
+    },
+    "video": "/media/codex-frogger.webm"
+  },
+  "codex-tetris": {
+    "title": "Tetris",
+    "poster": {
+      "dark": "/media/codex-tetris.dark.webp",
+      "light": "/media/codex-tetris.light.webp"
+    },
+    "video": "/media/codex-tetris.webm"
+  },
+  "codex-twenty48": {
+    "title": "2048",
+    "poster": {
+      "dark": "/media/codex-twenty48.dark.webp",
+      "light": "/media/codex-twenty48.light.webp"
+    },
+    "video": "/media/codex-twenty48.webm"
+  },
+  "codex-sudoku": {
+    "title": "Sudoku",
+    "poster": {
+      "dark": "/media/codex-sudoku.dark.webp",
+      "light": "/media/codex-sudoku.light.webp"
+    },
+    "video": "/media/codex-sudoku.webm"
+  },
+  "codex-minesweeper": {
+    "title": "Minesweeper",
+    "poster": {
+      "dark": "/media/codex-minesweeper.dark.webp",
+      "light": "/media/codex-minesweeper.light.webp"
+    },
+    "video": "/media/codex-minesweeper.webm"
+  },
+  "codex-wordle": {
+    "title": "Wordle",
+    "poster": {
+      "dark": "/media/codex-wordle.dark.webp",
+      "light": "/media/codex-wordle.light.webp"
+    },
+    "video": "/media/codex-wordle.webm"
+  },
+  "codex-slitherlink": {
+    "title": "Slitherlink",
+    "poster": {
+      "dark": "/media/codex-slitherlink.dark.webp",
+      "light": "/media/codex-slitherlink.light.webp"
+    },
+    "video": "/media/codex-slitherlink.webm"
+  },
+  "codex-nurikabe": {
+    "title": "Nurikabe",
+    "poster": {
+      "dark": "/media/codex-nurikabe.dark.webp",
+      "light": "/media/codex-nurikabe.light.webp"
+    },
+    "video": "/media/codex-nurikabe.webm"
+  },
+  "codex-nonogram": {
+    "title": "Nonogram",
+    "poster": {
+      "dark": "/media/codex-nonogram.dark.webp",
+      "light": "/media/codex-nonogram.light.webp"
+    },
+    "video": "/media/codex-nonogram.webm"
+  },
+  "codex-hitori": {
+    "title": "Hitori",
+    "poster": {
+      "dark": "/media/codex-hitori.dark.webp",
+      "light": "/media/codex-hitori.light.webp"
+    },
+    "video": "/media/codex-hitori.webm"
+  },
+  "codex-masyu": {
+    "title": "Masyu",
+    "poster": {
+      "dark": "/media/codex-masyu.dark.webp",
+      "light": "/media/codex-masyu.light.webp"
+    },
+    "video": "/media/codex-masyu.webm"
+  },
+  "codex-kakuro": {
+    "title": "Kakuro",
+    "poster": {
+      "dark": "/media/codex-kakuro.dark.webp",
+      "light": "/media/codex-kakuro.light.webp"
+    },
+    "video": "/media/codex-kakuro.webm"
+  },
+  "codex-lights-out": {
+    "title": "Lights Out",
+    "poster": {
+      "dark": "/media/codex-lights-out.dark.webp",
+      "light": "/media/codex-lights-out.light.webp"
+    },
+    "video": "/media/codex-lights-out.webm"
+  },
+  "codex-bridges-hashi": {
+    "title": "Bridges (Hashi)",
+    "poster": {
+      "dark": "/media/codex-bridges-hashi.dark.webp",
+      "light": "/media/codex-bridges-hashi.light.webp"
+    },
+    "video": "/media/codex-bridges-hashi.webm"
+  },
+  "codex-peg-solitaire": {
+    "title": "Peg Solitaire",
+    "poster": {
+      "dark": "/media/codex-peg-solitaire.dark.webp",
+      "light": "/media/codex-peg-solitaire.light.webp"
+    },
+    "video": "/media/codex-peg-solitaire.webm"
+  },
+  "codex-rush-hour": {
+    "title": "Rush Hour",
+    "poster": {
+      "dark": "/media/codex-rush-hour.dark.webp",
+      "light": "/media/codex-rush-hour.light.webp"
+    },
+    "video": "/media/codex-rush-hour.webm"
+  },
+  "codex-connect-four": {
+    "title": "Connect Four",
+    "poster": {
+      "dark": "/media/codex-connect-four.dark.webp",
+      "light": "/media/codex-connect-four.light.webp"
+    },
+    "video": "/media/codex-connect-four.webm"
+  },
+  "codex-reversi": {
+    "title": "Reversi",
+    "poster": {
+      "dark": "/media/codex-reversi.dark.webp",
+      "light": "/media/codex-reversi.light.webp"
+    },
+    "video": "/media/codex-reversi.webm"
+  },
+  "codex-checkers": {
+    "title": "Checkers",
+    "poster": {
+      "dark": "/media/codex-checkers.dark.webp",
+      "light": "/media/codex-checkers.light.webp"
+    },
+    "video": "/media/codex-checkers.webm"
+  },
+  "codex-chinese-checkers": {
+    "title": "Chinese Checkers",
+    "poster": {
+      "dark": "/media/codex-chinese-checkers.dark.webp",
+      "light": "/media/codex-chinese-checkers.light.webp"
+    },
+    "video": "/media/codex-chinese-checkers.webm"
+  },
+  "codex-pinball": {
+    "title": "Pinball",
+    "poster": {
+      "dark": "/media/codex-pinball.dark.webp",
+      "light": "/media/codex-pinball.light.webp"
+    },
+    "video": "/media/codex-pinball.webm"
+  },
+  "codex-golf": {
+    "title": "Mini Golf",
+    "poster": {
+      "dark": "/media/codex-golf.dark.webp",
+      "light": "/media/codex-golf.light.webp"
+    },
+    "video": "/media/codex-golf.webm"
+  },
+  "codex-angry-slings": {
+    "title": "Angry Slings",
+    "poster": {
+      "dark": "/media/codex-angry-slings.dark.webp",
+      "light": "/media/codex-angry-slings.light.webp"
+    },
+    "video": "/media/codex-angry-slings.webm"
+  },
+  "codex-rope-cutter": {
+    "title": "Rope Cutter",
+    "poster": {
+      "dark": "/media/codex-rope-cutter.dark.webp",
+      "light": "/media/codex-rope-cutter.light.webp"
+    },
+    "video": "/media/codex-rope-cutter.webm"
+  },
+  "codex-line-rider": {
+    "title": "Line Rider",
+    "poster": {
+      "dark": "/media/codex-line-rider.dark.webp",
+      "light": "/media/codex-line-rider.light.webp"
+    },
+    "video": "/media/codex-line-rider.webm"
+  },
+  "codex-flappy": {
+    "title": "Flappy",
+    "poster": {
+      "dark": "/media/codex-flappy.dark.webp",
+      "light": "/media/codex-flappy.light.webp"
+    },
+    "video": "/media/codex-flappy.webm"
+  },
+  "codex-doodle-jump": {
+    "title": "Doodle Jump",
+    "poster": {
+      "dark": "/media/codex-doodle-jump.dark.webp",
+      "light": "/media/codex-doodle-jump.light.webp"
+    },
+    "video": "/media/codex-doodle-jump.webm"
+  },
+  "codex-icy-tower": {
+    "title": "Icy Tower",
+    "poster": {
+      "dark": "/media/codex-icy-tower.dark.webp",
+      "light": "/media/codex-icy-tower.light.webp"
+    },
+    "video": "/media/codex-icy-tower.webm"
+  },
+  "codex-subway-runner": {
+    "title": "Subway Runner",
+    "poster": {
+      "dark": "/media/codex-subway-runner.dark.webp",
+      "light": "/media/codex-subway-runner.light.webp"
+    },
+    "video": "/media/codex-subway-runner.webm"
+  },
+  "codex-temple-runner": {
+    "title": "Temple Runner",
+    "poster": {
+      "dark": "/media/codex-temple-runner.dark.webp",
+      "light": "/media/codex-temple-runner.light.webp"
+    },
+    "video": "/media/codex-temple-runner.webm"
+  },
+  "codex-pacman": {
+    "title": "Pac-Man",
+    "poster": {
+      "dark": "/media/codex-pacman.dark.webp",
+      "light": "/media/codex-pacman.light.webp"
+    },
+    "video": "/media/codex-pacman.webm"
+  },
+  "codex-centipede": {
+    "title": "Centipede",
+    "poster": {
+      "dark": "/media/codex-centipede.dark.webp",
+      "light": "/media/codex-centipede.light.webp"
+    },
+    "video": "/media/codex-centipede.webm"
+  },
+  "codex-tempest": {
+    "title": "Tempest",
+    "poster": {
+      "dark": "/media/codex-tempest.dark.webp",
+      "light": "/media/codex-tempest.light.webp"
+    },
+    "video": "/media/codex-tempest.webm"
+  },
+  "codex-galaga": {
+    "title": "Galaga",
+    "poster": {
+      "dark": "/media/codex-galaga.dark.webp",
+      "light": "/media/codex-galaga.light.webp"
+    },
+    "video": "/media/codex-galaga.webm"
+  },
+  "codex-defender": {
+    "title": "Defender",
+    "poster": {
+      "dark": "/media/codex-defender.dark.webp",
+      "light": "/media/codex-defender.light.webp"
+    },
+    "video": "/media/codex-defender.webm"
+  },
+  "codex-tower-defense": {
+    "title": "Tower Defense",
+    "poster": {
+      "dark": "/media/codex-tower-defense.dark.webp",
+      "light": "/media/codex-tower-defense.light.webp"
+    },
+    "video": "/media/codex-tower-defense.webm"
+  },
+  "codex-mini-rts": {
+    "title": "Mini RTS",
+    "poster": {
+      "dark": "/media/codex-mini-rts.dark.webp",
+      "light": "/media/codex-mini-rts.light.webp"
+    },
+    "video": "/media/codex-mini-rts.webm"
+  },
+  "codex-city-builder": {
+    "title": "City Builder",
+    "poster": {
+      "dark": "/media/codex-city-builder.dark.webp",
+      "light": "/media/codex-city-builder.light.webp"
+    },
+    "video": "/media/codex-city-builder.webm"
+  },
+  "codex-snake-ai": {
+    "title": "Snake AI",
+    "poster": {
+      "dark": "/media/codex-snake-ai.dark.webp",
+      "light": "/media/codex-snake-ai.light.webp"
+    },
+    "video": "/media/codex-snake-ai.webm"
+  },
+  "codex-sokoban": {
+    "title": "Sokoban",
+    "poster": {
+      "dark": "/media/codex-sokoban.dark.webp",
+      "light": "/media/codex-sokoban.light.webp"
+    },
+    "video": "/media/codex-sokoban.webm"
+  },
+  "codex-whack": {
+    "title": "Whack-a-Mole",
+    "poster": {
+      "dark": "/media/codex-whack.dark.webp",
+      "light": "/media/codex-whack.light.webp"
+    },
+    "video": "/media/codex-whack.webm"
+  },
+  "codex-simon": {
+    "title": "Simon",
+    "poster": {
+      "dark": "/media/codex-simon.dark.webp",
+      "light": "/media/codex-simon.light.webp"
+    },
+    "video": "/media/codex-simon.webm"
+  },
+  "codex-reaction": {
+    "title": "Reaction Test",
+    "poster": {
+      "dark": "/media/codex-reaction.dark.webp",
+      "light": "/media/codex-reaction.light.webp"
+    },
+    "video": "/media/codex-reaction.webm"
+  },
+  "codex-rhythm-tap": {
+    "title": "Rhythm Tap",
+    "poster": {
+      "dark": "/media/codex-rhythm-tap.dark.webp",
+      "light": "/media/codex-rhythm-tap.light.webp"
+    },
+    "video": "/media/codex-rhythm-tap.webm"
+  },
+  "codex-bullet-hell": {
+    "title": "Bullet Hell",
+    "poster": {
+      "dark": "/media/codex-bullet-hell.dark.webp",
+      "light": "/media/codex-bullet-hell.light.webp"
+    },
+    "video": "/media/codex-bullet-hell.webm"
+  },
+  "codex-game-of-life": {
+    "title": "Game of Life",
+    "poster": {
+      "dark": "/media/codex-game-of-life.dark.webp",
+      "light": "/media/codex-game-of-life.light.webp"
+    },
+    "video": "/media/codex-game-of-life.webm"
+  },
+  "codex-powder": {
+    "title": "Powder Game",
+    "poster": {
+      "dark": "/media/codex-powder.dark.webp",
+      "light": "/media/codex-powder.light.webp"
+    },
+    "video": "/media/codex-powder.webm"
+  },
+  "codex-idle-miner": {
+    "title": "Idle Miner",
+    "poster": {
+      "dark": "/media/codex-idle-miner.dark.webp",
+      "light": "/media/codex-idle-miner.light.webp"
+    },
+    "video": "/media/codex-idle-miner.webm"
+  },
+  "codex-farming-sim": {
+    "title": "Farming Sim",
+    "poster": {
+      "dark": "/media/codex-farming-sim.dark.webp",
+      "light": "/media/codex-farming-sim.light.webp"
+    },
+    "video": "/media/codex-farming-sim.webm"
+  },
+  "codex-fishing-sim": {
+    "title": "Fishing Sim",
+    "poster": {
+      "dark": "/media/codex-fishing-sim.dark.webp",
+      "light": "/media/codex-fishing-sim.light.webp"
+    },
+    "video": "/media/codex-fishing-sim.webm"
+  },
+  "passionfruit": {
+    "title": "Passionfruit",
+    "poster": {
+      "dark": "/media/passionfruit.dark.webp",
+      "light": "/media/passionfruit.dark.webp"
+    }
+  },
+  "science-mars": {
+    "title": "Science · mars",
+    "poster": {
+      "dark": "/media/science-mars.dark.webp",
+      "light": "/media/science-mars.light.webp"
+    },
+    "video": "/media/science-mars.webm"
+  },
+  "codex-nine-mens-morris": {
+    "title": "Nine Men's Morris",
+    "poster": {
+      "dark": "/media/codex-nine-mens-morris.dark.webp",
+      "light": "/media/codex-nine-mens-morris.light.webp"
+    }
+  }
+}
