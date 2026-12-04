@@ -11,6 +11,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useRef } from "react";
 import GlassCard from "../ui/GlassCard";
 import Reveal from "../motion/Reveal";
+import MediaPoster from "../media/MediaPoster";
 
 // size: "xl" (2x2), "wide" (2x1), "tall" (1x2), "sm" (1x1)
 export const PROJECTS = [
@@ -38,6 +39,19 @@ const span = {
 function Media({ p }) {
   const ref = useRef(null);
   const reduce = useReducedMotion();
+  // Captured-surface slug → MediaPoster (theme-matched poster + hover loop
+  // from public/media/manifest.json), same art source as /projects tiles.
+  if (p.slug) {
+    return (
+      <MediaPoster
+        slug={p.slug}
+        title={p.title}
+        alt={`${p.title} preview`}
+        play="hover"
+        className="absolute inset-0 h-full w-full opacity-80 transition-opacity duration-700 group-hover:opacity-100"
+      />
+    );
+  }
   if (p.media && !reduce) {
     return (
       <video

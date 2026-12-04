@@ -40,17 +40,17 @@ const STATS = [
   { to: 11, label: "live NASA modules" },
 ];
 
-// Flagship work for the bento. No /media assets exist in public/, so every
-// tile uses the component's typographic fallback (media/poster = null) —
-// intentional-looking, never a broken image.
+// Flagship work for the bento. `slug` points at the captured surface in
+// public/media/manifest.json (same art source as /projects tiles) —
+// theme-matched poster + hover-play loop, typographic fallback if a
+// capture is ever missing.
 const FLAGSHIPS = [
   {
     title: "Chess Engine",
     tag: "Live · Interactive",
     size: "xl",
     href: "/chess",
-    media: null,
-    poster: null,
+    slug: "chess",
     blurb:
       "Stockfish 17 in WASM — variants, puzzles, clocks, saved games and piece themes, all running in the browser.",
     stack: ["Stockfish", "WASM", "Web Workers"],
@@ -60,8 +60,7 @@ const FLAGSHIPS = [
     tag: "AI · Local RTX 5090",
     size: "wide",
     href: "/ai-video",
-    media: null,
-    poster: null,
+    slug: "ai-video",
     blurb: "Text and image to video — LTX, Wan and Hunyuan lanes behind one render queue.",
     stack: ["ComfyUI", "FFmpeg", "RabbitMQ"],
   },
@@ -70,8 +69,7 @@ const FLAGSHIPS = [
     tag: "AI Director",
     size: "tall",
     href: "/cinema",
-    media: null,
-    poster: null,
+    slug: "ai-video-tab-cinema",
     blurb: "Multi-shot AI cinema: prompt → shot planner → render queue → stitched film.",
     stack: ["Wan", "ComfyUI", "FFmpeg"],
   },
@@ -80,8 +78,7 @@ const FLAGSHIPS = [
     tag: "Engineered",
     size: "sm",
     href: "/qr",
-    media: null,
-    poster: null,
+    slug: "qr",
     blurb: "Reed–Solomon ECC studio — artistic QRs with a live scan-test.",
     stack: ["Reed–Solomon", "Canvas"],
   },
@@ -90,8 +87,7 @@ const FLAGSHIPS = [
     tag: "50 games",
     size: "wide",
     href: "/codex",
-    media: null,
-    poster: null,
+    slug: "codex",
     blurb: "50 hand-coded browser games with rulebooks, difficulty modes and real AI opponents.",
     stack: ["React", "Canvas", "Minimax"],
   },
@@ -100,8 +96,7 @@ const FLAGSHIPS = [
     tag: "AI Pipeline",
     size: "sm",
     href: "/room",
-    media: null,
-    poster: null,
+    slug: "room",
     blurb: "Room video → analysis → furniture → rendered MP4.",
     stack: ["YOLO", "Groq"],
   },

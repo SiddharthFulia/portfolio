@@ -307,7 +307,7 @@ const Contact = () => {
             </p>
           </Reveal>
 
-          {/* Two-column layout: form left, channels + fox + tip jar right */}
+          {/* Two-column layout: form + tip jar left, fox + channels right */}
           <div className='grid grid-cols-1 items-start gap-10 lg:grid-cols-5 lg:gap-14'>
             {/* ── Form column ───────────────────────────────────────── */}
             <div className='lg:col-span-3'>
@@ -417,9 +417,16 @@ const Contact = () => {
                   </Form>
                 </Reveal>
               )}
+
+              {/* Support / Buy me a coffee — Ko-fi tip jar. Lives under the
+                  form so on desktop it sits beside the Direct channels card
+                  instead of stacking below it in the right rail. */}
+              <div className='mt-6'>
+                <SupportPanel />
+              </div>
             </div>
 
-            {/* ── Right rail: staged fox, direct channels, tip jar ──── */}
+            {/* ── Right rail: staged fox, direct channels ───────────── */}
             <div className='flex flex-col gap-6 lg:col-span-2'>
               {/* 3D Fox on a lit plinth — hidden below lg (heavy canvas).
                   Plinth = two stacked ellipse tiers + an accent light pool,
@@ -534,9 +541,6 @@ const Contact = () => {
                   ))}
                 </div>
               </Reveal>
-
-              {/* Support / Buy me a coffee — Ko-fi tip jar. */}
-              <SupportPanel />
             </div>
           </div>
         </div>
