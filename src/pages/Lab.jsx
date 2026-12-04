@@ -49,6 +49,21 @@ const TextAnimator           = lazy(() => import('../components/lab/TextAnimator
 const ShadowGenerator        = lazy(() => import('../components/lab/ShadowGenerator'))
 const ThinkingOrbsGallery    = lazy(() => import('../components/lab/ThinkingOrbsGallery'))
 
+/* ── Customize & Export panels — live params → ready-to-paste code in
+ *    multiple languages (React / HTML / CSS-only / Python), with the
+ *    fancy CopyButton. Lazy like the demos; keyed by demo id. ── */
+const NeonSignCustomizer     = lazy(() => import('../components/lab/NeonSignCustomizer'))
+const BlobCustomizer         = lazy(() => import('../components/lab/BlobCustomizer'))
+const WaveCustomizer         = lazy(() => import('../components/lab/WaveCustomizer'))
+const MatrixRainCustomizer   = lazy(() => import('../components/lab/MatrixRainCustomizer'))
+
+const CUSTOMIZERS = {
+  neon:     NeonSignCustomizer,
+  morphing: BlobCustomizer,
+  wave:     WaveCustomizer,
+  matrix:   MatrixRainCustomizer,
+}
+
 /* ── Category taxonomy (6) — hue is a --cat-* token, used only for
  *    the small identifying dot / label on each tile. ── */
 const CATEGORIES = [
@@ -127,6 +142,7 @@ const Tag = ({ children }) => (
 /* ── Full-view card (opens when a demo is clicked) ── */
 const DemoFrame = ({ demo, onClose }) => {
   const Comp = demo.Comp
+  const Customizer = CUSTOMIZERS[demo.id]
   const cat = CATEGORIES.find(c => c.id === demo.cat)
   return (
     <div className='rounded-card overflow-hidden border border-line bg-surface-1'>
@@ -138,6 +154,11 @@ const DemoFrame = ({ demo, onClose }) => {
         </span>
         <div className='flex gap-1.5 flex-wrap ml-1'>
           {demo.tags.map(t => <Tag key={t}>{t}</Tag>)}
+          {Customizer && (
+            <span className='px-2 py-0.5 bg-accent/10 text-accent text-caption rounded-md font-mono border border-accent/30'>
+              Exportable
+            </span>
+          )}
         </div>
         <button
           type='button'
@@ -150,6 +171,7 @@ const DemoFrame = ({ demo, onClose }) => {
       <div className='p-4'>
         <Suspense fallback={<Loader />}>
           <Comp />
+          {Customizer && <Customizer />}
         </Suspense>
       </div>
     </div>
@@ -366,6 +388,11 @@ const Lab = () => {
 
                     <div className='mt-4 flex items-center justify-between gap-3 pt-3 border-t border-line'>
                       <div className='flex gap-1.5 flex-wrap min-w-0'>
+                        {CUSTOMIZERS[d.id] && (
+                          <span className='text-caption text-accent bg-accent/10 px-1.5 py-0.5 rounded-md border border-accent/30'>
+                            Export
+                          </span>
+                        )}
                         {d.tags.slice(0, 2).map(t => (
                           <span key={t} className='text-caption text-ink-3 bg-surface-2 px-1.5 py-0.5 rounded-md border border-line'>
                             {t}
