@@ -486,8 +486,8 @@ export default function AudioStudio() {
               </label>
               <p className="text-[10px] text-ink-3 leading-snug">
                 Demucs splits the song into 4 audio stems: vocals, drums, bass, and everything else.
-                Each comes back as a separate playable / downloadable file. Runs on Sid's RTX 5090 —
-                beast.py must be online. First call downloads ~80 MB once.
+                Each comes back as a separate playable / downloadable file. Runs on the Studio Max
+                RTX 5090 — results stream in live. First call downloads ~80 MB once.
               </p>
             </>
           ) : kind === 'stt' ? (
@@ -503,7 +503,7 @@ export default function AudioStudio() {
                 <div className="grid grid-cols-2 gap-2">
                   {[
                     { id: 'cloud', label: 'Cloud',     icon: <ThunderboltOutlined />, desc: 'Fast · sub-2s · Whisper auto-fallback' },
-                    { id: '5090',  label: '5090 Beast', icon: <DesktopOutlined />,    desc: 'Local · ~5-15s · Whisper-large-v3 quality' },
+                    { id: '5090',  label: 'Studio Max', icon: <DesktopOutlined />,    desc: 'Local · ~5-15s · Whisper-large-v3 quality' },
                   ].map(p => {
                     const active = sttProvider === p.id
                     return (
@@ -521,7 +521,7 @@ export default function AudioStudio() {
                 </div>
                 {sttProvider === '5090' && (
                   <p className="text-[10px] text-ink-3 mt-1.5 leading-snug">
-                    Runs on Sid's RTX 5090 — beast.py must be online. First call downloads ~3 GB once.
+                    Runs on the Studio Max RTX 5090 — best quality, fully local. First call downloads ~3 GB once.
                   </p>
                 )}
               </div>

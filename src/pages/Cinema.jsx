@@ -54,6 +54,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
   const [coachResult, setCoachResult] = useState(null)
   const [coachError, setCoachError] = useState('')
   const [libraryRefresh, setLibraryRefresh] = useState(0)
+  const prevRefreshKeyRef = useRef(refreshKey)
 
   useEffect(() => {
     if (!embedded) document.title = 'Cinema · Sid'
@@ -64,7 +65,8 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
   // Combine + switching to Cinema Library leaves stale counts +
   // disk-stats sitting on screen.
   useEffect(() => {
-    if (refreshKey) setLibraryRefresh(k => k + 1)
+    if (refreshKey && refreshKey !== prevRefreshKeyRef.current) setLibraryRefresh(k => k + 1)
+    prevRefreshKeyRef.current = refreshKey
   }, [refreshKey])
 
   // ─── Resume an in-progress planner session ─────────────────────────
@@ -388,13 +390,13 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
 // chain actually runs (refresh-safe, live logs, persistent state).
 // PROVIDER + MODE pickers for the Cinema chain. The render row stores
 // whichever the user picked here; CinemaRenderer reads them when it
-// fires generateVideo per shot. Default is 5090 Optimized · Balanced
+// fires generateVideo per shot. Default is Studio Turbo · Balanced
 // (Wan 2.2 5B, 14 steps, ~60-90s per shot — what the chain has always
 // used). 'Preview' swaps to LTX-distilled for a fast scout (~15s),
 // 'Quality' bumps Wan 2.2 to 30 steps for hero-grade output (~3-4m).
 const CINEMA_PROVIDERS = [
-  { id: 'optimized', label: '5090 Optimized', blurb: 'Wan 2.2 5B · image-to-video, fastest 5090 lane' },
-  { id: 'local',     label: '5090 Beast',     blurb: 'Full Wan 2.2 14B + Hunyuan, max fidelity, longer' },
+  { id: 'optimized', label: 'Studio Turbo', blurb: 'Wan 2.2 5B · image-to-video, fastest RTX 5090 lane' },
+  { id: 'local',     label: 'Studio Max',   blurb: 'Full Wan 2.2 14B + Hunyuan, max fidelity, longer' },
   { id: 'zsky',      label: 'ZSky Cloud',     blurb: 'Hosted GPU pool, no 5090 needed (paid lane)' },
 ]
 const CINEMA_MODES = [
@@ -403,7 +405,7 @@ const CINEMA_MODES = [
   { id: 'quality',  label: 'Quality',  blurb: 'Wan 2.2 5B · 30 steps · ~3-4m per shot · hero output' },
 ]
 // Mirrors the local-provider model list on AI Video Generate so the
-// Cinema planner exposes the same Beast-lane models per shot. Order
+// Cinema planner exposes the same Studio Max models per shot. Order
 // matches that page's antd <Select> dropdown.
 const BEAST_MODELS = [
   { id: 'ltx-video',   label: 'LTX-Video 2B',     blurb: 'fast all-rounder · text + image' },
@@ -427,7 +429,7 @@ function PlannedShotsPanel({ project, navigate }) {
   // 'mode' only meaningfully changes the chain output for the optimized
   // provider — the other two ignore it on the BE.
   const showModePicker  = renderProvider === 'optimized'
-  // 5090 Beast picks ONE model for the whole render. Per-shot mixing
+  // Studio Max picks ONE model for the whole render. Per-shot mixing
   // was removed because it broke continuity (different models =
   // different face/lighting/lens interpretations).
   const showBeastModelPicker = renderProvider === 'local'
@@ -1485,7 +1487,7 @@ function ShotPromptRow({
           </div>
 
           {!reviewResult && (
-            <Button variant="primary" loading={reviewLoading} onClick={runReview}>
+            <Button variant="primary" loading={reviewLoading} disabled={!(text || '').trim()} onClick={runReview}>
               {reviewLoading ? 'Checking…' : `Check this prompt against ${durationPerShot}s budget`}
             </Button>
           )}
@@ -1551,7 +1553,7 @@ function ShotPromptRow({
             </div>
           </div>
           {!fixResult && (
-            <Button variant="primary" loading={fixLoading} onClick={runFixAction}>
+            <Button variant="primary" loading={fixLoading} disabled={!(text || '').trim()} onClick={runFixAction}>
               {fixLoading ? 'Rewriting…' : 'Rewrite as continuation-safe'}
             </Button>
           )}
@@ -1625,9 +1627,10 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
   // Consecutive refresh failures — one friendly message at 5 instead of
   // failing silently forever; resets on the next successful refresh.
   const failsRef = useRef(0)
+  const firstLoadRef = useRef(true)
 
   const load = async () => {
-    setLoading(true)
+    if (firstLoadRef.current) setLoading(true)
     // Pull a page big enough for the worst-case "user spammed Render"
     // case. 50 is plenty.
     const { data, error: err } = await listCinemaRenders({ page: 1, pageSize: 50 })
@@ -1644,6 +1647,7 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
       ACTIVE_STATES.includes(r.status) || TERMINAL_BAD.includes(r.status)
     )
     setRows(filtered)
+    firstLoadRef.current = false
     setLoading(false)
   }
 
@@ -2124,7 +2128,7 @@ function HeroImagePanel({
             ) : (
               <>
                 <Button variant="secondary" onClick={() => setGenOpen(false)}>Close</Button>
-                <Button variant="primary" onClick={startGenerate}>Generate</Button>
+                <Button variant="primary" onClick={startGenerate} disabled={!prompt.trim()}>Generate</Button>
               </>
             )}
           </div>

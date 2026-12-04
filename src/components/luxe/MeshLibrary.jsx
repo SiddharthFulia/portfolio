@@ -209,9 +209,9 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
       if (failsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
     } else {
       failsRef.current = 0
+      setItems(Array.isArray(data?.items) ? data.items : [])
+      setTotal(Number(data?.total || 0))
     }
-    setItems(Array.isArray(data?.items) ? data.items : [])
-    setTotal(Number(data?.total || 0))
   }, [statusFilter, page, pageSize])
 
   useEffect(() => { load() }, [load, refreshKey])

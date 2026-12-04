@@ -668,7 +668,7 @@ export default function Realism() {
               {enrichResult?.enriched && (
                 <button
                   onClick={() => onSubmit("enriched")}
-                  disabled={submitting || (status && status.state !== "failed" && status.state !== "completed")}
+                  disabled={submitting}
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-ink-1 font-bold text-sm transition-colors"
                 >
                   {submitting ? <ReloadOutlined spin /> : <RocketOutlined />}
@@ -679,7 +679,7 @@ export default function Realism() {
               {/* Raw submit — always available when base is non-empty */}
               <button
                 onClick={() => onSubmit("raw")}
-                disabled={submitting || !base.trim() || (status && status.state !== "failed" && status.state !== "completed")}
+                disabled={submitting || !base.trim()}
                 className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm transition-colors disabled:bg-surface-2 disabled:text-ink-3
                   ${enrichResult?.enriched
                     ? "mt-2 border border-accent-rose/40 bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose"

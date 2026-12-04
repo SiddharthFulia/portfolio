@@ -1803,7 +1803,7 @@ function ImageLibrary({ refreshKey }) {
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
+    setLoading(prev => (data.items.length === 0 ? true : prev))
     listEnhancedImages({ status: filter, visibility, page, limit: 24 }).then(({ data: result }) => {
       if (cancelled) return
       if (result) setData(result)

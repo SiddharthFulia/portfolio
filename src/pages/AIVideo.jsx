@@ -59,8 +59,8 @@ const PROVIDERS = [
   },
   {
     id: 'optimized',
-    label: '5090 Optimized',
-    desc: 'Speed-tuned • LTX distilled / Wan 2.2 / cache acceleration',
+    label: 'Studio Turbo',
+    desc: 'Speed-tuned RTX 5090 • LTX distilled / Wan 2.2 / cache acceleration',
     badge: 'Fast',
     accent: 'from-accent-cyan via-accent-fuchsia to-accent-fuchsia',
     border: 'border-accent-cyan/60',
@@ -69,8 +69,8 @@ const PROVIDERS = [
   },
   {
     id: 'local',
-    label: '5090 Beast',
-    desc: 'My RTX 5090 • text + image-to-video • ~30-60s',
+    label: 'Studio Max',
+    desc: 'My RTX 5090, full power • text + image-to-video • ~30-60s',
     badge: 'Luxury',
     accent: 'from-accent via-accent-rose to-accent-fuchsia',
     border: 'border-accent/60',
@@ -1186,13 +1186,13 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
             <div className="text-[11px] leading-relaxed">
               <p className="mb-0.5">
                 <span className="font-semibold text-accent tracking-wide">
-                  5090 Beast
+                  Studio Max
                 </span>
                 <span className="text-ink-3"> · the personal lane</span>
               </p>
               <p className="text-ink-2">
-                Real RTX 5090 in Siddharth's home, polling for jobs in real time. Renders the same workflows that ship in ComfyUI's official examples — LTX, Wan, Hunyuan, Mochi, SVD —
-                with thermal-managed power capping and live progress streaming back to this page.
+                A real RTX 5090 in Siddharth's home studio — it picks jobs off the queue the moment they land. Renders the same workflows that ship in ComfyUI's official examples — LTX, Wan, Hunyuan, Mochi, SVD —
+                with thermal-managed power capping and progress streamed live to this page.
               </p>
               <p className="text-[10px] text-ink-3 mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
                 <span>· status dot on each card shows live availability</span>
@@ -1422,8 +1422,8 @@ const JOB_STATUS_META = {
 }
 
 const LANE_COPY = {
-  optimized: { label: '5090 Optimized', bg: 'bg-accent-cyan' },
-  local:     { label: '5090 Beast',     bg: 'bg-accent' },
+  optimized: { label: 'Studio Turbo', bg: 'bg-accent-cyan' },
+  local:     { label: 'Studio Max',   bg: 'bg-accent' },
   worker:    { label: 'GPU Worker',     bg: 'bg-accent-emerald' },
   zsky:      { label: 'ZSky',           bg: 'bg-sky-500' },
 }
@@ -1535,6 +1535,7 @@ const JobsTab = ({ refreshKey }) => {
   // Consecutive list-refresh failures — one friendly message at 5 instead
   // of failing silently forever; resets on the next successful refresh.
   const listFailsRef = useRef(0)
+  const fetchKeyRef = useRef('')
 
   // Reset page on filter change so we don't paginate to ghost pages
   useEffect(() => { setPage(1) }, [statusFilter, refreshKey])
@@ -1598,8 +1599,12 @@ const JobsTab = ({ refreshKey }) => {
       if (result) setData(result)
       setLoading(false)
     }
-    setLoading(true)
-    fetchPage()
+    const fetchKey = `${statusFilter}:${page}:${refreshKey}:${internalReload}`
+    if (fetchKeyRef.current !== fetchKey) {
+      fetchKeyRef.current = fetchKey
+      setLoading(prev => (data.items.length === 0 ? true : prev))
+      fetchPage()
+    }
 
     // Tick if active work is in flight
     const hasActive = (data.counts?.queued || 0) + (data.counts?.processing || 0) > 0
@@ -1821,7 +1826,7 @@ const LibraryTab = ({ refreshKey }) => {
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
+    setLoading(prev => (data.items.length === 0 ? true : prev))
     const opts = { page, limit: 12 }
     if (filter !== 'all') opts.provider = filter
     listVideos(opts).then(({ data }) => {
@@ -1866,8 +1871,8 @@ const LibraryTab = ({ refreshKey }) => {
   const filters = [
     { v: 'all',       label: 'All' },
     { v: 'zsky',      label: 'ZSky' },
-    { v: 'optimized', label: '5090 Optimized' },
-    { v: 'local',     label: '5090 Beast' },
+    { v: 'optimized', label: 'Studio Turbo' },
+    { v: 'local',     label: 'Studio Max' },
     { v: 'worker',    label: 'GPU Worker' },
   ]
 
@@ -2038,7 +2043,7 @@ const AIVideo = () => {
           <p className="text-ink-2 text-[15px] sm:text-base max-w-xl leading-relaxed">
             {activeKey === 'cinema'
               ? 'One master prompt → Groq plans N shots → render each via the AI Video lane → stitch.'
-              : 'Type a prompt → get a Reel-style video. ZSky for instant results, GPU Worker for queued open-source ComfyUI, or my 5090 Beast for fast text + image-to-video.'
+              : 'Type a prompt → get a Reel-style video. ZSky for instant results, GPU Worker for queued open-source ComfyUI, or my Studio Max lane for fast text + image-to-video.'
             }
           </p>
         </div>

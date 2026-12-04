@@ -73,6 +73,7 @@ export default function YoutubeDl() {
   // Remembers which terminal job IDs we've already toasted about so a
   // re-poll after refresh doesn't spam a fresh toast for each.
   const notifiedRef = useRef(new Set())
+  const bootedRef = useRef(false)
 
   useEffect(() => { document.title = 'YouTube Downloader · Sid' }, [])
 
@@ -102,7 +103,7 @@ export default function YoutubeDl() {
   }
 
   useEffect(() => {
-    loadHistory()
+    if (!bootedRef.current) { bootedRef.current = true; loadHistory() }
     // Faster polling while we have an in-flight job; slow down once
     // everything's terminal so we don't hammer the BE for no reason.
     // When SSE is available we also subscribe to each in-flight job's

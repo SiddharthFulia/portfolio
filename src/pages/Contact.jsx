@@ -199,6 +199,8 @@ function SuccessCard({ onReset }) {
 
 const Contact = () => {
   const [form] = useForm();
+  const watched = Form.useWatch([], form);
+  const formEmpty = !watched?.name?.trim() || !watched?.email?.trim() || !watched?.message?.trim();
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -406,6 +408,7 @@ const Contact = () => {
                         variant='primary'
                         htmlType='submit'
                         loading={loading}
+                        disabled={formEmpty}
                         block
                         onFocus={handleFocus}
                         onBlur={handleBlur}

@@ -705,7 +705,7 @@ function LibraryTab({ onDelete, refreshKey }) {
           </div>
         </div>
 
-        {loading && <p className='text-xs text-fg-muted'>Loading…</p>}
+        {loading && !items.length && <p className='text-xs text-fg-muted'>Loading…</p>}
         {!loading && !items.length && (
           <p className='text-xs text-fg-muted py-10 text-center'>
             No combines{status ? ` with status “${status}”` : ''}{visibility === 'vault' ? ' in the Vault' : ''} yet.

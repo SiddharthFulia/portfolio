@@ -141,7 +141,7 @@ export default function RealismJob() {
                 {isDone ? "Render complete" : isFailed ? "Render failed" : `Worker · ${status}`}
               </p>
               <p className="text-[11px] text-ink-2 truncate">
-                {row?.progressMessage || row?.message || (isDone ? "Video ready below." : "Polling every 3s…")}
+                {row?.progressMessage || row?.message || (isDone ? "Video ready below." : "Streaming live updates…")}
               </p>
             </div>
             {entry && (
