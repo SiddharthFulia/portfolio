@@ -21,6 +21,7 @@ import {
   getChatJobStatus, updateConversation,
   compactConversationApi, finalizeCompactApi,
 } from '../api/ai'
+import { watchJob } from '../lib/jobWatcher'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 // ─── Provider catalog ────────────────────────────────────────────────
@@ -312,32 +313,31 @@ const AIChat = () => {
     return { count: visible.length, chars }
   }, [messages])
 
-  // Polls a local compact job until it terminates, then finalizes.
-  // Resolves on success; rejects on failure / timeout.
+  // Watches a local compact job (SSE-first, 1.5s poll fallback) until it
+  // terminates, then finalizes. Resolves on success; rejects on failure /
+  // timeout — same contract as the old interval-based poller.
   const waitForCompactJob = (jobId, keepLastN) => new Promise((resolve, reject) => {
-    let attempts = 0
-    const id = setInterval(async () => {
-      attempts += 1
-      const { data, error: err } = await getChatJobStatus(jobId)
-      if (err) {
-        if (attempts > 5) { clearInterval(id); reject(new Error(err)) }
-        return
-      }
-      if (!data) return
-      if (data.status === 'completed') {
-        clearInterval(id)
-        const fin = await finalizeCompactApi(chatId, { jobId, keepLastN })
-        if (fin.error) { reject(new Error(fin.error)); return }
-        resolve(fin.data)
-      } else if (data.status === 'failed') {
-        clearInterval(id)
-        reject(new Error(data.error || 'Compact job failed'))
-      }
-      if (attempts > 200) {  // ~5min @ 1.5s
-        clearInterval(id)
-        reject(new Error('Compact timed out — try again in a moment'))
-      }
-    }, 1500)
+    watchJob(jobId, {
+      fetchStatus: async () => {
+        const { data, error: err } = await getChatJobStatus(jobId)
+        if (err) throw new Error(err)
+        return data
+      },
+      pollMs: 1500,
+      maxMs: 5 * 60 * 1000,   // ~5min, same as the old 200×1.5s attempts
+      timeoutMessage: 'Compact timed out — try again in a moment',
+      onUpdate: async (data) => {
+        if (!data) return
+        if (data.status === 'completed') {
+          const fin = await finalizeCompactApi(chatId, { jobId, keepLastN })
+          if (fin.error) { reject(new Error(fin.error)); return }
+          resolve(fin.data)
+        } else if (data.status === 'failed') {
+          reject(new Error(data.error || 'Compact job failed'))
+        }
+      },
+      onError: (msg) => reject(new Error(msg)),
+    })
   })
 
   const onCompact = () => {
@@ -426,46 +426,47 @@ const AIChat = () => {
     })
   }
 
-  // Helper: poll a chat job until status terminal, then append assistant
+  // Helper: watch a chat job (SSE-first, 1.5s poll fallback) until status
+  // terminal, then append assistant. pollRef stores the watcher's stop().
   const pollChatJob = (jobId, optimisticAssistantId) => {
-    if (pollRef.current) clearInterval(pollRef.current)
-    let attempts = 0
-    pollRef.current = setInterval(async () => {
-      attempts += 1
-      const { data, error: err } = await getChatJobStatus(jobId)
-      if (err) {
-        if (attempts > 5) {
-          clearInterval(pollRef.current); pollRef.current = null
+    if (pollRef.current) pollRef.current()
+    pollRef.current = watchJob(jobId, {
+      fetchStatus: async () => {
+        const { data, error: err } = await getChatJobStatus(jobId)
+        if (err) throw new Error(err)
+        return data
+      },
+      pollMs: 1500,
+      maxMs: 10 * 60 * 1000,   // ~10min hard ceiling
+      timeoutMessage: 'Timed out waiting — chat may still complete in the background',
+      onUpdate: (data) => {
+        if (!data) return
+        if (data.status === 'completed') {
+          pollRef.current = null
+          setMessages(prev => prev.map(m => m.messageId === optimisticAssistantId
+            ? { ...m, content: data.reply, model: data.model, provider: data.provider,
+                tokensIn: data.tokensIn, tokensOut: data.tokensOut, elapsedMs: data.elapsedMs,
+                imageUrl: data.imageUrl || m.imageUrl || null,
+                jobId, _pending: false }
+            : m))
           setSending(false)
-          notify.error(err)
+          setSidebarRefresh(n => n + 1)
+        } else if (data.status === 'failed') {
+          pollRef.current = null
+          setMessages(prev => prev.map(m => m.messageId === optimisticAssistantId
+            ? { ...m, content: `⚠ ${data.error || 'Failed'}`, _pending: false, _failed: true }
+            : m))
+          setSending(false)
+          notify.error(data.error || 'Generation failed')
         }
-        return
-      }
-      if (!data) return
-      if (data.status === 'completed') {
-        clearInterval(pollRef.current); pollRef.current = null
-        setMessages(prev => prev.map(m => m.messageId === optimisticAssistantId
-          ? { ...m, content: data.reply, model: data.model, provider: data.provider,
-              tokensIn: data.tokensIn, tokensOut: data.tokensOut, elapsedMs: data.elapsedMs,
-              imageUrl: data.imageUrl || m.imageUrl || null,
-              jobId, _pending: false }
-          : m))
+      },
+      onError: (msg, kind) => {
+        pollRef.current = null
         setSending(false)
-        setSidebarRefresh(n => n + 1)
-      } else if (data.status === 'failed') {
-        clearInterval(pollRef.current); pollRef.current = null
-        setMessages(prev => prev.map(m => m.messageId === optimisticAssistantId
-          ? { ...m, content: `⚠ ${data.error || 'Failed'}`, _pending: false, _failed: true }
-          : m))
-        setSending(false)
-        notify.error(data.error || 'Generation failed')
-      }
-      if (attempts > 600) {  // ~10min @ 1s
-        clearInterval(pollRef.current); pollRef.current = null
-        setSending(false)
-        notify.info('Timed out waiting — chat may still complete in the background')
-      }
-    }, 1500)
+        if (kind === 'timeout') notify.info(msg)
+        else notify.error(msg)
+      },
+    })
   }
 
   // Send — handles both 5090 (async via /api/chat/conversations/:id/messages)

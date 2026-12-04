@@ -10,6 +10,7 @@ import { Input, Segmented, Select, Progress, Modal, Alert, Tag, Tooltip } from '
 import { LinkOutlined, DownloadOutlined, DeleteOutlined, ReloadOutlined, FileTextOutlined, ClockCircleOutlined, ThunderboltOutlined, VideoCameraOutlined, CustomerServiceOutlined, CopyOutlined, CloudOutlined, CheckOutlined, CloseOutlined, LockOutlined, ClockCircleFilled } from '@ant-design/icons'
 import { ytdlCreate, ytdlStatus, ytdlList, ytdlDelete, ytdlFileUrl } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
+import { sseSupported, watchJobEvents } from '../lib/jobWatcher'
 import { Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
@@ -104,16 +105,26 @@ export default function YoutubeDl() {
     loadHistory()
     // Faster polling while we have an in-flight job; slow down once
     // everything's terminal so we don't hammer the BE for no reason.
-    let id = null
-    const restart = () => {
-      if (id) clearInterval(id)
-      const anyInFlight = history.some(j =>
-        trackedIds.includes(j.id) && (j.status === 'queued' || j.status === 'processing')
-      )
-      id = setInterval(loadHistory, anyInFlight ? 1000 : 4000)
+    // When SSE is available we also subscribe to each in-flight job's
+    // event stream and refresh (debounced) on every event — the fast
+    // interval relaxes from 1s → 15s and stays only as a safety net.
+    const inFlight = history.filter(j =>
+      trackedIds.includes(j.id) && (j.status === 'queued' || j.status === 'processing')
+    )
+    let pingId = null
+    const ping = () => {
+      if (pingId) clearTimeout(pingId)
+      pingId = setTimeout(loadHistory, 300)
     }
-    restart()
-    return () => { if (id) clearInterval(id) }
+    const subs = (inFlight.length && sseSupported())
+      ? inFlight.map(j => watchJobEvents(j.id, ping)).filter(Boolean)
+      : []
+    const id = setInterval(loadHistory, inFlight.length ? (subs.length ? 15000 : 1000) : 4000)
+    return () => {
+      clearInterval(id)
+      if (pingId) clearTimeout(pingId)
+      subs.forEach(stop => stop())
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackedIds.join(','), history.map(h => `${h.id}:${h.status}`).join(',')])
 

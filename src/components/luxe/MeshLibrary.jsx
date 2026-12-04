@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Modal, Pagination, InputNumber, Progress, Tag } from 'antd'
 import { notice } from '../../lib/notice'
+import { sseSupported, watchJobEvents } from '../../lib/jobWatcher'
 import {
   DownloadOutlined, DeleteOutlined, ReloadOutlined,
   CheckOutlined, EyeOutlined,
@@ -195,11 +196,20 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
   })
   const [loading, setLoading]   = useState(false)
   const pollTimerRef = useRef(null)
+  // Consecutive refresh failures — one friendly message at 5 instead of
+  // failing silently forever; resets on the next successful refresh.
+  const failsRef = useRef(0)
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data } = await listMeshJobs({ status: statusFilter, page, pageSize })
+    const { data, error: err } = await listMeshJobs({ status: statusFilter, page, pageSize })
     setLoading(false)
+    if (err) {
+      failsRef.current += 1
+      if (failsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
+    } else {
+      failsRef.current = 0
+    }
     setItems(Array.isArray(data?.items) ? data.items : [])
     setTotal(Number(data?.total || 0))
   }, [statusFilter, page, pageSize])
@@ -208,11 +218,27 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
 
   // Auto-poll: fast when anything's in flight, slower otherwise. This
   // way the library acts as the live-jobs feed too — no separate panel.
+  // When SSE is available we also subscribe to each in-flight job's event
+  // stream and refresh (debounced) on every event — so the fast interval
+  // can relax from 2s → 15s; it stays only as a safety net.
   useEffect(() => {
     if (pollTimerRef.current) clearInterval(pollTimerRef.current)
-    const anyLive = items.some(r => r.status === 'queued' || r.status === 'processing')
-    pollTimerRef.current = setInterval(load, anyLive ? 2000 : 15000)
-    return () => { if (pollTimerRef.current) clearInterval(pollTimerRef.current) }
+    const live = items.filter(r => r.status === 'queued' || r.status === 'processing')
+    const anyLive = live.length > 0
+    let pingId = null
+    const ping = () => {
+      if (pingId) clearTimeout(pingId)
+      pingId = setTimeout(load, 300)
+    }
+    const subs = (anyLive && sseSupported())
+      ? live.map(r => watchJobEvents(r.jobId, ping)).filter(Boolean)
+      : []
+    pollTimerRef.current = setInterval(load, anyLive ? (subs.length ? 15000 : 2000) : 15000)
+    return () => {
+      if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+      if (pingId) clearTimeout(pingId)
+      subs.forEach(stop => stop())
+    }
   }, [items, load])
 
   const requestDelete = (row) => {

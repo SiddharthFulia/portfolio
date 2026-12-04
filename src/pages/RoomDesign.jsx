@@ -33,6 +33,7 @@ import {
   InfoCircleOutlined,
 } from "@ant-design/icons";
 import { uploadAndAnalyze, startRender, getRoomStatus, newRoomJobId } from "../api/room";
+import { watchJob } from "../lib/jobWatcher";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 
 // ── Mock analysis — what the real worker chain will eventually return.
@@ -91,10 +92,11 @@ export default function RoomDesign() {
   const [errorMsg, setErrorMsg]   = useState(null);
   const pollRef                   = useRef(null);
 
-  // Clean up object URL + any in-flight render poller on unmount.
+  // Clean up object URL + any in-flight job watcher on unmount.
+  // pollRef now holds a watchJob stop() function, not an interval id.
   useEffect(() => () => {
     if (objUrlRef.current) URL.revokeObjectURL(objUrlRef.current);
-    if (pollRef.current)   clearInterval(pollRef.current);
+    if (pollRef.current)   pollRef.current();
   }, []);
 
   // Resume on mount — if a previous session left a jobId in the URL
@@ -173,33 +175,34 @@ export default function RoomDesign() {
   }, [jobId, stage]);
 
   // Extracted so both runRender and the resume effect can use the
-  // same polling logic.
+  // same watch logic. SSE-first via watchJob; falls back to the
+  // original 4s polling cadence when the stream isn't available.
   const beginRenderPoll = (id) => {
-    const started = Date.now();
-    const HARD_CEILING_MS = 12 * 60 * 1000;
-    if (pollRef.current) clearInterval(pollRef.current);
-    pollRef.current = setInterval(async () => {
-      try {
-        const row = await getRoomStatus(id);
+    if (pollRef.current) pollRef.current();
+    pollRef.current = watchJob(id, {
+      fetchStatus: () => getRoomStatus(id),
+      pollMs: 4000,
+      maxMs: 12 * 60 * 1000,
+      timeoutMessage: "Render timed out (>12 min)",
+      isTerminal: (row) => !!row && ((row.status === "completed" && row.mp4Url) || row.status === "failed"),
+      onUpdate: (row) => {
         if (Array.isArray(row?.logs)) setLogs(row.logs);
         if (row?.status === "completed" && row.mp4Url) {
-          clearInterval(pollRef.current);
           pollRef.current = null;
           setMp4Url(row.mp4Url);
           setStage("done");
         } else if (row?.status === "failed") {
-          clearInterval(pollRef.current);
           pollRef.current = null;
           setErrorMsg(row.error || "Render failed on worker");
           setStage("analyzed");
-        } else if (Date.now() - started > HARD_CEILING_MS) {
-          clearInterval(pollRef.current);
-          pollRef.current = null;
-          setErrorMsg("Render timed out (>12 min)");
-          setStage("analyzed");
         }
-      } catch (_) { /* transient — keep polling */ }
-    }, 4000);
+      },
+      onError: (msg) => {
+        pollRef.current = null;
+        setErrorMsg(msg);
+        setStage("analyzed");
+      },
+    });
   };
 
   const onPickFile = (f) => {
@@ -252,34 +255,34 @@ export default function RoomDesign() {
     }
   };
 
-  // Poll while analyzing. Faster cadence than render because analyze
-  // is short (10-15s) so the user sees each step land.
+  // Watch while analyzing. Faster fallback cadence than render because
+  // analyze is short (10-15s) so the user sees each step land.
   const beginAnalyzePoll = (id) => {
-    const started = Date.now();
-    const HARD_CEILING_MS = 90 * 1000;
-    if (pollRef.current) clearInterval(pollRef.current);
-    pollRef.current = setInterval(async () => {
-      try {
-        const row = await getRoomStatus(id);
+    if (pollRef.current) pollRef.current();
+    pollRef.current = watchJob(id, {
+      fetchStatus: () => getRoomStatus(id),
+      pollMs: 1500,
+      maxMs: 90 * 1000,
+      timeoutMessage: 'Analyze timed out (>90s)',
+      isTerminal: (row) => !!row && ((row.status === 'analyzed' && row.analysis) || row.status === 'failed'),
+      onUpdate: (row) => {
         if (Array.isArray(row?.logs)) setLogs(row.logs);
         if (row?.status === 'analyzed' && row.analysis) {
-          clearInterval(pollRef.current);
           pollRef.current = null;
           setAnalysis(row.analysis);
           setStage("analyzed");
         } else if (row?.status === 'failed') {
-          clearInterval(pollRef.current);
           pollRef.current = null;
           setErrorMsg(row.error || 'Analyze failed on server');
           setStage("idle");
-        } else if (Date.now() - started > HARD_CEILING_MS) {
-          clearInterval(pollRef.current);
-          pollRef.current = null;
-          setErrorMsg('Analyze timed out (>90s)');
-          setStage("idle");
         }
-      } catch (_) { /* transient — keep polling */ }
-    }, 1500);
+      },
+      onError: (msg) => {
+        pollRef.current = null;
+        setErrorMsg(msg);
+        setStage("idle");
+      },
+    });
   };
 
   const togglePick = (id) => {
@@ -315,7 +318,7 @@ export default function RoomDesign() {
   };
 
   const reset = () => {
-    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    if (pollRef.current) { pollRef.current(); pollRef.current = null; }
     setStage("idle");
     setAnalysis(null);
     setPicked(new Set());
@@ -360,7 +363,7 @@ export default function RoomDesign() {
             </span>
             <button
               onClick={() => {
-                if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+                if (pollRef.current) { pollRef.current(); pollRef.current = null; }
                 setJobId(null); setAnalysis(null); setPicked(new Set());
                 setMp4Url(null); setStage("idle"); setResumed(false);
               }}

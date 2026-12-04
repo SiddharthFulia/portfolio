@@ -1,0 +1,200 @@
+// jobWatcher — shared imperative SSE-first job watcher.
+//
+// Replaces the setInterval polling pattern across the studio pages:
+//   initial fetch of current state → subscribe SSE (/api/events/job/:jobId)
+//   → on any named event, refetch the status endpoint (authoritative) and
+//   push the fresh row to the caller → if SSE is unsupported or genuinely
+//   closed, fall back to the page's original polling interval.
+//
+// The SSE payloads are partial patches of the job row — we treat them only
+// as "something changed" signals; the status GET stays the source of truth.
+//
+// URL construction mirrors src/hooks/useJobStream.js (VITE_BE_URL base).
+
+const BE = import.meta.env.VITE_BE_URL || '';
+
+const SSE_EVENTS = ['progress', 'complete', 'failed', 'requeued'];
+const DEBOUNCE_MS = 250;
+
+export const sseSupported = () =>
+  typeof window !== 'undefined' && typeof window.EventSource === 'function';
+
+/**
+ * Open a lightweight EventSource for one job and call `onPing` (debounced
+ * ~250ms) on every named event. No fetching — the caller decides what a
+ * ping means (usually: refresh a list). Returns stop(); null if SSE is
+ * unavailable or the stream closes for good (caller's interval fallback
+ * keeps working regardless).
+ */
+export function watchJobEvents(jobId, onPing) {
+  if (!jobId || !sseSupported() || typeof onPing !== 'function') return null;
+
+  let stopped = false;
+  let debounceId = null;
+  let es = null;
+  let everOpened = false;
+
+  try {
+    es = new EventSource(`${BE}/api/events/job/${encodeURIComponent(jobId)}`);
+  } catch {
+    return null;
+  }
+
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    if (debounceId) { clearTimeout(debounceId); debounceId = null; }
+    if (es) { try { es.close(); } catch { /* already closed */ } es = null; }
+  };
+
+  const ping = () => {
+    if (stopped) return;
+    if (debounceId) clearTimeout(debounceId);
+    debounceId = setTimeout(() => {
+      debounceId = null;
+      if (!stopped) onPing();
+    }, DEBOUNCE_MS);
+  };
+
+  es.onopen = () => { everOpened = true; };
+  es.addEventListener('hello', () => { everOpened = true; });
+  SSE_EVENTS.forEach((type) => es.addEventListener(type, ping));
+  es.onerror = () => {
+    // EventSource auto-reconnects on transient drops — only give up when
+    // it's genuinely closed or it never managed to open at all.
+    if (stopped || !es) return;
+    if (es.readyState === 2 /* CLOSED */ || !everOpened) stop();
+  };
+
+  return stop;
+}
+
+/**
+ * watchJob(jobId, opts) → stop()
+ *
+ * opts:
+ *   fetchStatus    — async () => job row (authoritative). Throw on error.
+ *   onUpdate(job)  — called with every fresh row (including the initial one).
+ *   onError(message, kind) — kind: 'timeout' | 'fetch'. Called once, after
+ *                    which the watcher is stopped.
+ *   pollMs         — fallback polling interval (the page's original cadence).
+ *   maxMs          — optional hard ceiling; fires onError(timeoutMessage).
+ *   timeoutMessage — message for the maxMs ceiling.
+ *   isTerminal(job)— stop (after delivering the final onUpdate) when true.
+ *
+ * Failure semantics: transient fetchStatus failures are silent (like the old
+ * pollers); 5+ consecutive failures → onError(msg, 'fetch') and stop.
+ * stop() is idempotent; no callbacks fire after stop.
+ */
+export function watchJob(jobId, {
+  fetchStatus,
+  onUpdate,
+  onError,
+  pollMs = 2000,
+  maxMs = null,
+  timeoutMessage = null,
+  isTerminal = (j) => j && (j.status === 'completed' || j.status === 'failed'),
+} = {}) {
+  let stopped = false;
+  let es = null;
+  let intervalId = null;
+  let debounceId = null;
+  let ceilingId = null;
+  let everOpened = false;
+  let failures = 0;
+  let inFlight = false;
+  let rerun = false;
+
+  const stop = () => {
+    if (stopped) return;
+    stopped = true;
+    if (es) { try { es.close(); } catch { /* already closed */ } es = null; }
+    if (intervalId) { clearInterval(intervalId); intervalId = null; }
+    if (debounceId) { clearTimeout(debounceId); debounceId = null; }
+    if (ceilingId) { clearTimeout(ceilingId); ceilingId = null; }
+  };
+
+  const fail = (message, kind) => {
+    if (stopped) return;
+    stop();
+    try { onError?.(message, kind); } catch { /* caller error isn't fatal */ }
+  };
+
+  const refetch = async () => {
+    if (stopped) return;
+    if (inFlight) { rerun = true; return; } // coalesce — rerun when done
+    inFlight = true;
+    let job;
+    try {
+      job = await fetchStatus();
+    } catch (err) {
+      inFlight = false;
+      if (stopped) return;
+      failures += 1;
+      if (failures >= 5) {
+        fail(err?.message || "Can't reach the server — it may be briefly offline.", 'fetch');
+        return;
+      }
+      // transient — keep going silently like the old pollers
+      if (rerun) { rerun = false; refetch(); }
+      return;
+    }
+    inFlight = false;
+    if (stopped) return;
+    failures = 0;
+    try { onUpdate?.(job); } catch { /* caller error isn't fatal */ }
+    let terminal = false;
+    try { terminal = !!isTerminal(job); } catch { terminal = false; }
+    if (terminal) { stop(); return; }
+    if (rerun) { rerun = false; refetch(); }
+  };
+
+  const startPollingFallback = () => {
+    if (stopped || intervalId) return;
+    intervalId = setInterval(refetch, pollMs);
+  };
+
+  const openStream = () => {
+    if (!sseSupported()) { startPollingFallback(); return; }
+    try {
+      es = new EventSource(`${BE}/api/events/job/${encodeURIComponent(jobId)}`);
+    } catch {
+      es = null;
+      startPollingFallback();
+      return;
+    }
+    const onEvt = () => {
+      if (stopped) return;
+      if (debounceId) clearTimeout(debounceId);
+      debounceId = setTimeout(() => { debounceId = null; refetch(); }, DEBOUNCE_MS);
+    };
+    es.onopen = () => { everOpened = true; };
+    es.addEventListener('hello', () => { everOpened = true; });
+    SSE_EVENTS.forEach((type) => es.addEventListener(type, onEvt));
+    es.onerror = () => {
+      if (stopped || !es) return;
+      // Transient drops auto-reconnect — only fall back to interval polling
+      // when the stream is genuinely closed or never opened at all.
+      if (es.readyState === 2 /* CLOSED */ || !everOpened) {
+        try { es.close(); } catch { /* already closed */ }
+        es = null;
+        startPollingFallback();
+      }
+    };
+  };
+
+  if (maxMs != null && maxMs > 0) {
+    ceilingId = setTimeout(() => {
+      fail(timeoutMessage ||
+        'Timed out waiting for the job — it may still be running. Refresh to check.', 'timeout');
+    }, maxMs);
+  }
+
+  // Initial authoritative fetch, then live stream (or fallback polling).
+  refetch();
+  openStream();
+
+  return stop;
+}
+
+export default watchJob;

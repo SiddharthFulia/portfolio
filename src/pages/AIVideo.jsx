@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Input, Button, Select, Switch, Tabs, Modal, Upload, Alert } from 'antd'
 
 import { notice } from '../lib/notice'
+import { sseSupported, watchJobEvents } from '../lib/jobWatcher'
 // Cinema lives inside this page as a tab. Lazy-loaded so the Cinema
 // bundle only ships when the user actually opens the tab.
 const Cinema = lazy(() => import('./Cinema'))
@@ -1525,6 +1526,9 @@ const JobsTab = ({ refreshKey }) => {
   // delete from a different page.
   const [selected, setSelected] = useState(new Set())
   const [bulkActing, setBulkActing] = useState(false)
+  // Consecutive list-refresh failures — one friendly message at 5 instead
+  // of failing silently forever; resets on the next successful refresh.
+  const listFailsRef = useRef(0)
 
   // Reset page on filter change so we don't paginate to ghost pages
   useEffect(() => { setPage(1) }, [statusFilter, refreshKey])
@@ -1569,13 +1573,22 @@ const JobsTab = ({ refreshKey }) => {
     })
   }
 
-  // Fetch on mount + on dependency change. Auto-refresh every 4s ONLY if
-  // there are active (queued/processing) jobs visible — otherwise idle.
+  // Fetch on mount + on dependency change. Auto-refresh ONLY if there are
+  // active (queued/processing) jobs visible — otherwise idle. When SSE is
+  // available we also subscribe to each visible active job's event stream
+  // and refetch (debounced) on every event — the fast interval relaxes
+  // from 4s → 20s and stays only as a safety net.
   useEffect(() => {
     let cancelled = false
     const fetchPage = async () => {
-      const { data: result } = await listJobs({ status: statusFilter, page, limit: 24 })
+      const { data: result, error: err } = await listJobs({ status: statusFilter, page, limit: 24 })
       if (cancelled) return
+      if (err) {
+        listFailsRef.current += 1
+        if (listFailsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
+      } else {
+        listFailsRef.current = 0
+      }
       if (result) setData(result)
       setLoading(false)
     }
@@ -1585,8 +1598,25 @@ const JobsTab = ({ refreshKey }) => {
     // Tick if active work is in flight
     const hasActive = (data.counts?.queued || 0) + (data.counts?.processing || 0) > 0
     if (!hasActive) return () => { cancelled = true }
-    const iv = setInterval(fetchPage, 4000)
-    return () => { cancelled = true; clearInterval(iv) }
+    let pingId = null
+    const ping = () => {
+      if (cancelled) return
+      if (pingId) clearTimeout(pingId)
+      pingId = setTimeout(fetchPage, 300)
+    }
+    const subs = sseSupported()
+      ? (data.items || [])
+          .filter(j => j.status === 'queued' || j.status === 'processing')
+          .map(j => watchJobEvents(j.videoId || j.jobId, ping))
+          .filter(Boolean)
+      : []
+    const iv = setInterval(fetchPage, subs.length ? 20000 : 4000)
+    return () => {
+      cancelled = true
+      clearInterval(iv)
+      if (pingId) clearTimeout(pingId)
+      subs.forEach(stop => stop())
+    }
   }, [statusFilter, page, refreshKey, internalReload, data.counts?.queued, data.counts?.processing])
 
   // Per-row delete. The BE endpoint (`DELETE /api/ai-video/:videoId`)

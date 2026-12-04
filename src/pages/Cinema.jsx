@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Input, Select, Modal, Alert, Popover } from 'antd'
 import { notice } from '../lib/notice'
+import { sseSupported, watchJobEvents } from '../lib/jobWatcher'
 import { VideoCameraOutlined, ThunderboltOutlined, ReloadOutlined, BulbOutlined, DeleteOutlined, DownloadOutlined, LockOutlined, UnlockOutlined, PictureOutlined, UploadOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import { submitCinema, listCinemaProjects, cinemaBulkAction, createCinemaRender, patchCinemaProject, reviewCinemaShot, getCinemaDiskStats, uploadSourceImage, enhanceImage, getImageStatus, promptCoach, cinemaFixAction, listCinemaRenders, cancelCinemaRender, deleteCinemaRender, getCinemaStatus } from '../api/ai'
 import PromptHelper from '../components/PromptHelper'
@@ -1621,11 +1622,21 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
   const ACTIVE_STATES = ['queued', 'processing', 'rendering', 'combining', 'extracting', 'uploading']
   const TERMINAL_BAD  = ['failed', 'cancelled']
 
+  // Consecutive refresh failures — one friendly message at 5 instead of
+  // failing silently forever; resets on the next successful refresh.
+  const failsRef = useRef(0)
+
   const load = async () => {
     setLoading(true)
     // Pull a page big enough for the worst-case "user spammed Render"
     // case. 50 is plenty.
-    const { data } = await listCinemaRenders({ page: 1, pageSize: 50 })
+    const { data, error: err } = await listCinemaRenders({ page: 1, pageSize: 50 })
+    if (err) {
+      failsRef.current += 1
+      if (failsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
+    } else {
+      failsRef.current = 0
+    }
     const items = Array.isArray(data?.items) ? data.items : []
     // Show only rows the user can act on — completed renders live in
     // the library below, not in the manage panel.
@@ -1641,10 +1652,26 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [refreshKey])
 
+  // When SSE is available we also subscribe to each live render's event
+  // stream and reload (debounced) on every event — the fast interval can
+  // relax from 4s → 20s; it stays only as a safety net.
   useEffect(() => {
-    const anyLive = rows.some(r => ACTIVE_STATES.includes(r.status))
-    const id = setInterval(load, anyLive ? 4000 : 20000)
-    return () => clearInterval(id)
+    const live = rows.filter(r => ACTIVE_STATES.includes(r.status))
+    const anyLive = live.length > 0
+    let pingId = null
+    const ping = () => {
+      if (pingId) clearTimeout(pingId)
+      pingId = setTimeout(load, 300)
+    }
+    const subs = (anyLive && sseSupported())
+      ? live.map(r => watchJobEvents(r.renderId, ping)).filter(Boolean)
+      : []
+    const id = setInterval(load, anyLive ? (subs.length ? 20000 : 4000) : 20000)
+    return () => {
+      clearInterval(id)
+      if (pingId) clearTimeout(pingId)
+      subs.forEach(stop => stop())
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows.map(r => `${r.renderId}:${r.status}`).join(',')])
 

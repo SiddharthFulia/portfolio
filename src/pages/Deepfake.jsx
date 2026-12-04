@@ -10,6 +10,7 @@ import VoiceCloneAnalysis from '../components/VoiceCloneAnalysis'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import { submitDeepfakeJob, getDeepfakeStatus, listDeepfakeJobs, fileToDataUrl } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
+import { watchJob } from '../lib/jobWatcher'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import EmptyState from '../components/redesign/studio/EmptyState'
 
@@ -70,7 +71,7 @@ function DeepfakeInner() {
   const [libraryRefresh, setLibraryRefresh] = useState(0)
 
   useEffect(() => { document.title = 'Persona Studio · Sid' }, [])
-  useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current) }, [])
+  useEffect(() => () => { if (pollRef.current) pollRef.current() }, [])
 
   // Pull the library on mount + after every successful submission. Filter
   // is applied server-side via the `kind` query param when set.
@@ -88,19 +89,33 @@ function DeepfakeInner() {
   }, [libraryFilter, libraryRefresh])
 
   const startPolling = (jobId) => {
-    if (pollRef.current) clearInterval(pollRef.current)
-    pollRef.current = setInterval(async () => {
-      const { data, error: err } = await getDeepfakeStatus(jobId)
-      if (err || !data) return
-      setJob(data)
-      if (data.status === 'completed' || data.status === 'failed') {
-        clearInterval(pollRef.current); pollRef.current = null
+    if (pollRef.current) pollRef.current()
+    // SSE-first via watchJob — falls back to the original 1.5s poll.
+    // pollRef now stores the watcher's stop() function.
+    pollRef.current = watchJob(jobId, {
+      fetchStatus: async () => {
+        const { data, error: err } = await getDeepfakeStatus(jobId)
+        if (err) throw new Error(err)
+        return data
+      },
+      pollMs: 1500,
+      onUpdate: (data) => {
+        if (!data) return
+        setJob(data)
+        if (data.status === 'completed' || data.status === 'failed') {
+          pollRef.current = null
+          setWorking(false)
+          if (data.status === 'failed') setError(data.error || 'Generation failed')
+          // Refresh library so the new output appears in the gallery
+          if (data.status === 'completed') setLibraryRefresh(k => k + 1)
+        }
+      },
+      onError: (msg) => {
+        pollRef.current = null
         setWorking(false)
-        if (data.status === 'failed') setError(data.error || 'Generation failed')
-        // Refresh library so the new output appears in the gallery
-        if (data.status === 'completed') setLibraryRefresh(k => k + 1)
-      }
-    }, 1500)
+        setError(msg)
+      },
+    })
   }
 
   const handleUpload = (setter) => async (file) => {

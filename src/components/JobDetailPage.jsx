@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Button, Modal } from 'antd'
 import { notice } from '../lib/notice'
+import { watchJob } from '../lib/jobWatcher'
 import {
   ArrowLeftOutlined, ReloadOutlined, PauseOutlined, CaretRightOutlined,
   ExpandAltOutlined, ClockCircleOutlined, ThunderboltOutlined,
@@ -104,41 +105,41 @@ export default function JobDetailPage({
     return () => clearInterval(t)
   }, [])
 
-  // Initial fetch + 1.5s polling while job is in-flight
+  // Initial fetch + SSE-first live updates (1.5s poll fallback) while the
+  // job is in-flight. pollTimer stores the watcher's stop() function.
+  // Pause mirrors the old pausedRef semantics: while paused, the status
+  // fetch is skipped entirely (fetchStatus returns a sentinel that both
+  // onUpdate and isTerminal ignore), so no state updates land.
   useEffect(() => {
     if (!id) return
-    let cancelled = false
-    let attempts = 0
+    const PAUSED = { paused: true }
 
-    const fetchOnce = async () => {
-      if (pausedRef.current) return
-      attempts += 1
-      const { data, error: err } = await getStatus(id)
-      if (cancelled) return
-      if (err) {
-        if (attempts > 5) {
-          if (pollTimer.current) { clearInterval(pollTimer.current); pollTimer.current = null }
-          setError(err)
+    pollTimer.current = watchJob(id, {
+      fetchStatus: async () => {
+        if (pausedRef.current) return PAUSED
+        const { data, error: err } = await getStatus(id)
+        if (err) throw new Error(err)
+        return data
+      },
+      pollMs: 1500,
+      isTerminal: (data) => !!data && data !== PAUSED && ['completed', 'failed'].includes(data.status),
+      onUpdate: (data) => {
+        if (data === PAUSED) return
+        if (!data) {
+          setError('Job not found')
+          if (pollTimer.current) { pollTimer.current(); pollTimer.current = null }
+          return
         }
-        return
-      }
-      if (!data) {
-        setError('Job not found')
-        if (pollTimer.current) { clearInterval(pollTimer.current); pollTimer.current = null }
-        return
-      }
-      setJob(data)
-      const done = ['completed', 'failed'].includes(data.status)
-      if (done && pollTimer.current) {
-        clearInterval(pollTimer.current); pollTimer.current = null
-      }
-    }
+        setJob(data)
+      },
+      onError: (msg) => {
+        pollTimer.current = null
+        setError(msg)
+      },
+    })
 
-    fetchOnce()
-    pollTimer.current = setInterval(fetchOnce, 1500)
     return () => {
-      cancelled = true
-      if (pollTimer.current) { clearInterval(pollTimer.current); pollTimer.current = null }
+      if (pollTimer.current) { pollTimer.current(); pollTimer.current = null }
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])

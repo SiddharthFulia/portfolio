@@ -8,6 +8,7 @@ import StudioLibrary, { SelectCheckbox } from '../components/StudioLibrary'
 import AudioRecorder from '../components/AudioRecorder'
 import CameraCapture from '../components/CameraCapture'
 import useQueryState from '../hooks/useQueryState'
+import { watchJob } from '../lib/jobWatcher'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const MODELS = [
@@ -36,7 +37,7 @@ export default function LipSync() {
   const [libraryRefresh, setLibraryRefresh] = useState(0)
 
   useEffect(() => { document.title = 'Lip Sync Studio · Sid' }, [])
-  useEffect(() => () => { if (pollTimer.current) clearInterval(pollTimer.current) }, [])
+  useEffect(() => () => { if (pollTimer.current) pollTimer.current() }, [])
 
   const handleAudio = async (f) => {
     try { const d = await fileToDataUrl(f); setAudioFile(f); setAudioDataUrl(d); setError(null) }
@@ -50,20 +51,32 @@ export default function LipSync() {
   }
 
   const startPolling = (jobId) => {
-    if (pollTimer.current) clearInterval(pollTimer.current)
-    pollTimer.current = setInterval(async () => {
-      const { data, error: err } = await getLipsyncStatus(jobId)
-      if (err) return
-      if (!data) return
-      setJob(data)
-      if (data.status === 'completed') {
-        clearInterval(pollTimer.current); pollTimer.current = null; setWorking(false)
-        setLibraryRefresh(k => k + 1)
-      } else if (data.status === 'failed') {
-        clearInterval(pollTimer.current); pollTimer.current = null; setWorking(false)
-        setError(data.error || 'Lip sync failed')
-      }
-    }, 2000)
+    if (pollTimer.current) pollTimer.current()
+    // SSE-first via watchJob — falls back to the original 2s poll.
+    // pollTimer now stores the watcher's stop() function.
+    pollTimer.current = watchJob(jobId, {
+      fetchStatus: async () => {
+        const { data, error: err } = await getLipsyncStatus(jobId)
+        if (err) throw new Error(err)
+        return data
+      },
+      pollMs: 2000,
+      onUpdate: (data) => {
+        if (!data) return
+        setJob(data)
+        if (data.status === 'completed') {
+          pollTimer.current = null; setWorking(false)
+          setLibraryRefresh(k => k + 1)
+        } else if (data.status === 'failed') {
+          pollTimer.current = null; setWorking(false)
+          setError(data.error || 'Lip sync failed')
+        }
+      },
+      onError: (msg) => {
+        pollTimer.current = null; setWorking(false)
+        setError(msg)
+      },
+    })
   }
 
   const generate = async () => {
@@ -82,7 +95,7 @@ export default function LipSync() {
     setAudioFile(null); setAudioDataUrl('')
     setPortraitFile(null); setPortraitDataUrl('')
     setJob(null); setError(null); setWorking(false)
-    if (pollTimer.current) clearInterval(pollTimer.current)
+    if (pollTimer.current) pollTimer.current()
   }
 
   // Clear is destructive — both inputs go away + any in-flight job stops

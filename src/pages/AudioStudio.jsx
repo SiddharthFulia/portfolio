@@ -10,6 +10,7 @@ import AudioRecorder from '../components/AudioRecorder'
 import VoiceCloneAnalysis from '../components/VoiceCloneAnalysis'
 import { FastTTS } from '../components/aitools'
 import useQueryState from '../hooks/useQueryState'
+import { watchJob } from '../lib/jobWatcher'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const KINDS = [
@@ -182,50 +183,62 @@ export default function AudioStudio() {
   const [libraryRefresh, setLibraryRefresh] = useState(0)
 
   useEffect(() => { document.title = 'Audio Studio · Sid' }, [])
-  useEffect(() => () => { if (pollTimer.current) clearInterval(pollTimer.current) }, [])
+  useEffect(() => () => { if (pollTimer.current) pollTimer.current() }, [])
   useEffect(() => {
     const k = KINDS.find(k => k.value === kind)
     if (k) setModel(k.defaultModel)
   }, [kind])
 
   const startPolling = (jobId) => {
-    if (pollTimer.current) clearInterval(pollTimer.current)
-    pollTimer.current = setInterval(async () => {
-      const { data, error: err } = await getAudioStatus(jobId)
-      if (err) return
-      if (!data) return
-      setJob(data)
-      if (data.status === 'completed') {
-        clearInterval(pollTimer.current); pollTimer.current = null; setWorking(false)
-        // STT jobs return text in `transcript`, not a URL. Promote it
-        // into sttResult so the existing transcript renderer picks it up.
-        if (data.kind === 'stt' && typeof data.transcript === 'string') {
-          setSttResult({
-            text: data.transcript,
-            chunks: [],
-            model: data.model || 'whisper-large-v3',
-            elapsedMs: data.completedAt && data.createdAt
-              ? new Date(data.completedAt) - new Date(data.createdAt) : null,
-            provider: '5090',
-          })
-          notice.success('Transcript ready')
+    if (pollTimer.current) pollTimer.current()
+    // SSE-first via watchJob — falls back to the original 2s poll.
+    // pollTimer now stores the watcher's stop() function.
+    pollTimer.current = watchJob(jobId, {
+      fetchStatus: async () => {
+        const { data, error: err } = await getAudioStatus(jobId)
+        if (err) throw new Error(err)
+        return data
+      },
+      pollMs: 2000,
+      onUpdate: (data) => {
+        if (!data) return
+        setJob(data)
+        if (data.status === 'completed') {
+          pollTimer.current = null; setWorking(false)
+          // STT jobs return text in `transcript`, not a URL. Promote it
+          // into sttResult so the existing transcript renderer picks it up.
+          if (data.kind === 'stt' && typeof data.transcript === 'string') {
+            setSttResult({
+              text: data.transcript,
+              chunks: [],
+              model: data.model || 'whisper-large-v3',
+              elapsedMs: data.completedAt && data.createdAt
+                ? new Date(data.completedAt) - new Date(data.createdAt) : null,
+              provider: '5090',
+            })
+            notice.success('Transcript ready')
+          }
+          // Stem-separation jobs return a `stems` object — promote to sepResult.
+          if (data.kind === 'separate' && data.stems && typeof data.stems === 'object') {
+            setSepResult({
+              stems: data.stems,
+              model: data.model || 'htdemucs',
+              elapsedMs: data.completedAt && data.createdAt
+                ? new Date(data.completedAt) - new Date(data.createdAt) : null,
+            })
+            notice.success('Stems ready')
+          }
+          setLibraryRefresh(k => k + 1)
+        } else if (data.status === 'failed') {
+          pollTimer.current = null; setWorking(false)
+          setError(data.error || 'Audio generation failed')
         }
-        // Stem-separation jobs return a `stems` object — promote to sepResult.
-        if (data.kind === 'separate' && data.stems && typeof data.stems === 'object') {
-          setSepResult({
-            stems: data.stems,
-            model: data.model || 'htdemucs',
-            elapsedMs: data.completedAt && data.createdAt
-              ? new Date(data.completedAt) - new Date(data.createdAt) : null,
-          })
-          notice.success('Stems ready')
-        }
-        setLibraryRefresh(k => k + 1)
-      } else if (data.status === 'failed') {
-        clearInterval(pollTimer.current); pollTimer.current = null; setWorking(false)
-        setError(data.error || 'Audio generation failed')
-      }
-    }, 2000)
+      },
+      onError: (msg) => {
+        pollTimer.current = null; setWorking(false)
+        setError(msg)
+      },
+    })
   }
 
   const generate = async () => {

@@ -18,6 +18,7 @@ import { FastImageGen, VisionAI } from '../components/aitools'
 import { VaultLoginPanel, getVaultToken, setVaultToken } from '../components/VaultGate'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import useQueryState from '../hooks/useQueryState'
+import { watchJob } from '../lib/jobWatcher'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import EmptyState from '../components/redesign/studio/EmptyState'
 
@@ -606,36 +607,41 @@ export default function ImageEnhancer() {
         setJob(data); setWorking(true); startPolling(inflight)
       }
     })
-    return () => { if (pollTimer.current) clearInterval(pollTimer.current) }
+    return () => { if (pollTimer.current) pollTimer.current() }
   }, [])
 
   const startPolling = (imageId) => {
-    if (pollTimer.current) clearInterval(pollTimer.current)
-    let attempts = 0
-    pollTimer.current = setInterval(async () => {
-      attempts += 1
-      const { data, error: err } = await getImageStatus(imageId)
-      if (err) {
-        if (attempts > 5) { clearInterval(pollTimer.current); pollTimer.current = null; setWorking(false); setError(err) }
-        return
-      }
-      if (!data) return
-      setJob(data)
-      if (data.status === 'completed') {
-        clearInterval(pollTimer.current); pollTimer.current = null
-        try { localStorage.removeItem(INFLIGHT_KEY) } catch {}
-        setWorking(false)
-        setRefreshKey(k => k + 1)   // reload Library tab
-      } else if (data.status === 'failed') {
-        clearInterval(pollTimer.current); pollTimer.current = null
-        try { localStorage.removeItem(INFLIGHT_KEY) } catch {}
-        setWorking(false); setError(data.error || 'Enhancement failed')
-      }
-      if (attempts > 200) {
-        clearInterval(pollTimer.current); pollTimer.current = null
-        setWorking(false); setError('Timed out waiting for enhancement')
-      }
-    }, 1500)
+    if (pollTimer.current) pollTimer.current()
+    // SSE-first via watchJob — falls back to the original 1.5s poll.
+    // pollTimer now stores the watcher's stop() function.
+    pollTimer.current = watchJob(imageId, {
+      fetchStatus: async () => {
+        const { data, error: err } = await getImageStatus(imageId)
+        if (err) throw new Error(err)
+        return data
+      },
+      pollMs: 1500,
+      maxMs: 300 * 1000,   // same ~5min cap as the old 200×1.5s attempts
+      timeoutMessage: 'Timed out waiting for enhancement',
+      onUpdate: (data) => {
+        if (!data) return
+        setJob(data)
+        if (data.status === 'completed') {
+          pollTimer.current = null
+          try { localStorage.removeItem(INFLIGHT_KEY) } catch {}
+          setWorking(false)
+          setRefreshKey(k => k + 1)   // reload Library tab
+        } else if (data.status === 'failed') {
+          pollTimer.current = null
+          try { localStorage.removeItem(INFLIGHT_KEY) } catch {}
+          setWorking(false); setError(data.error || 'Enhancement failed')
+        }
+      },
+      onError: (msg) => {
+        pollTimer.current = null
+        setWorking(false); setError(msg)
+      },
+    })
   }
 
   const handleFile = async (file) => {
@@ -707,7 +713,7 @@ export default function ImageEnhancer() {
   }
 
   const reset = () => {
-    if (pollTimer.current) clearInterval(pollTimer.current)
+    if (pollTimer.current) pollTimer.current()
     pollTimer.current = null
     try { localStorage.removeItem(INFLIGHT_KEY) } catch {}
     setSourceFile(null); setSourceDataUrl('')
