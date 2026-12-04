@@ -25,14 +25,16 @@
 
 import { Slider as AntSlider } from 'antd'
 
+// `amber` (the default) and `gray` resolve from theme tokens so they adapt
+// to light mode; the other hue families are theme-invariant brand tints.
 const ACCENTS = {
-  amber:    { color: '#fbbf24', glow: 'rgba(251, 191, 36, 0.35)' },
-  rose:     { color: '#fb7185', glow: 'rgba(251, 113, 133, 0.35)' },
-  fuchsia:  { color: '#e879f9', glow: 'rgba(232, 121, 249, 0.35)' },
+  amber:    { color: 'rgb(var(--accent-c))', glow: 'rgb(var(--accent-c) / 0.35)' },
+  rose:     { color: 'var(--rose)', glow: 'color-mix(in srgb, var(--rose) 35%, transparent)' },
+  fuchsia:  { color: 'var(--fuchsia)', glow: 'color-mix(in srgb, var(--fuchsia) 35%, transparent)' },
   violet:   { color: '#a78bfa', glow: 'rgba(167, 139, 250, 0.35)' },
   cyan:     { color: '#22d3ee', glow: 'rgba(34, 211, 238, 0.35)' },
   emerald:  { color: '#34d399', glow: 'rgba(52, 211, 153, 0.35)' },
-  gray:     { color: '#9ca3af', glow: 'rgba(156, 163, 175, 0.35)' },
+  gray:     { color: 'rgb(var(--ink-3-c))', glow: 'rgb(var(--ink-3-c) / 0.35)' },
 }
 
 export default function Slider({
@@ -53,7 +55,7 @@ export default function Slider({
       boxShadow:   `0 0 0 4px ${a.glow}`,
       ...callerStyles?.handle,
     },
-    rail:   { background: 'rgba(255, 255, 255, 0.10)', ...callerStyles?.rail },
+    rail:   { background: 'rgb(var(--line-c) / 0.15)', ...callerStyles?.rail },
   }
   return (
     <AntSlider

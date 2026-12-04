@@ -51,8 +51,8 @@ function Peek({ item, visible, x, y }) {
         </g>
       </svg>
       {/* swap this for a real poster image per route if you have one: item.poster */}
-      <span className="absolute bottom-11 left-5 font-serif text-[84px] italic leading-none text-white/90">{item?.title}</span>
-      <span className="absolute inset-x-5 bottom-4 flex justify-between font-mono text-[12px] text-white/75">
+      <span className="absolute bottom-11 left-5 font-serif text-[84px] italic leading-none text-ink-1/90">{item?.title}</span>
+      <span className="absolute inset-x-5 bottom-4 flex justify-between font-mono text-[12px] text-ink-1/75">
         <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />live</span>
         <span>{item?.path}</span>
       </span>
@@ -161,7 +161,7 @@ export default function WorkbenchIndex() {
                   >
                     <span aria-hidden className="absolute inset-0 -z-10 origin-left scale-x-0 transition-transform duration-700 ease-out-expo group-hover/row:scale-x-100 group-focus-visible/row:scale-x-100" style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${hue} 18%, transparent), transparent 85%)` }} />
                     <span className="font-mono text-[13px] text-ink-3 transition-colors group-hover/row:text-[var(--h)]">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="text-[clamp(26px,3.3vw,48px)] font-extrabold leading-[1.02] tracking-[-0.045em] transition-[transform,color] duration-700 ease-out-expo group-hover/idx:text-white/35 group-hover/row:translate-x-4 group-hover/row:!text-[var(--h)]">
+                    <span className="text-[clamp(26px,3.3vw,48px)] font-extrabold leading-[1.02] tracking-[-0.045em] transition-[transform,color] duration-700 ease-out-expo group-hover/idx:text-ink-1/35 group-hover/row:translate-x-4 group-hover/row:!text-[var(--h)]">
                       {r.title}
                     </span>
                     <span className="col-start-2 row-start-2 text-[15px] leading-snug text-ink-2 transition-colors group-hover/row:text-ink-1 md:col-start-auto md:row-start-auto">{r.blurb}</span>

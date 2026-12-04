@@ -29,29 +29,35 @@
  * undefined — no escape hatch, no exceptions).
  * =================================================================== */
 
-:root {
-  /* Backgrounds — flat dark, no layered radial gradients. */
-  --luxe-bg-deep:     #050507;
-  --luxe-bg-base:     #0a0a0e;
-  --luxe-bg-elevated: #0f0f14;
+/* Dual-theme rebind (Dec 2026, pass 2): every --luxe-* colour resolves
+   through the theme channels in tokens.css, so the 30+ pages built on
+   luxe-card / luxe-glass / luxe-btn flip to light mode automatically.
+   Declared per theme scope so nested data-theme="dark" islands keep
+   their dark chrome. */
+:root,
+[data-theme="dark"],
+[data-theme="light"] {
+  /* Backgrounds */
+  --luxe-bg-deep:     rgb(var(--bg-c));
+  --luxe-bg-base:     rgb(var(--bg-c));
+  --luxe-bg-elevated: rgb(var(--surface-1-c));
 
-  /* Surfaces — solid, opaque. No backdrop blur (kills perf and reads as
-     mobile-app glass). */
-  --luxe-surface:     #11111a;
-  --luxe-surface-hi:  #17171f;
+  /* Surfaces */
+  --luxe-surface:     rgb(var(--surface-1-c));
+  --luxe-surface-hi:  rgb(var(--surface-2-c));
 
-  /* Foreground — slate ramp, no chromatic shifts. */
-  --luxe-fg:        #ededef;
-  --luxe-fg-muted:  #8e94a0;
-  --luxe-fg-dim:    #5a6070;
+  /* Foreground */
+  --luxe-fg:        rgb(var(--ink-1-c));
+  --luxe-fg-muted:  rgb(var(--ink-2-c));
+  --luxe-fg-dim:    rgb(var(--ink-3-c));
 
   /* Accent — amber is THE brand colour. Secondary cyan reserved for
      admin/vault/system lanes. Don't reach for the others unless you're
      in a Status pill (rose/emerald). */
-  --luxe-accent:        #f59e0b;  /* amber-500 */
-  --luxe-accent-hi:     #fbbf24;  /* amber-400 — hover */
-  --luxe-accent-soft:   #b16a00;  /* amber-700 — disabled / pressed */
-  --luxe-accent-on:     #0a0a0e;  /* ink on amber for text contrast */
+  --luxe-accent:        rgb(var(--accent-c));
+  --luxe-accent-hi:     rgb(var(--accent-c) / 0.85);
+  --luxe-accent-soft:   rgb(var(--accent-c) / 0.6);
+  --luxe-accent-on:     rgb(var(--accent-ink-c));
   --luxe-accent-glow:   transparent;  /* removed — kept for back-compat */
 
   --luxe-cyan:          #22d3ee;
@@ -59,8 +65,8 @@
   --luxe-rose:          #fb7185;
 
   /* Borders — hairline, low contrast. */
-  --luxe-border:       #1f1f2a;
-  --luxe-border-hi:    #2a2a38;
+  --luxe-border:       var(--line);
+  --luxe-border-hi:    var(--line-strong);
 
   /* Geometry + motion */
   --luxe-radius:       8px;
@@ -121,13 +127,13 @@
      costs roughly half the fill-rate to redraw). */
 .luxe-glass {
   position: relative;
-  background: rgba(17, 17, 26, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgb(var(--surface-1-c) / 0.35);
+  border: 1px solid var(--line);
   border-radius: var(--luxe-radius-lg);
   backdrop-filter: blur(8px) saturate(150%);
   -webkit-backdrop-filter: blur(8px) saturate(150%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 var(--glass-hi),
     0 8px 24px rgba(0, 0, 0, 0.28);
   transition:
     border-color var(--luxe-dur-base) var(--luxe-easing),
@@ -137,10 +143,20 @@
   transform: translateZ(0);
 }
 .luxe-glass:hover {
-  border-color: rgba(255, 255, 255, 0.16);
+  border-color: var(--line-strong);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 var(--glass-hi),
     0 10px 28px rgba(0, 0, 0, 0.36);
+}
+[data-theme="light"] .luxe-glass {
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    0 8px 24px rgba(20, 18, 24, 0.1);
+}
+[data-theme="light"] .luxe-glass:hover {
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    0 10px 28px rgba(20, 18, 24, 0.14);
 }
 
 /* Opt-in refractive variant — for hero / one-off surfaces that genuinely
@@ -156,12 +172,12 @@
    where full glass would over-distort. Same class, no displacement.
    Blur dropped 20px → 10px. */
 .luxe-glass-soft {
-  background: rgba(17, 17, 26, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgb(var(--surface-1-c) / 0.55);
+  border: 1px solid var(--line);
   border-radius: var(--luxe-radius-lg);
   backdrop-filter: blur(10px) saturate(140%);
   -webkit-backdrop-filter: blur(10px) saturate(140%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 var(--glass-hi);
   contain: paint layout;
   transform: translateZ(0);
 }
@@ -491,7 +507,7 @@
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.04),
+    rgb(var(--ink-1-c) / 0.04),
     transparent
   );
   transform: translateX(-100%);
@@ -572,7 +588,7 @@
 
 /* ── fg / line / surface helpers (used inline across components) ── */
 .text-fg-primary   { color: var(--luxe-fg); }
-.text-fg-secondary { color: #d1d5db; }
+.text-fg-secondary { color: rgb(var(--ink-2-c)); }
 .text-fg-muted     { color: var(--luxe-fg-muted); }
 .bg-surface-elevated { background: var(--luxe-surface-hi); }
 .bg-surface-overlay  { background: var(--luxe-bg-elevated); }
@@ -580,134 +596,10 @@
 .border-line-strong  { border-color: var(--luxe-border-hi); }
 .hover\:border-line-strong:hover { border-color: var(--luxe-border-hi); }
 
-/* Light theme — warm cream / charcoal, not stark white/black. Activated
-   by `<body class="theme-light">` via useTheme. Only remaps the luxe
-   tokens; individual pages that inline hardcoded hex colors need per-
-   page fixes and adopt --luxe-* over time. */
-body.theme-light {
-  --luxe-bg-deep:     #f5f2ec;   /* warm cream */
-  --luxe-bg-base:     #faf7f2;
-  --luxe-bg-elevated: #ffffff;
-  --luxe-surface:     #ffffff;
-  --luxe-surface-hi:  #f8f4ec;
-  --luxe-fg:          #1c1917;   /* warm charcoal, not stark black */
-  --luxe-fg-muted:    #57534e;
-  --luxe-fg-dim:      #a8a29e;
-  --luxe-border:      #e7e2d9;
-  --luxe-border-hi:   #d6d3d1;
-  /* Amber stays the accent — same hue, higher contrast for light bg. */
-  --luxe-accent:      #d97706;
-  --luxe-accent-hi:   #b45309;
-  --luxe-accent-soft: #92400e;
-  --luxe-accent-on:   #ffffff;
-}
-body.theme-light .luxe-glass {
-  background: rgba(255, 253, 249, 0.6);
-  border-color: rgba(28, 25, 23, 0.08);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 12px 40px rgba(28, 25, 23, 0.06);
-}
-body.theme-light .luxe-glass:hover {
-  border-color: rgba(28, 25, 23, 0.16);
-}
-/* Root <main> uses bg-slate-300/20 which is subtly grey — replace with
-   the cream base so light mode has a coherent surface tone. */
-body.theme-light main.bg-slate-300\/20 {
-  background-color: var(--luxe-bg-deep);
-}
-
-/* Page-level dark backdrops (bg-gray-950 / bg-slate-950 / bg-[#0a0a0e]
-   / bg-black on min-h-screen containers) that pages inline — flip to
-   the cream base so light mode is coherent site-wide.
-   Scoped to min-h-screen so media letterboxes stay dark. */
-body.theme-light .min-h-screen.bg-gray-950,
-body.theme-light .min-h-screen.bg-slate-950,
-body.theme-light .min-h-screen.bg-neutral-950,
-body.theme-light .min-h-screen.bg-zinc-950,
-body.theme-light .min-h-screen.bg-black,
-body.theme-light .min-h-screen[class*="bg-[#0a0a0e]"],
-body.theme-light .min-h-screen[class*="bg-[#07070b]"],
-body.theme-light .min-h-screen[class*="bg-[#05050a]"] {
-  background-color: var(--luxe-bg-base);
-  color: var(--luxe-fg);
-}
-/* Section wrappers that use those same colors — same treatment. */
-body.theme-light section.bg-gray-950,
-body.theme-light section[class*="bg-[#07070b]"],
-body.theme-light section[class*="bg-[#0a0a0e]"] {
-  background-color: var(--luxe-bg-base);
-  color: var(--luxe-fg);
-}
-/* text-white on a light bg is invisible — flip to charcoal ON any
-   page-level container. */
-body.theme-light .min-h-screen.text-white,
-body.theme-light .min-h-screen.text-gray-100,
-body.theme-light .min-h-screen.text-gray-200 {
-  color: var(--luxe-fg);
-}
-/* Ant Design tab bar / modal text under light mode */
-body.theme-light .ant-tabs-tab,
-body.theme-light .ant-modal-content,
-body.theme-light .ant-modal-title {
-  color: var(--luxe-fg) !important;
-}
-
-/* ── Semantic Tailwind color tokens — light mode overrides ──────
-   Tailwind's `bg-surface-base`, `bg-surface-elevated`, `bg-surface-
-   overlay`, `text-fg-primary`, `text-fg-secondary`, `text-fg-muted`,
-   `border-line`, `border-line-strong` are compiled to fixed dark hex
-   values at build time. They DON'T flip when body.theme-light is set —
-   so pages using them (Projects, Contact, Cinema, chess, etc.) stay
-   dark even after the theme toggle. These overrides remap the compiled
-   classes to the light palette on `.theme-light`. */
-body.theme-light {
-  /* Backgrounds */
-  --tw-bg-surface-base:     #faf7f2;
-  --tw-bg-surface-elevated: #ffffff;
-  --tw-bg-surface-overlay:  #f5f2ec;
-}
-body.theme-light .bg-surface-base     { background-color: #faf7f2 !important; }
-body.theme-light .bg-surface-elevated { background-color: #ffffff !important; }
-body.theme-light .bg-surface-overlay  { background-color: #f5f2ec !important; }
-
-body.theme-light .text-fg-primary   { color: #1c1917 !important; }
-body.theme-light .text-fg-secondary { color: #292524 !important; }
-body.theme-light .text-fg-muted     { color: #57534e !important; }
-
-body.theme-light .border-line        { border-color: #e7e2d9 !important; }
-body.theme-light .border-line-strong { border-color: #d6d3d1 !important; }
-body.theme-light .hover\:border-line-strong:hover { border-color: #d6d3d1 !important; }
-
-/* luxe-card + luxe-glass fallbacks in case token remap doesn't catch */
-body.theme-light .luxe-card {
-  background: #ffffff;
-  border-color: #e7e2d9;
-}
-
-/* Section wrappers that use bg-surface-base as the page bg */
-body.theme-light section.bg-surface-base {
-  background-color: #faf7f2 !important;
-}
-body.theme-light .min-h-screen.bg-surface-base {
-  background-color: #faf7f2 !important;
-}
-
-/* Tailwind's gray-900 / gray-800 borders on nested chrome */
-body.theme-light .border-gray-800,
-body.theme-light .border-gray-900 {
-  border-color: #e7e2d9 !important;
-}
-
-/* Chip / pill dark-mode overrides for common patterns */
-body.theme-light .bg-gray-900\/60 { background-color: rgba(230, 225, 217, 0.6) !important; }
-body.theme-light .bg-gray-800\/60 { background-color: rgba(230, 225, 217, 0.6) !important; }
-body.theme-light .bg-gray-800     { background-color: #f0ece5 !important; }
-body.theme-light .bg-gray-700     { background-color: #e7e2d9 !important; }
-
-/* Amber gradient text — legible on cream */
-body.theme-light .gradient-text-amber { color: #b45309 !important; }
-body.theme-light .gradient-text-cyan  { color: #0e7490 !important; }
+/* (The old body.theme-light patch layer was deleted — the theme now
+   flips at the token level: --luxe-* and the Tailwind semantic colours
+   all resolve through the channels in tokens.css, so no per-class
+   !important overrides are needed.) */
 
 /* ── Mobile viewport height fix ───────────────────────────────
    Tailwind's `h-screen` compiles to `100vh` which on mobile ignores the
@@ -784,7 +676,7 @@ body.theme-light .gradient-text-cyan  { color: #0e7490 !important; }
 /* Opt out of the global scrollbar-hide (index.css) for the tab strip —
    the horizontal thumb signals "there's more, scroll →". */
 .ant-tabs-nav::-webkit-scrollbar { height: 4px; display: block; }
-.ant-tabs-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+.ant-tabs-nav::-webkit-scrollbar-thumb { background: rgb(var(--ink-1-c) / 0.15); border-radius: 4px; }
 
 .ant-radio-button-wrapper {
   white-space: nowrap !important;
@@ -896,7 +788,7 @@ button[class*="rounded"]:active:not(:disabled) {
 .ant-btn:focus-visible,
 .sid-btn:focus-visible,
 button:focus-visible:not(:disabled) {
-  outline: 2px solid rgb(251 191 36 / 0.55);
+  outline: 2px solid rgb(var(--accent-c) / 0.55);
   outline-offset: 2px;
 }
 
@@ -911,7 +803,7 @@ button:focus-visible:not(:disabled) {
    picks. Hover state uses colour only so users can distinguish it
    from selected without the thumb having to redraw. */
 .ant-segmented {
-  background: rgba(255, 255, 255, 0.02) !important;
+  background: rgb(var(--ink-1-c) / 0.02) !important;
   padding: 4px !important;
   gap: 4px !important;
   display: inline-flex;
@@ -921,13 +813,13 @@ button:focus-visible:not(:disabled) {
   max-width: 100%;
   scrollbar-width: thin;
   scroll-snap-type: x proximity;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
 /* Opt out of the global scrollbar-hide (index.css) — the horizontal
    segmented control uses a visible thumb to signal overflow. */
 .ant-segmented::-webkit-scrollbar { height: 4px; display: block; }
-.ant-segmented::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+.ant-segmented::-webkit-scrollbar-thumb { background: rgb(var(--ink-1-c) / 0.15); border-radius: 4px; }
 .ant-segmented.ant-segmented-block { display: flex; width: 100%; }
 
 .ant-segmented-item {
@@ -941,11 +833,11 @@ button:focus-visible:not(:disabled) {
 }
 
 .ant-segmented-item:hover:not(.ant-segmented-item-selected):not(.ant-segmented-item-disabled) {
-  color: rgb(252, 211, 77) !important;
+  color: rgb(var(--accent-c)) !important;
 }
 
 .ant-segmented-item-selected {
-  color: rgb(253, 224, 71) !important;
+  color: rgb(var(--accent-c)) !important;
   font-weight: 600;
 }
 

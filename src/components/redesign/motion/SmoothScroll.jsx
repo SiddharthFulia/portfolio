@@ -18,7 +18,7 @@
 //
 // "/" (homepage) is ALSO native: ScrollCinematicHero is scroll-driven and its
 // feel must stay exactly as shipped — Lenis inertia would retime it.
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
@@ -77,8 +77,10 @@ export default function SmoothScroll({ children }) {
     };
   }, [nativeScroll]);
 
-  // Reset to top on every navigation
-  useEffect(() => {
+  // Reset to top on every navigation — useLayoutEffect so the jump
+  // happens BEFORE the new page paints (useEffect runs post-paint and
+  // let one frame of the new page flash at the old scroll offset).
+  useLayoutEffect(() => {
     if (lenis) lenis.scrollTo(0, { immediate: true });
     else window.scrollTo(0, 0);
   }, [pathname, lenis]);

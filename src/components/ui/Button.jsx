@@ -28,6 +28,8 @@
 //   success   — emerald, used for "Save / Apply"
 //   danger    — rose/red, used for destructive ops
 //   accent    — fuchsia/violet, used for non-primary highlights
+//   tonal     — accent-tinted chip (selected toggles, copy/share)
+//   info      — cyan chip, informational toggles
 //
 // All other antd Button props pass through (loading, icon, size, block,
 // shape, href, target, …).
@@ -38,50 +40,70 @@ import { Button as AntButton } from 'antd'
 // project-level className that tints / strokes the chrome. Keep the
 // className list tight — Tailwind classes are easier to read than a
 // blob of CSS-in-JS.
+// Status variants mix their hue with the theme's ink channel so labels
+// read correctly on BOTH themes (bright tint on dark, deep tint on light).
 const VARIANTS = {
   primary: {
     type: 'primary',
     className:
-      '!bg-amber-500 !border-amber-500 ' +
-      'hover:!bg-amber-400 hover:!border-amber-400 ' +
-      '!text-black',
+      '!bg-accent !border-accent !text-accent-ink ' +
+      'hover:!bg-accent/90 hover:!border-accent/90',
   },
   secondary: {
     type: 'default',
     className:
-      '!bg-gray-900/60 !border-gray-700 !text-gray-200 ' +
-      'hover:!bg-gray-800 hover:!border-gray-600 hover:!text-white',
+      '!bg-surface-1/60 !border-line-strong !text-ink-1 ' +
+      'hover:!bg-surface-2 hover:!border-ink-3/60 hover:!text-ink-1',
   },
   ghost: {
     type: 'default',
     ghost: true,
     className:
-      '!border-gray-700/70 !text-gray-300 ' +
-      'hover:!border-amber-400/60 hover:!text-amber-200',
+      '!border-line-strong !text-ink-2 ' +
+      'hover:!border-accent/60 hover:!text-accent',
   },
   subtle: {
     type: 'text',
     className:
-      '!text-gray-400 hover:!text-white hover:!bg-white/[0.04]',
+      '!text-ink-2 hover:!text-ink-1 hover:!bg-ink-1/[0.04]',
   },
   success: {
     type: 'default',
     className:
-      '!bg-emerald-500/10 !border-emerald-500/40 !text-emerald-200 ' +
-      'hover:!bg-emerald-500/20 hover:!border-emerald-400 hover:!text-emerald-100',
+      '!bg-accent-emerald/10 !border-accent-emerald/40 ' +
+      '!text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] ' +
+      'hover:!bg-accent-emerald/20 hover:!border-accent-emerald/70',
   },
   danger: {
     type: 'default',
     danger: true,
     className:
-      '!bg-rose-500/10 !border-rose-500/40 !text-rose-200 ' +
-      'hover:!bg-rose-500/20 hover:!border-rose-400 hover:!text-rose-100',
+      '!bg-accent-rose/10 !border-accent-rose/40 ' +
+      '!text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] ' +
+      'hover:!bg-accent-rose/20 hover:!border-accent-rose/70',
   },
   accent: {
     type: 'default',
     className:
-      '!bg-fuchsia-500/10 !border-fuchsia-500/40 !text-fuchsia-200 ' +
-      'hover:!bg-fuchsia-500/20 hover:!border-fuchsia-400 hover:!text-fuchsia-100',
+      '!bg-accent-fuchsia/10 !border-accent-fuchsia/40 ' +
+      '!text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] ' +
+      'hover:!bg-accent-fuchsia/20 hover:!border-accent-fuchsia/70',
+  },
+  // Accent-tinted surface chip — selected toggles / copy-share actions,
+  // as opposed to the solid `primary` fill.
+  tonal: {
+    type: 'default',
+    className:
+      '!bg-accent/10 !border-accent/40 !text-accent ' +
+      'hover:!bg-accent/20 hover:!border-accent/70',
+  },
+  // Cyan, used for informational toggles (eval display, telemetry).
+  info: {
+    type: 'default',
+    className:
+      '!bg-accent-cyan/10 !border-accent-cyan/40 ' +
+      '!text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] ' +
+      'hover:!bg-accent-cyan/20 hover:!border-accent-cyan/70',
   },
 }
 

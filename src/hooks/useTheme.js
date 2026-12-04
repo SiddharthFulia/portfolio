@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
 
 const KEY = 'sid-theme';
-const DEFAULT = 'dark';
 
 const read = () => {
-  try { return localStorage.getItem(KEY) || DEFAULT; } catch { return DEFAULT; }
+  try {
+    const t = localStorage.getItem(KEY);
+    if (t === 'light' || t === 'dark') return t;
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
 };
 
 const apply = (t) => {
-  const b = document.body;
-  b.classList.toggle('theme-light', t === 'light');
-  b.classList.toggle('theme-dark',  t !== 'light');
+  document.documentElement.setAttribute('data-theme', t);
+  window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: t } }));
 };
 
 export function useTheme() {
@@ -19,7 +23,6 @@ export function useTheme() {
   useEffect(() => { apply(theme); }, [theme]);
 
   useEffect(() => {
-    apply(read());
     const onStorage = (e) => { if (e.key === KEY) setThemeState(read()); };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);

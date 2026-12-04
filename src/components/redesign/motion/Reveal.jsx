@@ -4,9 +4,16 @@
 // <Reveal>…</Reveal>                     fade + rise
 // <Reveal delay={0.1} y={40}>…</Reveal>
 // <RevealGroup stagger={0.06}> <Reveal.Item>…</Reveal.Item> … </RevealGroup>
+//
+// IMPORTANT (pass 2): wrap each CARD in its own <Reveal>, never one
+// wrapper around a tall grid — a tall grid may never hit the trigger
+// threshold and renders empty (the Codex/Lab bug). amount: 0 means ANY
+// visible pixel triggers; elements already in view on mount animate in
+// immediately.
 import { motion, useReducedMotion } from "framer-motion";
 
 const EASE = [0.16, 1, 0.3, 1];
+const VIEWPORT = { amount: 0, margin: "0px 0px -80px 0px" };
 
 export default function Reveal({ children, delay = 0, y = 28, blur = true, className = "", as = "div", once = true }) {
   const reduce = useReducedMotion();
@@ -18,8 +25,7 @@ export default function Reveal({ children, delay = 0, y = 28, blur = true, class
       className={className}
       initial={{ opacity: 0, y, filter: blur ? "blur(8px)" : "blur(0px)" }}
       whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      // amount 0.15 + negative bottom margin = triggers reliably even for tall cards
-      viewport={{ once, amount: 0.15, margin: "0px 0px -10% 0px" }}
+      viewport={{ once, ...VIEWPORT }}
       transition={{ duration: 0.9, ease: EASE, delay }}
     >
       {children}
@@ -35,7 +41,7 @@ export function RevealGroup({ children, stagger = 0.07, className = "" }) {
       className={className}
       initial="hidden"
       whileInView="show"
-      viewport={{ once: true, amount: 0.1 }}
+      viewport={{ once: true, ...VIEWPORT }}
       variants={{ hidden: {}, show: { transition: { staggerChildren: stagger } } }}
     >
       {children}

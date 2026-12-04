@@ -59,7 +59,7 @@ export default function ThinkOrb({
       <span className={`inline-flex items-center gap-2 ${className}`}>
         {orb}
         {label && (
-          <span className='font-bold text-fg-muted text-xs leading-none'>
+          <span className='font-bold text-ink-2 text-xs leading-none'>
             {label}
           </span>
         )}
@@ -71,12 +71,12 @@ export default function ThinkOrb({
     <div className={`flex flex-col items-center justify-center text-center ${className}`}>
       {orb}
       {label && (
-        <div className='font-bold text-fg-muted text-[11px] tracking-wide mt-2 leading-tight max-w-[18rem]'>
+        <div className='font-bold text-ink-2 text-[11px] tracking-wide mt-2 leading-tight max-w-[18rem]'>
           {label}
         </div>
       )}
       {sublabel && (
-        <div className='text-[10px] text-fg-muted/70 mt-1 leading-tight max-w-[18rem]'>
+        <div className='text-[10px] text-ink-2/70 mt-1 leading-tight max-w-[18rem]'>
           {sublabel}
         </div>
       )}
@@ -106,7 +106,7 @@ export function InlineThinkOrb({
         {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}
       />
       {label && (
-        <span className='font-bold text-fg-muted text-xs leading-none'>
+        <span className='font-bold text-ink-2 text-xs leading-none'>
           {label}
         </span>
       )}

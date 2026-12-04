@@ -63,7 +63,7 @@ export default function LuxeLoader({
     <div className={`flex flex-col items-center justify-center text-center ${className}`}>
       <ThinkingOrb state={state} size={orbSize} theme='auto' />
       {label && (
-        <div className={`${isSmall ? 'text-[10px]' : 'text-[11px]'} text-fg-muted mt-2 leading-tight max-w-[16rem]`}>
+        <div className={`${isSmall ? 'text-[10px]' : 'text-[11px]'} text-ink-3 mt-2 leading-tight max-w-[16rem]`}>
           {label}
         </div>
       )}
@@ -72,7 +72,7 @@ export default function LuxeLoader({
 
   if (isHero) {
     return (
-      <div className='min-h-screen w-full flex items-center justify-center bg-surface-base'>
+      <div className='min-h-screen w-full flex items-center justify-center bg-bg'>
         {body}
       </div>
     )

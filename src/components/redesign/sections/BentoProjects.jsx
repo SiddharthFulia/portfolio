@@ -9,7 +9,7 @@
 // <BentoProjects projects={PROJECTS} />
 import { motion, useReducedMotion } from "framer-motion";
 import { useRef } from "react";
-import SpotlightCard from "../ui/SpotlightCard";
+import GlassCard from "../ui/GlassCard";
 import Reveal from "../motion/Reveal";
 
 // size: "xl" (2x2), "wide" (2x1), "tall" (1x2), "sm" (1x1)
@@ -58,7 +58,7 @@ function Media({ p }) {
   // No media → typographic tile (looks intentional, unlike a random stock photo)
   return (
     <div aria-hidden className="absolute inset-0 grid place-items-center overflow-hidden">
-      <span className="select-none font-serif text-[9rem] italic leading-none text-white/[0.04]">{p.title.slice(0, 2)}</span>
+      <span className="select-none font-serif text-[9rem] italic leading-none text-ink-1/[0.04]">{p.title.slice(0, 2)}</span>
     </div>
   );
 }
@@ -70,21 +70,21 @@ export default function BentoProjects({ projects = PROJECTS }) {
         const external = p.href?.startsWith("http");
         return (
           <Reveal key={p.title} delay={(i % 4) * 0.06} className={span[p.size]}>
-            <SpotlightCard as="a" href={p.href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined} className="flex h-full flex-col justify-end p-6">
+            <GlassCard as="a" href={p.href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined} className="flex h-full flex-col justify-end p-6">
               <Media p={p} />
-              <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a0a0e] via-[#0a0a0e]/60 to-transparent" />
+              <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
               <div className="relative">
                 <span className="eyebrow">{p.tag}</span>
-                <h3 className={`mt-2 font-bold tracking-tight ${p.size === "xl" ? "text-4xl" : "text-2xl"}`}>{p.title}</h3>
+                <h3 className={`mt-2 font-bold tracking-tight text-ink-1 ${p.size === "xl" ? "text-4xl" : "text-2xl"}`}>{p.title}</h3>
                 <p className={`mt-2 text-ink-2 ${p.size === "sm" ? "text-[14px]" : "max-w-md text-[15px]"}`}>{p.blurb}</p>
                 <motion.ul className="mt-4 flex flex-wrap gap-1.5">
                   {p.stack.map((s) => (
-                    <li key={s} className="rounded-full border border-line bg-black/30 px-2.5 py-1 font-mono text-[11px] text-ink-2 backdrop-blur">{s}</li>
+                    <li key={s} className="rounded-full border border-line bg-surface-1/60 px-2.5 py-1 font-mono text-[11px] text-ink-2 backdrop-blur">{s}</li>
                   ))}
                 </motion.ul>
               </div>
-              <span aria-hidden className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full border border-line bg-black/40 text-ink-2 backdrop-blur transition-all duration-500 group-hover:rotate-45 group-hover:border-accent group-hover:text-accent">↗</span>
-            </SpotlightCard>
+              <span aria-hidden className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full border border-line bg-surface-1/60 text-ink-2 backdrop-blur transition-all duration-500 group-hover:rotate-45 group-hover:border-accent group-hover:text-accent">↗</span>
+            </GlassCard>
           </Reveal>
         );
       })}

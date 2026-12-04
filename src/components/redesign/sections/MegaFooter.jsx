@@ -1,0 +1,193 @@
+// MegaFooter — the ONE site-wide footer (pass 2). Replaces BigFooterCTA and
+// the old grey-slab Footer. Mounted once by App.jsx's ConditionalFooter and
+// hidden only inside Codex games (GameShell owns its own viewport chrome).
+//
+// Sections: "Keep exploring" (3 related GlassCards + Surprise me) → statement
+// + copy-email → full sitemap (5 category columns from data/routes.js) →
+// bottom bar (©, Mumbai clock, back-to-top, theme toggle).
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ROUTES, CATEGORIES, byCategory, featuredRoutes, toolRoutes } from "../../../data/routes";
+import { useTheme } from "../../../hooks/useTheme";
+import GlassCard from "../ui/GlassCard";
+import Marquee from "../ui/Marquee";
+
+const EMAIL = "siddharthfulia7@gmail.com";
+
+function MumbaiClock() {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000 * 30);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <span className="tabular-nums">
+      {now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} IST
+    </span>
+  );
+}
+
+const basePath = (p) => p.split("?")[0];
+
+/* Pick 3 routes "near" the current page: same category first, topped up with
+   featured pages. A small pathname-derived offset rotates the picks so
+   different pages in a category suggest different neighbours. */
+function relatedRoutes(pathname) {
+  const current = ROUTES.filter((r) => r.cat).find((r) => basePath(r.path) === pathname || pathname.startsWith(basePath(r.path) + "/"));
+  const pool = current
+    ? ROUTES.filter((r) => r.cat === current.cat && r.path !== current.path)
+    : featuredRoutes.slice();
+  const extra = featuredRoutes.filter((r) => !pool.includes(r) && basePath(r.path) !== pathname);
+  const all = [...pool, ...extra];
+  const offset = pathname.length % Math.max(all.length, 1);
+  return [...all.slice(offset), ...all.slice(0, offset)].slice(0, 3);
+}
+
+const catOf = (route) => CATEGORIES.find((c) => c.id === route.cat);
+
+export default function MegaFooter() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { theme, toggle } = useTheme();
+  const [copied, setCopied] = useState(false);
+  const year = new Date().getFullYear();
+
+  const related = useMemo(() => relatedRoutes(pathname), [pathname]);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.location.href = `mailto:${EMAIL}`;
+    }
+  };
+
+  const surprise = () => {
+    const candidates = toolRoutes.filter((r) => basePath(r.path) !== pathname);
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    if (pick) navigate(pick.path);
+  };
+
+  const toTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
+
+  return (
+    <footer className="relative overflow-hidden border-t border-line">
+      {/* ── Keep exploring ── */}
+      <div className="mx-auto max-w-container px-6 pt-20">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow">Keep exploring</p>
+            <h2 className="mt-3 text-h2 font-extrabold">More from the <span className="serif-accent text-grad">workshop</span></h2>
+          </div>
+          <button
+            onClick={surprise}
+            className="rounded-full border border-line-strong px-5 py-3 text-[15px] font-medium text-ink-2 transition-colors hover:border-accent/60 hover:text-ink-1"
+          >
+            Surprise me →
+          </button>
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-3">
+          {related.map((r) => {
+            const cat = catOf(r);
+            return (
+              <GlassCard key={r.path} as={Link} to={r.path} hue={cat?.hue ?? "var(--accent)"} className="block p-6">
+                <span className="flex items-center gap-2 text-[12px] font-medium text-ink-3">
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: cat?.hue ?? "var(--accent)" }} />
+                  {cat?.label ?? "Featured"}
+                </span>
+                <span className="mt-3 block text-[19px] font-semibold text-ink-1">{r.title}</span>
+                <span className="mt-1.5 block text-[14px] leading-relaxed text-ink-2">{r.blurb}</span>
+              </GlassCard>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Statement + email ── */}
+      <div className="mt-20 border-t border-line">
+        <Marquee
+          aria-hidden
+          className="py-5 text-[clamp(2.5rem,8vw,7rem)] font-extrabold tracking-tight text-ink-1/[0.06]"
+          items={["Let's build", "something", "cinematic"]}
+          baseVelocity={-1.2}
+        />
+        <div className="mx-auto max-w-container px-6 pb-16 pt-10">
+          <p className="eyebrow">Have a project in mind?</p>
+          <h2 className="mt-4 max-w-[16ch] text-h1 font-extrabold">
+            Let's make something <span className="serif-accent text-grad">people remember.</span>
+          </h2>
+          <div className="mt-10 flex flex-wrap items-center gap-3">
+            <button
+              onClick={copy}
+              className="flex items-center gap-3 rounded-full border border-line-strong px-6 py-4 text-[16px] font-medium transition-colors hover:bg-ink-1/5"
+            >
+              {EMAIL}
+              <span className="rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-ink">{copied ? "Copied ✓" : "Copy"}</span>
+            </button>
+            <Link to="/contact" className="rounded-full px-6 py-4 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink-1">
+              Or use the form →
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* ── Sitemap — every route, five category columns + index ── */}
+      <div className="border-t border-line">
+        <nav aria-label="Site map" className="mx-auto grid max-w-container grid-cols-2 gap-x-6 gap-y-10 px-6 py-14 md:grid-cols-3 xl:grid-cols-6">
+          {byCategory.map((cat) => (
+            <div key={cat.id}>
+              <h3 className="eyebrow mb-4 flex items-center gap-2">
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: cat.hue }} />
+                {cat.label}
+              </h3>
+              <ul className="space-y-1">
+                {cat.items.map((r) => (
+                  <li key={r.path}>
+                    <Link to={r.path} className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">
+                      {r.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <div>
+            <h3 className="eyebrow mb-4">Siddharth</h3>
+            <ul className="space-y-1">
+              <li><Link to="/about" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">About</Link></li>
+              <li><Link to="/projects" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Projects</Link></li>
+              <li><a href="/resume.pdf" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Resume</a></li>
+              <li><a href="https://github.com/SiddharthFulia" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">GitHub</a></li>
+              <li><a href="https://www.linkedin.com/in/siddharthfulia" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">LinkedIn</a></li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      {/* ── Bottom bar ── */}
+      <div className="border-t border-line">
+        <div className="mx-auto flex max-w-container flex-wrap items-center justify-between gap-x-8 gap-y-4 px-6 py-6 text-[13px] text-ink-2">
+          <span>© {year} Siddharth Fulia · built solo, no template</span>
+          <span>Mumbai · <MumbaiClock /></span>
+          <span className="flex items-center gap-2">
+            <button
+              onClick={toggle}
+              className="rounded-full border border-line px-4 py-2.5 transition-colors hover:border-line-strong hover:text-ink-1"
+            >
+              {theme === "dark" ? "Light mode" : "Dark mode"}
+            </button>
+            <button
+              onClick={toTop}
+              className="rounded-full border border-line px-4 py-2.5 transition-colors hover:border-line-strong hover:text-ink-1"
+            >
+              Back to top ↑
+            </button>
+          </span>
+        </div>
+      </div>
+    </footer>
+  );
+}

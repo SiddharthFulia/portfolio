@@ -48,10 +48,6 @@ body:has(.card[data-color="green"]:hover) {
     @apply font-semibold sm:text-3xl text-xl relative font-poppins;
   }
 
-  .blue-gradient_text {
-    @apply bg-gradient-to-r from-[#00c6ff] to-[#0072ff] bg-clip-text text-transparent;
-  }
-
   .input {
     @apply bg-white border border-gray-200 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 mt-2.5 font-normal shadow-card;
   }
@@ -258,7 +254,7 @@ body::-webkit-scrollbar {
  */
 .show-scrollbar {
   scrollbar-width: thin !important;
-  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  scrollbar-color: rgb(var(--ink-1-c) / 0.18) transparent;
   -ms-overflow-style: auto !important;
 }
 .show-scrollbar::-webkit-scrollbar {
@@ -270,9 +266,9 @@ body::-webkit-scrollbar {
   background: transparent;
 }
 .show-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgb(var(--ink-1-c) / 0.15);
   border-radius: 3px;
 }
 .show-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgb(var(--ink-1-c) / 0.3);
 }

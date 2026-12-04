@@ -1,33 +1,101 @@
 /* ------------------------------------------------------------------
    Design tokens — one source of truth for colour, type and motion.
    Import once in src/main.jsx:  import "./styles/tokens.css";
-   Fonts: add to index.html <head>
-   <link rel="preconnect" href="https://fonts.googleapis.com">
-   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+   DUAL THEME (Dec 2026, pass 2):
+   - Colours are declared as RGB *channels* (--x-c: R G B) so Tailwind can
+     compose them with alpha via rgb(var(--x-c) / <alpha-value>), PLUS a
+     composite form (--x: rgb(var(--x-c))) for direct var() usage.
+   - Theme scoping: the dark block targets `:root, [data-theme="dark"]`
+     and the light block targets `[data-theme="light"]` AFTER it, so
+     source order wins at equal specificity and nested
+     `data-theme="dark"` islands (hero, games, terminals) re-resolve.
+   - An inline script in index.html sets <html data-theme="…"> before
+     first paint (localStorage "sid-theme" → prefers-color-scheme).
+
+   Fonts: linked from index.html <head> (Geist / Geist Mono / Instrument Serif).
 ------------------------------------------------------------------- */
 
-:root {
-  /* Surfaces — keep your #0a0a0e base, add two raised steps */
-  --bg: #0a0a0e;
-  --surface-1: #111118;
-  --surface-2: #17171f;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.16);
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
 
-  /* Text — body copy never below --text-2 (current site uses ~#6b6b75 which fails contrast) */
-  --text-1: #f4f4f6;
-  --text-2: #b4b4bf;
-  --text-3: #7c7c88;
+  /* Surfaces */
+  --bg-c: 10 10 14;
+  --surface-1-c: 17 17 24;
+  --surface-2-c: 23 23 31;
+  --line-c: 255 255 255;
+  --line: rgb(var(--line-c) / 0.08);
+  --line-strong: rgb(var(--line-c) / 0.16);
 
-  /* ONE brand accent (amber) + rose only inside the signature gradient */
-  --accent: #f6b23c;
-  --accent-ink: #1a1206;
+  /* Text */
+  --ink-1-c: 244 244 246;
+  --ink-2-c: 180 180 191;
+  --ink-3-c: 128 128 140;
+
+  /* Brand accent (amber) */
+  --accent-c: 246 178 60;
+  --accent-ink-c: 26 18 6;
+
+  /* Glass system */
+  --glass-alpha: 0.55;
+  --glass-hi: rgb(255 255 255 / 0.12);
+
+  /* Film grain */
+  --grain-opacity: 0.035;
+  --grain-blend: normal;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces — warm paper, not clinical white */
+  --bg-c: 247 245 242;
+  --surface-1-c: 255 255 255;
+  --surface-2-c: 240 237 232;
+  --line-c: 20 18 24;
+  --line: rgb(var(--line-c) / 0.09);
+  --line-strong: rgb(var(--line-c) / 0.18);
+
+  /* Text */
+  --ink-1-c: 20 18 24;
+  --ink-2-c: 72 70 82;
+  --ink-3-c: 112 110 122;
+
+  /* Accent — darkened amber for WCAG AA on paper (≥4.5:1 as text on bg
+     AND with --accent-ink on top when used as a button fill) */
+  --accent-c: 161 98 7;
+  --accent-ink-c: 255 252 245;
+
+  /* Glass system */
+  --glass-alpha: 0.65;
+  --glass-hi: rgb(255 255 255 / 0.85);
+
+  /* Film grain — lighter, multiplied into the paper */
+  --grain-opacity: 0.02;
+  --grain-blend: multiply;
+}
+
+/* Composites + theme-stable tokens — declared for every scope so nested
+   theme islands resolve them against their own channels. */
+:root,
+[data-theme="dark"],
+[data-theme="light"] {
+  --bg: rgb(var(--bg-c));
+  --surface-1: rgb(var(--surface-1-c));
+  --surface-2: rgb(var(--surface-2-c));
+  --text-1: rgb(var(--ink-1-c));
+  --text-2: rgb(var(--ink-2-c));
+  --text-3: rgb(var(--ink-3-c));
+  --accent: rgb(var(--accent-c));
+  --accent-ink: rgb(var(--accent-ink-c));
+
+  /* Signature gradient — identical in both themes (brand) */
   --rose: #f43f5e;
   --fuchsia: #d946ef;
-  --grad: linear-gradient(100deg, var(--accent) 0%, var(--rose) 55%, var(--fuchsia) 100%);
+  --grad: linear-gradient(100deg, #f6b23c 0%, var(--rose) 55%, var(--fuchsia) 100%);
 
-  /* Category hues — used ONLY as small dots/labels, never as card fills */
+  /* Category hues — small dots/labels only, never card fills */
   --cat-ai: #f6b23c;
   --cat-eng: #22d3ee;
   --cat-sim: #a78bfa;
@@ -55,17 +123,18 @@
 }
 
 html {
-  background: var(--bg);
-  color: var(--text-1);
+  background: rgb(var(--bg-c));
+  color: rgb(var(--ink-1-c));
   font-family: var(--font-sans);
   font-size: 100%;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  transition: background-color 240ms var(--ease-out), color 240ms var(--ease-out);
 }
 
 body { font-size: var(--fs-body); line-height: 1.6; }
 
-::selection { background: var(--accent); color: var(--accent-ink); }
+::selection { background: rgb(var(--accent-c)); color: rgb(var(--accent-ink-c)); }
 
 /* Subtle film grain over everything — sells the "cinematic" brand cheaply */
 body::after {
@@ -74,7 +143,8 @@ body::after {
   inset: -50%;
   pointer-events: none;
   z-index: 100;
-  opacity: 0.035;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 8s steps(10) infinite;
 }
@@ -104,11 +174,108 @@ html[data-route-kind="app"] body::after { display: none; }
   font-size: 0.75rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--text-3);
+  /* ink-3 alone fails AA at this size in both themes — bias toward ink-2 */
+  color: color-mix(in srgb, rgb(var(--ink-3-c)) 35%, rgb(var(--ink-2-c)));
 }
 
-/* Focus ring that actually shows on dark */
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+/* Focus ring that shows in both themes */
+:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 3px; border-radius: 8px; }
+
+/* ── Glass surface utility (A2) ─────────────────────────────────────
+   Base chrome for GlassCard + any panel that wants the glass look. */
+.glass-surface {
+  background: rgb(var(--surface-1-c) / var(--glass-alpha));
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    0 8px 32px -12px rgb(0 0 0 / 0.45);
+}
+[data-theme="light"] .glass-surface {
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    0 8px 28px -14px rgb(20 18 24 / 0.22);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface {
+    background: rgb(var(--surface-1-c));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* One diagonal sheen sweep per hover entry — the animation (re)starts
+   each time the parent .group gains :hover and runs exactly once. */
+.glass-sheen {
+  opacity: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.10) 46%,
+    rgb(255 255 255 / 0.18) 50%,
+    rgb(255 255 255 / 0.10) 54%,
+    transparent 70%
+  );
+  background-size: 250% 250%;
+  background-position: 120% 120%;
+}
+[data-theme="light"] .glass-sheen {
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.45) 46%,
+    rgb(255 255 255 / 0.7) 50%,
+    rgb(255 255 255 / 0.45) 54%,
+    transparent 70%
+  );
+  background-size: 250% 250%;
+  background-position: 120% 120%;
+}
+.group:hover > .glass-sheen {
+  animation: glass-sheen-sweep 900ms var(--ease-out) 1 forwards;
+}
+@keyframes glass-sheen-sweep {
+  0%   { opacity: 0; background-position: 120% 120%; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { opacity: 0; background-position: -20% -20%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .group:hover > .glass-sheen { animation: none; }
+}
+
+/* ── Route transition ───────────────────────────────────────────────
+   App.jsx wraps the route tree in .page-fade-in, keyed per top-level
+   path segment: the incoming page fades in over 180ms on mount. There
+   is intentionally NO exit animation — the old page unmounts instantly
+   so it never lingers under the new one. */
+.page-fade-in { animation: page-fade-in 180ms var(--ease-out) both; }
+@keyframes page-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-fade-in { animation: none; }
+}
+
+/* Ambient page blobs (AmbientBackdrop.jsx) — slow drift, heavy blur.
+   Strength is a token so light mode can run quieter washes. */
+:root, [data-theme="dark"] { --ambient-strength: 10%; }
+[data-theme="light"]       { --ambient-strength: 14%; }
+.ambient-blob {
+  filter: blur(70px);
+  animation: ambient-drift 28s var(--ease-in-out) infinite alternate;
+  will-change: transform;
+}
+@keyframes ambient-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  50%  { transform: translate3d(4%, -5%, 0) scale(1.08); }
+  to   { transform: translate3d(-5%, 4%, 0) scale(0.95); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient-blob { animation: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

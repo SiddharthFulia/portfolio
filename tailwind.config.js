@@ -40,18 +40,18 @@ export default {
           500: "#2b77e7",
         },
 
-        // ─── Semantic: surfaces (dark theme) ──────────────────────────
+        // ─── Semantic: surfaces (theme-aware via tokens.css channels) ──
         surface: {
-          base:     "#0a0a0e", // page background — set on every <section> wrapper
-          elevated: "#13131a", // cards, modals, popovers — one layer above base
-          overlay:  "#1a1a24", // nested chrome (tooltips, picker rows, sub-cards)
+          base:     "rgb(var(--bg-c) / <alpha-value>)",        // page background
+          elevated: "rgb(var(--surface-1-c) / <alpha-value>)", // cards, modals, popovers
+          overlay:  "rgb(var(--surface-2-c) / <alpha-value>)", // nested chrome
         },
 
-        // ─── Semantic: foreground ─────────────────────────────────────
+        // ─── Semantic: foreground (theme-aware) ───────────────────────
         fg: {
-          primary:   "#f1f5f9", // body text + h1/h2 (mapped to slate-100)
-          secondary: "#cbd5e1", // sub-titles, label text          (slate-300)
-          muted:     "#64748b", // captions, helper copy           (slate-500)
+          primary:   "rgb(var(--ink-1-c) / <alpha-value>)", // body text + h1/h2
+          secondary: "rgb(var(--ink-2-c) / <alpha-value>)", // sub-titles, label text
+          muted:     "rgb(var(--ink-3-c) / <alpha-value>)", // captions, helper copy
         },
 
         // ─── Semantic: lines / borders ────────────────────────────────
@@ -73,8 +73,8 @@ export default {
         // DEFAULT + ink are the redesign kit's scalar brand — `bg-accent`
         // and `text-accent-ink` come from these.
         accent: {
-          DEFAULT: "var(--accent)",
-          ink:     "var(--accent-ink)",
+          DEFAULT: "rgb(var(--accent-c) / <alpha-value>)",
+          ink:     "rgb(var(--accent-ink-c) / <alpha-value>)",
           amber:   "#fbbf24",
           rose:    "#fb7185",
           fuchsia: "#d946ef",
@@ -85,12 +85,13 @@ export default {
         // ─── Redesign kit scalar tokens ───────────────────────────────
         // `extend.colors` deep-merges with Tailwind's defaults, so adding
         // these keys does NOT drop Tailwind's rose-50..900, amber-*, etc.
-        bg:            "var(--bg)",
-        "surface-1":   "var(--surface-1)",
-        "surface-2":   "var(--surface-2)",
-        "ink-1":       "var(--text-1)",
-        "ink-2":       "var(--text-2)",
-        "ink-3":       "var(--text-3)",
+        // Channel form so `bg-surface-1/60` etc. compose alpha correctly.
+        bg:            "rgb(var(--bg-c) / <alpha-value>)",
+        "surface-1":   "rgb(var(--surface-1-c) / <alpha-value>)",
+        "surface-2":   "rgb(var(--surface-2-c) / <alpha-value>)",
+        "ink-1":       "rgb(var(--ink-1-c) / <alpha-value>)",
+        "ink-2":       "rgb(var(--ink-2-c) / <alpha-value>)",
+        "ink-3":       "rgb(var(--ink-3-c) / <alpha-value>)",
         rose: {
           brand: "var(--rose)", // kit: text-rose-brand — merges with default rose scale
         },

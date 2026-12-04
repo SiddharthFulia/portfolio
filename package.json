@@ -9,6 +9,7 @@
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "smoke": "node scripts/smoke-clickthrough.mjs",
+    "capture:media": "node scripts/capture-media.mjs",
     "extract:hero-frames": "ffmpeg -y -ss 0.25 -i \"C:/Users/Admin/Downloads/You_are_creating_a_cinematic_l.mp4\" -vf \"fps=12,scale=1280:-2,crop=1280:612:0:0\" -c:v libwebp -quality 75 -loop 0 public/hero-frames/frame_%04d.webp"
   },
   "dependencies": {
