@@ -318,7 +318,7 @@ export default function PromptToThree() {
           </Canvas>
 
           {/* Selection hint */}
-          <div className="absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-gray-300 pointer-events-none">
+          <div className="absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-ink-2 pointer-events-none">
             <span className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
               {sel ? `Selected mesh #${selectedIndex + 1} · edit in sidebar →` : 'Click any mesh to edit · drag empty space to orbit'}
@@ -329,8 +329,8 @@ export default function PromptToThree() {
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
               <div className="flex flex-col items-center gap-3">
                 <div className="w-10 h-10 border-2 border-violet-400 border-t-transparent rounded-full animate-spin" />
-                <p className="text-sm text-gray-300">Composing scene…</p>
-                <p className="text-[11px] text-gray-500 font-mono">Groq Llama 3.3 70B</p>
+                <p className="text-sm text-ink-2">Composing scene…</p>
+                <p className="text-[11px] text-ink-3 font-mono">Groq Llama 3.3 70B</p>
               </div>
             </div>
           )}
@@ -352,7 +352,7 @@ export default function PromptToThree() {
             disabled={loading}
           />
           <div className="flex items-center justify-between mt-3 gap-2">
-            <span className="text-[10px] text-gray-500">
+            <span className="text-[10px] text-ink-3">
               Enter to generate · Shift+Enter for newline
             </span>
             <button onClick={generate} disabled={loading || !prompt.trim()}
@@ -401,7 +401,7 @@ export default function PromptToThree() {
               {history.map((h, i) => (
                 <li key={i}>
                   <button onClick={() => { setScene(h.scene); setSelectedIndex(-1) }}
-                    className="w-full text-left text-xs text-gray-400 hover:text-white truncate px-2 py-1.5 rounded-md hover:bg-white/[0.04] transition-colors">
+                    className="w-full text-left text-xs text-ink-2 hover:text-ink-1 truncate px-2 py-1.5 rounded-md hover:bg-ink-1/[0.04] transition-colors">
                     {h.prompt}
                   </button>
                 </li>
@@ -436,7 +436,7 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
       </div>
 
       <div>
-        <label className="block text-[10px] uppercase tracking-wider text-gray-500 mb-1">Geometry</label>
+        <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">Geometry</label>
         <select value={spec.geometry}
           onChange={e => onPatch({ geometry: e.target.value })}
           className="luxe-input text-xs">
@@ -446,23 +446,23 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
 
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <label className="block text-[10px] uppercase tracking-wider text-gray-500 mb-1">Color</label>
+          <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">Color</label>
           <input type="color" value={spec.material.color}
             onChange={e => onPatch({ material: { color: e.target.value } })}
-            className="w-full h-9 rounded-md bg-transparent border border-gray-800 cursor-pointer" />
+            className="w-full h-9 rounded-md bg-transparent border border-line cursor-pointer" />
         </div>
         <div>
-          <label className="block text-[10px] uppercase tracking-wider text-gray-500 mb-1">Glow color</label>
+          <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">Glow color</label>
           <input type="color" value={spec.material.emissive}
             onChange={e => onPatch({ material: { emissive: e.target.value } })}
-            className="w-full h-9 rounded-md bg-transparent border border-gray-800 cursor-pointer" />
+            className="w-full h-9 rounded-md bg-transparent border border-line cursor-pointer" />
         </div>
       </div>
 
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-[10px] uppercase tracking-wider text-gray-500">Glow strength</label>
-          <span className="text-[10px] font-mono text-gray-400">{spec.material.emissiveIntensity.toFixed(2)}</span>
+          <label className="text-[10px] uppercase tracking-wider text-ink-3">Glow strength</label>
+          <span className="text-[10px] font-mono text-ink-2">{spec.material.emissiveIntensity.toFixed(2)}</span>
         </div>
         <input type="range" min={0} max={3} step={0.05}
           value={spec.material.emissiveIntensity}
@@ -473,7 +473,7 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
       <div className="grid grid-cols-3 gap-2">
         {['x', 'y', 'z'].map((axis, i) => (
           <div key={`pos-${i}`}>
-            <label className="block text-[10px] uppercase tracking-wider text-gray-500 mb-1">pos {axis}</label>
+            <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">pos {axis}</label>
             <input type="number" step="0.1" value={spec.position[i]}
               onChange={e => setVec3('position', i, e.target.value)}
               className="luxe-input text-xs px-2 py-1" />
@@ -483,8 +483,8 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
 
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-[10px] uppercase tracking-wider text-gray-500">Scale (uniform)</label>
-          <span className="text-[10px] font-mono text-gray-400">{spec.scale[0].toFixed(2)}</span>
+          <label className="text-[10px] uppercase tracking-wider text-ink-3">Scale (uniform)</label>
+          <span className="text-[10px] font-mono text-ink-2">{spec.scale[0].toFixed(2)}</span>
         </div>
         <input type="range" min={0.1} max={3} step={0.05}
           value={spec.scale[0]}
@@ -496,7 +496,7 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
       </div>
 
       <div>
-        <label className="block text-[10px] uppercase tracking-wider text-gray-500 mb-1">Animation</label>
+        <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">Animation</label>
         <select value={spec.animation}
           onChange={e => onPatch({ animation: e.target.value })}
           className="luxe-input text-xs">
@@ -505,7 +505,7 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
       </div>
 
       <div className="flex items-center justify-between gap-2 pt-2">
-        <label className="inline-flex items-center gap-2 text-[11px] text-gray-300 cursor-pointer">
+        <label className="inline-flex items-center gap-2 text-[11px] text-ink-2 cursor-pointer">
           <input type="checkbox" checked={spec.material.wireframe}
             onChange={e => onPatch({ material: { wireframe: e.target.checked } })}
             className="accent-violet-400" />

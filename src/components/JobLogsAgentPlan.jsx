@@ -244,9 +244,9 @@ export default function JobLogsAgentPlan({
   return (
     <div className="rounded-xl border border-line bg-surface-elevated overflow-hidden">
       {(progressMessage || error || noLogsYet) && (
-        <div className="px-4 py-2 border-b border-gray-800/80 bg-cyan-500/5">
+        <div className="px-4 py-2 border-b border-line/80 bg-cyan-500/5">
           {progressMessage && (
-            <p className="text-xs text-gray-300">{progressMessage}</p>
+            <p className="text-xs text-ink-2">{progressMessage}</p>
           )}
           {error && (
             <p className="text-xs text-rose-400 mt-1">{error}</p>

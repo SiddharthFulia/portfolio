@@ -33,8 +33,8 @@ const MarsRover = () => {
             </svg>
           </div>
           <div className="flex-1">
-            <p className="text-white font-bold text-base sm:text-lg mb-1">The rover photos feed is offline</p>
-            <p className="text-gray-400 text-sm leading-relaxed mb-4">
+            <p className="text-ink-1 font-bold text-base sm:text-lg mb-1">The rover photos feed is offline</p>
+            <p className="text-ink-2 text-sm leading-relaxed mb-4">
               NASA retired the community-run Mars Rover Photos API in 2022. The endpoint no longer returns data,
               but every image the rovers sent home is still catalogued in the Media Library — you just search
               for the mission or the rover's name.
@@ -51,7 +51,7 @@ const MarsRover = () => {
               </Link>
               <Link
                 to="/science"
-                className="inline-flex items-center gap-2 luxe-press tap-44 px-4 py-2 rounded-full border border-gray-800 bg-gray-900/60 text-gray-300 text-sm font-semibold hover:border-gray-700 transition-colors"
+                className="inline-flex items-center gap-2 luxe-press tap-44 px-4 py-2 rounded-full border border-line bg-surface-1/60 text-ink-2 text-sm font-semibold hover:border-gray-700 transition-colors"
               >
                 Back to Cosmos
               </Link>
@@ -83,21 +83,21 @@ const MarsRover = () => {
               <div key={r.name} className={`relative luxe-card p-4 sm:p-5 ${glowColor}`}>
                 <div className={`absolute inset-x-0 top-0 h-0.5 ${barColor} opacity-70`} />
                 <div className="flex items-start justify-between gap-3 mb-2">
-                  <h4 className="text-white font-bold text-base">{r.name}</h4>
+                  <h4 className="text-ink-1 font-bold text-base">{r.name}</h4>
                   <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                     isActive
                       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-                      : 'bg-gray-800 text-gray-500 border-gray-700'
+                      : 'bg-surface-2 text-ink-3 border-gray-700'
                   }`}>
                     {isActive && <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1 align-middle" />}
                     {r.status}
                   </span>
                 </div>
-                <div className="text-[11px] text-gray-500 space-y-1 mb-3">
-                  <div className="flex items-center gap-2"><span className="text-gray-600 uppercase tracking-wider text-[9px]">Landed</span><span className="text-gray-300 font-mono">{r.landed}</span></div>
-                  <div className="flex items-center gap-2"><span className="text-gray-600 uppercase tracking-wider text-[9px]">Sols</span><span className="text-gray-300 font-mono">{r.sol}</span></div>
+                <div className="text-[11px] text-ink-3 space-y-1 mb-3">
+                  <div className="flex items-center gap-2"><span className="text-ink-3 uppercase tracking-wider text-[9px]">Landed</span><span className="text-ink-2 font-mono">{r.landed}</span></div>
+                  <div className="flex items-center gap-2"><span className="text-ink-3 uppercase tracking-wider text-[9px]">Sols</span><span className="text-ink-2 font-mono">{r.sol}</span></div>
                 </div>
-                <p className="text-xs text-gray-400 leading-relaxed">{r.note}</p>
+                <p className="text-xs text-ink-2 leading-relaxed">{r.note}</p>
               </div>
             )
           })}

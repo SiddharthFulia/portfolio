@@ -47,18 +47,18 @@ export default function Leaderboard({ onBack }) {
   }, [filter])
 
   const columns = [
-    { title: '#',        dataIndex: 'rank', key: 'rank', width: 50, render: (_v, _r, idx) => <span className='font-mono text-gray-400'>{idx + 1}.</span> },
+    { title: '#',        dataIndex: 'rank', key: 'rank', width: 50, render: (_v, _r, idx) => <span className='font-mono text-ink-2'>{idx + 1}.</span> },
     { title: 'Player',   dataIndex: 'name', key: 'name', render: (v) => <span className='font-semibold text-gray-100'>{v}</span> },
     { title: 'Score',    dataIndex: 'score', key: 'score', align: 'right', render: (v) => <span className='font-mono tabular-nums text-amber-200'>{Number(v || 0).toLocaleString()}</span> },
-    { title: 'Distance', dataIndex: 'distance', key: 'distance', align: 'right', responsive: ['sm'], render: (v) => <span className='font-mono tabular-nums text-gray-400'>{Math.floor(Number(v || 0)).toLocaleString()} m</span> },
+    { title: 'Distance', dataIndex: 'distance', key: 'distance', align: 'right', responsive: ['sm'], render: (v) => <span className='font-mono tabular-nums text-ink-2'>{Math.floor(Number(v || 0)).toLocaleString()} m</span> },
     { title: 'Diff',     dataIndex: 'difficulty', key: 'difficulty', responsive: ['sm'], render: (v) => (
-      <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-semibold ${DIFF_TONE[v] || 'border-gray-700 bg-gray-900/60 text-gray-400'}`}>{v || '—'}</span>
+      <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-semibold ${DIFF_TONE[v] || 'border-gray-700 bg-surface-1/60 text-ink-2'}`}>{v || '—'}</span>
     )},
-    { title: 'When',     dataIndex: 'createdAt', key: 'createdAt', responsive: ['md'], render: (v) => <span className='text-[11px] font-mono text-gray-500'>{fmtRelative(v)}</span> },
+    { title: 'When',     dataIndex: 'createdAt', key: 'createdAt', responsive: ['md'], render: (v) => <span className='text-[11px] font-mono text-ink-3'>{fmtRelative(v)}</span> },
   ]
 
   return (
-    <div className='min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 pb-16 px-4 sm:px-6'>
+    <div className='min-h-screen bg-bg text-gray-100 pt-24 pb-16 px-4 sm:px-6'>
       <div className='max-w-3xl mx-auto'>
         <header className='mb-5 flex items-center justify-between gap-2 flex-wrap'>
           <div>
@@ -68,7 +68,7 @@ export default function Leaderboard({ onBack }) {
             </h1>
           </div>
           <button onClick={onBack}
-            className='text-xs font-semibold px-4 py-2 rounded-full border border-gray-800 hover:border-gray-600 text-gray-300 min-h-[40px]'>
+            className='text-xs font-semibold px-4 py-2 rounded-full border border-line hover:border-gray-600 text-ink-2 min-h-[40px]'>
             ← Back
           </button>
         </header>

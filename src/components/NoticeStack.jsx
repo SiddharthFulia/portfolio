@@ -50,12 +50,12 @@ export default function NoticeStack() {
             closable
             closeIcon={<CloseOutlined />}
             onClose={() => dismiss(n.id)}
-            className="shadow-elevated"
+            className="shadow-elevated !rounded-xl !border-line backdrop-blur-md"
           />
         </div>
       ))}
       {overflow > 0 && (
-        <p className="pointer-events-none text-[10px] font-mono text-fg-muted text-center">
+        <p className="pointer-events-none text-[10px] font-mono text-ink-3 text-center">
           + {overflow} more
         </p>
       )}

@@ -173,16 +173,16 @@ const SolarSystem3D = () => {
   }, [])
 
   return (
-    <div className='bg-gray-900 rounded-xl overflow-hidden'>
+    <div className='bg-surface-1 rounded-xl overflow-hidden'>
       <div ref={mountRef} className='w-full cursor-grab active:cursor-grabbing' style={{ height: '520px' }} />
-      <div className='px-5 py-3 border-t border-gray-800 flex flex-wrap gap-4'>
+      <div className='px-5 py-3 border-t border-line flex flex-wrap gap-4'>
         {PLANETS.map(p => (
-          <span key={p.name} className='flex items-center gap-1.5 text-xs text-gray-400'>
+          <span key={p.name} className='flex items-center gap-1.5 text-xs text-ink-2'>
             <span className='w-2.5 h-2.5 rounded-full inline-block' style={{ background: p.color }} />
             {p.name}
           </span>
         ))}
-        <span className='ml-auto text-xs text-gray-600'>Drag to rotate · Real orbital speed ratios</span>
+        <span className='ml-auto text-xs text-ink-3'>Drag to rotate · Real orbital speed ratios</span>
       </div>
     </div>
   )

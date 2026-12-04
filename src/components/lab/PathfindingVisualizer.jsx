@@ -138,19 +138,19 @@ const PathfindingVisualizer = () => {
   }
 
   return (
-    <div className='bg-gray-900 rounded-xl p-6'>
+    <div className='bg-surface-1 rounded-xl p-6'>
       <div className='flex flex-wrap gap-2 mb-4 items-center'>
         {['A*', 'BFS', 'DFS'].map(a => (
           <button key={a} onClick={() => { if (!running) setAlgo(a) }}
             className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all
-              ${algo === a ? 'bg-cyan-500 text-black' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}>
+              ${algo === a ? 'bg-cyan-500 text-black' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
             {a}
           </button>
         ))}
-        <span className='text-gray-600 text-xs ml-1'>click + drag grid to draw walls</span>
+        <span className='text-ink-3 text-xs ml-1'>click + drag grid to draw walls</span>
         <div className='ml-auto flex gap-2'>
           <button onClick={reset} disabled={running}
-            className='px-3 py-1.5 bg-gray-800 text-gray-300 rounded-lg text-sm hover:bg-gray-700 disabled:opacity-40'>
+            className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700 disabled:opacity-40'>
             Reset
           </button>
           <button onClick={run} disabled={running}
@@ -160,7 +160,7 @@ const PathfindingVisualizer = () => {
         </div>
       </div>
 
-      <div className='rounded-lg overflow-hidden border border-gray-800 cursor-crosshair'
+      <div className='rounded-lg overflow-hidden border border-line cursor-crosshair'
         onMouseDown={() => (mouseDown.current = true)}
         onMouseUp={() => (mouseDown.current = false)}
         onMouseLeave={() => (mouseDown.current = false)}
@@ -179,7 +179,7 @@ const PathfindingVisualizer = () => {
                   <span className='absolute inset-0 flex items-center justify-center text-[7px] font-black text-black'>S</span>
                 )}
                 {isEnd(r, c) && (
-                  <span className='absolute inset-0 flex items-center justify-center text-[7px] font-black text-white'>E</span>
+                  <span className='absolute inset-0 flex items-center justify-center text-[7px] font-black text-ink-1'>E</span>
                 )}
               </div>
             ))}
@@ -187,18 +187,18 @@ const PathfindingVisualizer = () => {
         ))}
       </div>
 
-      <div className='flex flex-wrap gap-x-6 gap-y-1 mt-4 text-sm text-gray-400 items-center'>
+      <div className='flex flex-wrap gap-x-6 gap-y-1 mt-4 text-sm text-ink-2 items-center'>
         <span>Visited: <strong className='text-cyan-400'>{stats.visited}</strong></span>
         <span>Path: <strong className='text-yellow-400'>{stats.pathLen || '—'}</strong> nodes</span>
         {stats.found === false && <span className='text-red-400 font-semibold'>No path found!</span>}
-        <span className='ml-auto text-xs text-gray-500'>
+        <span className='ml-auto text-xs text-ink-3'>
           {algo === 'A*' && '✓ Optimal · Manhattan heuristic'}
           {algo === 'BFS' && '✓ Optimal · Explores layer by layer'}
           {algo === 'DFS' && '✗ Not optimal · Goes deep first'}
         </span>
       </div>
 
-      <div className='flex gap-5 mt-2 text-xs text-gray-600'>
+      <div className='flex gap-5 mt-2 text-xs text-ink-3'>
         {[['#10b981', 'Start'], ['#f43f5e', 'End'], ['#374151', 'Wall'], ['#1e40af55', 'Visited'], ['#fbbf24', 'Path']].map(([c, l]) => (
           <span key={l} className='flex items-center gap-1.5'>
             <span className='w-3 h-3 rounded-sm inline-block' style={{ background: c }} />{l}

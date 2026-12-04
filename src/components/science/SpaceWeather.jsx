@@ -58,8 +58,8 @@ const Timeline = ({ events, accent }) => {
   return (
     <div className="luxe-card p-4">
       <div className="flex items-center justify-between mb-3">
-        <div className="text-[11px] text-gray-500 uppercase tracking-widest font-bold">30-day cadence</div>
-        <div className="text-[10px] text-gray-600 font-mono">{events.length} events</div>
+        <div className="text-[11px] text-ink-3 uppercase tracking-widest font-bold">30-day cadence</div>
+        <div className="text-[10px] text-ink-3 font-mono">{events.length} events</div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-24 sm:h-32">
         {/* Baseline */}
@@ -84,7 +84,7 @@ const Timeline = ({ events, accent }) => {
         {/* Today marker */}
         <line x1={W - PAD - barW / 2} y1={PAD} x2={W - PAD - barW / 2} y2={H - PAD} stroke={accent} strokeWidth="0.5" strokeDasharray="2 2" opacity="0.5" />
       </svg>
-      <div className="flex items-center justify-between mt-1 text-[10px] text-gray-600 font-mono">
+      <div className="flex items-center justify-between mt-1 text-[10px] text-ink-3 font-mono">
         <span>30 d ago</span>
         <span>today</span>
       </div>
@@ -120,10 +120,10 @@ const EventCard = ({ event, type }) => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: sev.color, boxShadow: `0 0 6px ${sev.color}` }} />
-            <p className="text-white text-sm font-semibold truncate">{title}</p>
+            <p className="text-ink-1 text-sm font-semibold truncate">{title}</p>
           </div>
-          <p className="text-gray-500 text-xs mt-0.5">{meta}</p>
-          <p className="text-gray-600 text-[10px] font-mono mt-1">{timeStr}</p>
+          <p className="text-ink-3 text-xs mt-0.5">{meta}</p>
+          <p className="text-ink-3 text-[10px] font-mono mt-1">{timeStr}</p>
         </div>
         <span
           className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border"
@@ -237,7 +237,7 @@ const SpaceWeather = () => {
               value={tab}
               onChange={setTab}
             />
-            <p className="text-[10px] text-gray-600 mt-2 font-mono">tip: pick a feed to see its 30-day cadence and top events</p>
+            <p className="text-[10px] text-ink-3 mt-2 font-mono">tip: pick a feed to see its 30-day cadence and top events</p>
           </div>
 
           {/* Timeline */}
@@ -248,8 +248,8 @@ const SpaceWeather = () => {
             <SectionHeader>Latest events</SectionHeader>
             {sortedEvents.length === 0 ? (
               <div className="luxe-card p-6 text-center">
-                <p className="text-gray-300 font-semibold mb-1">Quiet Sun</p>
-                <p className="text-gray-500 text-sm">No {tab === 'flares' ? 'flares' : tab === 'storms' ? 'storms' : 'CMEs'} recorded in the last 30 days.</p>
+                <p className="text-ink-2 font-semibold mb-1">Quiet Sun</p>
+                <p className="text-ink-3 text-sm">No {tab === 'flares' ? 'flares' : tab === 'storms' ? 'storms' : 'CMEs'} recorded in the last 30 days.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

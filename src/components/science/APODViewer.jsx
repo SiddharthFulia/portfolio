@@ -41,16 +41,16 @@ const ImageModal = ({ src, title, onClose }) => {
       <button
         onClick={onClose}
         aria-label="Close"
-        className="absolute top-4 right-4 z-50 w-10 h-10 rounded-full bg-gray-800/80 text-white hover:bg-gray-700 flex items-center justify-center text-xl font-bold transition-colors"
+        className="absolute top-4 right-4 z-50 w-10 h-10 rounded-full bg-surface-2/80 text-ink-1 hover:bg-gray-700 flex items-center justify-center text-xl font-bold transition-colors"
       >
         ×
       </button>
 
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-gray-900 rounded-full px-4 py-2 border border-gray-800">
-        <button onClick={(e) => { e.stopPropagation(); setZoom(z => Math.max(0.5, z - 0.3)) }} className="text-white hover:text-cyan-400 text-lg font-bold">−</button>
-        <span className="text-gray-400 text-sm min-w-[3rem] text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-        <button onClick={(e) => { e.stopPropagation(); setZoom(z => Math.min(5, z + 0.3)) }} className="text-white hover:text-cyan-400 text-lg font-bold">+</button>
-        <button onClick={(e) => { e.stopPropagation(); setZoom(1); setPan({ x: 0, y: 0 }) }} className="text-gray-400 hover:text-white text-xs ml-2">reset</button>
+      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-surface-1 rounded-full px-4 py-2 border border-line">
+        <button onClick={(e) => { e.stopPropagation(); setZoom(z => Math.max(0.5, z - 0.3)) }} className="text-ink-1 hover:text-cyan-400 text-lg font-bold">−</button>
+        <span className="text-ink-2 text-sm min-w-[3rem] text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+        <button onClick={(e) => { e.stopPropagation(); setZoom(z => Math.min(5, z + 0.3)) }} className="text-ink-1 hover:text-cyan-400 text-lg font-bold">+</button>
+        <button onClick={(e) => { e.stopPropagation(); setZoom(1); setPan({ x: 0, y: 0 }) }} className="text-ink-2 hover:text-ink-1 text-xs ml-2">reset</button>
       </div>
 
       <div
@@ -74,7 +74,7 @@ const ImageModal = ({ src, title, onClose }) => {
         />
       </div>
 
-      <p className="absolute top-4 left-4 text-white/80 text-sm font-medium max-w-xs truncate">{title}</p>
+      <p className="absolute top-4 left-4 text-ink-1/80 text-sm font-medium max-w-xs truncate">{title}</p>
     </div>
   )
 }
@@ -172,7 +172,7 @@ const APODViewer = () => {
       <div>
         <SectionHeader>Browse the archive</SectionHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={goPrev} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-gray-800 bg-gray-900/40 text-gray-300 hover:border-gray-700 hover:text-white transition-colors">
+          <button onClick={goPrev} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors">
             ← Prev
           </button>
           <div className="relative">
@@ -183,10 +183,10 @@ const APODViewer = () => {
               max={todayStr()}
               onChange={(e) => setDate(e.target.value)}
               aria-label="APOD date"
-              className="px-3 py-2 bg-gray-900/60 border border-gray-800 rounded-full text-white text-xs sm:text-sm font-mono focus:outline-none focus:border-amber-500/50 transition-colors"
+              className="px-3 py-2 bg-surface-1/60 border border-line rounded-full text-ink-1 text-xs sm:text-sm font-mono focus:outline-none focus:border-amber-500/50 transition-colors"
             />
           </div>
-          <button onClick={goNext} disabled={isToday} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-gray-800 bg-gray-900/40 text-gray-300 hover:border-gray-700 hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <button onClick={goNext} disabled={isToday} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             Next →
           </button>
           <button onClick={() => setDate(todayStr())} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-colors">
@@ -195,7 +195,7 @@ const APODViewer = () => {
           <button onClick={goRandom} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300 hover:bg-fuchsia-500/20 transition-colors">
             Random
           </button>
-          <span className="text-[10px] text-gray-600 ml-auto font-mono">tip: pick any day since 1995</span>
+          <span className="text-[10px] text-ink-3 ml-auto font-mono">tip: pick any day since 1995</span>
         </div>
       </div>
 
@@ -214,11 +214,11 @@ const APODViewer = () => {
               <img
                 src={apod.hdurl || apod.url}
                 alt={apod.title}
-                className="w-full max-h-[70vh] object-contain bg-black"
+                className="w-full max-h-[70vh] object-contain bg-bg"
                 loading="lazy"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-              <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-900/80 border border-gray-700 rounded-full px-3 py-1.5 text-xs text-white flex items-center gap-1.5 pointer-events-none">
+              <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-surface-1/80 border border-gray-700 rounded-full px-3 py-1.5 text-xs text-ink-1 flex items-center gap-1.5 pointer-events-none">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
                 </svg>
@@ -226,7 +226,7 @@ const APODViewer = () => {
               </div>
             </div>
           ) : (
-            <div className="aspect-video bg-black">
+            <div className="aspect-video bg-bg">
               <iframe
                 src={apod.url}
                 title={apod.title}
@@ -239,17 +239,17 @@ const APODViewer = () => {
 
           <div className="p-5 sm:p-6 space-y-3">
             <div className="flex items-start justify-between gap-4 flex-wrap">
-              <h2 className="text-xl sm:text-2xl font-bold text-white">{apod.title}</h2>
+              <h2 className="text-xl sm:text-2xl font-bold text-ink-1">{apod.title}</h2>
               <span className="shrink-0 px-3 py-1 bg-amber-500/10 text-amber-300 text-xs font-mono rounded-full border border-amber-500/30">
                 {apod.date}
               </span>
             </div>
 
             {apod.copyright && (
-              <p className="text-gray-500 text-xs">Credit: {apod.copyright}</p>
+              <p className="text-ink-3 text-xs">Credit: {apod.copyright}</p>
             )}
 
-            <p className={`text-gray-300 text-sm leading-relaxed ${!expanded ? 'line-clamp-4' : ''}`}>
+            <p className={`text-ink-2 text-sm leading-relaxed ${!expanded ? 'line-clamp-4' : ''}`}>
               {apod.explanation}
             </p>
 

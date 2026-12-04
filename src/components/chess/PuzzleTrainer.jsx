@@ -44,14 +44,14 @@ const MAX_TRIES = 3
 // Tag accent → tailwind border + bg + text triple. Tag isn't a real UI
 // primitive (we don't want full antd Tag chrome), it's a luxe chip.
 const ACCENTS = {
-  emerald: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20',
-  amber:   'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20',
-  rose:    'border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20',
+  emerald: 'border-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald hover:bg-accent-emerald/20',
+  amber:   'border-accent/40 bg-accent/10 text-accent hover:bg-accent/20',
+  rose:    'border-accent-rose/40 bg-accent-rose/10 text-accent-rose hover:bg-accent-rose/20',
 }
 const ACCENTS_ACTIVE = {
-  emerald: 'border-emerald-400 bg-emerald-500/25 text-emerald-100 ring-1 ring-emerald-400/60',
-  amber:   'border-amber-400 bg-amber-500/25 text-amber-100 ring-1 ring-amber-400/60',
-  rose:    'border-rose-400 bg-rose-500/25 text-rose-100 ring-1 ring-rose-400/60',
+  emerald: 'border-accent-emerald bg-accent-emerald/25 text-accent-emerald ring-1 ring-accent-emerald/60',
+  amber:   'border-accent bg-accent/25 text-accent ring-1 ring-accent/60',
+  rose:    'border-accent-rose bg-accent-rose/25 text-accent-rose ring-1 ring-accent-rose/60',
 }
 
 // Turn "rnbqk... w KQkq - 0 1" into a Chess instance.
@@ -374,29 +374,29 @@ export default function PuzzleTrainer() {
 
   // ── Render ─────────────────────────────────────────────────────
   return (
-    <section className="luxe-card p-4 sm:p-5 space-y-4">
+    <section className="glass-surface rounded-2xl p-4 sm:p-5 space-y-4">
       {/* Heading */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <div className="eyebrow-mono mb-1">// puzzle trainer</div>
-          <h2 className="text-xl sm:text-2xl font-bold gradient-text-amber">
-            <FireOutlined /> Chess Puzzles
+          <p className="eyebrow mb-1">~/chess/puzzles</p>
+          <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-ink-1">
+            <FireOutlined className="text-accent" /> Chess <span className="serif-accent text-grad">puzzles</span>
           </h2>
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="text-xs text-ink-2 mt-1">
             ~{stats?.totalAvailable?.toLocaleString() || globalStats?.totalPuzzles?.toLocaleString() || '—'} lichess puzzles · pick your difficulty · ratings update live.
           </p>
           {globalStats && (
             <div className="mt-2 flex flex-wrap gap-1.5 text-[10px] font-mono tabular-nums">
-              <span className="px-2 py-0.5 rounded border border-amber-500/25 bg-amber-500/5 text-amber-200">
+              <span className="px-2 py-0.5 rounded border border-accent/25 bg-accent/5 text-accent">
                 {globalStats.totalPuzzles.toLocaleString()} puzzles
               </span>
-              <span className="px-2 py-0.5 rounded border border-rose-500/25 bg-rose-500/5 text-rose-200">
+              <span className="px-2 py-0.5 rounded border border-accent-rose/25 bg-accent-rose/5 text-accent-rose">
                 {globalStats.totalUsers.toLocaleString()} players
               </span>
-              <span className="px-2 py-0.5 rounded border border-emerald-500/25 bg-emerald-500/5 text-emerald-200">
+              <span className="px-2 py-0.5 rounded border border-accent-emerald/25 bg-accent-emerald/5 text-accent-emerald">
                 {globalStats.totalSolved.toLocaleString()} solved
               </span>
-              <span className="px-2 py-0.5 rounded border border-fuchsia-500/25 bg-fuchsia-500/5 text-fuchsia-200">
+              <span className="px-2 py-0.5 rounded border border-accent-fuchsia/25 bg-accent-fuchsia/5 text-accent-fuchsia">
                 {globalStats.totalAttempts.toLocaleString()} attempts
               </span>
             </div>
@@ -405,13 +405,13 @@ export default function PuzzleTrainer() {
         {/* Live counters in the corner */}
         {stats && (
           <div className="flex items-center gap-2">
-            <div className="px-3 py-2 rounded-lg border border-amber-500/30 bg-amber-500/5 min-w-[88px]">
-              <div className="text-[9px] uppercase tracking-wider text-gray-500">Rating</div>
-              <div className="text-amber-300 font-mono text-lg tabular-nums leading-tight">{stats.rating}</div>
+            <div className="px-3 py-2 rounded-lg border border-accent/30 bg-accent/5 min-w-[88px]">
+              <div className="text-[9px] uppercase tracking-wider text-ink-3">Rating</div>
+              <div className="text-accent font-mono text-lg tabular-nums leading-tight">{stats.rating}</div>
             </div>
-            <div className="px-3 py-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 min-w-[88px]">
-              <div className="text-[9px] uppercase tracking-wider text-gray-500">Solved</div>
-              <div className="text-emerald-300 font-mono text-lg tabular-nums leading-tight">{stats.solvedCount}</div>
+            <div className="px-3 py-2 rounded-lg border border-accent-emerald/30 bg-accent-emerald/5 min-w-[88px]">
+              <div className="text-[9px] uppercase tracking-wider text-ink-3">Solved</div>
+              <div className="text-accent-emerald font-mono text-lg tabular-nums leading-tight">{stats.solvedCount}</div>
             </div>
           </div>
         )}
@@ -426,9 +426,9 @@ export default function PuzzleTrainer() {
           style={{ minWidth: 200 }}
           options={users.map(u => ({
             value: u.id,
-            label: <span><b>{u.name}</b> <span className="text-gray-500 text-xs">· {u.rating}</span></span>,
+            label: <span><b>{u.name}</b> <span className="text-ink-3 text-xs">· {u.rating}</span></span>,
           }))}
-          notFoundContent={<span className="text-gray-500 text-xs">No players yet — create one →</span>}
+          notFoundContent={<span className="text-ink-3 text-xs">No players yet — create one →</span>}
         />
         <Button variant="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)} size="middle">
           New player
@@ -461,23 +461,23 @@ export default function PuzzleTrainer() {
 
       {/* Main panel: board + side info */}
       {!userId ? (
-        <div className="text-center py-8 text-gray-500 text-sm">
+        <div className="text-center py-8 text-ink-3 text-sm">
           Create or pick a player above to start solving puzzles.
         </div>
       ) : loading ? (
-        <div className="text-center py-12 text-gray-400 text-sm">
-          <LoadingOutlined className="text-2xl text-amber-400 mb-2" />
+        <div className="text-center py-12 text-ink-2 text-sm">
+          <LoadingOutlined className="text-2xl text-accent mb-2" />
           <div>Picking a puzzle in your bracket…</div>
         </div>
       ) : loadError ? (
-        <div className="text-center py-8 text-rose-300 text-sm">
+        <div className="text-center py-8 text-accent-rose text-sm">
           {loadError}
           <div className="mt-3">
             <Button variant="secondary" icon={<ReloadOutlined />} onClick={loadPuzzle}>Retry</Button>
           </div>
         </div>
       ) : !puzzle ? (
-        <div className="text-center py-8 text-gray-500 text-sm">No puzzle loaded.</div>
+        <div className="text-center py-8 text-ink-3 text-sm">No puzzle loaded.</div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
           {/* Board */}
@@ -492,28 +492,28 @@ export default function PuzzleTrainer() {
               />
             </div>
             {/* Status line under the board */}
-            <div className="luxe-card p-3 flex items-center justify-between flex-wrap gap-2">
+            <div className="glass-surface rounded-2xl p-3 flex items-center justify-between flex-wrap gap-2">
               <span className="text-sm font-mono">
                 {phase === 'playing' && (
                   <>
-                    <PlayCircleOutlined className="text-amber-400 mr-2" />
-                    <span className="text-amber-200">{playerToMove}</span>
+                    <PlayCircleOutlined className="text-accent mr-2" />
+                    <span className="text-accent">{playerToMove}</span>
                   </>
                 )}
                 {phase === 'wrong' && (
                   <>
-                    <CloseCircleOutlined className="text-rose-400 mr-2" />
-                    <span className="text-rose-300">
+                    <CloseCircleOutlined className="text-accent-rose mr-2" />
+                    <span className="text-accent-rose">
                       Wrong move. {triesLeft > 0 ? `${triesLeft} ${triesLeft === 1 ? 'try' : 'tries'} left.` : 'No retries — counts as a loss.'}
                     </span>
                   </>
                 )}
                 {phase === 'done' && resultKind === 'win' && (
                   <>
-                    <CheckCircleOutlined className="text-emerald-400 mr-2" />
-                    <span className="text-emerald-200 font-semibold">{outcomeMessage || 'Solved!'}</span>
+                    <CheckCircleOutlined className="text-accent-emerald mr-2" />
+                    <span className="text-accent-emerald font-semibold">{outcomeMessage || 'Solved!'}</span>
                     {ratingDelta != null && (
-                      <span className={`ml-2 font-mono ${ratingDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>
+                      <span className={`ml-2 font-mono ${ratingDelta >= 0 ? 'text-accent-emerald' : 'text-accent-rose'}`}>
                         ({ratingDelta >= 0 ? '+' : ''}{ratingDelta})
                       </span>
                     )}
@@ -521,10 +521,10 @@ export default function PuzzleTrainer() {
                 )}
                 {phase === 'done' && resultKind === 'loss' && (
                   <>
-                    <CloseCircleOutlined className="text-rose-400 mr-2" />
-                    <span className="text-rose-300">{outcomeMessage || 'Better luck next puzzle.'}</span>
+                    <CloseCircleOutlined className="text-accent-rose mr-2" />
+                    <span className="text-accent-rose">{outcomeMessage || 'Better luck next puzzle.'}</span>
                     {ratingDelta != null && (
-                      <span className="ml-2 font-mono text-rose-300">({ratingDelta})</span>
+                      <span className="ml-2 font-mono text-accent-rose">({ratingDelta})</span>
                     )}
                   </>
                 )}
@@ -556,22 +556,22 @@ export default function PuzzleTrainer() {
 
           {/* Side panel — bracket + themes + retry pip */}
           <div className="flex flex-col gap-3">
-            <div className="luxe-card p-3">
-              <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">Puzzle bracket</div>
-              <div className="text-sm font-mono text-amber-200">{bracket}</div>
-              <div className="text-[10px] text-gray-500 mt-1">
-                difficulty <span className="text-amber-300">{difficulty}</span> · puzzle rated <span className="text-amber-300">{puzzle.rating}</span>
+            <div className="glass-surface rounded-2xl p-3">
+              <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">Puzzle bracket</div>
+              <div className="text-sm font-mono text-accent">{bracket}</div>
+              <div className="text-[10px] text-ink-3 mt-1">
+                difficulty <span className="text-accent">{difficulty}</span> · puzzle rated <span className="text-accent">{puzzle.rating}</span>
               </div>
             </div>
 
-            <div className="luxe-card p-3">
-              <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">Tries remaining</div>
+            <div className="glass-surface rounded-2xl p-3">
+              <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">Tries remaining</div>
               <div className="flex gap-1.5">
                 {[0, 1, 2].map(i => {
                   const used = i >= triesLeft
                   return (
                     <span key={i} className={`w-7 h-7 rounded-full border-2 flex items-center justify-center text-[10px] font-bold
-                      ${used ? 'border-gray-700 bg-gray-900 text-gray-600' : 'border-emerald-400 bg-emerald-500/20 text-emerald-200'}`}>
+                      ${used ? 'border-line-strong bg-surface-1 text-ink-3' : 'border-accent-emerald bg-accent-emerald/20 text-accent-emerald'}`}>
                       {used ? '✗' : i + 1}
                     </span>
                   )
@@ -580,16 +580,16 @@ export default function PuzzleTrainer() {
             </div>
 
             {puzzle.themes?.length > 0 && (
-              <div className="luxe-card p-3">
-                <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">Themes</div>
+              <div className="glass-surface rounded-2xl p-3">
+                <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">Themes</div>
                 <div className="flex flex-wrap gap-1">
                   {/* Themes are only shown post-solve so they don't spoil
                       the tactic. While playing, render a placeholder. */}
                   {phase === 'done' || showSolutionMode
                     ? puzzle.themes.map(t => (
-                        <Tag key={t} color="default" className="!bg-gray-800 !border-gray-700 !text-gray-300 !text-[10px]">{t}</Tag>
+                        <Tag key={t} color="default" className="!bg-surface-2 !border-line-strong !text-ink-2 !text-[10px]">{t}</Tag>
                       ))
-                    : <span className="text-[11px] text-gray-600 italic">hidden until you solve</span>}
+                    : <span className="text-[11px] text-ink-3 italic">hidden until you solve</span>}
                 </div>
               </div>
             )}
@@ -618,8 +618,8 @@ export default function PuzzleTrainer() {
         cancelText="Cancel"
       >
         <div className="space-y-3 py-2">
-          <p className="text-xs text-gray-400">
-            Pick a nickname. Anyone can create a player — your rating starts at <b className="text-amber-300">1000</b>.
+          <p className="text-xs text-ink-2">
+            Pick a nickname. Anyone can create a player — your rating starts at <b className="text-accent">1000</b>.
           </p>
           <Input
             size="large"
@@ -668,33 +668,33 @@ function AnalyzePanel({ puzzle, resultKind, outcomeMessage, ratingDelta }) {
   }, [step, timeline, puzzle.fen])
 
   return (
-    <div className="luxe-card p-4 border-l-4 border-amber-500/60 bg-amber-500/[0.03]">
+    <div className="glass-surface rounded-2xl p-4 border-l-4 border-accent/60 bg-accent/[0.03]">
       <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
         <div className="flex items-center gap-2">
-          <BulbOutlined className={resultKind === 'win' ? 'text-emerald-400' : 'text-rose-400'} />
-          <h3 className="text-base font-bold text-amber-200">Analyze</h3>
+          <BulbOutlined className={resultKind === 'win' ? 'text-accent-emerald' : 'text-accent-rose'} />
+          <h3 className="text-base font-bold text-accent">Analyze</h3>
           {resultKind === 'win' && (
-            <span className="text-[10px] uppercase tracking-wider text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10">
+            <span className="text-[10px] uppercase tracking-wider text-accent-emerald px-2 py-0.5 rounded border border-accent-emerald/40 bg-accent-emerald/10">
               <TrophyOutlined className="mr-1" /> Solved
             </span>
           )}
           {resultKind === 'loss' && (
-            <span className="text-[10px] uppercase tracking-wider text-rose-400 px-2 py-0.5 rounded border border-rose-500/40 bg-rose-500/10">
+            <span className="text-[10px] uppercase tracking-wider text-accent-rose px-2 py-0.5 rounded border border-accent-rose/40 bg-accent-rose/10">
               Missed
             </span>
           )}
         </div>
         {ratingDelta != null && (
           <span className={`text-sm font-mono px-2 py-0.5 rounded border
-            ${ratingDelta >= 0 ? 'text-emerald-300 border-emerald-500/40 bg-emerald-500/10'
-                                : 'text-rose-300 border-rose-500/40 bg-rose-500/10'}`}>
+            ${ratingDelta >= 0 ? 'text-accent-emerald border-accent-emerald/40 bg-accent-emerald/10'
+                                : 'text-accent-rose border-accent-rose/40 bg-accent-rose/10'}`}>
             {ratingDelta >= 0 ? '+' : ''}{ratingDelta} rating
           </span>
         )}
       </div>
 
       {outcomeMessage && (
-        <p className={`text-sm mb-3 ${resultKind === 'win' ? 'text-emerald-200' : 'text-rose-200'}`}>
+        <p className={`text-sm mb-3 ${resultKind === 'win' ? 'text-accent-emerald' : 'text-accent-rose'}`}>
           {outcomeMessage}
         </p>
       )}
@@ -702,7 +702,7 @@ function AnalyzePanel({ puzzle, resultKind, outcomeMessage, ratingDelta }) {
       <div className="grid gap-3 sm:grid-cols-2">
         {/* Solution mini-board */}
         <div>
-          <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">Solution playback</div>
+          <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">Solution playback</div>
           <div className="max-w-[280px]">
             <ChessBoard
               chess={analyzeChessRef.current}
@@ -718,7 +718,7 @@ function AnalyzePanel({ puzzle, resultKind, outcomeMessage, ratingDelta }) {
               disabled={step === 0}
               onClick={() => setStep(s => Math.max(0, s - 1))}
             >‹ Prev</Button>
-            <span className="text-xs font-mono text-gray-400 tabular-nums px-2">{step}/{timeline.length - 1}</span>
+            <span className="text-xs font-mono text-ink-2 tabular-nums px-2">{step}/{timeline.length - 1}</span>
             <Button
               variant="ghost" size="small"
               disabled={step >= timeline.length - 1}
@@ -730,13 +730,13 @@ function AnalyzePanel({ puzzle, resultKind, outcomeMessage, ratingDelta }) {
         {/* Solution sequence + metadata */}
         <div className="space-y-3">
           <div>
-            <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">Move sequence</div>
-            <div className="text-xs font-mono text-gray-200 leading-relaxed bg-surface-elevated rounded p-2 border border-line">
+            <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">Move sequence</div>
+            <div className="text-xs font-mono text-ink-1 leading-relaxed bg-surface-elevated rounded p-2 border border-line">
               {timeline.slice(1).map((t, i) => (
                 <span key={i}
                   onClick={() => setStep(i + 1)}
-                  className={`inline-block mr-2 cursor-pointer px-1 rounded ${step === i + 1 ? 'bg-amber-500/30 text-amber-100' : 'hover:bg-gray-800'}`}>
-                  {i % 2 === 0 && <span className="text-gray-600">{Math.floor(i / 2) + 1}.</span>}{' '}
+                  className={`inline-block mr-2 cursor-pointer px-1 rounded ${step === i + 1 ? 'bg-accent/30 text-accent' : 'hover:bg-surface-2'}`}>
+                  {i % 2 === 0 && <span className="text-ink-3">{Math.floor(i / 2) + 1}.</span>}{' '}
                   {t.san}
                 </span>
               ))}
@@ -744,20 +744,20 @@ function AnalyzePanel({ puzzle, resultKind, outcomeMessage, ratingDelta }) {
           </div>
 
           <div>
-            <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1">Themes</div>
+            <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">Themes</div>
             <div className="flex flex-wrap gap-1">
               {puzzle.themes?.map(t => (
-                <Tag key={t} className="!bg-gray-800 !border-gray-700 !text-gray-300 !text-[10px]">{t}</Tag>
+                <Tag key={t} className="!bg-surface-2 !border-line-strong !text-ink-2 !text-[10px]">{t}</Tag>
               ))}
             </div>
           </div>
 
           {puzzle.openingTags?.length > 0 && (
             <div>
-              <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1">Opening</div>
+              <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">Opening</div>
               <div className="flex flex-wrap gap-1">
                 {puzzle.openingTags.map(o => (
-                  <Tag key={o} className="!bg-amber-500/10 !border-amber-500/30 !text-amber-200 !text-[10px]">
+                  <Tag key={o} className="!bg-accent/10 !border-accent/30 !text-accent !text-[10px]">
                     {o.replace(/_/g, ' ')}
                   </Tag>
                 ))}
@@ -766,15 +766,15 @@ function AnalyzePanel({ puzzle, resultKind, outcomeMessage, ratingDelta }) {
           )}
 
           <div className="pt-1">
-            <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-1">Starting FEN</div>
-            <code className="block text-[10px] text-gray-300 bg-surface-elevated rounded p-2 break-all border border-line font-mono">
+            <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">Starting FEN</div>
+            <code className="block text-[10px] text-ink-2 bg-surface-elevated rounded p-2 break-all border border-line font-mono">
               {puzzle.fen}
             </code>
           </div>
 
           {puzzle.gameUrl && (
             <a href={puzzle.gameUrl} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs text-amber-300 hover:text-amber-200">
+              className="inline-flex items-center gap-1.5 text-xs text-accent hover:text-accent">
               <LinkOutlined /> View source game on Lichess
             </a>
           )}

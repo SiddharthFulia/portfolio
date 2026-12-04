@@ -52,7 +52,7 @@ const MatrixRain = () => {
   }, [])
 
   return (
-    <div className='relative rounded-xl overflow-hidden bg-black' style={{ height: '500px' }}>
+    <div className='relative rounded-xl overflow-hidden bg-bg' style={{ height: '500px' }}>
       <canvas ref={canvasRef} className='w-full h-full' />
       <div className='absolute inset-0 flex items-center justify-center pointer-events-none'>
         <div className='text-center px-10 py-6 bg-black/50 rounded-2xl backdrop-blur-sm border border-green-900/50'>

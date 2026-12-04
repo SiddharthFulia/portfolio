@@ -20,16 +20,12 @@ const BackToTop = () => {
   return (
     <button
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50
+      className="glass-surface fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-50
                  w-11 h-11 sm:w-12 sm:h-12 rounded-full
-                 bg-surface-1/80 border border-line
                  text-ink-2 hover:text-accent
-                 hover:bg-surface-2 hover:border-accent/50
                  active:scale-[0.96]
                  transition-colors duration-200
-                 shadow-elevated
-                 flex items-center justify-center
-                 backdrop-blur-md"
+                 flex items-center justify-center"
       aria-label="Back to top"
     >
       <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>

@@ -125,19 +125,19 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
   const getStatusStyles = (status) => {
     switch (status) {
       case 'completed':
-        return 'text-white bg-black border-white'
+        return 'text-ink-1 bg-bg border-white'
       case 'in-progress':
         return 'text-black bg-white border-black'
       case 'pending':
-        return 'text-white bg-black/40 border-white/50'
+        return 'text-ink-1 bg-black/40 border-white/50'
       default:
-        return 'text-white bg-black/40 border-white/50'
+        return 'text-ink-1 bg-black/40 border-white/50'
     }
   }
 
   return (
     <div
-      className={`w-full flex flex-col items-center justify-center bg-black overflow-hidden ${className}`}
+      className={`w-full flex flex-col items-center justify-center bg-bg overflow-hidden ${className}`}
       ref={containerRef}
       onClick={handleContainerClick}
     >
@@ -154,14 +154,14 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
           <div className="absolute w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 via-blue-500 to-teal-500 animate-pulse flex items-center justify-center z-10">
             <div className="absolute w-20 h-20 rounded-full border border-white/20 animate-ping opacity-70" />
             <div
-              className="absolute w-24 h-24 rounded-full border border-white/10 animate-ping opacity-50"
+              className="absolute w-24 h-24 rounded-full border border-line animate-ping opacity-50"
               style={{ animationDelay: '0.5s' }}
             />
             <div className="w-8 h-8 rounded-full bg-white/80 backdrop-blur-md" />
           </div>
 
           {/* Orbit ring */}
-          <div className="absolute w-96 h-96 rounded-full border border-white/10" />
+          <div className="absolute w-96 h-96 rounded-full border border-line" />
 
           {timelineData.map((item, index) => {
             const position = calculateNodePosition(index, timelineData.length)
@@ -213,7 +213,7 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
                         ? 'bg-white text-black'
                         : isRelated
                           ? 'bg-white/50 text-black'
-                          : 'bg-black text-white'
+                          : 'bg-bg text-ink-1'
                     }
                     border-2
                     ${
@@ -236,7 +236,7 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
                     absolute top-12 whitespace-nowrap
                     text-xs font-semibold tracking-wider
                     transition-all duration-300
-                    ${isExpanded ? 'text-white scale-125' : 'text-white/70'}
+                    ${isExpanded ? 'text-ink-1 scale-125' : 'text-ink-1/70'}
                   `}
                 >
                   {item.title}
@@ -260,19 +260,19 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
                               ? 'IN PROGRESS'
                               : 'PENDING'}
                         </span>
-                        <span className="text-xs font-mono text-white/50">
+                        <span className="text-xs font-mono text-ink-1/50">
                           {item.date}
                         </span>
                       </div>
-                      <h3 className="text-sm mt-2 font-semibold text-white">
+                      <h3 className="text-sm mt-2 font-semibold text-ink-1">
                         {item.title}
                       </h3>
                     </div>
 
-                    <div className="px-4 pb-4 text-xs text-white/80">
+                    <div className="px-4 pb-4 text-xs text-ink-1/80">
                       <p>{item.content}</p>
 
-                      <div className="mt-4 pt-3 border-t border-white/10">
+                      <div className="mt-4 pt-3 border-t border-line">
                         <div className="flex justify-between items-center text-xs mb-1">
                           <span className="flex items-center">
                             <Zap size={10} className="mr-1" />
@@ -289,10 +289,10 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
                       </div>
 
                       {item.relatedIds && item.relatedIds.length > 0 && (
-                        <div className="mt-4 pt-3 border-t border-white/10">
+                        <div className="mt-4 pt-3 border-t border-line">
                           <div className="flex items-center mb-2">
-                            <LinkIcon size={10} className="text-white/70 mr-1" />
-                            <h4 className="text-xs uppercase tracking-wider font-medium text-white/70">
+                            <LinkIcon size={10} className="text-ink-1/70 mr-1" />
+                            <h4 className="text-xs uppercase tracking-wider font-medium text-ink-1/70">
                               Connected Nodes
                             </h4>
                           </div>
@@ -305,7 +305,7 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
                                 <button
                                   key={relatedId}
                                   type="button"
-                                  className="flex items-center h-6 px-2 py-0 text-xs rounded-none border border-white/20 bg-transparent hover:bg-white/10 text-white/80 hover:text-white transition-all"
+                                  className="flex items-center h-6 px-2 py-0 text-xs rounded-none border border-white/20 bg-transparent hover:bg-white/10 text-ink-1/80 hover:text-ink-1 transition-all"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     toggleItem(relatedId)
@@ -314,7 +314,7 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
                                   {relatedItem?.title}
                                   <ArrowRight
                                     size={8}
-                                    className="ml-1 text-white/60"
+                                    className="ml-1 text-ink-1/60"
                                   />
                                 </button>
                               )

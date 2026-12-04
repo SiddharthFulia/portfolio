@@ -64,13 +64,13 @@ export function VaultLoginPanel({ label = 'Unlock vault', subtitle, onUnlocked }
         <div className="text-center mb-5">
           <div className="relative inline-flex w-14 h-14 items-center justify-center mb-3">
             <span aria-hidden className="absolute inset-0 rounded-full bg-gradient-to-br from-cyan-400 via-fuchsia-400 to-amber-400 opacity-90" />
-            <span aria-hidden className="absolute inset-[2px] rounded-full bg-gray-950" />
+            <span aria-hidden className="absolute inset-[2px] rounded-full bg-bg" />
             <LockOutlined className="relative text-xl bg-gradient-to-br from-cyan-300 via-fuchsia-300 to-amber-300 bg-clip-text text-transparent" />
           </div>
           <h2 className="text-lg sm:text-xl font-bold tracking-tight bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-amber-300 bg-clip-text text-transparent">
             {label}
           </h2>
-          <p className="text-[11px] text-gray-500 mt-1.5 leading-relaxed max-w-[34ch] mx-auto">
+          <p className="text-[11px] text-ink-3 mt-1.5 leading-relaxed max-w-[34ch] mx-auto">
             {subtitle ?? 'Bypasses the NSFW filter · routes outputs to the private Vault library'}
           </p>
         </div>
@@ -94,7 +94,7 @@ export function VaultLoginPanel({ label = 'Unlock vault', subtitle, onUnlocked }
           className="mt-3 bg-gradient-to-r from-cyan-500 to-fuchsia-500 border-0 hover:opacity-90 font-semibold">
           {submitting ? 'Verifying…' : 'Unlock'}
         </Button>
-        <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-gray-600">
+        <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-ink-3">
           <span aria-hidden className="w-1 h-1 rounded-full bg-gray-700" />
           <span>Stays unlocked on this device for 90 days</span>
           <span aria-hidden className="w-1 h-1 rounded-full bg-gray-700" />
@@ -123,14 +123,14 @@ export default function VaultGate({ children, label = 'AI Studio', subtitle }) {
 
   if (checking) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-bg flex items-center justify-center">
         <div className="w-10 h-10 rounded-full border-2 border-cyan-500/30 border-t-cyan-400 animate-spin" />
       </div>
     )
   }
   if (unlocked) return children
   return (
-    <div className="min-h-screen bg-black text-gray-100 flex items-center justify-center px-4">
+    <div className="min-h-screen bg-bg text-gray-100 flex items-center justify-center px-4">
       <div className="max-w-md w-full">
         <VaultLoginPanel label={label} subtitle={subtitle} onUnlocked={() => setUnlocked(true)} />
       </div>

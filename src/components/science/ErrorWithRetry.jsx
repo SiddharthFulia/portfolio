@@ -51,11 +51,13 @@ const ErrorWithRetry = ({ error, onRetry }) => {
   const isRateLimit = error.includes('Rate limit') || error.includes('429');
 
   return (
-    <div className="p-4 bg-gray-800/50 border border-gray-700 rounded-xl">
+    <div className="p-4 bg-surface-2/50 border border-line-strong rounded-xl">
       <div className="flex items-start gap-3">
         {/* Icon */}
         <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-          isRateLimit ? 'bg-yellow-900/50 text-yellow-500' : 'bg-red-900/50 text-red-400'
+          isRateLimit
+            ? 'bg-accent/10 text-accent'
+            : 'bg-[color-mix(in_srgb,var(--rose)_12%,transparent)] text-[var(--rose)]'
         }`}>
           {isRateLimit ? (
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
@@ -71,38 +73,40 @@ const ErrorWithRetry = ({ error, onRetry }) => {
         <div className="flex-1 min-w-0">
           {isRateLimit ? (
             <>
-              <p className="text-yellow-400 text-sm font-medium">API rate limit reached</p>
+              <p className="text-accent text-sm font-medium">API rate limit reached</p>
               {countdown > 0 ? (
                 <div className="mt-2">
                   <div className="flex items-center gap-3">
-                    <div className="flex-1 h-1.5 bg-gray-700 rounded-full overflow-hidden">
+                    <div className="flex-1 h-1.5 bg-surface-2 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-yellow-500 rounded-full transition-all duration-1000 ease-linear"
+                        className="h-full bg-accent rounded-full transition-all duration-1000 ease-linear"
                         style={{ width: `${((10 - countdown) / 10) * 100}%` }}
                       />
                     </div>
-                    <span className="text-yellow-400 text-xs font-mono shrink-0">{countdown}s</span>
+                    <span className="text-accent text-xs font-mono shrink-0">{countdown}s</span>
                   </div>
-                  <p className="text-gray-500 text-xs mt-1.5">Auto-retrying when cooldown expires...</p>
+                  <p className="text-ink-3 text-xs mt-1.5">Auto-retrying when cooldown expires...</p>
                 </div>
               ) : (
                 <div className="mt-2 flex items-center gap-3">
                   <button
+                    type="button"
                     onClick={onRetry}
-                    className="px-3 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-white text-xs font-semibold rounded-lg transition-colors"
+                    className="inline-flex min-h-[44px] items-center rounded-full bg-accent px-4 text-xs font-semibold text-accent-ink transition-opacity hover:opacity-90"
                   >
                     Retry Now
                   </button>
-                  <span className="text-gray-500 text-xs">Cooldown complete</span>
+                  <span className="text-ink-3 text-xs">Cooldown complete</span>
                 </div>
               )}
             </>
           ) : (
             <>
-              <p className="text-red-400 text-sm">{error}</p>
+              <p className="text-[var(--rose)] text-sm">{error}</p>
               <button
+                type="button"
                 onClick={onRetry}
-                className="mt-2 px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white text-xs font-semibold rounded-lg transition-colors"
+                className="mt-2 inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-4 text-xs font-semibold text-ink-1 transition-colors hover:border-accent"
               >
                 Retry
               </button>

@@ -146,14 +146,14 @@ const GlitchText = () => {
 
       {/* Text input */}
       <div>
-        <label className="text-xs text-gray-400 mb-1 block">Your Text</label>
+        <label className="text-xs text-ink-2 mb-1 block">Your Text</label>
         <input
           type="text"
           value={text}
           onChange={e => setText(e.target.value.toUpperCase())}
           maxLength={20}
           placeholder="TYPE SOMETHING..."
-          className="w-full bg-gray-900 text-white text-lg font-mono px-4 py-3 rounded-xl border border-gray-700 focus:border-pink-500 focus:outline-none focus:ring-1 focus:ring-pink-500/30 transition-colors"
+          className="w-full bg-surface-1 text-ink-1 text-lg font-mono px-4 py-3 rounded-xl border border-gray-700 focus:border-pink-500 focus:outline-none focus:ring-1 focus:ring-pink-500/30 transition-colors"
         />
       </div>
 
@@ -161,24 +161,24 @@ const GlitchText = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <div className="flex justify-between mb-1">
-            <span className="text-xs text-gray-400">Glitch Intensity</span>
+            <span className="text-xs text-ink-2">Glitch Intensity</span>
             <span className="text-xs text-pink-400 font-mono">{intensity}%</span>
           </div>
           <input
             type="range" min="0" max="100" value={intensity}
             onChange={e => setIntensity(Number(e.target.value))}
-            className="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-pink-500"
+            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-pink-500"
           />
         </div>
         <div>
           <div className="flex justify-between mb-1">
-            <span className="text-xs text-gray-400">Font Size</span>
+            <span className="text-xs text-ink-2">Font Size</span>
             <span className="text-xs text-pink-400 font-mono">{fontSize}px</span>
           </div>
           <input
             type="range" min="24" max={120} value={fontSize}
             onChange={e => setFontSize(Number(e.target.value))}
-            className="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-pink-500"
+            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-pink-500"
           />
         </div>
       </div>
@@ -190,7 +190,7 @@ const GlitchText = () => {
             key={f.name}
             onClick={() => setFontIdx(i)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              fontIdx === i ? 'bg-pink-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+              fontIdx === i ? 'bg-pink-600 text-ink-1' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'
             }`}
           >
             {f.name}
@@ -200,7 +200,7 @@ const GlitchText = () => {
         <button
           onClick={() => setGlitching(g => !g)}
           className={`px-3 py-1.5 rounded-lg text-xs font-semibold ${
-            glitching ? 'bg-red-600 text-white' : 'bg-gray-800 text-gray-400'
+            glitching ? 'bg-red-600 text-ink-1' : 'bg-surface-2 text-ink-2'
           }`}
         >
           {glitching ? 'Glitch ON' : 'Glitch OFF'}
@@ -215,8 +215,8 @@ const GlitchText = () => {
             onClick={() => setThemeIdx(i)}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-all ${
               themeIdx === i
-                ? 'bg-gray-700 text-white border border-gray-500'
-                : 'bg-gray-800 text-gray-500 hover:text-gray-300 border border-transparent'
+                ? 'bg-gray-700 text-ink-1 border border-gray-500'
+                : 'bg-surface-2 text-ink-3 hover:text-ink-2 border border-transparent'
             }`}
           >
             <div className="flex gap-0.5">

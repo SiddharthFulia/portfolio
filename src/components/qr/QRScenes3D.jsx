@@ -2174,23 +2174,23 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
         <div className='flex items-center gap-2 mb-3'>
           <h2 className='font-bold text-lg'>Theme</h2>
           <Tooltip title='Each theme reinterprets the QR matrix as a different 3D landscape. Dark and light cells drive procedurally different geometry, so every payload gives you a unique scene.' overlayStyle={{ maxWidth: 380 }}>
-            <InfoCircleOutlined className='text-fg-muted' />
+            <InfoCircleOutlined className='text-ink-2' />
           </Tooltip>
         </div>
         <Segmented block value={theme} onChange={setTheme} options={THEMES} />
-        <p className='text-[11px] text-fg-muted mt-2 leading-snug'>
+        <p className='text-[11px] text-ink-2 mt-2 leading-snug'>
           Tree Garden raises stone tiles from the QR grid; Voxel City builds towers from dark cells; Crystal Cave forests them with glowing columns; Fractal Forest sprouts low-poly trees; Tattoo Bloom extrudes a tattoo silhouette out of the QR floor, coloured by the tattoo&apos;s own palette; Ink Relief lays the tattoo cutout as a displaced background plane with QR modules floating above as raised pillars casting soft shadows.
         </p>
         {theme === 'Tattoo Bloom' && !silhouetteMask && (
-          <div className='mt-2 rounded-md border border-fuchsia-400/25 bg-fuchsia-400/[0.06] px-3 py-2'>
-            <p className='text-[11px] leading-snug text-fuchsia-100'>
+          <div className='mt-2 rounded-md border border-accent-fuchsia/25 bg-accent-fuchsia/[0.06] px-3 py-2'>
+            <p className='text-[11px] leading-snug text-ink-2'>
               <span className='font-bold'>No silhouette yet.</span> Upload a tattoo in Vision Studio and hit &ldquo;Use this style&rdquo; — the extracted mask will extrude here as a topographical bloom. Right now the scene renders as a plain QR floor.
             </p>
           </div>
         )}
         {theme === 'Ink Relief' && !subjectThumbnail && (
-          <div className='mt-2 rounded-md border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2'>
-            <p className='text-[11px] leading-snug text-amber-100'>
+          <div className='mt-2 rounded-md border border-accent/25 bg-accent/[0.06] px-3 py-2'>
+            <p className='text-[11px] leading-snug text-ink-2'>
               <span className='font-bold'>No tattoo cutout yet.</span> Upload a tattoo in Vision or Tattoo Studio and push it to 3D — the extracted subject textures the background plane, the mask drives its displacement, and the QR sits above as raised pillars.
             </p>
           </div>
@@ -2200,7 +2200,7 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
           <div className='mt-4'>
             <div className='flex items-baseline justify-between mb-1'>
               <h3 className='font-bold text-sm'>Tattoo faintness</h3>
-              <span className='text-[11px] text-fg-muted font-mono'>{tattooFaintness}%</span>
+              <span className='text-[11px] text-ink-2 font-mono'>{tattooFaintness}%</span>
             </div>
             <Slider
               min={0}
@@ -2210,7 +2210,7 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
               onChange={setTattooFaintness}
               accent='amber'
             />
-            <p className='text-[11px] text-fg-muted mt-2 leading-snug'>
+            <p className='text-[11px] text-ink-2 mt-2 leading-snug'>
               Drag down until the QR scans reliably on your phone. Lower = fainter tattoo, more module contrast, safer scan. Higher = stronger tattoo, artistic read wins but the decoder may miss the code. Try 20-35% first; bump higher only if you don't need a phone to scan it.
             </p>
           </div>
@@ -2224,7 +2224,7 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
             onChange={setSeason}
             options={SEASONS[theme]}
           />
-          <p className='text-[11px] text-fg-muted mt-2 leading-snug'>
+          <p className='text-[11px] text-ink-2 mt-2 leading-snug'>
             Switches the whole palette — sky, ambient, ground and accent geometry all re-tint together. State stays in sync with the theme so mismatches auto-correct.
           </p>
         </div>
@@ -2237,7 +2237,7 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
         </div>
         <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
           <div>
-            <div className='text-xs uppercase tracking-wide text-fg-muted mb-1'>View</div>
+            <div className='text-xs uppercase tracking-wide text-ink-2 mb-1'>View</div>
             <Segmented
               block
               value={view}
@@ -2247,19 +2247,19 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
                 { label: 'Top-down (scan)', value: 'Top' },
               ]}
             />
-            <p className='text-[11px] text-fg-muted mt-1 leading-snug'>
+            <p className='text-[11px] text-ink-2 mt-1 leading-snug'>
               Top-down flattens the scene to the QR silhouette so the code is scannable in-camera. Tap the canvas to toggle — the camera eases between poses over ~750ms with an easeInOutCubic curve.
             </p>
           </div>
           <div>
-            <div className='text-xs uppercase tracking-wide text-fg-muted mb-1'>Auto-rotate camera</div>
+            <div className='text-xs uppercase tracking-wide text-ink-2 mb-1'>Auto-rotate camera</div>
             <div className='flex items-center gap-3'>
               <Switch
                 checked={autoRotate}
                 onChange={setAutoRotate}
                 disabled={view === 'Top' || transitionPct > 0}
               />
-              <span className='text-sm text-fg-muted'>
+              <span className='text-sm text-ink-2'>
                 {view === 'Top'
                   ? 'Disabled in top-down view'
                   : transitionPct > 0
@@ -2267,7 +2267,7 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
                     : 'One revolution ≈ 14s'}
               </span>
             </div>
-            <p className='text-[11px] text-fg-muted mt-1 leading-snug'>
+            <p className='text-[11px] text-ink-2 mt-1 leading-snug'>
               Auto-rotate only applies to the isometric camera. The top-down view is static so jsQR can lock on cleanly.
             </p>
           </div>
@@ -2290,13 +2290,13 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
             >
               <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs border cursor-help
                 ${scanRes.ok
-                  ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200'
-                  : 'border-rose-400/30 bg-rose-500/10 text-rose-200'}`}>
+                  ? 'border-accent-emerald/30 bg-accent-emerald/10 text-accent-emerald'
+                  : 'border-rose-brand/30 bg-rose-brand/10 text-rose-brand'}`}>
                 {scanRes.ok ? <CheckCircleFilled /> : <CloseCircleFilled />}
                 {scanRes.ok ? 'Top-down scans' : 'Top-down broken'}
               </span>
             </Tooltip>
-            <span className='inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs'>
+            <span className='inline-flex items-center gap-2 rounded-full border border-line bg-ink-1/[0.04] px-3 py-1 text-xs'>
               {instanceTotal.toLocaleString()} mesh instances
             </span>
             <Button size='small' variant='ghost' icon={<BugOutlined />} onClick={downloadDebugFrame} disabled={!debugPngUrl}>
@@ -2307,14 +2307,14 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
             </Button>
           </div>
         </div>
-        <div className='relative w-full rounded-lg overflow-hidden' style={{ aspectRatio: '1 / 1', background: '#0a0a0e' }}>
+        <div className='relative w-full rounded-lg overflow-hidden bg-surface-2' style={{ aspectRatio: '1 / 1' }}>
           <canvas
             ref={canvasRef}
             onClick={onCanvasClick}
             className='block w-full h-full cursor-pointer'
           />
           {!scenePresent && !webglError && (
-            <div className='absolute inset-0 flex items-center justify-center text-fg-muted text-sm'>
+            <div className='absolute inset-0 flex items-center justify-center text-ink-2 text-sm'>
               Enter a payload in the 2D Editor tab to render the scene.
             </div>
           )}
@@ -2322,10 +2322,10 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
             <div className='absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6 py-8 overflow-auto'>
               <div className='text-4xl'>{'◇'}</div>
               <div className='font-bold text-base'>3D isn't available right now</div>
-              <div className='text-fg-muted text-xs max-w-sm leading-snug'>
+              <div className='text-ink-2 text-xs max-w-sm leading-snug'>
                 Your browser couldn't start a WebGL renderer. Common causes:
               </div>
-              <ul className='text-fg-muted text-[11px] max-w-sm leading-snug text-left list-disc pl-6 space-y-1'>
+              <ul className='text-ink-2 text-[11px] max-w-sm leading-snug text-left list-disc pl-6 space-y-1'>
                 <li>Too many tabs open with 3D/games — close a few and retry.</li>
                 <li>Hardware acceleration is off — check <span className='font-mono'>chrome://settings/system</span>.</li>
                 <li>Private / incognito mode with strict GPU blocking.</li>
@@ -2339,20 +2339,20 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
                   Full reload
                 </Button>
               </div>
-              <div className='text-[10px] text-fg-muted font-mono opacity-60 max-w-sm break-all'>{webglError}</div>
+              <div className='text-[10px] text-ink-2 font-mono opacity-60 max-w-sm break-all'>{webglError}</div>
             </div>
           )}
           {transitionPct > 0 && (
             <div className='absolute bottom-3 left-3 md:w-56 w-[calc(100%-1.5rem)] pointer-events-none'>
-              <div className='rounded-md bg-black/55 backdrop-blur-sm px-3 py-2 border border-white/10'>
-                <div className='text-[10px] uppercase tracking-wide text-fg-muted mb-1'>
+              <div className='rounded-md bg-surface-1/80 backdrop-blur-sm px-3 py-2 border border-line'>
+                <div className='text-[10px] uppercase tracking-wide text-ink-2 mb-1'>
                   Camera transition
                 </div>
                 <Progress
                   percent={transitionPct}
                   showInfo={false}
-                  strokeColor={{ from: '#fbbf24', to: '#f43f5e' }}
-                  trailColor='rgba(255,255,255,0.08)'
+                  strokeColor={{ from: 'var(--accent)', to: 'var(--rose)' }}
+                  trailColor='rgb(var(--surface-2-c))'
                   size='small'
                 />
               </div>
@@ -2361,25 +2361,25 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
         </div>
         <div className='mt-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-center'>
           <div className='luxe-glass-soft p-2'>
-            <div className='text-[10px] uppercase text-fg-muted'>Theme</div>
-            <div className='font-mono font-bold text-amber-300 text-xs truncate'>{theme}</div>
+            <div className='text-[10px] uppercase text-ink-2'>Theme</div>
+            <div className='font-mono font-bold text-accent text-xs truncate'>{theme}</div>
           </div>
           <div className='luxe-glass-soft p-2'>
-            <div className='text-[10px] uppercase text-fg-muted'>Season</div>
-            <div className='font-mono font-bold text-fuchsia-300 text-xs truncate'>{season}</div>
+            <div className='text-[10px] uppercase text-ink-2'>Season</div>
+            <div className='font-mono font-bold text-accent-fuchsia text-xs truncate'>{season}</div>
           </div>
           <div className='luxe-glass-soft p-2'>
-            <div className='text-[10px] uppercase text-fg-muted'>ECC</div>
-            <div className='font-mono font-bold text-emerald-300 text-xs'>{ecc}</div>
+            <div className='text-[10px] uppercase text-ink-2'>ECC</div>
+            <div className='font-mono font-bold text-accent-emerald text-xs'>{ecc}</div>
           </div>
           <div className='luxe-glass-soft p-2'>
-            <div className='text-[10px] uppercase text-fg-muted'>Grid</div>
-            <div className='font-mono font-bold text-cyan-300 text-xs'>
+            <div className='text-[10px] uppercase text-ink-2'>Grid</div>
+            <div className='font-mono font-bold text-accent-cyan text-xs'>
               {matrixData ? `${matrixData.N}×${matrixData.N}` : '—'}
             </div>
           </div>
         </div>
-        <p className='text-[11px] text-fg-muted mt-3 leading-relaxed'>
+        <p className='text-[11px] text-ink-2 mt-3 leading-relaxed'>
           The iso view is fully artistic — trees, towers, crystals, lights. The scan check runs on a separate offscreen pass that hides all that geometry and renders the QR as pure black-and-white cells with a 4-module quiet zone, then feeds it to jsQR at four rotations. Hit the "Debug frame" button to download exactly what the scanner sees.
         </p>
       </div>

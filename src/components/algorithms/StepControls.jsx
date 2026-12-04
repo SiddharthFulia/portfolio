@@ -91,7 +91,7 @@ export default function StepControls({
   const speedLabel = speed >= 1 ? `${speed.toFixed(2).replace(/\.?0+$/, '')}x` : `${speed}x`
 
   return (
-    <div className="luxe-card p-3 sm:p-4 rounded-2xl border border-white/10 bg-white/[0.02] backdrop-blur">
+    <div className="luxe-card p-3 sm:p-4 rounded-2xl border border-line bg-ink-1/[0.02] backdrop-blur">
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <Button
           variant="ghost"
@@ -147,7 +147,7 @@ export default function StepControls({
         </Button>
 
         <div className="flex-1 min-w-[140px] flex items-center gap-2 pl-1 sm:pl-2">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500 shrink-0">Speed</span>
+          <span className="text-[10px] font-bold uppercase tracking-widest text-ink-3 shrink-0">Speed</span>
           <div className="flex-1 min-w-0">
             <Slider
               accent="amber"
@@ -160,30 +160,30 @@ export default function StepControls({
               tooltip={{ formatter: (v) => `${v}x` }}
             />
           </div>
-          <span className="text-[10.5px] font-mono text-amber-300 shrink-0 w-14 text-right">
+          <span className="text-[10.5px] font-mono text-accent shrink-0 w-14 text-right">
             {speedLabel}
           </span>
         </div>
 
         {typeof step === 'number' && typeof totalSteps === 'number' && (
-          <div className="text-[11px] font-mono text-gray-400 whitespace-nowrap shrink-0">
-            Step <span className="text-white">{step}</span>
-            <span className="text-gray-600"> / </span>
-            <span className="text-gray-300">{totalSteps}</span>
+          <div className="text-[11px] font-mono text-ink-2 whitespace-nowrap shrink-0">
+            Step <span className="text-ink-1">{step}</span>
+            <span className="text-ink-3"> / </span>
+            <span className="text-ink-2">{totalSteps}</span>
           </div>
         )}
       </div>
 
       {!compact && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-gray-500 leading-snug">
-          <span className="font-bold uppercase tracking-widest text-gray-600">Shortcuts</span>
-          <kbd className="px-1.5 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-300 font-mono">Space</kbd>
-          <span className="text-gray-600">Play/pause</span>
-          <kbd className="px-1.5 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-300 font-mono">←</kbd>
-          <kbd className="px-1.5 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-300 font-mono">→</kbd>
-          <span className="text-gray-600">Step</span>
-          <kbd className="px-1.5 py-[1px] rounded bg-white/[0.04] border border-white/10 text-gray-300 font-mono">R</kbd>
-          <span className="text-gray-600">Reset</span>
+        <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-ink-3 leading-snug">
+          <span className="font-bold uppercase tracking-widest text-ink-3">Shortcuts</span>
+          <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">Space</kbd>
+          <span className="text-ink-3">Play/pause</span>
+          <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">←</kbd>
+          <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">→</kbd>
+          <span className="text-ink-3">Step</span>
+          <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">R</kbd>
+          <span className="text-ink-3">Reset</span>
         </div>
       )}
     </div>

@@ -78,9 +78,9 @@ function CodeBlock({ className, children }) {
     })
   }
   return (
-    <div className="my-2 rounded-lg border border-gray-800 overflow-hidden bg-gray-950">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-gray-800/80 border-b border-gray-700">
-        <span className="text-[10px] text-gray-500 font-mono">{lang || 'code'}</span>
+    <div className="my-2 rounded-lg border border-line overflow-hidden bg-bg">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-surface-2/80 border-b border-gray-700">
+        <span className="text-[10px] text-ink-3 font-mono">{lang || 'code'}</span>
         <button
           type="button"
           onClick={copy}
@@ -88,19 +88,19 @@ function CodeBlock({ className, children }) {
           className={`rounded px-1.5 py-0.5 transition-colors ${
             copied
               ? 'text-emerald-300 bg-emerald-500/10 border border-emerald-400/40'
-              : 'text-gray-500 border border-transparent hover:text-white hover:bg-white/[0.04]'
+              : 'text-ink-3 border border-transparent hover:text-ink-1 hover:bg-ink-1/[0.04]'
           }`}
           aria-label="Copy code"
         >
           {copied ? <CheckOutlined style={{ fontSize: 12 }} /> : <CopyOutlined style={{ fontSize: 12 }} />}
         </button>
       </div>
-      <pre className="p-3 bg-gray-950 overflow-x-auto text-xs leading-relaxed"><code>{code}</code></pre>
+      <pre className="p-3 bg-bg overflow-x-auto text-xs leading-relaxed"><code>{code}</code></pre>
     </div>
   )
 }
 const InlineCode = ({ children }) => (
-  <code className="px-1.5 py-0.5 bg-gray-800 text-cyan-300 text-xs rounded font-mono">{children}</code>
+  <code className="px-1.5 py-0.5 bg-surface-2 text-cyan-300 text-xs rounded font-mono">{children}</code>
 )
 const OracleMarkdown = ({ content }) => (
   <ReactMarkdown components={{
@@ -113,12 +113,12 @@ const OracleMarkdown = ({ content }) => (
     h1: ({ children }) => <h1 className="text-lg font-bold mb-2">{children}</h1>,
     h2: ({ children }) => <h2 className="text-base font-bold mb-2">{children}</h2>,
     h3: ({ children }) => <h3 className="text-sm font-bold mb-1">{children}</h3>,
-    strong: ({ children }) => <strong className="font-bold text-white">{children}</strong>,
-    em:     ({ children }) => <em     className="italic text-gray-300">{children}</em>,
-    blockquote: ({ children }) => <blockquote className="border-l-2 border-amber-500 pl-3 my-2 text-gray-400 italic">{children}</blockquote>,
+    strong: ({ children }) => <strong className="font-bold text-ink-1">{children}</strong>,
+    em:     ({ children }) => <em     className="italic text-ink-2">{children}</em>,
+    blockquote: ({ children }) => <blockquote className="border-l-2 border-amber-500 pl-3 my-2 text-ink-2 italic">{children}</blockquote>,
     a:  ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-cyan-400 hover:underline">{children}</a>,
     table: ({ children }) => <div className="overflow-x-auto my-2"><table className="min-w-full text-xs border border-gray-700">{children}</table></div>,
-    th: ({ children }) => <th className="px-2 py-1 bg-gray-800 border border-gray-700 text-left font-semibold">{children}</th>,
+    th: ({ children }) => <th className="px-2 py-1 bg-surface-2 border border-gray-700 text-left font-semibold">{children}</th>,
     td: ({ children }) => <td className="px-2 py-1 border border-gray-700">{children}</td>,
     hr: () => <hr className="my-3 border-gray-700" />,
   }}>{content}</ReactMarkdown>
@@ -151,13 +151,13 @@ function Bubble({ msg, streaming }) {
                 {[0, 150, 300].map(d => (
                   <span key={d} className="w-2 h-2 rounded-full bg-amber-400 animate-bounce" style={{ animationDelay: `${d}ms` }} />
                 ))}
-                <span className="text-[10px] text-gray-500 ml-1">Oracle thinking…</span>
+                <span className="text-[10px] text-ink-3 ml-1">Oracle thinking…</span>
               </div>
             )}
         {/* Assistant footer — model + tokens + which tables/queues the
             Oracle looked at. Only shown when the reply is done streaming. */}
         {!isUser && msg.content && !streaming && (meta.model || meta.tokens || (meta.tables && meta.tables.length) || (meta.queues && meta.queues.length) || (meta.processes && meta.processes.length)) && (
-          <div className="mt-2 pt-2 border-t border-gray-800 flex flex-wrap items-center gap-1.5 text-[10px] text-gray-500 font-mono">
+          <div className="mt-2 pt-2 border-t border-line flex flex-wrap items-center gap-1.5 text-[10px] text-ink-3 font-mono">
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-300 uppercase tracking-wider">
               <RobotOutlined /> Oracle
             </span>
@@ -183,7 +183,7 @@ function Bubble({ msg, streaming }) {
         )}
       </div>
       {isUser && (
-        <div className="w-8 h-8 shrink-0 rounded-lg bg-amber-500 flex items-center justify-center text-white">
+        <div className="w-8 h-8 shrink-0 rounded-lg bg-amber-500 flex items-center justify-center text-ink-1">
           <UserOutlined />
         </div>
       )}
@@ -492,7 +492,7 @@ export default function AgentsTab() {
                 Groq-backed
               </span>
             </div>
-            <p className="text-xs text-gray-400 max-w-2xl">
+            <p className="text-xs text-ink-2 max-w-2xl">
               Ask anything about running processes, queues, tables, cron jobs, memory, uptime.
               The Oracle sees a live snapshot of the server before each answer.
             </p>
@@ -535,7 +535,7 @@ export default function AgentsTab() {
               <DatabaseOutlined className="text-cyan-300" />
               What the Oracle knows right now
               {ctxSummary && (
-                <span className="text-[10px] font-normal text-gray-500 font-mono">
+                <span className="text-[10px] font-normal text-ink-3 font-mono">
                   · {ctxSummary.tables} tables · {ctxSummary.queues} queues · {ctxSummary.processes} procs · {ctxSummary.crons} crons
                 </span>
               )}
@@ -544,7 +544,7 @@ export default function AgentsTab() {
           children: (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <p className="text-xs text-gray-400">
+                <p className="text-xs text-ink-2">
                   A raw dump of the snapshot the Oracle will read before answering. Refresh to re-pull.
                 </p>
                 <Button
@@ -563,7 +563,7 @@ export default function AgentsTab() {
                 </p>
               )}
               {ctxLoading && !context && (
-                <p className="text-xs text-gray-500 py-6 text-center">Loading snapshot…</p>
+                <p className="text-xs text-ink-3 py-6 text-center">Loading snapshot…</p>
               )}
               {context && (
                 <>
@@ -574,11 +574,11 @@ export default function AgentsTab() {
                     <StatPill icon={<ThunderboltOutlined />} accent="emerald" label="Processes" value={ctxSummary?.processes} />
                     <StatPill icon={<ClockCircleOutlined />} accent="amber" label="Cron jobs" value={ctxSummary?.crons} />
                   </div>
-                  <details className="rounded-lg border border-gray-800 bg-gray-950/60">
-                    <summary className="px-3 py-2 text-xs font-mono cursor-pointer text-gray-400 hover:text-gray-200 select-none">
+                  <details className="rounded-lg border border-line bg-bg/60">
+                    <summary className="px-3 py-2 text-xs font-mono cursor-pointer text-ink-2 hover:text-gray-200 select-none">
                       Full snapshot (JSON)
                     </summary>
-                    <pre className="p-3 text-[10.5px] leading-relaxed text-gray-300 overflow-x-auto max-h-80">
+                    <pre className="p-3 text-[10.5px] leading-relaxed text-ink-2 overflow-x-auto max-h-80">
                       {JSON.stringify(context, null, 2)}
                     </pre>
                   </details>
@@ -603,8 +603,8 @@ export default function AgentsTab() {
               <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/20 to-fuchsia-500/20 border border-amber-500/30 mb-2">
                 <RobotOutlined className="text-amber-300 text-2xl" />
               </div>
-              <p className="text-sm text-gray-300 font-bold">The Oracle is listening.</p>
-              <p className="text-xs text-gray-500 max-w-md mx-auto">
+              <p className="text-sm text-ink-2 font-bold">The Oracle is listening.</p>
+              <p className="text-xs text-ink-3 max-w-md mx-auto">
                 Pick a suggested question below or type your own. Every answer is grounded in a fresh snapshot of the server.
               </p>
             </div>
@@ -626,13 +626,13 @@ export default function AgentsTab() {
 
         {/* Suggested question chips — always visible so the user can
             branch off mid-thread without hunting for ideas. */}
-        <div className="px-3 sm:px-4 pt-3 border-t border-gray-800/60 flex flex-wrap gap-1.5">
+        <div className="px-3 sm:px-4 pt-3 border-t border-line/60 flex flex-wrap gap-1.5">
           {SUGGESTED.map((q) => (
             <button
               key={q}
               onClick={() => send(q)}
               disabled={streaming}
-              className="text-[11px] px-2.5 py-1 rounded-full border border-gray-700 hover:border-amber-500/50 hover:bg-amber-500/10 hover:text-amber-200 text-gray-300 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              className="text-[11px] px-2.5 py-1 rounded-full border border-gray-700 hover:border-amber-500/50 hover:bg-amber-500/10 hover:text-amber-200 text-ink-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
               title="Ask the Oracle"
             >
               {q}
@@ -643,7 +643,7 @@ export default function AgentsTab() {
         {/* Input row. TextArea autosizes so a long paste doesn't crop
             below-the-fold. Send is a primary Button; Stop swaps in
             while streaming. */}
-        <div className="p-3 sm:p-4 border-t border-gray-800/60 flex items-end gap-2">
+        <div className="p-3 sm:p-4 border-t border-line/60 flex items-end gap-2">
           <div className="flex-1 min-w-0">
             <Input.TextArea
               value={input}
@@ -652,9 +652,9 @@ export default function AgentsTab() {
               placeholder="Ask the Oracle… (Enter to send · Shift+Enter for newline)"
               autoSize={{ minRows: 1, maxRows: 4 }}
               disabled={streaming}
-              className="!bg-gray-950/80"
+              className="!bg-bg/80"
             />
-            <p className="text-[10px] text-gray-500 mt-1 font-mono">
+            <p className="text-[10px] text-ink-3 mt-1 font-mono">
               Model: <span className="text-amber-300">{model}</span> · Thread persisted in sessionStorage
             </p>
           </div>

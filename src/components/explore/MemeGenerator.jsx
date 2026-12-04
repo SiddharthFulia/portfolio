@@ -135,17 +135,17 @@ const MemeGenerator = () => {
     <div className="space-y-6">
       <Input
         placeholder="Search meme templates by name..."
-        prefix={<SearchOutlined className="text-gray-500" />}
+        prefix={<SearchOutlined className="text-ink-3" />}
         allowClear size="large"
         value={search}
         onChange={e => { setSearch(e.target.value); setVisible(24) }}
       />
-      <p className="text-xs text-gray-500 -mt-3">
+      <p className="text-xs text-ink-3 -mt-3">
         Pick any template, add top and bottom captions, then download the finished PNG.
       </p>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-500">{filtered.length} templates</span>
+        <span className="text-ink-3">{filtered.length} templates</span>
         {error && <span className="text-rose-400">{error}</span>}
       </div>
 
@@ -154,27 +154,27 @@ const MemeGenerator = () => {
           <LuxeLoader variant="cosmos" size="lg" label="Loading templates…" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/5 bg-white/[0.02] p-10 text-center">
-          <p className="text-gray-400 text-sm">No templates match that filter.</p>
+        <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
+          <p className="text-ink-2 text-sm">No templates match that filter.</p>
         </div>
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
             {filtered.slice(0, visible).map(m => (
               <AnimatedCard key={m.id} tiltAmount={10} onClick={() => openEditor(m)}
-                className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-white/[0.02] hover:border-white/20 transition-colors">
+                className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors">
                 <div className="relative">
                   <img src={m.url} alt={m.name} loading="lazy"
                     className="w-full aspect-square object-cover" />
                   <div className="absolute inset-0 opacity-0 hover:opacity-100 transition-opacity bg-black/50 flex items-center justify-center">
-                    <span className="text-white text-xs font-bold flex items-center gap-1">
+                    <span className="text-ink-1 text-xs font-bold flex items-center gap-1">
                       <EditOutlined /> Caption it
                     </span>
                   </div>
                 </div>
                 <div className="p-2">
-                  <p className="text-white text-[11px] font-semibold line-clamp-2 leading-tight">{m.name}</p>
-                  <p className="text-gray-600 text-[9px]">{m.box_count} text box{m.box_count !== 1 ? 'es' : ''}</p>
+                  <p className="text-ink-1 text-[11px] font-semibold line-clamp-2 leading-tight">{m.name}</p>
+                  <p className="text-ink-3 text-[9px]">{m.box_count} text box{m.box_count !== 1 ? 'es' : ''}</p>
                 </div>
               </AnimatedCard>
             ))}
@@ -200,12 +200,12 @@ const MemeGenerator = () => {
       >
         {selected && (
           <div>
-            <h3 className="text-lg font-bold text-white mb-1">{selected.name}</h3>
-            <p className="text-gray-500 text-[11px] mb-4">
+            <h3 className="text-lg font-bold text-ink-1 mb-1">{selected.name}</h3>
+            <p className="text-ink-3 text-[11px] mb-4">
               {selected.width}×{selected.height} · {selected.box_count} text box{selected.box_count !== 1 ? 'es' : ''}
             </p>
 
-            <div className="rounded-lg overflow-hidden bg-black/40 border border-white/10 mb-4">
+            <div className="rounded-lg overflow-hidden bg-black/40 border border-line mb-4">
               {/* Hidden source image (used by canvas draw); crossOrigin for
                   same-origin PNG export. */}
               <img
@@ -228,7 +228,7 @@ const MemeGenerator = () => {
                   onChange={e => setTopText(e.target.value)}
                   maxLength={120}
                 />
-                <p className="text-[10px] text-gray-600 mt-1">Impact-style outline, auto-wraps if too long.</p>
+                <p className="text-[10px] text-ink-3 mt-1">Impact-style outline, auto-wraps if too long.</p>
               </div>
               <div>
                 <Input
@@ -238,7 +238,7 @@ const MemeGenerator = () => {
                   onChange={e => setBottomText(e.target.value)}
                   maxLength={120}
                 />
-                <p className="text-[10px] text-gray-600 mt-1">Painted from the bottom-up so it always fits.</p>
+                <p className="text-[10px] text-ink-3 mt-1">Painted from the bottom-up so it always fits.</p>
               </div>
             </div>
 

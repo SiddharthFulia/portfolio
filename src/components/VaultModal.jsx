@@ -46,11 +46,16 @@ export default function VaultModal() {
       maskClosable={!submitting}
     >
       <div className="text-center pt-3 pb-1">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-fuchsia-500/15 ring-1 ring-fuchsia-400/40 text-fuchsia-300 text-xl mb-3">
+        <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl ring-1 text-xl mb-3"
+          style={{
+            background: 'color-mix(in srgb, var(--fuchsia) 14%, transparent)',
+            color: 'var(--fuchsia)',
+            '--tw-ring-color': 'color-mix(in srgb, var(--fuchsia) 40%, transparent)',
+          }}>
           <LockOutlined />
         </div>
-        <h3 className="text-lg font-semibold text-white">Unlock the Vault</h3>
-        <p className="mt-1 text-xs text-gray-400">
+        <h3 className="text-lg font-semibold text-ink-1">Unlock the Vault</h3>
+        <p className="mt-1 text-xs text-ink-2">
           Required for create / edit / delete actions across the site.
         </p>
       </div>
@@ -67,15 +72,16 @@ export default function VaultModal() {
           status={err ? "error" : ""}
           visibilityToggle={{ visible: showPw, onVisibleChange: setShowPw }}
         />
-        {err && <p className="text-xs text-rose-300">{err}</p>}
+        {err && <p className="text-xs text-rose-brand">{err}</p>}
         <button
           onClick={submit}
           disabled={!password || submitting}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-fuchsia-500 disabled:bg-gray-700 disabled:text-gray-500 text-white font-bold text-sm hover:bg-fuchsia-400 transition-colors"
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 min-h-[44px] rounded-xl font-bold text-sm transition-opacity hover:opacity-90 disabled:opacity-40"
+          style={{ background: 'var(--fuchsia)', color: 'var(--surface-1)' }}
         >
           {submitting ? "Unlocking…" : "Unlock"}
         </button>
-        <p className="text-[10px] text-gray-500 text-center pt-1">
+        <p className="text-[10px] text-ink-3 text-center pt-1">
           Token survives across sessions until you log out.
         </p>
       </div>

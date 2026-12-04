@@ -63,13 +63,15 @@ const TypingTerminal = () => {
   const currentCmdObj = COMMANDS[currentCmd]
 
   return (
-    <div className="overflow-hidden rounded-card border border-line bg-surface-1 font-mono text-[13px] sm:text-sm">
-      {/* Title bar */}
+    // data-theme="dark": terminals stay dark in both site themes. shadow-elevated
+    // keeps the dark island from looking flat when the page is in light mode.
+    <div data-theme="dark" className="overflow-hidden rounded-card border border-line bg-surface-1 font-mono text-[13px] shadow-elevated sm:text-sm">
+      {/* Title bar — traffic lights drawn from theme tokens, not mac hexes */}
       <div className="flex items-center gap-2 border-b border-line bg-surface-2 px-5 py-2.5">
         <div className="flex gap-1.5">
-          <div className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80" />
-          <div className="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80" />
-          <div className="h-2.5 w-2.5 rounded-full bg-[#28c840]/80" />
+          <div className="h-2.5 w-2.5 rounded-full opacity-80" style={{ background: 'var(--rose)' }} />
+          <div className="h-2.5 w-2.5 rounded-full opacity-80" style={{ background: 'var(--accent)' }} />
+          <div className="h-2.5 w-2.5 rounded-full opacity-80" style={{ background: 'var(--cat-game)' }} />
         </div>
         <span className="ml-2 text-[12px] tracking-wide text-ink-3">siddharth@portfolio ~ zsh</span>
       </div>

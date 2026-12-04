@@ -127,7 +127,7 @@ const QuoteWall = () => {
       <div className="flex flex-col sm:flex-row gap-3">
         <Input
           placeholder="Filter by keyword or author..."
-          prefix={<SearchOutlined className="text-gray-500" />}
+          prefix={<SearchOutlined className="text-ink-3" />}
           allowClear size="large"
           value={search}
           onChange={e => setSearch(e.target.value)}
@@ -141,13 +141,13 @@ const QuoteWall = () => {
           {showFavsOnly ? 'Favourites' : `Favs (${favs.size})`}
         </Button>
       </div>
-      <p className="text-xs text-gray-500 -mt-3">
+      <p className="text-xs text-ink-3 -mt-3">
         Filter by any word in the quote or the author's name. Favourites persist in this browser only.
       </p>
 
       {/* Counter */}
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-500">
+        <span className="text-ink-3">
           {filtered.length} of {quotes.length} quotes
           {favs.size > 0 && ` · ${favs.size} favourited`}
         </span>
@@ -160,8 +160,8 @@ const QuoteWall = () => {
           <LuxeLoader variant="cosmos" size="lg" label="Loading quotes…" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/5 bg-white/[0.02] p-10 text-center">
-          <p className="text-gray-400 text-sm">
+        <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
+          <p className="text-ink-2 text-sm">
             {showFavsOnly ? 'No favourites yet. Tap the heart on any quote to save it.' :
              search ? 'No quotes match that filter.' : 'No quotes returned.'}
           </p>
@@ -174,16 +174,16 @@ const QuoteWall = () => {
             return (
               <div key={key}
                 className={`break-inside-avoid rounded-xl border bg-gradient-to-br p-5 transition-colors hover:border-white/20 ${COLORS[i % COLORS.length]}`}>
-                <svg className="w-6 h-6 text-gray-500 mb-2" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
+                <svg className="w-6 h-6 text-ink-3 mb-2" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
                   <path d="M4.583 17.321C3.553 16.227 3 15 3 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311C9.591 11.69 11 13.17 11 15c0 1.93-1.57 3.5-3.5 3.5-1.073 0-2.099-.49-2.917-1.179zM14.583 17.321C13.553 16.227 13 15 13 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311C19.591 11.69 21 13.17 21 15c0 1.93-1.57 3.5-3.5 3.5-1.073 0-2.099-.49-2.917-1.179z" />
                 </svg>
-                <p className="text-white text-sm leading-relaxed mb-3">{q.content}</p>
+                <p className="text-ink-1 text-sm leading-relaxed mb-3">{q.content}</p>
                 <div className="flex items-center justify-between">
-                  <span className="text-gray-400 text-xs font-medium">— {q.author}</span>
+                  <span className="text-ink-2 text-xs font-medium">— {q.author}</span>
                   <div className="flex items-center gap-1">
                     <Tooltip title="Copy">
                       <button onClick={() => copyQuote(q)}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-gray-500 hover:text-amber-400 hover:bg-white/5 transition-colors"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-ink-3 hover:text-amber-400 hover:bg-white/5 transition-colors"
                         aria-label="Copy quote">
                         <CopyOutlined />
                       </button>
@@ -191,7 +191,7 @@ const QuoteWall = () => {
                     <Tooltip title={isFav ? 'Unfavourite' : 'Favourite'}>
                       <button onClick={() => toggleFav(q)}
                         className={`w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/5 transition-colors ${
-                          isFav ? 'text-rose-400' : 'text-gray-500 hover:text-rose-400'
+                          isFav ? 'text-rose-400' : 'text-ink-3 hover:text-rose-400'
                         }`}
                         aria-label={isFav ? 'Remove favourite' : 'Add favourite'}>
                         {isFav ? <HeartFilled /> : <HeartOutlined />}
@@ -209,7 +209,7 @@ const QuoteWall = () => {
       {!loading && (
         <div className="flex flex-col items-center gap-2 pt-2">
           {exhausted ? (
-            <div className="text-center text-gray-500 text-xs">
+            <div className="text-center text-ink-3 text-xs">
               <Tag color="default" className="mb-2">You've reached the end</Tag>
               <div>
                 <button onClick={() => { setDryStreak(0); load(true) }}
@@ -228,7 +228,7 @@ const QuoteWall = () => {
               {loadingMore ? 'Loading more…' : 'Load more'}
             </Button>
           )}
-          <p className="text-[11px] text-gray-600">
+          <p className="text-[11px] text-ink-3">
             Each request pulls a fresh batch. Duplicates are removed automatically.
           </p>
         </div>

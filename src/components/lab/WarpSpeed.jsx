@@ -94,10 +94,10 @@ const WarpSpeed = () => {
   }
 
   return (
-    <div className='relative rounded-xl overflow-hidden bg-black' style={{ height: '500px' }}>
+    <div className='relative rounded-xl overflow-hidden bg-bg' style={{ height: '500px' }}>
       <canvas ref={canvasRef} className='w-full h-full' />
       <div className='absolute top-4 left-1/2 -translate-x-1/2 text-center pointer-events-none'>
-        <p className='text-white/30 font-mono text-xs tracking-widest uppercase'>
+        <p className='text-ink-1/30 font-mono text-xs tracking-widest uppercase'>
           {warping ? '— WARP DRIVE ENGAGED —' : '— IMPULSE SPEED —'}
         </p>
       </div>
@@ -105,7 +105,7 @@ const WarpSpeed = () => {
         className={`absolute bottom-6 left-1/2 -translate-x-1/2 px-8 py-3 rounded-full font-bold text-sm
           transition-all duration-300 shadow-lg
           ${warping
-            ? 'bg-red-500 text-white shadow-red-500/40 hover:bg-red-400'
+            ? 'bg-red-500 text-ink-1 shadow-red-500/40 hover:bg-red-400'
             : 'bg-cyan-400 text-black shadow-cyan-400/40 hover:bg-cyan-300'}`}>
         {warping ? '🛑 Disengage Warp' : '🚀 Engage Warp Drive'}
       </button>

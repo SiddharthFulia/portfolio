@@ -82,19 +82,19 @@ const ShadowGenerator = () => {
             boxShadow: getCSS(),
           }}
         >
-          <span className="text-gray-400 text-xs font-mono">Preview</span>
+          <span className="text-ink-2 text-xs font-mono">Preview</span>
         </div>
       </div>
 
       {/* Presets */}
       <div>
-        <span className="text-xs text-gray-400 mb-2 block">Presets</span>
+        <span className="text-xs text-ink-2 mb-2 block">Presets</span>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map(p => (
             <button
               key={p.name}
               onClick={() => applyPreset(p)}
-              className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg text-xs text-gray-400 hover:text-white transition-colors"
+              className="px-3 py-1.5 bg-surface-2 hover:bg-gray-700 rounded-lg text-xs text-ink-2 hover:text-ink-1 transition-colors"
             >
               {p.name}
             </button>
@@ -105,56 +105,56 @@ const ShadowGenerator = () => {
       {/* Box controls */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div>
-          <label className="text-xs text-gray-400 mb-1 block">Background</label>
+          <label className="text-xs text-ink-2 mb-1 block">Background</label>
           <input type="color" value={bgColor} onChange={e => setBgColor(e.target.value)}
             className="w-full h-9 rounded cursor-pointer bg-transparent border border-gray-700" />
         </div>
         <div>
-          <label className="text-xs text-gray-400 mb-1 block">Box Color</label>
+          <label className="text-xs text-ink-2 mb-1 block">Box Color</label>
           <input type="color" value={boxColor} onChange={e => setBoxColor(e.target.value)}
             className="w-full h-9 rounded cursor-pointer bg-transparent border border-gray-700" />
         </div>
         <div>
           <div className="flex justify-between mb-1">
-            <span className="text-xs text-gray-400">Radius</span>
+            <span className="text-xs text-ink-2">Radius</span>
             <span className="text-xs text-cyan-400 font-mono">{borderRadius}px</span>
           </div>
           <input type="range" min="0" max="90" value={borderRadius}
             onChange={e => setBorderRadius(Number(e.target.value))}
-            className="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
+            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
         </div>
         <div>
           <div className="flex justify-between mb-1">
-            <span className="text-xs text-gray-400">Size</span>
+            <span className="text-xs text-ink-2">Size</span>
             <span className="text-xs text-cyan-400 font-mono">{boxSize}px</span>
           </div>
           <input type="range" min="80" max="260" value={boxSize}
             onChange={e => setBoxSize(Number(e.target.value))}
-            className="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
+            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
         </div>
       </div>
 
       {/* Shadow layers */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-gray-400">Shadow Layers ({shadows.length}/6)</span>
+          <span className="text-xs text-ink-2">Shadow Layers ({shadows.length}/6)</span>
           <button
             onClick={addShadow}
             disabled={shadows.length >= 6}
-            className="text-xs px-3 py-1 bg-gray-800 hover:bg-gray-700 text-cyan-400 rounded-lg disabled:opacity-30 transition-colors"
+            className="text-xs px-3 py-1 bg-surface-2 hover:bg-gray-700 text-cyan-400 rounded-lg disabled:opacity-30 transition-colors"
           >
             + Add Layer
           </button>
         </div>
 
         {shadows.map((s, i) => (
-          <div key={i} className="bg-gray-900/80 rounded-xl border border-gray-700 p-3 space-y-2">
+          <div key={i} className="bg-surface-1/80 rounded-xl border border-gray-700 p-3 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-500 font-mono">Layer {i + 1}</span>
+              <span className="text-xs text-ink-3 font-mono">Layer {i + 1}</span>
               <div className="flex gap-2">
                 <button
                   onClick={() => updateShadow(i, 'inset', !s.inset)}
-                  className={`text-xs px-2 py-0.5 rounded ${s.inset ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-500'}`}
+                  className={`text-xs px-2 py-0.5 rounded ${s.inset ? 'bg-purple-600 text-ink-1' : 'bg-surface-2 text-ink-3'}`}
                 >
                   Inset
                 </button>
@@ -172,16 +172,16 @@ const ShadowGenerator = () => {
               ].map(ctrl => (
                 <div key={ctrl.key}>
                   <div className="flex justify-between mb-0.5">
-                    <span className="text-[10px] text-gray-500">{ctrl.label}</span>
-                    <span className="text-[10px] text-gray-400 font-mono">{s[ctrl.key]}</span>
+                    <span className="text-[10px] text-ink-3">{ctrl.label}</span>
+                    <span className="text-[10px] text-ink-2 font-mono">{s[ctrl.key]}</span>
                   </div>
                   <input type="range" min={ctrl.min} max={ctrl.max} value={s[ctrl.key]}
                     onChange={e => updateShadow(i, ctrl.key, Number(e.target.value))}
-                    className="w-full h-1 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
+                    className="w-full h-1 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
                 </div>
               ))}
               <div>
-                <span className="text-[10px] text-gray-500 block mb-0.5">Color</span>
+                <span className="text-[10px] text-ink-3 block mb-0.5">Color</span>
                 <input type="color" value={s.color.slice(0, 7)}
                   onChange={e => updateShadow(i, 'color', e.target.value + s.color.slice(7))}
                   className="w-full h-6 rounded cursor-pointer bg-transparent border border-gray-700" />
@@ -192,13 +192,13 @@ const ShadowGenerator = () => {
       </div>
 
       {/* CSS output */}
-      <div className="bg-gray-900 rounded-xl border border-gray-700 p-4">
+      <div className="bg-surface-1 rounded-xl border border-gray-700 p-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-gray-500 font-mono">CSS Output</span>
+          <span className="text-xs text-ink-3 font-mono">CSS Output</span>
           <button
             onClick={copyCSS}
             className={`text-xs px-3 py-1 rounded-lg font-semibold transition-all ${
-              copied ? 'bg-green-600 text-white' : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+              copied ? 'bg-green-600 text-ink-1' : 'bg-indigo-600 hover:bg-indigo-500 text-ink-1'
             }`}
           >
             {copied ? 'Copied!' : 'Copy CSS'}

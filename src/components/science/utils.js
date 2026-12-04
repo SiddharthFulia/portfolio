@@ -77,14 +77,14 @@ export function debounce(fn, ms) {
 }
 
 /** Card classes (no backdrop-blur for performance) */
-export const glassCard = 'bg-gray-900 border border-gray-700/50 rounded-2xl';
+export const glassCard = 'bg-surface-1 border border-gray-700/50 rounded-2xl';
 export const glassCardHover = 'hover:border-cyan-500/30 transition-colors duration-200';
 
 /** Accent text classes */
 export const glowText = 'text-cyan-400';
 
 /** Loading skeleton */
-export const skeletonPulse = 'animate-pulse bg-gray-800 rounded';
+export const skeletonPulse = 'animate-pulse bg-surface-2 rounded';
 
 /**
  * Shared error display with auto-retry countdown.

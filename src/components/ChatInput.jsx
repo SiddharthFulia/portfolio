@@ -274,7 +274,7 @@ export default function ChatInput({
                     label: (
                       <div className="leading-tight py-0.5 min-w-[180px]">
                         <div className="text-xs font-semibold">{m.label}</div>
-                        <div className="text-[10px] text-gray-500">{m.hint}</div>
+                        <div className="text-[10px] text-ink-3">{m.hint}</div>
                       </div>
                     ),
                   })),
@@ -284,7 +284,7 @@ export default function ChatInput({
                 }}>
                 <button type="button"
                   onClick={(e) => e.stopPropagation()}
-                  className="px-1.5 border-l border-fuchsia-500/30 text-fuchsia-200 hover:text-white text-[10px]">
+                  className="px-1.5 border-l border-fuchsia-500/30 text-fuchsia-200 hover:text-ink-1 text-[10px]">
                   <CaretDownOutlined />
                 </button>
               </Dropdown>

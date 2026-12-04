@@ -852,7 +852,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                       : shotRow.status === 'failed' ? 'bg-rose-500/15 text-rose-300 border border-rose-500/40'
                       : shotRow.status === 'processing' ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/40'
                       : shotRow.status === 'queued' || shotRow.status === 'pending' ? 'bg-amber-500/15 text-amber-300 border border-amber-500/40'
-                      : 'bg-gray-500/15 text-gray-400 border border-gray-500/40'
+                      : 'bg-gray-500/15 text-ink-2 border border-gray-500/40'
                     }`}>
                       {displayStatus}
                     </span>
@@ -873,7 +873,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                       {expanded ? <>▾ Collapse logs</> : <>▸ Show live logs</>}
                     </span>
                   </div>
-                  <p className="text-[12px] text-gray-300 font-mono leading-relaxed">
+                  <p className="text-[12px] text-ink-2 font-mono leading-relaxed">
                     {shotRow.prompt}
                   </p>
                   {/* Progress bar removed per user request — the live
@@ -965,7 +965,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                 type="button"
                 onClick={() => setCombineExpanded(o => !o)}
                 aria-expanded={combineExpanded}
-                className="text-[10px] font-mono text-gray-400 hover:text-gray-200 inline-flex items-center gap-1">
+                className="text-[10px] font-mono text-ink-2 hover:text-gray-200 inline-flex items-center gap-1">
                 {combineExpanded ? '▾ collapse combine logs' : '▸ combine logs'}
               </button>
               {combineExpanded && (

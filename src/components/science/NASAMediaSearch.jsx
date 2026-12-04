@@ -32,18 +32,18 @@ const DetailModal = ({ item, onClose }) => {
         <button
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-gray-900/90 border border-gray-700 text-white hover:bg-gray-800 flex items-center justify-center text-lg transition-colors"
+          className="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-surface-1/90 border border-gray-700 text-ink-1 hover:bg-surface-2 flex items-center justify-center text-lg transition-colors"
         >
           ×
         </button>
 
         {link && (
-          <img src={link} alt={data.title} className="w-full max-h-[55vh] object-contain bg-black rounded-t-2xl" />
+          <img src={link} alt={data.title} className="w-full max-h-[55vh] object-contain bg-bg rounded-t-2xl" />
         )}
 
         <div className="p-5 sm:p-6 space-y-4">
           <div>
-            <h3 className="text-white font-bold text-lg sm:text-xl mb-2">{data.title}</h3>
+            <h3 className="text-ink-1 font-bold text-lg sm:text-xl mb-2">{data.title}</h3>
             <div className="flex flex-wrap items-center gap-2">
               {data.date_created && (
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-[11px] text-cyan-300 font-mono">
@@ -56,7 +56,7 @@ const DetailModal = ({ item, onClose }) => {
                 </span>
               )}
               {data.media_type && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-gray-700 bg-gray-900/60 text-[11px] text-gray-400 font-mono">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-gray-700 bg-surface-1/60 text-[11px] text-ink-2 font-mono">
                   {data.media_type}
                 </span>
               )}
@@ -64,21 +64,21 @@ const DetailModal = ({ item, onClose }) => {
           </div>
 
           {data.description && (
-            <p className="text-gray-300 text-sm leading-relaxed">{data.description}</p>
+            <p className="text-ink-2 text-sm leading-relaxed">{data.description}</p>
           )}
 
           {data.keywords?.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {data.keywords.slice(0, 18).map(kw => (
-                <span key={kw} className="px-2 py-0.5 bg-gray-800/80 border border-gray-700/50 text-gray-400 text-[10px] font-mono rounded">{kw}</span>
+                <span key={kw} className="px-2 py-0.5 bg-surface-2/80 border border-gray-700/50 text-ink-2 text-[10px] font-mono rounded">{kw}</span>
               ))}
             </div>
           )}
 
           {(data.photographer || data.secondary_creator) && (
-            <div className="text-gray-500 text-xs space-y-0.5">
-              {data.photographer && <p>Photographer: <span className="text-gray-400">{data.photographer}</span></p>}
-              {data.secondary_creator && <p>Credit: <span className="text-gray-400">{data.secondary_creator}</span></p>}
+            <div className="text-ink-3 text-xs space-y-0.5">
+              {data.photographer && <p>Photographer: <span className="text-ink-2">{data.photographer}</span></p>}
+              {data.secondary_creator && <p>Credit: <span className="text-ink-2">{data.secondary_creator}</span></p>}
             </div>
           )}
 
@@ -203,13 +203,13 @@ const NASAMediaSearch = () => {
               onChange={onInput}
               placeholder="Try nebula, hubble, saturn, apollo…"
               aria-label="Search NASA media library"
-              className="w-full px-4 py-3 pl-10 bg-gray-900/60 border border-gray-800 rounded-xl text-white text-sm placeholder-gray-500 focus:outline-none focus:border-blue-500/50 transition-colors"
+              className="w-full px-4 py-3 pl-10 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm placeholder-gray-500 focus:outline-none focus:border-blue-500/50 transition-colors"
             />
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
-          <p className="text-[10px] text-gray-600 font-mono">tip: search updates as you type — press Enter for the exact match</p>
+          <p className="text-[10px] text-ink-3 font-mono">tip: search updates as you type — press Enter for the exact match</p>
         </form>
 
         <div className="mt-4 space-y-3">
@@ -248,7 +248,7 @@ const NASAMediaSearch = () => {
                 <button
                   key={`${data.nasa_id || i}`}
                   onClick={() => setSelectedItem(item)}
-                  className="w-full break-inside-avoid group relative rounded-xl overflow-hidden border border-gray-800 hover:border-blue-500/40 transition-all duration-300 block text-left"
+                  className="w-full break-inside-avoid group relative rounded-xl overflow-hidden border border-line hover:border-blue-500/40 transition-all duration-300 block text-left"
                 >
                   <img
                     src={link}
@@ -259,9 +259,9 @@ const NASAMediaSearch = () => {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   <div className="absolute bottom-0 inset-x-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <p className="text-white text-xs font-semibold line-clamp-2">{data.title}</p>
+                    <p className="text-ink-1 text-xs font-semibold line-clamp-2">{data.title}</p>
                     {data.date_created && (
-                      <p className="text-gray-400 text-[10px] mt-1 font-mono">{new Date(data.date_created).getFullYear()}</p>
+                      <p className="text-ink-2 text-[10px] mt-1 font-mono">{new Date(data.date_created).getFullYear()}</p>
                     )}
                   </div>
                 </button>
@@ -274,7 +274,7 @@ const NASAMediaSearch = () => {
               <button
                 onClick={loadMore}
                 disabled={loading}
-                className="luxe-press tap-44 px-6 py-3 rounded-xl border border-gray-800 bg-gray-900/60 text-gray-300 hover:border-gray-700 hover:text-white transition-colors disabled:opacity-40 text-sm font-semibold"
+                className="luxe-press tap-44 px-6 py-3 rounded-xl border border-line bg-surface-1/60 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-40 text-sm font-semibold"
               >
                 {loading ? 'Loading…' : `Load more (${results.length} of ${totalHits.toLocaleString()})`}
               </button>
@@ -285,8 +285,8 @@ const NASAMediaSearch = () => {
 
       {!loading && results.length === 0 && !error && query && (
         <div className="luxe-card p-6 text-center">
-          <p className="text-gray-300 font-semibold mb-1">No matches for "{query}"</p>
-          <p className="text-gray-500 text-sm">Try a broader term or one of the suggestion chips above.</p>
+          <p className="text-ink-2 font-semibold mb-1">No matches for "{query}"</p>
+          <p className="text-ink-3 text-sm">Try a broader term or one of the suggestion chips above.</p>
         </div>
       )}
 

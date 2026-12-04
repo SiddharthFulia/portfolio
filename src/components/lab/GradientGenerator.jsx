@@ -80,8 +80,8 @@ const GradientGenerator = () => {
             onClick={() => setGradType(t)}
             className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
               gradType === t
-                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
-                : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-white'
+                ? 'bg-indigo-600 text-ink-1 shadow-lg shadow-indigo-600/30'
+                : 'bg-surface-2 text-ink-2 hover:bg-gray-700 hover:text-ink-1'
             }`}
           >
             {t.charAt(0).toUpperCase() + t.slice(1)}
@@ -92,7 +92,7 @@ const GradientGenerator = () => {
       {/* Angle slider */}
       {gradType !== 'radial' && (
         <div>
-          <label className="text-xs text-gray-400 mb-1 block">
+          <label className="text-xs text-ink-2 mb-1 block">
             {gradType === 'conic' ? 'Start Angle' : 'Direction'}: {angle}°
           </label>
           <input
@@ -101,7 +101,7 @@ const GradientGenerator = () => {
             max="360"
             value={angle}
             onChange={e => setAngle(Number(e.target.value))}
-            className="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
+            className="w-full h-2 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-indigo-500"
           />
         </div>
       )}
@@ -109,18 +109,18 @@ const GradientGenerator = () => {
       {/* Color stops */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs text-gray-400">Color Stops ({colors.length}/6)</span>
+          <span className="text-xs text-ink-2">Color Stops ({colors.length}/6)</span>
           <button
             onClick={addColor}
             disabled={colors.length >= 6}
-            className="text-xs px-3 py-1 bg-gray-800 hover:bg-gray-700 text-cyan-400 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+            className="text-xs px-3 py-1 bg-surface-2 hover:bg-gray-700 text-cyan-400 rounded-lg disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
           >
             + Add Color
           </button>
         </div>
         <div className="flex flex-wrap gap-3">
           {colors.map((c, i) => (
-            <div key={i} className="flex items-center gap-2 bg-gray-800/60 rounded-lg px-3 py-2 border border-gray-700">
+            <div key={i} className="flex items-center gap-2 bg-surface-2/60 rounded-lg px-3 py-2 border border-gray-700">
               <input
                 type="color"
                 value={c.startsWith('#') ? c : '#6366f1'}
@@ -131,12 +131,12 @@ const GradientGenerator = () => {
                 type="text"
                 value={c}
                 onChange={e => updateColor(i, e.target.value)}
-                className="w-20 bg-gray-900 text-white text-xs font-mono px-2 py-1 rounded border border-gray-700 focus:border-indigo-500 focus:outline-none"
+                className="w-20 bg-surface-1 text-ink-1 text-xs font-mono px-2 py-1 rounded border border-gray-700 focus:border-indigo-500 focus:outline-none"
               />
               {colors.length > 2 && (
                 <button
                   onClick={() => removeColor(i)}
-                  className="text-gray-500 hover:text-red-400 text-sm transition-colors"
+                  className="text-ink-3 hover:text-red-400 text-sm transition-colors"
                 >
                   ✕
                 </button>
@@ -148,24 +148,24 @@ const GradientGenerator = () => {
 
       {/* Presets */}
       <div>
-        <span className="text-xs text-gray-400 mb-2 block">Presets</span>
+        <span className="text-xs text-ink-2 mb-2 block">Presets</span>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map(p => (
             <button
               key={p.name}
               onClick={() => applyPreset(p)}
-              className="flex items-center gap-2 px-3 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-lg transition-colors group"
+              className="flex items-center gap-2 px-3 py-1.5 bg-surface-2 hover:bg-gray-700 rounded-lg transition-colors group"
             >
               <div
                 className="w-4 h-4 rounded-full border border-gray-600"
                 style={{ background: `linear-gradient(135deg, ${p.colors.join(', ')})` }}
               />
-              <span className="text-xs text-gray-400 group-hover:text-white">{p.name}</span>
+              <span className="text-xs text-ink-2 group-hover:text-ink-1">{p.name}</span>
             </button>
           ))}
           <button
             onClick={randomize}
-            className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-yellow-400 rounded-lg text-xs font-semibold transition-colors"
+            className="px-3 py-1.5 bg-surface-2 hover:bg-gray-700 text-yellow-400 rounded-lg text-xs font-semibold transition-colors"
           >
             Randomize
           </button>
@@ -173,15 +173,15 @@ const GradientGenerator = () => {
       </div>
 
       {/* CSS output */}
-      <div className="bg-gray-900 rounded-xl border border-gray-700 p-4">
+      <div className="bg-surface-1 rounded-xl border border-gray-700 p-4">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-xs text-gray-500 font-mono">CSS Output</span>
+          <span className="text-xs text-ink-3 font-mono">CSS Output</span>
           <button
             onClick={copyCSS}
             className={`text-xs px-3 py-1 rounded-lg font-semibold transition-all ${
               copied
-                ? 'bg-green-600 text-white'
-                : 'bg-indigo-600 hover:bg-indigo-500 text-white'
+                ? 'bg-green-600 text-ink-1'
+                : 'bg-indigo-600 hover:bg-indigo-500 text-ink-1'
             }`}
           >
             {copied ? 'Copied!' : 'Copy CSS'}

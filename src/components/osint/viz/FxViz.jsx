@@ -24,14 +24,14 @@ export default function FxViz({ data }) {
       {!single && (
         <div className='grid grid-cols-2 sm:grid-cols-3 gap-1.5 mt-2'>
           {rates.slice(0, 12).map(([code, val]) => (
-            <div key={code} className='bg-white/[0.03] rounded px-2 py-1.5'>
-              <div className='text-[10px] uppercase tracking-widest text-gray-500'>{code}</div>
-              <div className='text-white font-mono text-sm'>{val.toFixed(4)}</div>
+            <div key={code} className='bg-ink-1/[0.03] rounded px-2 py-1.5'>
+              <div className='text-[10px] uppercase tracking-widest text-ink-3'>{code}</div>
+              <div className='text-ink-1 font-mono text-sm'>{val.toFixed(4)}</div>
             </div>
           ))}
         </div>
       )}
-      <div className='text-[10px] text-gray-500 mt-2'>Daily rates published by the European Central Bank.</div>
+      <div className='text-[10px] text-ink-3 mt-2'>Daily rates published by the European Central Bank.</div>
       <CollapseRawJson data={data} />
     </div>
   )

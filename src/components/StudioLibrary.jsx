@@ -3,6 +3,7 @@ import { Modal, Pagination, InputNumber } from 'antd'
 import { notice } from '../lib/notice'
 import { DeleteOutlined, CheckOutlined, AppstoreOutlined, ReloadOutlined, CheckSquareOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
+import EmptyState from './redesign/studio/EmptyState'
 
 const PAGE_SIZE_OPTIONS = ['10', '20', '30', '50', '100']
 const DEFAULT_PAGE_SIZE = 24
@@ -20,12 +21,12 @@ function PageSizeStrip({ pageSize, setPageSize }) {
   }
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="text-[10px] uppercase tracking-wider text-gray-500">Custom</span>
+      <span className="text-[10px] uppercase tracking-wider text-ink-3">Custom</span>
       <InputNumber size="small" min={1} max={1000} value={draft}
         onChange={setDraft} onPressEnter={apply}
         style={{ width: 80 }} />
       <button onClick={apply}
-        className="text-[10px] px-2 py-1 rounded border border-gray-700 hover:border-gray-500 text-gray-300 inline-flex items-center">
+        className="text-[10px] px-2 py-1 min-h-[32px] rounded border border-line hover:border-line-strong text-ink-2 inline-flex items-center">
         <CheckOutlined />
       </button>
     </span>
@@ -125,7 +126,7 @@ export default function StudioLibrary({
   const askDelete = (item) => {
     Modal.confirm({
       title: 'Delete this item?',
-      content: <p className="text-sm text-rose-300 font-medium">⚠ Removes the row + Cloudinary asset. Can't be undone.</p>,
+      content: <p className="text-sm text-accent-rose font-medium">⚠ Removes the row + Cloudinary asset. Can't be undone.</p>,
       okText: 'Delete', okButtonProps: { danger: true }, cancelText: 'Keep', centered: true,
       onOk: async () => {
         const { error: err } = await bulkFn('delete', [getId(item)])
@@ -141,7 +142,7 @@ export default function StudioLibrary({
     if (!ids.length) { notice.warning('Select at least one item'); return }
     Modal.confirm({
       title: `Delete ${ids.length} item${ids.length === 1 ? '' : 's'}?`,
-      content: <p className="text-sm text-rose-300 font-medium">⚠ Removes rows + Cloudinary assets. Can't be undone.</p>,
+      content: <p className="text-sm text-accent-rose font-medium">⚠ Removes rows + Cloudinary assets. Can't be undone.</p>,
       okText: 'Delete', okButtonProps: { danger: true }, cancelText: 'Cancel', centered: true,
       onOk: async () => {
         setBulkBusy(true)
@@ -167,31 +168,31 @@ export default function StudioLibrary({
   return (
     <section className="mt-10">
       <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
-        <h2 className="text-xs uppercase tracking-wider text-gray-500 flex items-center gap-2">
+        <h2 className="text-xs uppercase tracking-wider text-ink-3 flex items-center gap-2">
           <AppstoreOutlined /> {title || 'Library'}
-          <span className="text-[10px] font-mono text-gray-600">({data.total})</span>
+          <span className="text-[10px] font-mono text-ink-3">({data.total})</span>
         </h2>
         <div className="flex items-center gap-2 flex-wrap">
           <button onClick={() => setInternalReload(n => n + 1)}
-            className="text-[10px] text-gray-500 hover:text-gray-300 px-2 py-1 rounded border border-gray-800 hover:border-gray-700 flex items-center gap-1">
+            className="text-[10px] text-ink-3 hover:text-ink-2 px-2 py-1 min-h-[32px] rounded border border-line hover:border-line-strong flex items-center gap-1">
             <ReloadOutlined /> Refresh
           </button>
           <button onClick={() => setSelectMode(s => !s)}
-            className={`flex items-center gap-1 px-3 py-1 text-[10px] rounded-full border transition-all ${
+            className={`flex items-center gap-1 px-3 py-1 min-h-[32px] text-[10px] rounded-full border transition-all ${
               selectMode
-                ? 'bg-amber-500/15 text-amber-200 border-amber-400/50'
-                : 'bg-gray-900/60 text-gray-400 border-gray-800 hover:border-gray-700 hover:text-gray-200'
+                ? 'bg-accent/15 text-accent border-accent/50'
+                : 'bg-surface-1/60 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
             }`}>
             <CheckSquareOutlined /> {selectMode ? `Selecting (${selCount})` : 'Select'}
           </button>
           {selectMode && (
             <>
               <button onClick={selectAllOnPage}
-                className="px-2 py-1 text-[10px] rounded-full bg-gray-900/60 text-gray-400 border border-gray-800 hover:text-gray-200">
+                className="px-2 py-1 min-h-[32px] text-[10px] rounded-full bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
                 All
               </button>
               <button onClick={clearSelection}
-                className="px-2 py-1 text-[10px] rounded-full bg-gray-900/60 text-gray-400 border border-gray-800 hover:text-gray-200">
+                className="px-2 py-1 min-h-[32px] text-[10px] rounded-full bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
                 Clear
               </button>
               {/* Inline Delete — same row as Select. The sticky-bottom version
@@ -200,7 +201,7 @@ export default function StudioLibrary({
               {selCount > 0 && (
                 <button onClick={doBulkDelete} disabled={bulkBusy}
                   title={`Delete ${selCount} selected`}
-                  className="flex items-center gap-1 text-[10px] px-3 py-1 rounded-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold disabled:opacity-50 transition-colors">
+                  className="flex items-center gap-1 text-[10px] px-3 py-1 min-h-[32px] rounded-full bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose border border-accent-rose/40 font-semibold disabled:opacity-50 transition-colors">
                   <DeleteOutlined /> Delete {selCount}
                 </button>
               )}
@@ -215,10 +216,10 @@ export default function StudioLibrary({
             const active = filter === v
             return (
               <button key={v} onClick={() => setFilter(v)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-[11px] rounded-lg border transition-colors ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] text-[11px] rounded-lg border transition-colors ${
                   active
-                    ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/40'
-                    : 'bg-gray-800/60 hover:bg-gray-800 text-gray-400 border-transparent hover:border-gray-700'
+                    ? 'bg-accent/10 text-accent border-accent/40'
+                    : 'bg-surface-2/60 hover:bg-surface-2 text-ink-2 border-transparent hover:border-line-strong'
                 }`}>
                 <span className="capitalize">{v}</span>
               </button>
@@ -230,13 +231,18 @@ export default function StudioLibrary({
       {loading ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {[1,2,3,4,5,6,7,8].map(i => (
-            <div key={i} className="aspect-video rounded-xl bg-gray-900/40 animate-pulse" />
+            <div key={i} className="aspect-video rounded-xl bg-surface-1/40 motion-safe:animate-pulse" />
           ))}
         </div>
       ) : data.items.length === 0 ? (
-        <div className="py-16 text-center text-gray-500 text-sm">
-          No {filter === 'all' ? '' : filter} items yet.
-        </div>
+        <EmptyState
+          icon={<AppstoreOutlined />}
+          title={filter === 'all' || filter === 'completed' ? 'The library is empty — for now' : `Nothing ${filter} right now`}
+          hint={filter === 'failed'
+            ? 'Good news: no failures on record. Jobs that error out land here with their worker transcript.'
+            : 'Kick off a generation above — finished jobs appear here with thumbnails, status and timestamps, and survive refreshes.'}
+          example={filter === 'failed' || filter === 'processing' || filter === 'queued' ? undefined : 'Try: "a slow dolly through a neon market at dusk"'}
+        />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {data.items.map(it => {
@@ -260,7 +266,7 @@ export default function StudioLibrary({
           Mesh libraries use. Lets the user blow through hundreds of past
           items without overloading the BE per request. */}
       {data.total > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-gray-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-line">
           <Pagination
             current={page}
             pageSize={pageSize}
@@ -284,10 +290,10 @@ export default function StudioLibrary({
 export function SelectCheckbox({ checked, onToggle }) {
   return (
     <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggle?.() }}
-      className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-colors z-20 ${
+      className={`absolute top-1.5 right-1.5 w-7 h-7 rounded-md flex items-center justify-center text-xs font-bold transition-colors z-20 ${
         checked
-          ? 'bg-cyan-400 text-black'
-          : 'bg-black/70 text-gray-400 border border-white/20 hover:bg-black/90 hover:text-white'
+          ? 'bg-accent text-accent-ink'
+          : 'bg-bg/70 text-ink-2 border border-line-strong hover:bg-bg/90 hover:text-ink-1'
       }`}>
       {checked ? <CheckOutlined className="text-[11px]" /> : ''}
     </button>

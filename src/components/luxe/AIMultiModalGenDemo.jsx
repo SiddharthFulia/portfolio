@@ -392,7 +392,7 @@ function AIMultiModalGenDemo() {
 
         <button
           type="submit"
-          className="w-full h-10 flex items-center justify-center gap-2 bg-gradient-to-r from-fuchsia-500 to-violet-500 hover:from-fuchsia-600 hover:to-violet-600 text-white text-sm font-medium rounded-xl transition-colors">
+          className="w-full h-10 flex items-center justify-center gap-2 bg-gradient-to-r from-fuchsia-500 to-violet-500 hover:from-fuchsia-600 hover:to-violet-600 text-ink-1 text-sm font-medium rounded-xl transition-colors">
           <Sparkles className="w-4 h-4" />
           Generate {mode === 'image' ? 'Portrait' : mode === 'video' ? 'Video' : 'Avatar'}
         </button>
@@ -508,14 +508,14 @@ function AIMultiModalGenDemo() {
                 <div className="absolute inset-0 flex items-center justify-center bg-black/30">
                   <button onClick={togglePlay}
                     className="w-12 h-12 flex items-center justify-center rounded-full bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors">
-                    {isPlaying ? <Pause className="w-6 h-6 text-white" /> : <Play className="w-6 h-6 text-white ml-1" />}
+                    {isPlaying ? <Pause className="w-6 h-6 text-ink-1" /> : <Play className="w-6 h-6 text-ink-1 ml-1" />}
                   </button>
                 </div>
               )}
               {mode === 'avatar' && (
                 <button onClick={toggleRotate}
                   className="absolute bottom-3 right-3 w-8 h-8 flex items-center justify-center rounded-full bg-white/20 backdrop-blur-sm hover:bg-white/30 transition-colors">
-                  <RotateCw className="w-4 h-4 text-white" />
+                  <RotateCw className="w-4 h-4 text-ink-1" />
                 </button>
               )}
             </div>
@@ -574,10 +574,10 @@ function AIMultiModalGenDemo() {
                 className="object-cover w-full h-full" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-1.5">
                 <div className="flex items-center gap-1">
-                  {item.type === 'image'  && <ImageIcon className="w-3 h-3 text-white" />}
-                  {item.type === 'video'  && <Film className="w-3 h-3 text-white" />}
-                  {item.type === 'avatar' && <Cube className="w-3 h-3 text-white" />}
-                  <span className="text-[10px] text-white truncate">
+                  {item.type === 'image'  && <ImageIcon className="w-3 h-3 text-ink-1" />}
+                  {item.type === 'video'  && <Film className="w-3 h-3 text-ink-1" />}
+                  {item.type === 'avatar' && <Cube className="w-3 h-3 text-ink-1" />}
+                  <span className="text-[10px] text-ink-1 truncate">
                     {new Date(item.timestamp).toLocaleDateString()}
                   </span>
                 </div>

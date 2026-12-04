@@ -194,8 +194,8 @@ export default function MeshVisualize() {
           {!glbUrl && !loading && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="text-center px-6">
-                <p className="text-sm text-gray-300 font-medium mb-1">Drop a mesh file here</p>
-                <p className="text-[11px] text-gray-500 font-mono">{SUPPORTED_HINT}</p>
+                <p className="text-sm text-ink-2 font-medium mb-1">Drop a mesh file here</p>
+                <p className="text-[11px] text-ink-3 font-mono">{SUPPORTED_HINT}</p>
               </div>
             </div>
           )}
@@ -203,7 +203,7 @@ export default function MeshVisualize() {
             <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
               <div className="text-center">
                 <div className="w-8 h-8 mx-auto mb-2 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-                <p className="text-xs text-gray-300">Parsing mesh…</p>
+                <p className="text-xs text-ink-2">Parsing mesh…</p>
               </div>
             </div>
           )}
@@ -214,7 +214,7 @@ export default function MeshVisualize() {
       <div className="lg:col-span-2 space-y-3">
         <div className="luxe-card p-4">
           <p className="luxe-eyebrow mb-2">Visualize a mesh</p>
-          <p className="text-xs text-gray-400 mb-3">
+          <p className="text-xs text-ink-2 mb-3">
             Upload or paste any {SUPPORTED_HINT} file. Renders in the same viewer the generator uses.
           </p>
           <input
@@ -241,16 +241,16 @@ export default function MeshVisualize() {
             />
             <button
               onClick={handlePaste}
-              className="px-2.5 py-1.5 rounded-md text-[11px] border border-gray-800 hover:border-gray-700 text-gray-300 inline-flex items-center gap-1">
+              className="px-2.5 py-1.5 rounded-md text-[11px] border border-line hover:border-gray-700 text-ink-2 inline-flex items-center gap-1">
               <LinkOutlined /> Load
             </button>
           </div>
           {sourceLabel && (
-            <div className="mt-3 flex items-center justify-between gap-2 text-[11px] font-mono text-gray-400 border-t border-gray-800 pt-2">
+            <div className="mt-3 flex items-center justify-between gap-2 text-[11px] font-mono text-ink-2 border-t border-line pt-2">
               <span className="truncate">{sourceLabel}</span>
               <button
                 onClick={clear}
-                className="text-gray-500 hover:text-rose-300 inline-flex items-center gap-1">
+                className="text-ink-3 hover:text-rose-300 inline-flex items-center gap-1">
                 <ClearOutlined /> Clear
               </button>
             </div>
@@ -269,7 +269,7 @@ export default function MeshVisualize() {
                     className={`px-2 py-1 rounded text-[10px] font-semibold border ${
                       materialMode === mode
                         ? 'border-amber-400/60 bg-amber-500/12 text-amber-200'
-                        : 'border-gray-800 text-gray-400 hover:border-gray-700'
+                        : 'border-line text-ink-2 hover:border-gray-700'
                     }`}>
                     {mode}
                   </button>
@@ -285,14 +285,14 @@ export default function MeshVisualize() {
                     className={`px-2 py-1 rounded text-[10px] font-semibold border ${
                       envPreset === preset
                         ? 'border-amber-400/60 bg-amber-500/12 text-amber-200'
-                        : 'border-gray-800 text-gray-400 hover:border-gray-700'
+                        : 'border-line text-ink-2 hover:border-gray-700'
                     }`}>
                     {preset}
                   </button>
                 ))}
               </div>
             </div>
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-gray-300">
+            <label className="inline-flex items-center gap-1.5 text-[11px] text-ink-2">
               <input type="checkbox" checked={autoRotate} onChange={e => setAutoRotate(e.target.checked)} />
               Auto-rotate
             </label>
@@ -300,10 +300,10 @@ export default function MeshVisualize() {
             {/* Export — same multi-format roundtrip the generator offers,
                 with the Untextured toggle that strips materials before
                 writing for a raw-geometry / 3D-print friendly handoff. */}
-            <div className="pt-2 border-t border-gray-800">
+            <div className="pt-2 border-t border-line">
               <div className="flex items-center justify-between mb-1.5 gap-3 flex-wrap">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Export as</p>
-                <label className="inline-flex items-center gap-1.5 text-[10px] text-gray-300 cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-[10px] text-ink-2 cursor-pointer">
                   <input type="checkbox"
                     checked={exportUntextured}
                     onChange={e => setExportUntextured(e.target.checked)} />

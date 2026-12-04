@@ -57,10 +57,10 @@ const EasterEgg = () => {
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="text-center" style={{ animation: 'easterPop 0.5s ease-out 0.3s both' }}>
           <div className="text-6xl mb-4">🎮</div>
-          <div className="text-white text-2xl font-black bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
+          <div className="text-ink-1 text-2xl font-black bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
             KONAMI CODE ACTIVATED!
           </div>
-          <div className="text-gray-400 text-sm mt-2">You found the secret!</div>
+          <div className="text-ink-2 text-sm mt-2">You found the secret!</div>
         </div>
       </div>
 

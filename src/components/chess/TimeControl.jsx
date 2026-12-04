@@ -18,8 +18,8 @@ export const TIME_CONTROLS = [
 
 export default function TimeControlPicker({ value, onChange }) {
   return (
-    <div className="luxe-card p-3">
-      <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Time control</p>
+    <div className="glass-surface rounded-2xl p-3">
+      <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">Time control</p>
       <div className="grid grid-cols-3 gap-1.5">
         {TIME_CONTROLS.map(t => (
           <button key={t.id}
@@ -27,8 +27,8 @@ export default function TimeControlPicker({ value, onChange }) {
             title={t.label}
             className={`px-2 py-1.5 rounded-lg border text-center transition-all ${
               value?.id === t.id
-                ? 'border-amber-400/70 bg-amber-500/15 text-amber-200'
-                : 'border-gray-800 bg-gray-900/40 text-gray-400 hover:border-gray-600 hover:text-gray-200'
+                ? 'border-accent/70 bg-accent/15 text-accent'
+                : 'border-line bg-surface-1/40 text-ink-2 hover:border-line-strong hover:text-ink-1'
             }`}>
             <div className="text-[10px] font-bold leading-tight">{t.short}</div>
             <div className="text-[9px] uppercase tracking-wider opacity-70">{t.label}</div>

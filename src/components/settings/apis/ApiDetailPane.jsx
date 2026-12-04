@@ -51,7 +51,7 @@ function fmtTime(iso) {
 // A single stat pill used along the top of the detail header.
 function InfoPill({ icon, label, value, tint = 'gray' }) {
   const tintMap = {
-    gray:    'bg-white/[0.04] text-gray-300 border-white/10',
+    gray:    'bg-ink-1/[0.04] text-ink-2 border-line',
     amber:   'bg-amber-500/10 text-amber-300 border-amber-400/30',
     cyan:    'bg-cyan-500/10 text-cyan-300 border-cyan-400/30',
     emerald: 'bg-emerald-500/10 text-emerald-300 border-emerald-400/30',
@@ -60,7 +60,7 @@ function InfoPill({ icon, label, value, tint = 'gray' }) {
   return (
     <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-[10px] ${tintMap}`}>
       {icon}
-      <span className="text-gray-500 uppercase tracking-wider font-bold">{label}</span>
+      <span className="text-ink-3 uppercase tracking-wider font-bold">{label}</span>
       <span className="text-gray-100">{value}</span>
     </div>
   )
@@ -68,11 +68,11 @@ function InfoPill({ icon, label, value, tint = 'gray' }) {
 
 function Panel({ title, subtitle, children, right }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+    <div className="rounded-2xl border border-line bg-ink-1/[0.02] p-3">
       <div className="flex items-baseline justify-between gap-2 mb-2">
         <div>
           <div className="text-xs font-bold text-gray-200">{title}</div>
-          {subtitle && <div className="text-[10px] text-gray-500 font-mono mt-0.5">{subtitle}</div>}
+          {subtitle && <div className="text-[10px] text-ink-3 font-mono mt-0.5">{subtitle}</div>}
         </div>
         {right}
       </div>
@@ -89,7 +89,7 @@ export default function ApiDetailPane({ endpoint, onBack }) {
   if (!endpoint) {
     return (
       <Panel title="No endpoint selected" subtitle="Pick a row from the table to inspect it.">
-        <Empty description={<span className="text-xs text-gray-500 font-bold">Nothing to show.</span>} />
+        <Empty description={<span className="text-xs text-ink-3 font-bold">Nothing to show.</span>} />
       </Panel>
     )
   }
@@ -224,7 +224,7 @@ export default function ApiDetailPane({ endpoint, onBack }) {
           />
         </div>
         {endpoint.description && (
-          <p className="text-xs text-gray-400 mt-3 leading-relaxed">
+          <p className="text-xs text-ink-2 mt-3 leading-relaxed">
             {endpoint.description}
           </p>
         )}
@@ -237,11 +237,11 @@ export default function ApiDetailPane({ endpoint, onBack }) {
           subtitle={params.length ? `${params.length} param${params.length === 1 ? '' : 's'}` : 'No params required'}
         >
           {params.length === 0 ? (
-            <div className="text-[11px] text-gray-500 py-4 text-center font-mono">No params</div>
+            <div className="text-[11px] text-ink-3 py-4 text-center font-mono">No params</div>
           ) : (
             <div className="space-y-2 max-h-[280px] overflow-auto">
               {params.map((p, i) => (
-                <div key={p.name || i} className="rounded-lg border border-white/10 bg-black/30 p-2">
+                <div key={p.name || i} className="rounded-lg border border-line bg-black/30 p-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="font-mono text-[11px] text-amber-300">{p.name}</span>
                     <Tag color="default" className="!text-[9px] !font-mono !m-0 !px-1.5">{p.type || 'string'}</Tag>
@@ -250,11 +250,11 @@ export default function ApiDetailPane({ endpoint, onBack }) {
                     )}
                   </div>
                   {p.description && (
-                    <p className="text-[10px] text-gray-500 font-mono mt-1">{p.description}</p>
+                    <p className="text-[10px] text-ink-3 font-mono mt-1">{p.description}</p>
                   )}
                   {(p.example != null || examples[p.name] != null) && (
-                    <div className="text-[10px] text-gray-400 font-mono mt-1">
-                      <span className="text-gray-600">example:</span>{' '}
+                    <div className="text-[10px] text-ink-2 font-mono mt-1">
+                      <span className="text-ink-3">example:</span>{' '}
                       <span className="text-cyan-300">{String(p.example ?? examples[p.name])}</span>
                     </div>
                   )}
@@ -304,21 +304,21 @@ export default function ApiDetailPane({ endpoint, onBack }) {
         }
       >
         {recentErrors.length === 0 ? (
-          <div className="text-[11px] text-gray-500 py-4 text-center font-mono">No recent errors.</div>
+          <div className="text-[11px] text-ink-3 py-4 text-center font-mono">No recent errors.</div>
         ) : (
           <div className="max-h-[260px] overflow-auto rounded-lg border border-white/5">
             <table className="w-full text-[11px]">
-              <thead className="bg-white/[0.03] border-b border-white/10 sticky top-0">
+              <thead className="bg-ink-1/[0.03] border-b border-line sticky top-0">
                 <tr>
-                  <th className="text-left px-2 py-1.5 font-mono text-[10px] text-gray-400 uppercase tracking-wider font-bold">When</th>
-                  <th className="text-left px-2 py-1.5 font-mono text-[10px] text-gray-400 uppercase tracking-wider font-bold">Status</th>
-                  <th className="text-left px-2 py-1.5 font-mono text-[10px] text-gray-400 uppercase tracking-wider font-bold">Message</th>
+                  <th className="text-left px-2 py-1.5 font-mono text-[10px] text-ink-2 uppercase tracking-wider font-bold">When</th>
+                  <th className="text-left px-2 py-1.5 font-mono text-[10px] text-ink-2 uppercase tracking-wider font-bold">Status</th>
+                  <th className="text-left px-2 py-1.5 font-mono text-[10px] text-ink-2 uppercase tracking-wider font-bold">Message</th>
                 </tr>
               </thead>
               <tbody>
                 {recentErrors.slice(0, 20).map((e, i) => (
-                  <tr key={i} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02]">
-                    <td className="px-2 py-1 font-mono text-[10px] text-gray-400">
+                  <tr key={i} className="border-b border-ink-1/[0.04] last:border-0 hover:bg-ink-1/[0.02]">
+                    <td className="px-2 py-1 font-mono text-[10px] text-ink-2">
                       {fmtTime(e.timestamp || e.at)}
                     </td>
                     <td className="px-2 py-1 font-mono text-[10px]">
@@ -326,7 +326,7 @@ export default function ApiDetailPane({ endpoint, onBack }) {
                         {e.status || '—'}
                       </Tag>
                     </td>
-                    <td className="px-2 py-1 font-mono text-[10px] text-gray-300 max-w-[420px] truncate">
+                    <td className="px-2 py-1 font-mono text-[10px] text-ink-2 max-w-[420px] truncate">
                       <Tooltip title={e.message || e.error}>
                         {e.message || e.error || '—'}
                       </Tooltip>
@@ -357,7 +357,7 @@ export default function ApiDetailPane({ endpoint, onBack }) {
               <WarningOutlined className="mr-1" /> {testError}
             </div>
           ) : (
-            <pre className="font-mono text-[10px] leading-relaxed bg-black/40 border border-white/10 p-2 rounded-lg max-h-[320px] overflow-auto whitespace-pre-wrap break-all text-gray-200">
+            <pre className="font-mono text-[10px] leading-relaxed bg-black/40 border border-line p-2 rounded-lg max-h-[320px] overflow-auto whitespace-pre-wrap break-all text-gray-200">
               {(() => {
                 try { return JSON.stringify(testResult.body, null, 2) }
                 catch { return String(testResult.body) }

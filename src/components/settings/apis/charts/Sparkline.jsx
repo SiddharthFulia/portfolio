@@ -4,7 +4,7 @@
 
 export default function Sparkline({ data = [], width = 60, height = 18, color = '#f59e0b' }) {
   if (!data || data.length < 2) {
-    return <span className="text-[10px] text-gray-600">—</span>
+    return <span className="text-[10px] text-ink-3">—</span>
   }
   const max = Math.max(...data, 1)
   const min = Math.min(...data, 0)

@@ -92,7 +92,7 @@ export default function MonacoEditorPanel({
       // scroll + wheel semantics (code navigation, context menus, etc).
       wrapperProps={{ 'data-lenis-prevent': '' }}
       loading={
-        <div className="w-full h-full flex items-center justify-center text-[11px] font-mono text-gray-500">
+        <div className="w-full h-full flex items-center justify-center text-[11px] font-mono text-ink-3">
           Loading editor…
         </div>
       }

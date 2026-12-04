@@ -262,7 +262,7 @@ export default function AnimatedAIChat({
 
   return (
     <div className={cn(
-      'flex flex-col w-full items-center justify-center bg-transparent text-white p-4 sm:p-6 relative',
+      'flex flex-col w-full items-center justify-center bg-transparent text-ink-1 p-4 sm:p-6 relative',
       className,
     )}>
       {/* Optional full-screen-blob backdrop. Off by default so the
@@ -302,7 +302,7 @@ export default function AnimatedAIChat({
               />
             </motion.div>
             <motion.p
-              className="text-sm text-white/40"
+              className="text-sm text-ink-1/40"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.3 }}
@@ -313,7 +313,7 @@ export default function AnimatedAIChat({
 
           {/* Composer card */}
           <motion.div
-            className="relative backdrop-blur-2xl bg-white/[0.02] rounded-2xl border border-white/[0.05] shadow-2xl"
+            className="relative backdrop-blur-2xl bg-ink-1/[0.02] rounded-2xl border border-ink-1/[0.05] shadow-2xl"
             initial={{ scale: 0.98 }}
             animate={{ scale: 1 }}
             transition={{ delay: 0.1 }}
@@ -323,7 +323,7 @@ export default function AnimatedAIChat({
               {showCommandPalette && (
                 <motion.div
                   ref={commandPaletteRef}
-                  className="absolute left-4 right-4 bottom-full mb-2 backdrop-blur-xl bg-black/90 rounded-lg z-50 shadow-lg border border-white/10 overflow-hidden"
+                  className="absolute left-4 right-4 bottom-full mb-2 backdrop-blur-xl bg-black/90 rounded-lg z-50 shadow-lg border border-line overflow-hidden"
                   initial={{ opacity: 0, y: 5 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 5 }}
@@ -336,19 +336,19 @@ export default function AnimatedAIChat({
                         className={cn(
                           'flex items-center gap-2 px-3 py-2 text-xs transition-colors cursor-pointer',
                           activeSuggestion === index
-                            ? 'bg-white/10 text-white'
-                            : 'text-white/70 hover:bg-white/5',
+                            ? 'bg-white/10 text-ink-1'
+                            : 'text-ink-1/70 hover:bg-white/5',
                         )}
                         onClick={() => selectCommandSuggestion(index)}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         transition={{ delay: index * 0.03 }}
                       >
-                        <div className="w-5 h-5 flex items-center justify-center text-white/60">
+                        <div className="w-5 h-5 flex items-center justify-center text-ink-1/60">
                           {suggestion.icon}
                         </div>
                         <div className="font-medium">{suggestion.label}</div>
-                        <div className="text-white/40 text-xs ml-1">{suggestion.prefix}</div>
+                        <div className="text-ink-1/40 text-xs ml-1">{suggestion.prefix}</div>
                       </motion.div>
                     ))}
                   </div>
@@ -371,9 +371,9 @@ export default function AnimatedAIChat({
                   'resize-none',
                   'bg-transparent',
                   'border-none',
-                  'text-white/90 text-sm',
+                  'text-ink-1/90 text-sm',
                   'focus:outline-none',
-                  'placeholder:text-white/20',
+                  'placeholder:text-ink-1/20',
                   'min-h-[60px]',
                 )}
                 style={{ overflow: 'hidden' }}
@@ -393,7 +393,7 @@ export default function AnimatedAIChat({
                   {attachments.map((file, index) => (
                     <motion.div
                       key={index}
-                      className="flex items-center gap-2 text-xs bg-white/[0.03] py-1.5 px-3 rounded-lg text-white/70"
+                      className="flex items-center gap-2 text-xs bg-ink-1/[0.03] py-1.5 px-3 rounded-lg text-ink-1/70"
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.9 }}
@@ -401,7 +401,7 @@ export default function AnimatedAIChat({
                       <span>{file}</span>
                       <button
                         onClick={() => removeAttachment(index)}
-                        className="text-white/40 hover:text-white transition-colors"
+                        className="text-ink-1/40 hover:text-ink-1 transition-colors"
                       >
                         <XIcon className="w-3 h-3" />
                       </button>
@@ -412,17 +412,17 @@ export default function AnimatedAIChat({
             </AnimatePresence>
 
             {/* Action bar */}
-            <div className="p-4 border-t border-white/[0.05] flex items-center justify-between gap-4">
+            <div className="p-4 border-t border-ink-1/[0.05] flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <motion.button
                   type="button"
                   onClick={handleAttachFile}
                   whileTap={{ scale: 0.94 }}
-                  className="p-2 text-white/40 hover:text-white/90 rounded-lg transition-colors relative group"
+                  className="p-2 text-ink-1/40 hover:text-ink-1/90 rounded-lg transition-colors relative group"
                 >
                   <Paperclip className="w-4 h-4" />
                   <motion.span
-                    className="absolute inset-0 bg-white/[0.05] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute inset-0 bg-ink-1/[0.05] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
                     layoutId="aac-button-highlight"
                   />
                 </motion.button>
@@ -432,13 +432,13 @@ export default function AnimatedAIChat({
                   onClick={e => { e.stopPropagation(); setShowCommandPalette(prev => !prev) }}
                   whileTap={{ scale: 0.94 }}
                   className={cn(
-                    'p-2 text-white/40 hover:text-white/90 rounded-lg transition-colors relative group',
-                    showCommandPalette && 'bg-white/10 text-white/90',
+                    'p-2 text-ink-1/40 hover:text-ink-1/90 rounded-lg transition-colors relative group',
+                    showCommandPalette && 'bg-white/10 text-ink-1/90',
                   )}
                 >
                   <Command className="w-4 h-4" />
                   <motion.span
-                    className="absolute inset-0 bg-white/[0.05] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="absolute inset-0 bg-ink-1/[0.05] rounded-lg opacity-0 group-hover:opacity-100 transition-opacity"
                     layoutId="aac-button-highlight-2"
                   />
                 </motion.button>
@@ -455,7 +455,7 @@ export default function AnimatedAIChat({
                   'flex items-center gap-2',
                   value.trim()
                     ? 'bg-white text-[#0A0A0B] shadow-lg shadow-white/10'
-                    : 'bg-white/[0.05] text-white/40',
+                    : 'bg-ink-1/[0.05] text-ink-1/40',
                 )}
               >
                 {isTyping
@@ -472,7 +472,7 @@ export default function AnimatedAIChat({
               <motion.button
                 key={suggestion.prefix}
                 onClick={() => selectCommandSuggestion(index)}
-                className="flex items-center gap-2 px-3 py-2 bg-white/[0.02] hover:bg-white/[0.05] rounded-lg text-sm text-white/60 hover:text-white/90 transition-all relative group"
+                className="flex items-center gap-2 px-3 py-2 bg-ink-1/[0.02] hover:bg-ink-1/[0.05] rounded-lg text-sm text-ink-1/60 hover:text-ink-1/90 transition-all relative group"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}
@@ -480,7 +480,7 @@ export default function AnimatedAIChat({
                 {suggestion.icon}
                 <span>{suggestion.label}</span>
                 <motion.div
-                  className="absolute inset-0 border border-white/[0.05] rounded-lg"
+                  className="absolute inset-0 border border-ink-1/[0.05] rounded-lg"
                   initial={false}
                   animate={{ opacity: [0, 1], scale: [0.98, 1] }}
                   transition={{ duration: 0.3, ease: 'easeOut' }}
@@ -493,12 +493,12 @@ export default function AnimatedAIChat({
           <AnimatePresence>
             {recentCommand && (
               <motion.div
-                className="text-center text-[11px] text-white/40"
+                className="text-center text-[11px] text-ink-1/40"
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
               >
-                Selected: <span className="text-white/70">{recentCommand}</span>
+                Selected: <span className="text-ink-1/70">{recentCommand}</span>
               </motion.div>
             )}
           </AnimatePresence>
@@ -510,16 +510,16 @@ export default function AnimatedAIChat({
       <AnimatePresence>
         {isTyping && (
           <motion.div
-            className="fixed bottom-8 left-1/2 -translate-x-1/2 backdrop-blur-2xl bg-white/[0.02] rounded-full px-4 py-2 shadow-lg border border-white/[0.05] z-40"
+            className="fixed bottom-8 left-1/2 -translate-x-1/2 backdrop-blur-2xl bg-ink-1/[0.02] rounded-full px-4 py-2 shadow-lg border border-ink-1/[0.05] z-40"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
           >
             <div className="flex items-center gap-3">
-              <div className="w-8 h-7 rounded-full bg-white/[0.05] flex items-center justify-center text-center">
-                <span className="text-xs font-medium text-white/90 mb-0.5">AI</span>
+              <div className="w-8 h-7 rounded-full bg-ink-1/[0.05] flex items-center justify-center text-center">
+                <span className="text-xs font-medium text-ink-1/90 mb-0.5">AI</span>
               </div>
-              <div className="flex items-center gap-2 text-sm text-white/70">
+              <div className="flex items-center gap-2 text-sm text-ink-1/70">
                 <span>Thinking</span>
                 <TypingDots />
               </div>

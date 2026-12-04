@@ -98,7 +98,7 @@ export default function AudioRecorder({
     return (
       <div className={`flex items-center gap-3 ${compact ? '' : 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30'}`}>
         <button onClick={stop}
-          className="relative w-10 h-10 rounded-full bg-rose-500 hover:bg-rose-600 flex items-center justify-center text-white shadow-lg shadow-rose-500/40 transition-colors">
+          className="relative w-10 h-10 rounded-full bg-rose-500 hover:bg-rose-600 flex items-center justify-center text-ink-1 shadow-lg shadow-rose-500/40 transition-colors">
           <StopOutlined className="text-base" />
           <span className="absolute inset-0 rounded-full border-2 border-rose-400/70 animate-ping" />
         </button>
@@ -112,7 +112,7 @@ export default function AudioRecorder({
 
   if (state === 'preview' && dataUrl) {
     return (
-      <div className={`flex flex-col gap-2 ${compact ? '' : 'p-3 rounded-xl bg-gray-900/40 border border-gray-800'}`}>
+      <div className={`flex flex-col gap-2 ${compact ? '' : 'p-3 rounded-xl bg-surface-1/40 border border-line'}`}>
         <audio src={dataUrl} controls className="w-full" />
         <div className="flex items-center gap-2">
           <button onClick={accept}
@@ -120,7 +120,7 @@ export default function AudioRecorder({
             <CheckOutlined /> Use this
           </button>
           <button onClick={reset}
-            className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition-colors">
+            className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-gray-700 text-ink-2 border border-gray-700 transition-colors">
             <CloseOutlined /> Re-record
           </button>
         </div>
@@ -133,7 +133,7 @@ export default function AudioRecorder({
   // visually collided with the next section's heading on narrow screens).
   return (
     <button onClick={start}
-      className={`w-full flex items-center justify-center gap-2 ${compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'} font-semibold rounded-lg border border-gray-700 hover:border-gray-500 bg-gray-900/60 hover:bg-gray-900 text-gray-200 transition-colors`}
+      className={`w-full flex items-center justify-center gap-2 ${compact ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'} font-semibold rounded-lg border border-line-strong hover:border-ink-3/60 bg-surface-1/60 hover:bg-surface-1 text-ink-1 transition-colors`}
       style={{ boxShadow: `0 0 0 0 ${accentColor}` }}>
       <AudioOutlined style={{ color: accentColor }} />
       Record audio

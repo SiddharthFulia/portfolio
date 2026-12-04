@@ -374,7 +374,7 @@ export default function RedBlackTree() {
   const { nodes, edges } = treeRoot ? renderRBTree(treeRoot, positions, highlight, svgW, svgH) : { nodes: [], edges: [] }
 
   return (
-    <div className="bg-gray-900 rounded-xl p-5 text-white select-none">
+    <div className="bg-surface-1 rounded-xl p-5 text-ink-1 select-none">
       {/* Controls */}
       <div className="flex flex-wrap gap-3 mb-4 items-center">
         <input
@@ -383,30 +383,30 @@ export default function RedBlackTree() {
           onKeyDown={e => e.key === 'Enter' && handleInsert()}
           placeholder="Value (1–999)"
           disabled={animating}
-          className="bg-gray-800 border border-gray-700 text-red-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-32 focus:outline-none focus:border-red-500 disabled:opacity-50"
+          className="bg-surface-2 border border-gray-700 text-red-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-32 focus:outline-none focus:border-red-500 disabled:opacity-50"
         />
         <button onClick={handleInsert} disabled={animating}
-          className="px-3 py-1.5 bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white text-sm rounded-lg font-semibold transition-colors">
+          className="px-3 py-1.5 bg-red-700 hover:bg-red-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           Insert
         </button>
         <button onClick={handleRandom} disabled={animating}
-          className="px-3 py-1.5 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 text-white text-sm rounded-lg font-semibold transition-colors">
+          className="px-3 py-1.5 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           Insert Random
         </button>
         <button onClick={handleClear}
-          className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white text-sm rounded-lg font-semibold transition-colors">
+          className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           Clear
         </button>
-        <div className="ml-auto flex gap-4 text-xs text-gray-400">
+        <div className="ml-auto flex gap-4 text-xs text-ink-2">
           <span>Height: <span className="text-red-400 font-bold">{stats.height}</span></span>
-          <span>Black-H: <span className="text-gray-300 font-bold">{stats.blackHeight}</span></span>
+          <span>Black-H: <span className="text-ink-2 font-bold">{stats.blackHeight}</span></span>
           <span>Nodes: <span className="text-red-400 font-bold">{stats.count}</span></span>
         </div>
       </div>
 
       {/* Status */}
       <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-mono border transition-all ${
-        animating ? 'bg-yellow-900/30 border-yellow-600/50 text-yellow-300' : 'bg-gray-800 border-gray-700 text-gray-300'
+        animating ? 'bg-yellow-900/30 border-yellow-600/50 text-yellow-300' : 'bg-surface-2 border-gray-700 text-ink-2'
       }`}>
         {animating && <span className="inline-block w-2 h-2 bg-yellow-400 rounded-full mr-2 animate-pulse" />}
         {status}
@@ -416,20 +416,20 @@ export default function RedBlackTree() {
       <div className="flex gap-4 mb-3 text-xs">
         <div className="flex items-center gap-1.5">
           <div className="w-4 h-4 rounded-full bg-red-500" />
-          <span className="text-gray-400">Red Node</span>
+          <span className="text-ink-2">Red Node</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <div className="w-4 h-4 rounded-full bg-gray-800 border border-gray-600" />
-          <span className="text-gray-400">Black Node</span>
+          <div className="w-4 h-4 rounded-full bg-surface-2 border border-gray-600" />
+          <span className="text-ink-2">Black Node</span>
         </div>
         <div className="flex items-center gap-1.5">
           <div className="w-4 h-4 rounded-full border-2 border-yellow-400" />
-          <span className="text-gray-400">Highlighted</span>
+          <span className="text-ink-2">Highlighted</span>
         </div>
       </div>
 
       {/* SVG Tree */}
-      <div className="bg-gray-950 rounded-xl overflow-x-auto mb-4">
+      <div className="bg-bg rounded-xl overflow-x-auto mb-4">
         <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} style={{ minWidth: 400 }}>
           <defs>
             <filter id="rb-glow">
@@ -474,7 +474,7 @@ export default function RedBlackTree() {
           '4. Red node → both children are Black',
           '5. All paths to NIL have equal Black-height',
         ].map(rule => (
-          <div key={rule} className="bg-gray-800/60 rounded px-2.5 py-1.5 text-gray-400 font-mono">{rule}</div>
+          <div key={rule} className="bg-surface-2/60 rounded px-2.5 py-1.5 text-ink-2 font-mono">{rule}</div>
         ))}
       </div>
     </div>

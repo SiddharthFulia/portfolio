@@ -1,0 +1,121 @@
+/* ── Chessground board theming via design tokens ──────────────────────
+ * Imported by ChessBoard.jsx AFTER chessground.base/brown.css so these
+ * overrides win the cascade. Every colour derives from the site tokens
+ * (tokens.css channels) through color-mix, so the board re-skins itself
+ * the instant html[data-theme] flips — dark board on the dark theme,
+ * paper board on the light theme. Presentation only: no move logic.
+ *
+ * The 8×8 checker is a repeating-conic-gradient (one 2×2-square tile at
+ * 25% size). The second stop lands on the tile's top-left square, which
+ * must be a LIGHT square (a8 / h1), matching the stock brown SVG.
+ */
+
+.cg-wrap {
+  /* Square colours — mid-tones so both piece colours stay legible. */
+  --cg-light: color-mix(in srgb, rgb(var(--bg-c)) 62%, rgb(var(--ink-1-c)) 38%);
+  --cg-dark: color-mix(
+    in srgb,
+    color-mix(in srgb, rgb(var(--bg-c)) 86%, rgb(var(--ink-1-c)) 14%) 86%,
+    var(--cat-eng) 14%
+  );
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px -18px rgb(0 0 0 / 0.55);
+}
+
+[data-theme='light'] .cg-wrap {
+  --cg-light: color-mix(in srgb, rgb(var(--bg-c)) 96%, rgb(var(--ink-1-c)) 4%);
+  --cg-dark: color-mix(
+    in srgb,
+    color-mix(in srgb, rgb(var(--bg-c)) 66%, rgb(var(--ink-1-c)) 34%) 78%,
+    var(--cat-eng) 22%
+  );
+  box-shadow: 0 10px 32px -18px rgb(var(--line-c) / 0.4);
+}
+
+.cg-wrap cg-board {
+  background-color: var(--cg-light);
+  background-image: repeating-conic-gradient(
+    var(--cg-dark) 0% 25%,
+    var(--cg-light) 0% 50%
+  );
+  background-size: 25% 25%;
+}
+
+/* ── Square states — accent for last move, cyan (--cat-eng) for the
+ * interactive layer, rose for check. ───────────────────────────────── */
+.cg-wrap cg-board square.last-move {
+  background-color: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.cg-wrap cg-board square.selected {
+  background-color: color-mix(in srgb, var(--cat-eng) 42%, transparent);
+}
+.cg-wrap cg-board square.move-dest {
+  background: radial-gradient(
+    color-mix(in srgb, var(--cat-eng) 55%, transparent) 22%,
+    transparent 24%
+  );
+}
+.cg-wrap cg-board square.move-dest:hover {
+  background: color-mix(in srgb, var(--cat-eng) 28%, transparent);
+}
+.cg-wrap cg-board square.oc.move-dest {
+  background: radial-gradient(
+    transparent 0%,
+    transparent 79%,
+    color-mix(in srgb, var(--cat-eng) 34%, transparent) 80%
+  );
+}
+.cg-wrap cg-board square.premove-dest {
+  background: radial-gradient(
+    color-mix(in srgb, var(--fuchsia) 45%, transparent) 22%,
+    transparent 24%
+  );
+}
+.cg-wrap cg-board square.premove-dest:hover,
+.cg-wrap cg-board square.current-premove {
+  background: color-mix(in srgb, var(--fuchsia) 26%, transparent);
+}
+.cg-wrap cg-board square.oc.premove-dest {
+  background: radial-gradient(
+    transparent 0%,
+    transparent 79%,
+    color-mix(in srgb, var(--fuchsia) 28%, transparent) 80%
+  );
+}
+.cg-wrap cg-board square.check {
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--rose) 90%, transparent) 0%,
+    color-mix(in srgb, var(--rose) 70%, transparent) 25%,
+    transparent 89%
+  );
+}
+
+/* ── Coordinates — the stock sheet alternates white/charcoal; re-pin both
+ * groups to token inks that hold contrast on our square mid-tones. The
+ * selector lists mirror chessground.brown.css so specificity matches. */
+.orientation-white .ranks :nth-child(odd),
+.orientation-white .files :nth-child(even),
+.orientation-black .ranks :nth-child(even),
+.orientation-black .files :nth-child(odd),
+coords.squares:nth-of-type(odd) :nth-child(even),
+coords.squares:nth-of-type(even) :nth-child(odd) {
+  color: rgb(var(--ink-1-c) / 0.75);
+}
+.orientation-white .ranks :nth-child(even),
+.orientation-white .files :nth-child(odd),
+.orientation-black .ranks :nth-child(odd),
+.orientation-black .files :nth-child(even),
+coords.squares:nth-of-type(odd) :nth-child(odd),
+coords.squares:nth-of-type(even) :nth-child(even) {
+  color: rgb(var(--ink-1-c) / 0.5);
+}
+
+/* Reduced motion — freeze chessground's piece glide; the drop is still
+ * perfectly legible without the tween. */
+@media (prefers-reduced-motion: reduce) {
+  .cg-wrap piece {
+    transition: none !important;
+  }
+}

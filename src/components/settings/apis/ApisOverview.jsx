@@ -56,10 +56,10 @@ function StatCard({ icon, label, value, helper, tint = 'amber' }) {
         <span className={`w-6 h-6 inline-flex items-center justify-center rounded-lg ${tintMap.chip}`}>
           {icon}
         </span>
-        <span className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">{label}</span>
+        <span className="text-[10px] uppercase tracking-wider text-ink-2 font-bold">{label}</span>
       </div>
       <div className={`text-2xl font-bold tabular-nums leading-none ${tintMap.num}`}>{value}</div>
-      <div className="text-[10px] text-gray-500 mt-1.5 font-mono">{helper}</div>
+      <div className="text-[10px] text-ink-3 mt-1.5 font-mono">{helper}</div>
     </div>
   )
 }
@@ -68,11 +68,11 @@ function StatCard({ icon, label, value, helper, tint = 'amber' }) {
 // like siblings. Panel titles are font-bold per house rules.
 function Panel({ title, subtitle, children, className = '', right }) {
   return (
-    <div className={`rounded-2xl border border-white/10 bg-white/[0.02] p-3 ${className}`}>
+    <div className={`rounded-2xl border border-line bg-ink-1/[0.02] p-3 ${className}`}>
       <div className="flex items-baseline justify-between gap-2 mb-2">
         <div>
           <div className="text-xs font-bold text-gray-200">{title}</div>
-          {subtitle && <div className="text-[10px] text-gray-500 font-mono mt-0.5">{subtitle}</div>}
+          {subtitle && <div className="text-[10px] text-ink-3 font-mono mt-0.5">{subtitle}</div>}
         </div>
         {right}
       </div>

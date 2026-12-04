@@ -37,7 +37,7 @@ function renderInline(text, keyPrefix = 'x') {
       try { html = katex.renderToString(tex, { displayMode: true, throwOnError: false, output: 'html' }) }
       catch { html = `<code>${tex}</code>` }
       nodes.push(
-        <div key={`${keyPrefix}-b${i}`} className="my-3 text-amber-100 overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} />
+        <div key={`${keyPrefix}-b${i}`} className="my-3 text-accent overflow-x-auto" dangerouslySetInnerHTML={{ __html: html }} />
       )
       return
     }
@@ -49,12 +49,12 @@ function renderInline(text, keyPrefix = 'x') {
         const tex = p.slice(1, -1)
         let html = ''
         try { html = katex.renderToString(tex, { throwOnError: false, output: 'html' }) } catch { html = tex }
-        nodes.push(<span key={k} className="text-amber-200" dangerouslySetInnerHTML={{ __html: html }} />)
+        nodes.push(<span key={k} className="text-accent" dangerouslySetInnerHTML={{ __html: html }} />)
       } else if (p.startsWith('**') && p.endsWith('**')) {
-        nodes.push(<strong key={k} className="text-white font-bold">{p.slice(2, -2)}</strong>)
+        nodes.push(<strong key={k} className="text-ink-1 font-bold">{p.slice(2, -2)}</strong>)
       } else if (p.startsWith('`') && p.endsWith('`')) {
         nodes.push(
-          <code key={k} className="px-1.5 py-0.5 rounded bg-white/[0.06] border border-white/10 text-cyan-200 text-[0.92em] font-mono">
+          <code key={k} className="px-1.5 py-0.5 rounded bg-ink-1/[0.06] border border-line text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] text-[0.92em] font-mono">
             {p.slice(1, -1)}
           </code>
         )
@@ -69,7 +69,7 @@ function renderInline(text, keyPrefix = 'x') {
 function SectionBody({ body }) {
   if (Array.isArray(body)) {
     return (
-      <ol className="list-decimal ml-5 space-y-1.5 text-gray-300 marker:text-amber-400 marker:font-bold">
+      <ol className="list-decimal ml-5 space-y-1.5 text-ink-2 marker:text-accent marker:font-bold">
         {body.map((item, i) => (
           <li key={i} className="leading-relaxed">{renderInline(item, `li${i}`)}</li>
         ))}
@@ -78,7 +78,7 @@ function SectionBody({ body }) {
   }
   const paras = String(body ?? '').split(/\n{2,}/)
   return (
-    <div className="space-y-2.5 text-gray-300 leading-relaxed">
+    <div className="space-y-2.5 text-ink-2 leading-relaxed">
       {paras.map((p, i) => (
         <p key={i}>{renderInline(p, `p${i}`)}</p>
       ))}
@@ -91,16 +91,16 @@ export default function ExplanationBlock({ sections, children, title = 'How it w
 
   return (
     <section
-      className={`luxe-card rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 ${className}`}
+      className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 ${className}`}
       aria-label={title}
     >
-      <div className="flex items-baseline justify-between mb-4 pb-2 border-b border-white/[0.06]">
-        <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-amber-300/90">Explanation</p>
-        <span className="text-[10px] uppercase tracking-[0.2em] text-gray-500">{title}</span>
+      <div className="flex items-baseline justify-between mb-4 pb-2 border-b border-ink-1/[0.06]">
+        <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent">Explanation</p>
+        <span className="text-[10px] uppercase tracking-[0.2em] text-ink-3">{title}</span>
       </div>
 
       {children && (
-        <div className="algorithms-prose text-gray-300 leading-relaxed space-y-3">
+        <div className="algorithms-prose text-ink-2 leading-relaxed space-y-3">
           {children}
         </div>
       )}
@@ -109,7 +109,7 @@ export default function ExplanationBlock({ sections, children, title = 'How it w
         <div className={`space-y-5 ${children ? 'mt-5' : ''}`}>
           {list.map((s, i) => (
             <div key={i}>
-              <h3 className="text-[12px] uppercase tracking-[0.18em] font-bold text-amber-300 mb-1.5">
+              <h3 className="text-[12px] uppercase tracking-[0.18em] font-bold text-accent mb-1.5">
                 {s.title}
               </h3>
               <SectionBody body={s.body} />
@@ -135,7 +135,7 @@ export function TeX({ tex, children, block = false, className = '' }) {
   const Tag = block ? 'div' : 'span'
   return (
     <Tag
-      className={`${block ? 'my-2 overflow-x-auto text-amber-100' : 'text-amber-200 mx-0.5'} ${className}`}
+      className={`${block ? 'my-2 overflow-x-auto text-accent' : 'text-accent mx-0.5'} ${className}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   )

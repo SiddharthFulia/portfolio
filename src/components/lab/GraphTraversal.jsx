@@ -130,26 +130,26 @@ export default function GraphTraversal() {
   const svgH = 460
 
   return (
-    <div className="bg-gray-900 rounded-xl p-5 text-white select-none">
+    <div className="bg-surface-1 rounded-xl p-5 text-ink-1 select-none">
       <div className="flex flex-wrap gap-3 mb-4 items-center">
         <div className="flex items-center gap-2">
-          <span className="text-gray-400 text-sm">Start:</span>
+          <span className="text-ink-2 text-sm">Start:</span>
           <div className="flex gap-1">
             {Object.keys(NODES).map(n => (
               <button key={n} onClick={() => { setStartNode(n); reset() }}
-                className={`w-8 h-8 rounded-lg text-sm font-bold transition-colors ${startNode === n ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}>
+                className={`w-8 h-8 rounded-lg text-sm font-bold transition-colors ${startNode === n ? 'bg-purple-600 text-ink-1' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
                 {n}
               </button>
             ))}
           </div>
         </div>
         <button onClick={() => runTraversal('bfs')} disabled={running}
-          className="px-4 py-1.5 bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white text-sm rounded-lg font-semibold transition-colors">BFS</button>
+          className="px-4 py-1.5 bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">BFS</button>
         <button onClick={() => runTraversal('dfs')} disabled={running}
-          className="px-4 py-1.5 bg-orange-700 hover:bg-orange-600 disabled:opacity-50 text-white text-sm rounded-lg font-semibold transition-colors">DFS</button>
-        <button onClick={reset} className="px-4 py-1.5 bg-gray-700 hover:bg-gray-600 text-white text-sm rounded-lg font-semibold transition-colors">Reset</button>
+          className="px-4 py-1.5 bg-orange-700 hover:bg-orange-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">DFS</button>
+        <button onClick={reset} className="px-4 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Reset</button>
         <div className="flex items-center gap-2 ml-auto">
-          <span className="text-gray-400 text-xs">Speed:</span>
+          <span className="text-ink-2 text-xs">Speed:</span>
           <input type="range" min="100" max="1200" step="100" value={speed} onChange={e => setSpeed(Number(e.target.value))}
             className="w-24 accent-cyan-500" />
           <span className="text-cyan-400 text-xs font-mono">{speed}ms</span>
@@ -157,7 +157,7 @@ export default function GraphTraversal() {
       </div>
 
       <div className="flex flex-col lg:flex-row gap-4">
-        <div className="bg-gray-950 rounded-xl overflow-x-auto flex-1">
+        <div className="bg-bg rounded-xl overflow-x-auto flex-1">
           <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} style={{ minWidth: 'min(100%, 320px)' }}>
             <defs>
               <filter id="glow2">
@@ -182,8 +182,8 @@ export default function GraphTraversal() {
         </div>
 
         <div className="lg:w-52 flex flex-col gap-3">
-          <div className="bg-gray-950 rounded-xl p-3">
-            <div className="text-xs text-gray-500 font-mono mb-2 uppercase tracking-wide">
+          <div className="bg-bg rounded-xl p-3">
+            <div className="text-xs text-ink-3 font-mono mb-2 uppercase tracking-wide">
               {mode === 'bfs' ? 'Queue' : mode === 'dfs' ? 'Stack' : 'Queue / Stack'}
             </div>
             <div className="flex flex-wrap gap-1 min-h-8">
@@ -196,8 +196,8 @@ export default function GraphTraversal() {
             </div>
           </div>
 
-          <div className="bg-gray-950 rounded-xl p-3">
-            <div className="text-xs text-gray-500 font-mono mb-2 uppercase tracking-wide">Visit Order</div>
+          <div className="bg-bg rounded-xl p-3">
+            <div className="text-xs text-ink-3 font-mono mb-2 uppercase tracking-wide">Visit Order</div>
             <div className="flex flex-wrap gap-1">
               {order.slice(0, stepIndex + 1).map((n, i) => (
                 <span key={i} className="w-7 h-7 flex items-center justify-center rounded bg-blue-900/60 text-blue-300 text-sm font-bold font-mono">{n}</span>
@@ -205,20 +205,20 @@ export default function GraphTraversal() {
             </div>
           </div>
 
-          <div className="bg-gray-950 rounded-xl p-3">
-            <div className="text-xs text-gray-500 font-mono mb-2 uppercase tracking-wide">Adjacency List</div>
+          <div className="bg-bg rounded-xl p-3">
+            <div className="text-xs text-ink-3 font-mono mb-2 uppercase tracking-wide">Adjacency List</div>
             {Object.entries(ADJ).map(([n, neighbors]) => (
               <div key={n} className="flex gap-1.5 text-xs font-mono mb-1 items-center">
                 <span className="text-purple-400 w-4">{n}</span>
-                <span className="text-gray-600">→</span>
-                <span className="text-gray-400">{neighbors.join(', ')}</span>
+                <span className="text-ink-3">→</span>
+                <span className="text-ink-2">{neighbors.join(', ')}</span>
               </div>
             ))}
           </div>
         </div>
       </div>
 
-      <div className="mt-3 flex gap-4 text-xs text-gray-500">
+      <div className="mt-3 flex gap-4 text-xs text-ink-3">
         <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-orange-600 inline-block"></span>Current</span>
         <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-blue-700 inline-block"></span>Visited</span>
         <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-gray-700 inline-block"></span>Unvisited</span>

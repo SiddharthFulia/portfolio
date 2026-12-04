@@ -21,7 +21,7 @@ export default function GenericViz({ data }) {
   if (typeof data !== 'object' || Array.isArray(data)) {
     return (
       <div>
-        <div className='text-white text-xs font-mono break-all bg-white/[0.03] rounded p-2 max-h-40 overflow-auto'>
+        <div className='text-ink-1 text-xs font-mono break-all bg-ink-1/[0.03] rounded p-2 max-h-40 overflow-auto'>
           {typeof data === 'string' ? data : JSON.stringify(data, null, 2).slice(0, 400)}
         </div>
         <CollapseRawJson data={data} />
@@ -31,14 +31,14 @@ export default function GenericViz({ data }) {
   const entries = Object.entries(data).slice(0, 12)
   return (
     <div>
-      <div className='text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-1'>Response</div>
+      <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold mb-1'>Response</div>
       <KVGrid>
         {entries.map(([k, v]) => (
           <KV key={k} label={k} value={summarise(v)} />
         ))}
       </KVGrid>
       {Object.keys(data).length > entries.length && (
-        <div className='text-[10px] text-gray-500 mt-1'>+ {Object.keys(data).length - entries.length} more fields — see raw JSON below</div>
+        <div className='text-[10px] text-ink-3 mt-1'>+ {Object.keys(data).length - entries.length} more fields — see raw JSON below</div>
       )}
       <CollapseRawJson data={data} />
     </div>

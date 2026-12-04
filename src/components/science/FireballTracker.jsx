@@ -33,7 +33,7 @@ const FireballMap = ({ fireballs, selectedIdx, onSelect }) => {
   })
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl bg-gray-950 border border-gray-800">
+    <div className="relative w-full overflow-hidden rounded-2xl bg-bg border border-line">
       <svg viewBox="0 0 800 400" className="w-full h-auto">
         {[...Array(7)].map((_, i) => (
           <line key={`h${i}`} x1="0" y1={i * (400/6)} x2="800" y2={i * (400/6)} stroke="#1e293b" strokeWidth="0.5" />
@@ -102,23 +102,23 @@ const FireballCard = ({ fb, active, onSelect }) => {
         <div className="w-2 h-2 mt-1.5 rounded-full bg-orange-400 shrink-0" style={{ boxShadow: '0 0 6px #f97316' }} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2 mb-1">
-            <span className="text-white text-sm font-mono">{fb.date}</span>
+            <span className="text-ink-1 text-sm font-mono">{fb.date}</span>
             <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-200">
               {kt.toFixed(3)} kt
             </span>
           </div>
           <div className="grid grid-cols-3 gap-2 mt-2">
             <div>
-              <div className="text-[9px] text-gray-500 uppercase tracking-wider">Velocity</div>
+              <div className="text-[9px] text-ink-3 uppercase tracking-wider">Velocity</div>
               <div className="text-cyan-300 font-mono text-xs">{isFinite(vel) ? vel.toFixed(1) : '—'} km/s</div>
             </div>
             <div>
-              <div className="text-[9px] text-gray-500 uppercase tracking-wider">Altitude</div>
+              <div className="text-[9px] text-ink-3 uppercase tracking-wider">Altitude</div>
               <div className="text-fuchsia-300 font-mono text-xs">{isFinite(alt) ? alt.toFixed(1) : '—'} km</div>
             </div>
             <div>
-              <div className="text-[9px] text-gray-500 uppercase tracking-wider">Location</div>
-              <div className="text-gray-300 font-mono text-[10px] truncate">{loc || 'unlogged'}</div>
+              <div className="text-[9px] text-ink-3 uppercase tracking-wider">Location</div>
+              <div className="text-ink-2 font-mono text-[10px] truncate">{loc || 'unlogged'}</div>
             </div>
           </div>
         </div>
@@ -220,31 +220,31 @@ const FireballTracker = () => {
         <SectionHeader>Filter feed</SectionHeader>
         <form onSubmit={submitRange} className="flex flex-wrap items-end gap-3">
           <div>
-            <label className="text-[10px] text-gray-500 uppercase tracking-widest font-bold block mb-1">From</label>
+            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold block mb-1">From</label>
             <input
               type="date"
               value={dateRange.start}
               onChange={(e) => setDateRange(p => ({ ...p, start: e.target.value }))}
-              className="px-3 py-2 bg-gray-900/60 border border-gray-800 rounded-full text-white text-xs font-mono focus:outline-none focus:border-rose-500/50 transition-colors"
+              className="px-3 py-2 bg-surface-1/60 border border-line rounded-full text-ink-1 text-xs font-mono focus:outline-none focus:border-rose-500/50 transition-colors"
               aria-describedby="from-help"
             />
-            <p id="from-help" className="text-[10px] text-gray-600 mt-1 font-mono">optional lower bound</p>
+            <p id="from-help" className="text-[10px] text-ink-3 mt-1 font-mono">optional lower bound</p>
           </div>
           <div>
-            <label className="text-[10px] text-gray-500 uppercase tracking-widest font-bold block mb-1">To</label>
+            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold block mb-1">To</label>
             <input
               type="date"
               value={dateRange.end}
               onChange={(e) => setDateRange(p => ({ ...p, end: e.target.value }))}
-              className="px-3 py-2 bg-gray-900/60 border border-gray-800 rounded-full text-white text-xs font-mono focus:outline-none focus:border-rose-500/50 transition-colors"
+              className="px-3 py-2 bg-surface-1/60 border border-line rounded-full text-ink-1 text-xs font-mono focus:outline-none focus:border-rose-500/50 transition-colors"
               aria-describedby="to-help"
             />
-            <p id="to-help" className="text-[10px] text-gray-600 mt-1 font-mono">optional upper bound</p>
+            <p id="to-help" className="text-[10px] text-ink-3 mt-1 font-mono">optional upper bound</p>
           </div>
           <button type="submit" className="luxe-press tap-44 px-4 py-2 rounded-full text-xs font-semibold border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition-colors">
             Apply
           </button>
-          <button type="button" onClick={resetRange} className="luxe-press tap-44 px-4 py-2 rounded-full text-xs font-semibold border border-gray-800 bg-gray-900/40 text-gray-400 hover:text-gray-200 transition-colors">
+          <button type="button" onClick={resetRange} className="luxe-press tap-44 px-4 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:text-gray-200 transition-colors">
             Reset
           </button>
         </form>
@@ -272,7 +272,7 @@ const FireballTracker = () => {
           <FireballMap fireballs={mappable} selectedIdx={selectedIdx} onSelect={setSelectedIdx} />
 
           <div>
-            <SectionHeader trailing={<span className="text-[10px] text-gray-600 font-mono">showing top {Math.min(sorted.length, 60)}</span>}>
+            <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">showing top {Math.min(sorted.length, 60)}</span>}>
               Events
             </SectionHeader>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

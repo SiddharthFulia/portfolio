@@ -12,18 +12,18 @@ import { PIECE_SETS } from './usePieceSet'
 
 export default function PieceSetPicker({ value, onChange }) {
   return (
-    <div className="luxe-card p-3">
-      <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">Piece set</p>
+    <div className="glass-surface rounded-2xl p-3">
+      <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">Piece set</p>
       <div className="grid grid-cols-4 gap-1.5">
         {PIECE_SETS.map(set => (
           <button
             key={set.id}
             onClick={() => onChange(set.id)}
             title={`${set.label} · ${set.blurb}`}
-            className={`group relative aspect-square rounded-lg border-2 bg-gray-900/40 hover:bg-gray-900 transition-all overflow-hidden ${
+            className={`group relative aspect-square rounded-lg border-2 bg-surface-1/40 hover:bg-surface-1 transition-all overflow-hidden ${
               value === set.id
-                ? 'border-amber-400 ring-2 ring-amber-400/40'
-                : 'border-gray-800 hover:border-gray-600'
+                ? 'border-accent ring-2 ring-accent/40'
+                : 'border-line hover:border-line-strong'
             }`}
           >
             <img
@@ -34,8 +34,8 @@ export default function PieceSetPicker({ value, onChange }) {
             />
             <span className={`absolute bottom-0 left-0 right-0 text-[8px] font-semibold uppercase tracking-wider px-1 py-0.5 backdrop-blur-sm ${
               value === set.id
-                ? 'bg-amber-400/90 text-black'
-                : 'bg-black/50 text-gray-400 group-hover:text-gray-200'
+                ? 'bg-accent/90 text-accent-ink'
+                : 'bg-bg/60 text-ink-2 group-hover:text-ink-1'
             }`}>
               {set.label}
             </span>

@@ -159,21 +159,21 @@ const GravitySimulator = () => {
   }
 
   return (
-    <div className='bg-gray-900 rounded-xl overflow-hidden'>
-      <div className='flex flex-wrap gap-3 p-4 items-center border-b border-gray-800'>
+    <div className='bg-surface-1 rounded-xl overflow-hidden'>
+      <div className='flex flex-wrap gap-3 p-4 items-center border-b border-line'>
         <button onClick={togglePause}
           className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-all
-            ${paused ? 'bg-cyan-500 text-black' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}>
+            ${paused ? 'bg-cyan-500 text-black' : 'bg-gray-700 text-ink-2 hover:bg-gray-600'}`}>
           {paused ? '▶ Resume' : '⏸ Pause'}
         </button>
-        <button onClick={reset} className='px-3 py-1.5 bg-gray-700 text-gray-300 rounded-lg text-sm hover:bg-gray-600'>
+        <button onClick={reset} className='px-3 py-1.5 bg-gray-700 text-ink-2 rounded-lg text-sm hover:bg-gray-600'>
           Reset
         </button>
-        <span className='text-gray-400 text-sm'>Bodies: <strong className='text-cyan-400'>{bodyCount}</strong> / {MAX_BODIES}</span>
-        <span className='text-gray-600 text-xs ml-auto'>Click anywhere to spawn a body · Gravity pulls all bodies together</span>
+        <span className='text-ink-2 text-sm'>Bodies: <strong className='text-cyan-400'>{bodyCount}</strong> / {MAX_BODIES}</span>
+        <span className='text-ink-3 text-xs ml-auto'>Click anywhere to spawn a body · Gravity pulls all bodies together</span>
       </div>
       <canvas ref={canvasRef} className='w-full cursor-crosshair' style={{ height: '480px', background: '#03070c' }} />
-      <div className='px-4 py-2 text-xs text-gray-600 border-t border-gray-800'>
+      <div className='px-4 py-2 text-xs text-ink-3 border-t border-line'>
         N-body gravity simulation · F = G·m₁·m₂/r² · Subtle field vectors shown · Trails show orbital history
       </div>
     </div>

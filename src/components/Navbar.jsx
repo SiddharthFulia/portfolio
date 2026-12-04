@@ -13,12 +13,6 @@ const LOGO_SRC = "/logo-sf.png";
 
 const Navbar = () => {
   const { pathname } = useLocation();
-  // Home (`/`) is now a dark cinematic hero too, so it joins the
-  // dark-mode list — otherwise the primary nav links + Workshop
-  // button render with `text-gray-700` (light-mode style) and
-  // disappear against the obsidian backdrop. We match `/` exactly
-  // because `pathname.startsWith('/')` would be true for everything.
-  const isDark = pathname === '/' || ['/lab', '/learn', '/algorithms', '/chess', '/science', '/face', '/vision', '/explore', '/ai', '/studio', '/ai-studio', '/ai-video', '/video', '/image-enhancer', '/enhance', '/hand', '/hands', '/draw', '/lipsync', '/audio', '/cinema', '/about', '/projects', '/contact'].some(r => pathname.startsWith(r));
 
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
@@ -66,15 +60,15 @@ const Navbar = () => {
     };
   }, [moreOpen, menuOpen]);
 
-  // Floating-pill behaviour: hide on scroll down, return on scroll up,
-  // pick up a glass background once the page has scrolled a little.
+  // Floating-pill behaviour: hide on scroll down, return on scroll up.
+  // The pill is ALWAYS glass (.glass-surface) so the semantic ink
+  // tokens stay legible over any page — including dark theme-islands
+  // (hero, terminals) while the site itself is in light mode.
   const { scrollY } = useScroll();
   const [hidden, setHidden] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   useMotionValueEvent(scrollY, "change", (y) => {
     const prev = scrollY.getPrevious() ?? 0;
     setHidden(y > prev && y > 160 && !menuOpen && !moreOpen);
-    setScrolled(y > 24);
   });
 
   const toggleMusic = () => {
@@ -92,10 +86,11 @@ const Navbar = () => {
 
   // Mega-menu groups — every tool lives here now. Sections mirror the
   // home-page card grid so users see the same layout in both places.
+  // `hue` is a category CSS var from tokens.css — resolves in both themes.
   const moreGroups = [
     {
       title: 'AI Studios',
-      accent: 'text-amber-300',
+      hue: 'var(--cat-ai)',
       items: [
         { to: '/ai-video',       label: 'AI Video Studio', desc: 'T2V · I2V · ZSky / LTX / Wan / Hunyuan' },
         { to: '/image-enhancer', label: 'Image Studio',    desc: 'Enhance · Fast Gen · T2I · Vision' },
@@ -114,7 +109,7 @@ const Navbar = () => {
     },
     {
       title: 'Engineered',
-      accent: 'text-cyan-300',
+      hue: 'var(--cat-eng)',
       items: [
         { to: '/chess',       label: 'Chess Engine',  desc: 'Stockfish · clocks · saved games · piece themes' },
         { to: '/qr',          label: 'QR Compiler',   desc: 'Reed–Solomon ECC studio · artistic QRs · live scan-test · image bake-in' },
@@ -124,7 +119,7 @@ const Navbar = () => {
     },
     {
       title: 'Simulations',
-      accent: 'text-rose-300',
+      hue: 'var(--cat-sim)',
       items: [
         { to: '/physics',     label: 'Double Pendulum', desc: 'Lagrangian chaos · phase portrait · Lyapunov · KaTeX equations' },
         { to: '/pathfinding', label: 'City Router',     desc: 'Dijkstra · A* · 12 algorithms · 154 Indian cities · POI labels · AI recommender' },
@@ -134,7 +129,7 @@ const Navbar = () => {
     },
     {
       title: 'Hand Gesture',
-      accent: 'text-fuchsia-300',
+      hue: 'var(--cat-game)',
       items: [
         { to: '/runner',         label: 'Hand Runner',   desc: 'Three.js runner · lane by hand, jump by palm' },
         { to: '/hand',           label: 'Hand Tracking', desc: '50 filters · 2-hand draw · cursor · laser' },
@@ -144,7 +139,7 @@ const Navbar = () => {
     },
     {
       title: 'Toolbox',
-      accent: 'text-emerald-300',
+      hue: 'var(--cat-tool)',
       items: [
         { to: '/lab',        label: 'Lab',              desc: '30 interactive demos · motion · shaders · games · data viz' },
         { to: '/algorithms', label: 'Algorithms',       desc: '30 interactive visualisers · sort · graphs · DP · trees' },
@@ -160,7 +155,7 @@ const Navbar = () => {
       // in localStorage (`sid-vault-token`) until expiry so subsequent
       // clicks bypass the modal.
       title: 'Vault',
-      accent: 'text-fuchsia-300',
+      hue: 'var(--fuchsia)',
       vault: true,
       items: [
         { to: '/deepfake', label: 'Persona Studio', desc: 'Face-swap · voice-clone · Vault password required', vault: true },
@@ -168,13 +163,6 @@ const Navbar = () => {
       ],
     },
   ];
-
-  // Dark glass pill reads correctly on every dark route; on the few
-  // light-mode routes we fall back to dark-on-light text when the pill
-  // is still transparent.
-  const glassed = scrolled || moreOpen || menuOpen;
-  const inkMuted  = (isDark || glassed) ? 'text-gray-300 hover:text-white' : 'text-gray-700 hover:text-black';
-  const inkStrong = (isDark || glassed) ? 'text-white' : 'text-gray-900';
 
   return (
     <motion.header
@@ -185,22 +173,16 @@ const Navbar = () => {
     >
       <nav
         aria-label="Main"
-        className={`flex w-full max-w-container items-center justify-between gap-2 rounded-full border px-2.5 sm:px-3 py-1.5 transition-all duration-500 ${
-          glassed
-            ? 'border-line bg-[#0a0a0e]/80 backdrop-blur-xl shadow-[0_8px_40px_-12px_rgba(0,0,0,.8)]'
-            : 'border-transparent bg-transparent'
-        }`}
+        className="glass-surface flex w-full max-w-container items-center justify-between gap-2 rounded-full px-2.5 sm:px-3 py-1.5"
       >
       <NavLink to='/' className="shrink-0 group flex items-center gap-2">
         <img
           src={LOGO_SRC}
           alt='Siddharth Fulia logo'
-          className='w-10 h-10 sm:w-11 sm:h-11 object-contain
-                     drop-shadow-[0_0_22px_rgba(239,68,68,0.85)]
-                     [filter:drop-shadow(0_0_4px_rgba(239,68,68,0.95))_drop-shadow(0_0_18px_rgba(239,68,68,0.6))_contrast(1.15)_saturate(1.25)_brightness(1.08)]
-                     transition-transform duration-300 group-hover:scale-105'
+          className='w-10 h-10 sm:w-11 sm:h-11 object-contain transition-transform duration-300 group-hover:scale-105'
+          style={{ filter: 'drop-shadow(0 0 4px var(--rose)) drop-shadow(0 0 18px color-mix(in srgb, var(--rose) 55%, transparent)) contrast(1.15) saturate(1.25) brightness(1.08)' }}
         />
-        <span className={`hidden xl:inline text-[15px] font-semibold tracking-tight ${inkStrong}`}>
+        <span className="hidden xl:inline text-[15px] font-semibold tracking-tight text-ink-1">
           Siddharth Fulia
         </span>
       </NavLink>
@@ -209,17 +191,17 @@ const Navbar = () => {
       <ul className='hidden lg:flex items-center gap-1 font-medium'>
         {primaryLinks.map(l => (
           <li key={l.to}>
-            <NavLink to={l.to} className={`relative block rounded-full px-4 py-2 text-[14px] font-semibold transition-colors ${inkMuted}`}>
+            <NavLink to={l.to} className="relative block rounded-full px-4 py-2 text-[14px] font-semibold text-ink-2 transition-colors hover:text-ink-1">
               {({ isActive }) => (
                 <>
                   {isActive && (
                     <motion.span
                       layoutId="nav-pill"
-                      className={`absolute inset-0 -z-10 rounded-full ${(isDark || glassed) ? 'bg-white/10' : 'bg-black/5'}`}
+                      className="absolute inset-0 -z-10 rounded-full bg-ink-1/[0.08]"
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     />
                   )}
-                  <span className={isActive ? inkStrong : ''}>{l.label}</span>
+                  <span className={isActive ? 'text-ink-1' : ''}>{l.label}</span>
                 </>
               )}
             </NavLink>
@@ -231,27 +213,17 @@ const Navbar = () => {
         {/* ⌘K command palette trigger */}
         <button
           onClick={openPalette}
-          className={`flex items-center gap-2.5 rounded-full border px-3 py-1.5 text-[13px] transition-colors ${
-            (isDark || glassed)
-              ? 'border-line text-gray-400 hover:border-line-strong hover:text-white'
-              : 'border-gray-300 text-gray-600 hover:border-gray-400 hover:text-black'
-          }`}
+          className="flex items-center gap-2.5 rounded-full border border-line px-3 py-1.5 text-[13px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink-1"
         >
           <span>Everything</span>
-          <kbd className={`rounded-md border px-1.5 py-0.5 font-mono text-[11px] ${
-            (isDark || glassed) ? 'border-line bg-surface-2 text-gray-400' : 'border-gray-300 bg-gray-100 text-gray-600'
-          }`}>⌘K</kbd>
+          <kbd className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ink-2">⌘K</kbd>
         </button>
 
         <button
           onClick={toggleTheme}
           aria-label='Toggle theme'
           title={theme === 'light' ? 'Switch to dark' : 'Switch to light'}
-          className={`text-[13px] w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
-            (isDark || glassed)
-              ? 'text-gray-300 hover:text-amber-200 hover:bg-white/[0.06]'
-              : 'text-gray-600 hover:text-black hover:bg-gray-100'
-          }`}>
+          className="text-[13px] w-9 h-9 rounded-full flex items-center justify-center text-ink-2 transition-colors hover:text-accent hover:bg-ink-1/[0.06]">
           {theme === 'light' ? <BulbFilled /> : <BulbOutlined />}
         </button>
 
@@ -259,12 +231,11 @@ const Navbar = () => {
         <div className="relative">
           <button
             onClick={() => setMoreOpen(o => !o)}
+            aria-expanded={moreOpen}
             className={`group text-[12px] px-3 py-1.5 rounded-full font-semibold transition-all flex items-center gap-1 whitespace-nowrap border ${
               moreOpen
-                ? 'text-white bg-amber-500/15 border-amber-400/40'
-                : (isDark || glassed)
-                  ? 'text-gray-300 hover:text-white border-line hover:border-amber-400/40 hover:bg-white/[0.05]'
-                  : 'text-gray-600 hover:text-black bg-gray-100 border-gray-200 hover:bg-gray-200'
+                ? 'text-ink-1 bg-accent/15 border-accent/40'
+                : 'text-ink-2 hover:text-ink-1 border-line hover:border-accent/40 hover:bg-ink-1/[0.05]'
             }`}>
             Workbench
             <svg className={`w-3 h-3 transition-transform ${moreOpen ? 'rotate-180' : 'group-hover:translate-y-0.5'}`}
@@ -274,25 +245,22 @@ const Navbar = () => {
           </button>
           {moreOpen && (
             <>
-              <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />
+              <div className="fixed inset-0 z-40 bg-bg/60 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />
               {/* Full-width horizontal mega-menu — categories side-by-side
                   so the whole surface is visible on one glance. */}
               <div
                 data-workshop-dropdown
-                className={`fixed top-[72px] left-1/2 -translate-x-1/2 mt-0 rounded-2xl shadow-2xl border z-50 overflow-hidden
-                              w-[min(1280px,96vw)]
-                              ${isDark
-                                ? 'bg-[#0a0a0e]/95 backdrop-blur border-gray-800'
-                                : 'bg-white/95 backdrop-blur border-gray-200'}`}>
-                <VaultDropdownEntry isDark={isDark} onAction={() => setMoreOpen(false)} />
-                <div className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-x ${isDark ? 'divide-gray-800' : 'divide-gray-200'}`}>
+                className="glass-surface fixed top-[72px] left-1/2 -translate-x-1/2 mt-0 rounded-card z-50 overflow-hidden w-[min(1280px,96vw)]">
+                <VaultDropdownEntry onAction={() => setMoreOpen(false)} />
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-x divide-line">
                 {moreGroups.map((g) => (
                   <div key={g.title} className="p-4 min-w-0">
                     <div className="flex items-center justify-between mb-3">
-                      <p className={`text-[10px] uppercase tracking-[0.2em] font-bold ${g.accent}`}>
+                      <p className="eyebrow !text-[10px] font-bold flex items-center gap-1.5" style={{ color: g.hue }}>
+                        <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: g.hue }} />
                         {g.title}
                       </p>
-                      <span className={`text-[9px] font-mono ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>
+                      <span className="text-[9px] font-mono text-ink-3">
                         {g.items.length}
                       </span>
                     </div>
@@ -303,24 +271,23 @@ const Navbar = () => {
                             className={({ isActive }) =>
                               `group flex flex-col px-2.5 py-1.5 rounded-md transition-all ${
                                 isActive
-                                  ? (isDark ? 'bg-white/[0.06] ring-1 ring-amber-400/40' : 'bg-amber-50 ring-1 ring-amber-200')
-                                  : (isDark ? 'hover:bg-white/[0.04]' : 'hover:bg-gray-50')
+                                  ? 'bg-ink-1/[0.06] ring-1 ring-accent/40'
+                                  : 'hover:bg-ink-1/[0.04]'
                               }`}>
                             {({ isActive }) => (
                               <>
                                 <span className={`text-[13px] font-semibold transition-colors inline-flex items-start flex-wrap gap-1.5 leading-tight ${
-                                  isActive
-                                    ? (isDark ? 'text-white' : 'text-black')
-                                    : (isDark ? 'text-gray-100 group-hover:text-white' : 'text-gray-900')
+                                  isActive ? 'text-ink-1' : 'text-ink-1/90 group-hover:text-ink-1'
                                 }`}>
                                   {it.label}
                                   {it.vault && (
                                     <LockOutlined
-                                      className="text-[9px] text-fuchsia-400 shrink-0 mt-1"
+                                      className="text-[9px] shrink-0 mt-1"
+                                      style={{ color: 'var(--fuchsia)' }}
                                       title="Vault password required" />
                                   )}
                                 </span>
-                                <span className={`text-[10px] leading-snug line-clamp-2 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                                <span className="text-[10px] leading-snug text-ink-3">
                                   {it.desc}
                                 </span>
                               </>
@@ -338,24 +305,21 @@ const Navbar = () => {
         </div>
 
         <a href="/resume.pdf" target="_blank" rel="noreferrer"
-          className="text-[13px] px-4 py-1.5 rounded-full text-black font-semibold whitespace-nowrap
-                     bg-amber-400 hover:bg-amber-300 transition-colors">
+          className="text-[13px] px-4 py-1.5 rounded-full bg-accent text-accent-ink font-semibold whitespace-nowrap
+                     transition-shadow hover:shadow-[0_0_24px_-6px_var(--accent)]">
           Resume
         </a>
-        <MusicBtn playing={playing} toggleMusic={toggleMusic} isDark={isDark || glassed} />
+        <MusicBtn playing={playing} toggleMusic={toggleMusic} />
       </div>
 
       {/* Mobile: music + hamburger */}
       <div className='flex lg:hidden items-center gap-2'>
-        <MusicBtn playing={playing} toggleMusic={toggleMusic} isDark={isDark || glassed} />
+        <MusicBtn playing={playing} toggleMusic={toggleMusic} />
         <button onClick={() => setMenuOpen(o => !o)}
           aria-label='Menu' aria-expanded={menuOpen}
-          className={`w-11 h-11 flex flex-col items-center justify-center gap-1.5 rounded-full transition-colors border
-            ${(isDark || glassed) ? 'border-line bg-white/[0.04] hover:bg-white/[0.08]' : 'border-gray-200 bg-gray-100 hover:bg-gray-200'}`}>
-          <span className={`block w-5 h-0.5 rounded-full transition-all duration-300 ${(isDark || glassed) ? 'bg-gray-300' : 'bg-gray-600'}
-            ${menuOpen ? 'rotate-45 translate-y-[4px]' : ''}`} />
-          <span className={`block w-5 h-0.5 rounded-full transition-all duration-300 ${(isDark || glassed) ? 'bg-gray-300' : 'bg-gray-600'}
-            ${menuOpen ? '-rotate-45 -translate-y-[4px]' : ''}`} />
+          className="w-11 h-11 flex flex-col items-center justify-center gap-1.5 rounded-full transition-colors border border-line bg-ink-1/[0.04] hover:bg-ink-1/[0.08]">
+          <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-all duration-300 ${menuOpen ? 'rotate-45 translate-y-[4px]' : ''}`} />
+          <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-all duration-300 ${menuOpen ? '-rotate-45 -translate-y-[4px]' : ''}`} />
         </button>
       </div>
 
@@ -365,7 +329,7 @@ const Navbar = () => {
         {menuOpen && (
           <motion.div
             key="backdrop"
-            className="fixed inset-0 top-16 z-40 bg-black/40 lg:hidden"
+            className="fixed inset-0 top-16 z-40 bg-bg/60 lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -376,7 +340,8 @@ const Navbar = () => {
       </AnimatePresence>
 
       {/* Mobile menu — slides down from the top with a subtle ease + fades
-          out on close. Replaces the previous mount-on / unmount-off jump. */}
+          out on close. Every link renders at once (grouped flat list); the
+          panel itself scrolls because 35+ links are taller than a phone. */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -385,20 +350,19 @@ const Navbar = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className={`fixed top-[72px] left-3 right-3 z-50 py-4 px-5 flex flex-col gap-1 shadow-2xl border rounded-3xl
-              max-h-[calc(100dvh-88px)] overflow-y-auto overscroll-contain
-              ${isDark ? 'bg-[#0a0a0e]/95 border-gray-800 backdrop-blur-xl' : 'bg-white/95 border-gray-200 backdrop-blur-xl'}`}>
+            className="glass-surface fixed top-[72px] left-3 right-3 z-50 py-4 px-5 flex flex-col gap-1 rounded-3xl
+              max-h-[calc(100dvh-88px)] overflow-y-auto overscroll-contain">
 
           {/* Vault control — same as the desktop dropdown entry */}
           <div className="px-2 pt-2">
-            <VaultDropdownEntry isDark={isDark} onAction={() => setMenuOpen(false)} />
+            <VaultDropdownEntry onAction={() => setMenuOpen(false)} />
           </div>
 
           {/* Main pages — the only "always visible" links now */}
-          <div className={`text-[10px] uppercase tracking-wider font-semibold px-2 pt-3 pb-1 ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>Pages</div>
+          <div className="eyebrow !text-[10px] font-semibold px-2 pt-3 pb-1">Pages</div>
           {primaryLinks.map(l => (
             <NavLink key={l.to} to={l.to} className={({ isActive }) =>
-              `py-2.5 px-2 text-sm font-medium rounded-lg ${isActive ? 'text-amber-300 bg-amber-500/10' : isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+              `min-h-[44px] flex items-center py-2.5 px-2 text-sm font-medium rounded-lg ${isActive ? 'text-accent bg-accent/10' : 'text-ink-2'}`}>
               {l.label}
             </NavLink>
           ))}
@@ -406,23 +370,24 @@ const Navbar = () => {
           {/* AI Studios + Play groups */}
           {moreGroups.map(g => (
             <div key={g.title}>
-              <div className={`text-[10px] uppercase tracking-wider font-semibold px-2 pt-3 pb-1 ${g.accent}`}>
+              <div className="eyebrow !text-[10px] font-bold px-2 pt-3 pb-1 flex items-center gap-1.5" style={{ color: g.hue }}>
+                <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: g.hue }} />
                 {g.title}
               </div>
               {g.items.map(it => (
                 <NavLink key={it.to} to={it.to} className={({ isActive }) =>
-                  `flex flex-col py-2.5 px-2 rounded-lg ${isActive
-                    ? 'text-amber-300 bg-amber-500/10'
-                    : isDark ? 'text-gray-300' : 'text-gray-700'
+                  `flex flex-col min-h-[44px] justify-center py-2.5 px-2 rounded-lg ${isActive
+                    ? 'text-accent bg-accent/10'
+                    : 'text-ink-2'
                   }`}>
                   <span className="text-sm font-medium inline-flex items-center gap-1.5">
                     {it.label}
                     {it.vault && (
-                      <LockOutlined className="text-[10px] text-fuchsia-400"
+                      <LockOutlined className="text-[10px]" style={{ color: 'var(--fuchsia)' }}
                         title="Vault password required" />
                     )}
                   </span>
-                  <span className="text-[11px] text-gray-500">{it.desc}</span>
+                  <span className="text-[11px] text-ink-3">{it.desc}</span>
                 </NavLink>
               ))}
             </div>
@@ -430,16 +395,13 @@ const Navbar = () => {
 
           <div className="flex items-center gap-2 mt-3">
             <a href="/resume.pdf" target="_blank" rel="noreferrer"
-              className="flex-1 text-sm px-4 py-2.5 rounded-full text-black font-semibold text-center
-                         bg-amber-400 hover:bg-amber-300">
+              className="flex-1 text-sm px-4 py-2.5 rounded-full bg-accent text-accent-ink font-semibold text-center min-h-[44px] flex items-center justify-center">
               Resume
             </a>
             <button
               onClick={toggleTheme}
               aria-label='Toggle theme'
-              className={`w-11 h-11 rounded-full flex items-center justify-center border ${
-                isDark ? 'border-gray-700 text-gray-300' : 'border-gray-200 text-gray-700'
-              }`}>
+              className="w-11 h-11 rounded-full flex items-center justify-center border border-line text-ink-2">
               {theme === 'light' ? <BulbFilled /> : <BulbOutlined />}
             </button>
           </div>
@@ -451,14 +413,12 @@ const Navbar = () => {
   );
 };
 
-const MusicBtn = ({ playing, toggleMusic, isDark }) => (
+const MusicBtn = ({ playing, toggleMusic }) => (
   <button onClick={toggleMusic}
     className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 ${
       playing
-        ? isDark ? 'bg-cyan-500/20 text-cyan-400'
-                 : 'bg-blue-100 text-blue-600'
-        : isDark ? 'bg-white/[0.04] text-gray-500 hover:text-gray-300 hover:bg-white/[0.08]'
-                 : 'bg-gray-200 text-gray-400 hover:text-gray-600 hover:bg-gray-300'
+        ? 'bg-accent/15 text-accent'
+        : 'bg-ink-1/[0.04] text-ink-3 hover:text-ink-2 hover:bg-ink-1/[0.08]'
     }`}
     title={playing ? 'Pause music' : 'Play music'}>
     {playing ? (
@@ -483,23 +443,23 @@ const MusicBtn = ({ playing, toggleMusic, isDark }) => (
 // Shows current lock state + a one-click login/logout button.
 // Reads from the global VaultContext so every other component reflects
 // the change without needing its own modal.
-const VaultDropdownEntry = ({ isDark, onAction }) => {
+const VaultDropdownEntry = ({ onAction }) => {
   const { isUnlocked, openLoginModal, logout } = useVault();
+  const hue = isUnlocked ? 'var(--cat-game)' : 'var(--fuchsia)';
+  const tint = (pct) => `color-mix(in srgb, ${hue} ${pct}%, transparent)`;
   return (
-    <div className={`px-4 py-3 ${isDark ? 'border-b border-gray-800 bg-gradient-to-r from-fuchsia-500/5 to-transparent' : 'border-b border-gray-200 bg-gradient-to-r from-fuchsia-50 to-transparent'}`}>
+    <div className="px-4 py-3 border-b border-line"
+      style={{ background: `linear-gradient(to right, ${tint(6)}, transparent)` }}>
       <div className="flex items-center gap-3">
-        <span className={`inline-flex w-9 h-9 rounded-xl items-center justify-center text-base ${
-          isUnlocked
-            ? 'bg-emerald-500/15 ring-1 ring-emerald-400/40 text-emerald-300'
-            : 'bg-fuchsia-500/15 ring-1 ring-fuchsia-400/40 text-fuchsia-300'
-        }`}>
+        <span className="inline-flex w-9 h-9 rounded-xl items-center justify-center text-base ring-1"
+          style={{ background: tint(14), color: hue, '--tw-ring-color': tint(40) }}>
           {isUnlocked ? <UnlockOutlined /> : <LockOutlined />}
         </span>
         <div className="flex-1 min-w-0">
-          <p className={`text-sm font-semibold ${isDark ? 'text-white' : 'text-gray-900'}`}>
+          <p className="text-sm font-semibold text-ink-1">
             Vault {isUnlocked ? 'unlocked' : 'locked'}
           </p>
-          <p className={`text-[11px] ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+          <p className="text-[11px] text-ink-3">
             {isUnlocked
               ? 'Editing, deletes & private items visible'
               : 'Log in for editing, deletes & private items'}
@@ -511,11 +471,10 @@ const VaultDropdownEntry = ({ isDark, onAction }) => {
             else openLoginModal();
             onAction?.();
           }}
-          className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg whitespace-nowrap transition-colors ${
-            isUnlocked
-              ? 'bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 ring-1 ring-emerald-400/40'
-              : 'bg-fuchsia-500 text-white hover:bg-fuchsia-400'
-          }`}
+          className="text-[11px] font-semibold px-3 py-1.5 min-h-[36px] rounded-lg whitespace-nowrap transition-opacity hover:opacity-85 ring-1"
+          style={isUnlocked
+            ? { background: tint(14), color: hue, '--tw-ring-color': tint(40) }
+            : { background: hue, color: 'var(--surface-1)', '--tw-ring-color': tint(40) }}
         >
           {isUnlocked ? 'Log out' : 'Unlock'}
         </button>

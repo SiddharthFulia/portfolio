@@ -28,22 +28,22 @@ function ClockBox({ ms, isActive, label }) {
   const low = ms != null && ms < 10_000
   const flagged = ms != null && ms <= 0
   return (
-    <div className={`luxe-card px-3 py-2 transition-all ${
+    <div className={`glass-surface rounded-2xl px-3 py-2 transition-all ${
       isActive
-        ? (low ? 'ring-2 ring-rose-400/70 bg-rose-500/10' : 'ring-2 ring-amber-400/60 bg-amber-500/5')
+        ? (low ? 'ring-2 ring-accent-rose/70 bg-accent-rose/10' : 'ring-2 ring-accent/60 bg-accent/5')
         : 'opacity-60'
     }`}>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[9px] uppercase tracking-wider text-gray-500 font-semibold">{label}</span>
+        <span className="text-[9px] uppercase tracking-wider text-ink-3 font-semibold">{label}</span>
         {isActive && !flagged && (
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+          <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
         )}
       </div>
       <p className={`text-2xl font-bold font-mono tabular-nums leading-tight ${
-        flagged ? 'text-rose-400'
-        : low ? 'text-rose-300'
-        : isActive ? 'text-amber-100'
-        : 'text-gray-300'
+        flagged ? 'text-accent-rose'
+        : low ? 'text-accent-rose'
+        : isActive ? 'text-accent'
+        : 'text-ink-2'
       }`}>
         {fmtClock(ms)}
       </p>

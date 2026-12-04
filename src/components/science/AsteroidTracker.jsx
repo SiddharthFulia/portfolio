@@ -48,21 +48,21 @@ const AsteroidCard = ({ asteroid, maxDiam }) => {
     }`}>
       <div className={`absolute inset-x-0 top-0 h-0.5 opacity-70 ${hazardous ? 'bg-red-500' : 'bg-cyan-500'}`} />
       <div className="flex items-start justify-between gap-2 mb-3">
-        <h4 className="text-white font-bold text-sm leading-tight truncate flex-1">{asteroid.name.replace(/[()]/g, '')}</h4>
+        <h4 className="text-ink-1 font-bold text-sm leading-tight truncate flex-1">{asteroid.name.replace(/[()]/g, '')}</h4>
         <DangerBadge hazardous={hazardous} />
       </div>
 
-      <div className="text-[10px] text-gray-500 font-mono mb-3">
+      <div className="text-[10px] text-ink-3 font-mono mb-3">
         approach {asteroid.approach_date}
       </div>
 
       {/* Size bar */}
       <div className="mb-3">
         <div className="flex justify-between text-[10px] mb-1">
-          <span className="text-gray-500 uppercase tracking-wider">Diameter</span>
+          <span className="text-ink-3 uppercase tracking-wider">Diameter</span>
           <span className="text-cyan-300 font-mono">{diam.toFixed(0)} m</span>
         </div>
-        <div className="w-full bg-gray-800 rounded-full h-1.5 overflow-hidden">
+        <div className="w-full bg-surface-2 rounded-full h-1.5 overflow-hidden">
           <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" style={{ width: `${sizePct}%` }} />
         </div>
       </div>
@@ -70,21 +70,21 @@ const AsteroidCard = ({ asteroid, maxDiam }) => {
       {/* Miss distance triple readout */}
       <div className="grid grid-cols-3 gap-2 mb-3">
         <div>
-          <div className="text-[10px] text-gray-500 uppercase tracking-wider">km</div>
-          <div className="text-xs text-white font-mono">{formatDistance(distKm)}</div>
+          <div className="text-[10px] text-ink-3 uppercase tracking-wider">km</div>
+          <div className="text-xs text-ink-1 font-mono">{formatDistance(distKm)}</div>
         </div>
         <div>
-          <div className="text-[10px] text-gray-500 uppercase tracking-wider">AU</div>
-          <div className="text-xs text-white font-mono">{au.toFixed(4)}</div>
+          <div className="text-[10px] text-ink-3 uppercase tracking-wider">AU</div>
+          <div className="text-xs text-ink-1 font-mono">{au.toFixed(4)}</div>
         </div>
         <div>
-          <div className="text-[10px] text-gray-500 uppercase tracking-wider">LD</div>
-          <div className="text-xs text-white font-mono">{ld.toFixed(1)}</div>
+          <div className="text-[10px] text-ink-3 uppercase tracking-wider">LD</div>
+          <div className="text-xs text-ink-1 font-mono">{ld.toFixed(1)}</div>
         </div>
       </div>
 
-      <div className="mt-auto pt-3 border-t border-gray-800/60 flex items-center justify-between text-xs">
-        <span className="text-gray-500">Velocity</span>
+      <div className="mt-auto pt-3 border-t border-line/60 flex items-center justify-between text-xs">
+        <span className="text-ink-3">Velocity</span>
         <span className="text-fuchsia-300 font-mono">{formatNumber(Math.round(velKmh))} km/h</span>
       </div>
     </div>
@@ -174,17 +174,17 @@ const OrbitViz = ({ asteroids }) => {
   if (REDUCE) {
     // Static SVG fallback for reduced-motion users
     return (
-      <div className="w-full h-48 rounded-xl bg-gray-950 border border-gray-800 flex items-center justify-center">
+      <div className="w-full h-48 rounded-xl bg-bg border border-line flex items-center justify-center">
         <div className="text-center">
           <div className="w-4 h-4 rounded-full bg-blue-500 mx-auto mb-2 shadow-[0_0_16px_#3b82f6]" />
-          <div className="text-xs text-gray-500">Earth · {asteroids.length} NEOs this week</div>
+          <div className="text-xs text-ink-3">Earth · {asteroids.length} NEOs this week</div>
         </div>
       </div>
     )
   }
 
   return (
-    <canvas ref={canvasRef} className="w-full h-48 rounded-xl bg-gray-950 border border-gray-800" />
+    <canvas ref={canvasRef} className="w-full h-48 rounded-xl bg-bg border border-line" />
   )
 }
 
@@ -297,7 +297,7 @@ const AsteroidTracker = () => {
               <SectionHeader>Approach visualisation</SectionHeader>
               <div className="luxe-card p-4">
                 <OrbitViz asteroids={allAsteroids} />
-                <div className="flex items-center gap-4 mt-2 text-[10px] text-gray-500">
+                <div className="flex items-center gap-4 mt-2 text-[10px] text-ink-3">
                   <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />Earth</span>
                   <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-slate-400" />Safe pass</span>
                   <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" />Hazardous</span>
@@ -324,7 +324,7 @@ const AsteroidTracker = () => {
                 className={`luxe-press tap-44 ml-auto px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold border transition-colors flex items-center gap-2 ${
                   showHazardousOnly
                     ? 'border-red-400/60 bg-red-500/15 text-red-200'
-                    : 'border-gray-800 bg-gray-900/40 text-gray-400 hover:border-gray-700 hover:text-gray-200'
+                    : 'border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-gray-200'
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${showHazardousOnly ? 'bg-red-400 animate-pulse' : 'bg-gray-500'}`} />
@@ -332,7 +332,7 @@ const AsteroidTracker = () => {
                 <span className="opacity-70 text-[10px]">{hazCount}</span>
               </button>
             </div>
-            <p className="text-[10px] text-gray-600 mt-2 font-mono">tip: nearest first shows what to keep an eye on this week</p>
+            <p className="text-[10px] text-ink-3 mt-2 font-mono">tip: nearest first shows what to keep an eye on this week</p>
           </div>
 
           {/* Grid */}
@@ -344,8 +344,8 @@ const AsteroidTracker = () => {
 
           {filteredSorted.length === 0 && (
             <div className="luxe-card p-6 text-center">
-              <p className="text-gray-300 font-semibold mb-1">No NEOs match this filter</p>
-              <p className="text-gray-500 text-sm">
+              <p className="text-ink-2 font-semibold mb-1">No NEOs match this filter</p>
+              <p className="text-ink-3 text-sm">
                 {showHazardousOnly
                   ? 'Good news — no hazardous objects flagged this week.'
                   : 'Try a different sort or clear the filter.'}

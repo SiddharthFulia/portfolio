@@ -85,14 +85,14 @@ const TicTacToe = () => {
   const reset = () => { setBoard(Array(9).fill(null)); setLastAI(null); setLog([]) }
 
   return (
-    <div className='bg-gray-900 rounded-xl p-6 flex flex-col lg:flex-row gap-8'>
+    <div className='bg-surface-1 rounded-xl p-6 flex flex-col lg:flex-row gap-8'>
 
       {/* Board */}
       <div className='flex flex-col items-center gap-4 flex-shrink-0'>
         <div className='text-sm h-6 text-center'>
           {thinking && <span className='text-yellow-400 animate-pulse'>🤖 AI computing optimal move…</span>}
-          {!thinking && !w && <span className='text-gray-400'>Your turn — you are <span className='text-cyan-400 font-bold'>X</span></span>}
-          {w === 'draw' && <span className='text-gray-300 font-semibold'>Draw — try harder!</span>}
+          {!thinking && !w && <span className='text-ink-2'>Your turn — you are <span className='text-cyan-400 font-bold'>X</span></span>}
+          {w === 'draw' && <span className='text-ink-2 font-semibold'>Draw — try harder!</span>}
           {w === 'X' && <span className='text-cyan-400 font-bold'>You won! (this shouldn't happen 😮)</span>}
           {w === 'O' && <span className='text-rose-400 font-bold'>AI wins — as always 🤖</span>}
         </div>
@@ -102,7 +102,7 @@ const TicTacToe = () => {
             <button key={i} onClick={() => click(i)}
               className={`w-20 h-20 rounded-xl text-4xl font-black select-none transition-all duration-150
                 ${winLine?.includes(i) ? 'bg-emerald-900 ring-2 ring-emerald-400 scale-105' :
-                  i === lastAI ? 'bg-rose-950 ring-1 ring-rose-600' : 'bg-gray-800 hover:bg-gray-750'}
+                  i === lastAI ? 'bg-rose-950 ring-1 ring-rose-600' : 'bg-surface-2 hover:bg-gray-750'}
                 ${!cell && !w && !thinking ? 'hover:scale-105 cursor-pointer' : 'cursor-default'}
                 ${cell === 'X' ? 'text-cyan-400' : 'text-rose-400'}`}>
               {cell || (thinking ? '' : '')}
@@ -118,49 +118,49 @@ const TicTacToe = () => {
         )}
 
         <div className='flex gap-8 mt-1'>
-          <div className='text-center'><div className='text-cyan-400 text-3xl font-black'>{scores.X}</div><div className='text-gray-500 text-xs mt-1'>You (X)</div></div>
-          <div className='text-center'><div className='text-gray-400 text-3xl font-black'>{scores.draw || 0}</div><div className='text-gray-500 text-xs mt-1'>Draw</div></div>
-          <div className='text-center'><div className='text-rose-400 text-3xl font-black'>{scores.O || 0}</div><div className='text-gray-500 text-xs mt-1'>AI (O)</div></div>
+          <div className='text-center'><div className='text-cyan-400 text-3xl font-black'>{scores.X}</div><div className='text-ink-3 text-xs mt-1'>You (X)</div></div>
+          <div className='text-center'><div className='text-ink-2 text-3xl font-black'>{scores.draw || 0}</div><div className='text-ink-3 text-xs mt-1'>Draw</div></div>
+          <div className='text-center'><div className='text-rose-400 text-3xl font-black'>{scores.O || 0}</div><div className='text-ink-3 text-xs mt-1'>AI (O)</div></div>
         </div>
       </div>
 
       {/* Explanation */}
       <div className='flex-1 flex flex-col gap-4'>
-        <div className='bg-gray-800 rounded-xl p-5'>
+        <div className='bg-surface-2 rounded-xl p-5'>
           <h3 className='text-cyan-400 font-bold text-base mb-2'>🧠 Minimax + Alpha-Beta Pruning</h3>
-          <p className='text-gray-400 text-sm leading-relaxed'>
-            The AI is <strong className='text-white'>mathematically unbeatable</strong>. It explores every possible future game state using
+          <p className='text-ink-2 text-sm leading-relaxed'>
+            The AI is <strong className='text-ink-1'>mathematically unbeatable</strong>. It explores every possible future game state using
             the Minimax algorithm and picks the move with the highest guaranteed score.
           </p>
           <div className='mt-3 grid grid-cols-2 gap-2 text-xs'>
-            <div className='bg-gray-900 rounded-lg p-3'>
+            <div className='bg-surface-1 rounded-lg p-3'>
               <div className='text-cyan-400 font-semibold mb-1'>MAX (AI turn)</div>
-              <div className='text-gray-400'>Picks move with highest score — AI plays best</div>
+              <div className='text-ink-2'>Picks move with highest score — AI plays best</div>
             </div>
-            <div className='bg-gray-900 rounded-lg p-3'>
+            <div className='bg-surface-1 rounded-lg p-3'>
               <div className='text-rose-400 font-semibold mb-1'>MIN (Your turn)</div>
-              <div className='text-gray-400'>Assumes you play perfectly — worst case for AI</div>
+              <div className='text-ink-2'>Assumes you play perfectly — worst case for AI</div>
             </div>
-            <div className='bg-gray-900 rounded-lg p-3'>
+            <div className='bg-surface-1 rounded-lg p-3'>
               <div className='text-yellow-400 font-semibold mb-1'>α-β Pruning</div>
-              <div className='text-gray-400'>Skips branches that can't improve — ~60% faster</div>
+              <div className='text-ink-2'>Skips branches that can't improve — ~60% faster</div>
             </div>
-            <div className='bg-gray-900 rounded-lg p-3 font-mono text-xs'>
+            <div className='bg-surface-1 rounded-lg p-3 font-mono text-xs'>
               <div className='text-green-400'>O wins → +10</div>
               <div className='text-rose-400'>X wins → −10</div>
-              <div className='text-gray-400'>Draw  →   0</div>
+              <div className='text-ink-2'>Draw  →   0</div>
             </div>
           </div>
-          <p className='text-gray-600 text-xs mt-3'>
+          <p className='text-ink-3 text-xs mt-3'>
             9! = 362,880 possible games · α-β prunes ~60% · result is always optimal
           </p>
         </div>
 
         {log.length > 0 && (
-          <div className='bg-gray-800 rounded-xl p-4'>
-            <div className='text-gray-500 text-xs font-semibold mb-2 uppercase tracking-widest'>Move log</div>
+          <div className='bg-surface-2 rounded-xl p-4'>
+            <div className='text-ink-3 text-xs font-semibold mb-2 uppercase tracking-widest'>Move log</div>
             {log.map((l, i) => (
-              <div key={i} className='text-xs text-gray-400 font-mono'>{l}</div>
+              <div key={i} className='text-xs text-ink-2 font-mono'>{l}</div>
             ))}
           </div>
         )}

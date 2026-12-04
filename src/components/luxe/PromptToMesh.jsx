@@ -133,7 +133,7 @@ function Chip({ active, onClick, children, disabled, tint = 'amber' }) {
       className={`px-2.5 py-1.5 rounded-md text-[11px] font-semibold border transition-all ${
         active
           ? `${tintMap[tint]} ring-1`
-          : 'border-gray-800 bg-gray-900/40 text-gray-400 hover:text-white hover:border-gray-700'
+          : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'
       } disabled:opacity-40 disabled:cursor-not-allowed`}
     >
       {children}
@@ -145,7 +145,7 @@ function Slider({ label, value, min, max, step = 1, onChange, accent = 'amber-40
   return (
     <div className="mt-3">
       <div className="flex items-center justify-between mb-1">
-        <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-300">{label}</label>
+        <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2">{label}</label>
         <span className={`text-xs font-mono text-${accent}`}>{value}{suffix}</span>
       </div>
       <input
@@ -174,10 +174,10 @@ function Section({ title, eyebrow, children, collapsible = false, defaultOpen = 
       >
         <p className={`luxe-eyebrow ${eyebrowTint}`}>{eyebrow}</p>
         {collapsible && (
-          <span className="text-xs text-gray-500">{open ? '−' : '+'}</span>
+          <span className="text-xs text-ink-3">{open ? '−' : '+'}</span>
         )}
       </button>
-      {title && <h3 className="text-sm font-semibold text-white mt-1">{title}</h3>}
+      {title && <h3 className="text-sm font-semibold text-ink-1 mt-1">{title}</h3>}
       {open && <div className="mt-2">{children}</div>}
     </div>
   )
@@ -192,7 +192,7 @@ function CanvasOverlay({ kind, progressMessage, elapsedMs, error }) {
           <span className="luxe-card px-3 py-1 text-[11px] text-amber-300/90 border border-amber-500/30">
             5090 only
           </span>
-          <p className="text-sm text-gray-400 max-w-xs">
+          <p className="text-sm text-ink-2 max-w-xs">
             Type a description on the right and hit Generate to spin up a
             real mesh on the GPU.
           </p>
@@ -209,7 +209,7 @@ function CanvasOverlay({ kind, progressMessage, elapsedMs, error }) {
             {progressMessage || 'Sampling latents · ~30-60s on 5090'}
           </p>
           {elapsedMs > 0 && (
-            <p className="text-[11px] text-gray-500 font-mono">
+            <p className="text-[11px] text-ink-3 font-mono">
               {(elapsedMs / 1000).toFixed(1)}s elapsed
             </p>
           )}
@@ -222,7 +222,7 @@ function CanvasOverlay({ kind, progressMessage, elapsedMs, error }) {
       <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center">
         <div className="luxe-card border border-rose-500/40 p-4 max-w-sm text-center">
           <p className="text-rose-300 text-sm font-medium mb-1">Generation failed</p>
-          <p className="text-[12px] text-gray-400">{error}</p>
+          <p className="text-[12px] text-ink-2">{error}</p>
         </div>
       </div>
     )
@@ -509,7 +509,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     {CAMERA_VIEWS.map(v => (
                       <button key={v.id}
                         onClick={() => viewerRef.current?.setCameraView(v.id)}
-                        className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 hover:text-amber-300 px-1.5 py-0.5 rounded transition-colors">
+                        className="text-[10px] font-semibold uppercase tracking-wider text-ink-2 hover:text-amber-300 px-1.5 py-0.5 rounded transition-colors">
                         {v.label}
                       </button>
                     ))}
@@ -517,18 +517,18 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   <div className="luxe-card px-2 py-1.5 flex items-center gap-2">
                     <button onClick={() => setAutoRotate(r => !r)}
                       title="Auto-rotate"
-                      className={`text-[12px] ${autoRotate ? 'text-amber-300' : 'text-gray-400 hover:text-white'}`}>
+                      className={`text-[12px] ${autoRotate ? 'text-amber-300' : 'text-ink-2 hover:text-ink-1'}`}>
                       {autoRotate ? '⏸' : '↻'}
                     </button>
                     <button onClick={() => viewerRef.current?.resetCamera()}
                       title="Reset camera"
-                      className="text-[12px] text-gray-400 hover:text-white">⊕</button>
+                      className="text-[12px] text-ink-2 hover:text-ink-1">⊕</button>
                     <button onClick={screenshot}
                       title="Save PNG screenshot"
-                      className="text-[12px] text-gray-400 hover:text-white">📷</button>
+                      className="text-[12px] text-ink-2 hover:text-ink-1">📷</button>
                     <button onClick={() => setFullscreen(f => !f)}
                       title="Fullscreen"
-                      className="text-[12px] text-gray-400 hover:text-white">
+                      className="text-[12px] text-ink-2 hover:text-ink-1">
                       {fullscreen ? '⤡' : '⤢'}
                     </button>
                   </div>
@@ -536,7 +536,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
               )}
 
               {/* ── Status pill (bottom-left) ── */}
-              <div className="absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-gray-300 pointer-events-none">
+              <div className="absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-ink-2 pointer-events-none">
                 <span className="flex items-center gap-2">
                   <span className={`w-1.5 h-1.5 rounded-full ${isWorking ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
                   {isWorking
@@ -547,7 +547,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
 
               {/* ── Stats pill (bottom-right) ── */}
               {glbUrl && stats && (
-                <div className="absolute bottom-3 right-3 luxe-card px-3 py-1.5 text-[10px] text-gray-400 font-mono pointer-events-none">
+                <div className="absolute bottom-3 right-3 luxe-card px-3 py-1.5 text-[10px] text-ink-2 font-mono pointer-events-none">
                   {stats.vertices.toLocaleString()} v · {stats.triangles.toLocaleString()} t · {stats.meshes} mesh
                 </div>
               )}
@@ -605,7 +605,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       onChange={e => setBackground(e.target.value)}
                       className="w-7 h-7 rounded-md cursor-pointer border border-gray-700 bg-transparent"
                     />
-                    <span className="text-[10px] text-gray-500 font-mono">{background}</span>
+                    <span className="text-[10px] text-ink-3 font-mono">{background}</span>
                   </label>
                 </div>
               </div>
@@ -624,29 +624,29 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                         accent="fuchsia-400" onChange={setDecimation}
                         suffix={` (${Math.round(decimation * 100)}%)`} />
                 <div className="mt-3 flex flex-wrap gap-3 items-center">
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-gray-300">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-ink-2">
                     <input type="checkbox" checked={showGrid} onChange={e => setShowGrid(e.target.checked)} />
                     Grid
                   </label>
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-gray-300">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-ink-2">
                     <input type="checkbox" checked={showShadows} onChange={e => setShowShadows(e.target.checked)} />
                     Shadows
                   </label>
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-gray-300">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-ink-2">
                     <input type="checkbox" checked={wireframeOverlay} onChange={e => setWireframeOverlay(e.target.checked)} />
                     Wire overlay
                   </label>
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-gray-300">
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-ink-2">
                     <input type="checkbox" checked={smoothShading} onChange={e => setSmoothShading(e.target.checked)} />
                     Smooth
                   </label>
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-gray-800/60">
+              <div className="mt-4 pt-3 border-t border-line/60">
                 <div className="flex items-center justify-between mb-1.5 gap-3 flex-wrap">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/80">Export</p>
-                  <label className="inline-flex items-center gap-1.5 text-[10px] text-gray-300 cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-[10px] text-ink-2 cursor-pointer">
                     <input type="checkbox"
                       checked={exportUntextured}
                       onChange={e => setExportUntextured(e.target.checked)} />
@@ -667,7 +667,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     Screenshot PNG
                   </button>
                 </div>
-                <p className="text-[10px] text-gray-500 mt-1.5">
+                <p className="text-[10px] text-ink-3 mt-1.5">
                   {exportUntextured
                     ? 'Strips textures + bakes a flat white-clay material — useful for 3D printing or repainting elsewhere.'
                     : 'Keeps every texture / material the engine baked in. Toggle on for a raw geometry-only export.'}
@@ -707,7 +707,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   TRELLIS / TRELLIS v2 / Hunyuan3D additionally expose the
                   Mesh & Texture Quality section below. */}
               <div className="mt-3">
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-300 mb-1.5 block">
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5 block">
                   Engine
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -720,10 +720,10 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                         className={`text-left p-2.5 rounded-lg border transition-colors ${
                           active
                             ? 'border-amber-400/60 bg-amber-500/12'
-                            : 'border-gray-800 bg-gray-900/40 hover:border-gray-700'
+                            : 'border-line bg-surface-1/40 hover:border-gray-700'
                         }`}>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold text-white">{m.name}</span>
+                          <span className="text-sm font-semibold text-ink-1">{m.name}</span>
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-300 shrink-0">
                             {m.tag}
                           </span>
@@ -731,7 +731,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                         <div className="text-[11.5px] text-gray-200 mt-1 leading-snug">
                           {m.blurb}
                         </div>
-                        <div className="text-[10px] font-mono text-gray-500 mt-1">{m.eta}</div>
+                        <div className="text-[10px] font-mono text-ink-3 mt-1">{m.eta}</div>
                       </button>
                     )
                   })}
@@ -745,11 +745,11 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   the worker can fetch is fair game. Leave blank for pure
                   text-to-3D. */}
               {MODELS.find(m => m.id === model)?.quality && (
-                <div className="mt-4 pt-3 border-t border-gray-800/60">
+                <div className="mt-4 pt-3 border-t border-line/60">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300 mb-1.5">
                     Reference image · optional
                   </p>
-                  <p className="text-[10px] text-gray-500 mb-2">
+                  <p className="text-[10px] text-ink-3 mb-2">
                     Pure text-to-3D if left blank. Add an image to do image-to-3D — the engine uses it as the structural conditioning signal.
                   </p>
                   <div className="flex gap-1.5 items-start">
@@ -777,13 +777,13 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       <button type="button"
                         onClick={() => setReferenceImageUrl('')}
                         disabled={isWorking}
-                        className="px-2 py-2 rounded-md text-[11px] text-gray-400 hover:text-rose-300 border border-transparent">
+                        className="px-2 py-2 rounded-md text-[11px] text-ink-2 hover:text-rose-300 border border-transparent">
                         Clear
                       </button>
                     )}
                   </div>
                   {referenceImageUrl && (
-                    <div className="mt-2 rounded-md overflow-hidden border border-gray-800 bg-gray-900/40 inline-block max-w-[160px]">
+                    <div className="mt-2 rounded-md overflow-hidden border border-line bg-surface-1/40 inline-block max-w-[160px]">
                       <img
                         src={referenceImageUrl}
                         alt="Reference"
@@ -806,14 +806,14 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   Sliders default to 50 / 1024 / 80k — sensible "looks great
                   without melting the GPU for 10 minutes" presets. */}
               {MODELS.find(m => m.id === model)?.quality && (
-                <div className="mt-4 pt-3 border-t border-gray-800/60 space-y-3">
+                <div className="mt-4 pt-3 border-t border-line/60 space-y-3">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
                     Mesh & texture quality
                   </p>
 
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-300">
+                      <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2">
                         Mesh quality
                       </label>
                       <span className="text-xs font-mono text-amber-300">{meshQuality}</span>
@@ -823,14 +823,14 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       disabled={isWorking}
                       onChange={e => setMeshQuality(parseInt(e.target.value, 10))}
                       className="w-full accent-amber-400" />
-                    <p className="text-[10px] text-gray-500 mt-0.5">
+                    <p className="text-[10px] text-ink-3 mt-0.5">
                       Sparse-structure flow steps · octree resolution. Higher = more geometric detail (slower).
                     </p>
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1">
-                      <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-300">
+                      <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2">
                         Texture quality
                       </label>
                       <span className="text-xs font-mono text-amber-300">{textureQuality}</span>
@@ -840,13 +840,13 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       disabled={isWorking}
                       onChange={e => setTextureQuality(parseInt(e.target.value, 10))}
                       className="w-full accent-amber-400" />
-                    <p className="text-[10px] text-gray-500 mt-0.5">
+                    <p className="text-[10px] text-ink-3 mt-0.5">
                       Structured-latent flow steps · texture DiT steps. Higher = crisper materials + fewer seams.
                     </p>
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-300 mb-1.5 block">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5 block">
                       Texture map resolution
                     </label>
                     <div className="grid grid-cols-3 gap-1.5">
@@ -857,7 +857,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                           className={`text-center p-1.5 rounded-md border text-[11px] font-semibold font-mono transition-colors ${
                             textureResolution === res
                               ? 'border-amber-400/60 bg-amber-500/12 text-amber-200'
-                              : 'border-gray-800 bg-gray-900/40 text-gray-400 hover:text-white hover:border-gray-700'
+                              : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'
                           }`}>
                           {res}px
                         </button>
@@ -866,7 +866,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   </div>
 
                   <div>
-                    <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-300 mb-1.5 block">
+                    <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5 block">
                       Polygon target
                     </label>
                     <div className="grid grid-cols-4 gap-1.5">
@@ -877,13 +877,13 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                           className={`text-center p-1.5 rounded-md border text-[10.5px] font-semibold transition-colors ${
                             polygonTarget === p.value
                               ? 'border-amber-400/60 bg-amber-500/12 text-amber-200'
-                              : 'border-gray-800 bg-gray-900/40 text-gray-400 hover:text-white hover:border-gray-700'
+                              : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'
                           }`}>
                           {p.label}
                         </button>
                       ))}
                     </div>
-                    <p className="text-[10px] text-gray-500 mt-1">
+                    <p className="text-[10px] text-ink-3 mt-1">
                       Higher = more triangles in the exported mesh. Studio quality wants 80k+.
                     </p>
                   </div>
@@ -893,7 +893,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
               {/* Quality preset chips (Shap-E only — TripoSR ignores steps) */}
               {model === 'shap-e' && (
                 <div className="mt-3">
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-300 mb-1.5 block">
+                  <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5 block">
                     Quality preset
                   </label>
                   <div className="grid grid-cols-4 gap-1.5">
@@ -904,11 +904,11 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                         className={`text-center p-1.5 rounded-md border text-[10.5px] font-semibold transition-all ${
                           activeQuality === q.id
                             ? 'border-amber-400/60 bg-amber-500/10 text-amber-200 ring-1 ring-amber-400/40'
-                            : 'border-gray-800 bg-gray-900/40 text-gray-400 hover:text-white hover:border-gray-700'
+                            : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'
                         }`}
                         title={q.hint}>
                         <div>{q.label}</div>
-                        <div className="text-[9px] font-mono text-gray-500 mt-0.5">{q.steps}</div>
+                        <div className="text-[9px] font-mono text-ink-3 mt-0.5">{q.steps}</div>
                       </button>
                     ))}
                   </div>
@@ -918,7 +918,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
               )}
 
               <div className="flex items-center justify-between mt-3 gap-2">
-                <span className="text-[11px] text-gray-400">
+                <span className="text-[11px] text-ink-2">
                   Enter to generate · Shift+Enter for newline
                 </span>
                 <button
@@ -933,7 +933,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
             {/* Advanced */}
             <Section eyebrow="Advanced" tint="violet" collapsible defaultOpen={false}>
               <div>
-                <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-300 mb-1.5 block">
+                <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5 block">
                   Negative prompt
                 </label>
                 <textarea
@@ -948,7 +948,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
 
               <div className="grid grid-cols-2 gap-3 mt-3">
                 <div>
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-gray-300 mb-1.5 block">
+                  <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5 block">
                     Seed
                   </label>
                   <div className="flex items-center gap-1.5">
@@ -963,7 +963,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       onClick={() => setSeed(randomSeed())}
                       disabled={isWorking}
                       title="Random seed"
-                      className="px-2 py-1.5 rounded-md text-[11px] border border-gray-800 bg-gray-900/40 text-gray-300 hover:text-white hover:border-gray-700">
+                      className="px-2 py-1.5 rounded-md text-[11px] border border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700">
                       🎲
                     </button>
                   </div>
@@ -978,7 +978,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                 />
               </div>
 
-              <p className="text-[10px] text-gray-500 mt-3">
+              <p className="text-[10px] text-ink-3 mt-3">
                 Seed + guidance + negative prompt are forwarded to the worker. Honoured on Shap-E; ignored elsewhere until wired.
               </p>
             </Section>
@@ -1015,7 +1015,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       <button
                         onClick={() => restoreFromHistory(h)}
                         disabled={isWorking}
-                        className="w-full text-left text-xs text-gray-400 hover:text-white truncate px-2 py-1.5 rounded-md hover:bg-white/[0.04] transition-colors disabled:opacity-50">
+                        className="w-full text-left text-xs text-ink-2 hover:text-ink-1 truncate px-2 py-1.5 rounded-md hover:bg-ink-1/[0.04] transition-colors disabled:opacity-50">
                         <span className="text-amber-300/80 mr-1.5">●</span>
                         {h.prompt}
                         {h.model === 'tripo' && (

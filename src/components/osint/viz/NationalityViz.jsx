@@ -22,9 +22,9 @@ export default function NationalityViz({ data }) {
           return (
             <div key={n.country_id} className='flex items-center gap-2'>
               <span className='w-6 text-lg'>{flagEmoji(n.country_id)}</span>
-              <span className='w-8 text-gray-300 text-[11px] font-mono'>{n.country_id}</span>
+              <span className='w-8 text-ink-2 text-[11px] font-mono'>{n.country_id}</span>
               <div className='flex-1'><Bar pct={pct} tone='amber' /></div>
-              <span className='w-8 text-right text-gray-400 text-[10px] font-mono'>{pct}%</span>
+              <span className='w-8 text-right text-ink-2 text-[10px] font-mono'>{pct}%</span>
             </div>
           )
         })}

@@ -144,7 +144,7 @@ export default function AgentPlan({
       case 'failed':
         return 'bg-red-500/20 text-red-300 border border-red-500/30'
       default:
-        return 'bg-gray-700/60 text-gray-300 border border-gray-700'
+        return 'bg-gray-700/60 text-ink-2 border border-gray-700'
     }
   }
 
@@ -154,13 +154,13 @@ export default function AgentPlan({
     if (status === 'in-progress') return <CircleDotDashed className={`${cls} text-blue-400`} />
     if (status === 'need-help') return <CircleAlert className={`${cls} text-yellow-400`} />
     if (status === 'failed') return <CircleX className={`${cls} text-red-400`} />
-    return <Circle className={`${cls} text-gray-500`} />
+    return <Circle className={`${cls} text-ink-3`} />
   }
 
   return (
-    <div className={`bg-gray-950 text-gray-100 h-full overflow-auto p-2 ${className}`}>
+    <div className={`bg-bg text-gray-100 h-full overflow-auto p-2 ${className}`}>
       <motion.div
-        className="bg-gray-900 border border-gray-800 rounded-lg shadow overflow-hidden"
+        className="bg-surface-1 border border-line rounded-lg shadow overflow-hidden"
         initial={{ opacity: 0, y: 10 }}
         animate={{
           opacity: 1,
@@ -223,7 +223,7 @@ export default function AgentPlan({
                         <div className="mr-2 flex-1 truncate">
                           <span
                             className={`text-sm ${
-                              isCompleted ? 'text-gray-500 line-through' : 'text-gray-100'
+                              isCompleted ? 'text-ink-3 line-through' : 'text-gray-100'
                             }`}
                           >
                             {task.title}
@@ -317,8 +317,8 @@ export default function AgentPlan({
                                     <span
                                       className={`text-xs font-mono leading-snug break-all ${
                                         subtask.status === 'completed'
-                                          ? 'text-gray-500 line-through'
-                                          : 'text-gray-300'
+                                          ? 'text-ink-3 line-through'
+                                          : 'text-ink-2'
                                       }`}
                                     >
                                       {subtask.title}
@@ -328,7 +328,7 @@ export default function AgentPlan({
                                   <AnimatePresence mode="wait">
                                     {isSubtaskExpanded && hasDetails && (
                                       <motion.div
-                                        className="text-gray-400 border-gray-700/60 mt-1 ml-1.5 border-l border-dashed pl-5 text-xs overflow-hidden"
+                                        className="text-ink-2 border-gray-700/60 mt-1 ml-1.5 border-l border-dashed pl-5 text-xs overflow-hidden"
                                         variants={subtaskDetailsVariants}
                                         initial="hidden"
                                         animate="visible"
@@ -340,14 +340,14 @@ export default function AgentPlan({
                                         )}
                                         {Array.isArray(subtask.tools) && subtask.tools.length > 0 && (
                                           <div className="mt-0.5 mb-1 flex flex-wrap items-center gap-1.5">
-                                            <span className="text-gray-500 font-medium">
+                                            <span className="text-ink-3 font-medium">
                                               Tools:
                                             </span>
                                             <div className="flex flex-wrap gap-1">
                                               {subtask.tools.map((tool, idx) => (
                                                 <motion.span
                                                   key={idx}
-                                                  className="bg-gray-800 text-gray-300 border border-gray-700 rounded px-1.5 py-0.5 text-[10px] font-medium shadow-sm"
+                                                  className="bg-surface-2 text-ink-2 border border-gray-700 rounded px-1.5 py-0.5 text-[10px] font-medium shadow-sm"
                                                   initial={{ opacity: 0, y: -5 }}
                                                   animate={{
                                                     opacity: 1,
@@ -385,7 +385,7 @@ export default function AgentPlan({
             </ul>
 
             {tasks.length === 0 && (
-              <p className="text-gray-500 text-sm text-center py-6">
+              <p className="text-ink-3 text-sm text-center py-6">
                 No tasks yet — waiting for activity…
               </p>
             )}

@@ -40,12 +40,12 @@ function PageSizeStrip({ pageSize, setPageSize }) {
   }
   return (
     <span className="inline-flex items-center gap-1.5">
-      <span className="text-[10px] uppercase tracking-wider text-gray-500">Custom</span>
+      <span className="text-[10px] uppercase tracking-wider text-ink-3">Custom</span>
       <InputNumber size="small" min={1} max={1000} value={draft}
         onChange={setDraft} onPressEnter={apply}
         style={{ width: 80 }} />
       <button onClick={apply}
-        className="text-[10px] px-2 py-1 rounded border border-gray-700 hover:border-gray-500 text-gray-300 inline-flex items-center">
+        className="text-[10px] px-2 py-1 rounded border border-gray-700 hover:border-gray-500 text-ink-2 inline-flex items-center">
         <CheckOutlined />
       </button>
     </span>
@@ -69,17 +69,17 @@ function MeshCard({ row, onView, onDelete }) {
   const [open, setOpen] = useState(false)
   const isLive = row.status === 'queued' || row.status === 'processing'
   return (
-    <li className="rounded-lg border border-gray-800 bg-gray-900/40 overflow-hidden">
+    <li className="rounded-lg border border-line bg-surface-1/40 overflow-hidden">
       <div className="flex flex-col sm:flex-row gap-3 p-3">
         {/* Thumbnail — reference image if provided, otherwise a neutral
             placeholder so the row height stays consistent. */}
-        <div className="shrink-0 w-full sm:w-32 aspect-square rounded-md overflow-hidden border border-gray-800 bg-gray-950/80 grid place-items-center">
+        <div className="shrink-0 w-full sm:w-32 aspect-square rounded-md overflow-hidden border border-line bg-bg/80 grid place-items-center">
           {row.imageUrl ? (
             <img src={row.imageUrl} alt="Reference"
               className="w-full h-full object-cover"
               onError={(e) => { e.currentTarget.style.display = 'none' }} />
           ) : (
-            <span className="text-[10px] font-mono text-gray-600">no ref image</span>
+            <span className="text-[10px] font-mono text-ink-3">no ref image</span>
           )}
         </div>
         {/* Body */}
@@ -104,25 +104,25 @@ function MeshCard({ row, onView, onDelete }) {
           {/* Param chip row — only render the params that exist on the row */}
           <div className="mt-2 flex flex-wrap items-center gap-1 text-[10px] font-mono">
             {row.steps != null && (
-              <span className="px-1.5 py-0.5 rounded bg-gray-800 text-gray-300">steps {row.steps}</span>
+              <span className="px-1.5 py-0.5 rounded bg-surface-2 text-ink-2">steps {row.steps}</span>
             )}
             {row.meshQuality != null && (
-              <span className="px-1.5 py-0.5 rounded bg-gray-800 text-gray-300">mesh {row.meshQuality}</span>
+              <span className="px-1.5 py-0.5 rounded bg-surface-2 text-ink-2">mesh {row.meshQuality}</span>
             )}
             {row.textureQuality != null && (
-              <span className="px-1.5 py-0.5 rounded bg-gray-800 text-gray-300">tex {row.textureQuality}</span>
+              <span className="px-1.5 py-0.5 rounded bg-surface-2 text-ink-2">tex {row.textureQuality}</span>
             )}
             {row.textureResolution && (
-              <span className="px-1.5 py-0.5 rounded bg-gray-800 text-gray-300">{row.textureResolution}px</span>
+              <span className="px-1.5 py-0.5 rounded bg-surface-2 text-ink-2">{row.textureResolution}px</span>
             )}
             {row.polygonTarget && (
-              <span className="px-1.5 py-0.5 rounded bg-gray-800 text-gray-300">{(row.polygonTarget / 1000).toFixed(0)}k tris</span>
+              <span className="px-1.5 py-0.5 rounded bg-surface-2 text-ink-2">{(row.polygonTarget / 1000).toFixed(0)}k tris</span>
             )}
             {row.seed != null && (
-              <span className="px-1.5 py-0.5 rounded bg-gray-800 text-gray-300">seed {row.seed}</span>
+              <span className="px-1.5 py-0.5 rounded bg-surface-2 text-ink-2">seed {row.seed}</span>
             )}
             {row.bytes != null && (
-              <span className="px-1.5 py-0.5 rounded bg-gray-800 text-gray-300">{fmtBytes(row.bytes)}</span>
+              <span className="px-1.5 py-0.5 rounded bg-surface-2 text-ink-2">{fmtBytes(row.bytes)}</span>
             )}
           </div>
           {/* Actions */}
@@ -140,7 +140,7 @@ function MeshCard({ row, onView, onDelete }) {
               </>
             )}
             <button onClick={() => setOpen(o => !o)}
-              className="text-[10px] font-semibold px-2 py-1 rounded border border-gray-700 hover:border-gray-500 text-gray-300">
+              className="text-[10px] font-semibold px-2 py-1 rounded border border-gray-700 hover:border-gray-500 text-ink-2">
               {open ? 'Hide inputs' : 'Inputs'}
             </button>
             <button onClick={() => onDelete?.(row)}
@@ -154,26 +154,26 @@ function MeshCard({ row, onView, onDelete }) {
           Live progress message included so a processing card answers
           "what's happening right now" without an extra modal hop. */}
       {open && (
-        <div className="border-t border-gray-800 bg-gray-950/40 px-3 py-2 text-[11px] font-mono space-y-1">
-          <div><span className="text-gray-500">jobId · </span>{row.jobId}</div>
-          <div><span className="text-gray-500">created · </span>{row.createdAt}</div>
+        <div className="border-t border-line bg-bg/40 px-3 py-2 text-[11px] font-mono space-y-1">
+          <div><span className="text-ink-3">jobId · </span>{row.jobId}</div>
+          <div><span className="text-ink-3">created · </span>{row.createdAt}</div>
           {row.completedAt && (
-            <div><span className="text-gray-500">completed · </span>{row.completedAt}</div>
+            <div><span className="text-ink-3">completed · </span>{row.completedAt}</div>
           )}
           {row.guidance != null && (
-            <div><span className="text-gray-500">guidance · </span>{row.guidance}</div>
+            <div><span className="text-ink-3">guidance · </span>{row.guidance}</div>
           )}
           {row.negativePrompt && (
-            <div><span className="text-gray-500">negative · </span>{row.negativePrompt}</div>
+            <div><span className="text-ink-3">negative · </span>{row.negativePrompt}</div>
           )}
           {isLive && row.progressMessage && (
-            <div><span className="text-gray-500">step · </span>{row.progressMessage}</div>
+            <div><span className="text-ink-3">step · </span>{row.progressMessage}</div>
           )}
           {row.imageUrl && (
-            <div className="break-all"><span className="text-gray-500">imageUrl · </span>{row.imageUrl}</div>
+            <div className="break-all"><span className="text-ink-3">imageUrl · </span>{row.imageUrl}</div>
           )}
           {row.glbUrl && (
-            <div className="break-all"><span className="text-gray-500">glbUrl · </span>{row.glbUrl}</div>
+            <div className="break-all"><span className="text-ink-3">glbUrl · </span>{row.glbUrl}</div>
           )}
         </div>
       )}
@@ -235,10 +235,10 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
       {/* Header — title + status filter chips + refresh */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-white">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-1">
             Mesh library
           </h3>
-          <span className="text-[10px] text-gray-500 font-mono">
+          <span className="text-[10px] text-ink-3 font-mono">
             {total.toLocaleString()} job{total === 1 ? '' : 's'}
           </span>
         </div>
@@ -249,21 +249,21 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
               className={`text-[10px] px-2 py-1 rounded-md border transition-colors ${
                 statusFilter === s
                   ? 'border-amber-400/60 bg-amber-500/12 text-amber-200'
-                  : 'border-gray-800 text-gray-400 hover:border-gray-700'
+                  : 'border-line text-ink-2 hover:border-gray-700'
               }`}>
               {s}
             </button>
           ))}
           <button onClick={load}
-            className="text-[10px] font-semibold px-2 py-1 rounded-md border border-gray-800 hover:border-gray-700 text-gray-400 inline-flex items-center gap-1">
+            className="text-[10px] font-semibold px-2 py-1 rounded-md border border-line hover:border-gray-700 text-ink-2 inline-flex items-center gap-1">
             <ReloadOutlined /> Refresh
           </button>
         </div>
       </div>
 
-      {loading && !items.length && <p className="text-xs text-gray-500">Loading…</p>}
+      {loading && !items.length && <p className="text-xs text-ink-3">Loading…</p>}
       {!loading && !items.length && (
-        <p className="text-xs text-gray-500 py-10 text-center">
+        <p className="text-xs text-ink-3 py-10 text-center">
           No mesh jobs{statusFilter !== 'all' ? ` with status "${statusFilter}"` : ''} yet.
         </p>
       )}
@@ -277,7 +277,7 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
         ))}
       </ul>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-gray-800">
+      <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-line">
         <Pagination
           current={page}
           pageSize={pageSize}

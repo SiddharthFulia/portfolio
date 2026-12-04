@@ -47,9 +47,9 @@ export function readTags(pgn) {
 }
 
 const RESULT_TONE = {
-  '1-0':    'text-amber-200 bg-amber-500/15 border-amber-500/40',
-  '0-1':    'text-cyan-200 bg-cyan-500/15 border-cyan-500/40',
-  '1/2-1/2':'text-gray-300 bg-gray-700/40 border-gray-600',
+  '1-0':    'text-accent bg-accent/15 border-accent/40',
+  '0-1':    'text-accent-cyan bg-accent-cyan/15 border-accent-cyan/40',
+  '1/2-1/2':'text-ink-2 bg-surface-2/40 border-line-strong',
   '*':      'text-violet-300 bg-violet-500/15 border-violet-500/40',
 }
 
@@ -139,9 +139,9 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
 
   return (
     <>
-      <div className="luxe-card p-3 space-y-2">
-        <label className="text-[10px] uppercase tracking-wider text-gray-500 block">Upload PGN file</label>
-        <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border-2 border-dashed border-gray-700 hover:border-amber-400/60 hover:bg-amber-500/5 transition-colors cursor-pointer text-xs text-gray-400 hover:text-amber-200">
+      <div className="glass-surface rounded-2xl p-3 space-y-2">
+        <label className="text-[10px] uppercase tracking-wider text-ink-3 block">Upload PGN file</label>
+        <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border-2 border-dashed border-line-strong hover:border-accent/60 hover:bg-accent/5 transition-colors cursor-pointer text-xs text-ink-2 hover:text-accent">
           <span className="text-base">📁</span>
           <span>Drop or pick a <span className="font-mono">.pgn</span> file</span>
           <input type="file" accept=".pgn,.txt,text/plain,application/x-chess-pgn"
@@ -149,9 +149,9 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
             onChange={(e) => handleFile(e.target.files?.[0])} />
         </label>
         {error && (
-          <p className="text-[10px] text-rose-400 font-mono">{error}</p>
+          <p className="text-[10px] text-accent-rose font-mono">{error}</p>
         )}
-        <p className="text-[10px] text-gray-600 leading-snug">
+        <p className="text-[10px] text-ink-3 leading-snug">
           Single-game and multi-game PGN files supported. Multi-game files
           open a picker so you can choose which game to load.
         </p>
@@ -165,13 +165,13 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
         width={640}
       >
         {games.length > 1 && (
-          <div className="mb-3 flex items-center justify-between gap-2 px-2 py-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5">
-            <span className="text-xs text-emerald-200/90">
+          <div className="mb-3 flex items-center justify-between gap-2 px-2 py-2 rounded-lg border border-accent-emerald/30 bg-accent-emerald/5">
+            <span className="text-xs text-accent-emerald/90">
               💾 Save all {games.length} games into a single collection?
             </span>
             <button
               onClick={openBulkSave}
-              className="text-[11px] font-semibold px-2.5 py-1 rounded border border-emerald-400/60 hover:border-emerald-300 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-100 transition-colors">
+              className="text-[11px] font-semibold px-2.5 py-1 rounded border border-accent-emerald/60 hover:border-accent-emerald bg-accent-emerald/15 hover:bg-accent-emerald/25 text-accent-emerald transition-colors">
               Save all to collection
             </button>
           </div>
@@ -183,18 +183,18 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
               <li key={i}>
                 <button
                   onClick={() => pick(i)}
-                  className="w-full text-left rounded-lg border border-gray-800 hover:border-amber-400/60 bg-gray-900/40 hover:bg-gray-900/80 p-2.5 transition-colors group">
+                  className="w-full text-left rounded-lg border border-line hover:border-accent/60 bg-surface-1/40 hover:bg-surface-1/80 p-2.5 transition-colors group">
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-xs font-semibold text-gray-100 truncate">
-                      {t.white}{t.whiteElo && <span className="text-amber-400/80 ml-1">({t.whiteElo})</span>}
-                      <span className="text-gray-500 mx-1.5">vs</span>
-                      {t.black}{t.blackElo && <span className="text-cyan-400/80 ml-1">({t.blackElo})</span>}
+                    <span className="text-xs font-semibold text-ink-1 truncate">
+                      {t.white}{t.whiteElo && <span className="text-accent/80 ml-1">({t.whiteElo})</span>}
+                      <span className="text-ink-3 mx-1.5">vs</span>
+                      {t.black}{t.blackElo && <span className="text-accent-cyan/80 ml-1">({t.blackElo})</span>}
                     </span>
                     <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${RESULT_TONE[t.result] || RESULT_TONE['*']}`}>
                       {t.result === '1/2-1/2' ? '½-½' : t.result}
                     </span>
                   </div>
-                  <p className="text-[10px] text-gray-500 font-mono truncate">
+                  <p className="text-[10px] text-ink-3 font-mono truncate">
                     {[t.event, t.site, t.date, t.eco].filter(Boolean).join(' · ')}
                   </p>
                 </button>
@@ -215,7 +215,7 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
         width={460}
         centered
       >
-        <p className="text-xs text-gray-400 mb-2">
+        <p className="text-xs text-ink-2 mb-2">
           Pick a collection name. All {games.length} games from this PGN will
           be filed under it in your saved-games library.
         </p>

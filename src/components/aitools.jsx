@@ -3,7 +3,8 @@
 // duplicating code. Each export is the same component AIStudio used.
 
 import { useState, useRef, useEffect } from 'react'
-import { Input, Button, Select } from 'antd'
+import { Input, Select } from 'antd'
+import { Button } from './ui'
 import {
   PictureOutlined, SoundOutlined, FileTextOutlined, EyeOutlined,
   DownloadOutlined, CopyOutlined, CheckOutlined,
@@ -12,7 +13,7 @@ import { generateImage, geminiVision, summarizeText, textToSpeech } from '../api
 import ReactMarkdown from 'react-markdown'
 import CameraCapture from './CameraCapture'
 
-const P = 'animate-pulse bg-gray-800 rounded-xl'
+const P = 'animate-pulse bg-surface-2 rounded-xl'
 
 // ─── Fast Image Gen ───
 // Two routing tiers — neutral labels keep the user from caring about
@@ -49,17 +50,17 @@ export function FastImageGen() {
   return (
     <div className="space-y-5">
       <div>
-        <p className="text-gray-500 text-[10px] font-semibold uppercase tracking-wider mb-2">Provider</p>
+        <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">Provider</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {PROVIDERS.map(p => (
             <button key={p.id} onClick={() => setProvider(p.id)}
               className={`p-3 rounded-lg border text-left transition-colors ${
                 provider === p.id
                   ? 'border-fuchsia-500 bg-fuchsia-500/10'
-                  : 'border-gray-700 bg-gray-800/40 hover:bg-gray-800'
+                  : 'border-line-strong bg-surface-2/40 hover:bg-surface-2'
               }`}>
-              <div className={`text-sm font-semibold ${provider === p.id ? 'text-fuchsia-300' : 'text-gray-300'}`}>{p.label}</div>
-              <div className="text-[10px] text-gray-500 mt-0.5">{p.desc}</div>
+              <div className={`text-sm font-semibold ${provider === p.id ? 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-2'}`}>{p.label}</div>
+              <div className="text-[10px] text-ink-3 mt-0.5">{p.desc}</div>
             </button>
           ))}
         </div>
@@ -69,7 +70,7 @@ export function FastImageGen() {
         <Input.TextArea value={prompt} onChange={e => setPrompt(e.target.value)}
           placeholder="A futuristic city at sunset, cyberpunk style, neon lights..."
           autoSize={{ minRows: 2, maxRows: 4 }} className="flex-1" />
-        <Button type="primary" onClick={generate} loading={loading} disabled={!prompt.trim()}
+        <Button variant="primary" onClick={generate} loading={loading} disabled={!prompt.trim()}
           icon={<PictureOutlined />} style={{ height: 'auto', minHeight: 60 }}>
           {loading ? 'Generating…' : 'Generate'}
         </Button>
@@ -78,37 +79,37 @@ export function FastImageGen() {
       <div className="flex flex-wrap gap-2">
         {['A majestic dragon in space', 'Cute robot reading a book', 'Abstract colorful fluid art', 'Cyberpunk Tokyo street', 'Watercolor mountain landscape'].map(s => (
           <button key={s} onClick={() => setPrompt(s)}
-            className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-400 text-xs rounded-lg transition-colors">{s}</button>
+            className="px-3 py-1.5 bg-surface-2 hover:bg-surface-1 text-ink-2 text-xs rounded-lg transition-colors">{s}</button>
         ))}
       </div>
 
       {error && (
-        <div className="p-4 bg-gray-800/60 border border-gray-700 rounded-xl">
-          <p className="text-yellow-400 text-sm font-medium">
+        <div className="p-4 bg-surface-2/60 border border-line-strong rounded-xl">
+          <p className="text-accent text-sm font-medium">
             {error.includes('429') || error.includes('rate') || error.includes('limit') || error.includes('quota') ? 'High demand right now' : 'Generation failed'}
           </p>
-          <p className="text-gray-500 text-xs mt-0.5">
+          <p className="text-ink-3 text-xs mt-0.5">
             {error.includes('loading') ? 'The AI model is warming up. Please try again in 30 seconds.' :
              error.includes('429') || error.includes('rate') || error.includes('quota') ? 'Too many requests. Please wait a moment and try again.' : error}
           </p>
         </div>
       )}
 
-      {loading && <div className={`${P} h-80 w-full flex items-center justify-center`}><span className="text-gray-600 text-sm">Generating image…</span></div>}
+      {loading && <div className={`${P} h-80 w-full flex items-center justify-center`}><span className="text-ink-3 text-sm">Generating image…</span></div>}
 
       {image && (
-        <div className="rounded-2xl overflow-hidden border border-gray-700">
-          <img src={image} alt={prompt} className="w-full max-h-[500px] object-contain bg-black" />
-          <div className="flex items-center justify-between p-3 bg-gray-800/60">
-            <span className="text-gray-400 text-xs truncate max-w-[70%]">{prompt}</span>
+        <div className="rounded-2xl overflow-hidden border border-line-strong">
+          <img src={image} alt={prompt} className="w-full max-h-[500px] object-contain bg-bg" />
+          <div className="flex items-center justify-between p-3 bg-surface-2/60">
+            <span className="text-ink-2 text-xs truncate max-w-[70%]">{prompt}</span>
             <Button icon={<DownloadOutlined />} onClick={download} size="small">Download</Button>
           </div>
         </div>
       )}
 
       {!image && !loading && !error && (
-        <div className="h-64 rounded-2xl border border-gray-800 bg-gray-900/50 flex items-center justify-center">
-          <div className="text-center text-gray-600"><PictureOutlined style={{ fontSize: 40 }} /><p className="text-sm mt-2">Type a prompt and click Generate</p></div>
+        <div className="h-64 rounded-2xl border border-line bg-surface-1/50 flex items-center justify-center">
+          <div className="text-center text-ink-3"><PictureOutlined style={{ fontSize: 40 }} /><p className="text-sm mt-2">Type a prompt and click Generate</p></div>
         </div>
       )}
     </div>
@@ -152,15 +153,15 @@ export function VisionAI() {
         <Input value={prompt} onChange={e => setPrompt(e.target.value)}
           placeholder="What do you want to know about this image?"
           className="flex-1" size="large" />
-        <Button type="primary" onClick={analyze} loading={loading} disabled={!image}
+        <Button variant="primary" onClick={analyze} loading={loading} disabled={!image}
           icon={<EyeOutlined />} size="large">Analyze</Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           {image ? (
-            <div className="rounded-xl overflow-hidden border border-gray-700">
-              <img src={image} alt="Upload" className="w-full max-h-80 object-contain bg-black" />
+            <div className="rounded-xl overflow-hidden border border-line-strong">
+              <img src={image} alt="Upload" className="w-full max-h-80 object-contain bg-bg" />
               <div className="p-2 flex justify-between">
                 <Button size="small" onClick={() => fileRef.current?.click()}>Change</Button>
                 <Button size="small" onClick={() => { setImage(null); setResult(null) }}>Clear</Button>
@@ -168,14 +169,14 @@ export function VisionAI() {
             </div>
           ) : (
             <div className="space-y-2">
-              <div className="h-48 rounded-xl border-2 border-dashed border-gray-700 flex items-center justify-center cursor-pointer hover:border-gray-500 transition-colors"
+              <div className="h-48 rounded-xl border-2 border-dashed border-line-strong flex items-center justify-center cursor-pointer hover:border-ink-3/60 transition-colors"
                 onClick={() => fileRef.current?.click()}>
-                <div className="text-center text-gray-500"><PictureOutlined style={{ fontSize: 40 }} /><p className="text-sm mt-2">Click to upload image</p></div>
+                <div className="text-center text-ink-3"><PictureOutlined style={{ fontSize: 40 }} /><p className="text-sm mt-2">Click to upload image</p></div>
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex-1 h-px bg-gray-800" />
-                <span className="text-[10px] uppercase tracking-wider text-gray-600">or snap</span>
-                <div className="flex-1 h-px bg-gray-800" />
+                <div className="flex-1 h-px bg-surface-2" />
+                <span className="text-[10px] uppercase tracking-wider text-ink-3">or snap</span>
+                <div className="flex-1 h-px bg-surface-2" />
               </div>
               <CameraCapture accentColor="#22d3ee" onSnap={(dataUrl) => setImage(dataUrl)} />
             </div>
@@ -188,7 +189,7 @@ export function VisionAI() {
           {isOffline && (
             <div className="p-4 bg-amber-900/20 border border-amber-700/40 rounded-xl">
               <p className="text-amber-300 text-sm font-semibold">Image vision is offline</p>
-              <p className="text-gray-400 text-xs mt-1 leading-relaxed">
+              <p className="text-ink-2 text-xs mt-1 leading-relaxed">
                 The image-vision lane is currently disabled. Use the
                 <span className="text-cyan-300"> AI Chat</span> page and pick a Studio Pro
                 vision model (Qwen2.5-VL, Llama Vision) for image Q&amp;A — Groq alternatives
@@ -198,14 +199,14 @@ export function VisionAI() {
           )}
           {error && !isOffline && <div className="p-4 bg-red-900/20 border border-red-800/40 rounded-xl text-red-400 text-sm">{error}</div>}
           {result && (
-            <div className="p-4 bg-gray-900 border border-gray-700 rounded-xl max-h-80 overflow-y-auto">
-              <div className="text-sm text-gray-200 leading-relaxed prose-invert">
+            <div className="p-4 bg-surface-1 border border-line-strong rounded-xl max-h-80 overflow-y-auto">
+              <div className="text-sm text-ink-1 leading-relaxed">
                 <ReactMarkdown>{result}</ReactMarkdown>
               </div>
             </div>
           )}
           {!result && !loading && !error && (
-            <div className="h-64 rounded-xl border border-gray-800 bg-gray-900/50 flex items-center justify-center text-gray-600 text-sm">
+            <div className="h-64 rounded-xl border border-line bg-surface-1/50 flex items-center justify-center text-ink-3 text-sm">
               Upload an image and click Analyze
             </div>
           )}
@@ -281,9 +282,9 @@ export function FastTTS() {
   return (
     <div className="space-y-5">
       <div className="flex gap-2">
-        <Button size="small" type={mode === 'browser' ? 'primary' : 'default'}
+        <Button size="small" variant={mode === 'browser' ? 'primary' : 'secondary'}
           onClick={() => setMode('browser')}>🌐 Browser Voice</Button>
-        <Button size="small" type={mode === 'cloud' ? 'primary' : 'default'}
+        <Button size="small" variant={mode === 'cloud' ? 'primary' : 'secondary'}
           onClick={() => setMode('cloud')}>☁ Cloud Voice</Button>
       </div>
 
@@ -297,45 +298,45 @@ export function FastTTS() {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Voice</label>
+              <label className="text-xs text-ink-2 mb-1 block">Voice</label>
               <Select value={selectedVoice} onChange={setSelectedVoice} size="small" style={{ width: '100%' }}
                 showSearch filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
                 options={voices.map(v => ({ value: v.name, label: `${v.name} (${v.lang})` }))} />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Speed: {rate}×</label>
+              <label className="text-xs text-ink-2 mb-1 block">Speed: {rate}×</label>
               <input type="range" min="0.5" max="2" step="0.1" value={rate} onChange={e => setRate(parseFloat(e.target.value))}
-                className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-fuchsia-500" />
+                className="w-full h-1.5 bg-ink-1/15 rounded-lg appearance-none cursor-pointer accent-fuchsia-500" />
             </div>
             <div>
-              <label className="text-xs text-gray-400 mb-1 block">Pitch: {pitch}</label>
+              <label className="text-xs text-ink-2 mb-1 block">Pitch: {pitch}</label>
               <input type="range" min="0.5" max="2" step="0.1" value={pitch} onChange={e => setPitch(parseFloat(e.target.value))}
-                className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-fuchsia-500" />
+                className="w-full h-1.5 bg-ink-1/15 rounded-lg appearance-none cursor-pointer accent-fuchsia-500" />
             </div>
           </div>
           <div className="flex gap-2">
-            <Button type="primary" onClick={speakBrowser} disabled={!text.trim() || speaking}
+            <Button variant="primary" onClick={speakBrowser} disabled={!text.trim() || speaking}
               icon={<SoundOutlined />}>{speaking ? 'Speaking…' : 'Speak'}</Button>
-            {speaking && <Button onClick={stop} danger>Stop</Button>}
+            {speaking && <Button onClick={stop} variant="danger">Stop</Button>}
           </div>
         </>
       ) : (
         <>
           <div>
-            <label className="text-xs text-gray-400 mb-1 block">Voice</label>
+            <label className="text-xs text-ink-2 mb-1 block">Voice</label>
             <Select value={cloudVoice} onChange={setCloudVoice} size="small" style={{ width: 220 }} options={CLOUD_VOICES} />
           </div>
-          <Button type="primary" onClick={speakCloud} loading={loading} disabled={!text.trim()}
+          <Button variant="primary" onClick={speakCloud} loading={loading} disabled={!text.trim()}
             icon={<SoundOutlined />}>{loading ? 'Generating…' : 'Generate Audio'}</Button>
           {error && (
-            <div className="p-4 bg-gray-800/60 border border-gray-700 rounded-xl">
-              <p className="text-yellow-400 text-sm font-medium">Cloud TTS unavailable</p>
-              <p className="text-gray-500 text-xs mt-1">Google Cloud TTS needs billing. Use Browser Voice instead — instant, no setup.</p>
+            <div className="p-4 bg-surface-2/60 border border-line-strong rounded-xl">
+              <p className="text-accent text-sm font-medium">Cloud TTS unavailable</p>
+              <p className="text-ink-3 text-xs mt-1">Google Cloud TTS needs billing. Use Browser Voice instead — instant, no setup.</p>
               <Button size="small" className="mt-2" onClick={() => setMode('browser')}>Switch to Browser Voice</Button>
             </div>
           )}
           {audio && (
-            <div className="p-4 bg-gray-900 border border-gray-700 rounded-xl">
+            <div className="p-4 bg-surface-1 border border-line-strong rounded-xl">
               <audio controls src={audio} className="w-full" />
               <Button size="small" className="mt-2" icon={<DownloadOutlined />}
                 onClick={() => { const a = document.createElement('a'); a.href = audio; a.download = 'speech.mp3'; a.click() }}>
@@ -373,20 +374,20 @@ export function Summarizer() {
       <Input.TextArea value={text} onChange={e => setText(e.target.value)}
         placeholder="Paste a long article or text to summarize…"
         autoSize={{ minRows: 5, maxRows: 10 }} />
-      <Button type="primary" onClick={summarize} loading={loading} disabled={!text.trim()}
+      <Button variant="primary" onClick={summarize} loading={loading} disabled={!text.trim()}
         icon={<FileTextOutlined />}>
         {loading ? 'Summarizing…' : 'Summarize'}
       </Button>
       {error && <div className="p-4 bg-red-900/20 border border-red-800/40 rounded-xl text-red-400 text-sm">{error}</div>}
       {summary && (
-        <div className="p-4 bg-gray-900 border border-gray-700 rounded-xl">
+        <div className="p-4 bg-surface-1 border border-line-strong rounded-xl">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-gray-500 font-semibold uppercase">Summary</span>
+            <span className="text-xs text-ink-3 font-semibold uppercase">Summary</span>
             <Button size="small" icon={copied ? <CheckOutlined /> : <CopyOutlined />} onClick={copy}>
               {copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
-          <p className="text-gray-200 text-sm leading-relaxed">{summary}</p>
+          <p className="text-ink-1 text-sm leading-relaxed">{summary}</p>
         </div>
       )}
     </div>

@@ -67,15 +67,15 @@ const FractalExplorer = () => {
   const reset = () => { setView(INIT); setMaxIter(80); setDepth(0) }
 
   return (
-    <div className='bg-gray-900 rounded-xl p-5'>
+    <div className='bg-surface-1 rounded-xl p-5'>
       <div className='flex flex-wrap gap-3 mb-4 items-center'>
-        <div className='text-sm text-gray-400'>
+        <div className='text-sm text-ink-2'>
           Click anywhere to <span className='text-cyan-400'>zoom in</span>
         </div>
-        <span className='text-xs text-gray-600'>Depth: <span className='text-purple-400'>{depth}×</span></span>
-        <span className='text-xs text-gray-600'>Iterations: <span className='text-white'>{maxIter}</span></span>
+        <span className='text-xs text-ink-3'>Depth: <span className='text-purple-400'>{depth}×</span></span>
+        <span className='text-xs text-ink-3'>Iterations: <span className='text-ink-1'>{maxIter}</span></span>
         <button onClick={reset}
-          className='ml-auto px-3 py-1.5 bg-gray-800 text-gray-300 rounded-lg text-sm hover:bg-gray-700'>
+          className='ml-auto px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700'>
           Reset
         </button>
       </div>
@@ -92,7 +92,7 @@ const FractalExplorer = () => {
         )}
       </div>
 
-      <p className='text-xs text-gray-600 mt-3'>
+      <p className='text-xs text-ink-3 mt-3'>
         Mandelbrot set — z(n+1) = z(n)² + c · Each colour = escape speed · Black = never escapes (part of the set)
       </p>
     </div>

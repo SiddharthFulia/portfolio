@@ -91,7 +91,7 @@ function fmtBytes(n) {
 // Stringify cell values for the table view. JSON-detect objects/arrays
 // (sometimes columns hold JSON strings), truncate long blobs.
 function renderCell(v) {
-  if (v == null) return <span className="text-gray-600 italic">null</span>
+  if (v == null) return <span className="text-ink-3 italic">null</span>
   if (typeof v === 'boolean') return v ? '1' : '0'
   if (typeof v === 'number') return <span className="tabular-nums">{v.toLocaleString()}</span>
   if (typeof v === 'object') {
@@ -288,7 +288,7 @@ export default function DbExplorer() {
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
         {/* ── Left: table list ───────────────────────────── */}
-        <aside className="lg:col-span-1 rounded-2xl border border-white/10 bg-white/[0.02] p-3 max-h-[70vh] overflow-y-auto">
+        <aside className="lg:col-span-1 rounded-2xl border border-line bg-ink-1/[0.02] p-3 max-h-[70vh] overflow-y-auto">
           <Input
             allowClear
             size="small"
@@ -299,9 +299,9 @@ export default function DbExplorer() {
             className="mb-2"
           />
           {tablesLoading && tables.length === 0 ? (
-            <div className="text-xs text-gray-500 px-2 py-3">Loading schema…</div>
+            <div className="text-xs text-ink-3 px-2 py-3">Loading schema…</div>
           ) : visibleTables.length === 0 ? (
-            <div className="text-xs text-gray-500 px-2 py-3">No tables match.</div>
+            <div className="text-xs text-ink-3 px-2 py-3">No tables match.</div>
           ) : (
             <ul className="space-y-1">
               {visibleTables.map(t => {
@@ -315,14 +315,14 @@ export default function DbExplorer() {
                         'w-full text-left px-2 py-1.5 rounded-lg transition border flex items-center justify-between gap-2',
                         active
                           ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
-                          : 'border-transparent hover:bg-white/5 text-gray-300',
+                          : 'border-transparent hover:bg-white/5 text-ink-2',
                       ].join(' ')}
                     >
                       <span className="font-mono text-[11px] truncate flex items-center gap-1.5">
                         {active && <RightOutlined className="text-[8px]" />}
                         {t.name}
                       </span>
-                      <span className="text-[10px] tabular-nums text-gray-400 shrink-0">
+                      <span className="text-[10px] tabular-nums text-ink-2 shrink-0">
                         {(t.rowCount || 0).toLocaleString()}
                       </span>
                     </button>
@@ -335,7 +335,7 @@ export default function DbExplorer() {
 
         {/* ── Right: rows + query mode ──────────────────── */}
         <section className="lg:col-span-3 space-y-3">
-          <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+          <div className="rounded-2xl border border-line bg-ink-1/[0.02] p-3">
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <DatabaseOutlined className="text-amber-300" />
               <span className="font-mono text-xs text-gray-200">
@@ -369,20 +369,20 @@ export default function DbExplorer() {
             {!selected ? (
               <Empty description="Pick a table on the left." />
             ) : rowsLoading && !rowsData ? (
-              <div className="text-xs text-gray-500 py-6 text-center">Loading rows…</div>
+              <div className="text-xs text-ink-3 py-6 text-center">Loading rows…</div>
             ) : rowsData?.rows?.length ? (
               // max-h cap + sticky header — keeps the Groq query panel
               // always visible below the fold instead of pushed off-screen
               // when the user picks 200 rows/page on a wide table.
               <div className="overflow-auto max-h-[55vh] rounded-lg border border-white/5">
                 <table className="w-full text-[11px]">
-                  <thead className="bg-white/[0.03] border-b border-white/10 sticky top-0 z-10 backdrop-blur">
+                  <thead className="bg-ink-1/[0.03] border-b border-line sticky top-0 z-10 backdrop-blur">
                     <tr>
                       {(rowsData.columns || []).map(c => {
                         const colName = c.name || c
                         const active = orderBy === colName
                         return (
-                          <th key={colName} className="text-left px-2 py-1.5 font-mono text-[10px] text-gray-400 uppercase tracking-wider">
+                          <th key={colName} className="text-left px-2 py-1.5 font-mono text-[10px] text-ink-2 uppercase tracking-wider">
                             <button
                               type="button"
                               onClick={() => {
@@ -403,7 +403,7 @@ export default function DbExplorer() {
                   </thead>
                   <tbody>
                     {rowsData.rows.map((row, i) => (
-                      <tr key={i} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02]">
+                      <tr key={i} className="border-b border-ink-1/[0.04] last:border-0 hover:bg-ink-1/[0.02]">
                         {(rowsData.columns || []).map(c => {
                           const colName = c.name || c
                           return (
@@ -465,7 +465,7 @@ export default function DbExplorer() {
                           >
                             <BulbOutlined /> {askLoading ? 'Asking Groq…' : 'Ask Groq'}
                           </Button>
-                          <span className="text-[10px] text-gray-500 font-mono">
+                          <span className="text-[10px] text-ink-3 font-mono">
                             llama-3.3-70b-versatile · read-only SELECT only
                           </span>
                         </div>
@@ -491,12 +491,12 @@ export default function DbExplorer() {
 
                         {askResult && (
                           <div ref={askResultRef} className="space-y-2">
-                            <div className="rounded-lg border border-white/10 bg-black/30 p-2">
-                              <div className="text-[10px] uppercase tracking-wider text-gray-400 mb-1">Generated SQL</div>
+                            <div className="rounded-lg border border-line bg-black/30 p-2">
+                              <div className="text-[10px] uppercase tracking-wider text-ink-2 mb-1">Generated SQL</div>
                               <pre className="font-mono text-[11px] whitespace-pre-wrap text-cyan-200">{askResult.generatedSql}</pre>
                             </div>
                             {askResult.explanation && (
-                              <div className="rounded-lg border border-white/10 bg-black/20 p-2 text-xs text-gray-300">
+                              <div className="rounded-lg border border-line bg-black/20 p-2 text-xs text-ink-2">
                                 <BulbOutlined className="text-amber-300 mr-1" />
                                 {askResult.explanation}
                               </div>
@@ -528,7 +528,7 @@ export default function DbExplorer() {
                           >
                             <ThunderboltOutlined /> {sqlLoading ? 'Running…' : 'Run SQL'}
                           </Button>
-                          <span className="text-[10px] text-gray-500 font-mono">
+                          <span className="text-[10px] text-ink-3 font-mono">
                             SELECT only · auto-LIMIT 200 · prefix `-- chart:bar xKey=… yKeys=…` to render
                           </span>
                         </div>
@@ -591,8 +591,8 @@ function ResultViewer({ result, chart }) {
   if (!result) return null
 
   return (
-    <div className="rounded-lg border border-white/10 bg-black/30">
-      <div className="px-2 py-1.5 border-b border-white/5 flex items-center gap-2 text-[10px] uppercase tracking-wider text-gray-400 font-mono">
+    <div className="rounded-lg border border-line bg-black/30">
+      <div className="px-2 py-1.5 border-b border-white/5 flex items-center gap-2 text-[10px] uppercase tracking-wider text-ink-2 font-mono">
         <span>{result.rowCount} rows</span>
         {typeof result.durationMs === 'number' && <span>· {result.durationMs} ms</span>}
         {cols.length > 0 && <span>· {cols.length} cols</span>}
@@ -622,21 +622,21 @@ function ResultViewer({ result, chart }) {
 
 function ResultTable({ rows, cols }) {
   if (!rows?.length) {
-    return <div className="px-2 py-3 text-xs text-gray-500">Empty result.</div>
+    return <div className="px-2 py-3 text-xs text-ink-3">Empty result.</div>
   }
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[11px]">
-        <thead className="bg-white/[0.03] border-b border-white/10">
+        <thead className="bg-ink-1/[0.03] border-b border-line">
           <tr>
             {cols.map(c => (
-              <th key={c} className="text-left px-2 py-1 font-mono text-[10px] text-gray-400 uppercase tracking-wider">{c}</th>
+              <th key={c} className="text-left px-2 py-1 font-mono text-[10px] text-ink-2 uppercase tracking-wider">{c}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={i} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02]">
+            <tr key={i} className="border-b border-ink-1/[0.04] last:border-0 hover:bg-ink-1/[0.02]">
               {cols.map(c => (
                 <td key={c} className="px-2 py-1 align-top max-w-[260px] truncate">
                   {renderCell(row[c])}

@@ -23,9 +23,9 @@ export default function GithubRepoViz({ data }) {
       />
       <div className='grid grid-cols-4 gap-2 mt-2'>
         {stats.map(([label, val]) => (
-          <div key={label} className='bg-white/[0.03] rounded px-2 py-2 text-center'>
-            <div className='text-white font-bold text-sm'>{val != null ? val.toLocaleString() : '—'}</div>
-            <div className='text-[10px] uppercase tracking-widest text-gray-500'>{label}</div>
+          <div key={label} className='bg-ink-1/[0.03] rounded px-2 py-2 text-center'>
+            <div className='text-ink-1 font-bold text-sm'>{val != null ? val.toLocaleString() : '—'}</div>
+            <div className='text-[10px] uppercase tracking-widest text-ink-3'>{label}</div>
           </div>
         ))}
       </div>
@@ -36,7 +36,7 @@ export default function GithubRepoViz({ data }) {
           ))}
         </div>
       )}
-      <div className='text-[10px] text-gray-500 mt-2'>
+      <div className='text-[10px] text-ink-3 mt-2'>
         Last push {data.pushed_at ? new Date(data.pushed_at).toLocaleDateString() : '—'}
         {data.license?.spdx_id && <> · {data.license.spdx_id}</>}
       </div>

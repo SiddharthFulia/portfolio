@@ -94,24 +94,24 @@ export default function VariantsHub({ activeMode }) {
   if (!variant) return null
   return (
     <section className="mt-6">
-      <div className="luxe-card p-4 sm:p-5 border-amber-500/30">
+      <div className="glass-surface rounded-2xl p-4 sm:p-5 border-accent/30">
         <div className="flex items-start gap-3 mb-3 flex-wrap">
           <div className="flex items-center gap-2.5">
             <span className="text-2xl leading-none">{variant.icon}</span>
             <div>
-              <h3 className="text-base font-bold text-amber-200">{variant.name}</h3>
-              <p className="text-[10px] uppercase tracking-wider text-gray-500">
+              <h3 className="text-base font-bold text-accent">{variant.name}</h3>
+              <p className="text-[10px] uppercase tracking-wider text-ink-3">
                 {variant.aka} · ECO {variant.eco}
               </p>
             </div>
           </div>
-          <span className="ml-auto text-[10px] font-mono px-2 py-0.5 rounded-lg border border-fuchsia-400/40 bg-fuchsia-500/10 text-fuchsia-200">
+          <span className="ml-auto text-[10px] font-mono px-2 py-0.5 rounded-lg border border-accent-fuchsia/40 bg-accent-fuchsia/10 text-accent-fuchsia">
             Rules: {variant.rulesBy}
           </span>
         </div>
-        <p className="text-sm text-gray-300 leading-relaxed">{variant.summary}</p>
+        <p className="text-sm text-ink-2 leading-relaxed">{variant.summary}</p>
         {!variant.engine && (
-          <p className="mt-3 text-[11px] text-gray-500 italic">
+          <p className="mt-3 text-[11px] text-ink-3 italic">
             Stockfish doesn&apos;t play this variant — pass-and-play only. The board enforces
             legality via Lichess&apos;s chessops library (the same rules engine lichess.org uses).
           </p>

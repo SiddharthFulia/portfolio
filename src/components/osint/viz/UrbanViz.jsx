@@ -16,7 +16,7 @@ export default function UrbanViz({ data }) {
   if (!top) {
     return (
       <div>
-        <div className='text-gray-500 text-xs'>No definitions found.</div>
+        <div className='text-ink-3 text-xs'>No definitions found.</div>
         <CollapseRawJson data={data} />
       </div>
     )
@@ -33,7 +33,7 @@ export default function UrbanViz({ data }) {
         {clean(top.definition)}
       </blockquote>
       {top.example && (
-        <div className='mt-2 text-gray-500 text-xs italic leading-relaxed'>
+        <div className='mt-2 text-ink-3 text-xs italic leading-relaxed'>
           “{clean(top.example)}”
         </div>
       )}

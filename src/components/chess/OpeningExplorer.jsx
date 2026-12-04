@@ -47,9 +47,9 @@ function renderPgnPairs(moves) {
     const b = moves[i + 1]
     pairs.push(
       <span key={num} className="inline-block mr-2 whitespace-nowrap">
-        <span className="text-gray-500 tabular-nums">{num}.</span>{' '}
-        <span className="text-gray-100">{w}</span>
-        {b && <> <span className="text-gray-300">{b}</span></>}
+        <span className="text-ink-3 tabular-nums">{num}.</span>{' '}
+        <span className="text-ink-1">{w}</span>
+        {b && <> <span className="text-ink-2">{b}</span></>}
       </span>
     )
   }
@@ -68,15 +68,15 @@ function gamesTotal(m) {
 // returns absolute counts; convert to percentages locally.
 function WinBar({ move }) {
   const total = gamesTotal(move)
-  if (total === 0) return <div className="h-2 bg-gray-800 rounded" />
+  if (total === 0) return <div className="h-2 bg-surface-2 rounded" />
   const w = (move.white / total) * 100
   const d = (move.draws / total) * 100
   const b = (move.black / total) * 100
   return (
-    <div className="h-2 flex rounded overflow-hidden bg-gray-800" title={`White ${w.toFixed(0)}% · Draws ${d.toFixed(0)}% · Black ${b.toFixed(0)}%`}>
-      <div style={{ width: `${w}%` }} className="bg-gray-100" />
-      <div style={{ width: `${d}%` }} className="bg-gray-500" />
-      <div style={{ width: `${b}%` }} className="bg-gray-900 border-l border-r border-gray-700" />
+    <div className="h-2 flex rounded overflow-hidden bg-surface-2" title={`White ${w.toFixed(0)}% · Draws ${d.toFixed(0)}% · Black ${b.toFixed(0)}%`}>
+      <div style={{ width: `${w}%` }} className="bg-ink-1" />
+      <div style={{ width: `${d}%` }} className="bg-ink-3" />
+      <div style={{ width: `${b}%` }} className="bg-surface-1 border-l border-r border-line-strong" />
     </div>
   )
 }
@@ -147,36 +147,36 @@ function OpeningRow({ row, expanded, onToggle, offline = false }) {
   }
 
   return (
-    <div className="border-b border-gray-800/60 last:border-b-0">
+    <div className="border-b border-line/60 last:border-b-0">
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center gap-3 px-3 py-2 hover:bg-amber-500/[0.04] transition-colors text-left"
+        className="w-full flex items-center gap-3 px-3 py-2 hover:bg-accent/[0.04] transition-colors text-left"
       >
         <RightOutlined
-          className={`text-[10px] text-gray-500 transition-transform ${expanded ? 'rotate-90 text-amber-400' : ''}`}
+          className={`text-[10px] text-ink-3 transition-transform ${expanded ? 'rotate-90 text-accent' : ''}`}
         />
-        <span className="text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 shrink-0">
+        <span className="text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20 shrink-0">
           {row.eco}
         </span>
-        <span className="text-xs sm:text-sm text-gray-200 flex-1 min-w-0 truncate">
+        <span className="text-xs sm:text-sm text-ink-1 flex-1 min-w-0 truncate">
           {row.name}
         </span>
-        <span className="text-[10px] text-gray-500 tabular-nums shrink-0">
+        <span className="text-[10px] text-ink-3 tabular-nums shrink-0">
           {row.plyCount} ply
         </span>
       </button>
 
       {expanded && (
-        <div className="px-3 sm:px-5 pb-4 pt-1 bg-gray-950/40">
+        <div className="px-3 sm:px-5 pb-4 pt-1 bg-bg/40">
           {loadingDetail && (
-            <div className="py-4 text-center text-xs text-gray-500">
+            <div className="py-4 text-center text-xs text-ink-3">
               <LoadingOutlined className="mr-2" />
               Loading opening details…
             </div>
           )}
           {detailErr && (
-            <div className="text-[11px] text-rose-300 font-mono px-2 py-1.5 rounded border border-rose-500/30 bg-rose-500/10">
+            <div className="text-[11px] text-accent-rose font-mono px-2 py-1.5 rounded border border-accent-rose/30 bg-accent-rose/10">
               {detailErr}
             </div>
           )}
@@ -186,12 +186,12 @@ function OpeningRow({ row, expanded, onToggle, offline = false }) {
               {/* Move sequence */}
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <p className="text-[10px] uppercase tracking-wider text-gray-500">Move sequence</p>
+                  <p className="text-[10px] uppercase tracking-wider text-ink-3">Move sequence</p>
                   <Button size="small" variant="subtle" icon={<CopyOutlined />} onClick={copyPgn}>
                     Copy PGN
                   </Button>
                 </div>
-                <div className="font-mono text-[12px] leading-relaxed px-2.5 py-2 rounded border border-gray-800 bg-gray-950">
+                <div className="font-mono text-[12px] leading-relaxed px-2.5 py-2 rounded border border-line bg-bg">
                   {renderPgnPairs(detail.moves)}
                 </div>
               </div>
@@ -199,12 +199,12 @@ function OpeningRow({ row, expanded, onToggle, offline = false }) {
               {/* FEN */}
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <p className="text-[10px] uppercase tracking-wider text-gray-500">Resulting FEN</p>
+                  <p className="text-[10px] uppercase tracking-wider text-ink-3">Resulting FEN</p>
                   <Button size="small" variant="subtle" icon={<CopyOutlined />} onClick={copyFen}>
                     Copy FEN
                   </Button>
                 </div>
-                <div className="font-mono text-[10px] sm:text-[11px] text-gray-300 px-2.5 py-2 rounded border border-gray-800 bg-gray-950 break-all">
+                <div className="font-mono text-[10px] sm:text-[11px] text-ink-2 px-2.5 py-2 rounded border border-line bg-bg break-all">
                   {detail.fen}
                 </div>
               </div>
@@ -214,48 +214,48 @@ function OpeningRow({ row, expanded, onToggle, offline = false }) {
                   upstream via Lichess explorer (BE proxy → network). */}
               {!offline && (
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-1.5">
+                <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">
                   Master games · top continuations
                 </p>
                 {loadingMasters && (
-                  <div className="py-3 text-center text-xs text-gray-500">
+                  <div className="py-3 text-center text-xs text-ink-3">
                     <LoadingOutlined className="mr-2" />
                     Fetching from Lichess…
                   </div>
                 )}
                 {mastersRateLimited && (
-                  <div className="text-[11px] text-amber-300 font-mono px-2 py-1.5 rounded border border-amber-500/30 bg-amber-500/10">
+                  <div className="text-[11px] text-accent font-mono px-2 py-1.5 rounded border border-accent/30 bg-accent/10">
                     Master games rate-limited, retry in a moment.
                   </div>
                 )}
                 {mastersErr && !mastersRateLimited && (
-                  <div className="text-[11px] text-rose-300 font-mono px-2 py-1.5 rounded border border-rose-500/30 bg-rose-500/10">
+                  <div className="text-[11px] text-accent-rose font-mono px-2 py-1.5 rounded border border-accent-rose/30 bg-accent-rose/10">
                     Lichess explorer unavailable: {mastersErr}
                   </div>
                 )}
                 {masters && Array.isArray(masters.moves) && masters.moves.length > 0 && (
-                  <div className="rounded border border-gray-800 bg-gray-950 divide-y divide-gray-800/70">
+                  <div className="rounded border border-line bg-bg divide-y divide-line">
                     {masters.moves.slice(0, 5).map((mv, i) => {
                       const total = gamesTotal(mv)
                       return (
                         <div key={`${mv.uci}-${i}`} className="grid grid-cols-[60px_1fr_70px] sm:grid-cols-[80px_1fr_90px] items-center gap-2 sm:gap-3 px-2.5 py-2">
-                          <span className="font-mono text-xs sm:text-sm text-gray-100 font-semibold">
+                          <span className="font-mono text-xs sm:text-sm text-ink-1 font-semibold">
                             {mv.san}
                           </span>
                           <WinBar move={mv} />
-                          <span className="text-[10px] sm:text-[11px] text-gray-500 tabular-nums text-right">
+                          <span className="text-[10px] sm:text-[11px] text-ink-3 tabular-nums text-right">
                             {total.toLocaleString()}
                           </span>
                         </div>
                       )
                     })}
-                    <div className="px-2.5 py-1.5 text-[10px] text-gray-600 italic">
+                    <div className="px-2.5 py-1.5 text-[10px] text-ink-3 italic">
                       Total master games in DB: {(masters.white + masters.draws + masters.black).toLocaleString()}
                     </div>
                   </div>
                 )}
                 {masters && (!masters.moves || masters.moves.length === 0) && (
-                  <div className="text-[11px] text-gray-500 italic px-2 py-1.5">
+                  <div className="text-[11px] text-ink-3 italic px-2 py-1.5">
                     No master continuations recorded for this position.
                   </div>
                 )}
@@ -321,7 +321,7 @@ export default function OpeningExplorer({ defaultOpen = false }) {
   }, [loading, open, total, debouncedQuery])
 
   return (
-    <section className="luxe-card mt-5">
+    <section className="glass-surface rounded-2xl mt-5">
       {/* Header — click to expand/collapse */}
       <button
         type="button"
@@ -329,33 +329,33 @@ export default function OpeningExplorer({ defaultOpen = false }) {
         className="w-full flex items-center justify-between gap-3 p-3 sm:p-4 text-left"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <BookOutlined className="text-amber-300 text-base shrink-0" />
+          <BookOutlined className="text-accent text-base shrink-0" />
           <div className="min-w-0">
-            <div className="eyebrow-mono text-[10px] mb-0.5">// ECO opening database</div>
-            <h2 className="text-base sm:text-lg font-bold gradient-text-amber leading-tight">
-              Chess Openings
+            <p className="eyebrow text-[10px] mb-0.5">~/chess/openings</p>
+            <h2 className="text-base sm:text-lg font-semibold tracking-tight text-ink-1 leading-tight">
+              Chess <span className="serif-accent text-grad">openings</span>
             </h2>
           </div>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <span className="hidden sm:inline text-[11px] text-gray-500">{headerSummary}</span>
-          <span className="text-xs text-gray-400">{open ? 'Hide' : 'Open'}</span>
-          <RightOutlined className={`text-[10px] text-gray-500 transition-transform ${open ? 'rotate-90' : ''}`} />
+          <span className="hidden sm:inline text-[11px] text-ink-3">{headerSummary}</span>
+          <span className="text-xs text-ink-2">{open ? 'Hide' : 'Open'}</span>
+          <RightOutlined className={`text-[10px] text-ink-3 transition-transform ${open ? 'rotate-90' : ''}`} />
         </div>
       </button>
 
       {open && (
-        <div className="border-t border-gray-800/60">
+        <div className="border-t border-line/60">
           {/* Search bar + offline toggle */}
-          <div className="px-3 sm:px-4 py-3 border-b border-gray-800/60 flex items-center gap-2 flex-wrap">
+          <div className="px-3 sm:px-4 py-3 border-b border-line/60 flex items-center gap-2 flex-wrap">
             <Input
-              prefix={<SearchOutlined className="text-gray-500" />}
+              prefix={<SearchOutlined className="text-ink-3" />}
               value={query}
               onChange={e => setQuery(e.target.value)}
               placeholder="Search by name or ECO (e.g. Najdorf, B90, Catalan)…"
               allowClear
               size="middle"
-              className="!bg-gray-950 max-w-md"
+              className="!bg-bg max-w-md"
             />
             {/* Offline mode — hides the Lichess masters subsection so the
                 row accordion never hits the upstream network call. The
@@ -366,21 +366,21 @@ export default function OpeningExplorer({ defaultOpen = false }) {
               title={offline ? 'Show master games panel' : 'Hide master games panel (no upstream network)'}
               className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-lg border inline-flex items-center gap-1.5 ${
                 offline
-                  ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200'
-                  : 'border-gray-800 bg-gray-900/60 text-gray-400 hover:text-gray-200'
+                  ? 'border-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald'
+                  : 'border-line bg-surface-1/60 text-ink-2 hover:text-ink-1'
               }`}
             >
               Offline{' '}
-              <span className={`font-mono ${offline ? 'text-emerald-300' : 'text-gray-500'}`}>
+              <span className={`font-mono ${offline ? 'text-accent-emerald' : 'text-ink-3'}`}>
                 {offline ? 'ON' : 'OFF'}
               </span>
             </button>
-            <span className="sm:hidden text-[11px] text-gray-500 ml-auto">{headerSummary}</span>
+            <span className="sm:hidden text-[11px] text-ink-3 ml-auto">{headerSummary}</span>
           </div>
 
           {/* Error banner */}
           {err && (
-            <div className="m-3 text-[11px] text-rose-300 font-mono px-2 py-1.5 rounded border border-rose-500/30 bg-rose-500/10">
+            <div className="m-3 text-[11px] text-accent-rose font-mono px-2 py-1.5 rounded border border-accent-rose/30 bg-accent-rose/10">
               {err}
             </div>
           )}
@@ -388,13 +388,13 @@ export default function OpeningExplorer({ defaultOpen = false }) {
           {/* List body */}
           <div className="max-h-[60vh] overflow-y-auto">
             {loading && items.length === 0 && (
-              <div className="py-10 text-center text-xs text-gray-500">
+              <div className="py-10 text-center text-xs text-ink-3">
                 <LoadingOutlined className="mr-2" />
                 Loading openings…
               </div>
             )}
             {!loading && !err && items.length === 0 && (
-              <div className="py-10 text-center text-xs text-gray-500">
+              <div className="py-10 text-center text-xs text-ink-3">
                 No openings match that search.
               </div>
             )}
@@ -411,8 +411,8 @@ export default function OpeningExplorer({ defaultOpen = false }) {
 
           {/* Pagination footer */}
           {total > limit && (
-            <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-3 border-t border-gray-800/60 flex-wrap">
-              <span className="text-[10px] text-gray-500 tabular-nums">
+            <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-3 border-t border-line/60 flex-wrap">
+              <span className="text-[10px] text-ink-3 tabular-nums">
                 Page {page} · {((page - 1) * limit + 1).toLocaleString()}–{Math.min(page * limit, total).toLocaleString()} of {total.toLocaleString()}
               </span>
               <Pagination
@@ -428,7 +428,7 @@ export default function OpeningExplorer({ defaultOpen = false }) {
           )}
 
           {/* Footer — credit + license */}
-          <div className="px-3 sm:px-4 py-2 border-t border-gray-800/60 text-[10px] text-gray-600 italic flex items-center justify-between gap-2 flex-wrap">
+          <div className="px-3 sm:px-4 py-2 border-t border-line/60 text-[10px] text-ink-3 italic flex items-center justify-between gap-2 flex-wrap">
             <span>Opening data: lichess-org/chess-openings (CC0)</span>
             <span>Master games: explorer.lichess.ovh (CC-BY)</span>
           </div>

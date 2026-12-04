@@ -16,11 +16,11 @@ import katex from 'katex'
 const renderTex = (src) => {
   if (typeof src !== 'string') return { __html: '' }
   const clean = src.trim()
-  if (!clean) return { __html: '<span class="text-gray-500">—</span>' }
+  if (!clean) return { __html: '<span class="text-ink-3">—</span>' }
   try {
     return { __html: katex.renderToString(clean, { throwOnError: false, output: 'html' }) }
   } catch {
-    return { __html: `<span class="text-gray-300">${clean}</span>` }
+    return { __html: `<span class="text-ink-2">${clean}</span>` }
   }
 }
 
@@ -38,19 +38,19 @@ export default function ComplexityTable({ rows, caption, className = '' }) {
   }, [rows])
 
   return (
-    <div className={`luxe-card rounded-2xl border border-white/10 overflow-hidden ${className}`}>
-      <div className="px-4 sm:px-5 py-3 border-b border-white/[0.06] bg-white/[0.02]">
-        <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-amber-300/90">
+    <div className={`luxe-card rounded-2xl border border-line overflow-hidden ${className}`}>
+      <div className="px-4 sm:px-5 py-3 border-b border-ink-1/[0.06] bg-ink-1/[0.02]">
+        <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent">
           Complexity
         </p>
         {caption && (
-          <p className="text-[11px] text-gray-500 mt-0.5">{caption}</p>
+          <p className="text-[11px] text-ink-3 mt-0.5">{caption}</p>
         )}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-white/5 text-[10px] uppercase tracking-wider text-gray-500">
+            <tr className="border-b border-line text-[10px] uppercase tracking-wider text-ink-3">
               <th className="text-left px-4 py-2 font-bold">Case</th>
               <th className="text-left px-4 py-2 font-bold">Best</th>
               <th className="text-left px-4 py-2 font-bold">Average</th>
@@ -60,18 +60,18 @@ export default function ComplexityTable({ rows, caption, className = '' }) {
           </thead>
           <tbody>
             {normalized.map((r, i) => (
-              <tr key={r.label + '-' + i} className={i % 2 ? 'bg-white/[0.015]' : ''}>
-                <td className="px-4 py-2.5 text-gray-200 font-semibold whitespace-nowrap">{r.label}</td>
-                <td className="px-4 py-2.5 text-emerald-300 font-mono">
+              <tr key={r.label + '-' + i} className={i % 2 ? 'bg-ink-1/[0.015]' : ''}>
+                <td className="px-4 py-2.5 text-ink-1 font-semibold whitespace-nowrap">{r.label}</td>
+                <td className="px-4 py-2.5 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] font-mono">
                   <span dangerouslySetInnerHTML={renderTex(r.best)} />
                 </td>
-                <td className="px-4 py-2.5 text-amber-300 font-mono">
+                <td className="px-4 py-2.5 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] font-mono">
                   <span dangerouslySetInnerHTML={renderTex(r.average)} />
                 </td>
-                <td className="px-4 py-2.5 text-rose-300 font-mono">
+                <td className="px-4 py-2.5 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono">
                   <span dangerouslySetInnerHTML={renderTex(r.worst)} />
                 </td>
-                <td className="px-4 py-2.5 text-cyan-300 font-mono">
+                <td className="px-4 py-2.5 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-mono">
                   <span dangerouslySetInnerHTML={renderTex(r.space)} />
                 </td>
               </tr>

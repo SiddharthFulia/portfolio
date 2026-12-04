@@ -83,14 +83,14 @@ export default function CameraCapture({
 
   if (state === 'streaming') {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 space-y-3">
-        <div className="relative aspect-video rounded-lg overflow-hidden bg-black">
+      <div className="rounded-xl border border-line bg-surface-1/40 p-3 space-y-3">
+        <div className="relative aspect-video rounded-lg overflow-hidden bg-bg">
           <video ref={videoRef} autoPlay playsInline muted
             className="w-full h-full object-cover"
             style={{ transform: facing === 'user' ? 'scaleX(-1)' : 'none' }} />
           <canvas ref={canvasRef} className="hidden" />
-          <button onClick={flip}
-            className="absolute top-2 right-2 w-9 h-9 flex items-center justify-center rounded-full bg-black/70 hover:bg-black/90 text-gray-200 hover:text-white transition-colors"
+          <button onClick={flip} data-theme="dark"
+            className="absolute top-2 right-2 w-9 h-9 flex items-center justify-center rounded-full bg-black/70 hover:bg-black/90 text-ink-2 hover:text-ink-1 transition-colors"
             title={facing === 'user' ? 'Switch to rear camera' : 'Switch to front camera'}>
             <SwapOutlined />
           </button>
@@ -102,7 +102,7 @@ export default function CameraCapture({
             <CameraOutlined /> Snap
           </button>
           <button onClick={reset}
-            className="flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition-colors">
+            className="flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong transition-colors">
             <CloseOutlined /> Cancel
           </button>
         </div>
@@ -112,15 +112,15 @@ export default function CameraCapture({
 
   if (state === 'preview' && snap) {
     return (
-      <div className="rounded-xl border border-gray-800 bg-gray-900/40 p-3 space-y-3">
+      <div className="rounded-xl border border-line bg-surface-1/40 p-3 space-y-3">
         <img src={snap} alt="snapshot preview" className="w-full max-h-72 object-contain rounded-lg" />
         <div className="flex items-center gap-2">
           <button onClick={accept}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 transition-colors">
+            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-emerald-500/40 transition-colors">
             <CheckOutlined /> Use this
           </button>
           <button onClick={() => open(facing)}
-            className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 transition-colors">
+            className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong transition-colors">
             <CloseOutlined /> Re-take
           </button>
         </div>
@@ -131,7 +131,7 @@ export default function CameraCapture({
   // idle
   return (
     <button onClick={() => open()}
-      className="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg border border-gray-700 hover:border-gray-500 bg-gray-900/60 hover:bg-gray-900 text-gray-200 transition-colors">
+      className="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg border border-line-strong hover:border-ink-3/60 bg-surface-1/60 hover:bg-surface-1 text-ink-1 transition-colors">
       <CameraOutlined style={{ color: accentColor }} />
       Use camera
     </button>

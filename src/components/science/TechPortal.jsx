@@ -37,13 +37,13 @@ const DetailModal = ({ patent, onClose }) => {
         <button
           onClick={onClose}
           aria-label="Close"
-          className="absolute top-3 right-3 w-9 h-9 rounded-full bg-gray-900/90 border border-gray-700 text-white hover:bg-gray-800 flex items-center justify-center text-lg transition-colors"
+          className="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-1/90 border border-gray-700 text-ink-1 hover:bg-surface-2 flex items-center justify-center text-lg transition-colors"
         >
           ×
         </button>
 
         <div className="mb-4 pr-8">
-          <h3 className="text-white font-bold text-lg sm:text-xl mb-2">{title}</h3>
+          <h3 className="text-ink-1 font-bold text-lg sm:text-xl mb-2">{title}</h3>
           <div className="flex flex-wrap items-center gap-2">
             {patentId && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-[11px] text-cyan-300 font-mono">
@@ -58,14 +58,14 @@ const DetailModal = ({ patent, onClose }) => {
           </div>
         </div>
 
-        {desc && <p className="text-gray-300 text-sm leading-relaxed mb-3">{desc.replace(/<[^>]+>/g, '')}</p>}
-        {detail && detail !== desc && <p className="text-gray-400 text-sm leading-relaxed mb-4">{detail.replace(/<[^>]+>/g, '')}</p>}
+        {desc && <p className="text-ink-2 text-sm leading-relaxed mb-3">{desc.replace(/<[^>]+>/g, '')}</p>}
+        {detail && detail !== desc && <p className="text-ink-2 text-sm leading-relaxed mb-4">{detail.replace(/<[^>]+>/g, '')}</p>}
 
         {image && (
           <img
             src={image}
             alt={title}
-            className="w-full max-h-64 object-contain rounded-lg bg-gray-900 mb-4 border border-gray-800"
+            className="w-full max-h-64 object-contain rounded-lg bg-surface-1 mb-4 border border-line"
             onError={(e) => { e.currentTarget.style.display = 'none' }}
           />
         )}
@@ -182,13 +182,13 @@ const TechPortal = () => {
               onChange={onInput}
               placeholder="Try engine, solar, propulsion, sensor…"
               aria-label="Search NASA tech portal"
-              className="w-full px-4 py-3 pl-10 bg-gray-900/60 border border-gray-800 rounded-xl text-white text-sm placeholder-gray-500 focus:outline-none focus:border-sky-500/50 transition-colors"
+              className="w-full px-4 py-3 pl-10 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm placeholder-gray-500 focus:outline-none focus:border-sky-500/50 transition-colors"
             />
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
           </div>
-          <p className="text-[10px] text-gray-600 font-mono">tip: results update as you type</p>
+          <p className="text-[10px] text-ink-3 font-mono">tip: results update as you type</p>
         </form>
 
         <div className="mt-3">
@@ -208,8 +208,8 @@ const TechPortal = () => {
         </div>
       ) : patents.length === 0 ? (
         <div className="luxe-card p-6 text-center">
-          <p className="text-gray-300 font-semibold mb-1">No patents match "{query}"</p>
-          <p className="text-gray-500 text-sm">Try one of the suggestion chips above.</p>
+          <p className="text-ink-2 font-semibold mb-1">No patents match "{query}"</p>
+          <p className="text-ink-3 text-sm">Try one of the suggestion chips above.</p>
         </div>
       ) : (
         <>
@@ -228,11 +228,11 @@ const TechPortal = () => {
                   <div className="absolute inset-x-0 top-0 h-0.5 bg-sky-500 opacity-70" />
                   <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-white font-semibold text-sm line-clamp-2 leading-tight mb-1">{title}</h4>
-                      {desc && <p className="text-gray-400 text-xs line-clamp-2">{desc.replace(/<[^>]+>/g, '')}</p>}
+                      <h4 className="text-ink-1 font-semibold text-sm line-clamp-2 leading-tight mb-1">{title}</h4>
+                      {desc && <p className="text-ink-2 text-xs line-clamp-2">{desc.replace(/<[^>]+>/g, '')}</p>}
                       <div className="flex items-center gap-2 mt-2 flex-wrap">
                         {patentId && (
-                          <span className="text-[10px] px-1.5 py-0.5 bg-gray-800/80 border border-gray-700 rounded font-mono text-gray-400">
+                          <span className="text-[10px] px-1.5 py-0.5 bg-surface-2/80 border border-gray-700 rounded font-mono text-ink-2">
                             {patentId}
                           </span>
                         )}
@@ -243,7 +243,7 @@ const TechPortal = () => {
                         )}
                       </div>
                     </div>
-                    <svg className="w-4 h-4 text-gray-600 shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                    <svg className="w-4 h-4 text-ink-3 shrink-0 mt-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                     </svg>
                   </div>
@@ -258,7 +258,7 @@ const TechPortal = () => {
               <button
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-gray-800 bg-gray-900/40 text-gray-300 hover:border-gray-700 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 ← Prev
               </button>
@@ -275,7 +275,7 @@ const TechPortal = () => {
                     className={`w-9 h-9 rounded-full text-xs font-bold tabular-nums transition-colors ${
                       page === n
                         ? 'border border-sky-400/60 bg-sky-500/15 text-sky-200'
-                        : 'border border-gray-800 bg-gray-900/40 text-gray-400 hover:border-gray-700 hover:text-white'
+                        : 'border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1'
                     }`}
                   >
                     {n}
@@ -285,7 +285,7 @@ const TechPortal = () => {
               <button
                 onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-gray-800 bg-gray-900/40 text-gray-300 hover:border-gray-700 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 Next →
               </button>

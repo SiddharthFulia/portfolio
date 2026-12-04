@@ -126,21 +126,21 @@ const GameOfLife = () => {
   const population = grid.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0)
 
   return (
-    <div className='bg-gray-900 rounded-xl p-6'>
+    <div className='bg-surface-1 rounded-xl p-6'>
       <div className='flex flex-wrap gap-2 mb-4 items-center'>
         <button onClick={toggleRun}
           className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-all
-            ${running ? 'bg-red-500 text-white hover:bg-red-400' : 'bg-cyan-500 text-black hover:bg-cyan-400'}`}>
+            ${running ? 'bg-red-500 text-ink-1 hover:bg-red-400' : 'bg-cyan-500 text-black hover:bg-cyan-400'}`}>
           {running ? '⏸ Pause' : '▶ Play'}
         </button>
         <button onClick={stepOnce} disabled={running}
-          className='px-3 py-1.5 bg-gray-800 text-gray-300 rounded-lg text-sm hover:bg-gray-700 disabled:opacity-40'>
+          className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700 disabled:opacity-40'>
           Step
         </button>
-        <button onClick={randomize} className='px-3 py-1.5 bg-gray-800 text-gray-300 rounded-lg text-sm hover:bg-gray-700'>
+        <button onClick={randomize} className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700'>
           Random
         </button>
-        <button onClick={clearGrid} className='px-3 py-1.5 bg-gray-800 text-gray-300 rounded-lg text-sm hover:bg-gray-700'>
+        <button onClick={clearGrid} className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700'>
           Clear
         </button>
 
@@ -148,12 +148,12 @@ const GameOfLife = () => {
 
         {Object.keys(PRESETS).map(name => (
           <button key={name} onClick={() => addPreset(name)}
-            className='px-3 py-1.5 bg-gray-800 text-gray-400 rounded-lg text-xs hover:bg-gray-700 hover:text-gray-200'>
+            className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-xs hover:bg-gray-700 hover:text-gray-200'>
             + {name}
           </button>
         ))}
 
-        <div className='flex items-center gap-2 text-xs text-gray-400 ml-auto'>
+        <div className='flex items-center gap-2 text-xs text-ink-2 ml-auto'>
           Speed <input type='range' min={1} max={100} value={speed}
             onChange={e => setSpeed(+e.target.value)} className='w-20 accent-cyan-500' />
         </div>
@@ -175,10 +175,10 @@ const GameOfLife = () => {
         onTouchEnd={() => (mouseDown.current = false)}
       />
 
-      <div className='flex flex-wrap gap-x-6 mt-3 text-sm text-gray-400 items-center'>
+      <div className='flex flex-wrap gap-x-6 mt-3 text-sm text-ink-2 items-center'>
         <span>Generation: <strong className='text-cyan-400'>{gen.toLocaleString()}</strong></span>
         <span>Population: <strong className='text-emerald-400'>{population.toLocaleString()}</strong></span>
-        <span className='ml-auto text-xs text-gray-600'>
+        <span className='ml-auto text-xs text-ink-3'>
           3 rules · Birth on 3 neighbours · Survival on 2–3 · Death otherwise
         </span>
       </div>

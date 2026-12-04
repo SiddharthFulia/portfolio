@@ -176,30 +176,30 @@ export default function PromptHelper({
   return (
     <Modal open={open} onCancel={onClose} footer={null} width={760} centered closeIcon={null}
       styles={{
-        content: { background: '#0b0f17', padding: 0, borderRadius: 16, border: '1px solid rgba(251,191,36,0.25)', maxWidth: '95vw' },
+        content: { padding: 0, borderRadius: 16, overflow: 'hidden', maxWidth: '95vw' },
         body: { padding: 0 },
         mask: { backdropFilter: 'blur(6px)' },
       }}>
-      <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-gray-800/80 bg-amber-500/8">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-line/80 bg-accent/[0.08]">
         <div className="flex items-center gap-2 min-w-0">
-          <BulbOutlined className="text-amber-400 shrink-0" />
+          <BulbOutlined className="text-accent shrink-0" />
           <div className="min-w-0">
-            <h3 className="text-xs sm:text-sm font-semibold text-white tracking-wide">
+            <h3 className="text-xs sm:text-sm font-semibold text-ink-1 tracking-wide">
               Prompt helper
-              <span className="ml-2 text-[10px] font-mono text-amber-300/80">{tip.label}</span>
+              <span className="ml-2 text-[10px] font-mono text-accent/80">{tip.label}</span>
             </h3>
-            <p className="text-[10px] text-gray-500 leading-snug mt-0.5">{tip.blurb}</p>
+            <p className="text-[10px] text-ink-3 leading-snug mt-0.5">{tip.blurb}</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {(idea || coachResult) && (
             <button onClick={() => { setIdea(''); setCoachResult(null); setCoachError('') }}
-              className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-gray-500 hover:text-amber-300 px-2 py-1 rounded border border-gray-800 hover:border-amber-500/50">
+              className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-ink-3 hover:text-accent px-2 py-1 rounded border border-line hover:border-accent/50">
               <ReloadOutlined /> Reset
             </button>
           )}
           <button onClick={onClose}
-            className="text-[10px] uppercase tracking-wider text-gray-500 hover:text-gray-300 px-2 py-1 rounded border border-gray-800 hover:border-gray-700">
+            className="text-[10px] uppercase tracking-wider text-ink-3 hover:text-ink-2 px-2 py-1 rounded border border-line hover:border-line-strong">
             esc
           </button>
         </div>
@@ -209,10 +209,10 @@ export default function PromptHelper({
         {/* Ask AI */}
         <section>
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">
+            <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">
               Describe what you want
             </span>
-            <span className="text-[9px] font-mono text-gray-600">powered by Groq · llama-3.3-70b</span>
+            <span className="text-[9px] font-mono text-ink-3">powered by Groq · llama-3.3-70b</span>
           </div>
           <Input.TextArea value={idea}
             onChange={(e) => { setIdea(e.target.value); if (coachError) setCoachError('') }}
@@ -229,53 +229,53 @@ export default function PromptHelper({
             disabled={coachLoading} maxLength={500} showCount
             onPressEnter={(e) => { if (!e.shiftKey) { e.preventDefault(); askCoach() } }}
           />
-          {coachError && <p className="text-rose-400 text-xs mt-2">{coachError}</p>}
+          {coachError && <p className="text-rose-brand text-xs mt-2">{coachError}</p>}
           <div className="flex items-center justify-between gap-2 mt-2">
-            <p className="text-[10px] text-gray-600">
-              Press <span className="font-mono text-gray-400">Enter</span> to ask · Shift+Enter for newline
+            <p className="text-[10px] text-ink-3">
+              Press <span className="font-mono text-ink-2">Enter</span> to ask · Shift+Enter for newline
             </p>
             <button onClick={askCoach} disabled={coachLoading || !idea.trim()}
               className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 coachLoading || !idea.trim()
-                  ? 'bg-gray-800 text-gray-600 cursor-not-allowed'
-                  : 'bg-amber-500 text-black hover:bg-amber-400'
+                  ? 'bg-surface-2 text-ink-3 cursor-not-allowed'
+                  : 'bg-accent text-accent-ink hover:bg-accent/90'
               }`}>
               {coachLoading ? (
-                <><span className="w-3 h-3 rounded-full border-2 border-black/30 border-t-black animate-spin" />Thinking…</>
+                <><span className="w-3 h-3 rounded-full border-2 border-accent-ink/30 border-t-accent-ink animate-spin" />Thinking…</>
               ) : <>Generate prompt</>}
             </button>
           </div>
 
           {coachResult && (
-            <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/8 p-3 space-y-3">
+            <div className="mt-3 rounded-xl border border-accent/40 bg-accent/[0.08] p-3 space-y-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">Tuned prompt</span>
+                  <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Tuned prompt</span>
                   <div className="flex items-center gap-1">
                     <button onClick={() => copy(coachResult.prompt)}
-                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700">
+                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong">
                       <CopyOutlined /> Copy
                     </button>
                     <button onClick={() => onApply(coachResult.prompt, coachResult.negative)}
-                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/50 font-semibold">
+                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-accent/15 hover:bg-accent/25 text-accent border border-accent/50 font-semibold">
                       <CheckOutlined /> Use {coachResult.negative ? 'both' : 'this'}
                     </button>
                   </div>
                 </div>
-                <p className="text-[12px] text-gray-200 font-mono leading-relaxed whitespace-pre-wrap break-words">
+                <p className="text-[12px] text-ink-1 font-mono leading-relaxed whitespace-pre-wrap break-words">
                   {coachResult.prompt}
                 </p>
               </div>
               {coachResult.negative && onApplyNegative && (
-                <div className="pt-2 border-t border-amber-500/20">
+                <div className="pt-2 border-t border-accent/20">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] uppercase tracking-wider text-rose-300 font-semibold">Negative prompt (suggested)</span>
+                    <span className="text-[10px] uppercase tracking-wider text-rose-brand font-semibold">Negative prompt (suggested)</span>
                     <button onClick={() => { onApplyNegative(coachResult.negative); notice.success('Negative prompt applied') }}
-                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-200 border border-rose-500/40 font-semibold">
+                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-accent-rose/10 hover:bg-accent-rose/20 text-rose-brand border border-accent-rose/40 font-semibold">
                       <CheckOutlined /> Apply
                     </button>
                   </div>
-                  <p className="text-[11px] text-gray-400 font-mono leading-relaxed whitespace-pre-wrap break-words">{coachResult.negative}</p>
+                  <p className="text-[11px] text-ink-2 font-mono leading-relaxed whitespace-pre-wrap break-words">{coachResult.negative}</p>
                 </div>
               )}
             </div>
@@ -285,52 +285,52 @@ export default function PromptHelper({
         {samples.length > 0 && (
           <>
             <div className="relative">
-              <div className="absolute inset-0 flex items-center" aria-hidden><div className="w-full border-t border-gray-800" /></div>
+              <div className="absolute inset-0 flex items-center" aria-hidden><div className="w-full border-t border-line" /></div>
               <div className="relative flex justify-center">
-                <span className="px-2 bg-surface-base text-[9px] uppercase tracking-widest text-gray-600">or pick a starter</span>
+                <span className="px-2 bg-surface-base text-[9px] uppercase tracking-widest text-ink-3">or pick a starter</span>
               </div>
             </div>
 
             <section>
               <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] uppercase tracking-wider text-cyan-300 font-semibold">
+                <span className="text-[10px] uppercase tracking-wider text-accent-cyan font-semibold">
                   {samples.length} {tip.label} starters
                 </span>
               </div>
               <ul className="space-y-2">
                 {samples.map((s, i) => (
-                  <li key={i} className="rounded-xl border border-gray-800 bg-gray-900/40 hover:border-cyan-500/40 transition-colors p-3 group">
+                  <li key={i} className="rounded-xl border border-line bg-surface-1/40 hover:border-accent-cyan/40 transition-colors p-3 group">
                     <div className="flex items-center justify-between mb-1.5 gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[12px] font-semibold text-gray-100 line-clamp-2 leading-tight">{s.title}</span>
+                        <span className="text-[12px] font-semibold text-ink-1 line-clamp-2 leading-tight">{s.title}</span>
                         <div className="flex gap-1 shrink-0">
                           {(s.tags || []).map(t => (
-                            <span key={t} className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-gray-800 text-gray-500">{t}</span>
+                            <span key={t} className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-surface-2 text-ink-3">{t}</span>
                           ))}
                         </div>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <Tooltip title="Copy">
                           <button onClick={() => copy(s.text)}
-                            className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-gray-800/70 hover:bg-gray-700 text-gray-400 hover:text-gray-200 border border-gray-700/60">
+                            className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-surface-2/70 hover:bg-surface-1 text-ink-2 hover:text-ink-1 border border-line-strong">
                             <CopyOutlined />
                           </button>
                         </Tooltip>
                         {onAppend && currentPrompt?.trim() && (
                           <Tooltip title="Append to current">
                             <button onClick={() => onAppend(s.text)}
-                              className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-gray-800/70 hover:bg-gray-700 text-gray-400 hover:text-gray-200 border border-gray-700/60">
+                              className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-surface-2/70 hover:bg-surface-1 text-ink-2 hover:text-ink-1 border border-line-strong">
                               + add
                             </button>
                           </Tooltip>
                         )}
                         <button onClick={() => onApply(s.text)}
-                          className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 font-semibold">
+                          className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-accent-cyan/20 hover:bg-accent-cyan/30 text-accent-cyan border border-accent-cyan/40 font-semibold">
                           <CheckOutlined /> Use
                         </button>
                       </div>
                     </div>
-                    <p className="text-[11px] text-gray-400 font-mono leading-relaxed break-words">{s.text}</p>
+                    <p className="text-[11px] text-ink-2 font-mono leading-relaxed break-words">{s.text}</p>
                   </li>
                 ))}
               </ul>

@@ -135,12 +135,12 @@ const MTGCards = () => {
           Random 8
         </Button>
       </div>
-      <p className="text-xs text-gray-500 -mt-3">
+      <p className="text-xs text-ink-3 -mt-3">
         Full-text search — name, oracle text, type line, keywords, and Scryfall operators.
       </p>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-500">{cards.length} card{cards.length !== 1 ? 's' : ''}</span>
+        <span className="text-ink-3">{cards.length} card{cards.length !== 1 ? 's' : ''}</span>
         {error && <span className="text-rose-400">{error}</span>}
       </div>
 
@@ -149,7 +149,7 @@ const MTGCards = () => {
           <LuxeLoader variant="cosmos" size="lg" label="Shuffling the library…" />
         </div>
       ) : cards.length === 0 ? (
-        <Empty description={<span className="text-gray-500">No cards found.</span>} />
+        <Empty description={<span className="text-ink-3">No cards found.</span>} />
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -189,9 +189,9 @@ const MTGCards = () => {
             />
             <div className="flex-1 min-w-0 space-y-3">
               <div>
-                <h3 className="text-lg font-bold text-white leading-tight">{selected.name}</h3>
+                <h3 className="text-lg font-bold text-ink-1 leading-tight">{selected.name}</h3>
                 {selected.mana_cost && (
-                  <p className="text-gray-400 text-xs mt-1">{selected.mana_cost}</p>
+                  <p className="text-ink-2 text-xs mt-1">{selected.mana_cost}</p>
                 )}
               </div>
 
@@ -204,29 +204,29 @@ const MTGCards = () => {
 
               {selected.color_identity?.length > 0 && (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] text-gray-500 uppercase tracking-wide">Colours</span>
+                  <span className="text-[10px] text-ink-3 uppercase tracking-wide">Colours</span>
                   <div className="flex gap-1">{selected.color_identity.map(c => <ManaPip key={c} c={c} />)}</div>
                 </div>
               )}
 
               {selected.oracle_text && (
-                <p className="text-gray-300 text-xs leading-relaxed whitespace-pre-line border-l-2 border-amber-500/40 pl-3">
+                <p className="text-ink-2 text-xs leading-relaxed whitespace-pre-line border-l-2 border-amber-500/40 pl-3">
                   {selected.oracle_text}
                 </p>
               )}
 
               {selected.flavor_text && (
-                <p className="italic text-gray-500 text-xs">"{selected.flavor_text}"</p>
+                <p className="italic text-ink-3 text-xs">"{selected.flavor_text}"</p>
               )}
 
               {selected.power && (
-                <p className="text-white font-bold text-sm">
+                <p className="text-ink-1 font-bold text-sm">
                   {selected.power} / {selected.toughness}
                 </p>
               )}
 
               {selected.set_name && (
-                <p className="text-gray-600 text-[10px]">
+                <p className="text-ink-3 text-[10px]">
                   {selected.set_name}{selected.collector_number ? ` #${selected.collector_number}` : ''}
                 </p>
               )}

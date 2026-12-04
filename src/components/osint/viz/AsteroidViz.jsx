@@ -38,7 +38,7 @@ export default function AsteroidViz({ data }) {
         right={<Chip tone='amber'>NASA JPL</Chip>}
       />
       {neos.length === 0 ? (
-        <div className='text-gray-500 text-xs'>No asteroids logged for that date.</div>
+        <div className='text-ink-3 text-xs'>No asteroids logged for that date.</div>
       ) : (
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
           {neos.slice(0, 6).map((a) => {
@@ -47,15 +47,15 @@ export default function AsteroidViz({ data }) {
             const miss = a.close_approach_data?.[0]?.miss_distance?.kilometers
             const vel = a.close_approach_data?.[0]?.relative_velocity?.kilometers_per_hour
             return (
-              <div key={a.id} className='bg-white/[0.03] rounded-lg p-2 border border-white/5'>
+              <div key={a.id} className='bg-ink-1/[0.03] rounded-lg p-2 border border-white/5'>
                 <div className='flex items-start justify-between gap-1 mb-1'>
-                  <span className='text-white text-xs font-bold truncate' title={a.name}>{a.name}</span>
+                  <span className='text-ink-1 text-xs font-bold truncate' title={a.name}>{a.name}</span>
                   {a.is_potentially_hazardous_asteroid && <Chip tone='rose'>hazard</Chip>}
                 </div>
                 <div className='grid grid-cols-3 gap-1 text-[10px]'>
-                  <div><span className='text-gray-500'>size</span><br /><span className='text-white'>{diaAvg ? `${diaAvg}m` : '—'}</span></div>
-                  <div><span className='text-gray-500'>miss</span><br /><span className='text-white'>{fmtKm(miss)}</span></div>
-                  <div><span className='text-gray-500'>speed</span><br /><span className='text-white'>{vel ? `${Math.round(+vel).toLocaleString()} km/h` : '—'}</span></div>
+                  <div><span className='text-ink-3'>size</span><br /><span className='text-ink-1'>{diaAvg ? `${diaAvg}m` : '—'}</span></div>
+                  <div><span className='text-ink-3'>miss</span><br /><span className='text-ink-1'>{fmtKm(miss)}</span></div>
+                  <div><span className='text-ink-3'>speed</span><br /><span className='text-ink-1'>{vel ? `${Math.round(+vel).toLocaleString()} km/h` : '—'}</span></div>
                 </div>
               </div>
             )

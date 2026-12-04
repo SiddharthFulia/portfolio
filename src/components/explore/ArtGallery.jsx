@@ -11,9 +11,9 @@ const SUGGESTIONS = ['painting', 'impressionism', 'monet', 'van gogh', 'landscap
 const SkeletonGrid = () => (
   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
     {[...Array(9)].map((_, i) => (
-      <div key={i} className="animate-pulse rounded-xl overflow-hidden border border-gray-800">
-        <div className="bg-gray-800 h-48 sm:h-56" />
-        <div className="p-3 space-y-2"><div className="bg-gray-800 h-3 w-3/4 rounded" /><div className="bg-gray-800 h-2 w-1/2 rounded" /></div>
+      <div key={i} className="animate-pulse rounded-xl overflow-hidden border border-line">
+        <div className="bg-surface-2 h-48 sm:h-56" />
+        <div className="p-3 space-y-2"><div className="bg-surface-2 h-3 w-3/4 rounded" /><div className="bg-surface-2 h-2 w-1/2 rounded" /></div>
       </div>
     ))}
   </div>
@@ -66,7 +66,7 @@ const ArtGallery = () => {
         ))}
       </div>
 
-      {total > 0 && <div className="text-xs text-gray-500">{total.toLocaleString()} artworks found</div>}
+      {total > 0 && <div className="text-xs text-ink-3">{total.toLocaleString()} artworks found</div>}
 
       {loading ? <SkeletonGrid /> : (
         artworks.length === 0 ? (
@@ -75,13 +75,13 @@ const ArtGallery = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {artworks.map(art => (
               <div key={art.id} onClick={() => setSelected(art)}
-                className="cursor-pointer group rounded-xl overflow-hidden border border-gray-800 bg-gray-900 hover:border-gray-600 transition-colors">
+                className="cursor-pointer group rounded-xl overflow-hidden border border-line bg-surface-1 hover:border-gray-600 transition-colors">
                 <img src={imgUrl(art.image_id, 400)} alt={art.title} loading="lazy"
                   className="w-full h-48 sm:h-56 object-cover group-hover:scale-105 transition-transform duration-500" />
                 <div className="p-3">
-                  <h3 className="text-white text-sm font-semibold line-clamp-2 leading-tight">{art.title}</h3>
-                  <p className="text-gray-500 text-xs line-clamp-2 leading-snug mt-0.5">{art.artist_display}</p>
-                  {art.date_display && <p className="text-gray-600 text-[10px] mt-0.5">{art.date_display}</p>}
+                  <h3 className="text-ink-1 text-sm font-semibold line-clamp-2 leading-tight">{art.title}</h3>
+                  <p className="text-ink-3 text-xs line-clamp-2 leading-snug mt-0.5">{art.artist_display}</p>
+                  {art.date_display && <p className="text-ink-3 text-[10px] mt-0.5">{art.date_display}</p>}
                 </div>
               </div>
             ))}
@@ -98,7 +98,7 @@ const ArtGallery = () => {
       <Modal open={!!selected} onCancel={() => setSelected(null)} footer={null} width={720} centered destroyOnClose>
         {selected && (
           <>
-            <img src={imgUrl(selected.image_id, 1200)} alt={selected.title} className="w-full max-h-[55vh] object-contain bg-black rounded-lg mb-4" />
+            <img src={imgUrl(selected.image_id, 1200)} alt={selected.title} className="w-full max-h-[55vh] object-contain bg-bg rounded-lg mb-4" />
             <h2 className="text-xl font-bold mb-1">{selected.title}</h2>
             <Descriptions column={1} size="small" bordered>
               <Descriptions.Item label="Artist">{selected.artist_display}</Descriptions.Item>

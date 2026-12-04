@@ -100,12 +100,12 @@ const RickMorty = () => {
           ]}
         />
       </div>
-      <p className="text-xs text-gray-500 -mt-3">
+      <p className="text-xs text-ink-3 -mt-3">
         Filter by any combination of name, status, or species. Click a card for origin, location, and episode count.
       </p>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-500">
+        <span className="text-ink-3">
           {total > 0 ? `${total} characters` : loading ? '' : 'No characters found'}
         </span>
         {error && <span className="text-rose-400">{error}</span>}
@@ -117,8 +117,8 @@ const RickMorty = () => {
           <LuxeLoader variant="cosmos" size="lg" label="Loading characters…" />
         </div>
       ) : characters.length === 0 ? (
-        <div className="rounded-xl border border-white/5 bg-white/[0.02] p-10 text-center">
-          <p className="text-gray-400 text-sm">No characters match those filters.</p>
+        <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
+          <p className="text-ink-2 text-sm">No characters match those filters.</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -127,17 +127,17 @@ const RickMorty = () => {
               key={c.id}
               effect={c.status === 'Alive' ? 'grass' : c.status === 'Dead' ? 'fire' : 'ghost'}
               onClick={() => setSelected(c)}
-              className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-white/[0.02] hover:border-white/20 transition-colors"
+              className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors"
             >
               <div className="relative">
                 <img src={c.image} alt={c.name} className="w-full aspect-square object-cover" loading="lazy" />
                 <div className="absolute top-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/70 backdrop-blur">
                   <span className={`inline-block w-2 h-2 rounded-full shadow-sm ${STATUS_DOT[c.status] || STATUS_DOT.unknown}`} />
-                  <span className="text-white text-[10px] font-semibold">{c.status}</span>
+                  <span className="text-ink-1 text-[10px] font-semibold">{c.status}</span>
                 </div>
               </div>
               <div className="p-3">
-                <p className="text-white text-sm font-semibold line-clamp-1">{c.name}</p>
+                <p className="text-ink-1 text-sm font-semibold line-clamp-1">{c.name}</p>
                 <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                   <Tag color="blue" className="text-[10px] m-0">{c.species}</Tag>
                   {c.type && <Tag className="text-[10px] m-0">{c.type}</Tag>}
@@ -174,7 +174,7 @@ const RickMorty = () => {
         {selected && (
           <div className="flex flex-col items-center">
             <img src={selected.image} alt={selected.name} className="w-full max-w-[280px] rounded-xl mb-4 ring-1 ring-white/10" />
-            <h2 className="text-xl font-bold text-white mb-2">{selected.name}</h2>
+            <h2 className="text-xl font-bold text-ink-1 mb-2">{selected.name}</h2>
             <div className="flex gap-2 mb-4 flex-wrap justify-center">
               <Tag color={STATUS_COLORS[selected.status]}>{selected.status}</Tag>
               <Tag color="blue">{selected.species}</Tag>

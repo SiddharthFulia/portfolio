@@ -48,15 +48,15 @@ export default function LiveGamesLobby({ defaultOpen = true }) {
   useEffect(() => { load() }, [load])
 
   return (
-    <div className="luxe-card p-3">
+    <div className="glass-surface rounded-2xl p-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <button
           onClick={() => setOpen(o => !o)}
           className="flex items-center gap-2 text-left flex-1 min-w-0"
         >
           <span className="text-base">{open ? '▾' : '▸'}</span>
-          <span className="text-[10px] uppercase tracking-wider text-gray-500">Live lobby</span>
-          <span className="text-xs text-gray-200 truncate">
+          <span className="text-[10px] uppercase tracking-wider text-ink-3">Live lobby</span>
+          <span className="text-xs text-ink-1 truncate">
             {loading ? 'Loading…'
               : items.length === 0 ? 'No live games right now'
               : `${items.length} waiting`}
@@ -65,7 +65,7 @@ export default function LiveGamesLobby({ defaultOpen = true }) {
         <button
           onClick={(e) => { e.stopPropagation(); load() }}
           disabled={loading}
-          className="text-[11px] font-semibold px-3 py-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 disabled:opacity-50 shrink-0">
+          className="text-[11px] font-semibold px-3 py-1.5 rounded-full border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 shrink-0">
           🔄 Refresh
         </button>
       </div>
@@ -73,32 +73,32 @@ export default function LiveGamesLobby({ defaultOpen = true }) {
       {open && (
         <div className="mt-3 space-y-2">
           {err && (
-            <div className="text-[11px] text-rose-300 font-mono px-2 py-1.5 rounded border border-rose-500/30 bg-rose-500/10">
+            <div className="text-[11px] text-accent-rose font-mono px-2 py-1.5 rounded border border-accent-rose/30 bg-accent-rose/10">
               {err}
             </div>
           )}
           {!loading && !err && items.length === 0 && (
-            <p className="text-xs text-gray-500 italic">No live games right now. Click "🎯 Challenge" below to start one.</p>
+            <p className="text-xs text-ink-3 italic">No live games right now. Click "🎯 Challenge" below to start one.</p>
           )}
           {items.map(m => (
             <div key={m.id}
-              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-gray-800 bg-gray-900/40 hover:border-amber-500/30 transition-colors">
+              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-line bg-surface-1/40 hover:border-accent/30 transition-colors">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-block w-2 h-2 rounded-full bg-gray-200" />
-                  <span className="text-xs font-semibold text-gray-200 truncate">
+                  <span className="inline-block w-2 h-2 rounded-full bg-ink-1" />
+                  <span className="text-xs font-semibold text-ink-1 truncate">
                     {m.whiteName || 'Anonymous'}
                   </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-line bg-surface-elevated text-gray-400">
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-line bg-surface-elevated text-ink-2">
                     {tcLabel(m.timeControlId)}
                   </span>
-                  <span className="text-[10px] text-gray-500 font-mono">#{m.id}</span>
+                  <span className="text-[10px] text-ink-3 font-mono">#{m.id}</span>
                 </div>
-                <p className="text-[10px] text-gray-500 mt-0.5">{ageStr(m.createdAt)}</p>
+                <p className="text-[10px] text-ink-3 mt-0.5">{ageStr(m.createdAt)}</p>
               </div>
               <button
                 onClick={() => navigate(`/chess/m/${m.id}`)}
-                className="text-[11px] font-semibold px-3 py-2 rounded-full border border-fuchsia-500/50 bg-fuchsia-500/15 text-fuchsia-200 hover:bg-fuchsia-500/25 shrink-0">
+                className="text-[11px] font-semibold px-3 py-2 rounded-full border border-accent-fuchsia/50 bg-accent-fuchsia/15 text-accent-fuchsia hover:bg-accent-fuchsia/25 shrink-0">
                 ⚔️ Join
               </button>
             </div>

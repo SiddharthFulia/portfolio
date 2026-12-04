@@ -91,7 +91,7 @@ const DogExplorer = () => {
           Shuffle
         </Button>
       </div>
-      <p className="text-xs text-gray-500 -mt-3">
+      <p className="text-xs text-ink-3 -mt-3">
         Pick a breed to see 12 photos of that breed, or shuffle for a random mix. Sub-breeds are listed with a dot.
       </p>
 
@@ -99,23 +99,23 @@ const DogExplorer = () => {
       {selectedBreed && (
         <div className="rounded-xl border border-white/5 bg-gradient-to-r from-amber-500/10 to-rose-500/5 p-4 flex items-center justify-between gap-3">
           <div>
-            <div className="text-[11px] text-gray-500 uppercase tracking-wide mb-0.5">Currently viewing</div>
-            <div className="text-white font-bold text-sm capitalize">
+            <div className="text-[11px] text-ink-3 uppercase tracking-wide mb-0.5">Currently viewing</div>
+            <div className="text-ink-1 font-bold text-sm capitalize">
               {selectedBreed.replace('/', ' · ').replace(/\b\w/g, m => m.toUpperCase())}
             </div>
-            <div className="text-gray-500 text-[11px] mt-0.5">
+            <div className="text-ink-3 text-[11px] mt-0.5">
               Showing 12 photos. Click Shuffle for a fresh dozen.
             </div>
           </div>
           <button onClick={() => loadRandom()}
-            className="shrink-0 text-xs text-gray-400 hover:text-white transition-colors">
+            className="shrink-0 text-xs text-ink-2 hover:text-ink-1 transition-colors">
             Clear ×
           </button>
         </div>
       )}
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-500">{images.length} photos</span>
+        <span className="text-ink-3">{images.length} photos</span>
         {error && <span className="text-rose-400">{error}</span>}
       </div>
 
@@ -124,12 +124,12 @@ const DogExplorer = () => {
           <LuxeLoader variant="cosmos" size="lg" label="Fetching dogs…" />
         </div>
       ) : images.length === 0 ? (
-        <Empty description={<span className="text-gray-500">No photos to show.</span>} />
+        <Empty description={<span className="text-ink-3">No photos to show.</span>} />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {images.map((url, i) => (
             <AnimatedCard key={`${url}-${i}`} tiltAmount={10} onClick={() => setSelected(url)}
-              className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-white/[0.02] hover:border-white/20 transition-colors">
+              className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors">
               <img src={url} alt="Dog" loading="lazy" className="w-full aspect-square object-cover" />
             </AnimatedCard>
           ))}

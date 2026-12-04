@@ -13,7 +13,7 @@ export default function UserViz({ data }) {
     <div>
       <div className='flex gap-3'>
         {u.picture?.large && (
-          <img src={u.picture.large} alt='' className='w-16 h-16 rounded-full border border-white/10 shrink-0' loading='lazy' />
+          <img src={u.picture.large} alt='' className='w-16 h-16 rounded-full border border-line shrink-0' loading='lazy' />
         )}
         <div className='flex-1 min-w-0'>
           <HeroLine
@@ -29,7 +29,7 @@ export default function UserViz({ data }) {
         <KV label='Nation'   value={u.nat ? `${flagEmoji(u.nat)} ${u.nat}` : null} />
         <KV label='DOB'      value={u.dob?.date ? new Date(u.dob.date).toLocaleDateString() : null} />
       </KVGrid>
-      <div className='text-[10px] text-gray-500 mt-2'>Synthetic data — no real person.</div>
+      <div className='text-[10px] text-ink-3 mt-2'>Synthetic data — no real person.</div>
       <CollapseRawJson data={data} />
     </div>
   )

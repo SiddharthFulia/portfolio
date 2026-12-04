@@ -21,26 +21,31 @@ export default function HUD({
           Stacks tighter under sm: so phones don't run out of room. */}
       <div className='absolute top-3 left-3 right-3 z-20 flex items-start justify-between gap-2 pointer-events-none'
         style={{ fontVariantNumeric: 'tabular-nums' }}>
-        <div className='pointer-events-auto'>
-          <div className='text-3xl sm:text-4xl font-bold leading-none bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-300 bg-clip-text text-transparent'>
+        {/* Score stat tile */}
+        <div className='pointer-events-auto glass-surface rounded-card px-4 py-2.5'>
+          <div className='eyebrow font-mono text-[9px]'>Score</div>
+          <div className='text-3xl sm:text-4xl font-extrabold leading-none text-ink-1 mt-0.5'>
             {fmtScore(score)}
           </div>
-          <div className='mt-1 flex items-center gap-3 text-[11px] sm:text-xs text-gray-300'>
+          <div className='mt-1.5 flex items-center gap-3 text-[11px] sm:text-xs text-ink-2'>
             <span className='inline-flex items-center gap-1'><span aria-hidden>🪙</span> {coins}</span>
-            <span className='text-gray-500'>{fmtMeters(distance)}</span>
+            <span className='text-ink-3'>{fmtMeters(distance)}</span>
           </div>
           {highScore > 0 && (
-            <div className='mt-0.5 text-[10px] text-amber-400/80 font-mono'>Best · {fmtScore(highScore)}</div>
+            <div className='mt-0.5 text-[10px] text-accent font-mono'>Best · {fmtScore(highScore)}</div>
           )}
         </div>
 
         <div className='flex items-center gap-2 pointer-events-auto'>
-          <span className='hidden sm:inline-block text-[10px] sm:text-xs font-mono text-gray-400 px-2 py-1 rounded-full bg-gray-900/60 border border-gray-800'>
-            {fmtSpeed(speed)}
+          {/* Speed stat tile */}
+          <span className='hidden sm:flex flex-col items-end glass-surface rounded-card px-3 py-2'>
+            <span className='eyebrow font-mono text-[9px]'>Speed</span>
+            <span className='text-sm font-mono font-semibold text-ink-1'>{fmtSpeed(speed)}</span>
           </span>
           <button
             onClick={onPause}
-            className='text-xs font-semibold px-3 py-2 rounded-full border border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 min-h-[40px] min-w-[40px]'>
+            aria-label={status === 'paused' ? 'Resume' : 'Pause'}
+            className='glass-surface text-sm font-semibold rounded-full text-ink-1 hover:text-accent transition-colors min-h-[44px] min-w-[44px]'>
             {status === 'paused' ? '▶' : '⏸'}
           </button>
         </div>
@@ -50,7 +55,7 @@ export default function HUD({
           page passed a handVideoRef. */}
       {handVideoRef && (
         <div className='absolute bottom-3 left-3 z-20 pointer-events-none'>
-          <div className='rounded-lg border border-cyan-500/40 bg-black/60 overflow-hidden'>
+          <div className='rounded-lg border border-line-strong bg-bg/70 overflow-hidden'>
             <video
               ref={handVideoRef}
               autoPlay
@@ -59,9 +64,9 @@ export default function HUD({
               className='w-24 h-[72px] sm:w-32 sm:h-24 object-cover transform scale-x-[-1]'
             />
           </div>
-          <div className='mt-1 text-[10px] font-mono text-gray-400'>
+          <div className='mt-1 text-[10px] font-mono text-ink-2'>
             {handStatus?.error
-              ? <span className='text-rose-300'>{handStatus.error}</span>
+              ? <span className='text-rose-brand'>{handStatus.error}</span>
               : handStatus?.active
                 ? <>👋 {handStatus.lastGesture || 'tracking'}</>
                 : 'starting…'}
@@ -76,14 +81,14 @@ export default function HUD({
           <div className='max-w-md mx-auto flex items-end justify-between'>
             {/* Left rocker */}
             <div className='flex flex-col items-center gap-2 pointer-events-auto'>
-              <PadButton label='↑' onClick={onJump} accent='emerald' />
+              <PadButton label='↑' onClick={onJump} />
               <div className='flex items-center gap-2'>
-                <PadButton label='←' onClick={onLeft} accent='cyan' />
-                <PadButton label='→' onClick={onRight} accent='cyan' />
+                <PadButton label='←' onClick={onLeft} />
+                <PadButton label='→' onClick={onRight} />
               </div>
             </div>
             <div className='pointer-events-auto'>
-              <PadButton label='↓' onClick={onRoll} accent='amber' big />
+              <PadButton label='↓' onClick={onRoll} big />
             </div>
           </div>
         </div>
@@ -92,16 +97,11 @@ export default function HUD({
   )
 }
 
-const ACCENTS = {
-  cyan:    'border-cyan-500/40    bg-cyan-500/15    text-cyan-100',
-  emerald: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-100',
-  amber:   'border-amber-500/40   bg-amber-500/15   text-amber-100',
-}
-function PadButton({ label, onClick, accent = 'cyan', big = false }) {
+function PadButton({ label, onClick, big = false }) {
   return (
     <button
       onClick={onClick}
-      className={`select-none touch-manipulation rounded-full border backdrop-blur-md ${ACCENTS[accent]} ${big ? 'w-20 h-20 text-3xl' : 'w-16 h-16 text-2xl'} font-bold active:scale-95 transition-transform`}>
+      className={`select-none touch-manipulation rounded-full glass-surface text-ink-1 ${big ? 'w-20 h-20 text-3xl' : 'w-16 h-16 text-2xl'} font-bold active:scale-[0.96] transition-transform`}>
       {label}
     </button>
   )

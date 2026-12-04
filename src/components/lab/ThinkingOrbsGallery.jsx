@@ -68,7 +68,7 @@ const STATES = [
 
 /* ── Small "chip" wrapper that shows the size=20 inline orb ── */
 const InlineOrb = ({ state, speed, theme, paused }) => (
-  <span className='inline-flex items-center gap-1.5 text-[11px] text-fg-muted font-mono px-2 py-1 rounded-md bg-white/[0.04] border border-white/10'>
+  <span className='inline-flex items-center gap-1.5 text-[11px] text-fg-muted font-mono px-2 py-1 rounded-md bg-ink-1/[0.04] border border-line'>
     <ThinkingOrb
       state={state}
       size={20}
@@ -90,7 +90,7 @@ const OrbCard = ({ meta, speed, theme, globalPaused, sizePreview }) => {
   const show20 = sizePreview === '20' || sizePreview === 'both'
 
   return (
-    <div className='luxe-glass rounded-2xl border border-white/10 p-5 flex flex-col gap-3'>
+    <div className='luxe-glass rounded-2xl border border-line p-5 flex flex-col gap-3'>
       {/* Header: name + pause toggle */}
       <div className='flex items-center justify-between gap-3'>
         <h3 className='font-bold text-fg-primary text-base leading-tight'>
@@ -108,7 +108,7 @@ const OrbCard = ({ meta, speed, theme, globalPaused, sizePreview }) => {
       </div>
 
       {/* Live orb */}
-      <div className='relative w-full h-32 rounded-xl border border-white/10 bg-black/30 flex items-center justify-center overflow-hidden'>
+      <div className='relative w-full h-32 rounded-xl border border-line bg-black/30 flex items-center justify-center overflow-hidden'>
         <div
           aria-hidden
           className='absolute inset-0 opacity-40 pointer-events-none'
@@ -201,8 +201,8 @@ const CodeSnippet = () => {
   }, [])
 
   return (
-    <div className='luxe-glass rounded-2xl border border-white/10 overflow-hidden'>
-      <div className='flex items-center justify-between px-4 py-2.5 border-b border-white/10 bg-white/[0.03]'>
+    <div className='luxe-glass rounded-2xl border border-line overflow-hidden'>
+      <div className='flex items-center justify-between px-4 py-2.5 border-b border-line bg-ink-1/[0.03]'>
         <div className='flex items-center gap-2'>
           <span className='w-2 h-2 rounded-full bg-rose-400/80' />
           <span className='w-2 h-2 rounded-full bg-amber-300/80' />
@@ -214,7 +214,7 @@ const CodeSnippet = () => {
         <button
           type='button'
           onClick={copy}
-          className='px-2.5 py-1 rounded-md text-[11px] font-semibold bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-fg-secondary hover:text-fg-primary transition-colors'
+          className='px-2.5 py-1 rounded-md text-[11px] font-semibold bg-ink-1/[0.06] hover:bg-white/[0.12] border border-line text-fg-secondary hover:text-fg-primary transition-colors'
         >
           {copied ? 'Copied ✓' : 'Copy'}
         </button>
@@ -260,7 +260,7 @@ const ThinkingOrbsGallery = () => {
       {/* ── Controls panel ── */}
       <section
         aria-label='Playground controls'
-        className='luxe-glass rounded-2xl border border-white/10 p-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5'
+        className='luxe-glass rounded-2xl border border-line p-5 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5'
       >
         {/* Speed */}
         <div>
@@ -369,7 +369,7 @@ const ThinkingOrbsGallery = () => {
       {/* ── Meta / credits ── */}
       <section
         aria-label='About the library'
-        className='luxe-glass rounded-2xl border border-white/10 p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]'
+        className='luxe-glass rounded-2xl border border-line p-5 grid grid-cols-1 md:grid-cols-2 gap-4 text-[13px]'
       >
         <div>
           <div className='text-[10px] font-mono uppercase tracking-widest text-fg-muted mb-1.5'>

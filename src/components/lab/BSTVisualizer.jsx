@@ -257,21 +257,21 @@ export default function BSTVisualizer() {
   const onKey = (e) => { if (e.key === 'Enter') handleInsert() }
 
   return (
-    <div className="bg-gray-900 rounded-xl p-5 text-white select-none">
+    <div className="bg-surface-1 rounded-xl p-5 text-ink-1 select-none">
       <div className="flex flex-wrap gap-3 mb-4 items-center">
         <input
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={onKey}
           placeholder="Value (1–99)"
-          className="bg-gray-800 border border-gray-700 text-cyan-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-32 focus:outline-none focus:border-cyan-500"
+          className="bg-surface-2 border border-gray-700 text-cyan-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-32 focus:outline-none focus:border-cyan-500"
         />
-        <button onClick={handleInsert} className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-sm rounded-lg font-semibold transition-colors">Insert</button>
-        <button onClick={handleSearch} className="px-3 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-white text-sm rounded-lg font-semibold transition-colors">Search</button>
-        <button onClick={handleDelete} className="px-3 py-1.5 bg-red-700 hover:bg-red-600 text-white text-sm rounded-lg font-semibold transition-colors">Delete</button>
-        <button onClick={handleRandom} className="px-3 py-1.5 bg-purple-700 hover:bg-purple-600 text-white text-sm rounded-lg font-semibold transition-colors">Random</button>
-        <button onClick={handleClear} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-white text-sm rounded-lg font-semibold transition-colors">Clear</button>
-        <div className="ml-auto flex gap-3 text-xs text-gray-400">
+        <button onClick={handleInsert} className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Insert</button>
+        <button onClick={handleSearch} className="px-3 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Search</button>
+        <button onClick={handleDelete} className="px-3 py-1.5 bg-red-700 hover:bg-red-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Delete</button>
+        <button onClick={handleRandom} className="px-3 py-1.5 bg-purple-700 hover:bg-purple-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Random</button>
+        <button onClick={handleClear} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Clear</button>
+        <div className="ml-auto flex gap-3 text-xs text-ink-2">
           <span>Height: <span className="text-cyan-400 font-bold">{bst.height()}</span></span>
           <span>Nodes: <span className="text-cyan-400 font-bold">{bst.count()}</span></span>
         </div>
@@ -283,7 +283,7 @@ export default function BSTVisualizer() {
         </div>
       )}
 
-      <div className="bg-gray-950 rounded-xl overflow-x-auto mb-4">
+      <div className="bg-bg rounded-xl overflow-x-auto mb-4">
         <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} style={{ minWidth: 'min(100%, 400px)' }}>
           <defs>
             <filter id="glow">
@@ -311,13 +311,13 @@ export default function BSTVisualizer() {
         <div className="flex gap-1.5">
           {['inorder', 'preorder', 'postorder'].map(m => (
             <button key={m} onClick={() => setTraversalMode(m)}
-              className={`px-2.5 py-1 rounded text-xs font-mono font-semibold transition-colors ${traversalMode === m ? 'bg-cyan-700 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}>
+              className={`px-2.5 py-1 rounded text-xs font-mono font-semibold transition-colors ${traversalMode === m ? 'bg-cyan-700 text-ink-1' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
               {m}
             </button>
           ))}
         </div>
-        <div className="bg-gray-800 rounded-lg px-3 py-2 flex-1 min-w-0">
-          <span className="text-gray-500 text-xs font-mono mr-2">{traversalMode}:</span>
+        <div className="bg-surface-2 rounded-lg px-3 py-2 flex-1 min-w-0">
+          <span className="text-ink-3 text-xs font-mono mr-2">{traversalMode}:</span>
           <span className="text-cyan-300 font-mono text-xs break-all">{traversalOutput().join(' → ')}</span>
         </div>
       </div>

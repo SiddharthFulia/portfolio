@@ -33,12 +33,12 @@ function tint(text) {
   const parts = text.split(/("[^"]*"|'[^']*'|\/\/[^\n]*|\b\d+(?:\.\d+)?\b|[A-Za-z_][A-Za-z0-9_]*|[<>=!+\-*/%&|^]+)/g)
   return parts.map((p, i) => {
     if (!p) return null
-    if (p.startsWith('//')) return <span key={i} className="text-gray-500 italic">{p}</span>
+    if (p.startsWith('//')) return <span key={i} className="text-ink-3 italic">{p}</span>
     if (p.startsWith('"') || p.startsWith("'")) return <span key={i} className="text-emerald-300">{p}</span>
     if (/^\d+(\.\d+)?$/.test(p)) return <span key={i} className="text-fuchsia-300">{p}</span>
     if (/^[A-Za-z_]/.test(p)) {
       if (KEYWORDS.has(p.toLowerCase())) return <span key={i} className="text-cyan-300 font-semibold">{p}</span>
-      return <span key={i} className="text-gray-100">{p}</span>
+      return <span key={i} className="text-ink-1">{p}</span>
     }
     if (/^[<>=!+\-*/%&|^]+$/.test(p)) return <span key={i} className="text-amber-300">{p}</span>
     return <span key={i}>{p}</span>
@@ -64,13 +64,13 @@ export default function PseudocodeBlock({
     }), [lines])
 
   return (
-    <div className={`luxe-card rounded-2xl border border-white/10 overflow-hidden ${className}`}>
-      <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-white/[0.06] bg-white/[0.02]">
-        <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-amber-300/90">{title}</p>
-        <span className="text-[10px] font-mono text-gray-500">{language}</span>
+    <div className={`luxe-card rounded-2xl border border-line overflow-hidden ${className}`}>
+      <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-ink-1/[0.06] bg-ink-1/[0.02]">
+        <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent">{title}</p>
+        <span className="text-[10px] font-mono text-ink-3">{language}</span>
       </div>
-      <div className="bg-[#08080b]/80">
-        <pre className="text-[12.5px] leading-6 font-mono overflow-x-auto py-3">
+      <div data-theme="dark" className="bg-[#08080b]/80">
+        <pre className="text-[12.5px] leading-6 font-mono overflow-x-auto py-3 text-ink-1">
           {normalized.map((l, i) => {
             const active = activeLine === i
             return (
@@ -79,16 +79,16 @@ export default function PseudocodeBlock({
                 className={`flex items-start gap-3 px-4 border-l-2 transition-colors ${
                   active
                     ? 'bg-amber-500/10 border-amber-400'
-                    : 'border-transparent hover:bg-white/[0.02]'
+                    : 'border-transparent hover:bg-ink-1/[0.02]'
                 }`}
               >
                 <span className={`select-none w-6 text-right shrink-0 ${
-                  active ? 'text-amber-300' : 'text-gray-600'
+                  active ? 'text-amber-300' : 'text-ink-3'
                 }`}>{i + 1}</span>
                 <span className="flex-1 whitespace-pre">
                   <span style={{ paddingLeft: `${l.indent * 8}px` }}>{tint(l.code)}</span>
                   {l.comment && (
-                    <span className="ml-3 text-gray-500 italic">// {l.comment}</span>
+                    <span className="ml-3 text-ink-3 italic">// {l.comment}</span>
                   )}
                 </span>
               </div>
@@ -97,7 +97,7 @@ export default function PseudocodeBlock({
         </pre>
       </div>
       {comments && (
-        <div className="px-4 py-2 border-t border-white/10 bg-white/[0.015] text-[11px] text-gray-400">
+        <div className="px-4 py-2 border-t border-line bg-ink-1/[0.015] text-[11px] text-ink-2">
           {comments}
         </div>
       )}

@@ -26,13 +26,13 @@ function kindOf(repr) {
 }
 
 const KIND_COLOR = {
-  bool:  'text-fuchsia-300',
-  none:  'text-gray-500 italic',
-  num:   'text-fuchsia-300',
-  str:   'text-emerald-300',
-  list:  'text-cyan-300',
-  dict:  'text-cyan-300',
-  other: 'text-gray-200',
+  bool:  'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]',
+  none:  'text-ink-3 italic',
+  num:   'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]',
+  str:   'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]',
+  list:  'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]',
+  dict:  'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]',
+  other: 'text-ink-1',
 }
 
 function ValueChip({ repr, changed }) {
@@ -46,11 +46,11 @@ function ValueChip({ repr, changed }) {
       type="button"
       onClick={long ? () => setExpanded(v => !v) : undefined}
       className={`text-left w-full font-mono text-[11px] px-1.5 py-0.5 rounded transition-colors ${color} ${
-        changed ? 'bg-amber-500/15 ring-1 ring-amber-400/40' : 'bg-white/[0.03]'
-      } ${long ? 'cursor-pointer hover:bg-white/[0.06]' : 'cursor-default'}`}
+        changed ? 'bg-amber-500/15 ring-1 ring-amber-400/40' : 'bg-ink-1/[0.03]'
+      } ${long ? 'cursor-pointer hover:bg-ink-1/[0.06]' : 'cursor-default'}`}
       title={long ? (expanded ? 'Click to collapse' : 'Click to expand') : undefined}
     >
-      {shown || <span className="text-gray-600">·</span>}
+      {shown || <span className="text-ink-3">·</span>}
     </button>
   )
 }
@@ -91,40 +91,40 @@ export default function VariablesPanel({
   const isEmpty = rows.length === 0
 
   return (
-    <div className="flex flex-col h-full bg-black/30 border border-white/10 rounded-lg overflow-hidden">
-      <div className="px-3 py-2 border-b border-white/10 bg-white/[0.02] flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-white">Variables</span>
-        <span className="text-[10px] font-mono text-gray-500">
+    <div className="flex flex-col h-full bg-surface-2/60 border border-line rounded-lg overflow-hidden">
+      <div className="px-3 py-2 border-b border-line bg-ink-1/[0.02] flex items-center justify-between">
+        <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-ink-1">Variables</span>
+        <span className="text-[10px] font-mono text-ink-3">
           {total > 0 ? `${step + 1} / ${total}` : '—'}
         </span>
       </div>
 
       {event === 'return' && (
-        <div className="px-3 py-1.5 border-b border-white/10 bg-emerald-500/10 text-[11px] text-emerald-200 font-mono">
+        <div className="px-3 py-1.5 border-b border-line bg-emerald-500/10 text-[11px] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] font-mono">
           <span className="font-bold">return</span> {returnValue}
         </div>
       )}
       {event === 'exception' && (
-        <div className="px-3 py-1.5 border-b border-white/10 bg-rose-500/10 text-[11px] text-rose-200 font-mono">
+        <div className="px-3 py-1.5 border-b border-line bg-rose-500/10 text-[11px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono">
           <span className="font-bold">exception</span> {exception}
         </div>
       )}
       {event === 'call' && (
-        <div className="px-3 py-1.5 border-b border-white/10 bg-cyan-500/10 text-[11px] text-cyan-200 font-mono">
+        <div className="px-3 py-1.5 border-b border-line bg-cyan-500/10 text-[11px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-mono">
           <span className="font-bold">call</span> entered
         </div>
       )}
 
       <div ref={scrollRef} className="flex-1 overflow-auto p-2 space-y-1 min-h-[8rem]">
         {isEmpty ? (
-          <p className="text-[11px] text-gray-500 italic px-2 py-3">
+          <p className="text-[11px] text-ink-3 italic px-2 py-3">
             No locals yet. Advance a step to see variables appear.
           </p>
         ) : (
           rows.map(r => (
             <div key={r.key} className="grid grid-cols-[auto,1fr] gap-2 items-start">
               <span className={`font-mono text-[11px] font-bold pt-0.5 ${
-                r.isNew ? 'text-amber-300' : 'text-gray-400'
+                r.isNew ? 'text-accent' : 'text-ink-2'
               }`}>
                 {r.key}
               </span>

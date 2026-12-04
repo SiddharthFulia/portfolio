@@ -139,7 +139,7 @@ const CountryExplorer = () => {
       <div className="flex flex-col sm:flex-row gap-3">
         <Input
           placeholder="Search by name or capital..."
-          prefix={<SearchOutlined className="text-gray-500" />}
+          prefix={<SearchOutlined className="text-ink-3" />}
           allowClear size="large"
           value={search}
           onChange={e => { setSearch(e.target.value); setVisible(60) }}
@@ -162,12 +162,12 @@ const CountryExplorer = () => {
           ]}
         />
       </div>
-      <p className="text-xs text-gray-500 -mt-3">
+      <p className="text-xs text-ink-3 -mt-3">
         Filter across country name, official name, or capital. Click any card for full details and neighbours.
       </p>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-500">
+        <span className="text-ink-3">
           <GlobalOutlined className="mr-1.5" />
           {filtered.length} of {countries.length} countries
         </span>
@@ -180,15 +180,15 @@ const CountryExplorer = () => {
           <LuxeLoader variant="cosmos" size="lg" label="Loading world atlas…" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/5 bg-white/[0.02] p-10 text-center">
-          <p className="text-gray-400 text-sm">No countries match that filter.</p>
+        <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
+          <p className="text-ink-2 text-sm">No countries match that filter.</p>
         </div>
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {filtered.slice(0, visible).map(c => (
               <AnimatedCard key={c.cca3 || c.name?.common} tiltAmount={8} onClick={() => setSelected(c)}
-                className="cursor-pointer rounded-xl border border-white/5 bg-white/[0.02] p-3 hover:border-white/20 transition-colors">
+                className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] p-3 hover:border-white/20 transition-colors">
                 <div className="flex items-center gap-2 mb-2">
                   {c.flags?.png ? (
                     <img src={c.flags.png} alt="" className="w-10 h-7 object-cover rounded ring-1 ring-white/10" loading="lazy"
@@ -196,9 +196,9 @@ const CountryExplorer = () => {
                   ) : (
                     <span className="text-2xl">{c.flagEmoji || '🏳️'}</span>
                   )}
-                  <span className="text-white text-xs font-bold line-clamp-2 leading-tight">{c.name?.common}</span>
+                  <span className="text-ink-1 text-xs font-bold line-clamp-2 leading-tight">{c.name?.common}</span>
                 </div>
-                <div className="text-gray-500 text-[10px]">{c.capital?.[0] || '—'}</div>
+                <div className="text-ink-3 text-[10px]">{c.capital?.[0] || '—'}</div>
                 <div className="flex items-center justify-between mt-1">
                   <span className="text-cyan-400 text-[10px] font-mono">{formatPop(c.population)}</span>
                   <Tag className="text-[9px] m-0 !py-0" color="default">{c.region}</Tag>
@@ -235,17 +235,17 @@ const CountryExplorer = () => {
                 <span className="text-4xl">{selected.flagEmoji || '🏳️'}</span>
               )}
               <div>
-                <h2 className="text-xl font-bold text-white">{selected.name?.common}</h2>
-                <p className="text-gray-500 text-xs">{selected.name?.official}</p>
+                <h2 className="text-xl font-bold text-ink-1">{selected.name?.common}</h2>
+                <p className="text-ink-3 text-xs">{selected.name?.official}</p>
               </div>
             </div>
             <div className="grid grid-cols-3 gap-3 mb-4">
-              <Statistic title={<span className="text-gray-500 text-[11px]">Population</span>}
+              <Statistic title={<span className="text-ink-3 text-[11px]">Population</span>}
                 value={selected.population || 0} valueStyle={{ fontSize: 16, color: '#fff' }} />
-              <Statistic title={<span className="text-gray-500 text-[11px]">Area</span>}
+              <Statistic title={<span className="text-ink-3 text-[11px]">Area</span>}
                 value={selected.area ? `${Math.round(selected.area).toLocaleString()} km²` : '—'}
                 valueStyle={{ fontSize: 14, color: '#fff' }} />
-              <Statistic title={<span className="text-gray-500 text-[11px]">Region</span>}
+              <Statistic title={<span className="text-ink-3 text-[11px]">Region</span>}
                 value={selected.region || '—'} valueStyle={{ fontSize: 14, color: '#fff' }} />
             </div>
             <Descriptions column={1} size="small" bordered>
@@ -268,14 +268,14 @@ const CountryExplorer = () => {
 
             {neighbours.length > 0 && (
               <div className="mt-4">
-                <h4 className="text-xs font-semibold text-gray-400 mb-2">NEIGHBOURS</h4>
+                <h4 className="text-xs font-semibold text-ink-2 mb-2">NEIGHBOURS</h4>
                 <div className="flex flex-wrap gap-1.5">
                   {neighbours.map(n => (
                     <button key={n.cca3}
                       onClick={() => setSelected(n)}
-                      className="flex items-center gap-1.5 px-2 py-1 rounded border border-white/10 hover:border-amber-500/50 hover:bg-amber-500/5 transition-colors">
+                      className="flex items-center gap-1.5 px-2 py-1 rounded border border-line hover:border-amber-500/50 hover:bg-amber-500/5 transition-colors">
                       {n.flags?.png && <img src={n.flags.png} alt="" className="w-4 h-3 object-cover rounded-sm" />}
-                      <span className="text-xs text-white">{n.name?.common}</span>
+                      <span className="text-xs text-ink-1">{n.name?.common}</span>
                     </button>
                   ))}
                 </div>

@@ -75,14 +75,14 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
       }}
     >
       <div className='text-center space-y-4 py-2'>
-        <p className='text-[10px] uppercase tracking-[0.3em] text-gray-500 font-mono'>
+        <p className='eyebrow font-mono'>
           {freeRetryUsed ? 'Run Complete (no retries left)' : 'You crashed'}
         </p>
-        <h2 className='text-3xl sm:text-4xl font-bold leading-tight pb-1 bg-gradient-to-r from-amber-300 via-rose-400 to-fuchsia-400 bg-clip-text text-transparent' style={{ fontVariantNumeric: 'tabular-nums' }}>
+        <h2 className='text-3xl sm:text-4xl font-extrabold leading-tight pb-1 text-ink-1' style={{ fontVariantNumeric: 'tabular-nums' }}>
           {Math.floor(score).toLocaleString()}
         </h2>
         {isNewBest && (
-          <p className='text-sm font-semibold text-amber-300'>🏆 New high score!</p>
+          <p className='text-sm font-semibold text-accent'>🏆 New high score!</p>
         )}
         <div className='grid grid-cols-3 gap-2 pt-2'>
           <Stat label='Distance' value={`${Math.floor(distance).toLocaleString()} m`} />
@@ -90,17 +90,17 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
           <Stat label='Best'     value={Math.max(score, highScore).toLocaleString()} />
         </div>
         {submitError && (
-          <p className='text-[11px] font-mono text-rose-400'>✗ {submitError}</p>
+          <p className='text-[11px] font-mono text-rose-brand'>✗ {submitError}</p>
         )}
         {submitting && (
-          <p className='text-[11px] font-mono text-gray-500'>Submitting score…</p>
+          <p className='text-[11px] font-mono text-ink-3'>Submitting score…</p>
         )}
 
         {/* Free-retry path takes the primary slot when available. */}
         {canContinue && (
           <button
             onClick={onContinue}
-            className='w-full text-sm font-bold px-6 py-3 rounded-full border border-emerald-500/60 bg-gradient-to-r from-emerald-500/25 to-cyan-500/25 text-emerald-700 hover:from-emerald-500/35 hover:to-cyan-500/35 min-h-[48px] inline-flex items-center justify-center gap-2'>
+            className='w-full text-sm font-bold px-6 py-3 rounded-full border border-accent/60 bg-accent/10 text-ink-1 hover:bg-accent/20 transition-colors min-h-[48px] inline-flex items-center justify-center gap-2'>
             <span className='text-base'>💜</span>
             Continue · one free revive
             <span className='text-[10px] font-mono opacity-70'>5s shield</span>
@@ -110,15 +110,15 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
         <div className='flex items-center justify-center gap-2 pt-1'>
           <button
             onClick={wrap(onLeaderboard)}
-            className='text-xs font-semibold px-4 py-2.5 rounded-full border border-gray-300 hover:border-gray-500 text-gray-700 min-h-[44px]'>
+            className='text-xs font-semibold px-4 py-2.5 rounded-full border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1 transition-colors min-h-[44px]'>
             🏆 Leaderboard
           </button>
           <button
             onClick={wrap(onPlayAgain)}
-            className={`text-sm font-bold px-6 py-2.5 rounded-full border min-h-[44px] ${
+            className={`text-sm font-bold px-6 py-2.5 rounded-full min-h-[44px] transition-colors ${
               canContinue
-                ? 'border-gray-300 hover:border-gray-500 text-gray-700'
-                : 'border-amber-500/50 bg-gradient-to-r from-amber-500/20 to-rose-500/20 text-amber-700 hover:from-amber-500/30 hover:to-rose-500/30'
+                ? 'border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1'
+                : 'bg-accent text-accent-ink hover:opacity-90'
             }`}>
             ▶ Play again
           </button>
@@ -130,9 +130,9 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
 
 function Stat({ label, value, icon }) {
   return (
-    <div className='rounded-lg border border-gray-200 bg-gray-50 px-2 py-2' style={{ fontVariantNumeric: 'tabular-nums' }}>
-      <div className='text-[9px] uppercase tracking-wider text-gray-500 font-mono'>{label}</div>
-      <div className='text-sm font-bold text-gray-900'>{icon && <span className='mr-1'>{icon}</span>}{value}</div>
+    <div className='rounded-lg border border-line bg-surface-2/60 px-2 py-2' style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <div className='text-[9px] uppercase tracking-wider text-ink-3 font-mono'>{label}</div>
+      <div className='text-sm font-bold text-ink-1'>{icon && <span className='mr-1'>{icon}</span>}{value}</div>
     </div>
   )
 }

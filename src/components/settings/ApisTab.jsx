@@ -91,12 +91,12 @@ function WaitingForBackend({ status, message, onRetry }) {
         <WarningOutlined style={{ fontSize: 22 }} />
       </div>
       <div className="text-sm font-bold text-amber-200 mb-1">{title}</div>
-      <div className="text-xs text-gray-400 max-w-md mx-auto mb-4 font-mono leading-relaxed">
+      <div className="text-xs text-ink-2 max-w-md mx-auto mb-4 font-mono leading-relaxed">
         {helper}
         {message && (
           <>
             <br />
-            <span className="text-gray-500 text-[10px]">detail: {message}</span>
+            <span className="text-ink-3 text-[10px]">detail: {message}</span>
           </>
         )}
       </div>
@@ -198,7 +198,7 @@ export default function ApisTab() {
       </div>
 
       {/* Field helper: what the user is looking at + how it's sourced. */}
-      <p className="text-[11px] text-gray-500 font-mono leading-relaxed">
+      <p className="text-[11px] text-ink-3 font-mono leading-relaxed">
         Every endpoint mounted by the backend, plus 24h aggregated metrics.
         Upstream hosts shown as hostname only; secrets never leave the server.
       </p>
@@ -220,11 +220,11 @@ export default function ApisTab() {
                   'px-2.5 py-1 rounded-full border font-mono text-[10px] transition-colors flex items-center gap-1.5 font-bold',
                   active
                     ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
-                    : 'bg-white/[0.02] border-white/10 text-gray-400 hover:text-gray-200 hover:border-white/20',
+                    : 'bg-ink-1/[0.02] border-line text-ink-2 hover:text-gray-200 hover:border-white/20',
                 ].join(' ')}
               >
                 {c}
-                <span className={active ? 'text-amber-300/70' : 'text-gray-600'}>
+                <span className={active ? 'text-amber-300/70' : 'text-ink-3'}>
                   {count}
                 </span>
               </button>
@@ -235,9 +235,9 @@ export default function ApisTab() {
 
       {/* ── Body ─────────────────────────────────────────────── */}
       {loading && !catalog ? (
-        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-8 text-center">
+        <div className="rounded-2xl border border-line bg-ink-1/[0.02] p-8 text-center">
           <ReloadOutlined spin className="text-amber-300 text-2xl mb-2" />
-          <div className="text-xs text-gray-400 font-mono">Loading API catalog…</div>
+          <div className="text-xs text-ink-2 font-mono">Loading API catalog…</div>
         </div>
       ) : catalogMissing ? (
         <WaitingForBackend
@@ -249,7 +249,7 @@ export default function ApisTab() {
         <>
           <ApiDetailPane endpoint={selected} onBack={handleBack} />
           <div className="pt-2">
-            <div className="text-[11px] font-bold text-gray-400 mb-2 uppercase tracking-wider">
+            <div className="text-[11px] font-bold text-ink-2 mb-2 uppercase tracking-wider">
               All endpoints
             </div>
             <ApisTable
@@ -263,7 +263,7 @@ export default function ApisTab() {
         <>
           <ApisOverview rows={rows} usage={usage} />
           <div className="pt-2">
-            <div className="text-[11px] font-bold text-gray-400 mb-2 uppercase tracking-wider">
+            <div className="text-[11px] font-bold text-ink-2 mb-2 uppercase tracking-wider">
               All endpoints · {category}
             </div>
             <ApisTable

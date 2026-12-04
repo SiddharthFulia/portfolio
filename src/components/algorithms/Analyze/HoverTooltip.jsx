@@ -26,11 +26,12 @@ export default function HoverTooltip({ x, y, name, value }) {
     <div
       role="tooltip"
       style={{ position: 'fixed', left, top, zIndex: 60, pointerEvents: 'none' }}
+      data-theme="dark"
       className="rounded-md border border-amber-400/40 bg-black/90 shadow-lg shadow-black/40 px-2.5 py-1.5 text-[11px] font-mono max-w-[280px]"
     >
-      <div className="text-amber-300 font-bold">{name}</div>
-      <div className="text-gray-200 break-all">
-        {value == null ? <span className="text-gray-500 italic">not defined at this step</span> : value}
+      <div className="text-accent font-bold">{name}</div>
+      <div className="text-ink-1 break-all">
+        {value == null ? <span className="text-ink-3 italic">not defined at this step</span> : value}
       </div>
     </div>
   )

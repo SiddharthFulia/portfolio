@@ -524,7 +524,7 @@ function PlanView({ steps }) {
   const totalCost = steps.reduce((s, step) => s + step.cost, 0)
   return (
     <div className="mt-4 space-y-1">
-      <div className="text-xs text-gray-500 mb-3 flex items-center gap-3">
+      <div className="text-xs text-ink-3 mb-3 flex items-center gap-3">
         <span>Execution Plan</span>
         <span className="text-cyan-400 font-mono">{steps.length} steps</span>
         <span className="text-purple-400 font-mono">cost: {totalCost}</span>
@@ -538,21 +538,21 @@ function PlanView({ steps }) {
           </div>
           {/* Node */}
           <div className="flex-1 pb-3">
-            <div className="bg-gray-800/60 border border-gray-700/50 rounded-lg p-3 hover:border-gray-600 transition-colors">
+            <div className="bg-surface-2/60 border border-gray-700/50 rounded-lg p-3 hover:border-gray-600 transition-colors">
               <div className="flex items-center gap-2 mb-1">
                 <span className="text-sm">{step.icon}</span>
                 <span className={`text-xs font-bold bg-gradient-to-r ${step.color} bg-clip-text text-transparent`}>{step.op}</span>
                 {step.cost > 0 && (
                   <div className="ml-auto flex items-center gap-2">
-                    <span className="text-[10px] text-gray-500 font-mono">{step.rows} rows</span>
-                    <div className="w-16 h-1.5 bg-gray-900 rounded-full overflow-hidden">
+                    <span className="text-[10px] text-ink-3 font-mono">{step.rows} rows</span>
+                    <div className="w-16 h-1.5 bg-surface-1 rounded-full overflow-hidden">
                       <div className={`h-full rounded-full bg-gradient-to-r ${step.color}`}
                         style={{ width: `${Math.min(100, (step.cost / Math.max(1, totalCost)) * 100)}%` }} />
                     </div>
                   </div>
                 )}
               </div>
-              <div className="text-[11px] text-gray-400 font-mono truncate">{step.detail}</div>
+              <div className="text-[11px] text-ink-2 font-mono truncate">{step.detail}</div>
             </div>
           </div>
         </div>
@@ -619,19 +619,19 @@ export default function SQLPlayground() {
   const columns = results?.length ? Object.keys(results[0]) : []
 
   return (
-    <div className="bg-gray-900 rounded-xl p-5 text-white">
+    <div className="bg-surface-1 rounded-xl p-5 text-ink-1">
       <div className="flex gap-4">
         {schemaOpen && (
           <div className="w-44 shrink-0">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-gray-500 font-mono uppercase tracking-wide">Schema</span>
-              <button onClick={() => setSchemaOpen(false)} className="text-gray-600 hover:text-gray-400 text-xs">✕</button>
+              <span className="text-xs text-ink-3 font-mono uppercase tracking-wide">Schema</span>
+              <button onClick={() => setSchemaOpen(false)} className="text-ink-3 hover:text-ink-2 text-xs">✕</button>
             </div>
             {Object.entries(SCHEMA).map(([tbl, cols]) => (
               <div key={tbl} className="mb-3">
                 <div className="text-cyan-400 font-mono text-xs font-bold mb-1">{tbl}</div>
                 {cols.map(c => (
-                  <div key={c} className="text-gray-500 font-mono text-xs pl-2 py-0.5">{c}</div>
+                  <div key={c} className="text-ink-3 font-mono text-xs pl-2 py-0.5">{c}</div>
                 ))}
               </div>
             ))}
@@ -641,11 +641,11 @@ export default function SQLPlayground() {
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap gap-2 mb-3 items-center">
             {!schemaOpen && (
-              <button onClick={() => setSchemaOpen(true)} className="px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-gray-400 text-xs rounded font-mono">Schema</button>
+              <button onClick={() => setSchemaOpen(true)} className="px-2.5 py-1 bg-surface-2 hover:bg-gray-700 text-ink-2 text-xs rounded font-mono">Schema</button>
             )}
             <select
               onChange={e => { const ex = EXAMPLES.find(x => x.label === e.target.value); if (ex) setSql(ex.sql) }}
-              className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded px-2 py-1.5 focus:outline-none focus:border-cyan-600 font-mono"
+              className="bg-surface-2 border border-gray-700 text-ink-2 text-xs rounded px-2 py-1.5 focus:outline-none focus:border-cyan-600 font-mono"
               defaultValue="">
               <option value="" disabled>Examples…</option>
               {EXAMPLES.map(ex => <option key={ex.label} value={ex.label}>{ex.label}</option>)}
@@ -655,10 +655,10 @@ export default function SQLPlayground() {
               Explain
             </button>
             <button onClick={execute}
-              className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-sm rounded-lg font-semibold transition-colors">
+              className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
               Run
             </button>
-            <span className="text-gray-600 text-xs font-mono">Ctrl+Enter</span>
+            <span className="text-ink-3 text-xs font-mono">Ctrl+Enter</span>
           </div>
 
           <textarea
@@ -668,7 +668,7 @@ export default function SQLPlayground() {
             onKeyDown={onKeyDown}
             rows={5}
             spellCheck={false}
-            className="w-full bg-gray-950 border border-gray-700 rounded-xl px-4 py-3 font-mono text-sm text-cyan-200 focus:outline-none focus:border-cyan-600 resize-y placeholder-gray-700"
+            className="w-full bg-bg border border-gray-700 rounded-xl px-4 py-3 font-mono text-sm text-cyan-200 focus:outline-none focus:border-cyan-600 resize-y placeholder-gray-700"
             placeholder="SELECT * FROM employees"
           />
 
@@ -681,13 +681,13 @@ export default function SQLPlayground() {
           {results && (
             <div className="mt-3">
               <div className="flex items-center gap-3 mb-2">
-                <span className="text-gray-500 text-xs font-mono">{results.length} row{results.length !== 1 ? 's' : ''}</span>
-                {time && <span className="text-gray-600 text-xs font-mono">{time}ms</span>}
+                <span className="text-ink-3 text-xs font-mono">{results.length} row{results.length !== 1 ? 's' : ''}</span>
+                {time && <span className="text-ink-3 text-xs font-mono">{time}ms</span>}
               </div>
-              <div className="overflow-x-auto rounded-xl border border-gray-800">
+              <div className="overflow-x-auto rounded-xl border border-line">
                 <table className="w-full text-sm font-mono">
                   <thead>
-                    <tr className="bg-gray-800">
+                    <tr className="bg-surface-2">
                       {columns.map(c => (
                         <th key={c} className="px-4 py-2 text-left text-cyan-400 font-semibold text-xs uppercase tracking-wide border-b border-gray-700">{c}</th>
                       ))}
@@ -695,16 +695,16 @@ export default function SQLPlayground() {
                   </thead>
                   <tbody>
                     {results.map((row, i) => (
-                      <tr key={i} className={i % 2 === 0 ? 'bg-gray-950' : 'bg-gray-900/50'}>
+                      <tr key={i} className={i % 2 === 0 ? 'bg-bg' : 'bg-surface-1/50'}>
                         {columns.map(c => (
-                          <td key={c} className="px-4 py-2 text-gray-300 border-b border-gray-800/50 whitespace-nowrap">
-                            {row[c] === null || row[c] === undefined ? <span className="text-gray-600">NULL</span> : String(row[c])}
+                          <td key={c} className="px-4 py-2 text-ink-2 border-b border-line/50 whitespace-nowrap">
+                            {row[c] === null || row[c] === undefined ? <span className="text-ink-3">NULL</span> : String(row[c])}
                           </td>
                         ))}
                       </tr>
                     ))}
                     {results.length === 0 && (
-                      <tr><td colSpan={columns.length || 1} className="px-4 py-6 text-center text-gray-600">No rows returned</td></tr>
+                      <tr><td colSpan={columns.length || 1} className="px-4 py-6 text-center text-ink-3">No rows returned</td></tr>
                     )}
                   </tbody>
                 </table>

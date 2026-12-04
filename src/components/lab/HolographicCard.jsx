@@ -174,7 +174,7 @@ const HolographicCard = () => {
   }
 
   return (
-    <div className="w-full h-full flex items-center justify-center bg-gray-950 select-none overflow-hidden">
+    <div className="w-full h-full flex items-center justify-center bg-bg select-none overflow-hidden">
       <style>{keyframesStyle}</style>
 
       <div

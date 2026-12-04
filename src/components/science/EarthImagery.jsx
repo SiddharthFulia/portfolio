@@ -113,48 +113,48 @@ const EarthImagery = () => {
         <SectionHeader>Query</SectionHeader>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1 block">Latitude</label>
+            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold mb-1 block">Latitude</label>
             <input
               type="number" step="0.001"
               value={lat} onChange={e => setLat(e.target.value)}
-              className="w-full px-3 py-2.5 bg-gray-900/60 border border-gray-800 rounded-xl text-white text-sm focus:outline-none focus:border-emerald-500/50 transition-colors font-mono"
+              className="w-full px-3 py-2.5 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm focus:outline-none focus:border-emerald-500/50 transition-colors font-mono"
               placeholder="-90 to 90"
               aria-describedby="lat-help"
             />
-            <p id="lat-help" className="text-[10px] text-gray-600 mt-1">north (+) to south (−), −90 to 90</p>
+            <p id="lat-help" className="text-[10px] text-ink-3 mt-1">north (+) to south (−), −90 to 90</p>
           </div>
           <div>
-            <label className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1 block">Longitude</label>
+            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold mb-1 block">Longitude</label>
             <input
               type="number" step="0.001"
               value={lon} onChange={e => setLon(e.target.value)}
-              className="w-full px-3 py-2.5 bg-gray-900/60 border border-gray-800 rounded-xl text-white text-sm focus:outline-none focus:border-emerald-500/50 transition-colors font-mono"
+              className="w-full px-3 py-2.5 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm focus:outline-none focus:border-emerald-500/50 transition-colors font-mono"
               placeholder="-180 to 180"
               aria-describedby="lon-help"
             />
-            <p id="lon-help" className="text-[10px] text-gray-600 mt-1">east (+) to west (−), −180 to 180</p>
+            <p id="lon-help" className="text-[10px] text-ink-3 mt-1">east (+) to west (−), −180 to 180</p>
           </div>
           <div>
-            <label className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1 block">Date</label>
+            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold mb-1 block">Date</label>
             <input
               type="date"
               value={date} onChange={e => setDate(e.target.value)}
               max={new Date().toISOString().slice(0, 10)}
-              className="w-full px-3 py-2.5 bg-gray-900/60 border border-gray-800 rounded-xl text-white text-sm focus:outline-none focus:border-emerald-500/50 transition-colors font-mono"
+              className="w-full px-3 py-2.5 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm focus:outline-none focus:border-emerald-500/50 transition-colors font-mono"
               aria-describedby="date-help"
             />
-            <p id="date-help" className="text-[10px] text-gray-600 mt-1">not every day has a pass — try nearby dates</p>
+            <p id="date-help" className="text-[10px] text-ink-3 mt-1">not every day has a pass — try nearby dates</p>
           </div>
           <div>
-            <label className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-1 block">Zoom · dim <span className="text-emerald-300 font-mono">{dim}°</span></label>
+            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold mb-1 block">Zoom · dim <span className="text-emerald-300 font-mono">{dim}°</span></label>
             <input
               type="range"
               min="0.02" max="0.5" step="0.01"
               value={dim} onChange={e => setDim(parseFloat(e.target.value))}
-              className="w-full h-2 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-emerald-500 mt-3"
+              className="w-full h-2 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-emerald-500 mt-3"
               aria-describedby="zoom-help"
             />
-            <p id="zoom-help" className="text-[10px] text-gray-600 mt-1">field width in degrees — smaller = closer</p>
+            <p id="zoom-help" className="text-[10px] text-ink-3 mt-1">field width in degrees — smaller = closer</p>
           </div>
         </div>
 
@@ -208,11 +208,11 @@ const EarthImagery = () => {
             onError={onError}
           />
           {!loading && !error && (
-            <div className="px-4 py-3 border-t border-gray-800/60 flex flex-wrap items-center gap-4 text-[11px] text-gray-500 font-mono">
-              <span>lat <span className="text-white">{lat}°</span></span>
-              <span>lon <span className="text-white">{lon}°</span></span>
-              <span>date <span className="text-white">{date}</span></span>
-              <span>dim <span className="text-white">{dim}°</span></span>
+            <div className="px-4 py-3 border-t border-line/60 flex flex-wrap items-center gap-4 text-[11px] text-ink-3 font-mono">
+              <span>lat <span className="text-ink-1">{lat}°</span></span>
+              <span>lon <span className="text-ink-1">{lon}°</span></span>
+              <span>date <span className="text-ink-1">{date}</span></span>
+              <span>dim <span className="text-ink-1">{dim}°</span></span>
               <span className="ml-auto text-emerald-300">Landsat 8</span>
             </div>
           )}
@@ -225,8 +225,8 @@ const EarthImagery = () => {
               <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
             </svg>
           </div>
-          <p className="text-white font-semibold mb-1">Pick a location, then hit "Fetch imagery"</p>
-          <p className="text-gray-500 text-sm">Landsat 8 crops load as high-res JPEGs — no key hits your browser.</p>
+          <p className="text-ink-1 font-semibold mb-1">Pick a location, then hit "Fetch imagery"</p>
+          <p className="text-ink-3 text-sm">Landsat 8 crops load as high-res JPEGs — no key hits your browser.</p>
         </div>
       )}
     </div>

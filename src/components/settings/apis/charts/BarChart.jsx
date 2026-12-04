@@ -19,7 +19,7 @@ export default function BarChart({
 }) {
   if (!data || data.length === 0) {
     return (
-      <div className="text-[11px] text-gray-500 py-6 text-center">No data yet.</div>
+      <div className="text-[11px] text-ink-3 py-6 text-center">No data yet.</div>
     )
   }
   return (

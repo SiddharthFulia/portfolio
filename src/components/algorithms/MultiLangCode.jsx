@@ -73,12 +73,27 @@ function readStoredLang() {
   } catch { return 'pseudo' }
 }
 
+// Default Monaco theme follows the SITE theme unless the user has
+// explicitly picked one from the dropdown (persisted pick wins).
+function siteDefaultThemeId() {
+  try {
+    return document.documentElement.getAttribute('data-theme') === 'light'
+      ? 'algo-github-light'
+      : DEFAULT_THEME_ID
+  } catch { return DEFAULT_THEME_ID }
+}
+
 function readStoredTheme() {
   try {
     if (typeof window === 'undefined') return DEFAULT_THEME_ID
     const v = window.localStorage?.getItem(THEME_STORE_KEY)
-    return THEMES.some(t => t.id === v) ? v : DEFAULT_THEME_ID
-  } catch { return DEFAULT_THEME_ID }
+    return THEMES.some(t => t.id === v) ? v : siteDefaultThemeId()
+  } catch { return siteDefaultThemeId() }
+}
+
+function hasStoredTheme() {
+  try { return THEMES.some(t => t.id === window.localStorage?.getItem(THEME_STORE_KEY)) }
+  catch { return false }
 }
 
 // Best-effort topic slug — the URL for every algorithms page is
@@ -261,9 +276,18 @@ export default function MultiLangCode({
     try { window.sessionStorage?.setItem(LANG_STORE_KEY, lang) } catch { /* ignore */ }
   }, [lang])
 
+  // Persist only EXPLICIT picks (select onChange) — not the site-theme
+  // default — so the editor keeps following light/dark toggles until
+  // the user chooses a theme themselves.
+  const pickTheme = (id) => {
+    setTheme(id)
+    try { window.localStorage?.setItem(THEME_STORE_KEY, id) } catch { /* ignore */ }
+  }
   useEffect(() => {
-    try { window.localStorage?.setItem(THEME_STORE_KEY, theme) } catch { /* ignore */ }
-  }, [theme])
+    const onThemeFlip = () => { if (!hasStoredTheme()) setTheme(siteDefaultThemeId()) }
+    window.addEventListener('themechange', onThemeFlip)
+    return () => window.removeEventListener('themechange', onThemeFlip)
+  }, [])
 
   // active-line resolution: only meaningful when the user hasn't diverged
   // from the canonical source (otherwise "line 12" points at a different
@@ -415,9 +439,9 @@ export default function MultiLangCode({
   const exitOk = runResult?.exit_code === 0
   const outputHeaderClass = runResult
     ? exitOk
-      ? 'bg-emerald-500/10 border-emerald-400/40 text-emerald-200'
-      : 'bg-rose-500/10 border-rose-400/40 text-rose-200'
-    : 'bg-white/[0.02] border-white/10 text-gray-300'
+      ? 'bg-emerald-500/10 border-emerald-400/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+      : 'bg-rose-500/10 border-rose-400/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+    : 'bg-ink-1/[0.02] border-line text-ink-2'
 
   const outputBody = useMemo(() => {
     if (!runResult) return ''
@@ -443,22 +467,22 @@ export default function MultiLangCode({
   const editorReadOnly = !runnable
 
   return (
-    <div className={`luxe-card rounded-2xl border border-white/10 overflow-hidden ${className}`}>
+    <div className={`luxe-card rounded-2xl border border-line overflow-hidden ${className}`}>
       {/* Header */}
-      <div className="flex items-start sm:items-center justify-between gap-3 px-4 py-2.5 border-b border-white/10 bg-white/[0.02] flex-wrap">
-        <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-white">{title}</p>
+      <div className="flex items-start sm:items-center justify-between gap-3 px-4 py-2.5 border-b border-line bg-ink-1/[0.02] flex-wrap">
+        <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-ink-1">{title}</p>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono text-gray-500 hidden sm:inline uppercase tracking-widest">{currentTab?.label || currentName}</span>
+          <span className="text-[10px] font-mono text-ink-3 hidden sm:inline uppercase tracking-widest">{currentTab?.label || currentName}</span>
           {/* Theme picker */}
           <Tooltip title="Editor theme — remembered per browser.">
             <select
               value={theme}
-              onChange={e => setTheme(e.target.value)}
+              onChange={e => pickTheme(e.target.value)}
               aria-label="Editor theme"
-              className="text-[10px] font-mono px-2 py-1 rounded border border-white/10 bg-white/[0.03] text-gray-200 hover:bg-white/[0.06] focus:outline-none focus:border-amber-400/50"
+              className="text-[10px] font-mono px-2 py-1 rounded border border-line bg-ink-1/[0.03] text-ink-1 hover:bg-ink-1/[0.06] focus:outline-none focus:border-amber-400/50"
             >
               {THEMES.map(t => (
-                <option key={t.id} value={t.id} className="bg-[#0a0a0e] text-gray-200">
+                <option key={t.id} value={t.id} className="bg-bg text-ink-1">
                   {t.label}
                 </option>
               ))}
@@ -470,8 +494,8 @@ export default function MultiLangCode({
             data-success={copied ? 'true' : undefined}
             className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded border transition-colors ${
               copied
-                ? 'border-emerald-400/60 bg-emerald-500/10 text-emerald-200'
-                : 'border-white/10 bg-white/[0.03] text-gray-300 hover:bg-white/[0.06] hover:text-white'
+                ? 'border-emerald-400/60 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+                : 'border-line bg-ink-1/[0.03] text-ink-2 hover:bg-ink-1/[0.06] hover:text-ink-1'
             }`}
             aria-label="Copy code"
           >
@@ -482,7 +506,7 @@ export default function MultiLangCode({
       </div>
 
       {/* Language tabs */}
-      <div className="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-white/10 bg-white/[0.015]">
+      <div className="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-line bg-ink-1/[0.015]">
         {available.map(t => {
           const on = t.key === lang
           return (
@@ -493,9 +517,9 @@ export default function MultiLangCode({
               className={`text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors ${
                 on && !analyzeOn
                   ? t.key === 'pseudo'
-                    ? 'bg-amber-500/20 text-amber-200 border border-amber-400/40'
-                    : 'bg-white/10 text-white border border-white/20'
-                  : 'text-gray-400 border border-transparent hover:bg-white/[0.04] hover:text-gray-200'
+                    ? 'bg-amber-500/20 text-accent border border-amber-400/40'
+                    : 'bg-ink-1/10 text-ink-1 border border-line-strong'
+                  : 'text-ink-2 border border-transparent hover:bg-ink-1/[0.04] hover:text-ink-1'
               }`}
               aria-pressed={on && !analyzeOn}
             >
@@ -504,7 +528,7 @@ export default function MultiLangCode({
           )
         })}
         {/* Vertical divider + Analyze tab */}
-        <span className="mx-1 h-4 w-px bg-white/10 hidden sm:inline-block" aria-hidden="true" />
+        <span className="mx-1 h-4 w-px bg-line hidden sm:inline-block" aria-hidden="true" />
         <Tooltip title={
           ANALYZE_SUPPORTED.has(lang)
             ? 'Step through the code line-by-line and inspect variables at each step.'
@@ -515,8 +539,8 @@ export default function MultiLangCode({
             onClick={() => setAnalyzeOn(v => !v)}
             className={`text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors inline-flex items-center gap-1 ${
               analyzeOn
-                ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/40'
-                : 'text-gray-400 border border-transparent hover:bg-white/[0.04] hover:text-gray-200'
+                ? 'bg-fuchsia-500/20 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] border border-fuchsia-400/40'
+                : 'text-ink-2 border border-transparent hover:bg-ink-1/[0.04] hover:text-ink-1'
             }`}
             aria-pressed={analyzeOn}
           >
@@ -527,9 +551,9 @@ export default function MultiLangCode({
 
       {/* Body: Monaco editor OR Analyze step-through */}
       {analyzeOn ? (
-        <div className="p-3 bg-[#08080b]/60">
+        <div className="p-3 bg-ink-1/[0.02]">
           <Suspense fallback={
-            <div className="h-[240px] flex items-center justify-center text-[11px] font-mono text-gray-500">
+            <div className="h-[240px] flex items-center justify-center text-[11px] font-mono text-ink-3">
               Loading Analyze…
             </div>
           }>
@@ -537,9 +561,9 @@ export default function MultiLangCode({
           </Suspense>
         </div>
       ) : (
-      <div className="bg-[#08080b]/80" style={{ minHeight: 360 }}>
+      <div data-theme="dark" className="bg-[#08080b]/80" style={{ minHeight: 360 }}>
         <Suspense fallback={
-          <div className="h-[360px] flex items-center justify-center text-[11px] font-mono text-gray-500">
+          <div className="h-[360px] flex items-center justify-center text-[11px] font-mono text-ink-3">
             Loading editor…
           </div>
         }>
@@ -563,11 +587,11 @@ export default function MultiLangCode({
 
       {/* Run controls + auto-run + export + reset */}
       {runnable && !analyzeOn && (
-        <div className="flex flex-col gap-2 px-3 py-2 border-b border-white/10 bg-white/[0.015]">
+        <div className="flex flex-col gap-2 px-3 py-2 border-b border-line bg-ink-1/[0.015]">
           {/* Sample-input chip row */}
           {Array.isArray(samples) && samples.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mr-1">
+              <span className="text-[10px] font-bold text-ink-2 uppercase tracking-widest mr-1">
                 Samples
               </span>
               {samples.map((s) => {
@@ -583,8 +607,8 @@ export default function MultiLangCode({
                       }}
                       className={`text-[11px] font-bold px-2 py-0.5 rounded border transition-colors ${
                         on
-                          ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-                          : 'text-gray-300 border-white/10 bg-white/[0.03] hover:bg-white/[0.06] hover:text-white'
+                          ? 'bg-amber-500/20 text-accent border-amber-400/40'
+                          : 'text-ink-2 border-line bg-ink-1/[0.03] hover:bg-ink-1/[0.06] hover:text-ink-1'
                       }`}
                       aria-pressed={on}
                     >
@@ -625,7 +649,7 @@ export default function MultiLangCode({
             {/* Auto-run toggle — hidden on mobile to save BE quota */}
             {!mobile && (
               <Tooltip title="Runs 800ms after you stop typing. Rate-limited to 10 runs/min.">
-                <label className="flex items-center gap-2 text-[11px] font-bold text-gray-300 cursor-pointer px-2 py-1 rounded border border-white/10 bg-white/[0.03] hover:bg-white/[0.06]">
+                <label className="flex items-center gap-2 text-[11px] font-bold text-ink-2 cursor-pointer px-2 py-1 rounded border border-line bg-ink-1/[0.03] hover:bg-ink-1/[0.06]">
                   <Switch
                     size="small"
                     checked={autoRun}
@@ -667,7 +691,7 @@ export default function MultiLangCode({
             <button
               type="button"
               onClick={() => setShowStdin(v => !v)}
-              className="text-[11px] font-bold text-gray-400 hover:text-gray-200 px-2 py-1 rounded border border-transparent hover:border-white/10 transition-colors"
+              className="text-[11px] font-bold text-ink-2 hover:text-ink-1 px-2 py-1 rounded border border-transparent hover:border-line transition-colors"
               aria-expanded={showStdin}
               aria-controls="algo-stdin-input"
             >
@@ -675,13 +699,13 @@ export default function MultiLangCode({
             </button>
 
             {isDirty && (
-              <span className="text-[10px] font-mono text-amber-300/80 hidden sm:inline">
+              <span className="text-[10px] font-mono text-accent hidden sm:inline">
                 Edited · saved locally
               </span>
             )}
 
             {runPhase === 'auto' && !reducedMotion && (
-              <span className="text-[10px] font-mono text-gray-400 hidden sm:inline">
+              <span className="text-[10px] font-mono text-ink-2 hidden sm:inline">
                 Auto-running…
               </span>
             )}
@@ -689,7 +713,7 @@ export default function MultiLangCode({
             {reducedMotion
               ? null
               : (running && runPhase !== 'auto') && (
-                <span className="text-[10px] font-mono text-gray-500 hidden sm:inline">
+                <span className="text-[10px] font-mono text-ink-3 hidden sm:inline">
                   Sandbox active — this is safe
                 </span>
               )}
@@ -698,7 +722,7 @@ export default function MultiLangCode({
           {/* Stdin */}
           {showStdin && (
             <div>
-              <label htmlFor="algo-stdin-input" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">
+              <label htmlFor="algo-stdin-input" className="text-[10px] font-bold text-ink-2 uppercase tracking-widest block mb-1">
                 Stdin
               </label>
               <textarea
@@ -708,16 +732,16 @@ export default function MultiLangCode({
                 rows={2}
                 placeholder="One line per input the program reads…"
                 spellCheck={false}
-                className="w-full text-[12px] font-mono bg-black/40 border border-white/10 rounded-md px-2 py-1.5 text-gray-200 placeholder-gray-600 focus:outline-none focus:border-amber-400/50 resize-y"
+                className="w-full text-[12px] font-mono bg-surface-2/60 border border-line rounded-md px-2 py-1.5 text-ink-1 placeholder-ink-3 focus:outline-none focus:border-amber-400/50 resize-y"
               />
-              <p className="text-[10px] text-gray-500 mt-1">
+              <p className="text-[10px] text-ink-3 mt-1">
                 Piped to the program on stdin. Max 4 KB.
               </p>
             </div>
           )}
 
-          <p className="text-[10px] leading-relaxed text-gray-500">
-            <span className="font-bold text-gray-400 uppercase tracking-widest">Run Limits</span>{' '}
+          <p className="text-[10px] leading-relaxed text-ink-3">
+            <span className="font-bold text-ink-2 uppercase tracking-widest">Run Limits</span>{' '}
             &nbsp;5s runtime · 15s compile · 256MB memory · 20KB source · 10 runs/min.
           </p>
         </div>
@@ -725,7 +749,7 @@ export default function MultiLangCode({
 
       {/* Output panel */}
       {runnable && !analyzeOn && runResult && (
-        <div className="border-t border-white/10">
+        <div className="border-t border-line">
           <div className={`flex items-center gap-1 px-3 py-2 border-b ${outputHeaderClass}`}>
             <p className="text-[11px] uppercase tracking-[0.2em] font-bold mr-2">
               Output
@@ -738,7 +762,7 @@ export default function MultiLangCode({
                   type="button"
                   onClick={() => setRunTab(t.key)}
                   className={`text-[11px] font-bold px-2 py-0.5 rounded transition-colors ${
-                    on ? 'bg-white/10 text-white' : 'text-gray-400 hover:text-gray-100'
+                    on ? 'bg-ink-1/10 text-ink-1' : 'text-ink-2 hover:text-ink-1'
                   }`}
                   aria-pressed={on}
                 >
@@ -758,7 +782,7 @@ export default function MultiLangCode({
                 <Tooltip title={ok
                   ? `Output matches expected for "${s.name}"`
                   : `Output differs from expected for "${s.name}"`}>
-                  <span className={`text-[11px] font-bold ml-1 ${ok ? 'text-emerald-300' : 'text-rose-300'}`}>
+                  <span className={`text-[11px] font-bold ml-1 ${ok ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'}`}>
                     {ok ? '✓ match' : '✗ diff'}
                   </span>
                 </Tooltip>
@@ -769,14 +793,14 @@ export default function MultiLangCode({
             </span>
           </div>
 
-          <pre className="bg-[#08080b]/90 text-[12px] leading-6 font-mono text-gray-200 px-4 py-3 max-h-64 overflow-auto whitespace-pre-wrap break-words">
-            {outputBody || <span className="text-gray-600">(empty)</span>}
+          <pre className="bg-surface-2/60 text-[12px] leading-6 font-mono text-ink-1 px-4 py-3 max-h-64 overflow-auto whitespace-pre-wrap break-words">
+            {outputBody || <span className="text-ink-3">(empty)</span>}
           </pre>
         </div>
       )}
 
       {comments && (
-        <div className="px-4 py-2 border-t border-white/10 bg-white/[0.015] text-[11px] text-gray-400">
+        <div className="px-4 py-2 border-t border-line bg-ink-1/[0.015] text-[11px] text-ink-2">
           {comments}
         </div>
       )}

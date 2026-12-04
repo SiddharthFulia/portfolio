@@ -123,7 +123,7 @@ export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
             <div className="text-sm text-gray-700">
               <span className="font-semibold">Drag left or right</span> to explore
               <br />
-              <span className="text-gray-400 text-xs">Stop at each station to learn more</span>
+              <span className="text-ink-2 text-xs">Stop at each station to learn more</span>
             </div>
           </div>
         </div>
@@ -132,7 +132,7 @@ export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
       {route && !isRotating && navProgress > 0 && (
         <div className="absolute bottom-12 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 pointer-events-none">
           <span
-            className="text-xs text-white/80 font-medium"
+            className="text-xs text-ink-1/80 font-medium"
             style={{ textShadow: "0 1px 4px rgba(0,0,0,0.5)" }}
           >
             Auto-redirecting in {Math.max(0, Math.ceil((AUTO_NAV_DELAY - navProgress * AUTO_NAV_DELAY / 100) / 1000))}s...

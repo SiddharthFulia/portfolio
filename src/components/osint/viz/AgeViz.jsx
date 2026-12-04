@@ -14,7 +14,7 @@ export default function AgeViz({ data }) {
     <div>
       <HeroLine
         eyebrow={`Predicted for “${data.name || '—'}”`}
-        value={<><span className='text-3xl'>{age ?? '—'}</span> <span className='text-xs text-gray-400 font-normal'>years</span></>}
+        value={<><span className='text-3xl'>{age ?? '—'}</span> <span className='text-xs text-ink-2 font-normal'>years</span></>}
         sub={data.count ? `based on ${data.count.toLocaleString()} samples` : null}
         right={<Chip tone='amber'>age</Chip>}
       />
@@ -26,7 +26,7 @@ export default function AgeViz({ data }) {
           return (
             <div key={peak} className='flex-1 flex flex-col items-center gap-1'>
               <div className={`w-full rounded-t ${active ? 'bg-amber-400' : 'bg-white/15'}`} style={{ height: `${h}px` }} />
-              <span className='text-[9px] text-gray-500'>{peak}</span>
+              <span className='text-[9px] text-ink-3'>{peak}</span>
             </div>
           )
         })}

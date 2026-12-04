@@ -85,7 +85,7 @@ export default function KeepAliveTab() {
   return (
     <div className="space-y-4">
       {/* Header + fire button */}
-      <div className="rounded-lg border border-gray-800 bg-gray-950/60 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-lg border border-line bg-bg/60 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <ThunderboltOutlined className="text-amber-300" />
@@ -100,8 +100,8 @@ export default function KeepAliveTab() {
               consumer {consumerLive ? 'live' : 'down'}
             </span>
           </div>
-          <p className="text-xs text-gray-400">
-            Fires one message to <span className="font-mono text-gray-300">keep_alive</span>. Consumer probes <span className="font-mono text-gray-300">Server health</span> + <span className="font-mono text-gray-300">Server stats</span> and records the outcome below. Nightly cron runs at <span className="font-mono text-gray-300">00:00 IST</span>.
+          <p className="text-xs text-ink-2">
+            Fires one message to <span className="font-mono text-ink-2">keep_alive</span>. Consumer probes <span className="font-mono text-ink-2">Server health</span> + <span className="font-mono text-ink-2">Server stats</span> and records the outcome below. Nightly cron runs at <span className="font-mono text-ink-2">00:00 IST</span>.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -130,20 +130,20 @@ export default function KeepAliveTab() {
       <CityGraphsCronCard />
 
       {/* Recent runs */}
-      <div className="rounded-lg border border-gray-800 bg-gray-950/60 overflow-hidden">
-        <header className="px-4 py-2.5 border-b border-gray-800 flex items-center justify-between text-xs">
-          <span className="uppercase tracking-wider text-gray-400 font-semibold">
+      <div className="rounded-lg border border-line bg-bg/60 overflow-hidden">
+        <header className="px-4 py-2.5 border-b border-line flex items-center justify-between text-xs">
+          <span className="uppercase tracking-wider text-ink-2 font-semibold">
             Recent runs · newest first
           </span>
-          <span className="text-gray-500 font-mono">
+          <span className="text-ink-3 font-mono">
             {history.length} / {status?.historyCount ?? 0} kept · polling {POLL_MS}ms
           </span>
         </header>
         <div className="p-3">
           {loading && history.length === 0 ? (
-            <p className="text-xs text-gray-500 py-8 text-center">Loading…</p>
+            <p className="text-xs text-ink-3 py-8 text-center">Loading…</p>
           ) : history.length === 0 ? (
-            <p className="text-xs text-gray-500 py-8 text-center">
+            <p className="text-xs text-ink-3 py-8 text-center">
               No runs yet — hit <span className="font-mono text-amber-300">Fire keep-alive</span> to publish one.
             </p>
           ) : (
@@ -151,7 +151,7 @@ export default function KeepAliveTab() {
               {history.map((h) => (
                 <li
                   key={h.requestId || `${h.startedAt}-${h.reason}`}
-                  className="rounded-md border border-gray-800 bg-gray-900/40 p-3"
+                  className="rounded-md border border-line bg-surface-1/40 p-3"
                 >
                   <div className="flex items-start justify-between gap-3 mb-2 flex-wrap">
                     <div className="flex items-center gap-2 min-w-0">
@@ -165,11 +165,11 @@ export default function KeepAliveTab() {
                       }`}>
                         {h.reason || 'unknown'}
                       </span>
-                      <span className="text-xs font-mono text-gray-400 truncate">
+                      <span className="text-xs font-mono text-ink-2 truncate">
                         {h.requestId || '—'}
                       </span>
                     </div>
-                    <div className="text-[10px] text-gray-500 font-mono whitespace-nowrap tabular-nums">
+                    <div className="text-[10px] text-ink-3 font-mono whitespace-nowrap tabular-nums">
                       {fmtTime(h.startedAt)} · {fmtDelta(h.startedAt)}
                       {now && null /* re-render on tick */}
                     </div>
@@ -180,13 +180,13 @@ export default function KeepAliveTab() {
                       <tbody>
                         {h.probes.map((p) => (
                           <tr key={p.path} className="border-t border-gray-900 first:border-0">
-                            <td className="py-1 text-gray-400 truncate">{p.path}</td>
+                            <td className="py-1 text-ink-2 truncate">{p.path}</td>
                             <td className="py-1 text-right w-16">
                               <span className={p.ok ? 'text-emerald-300' : 'text-rose-300'}>
                                 {p.status || 'err'}
                               </span>
                             </td>
-                            <td className="py-1 text-right text-gray-500 w-16 tabular-nums">
+                            <td className="py-1 text-right text-ink-3 w-16 tabular-nums">
                               {p.durationMs != null ? `${p.durationMs}ms` : '—'}
                             </td>
                           </tr>
@@ -289,7 +289,7 @@ function CityGraphsCronCard() {
   const elapsedSec = firing && startedAt ? Math.round((now - startedAt) / 1000) : null
 
   return (
-    <div className="rounded-lg border border-gray-800 bg-gray-950/60 p-4">
+    <div className="rounded-lg border border-line bg-bg/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
@@ -305,8 +305,8 @@ function CityGraphsCronCard() {
               {staleCount === 0 ? 'all fresh' : `${staleCount} stale`}
             </span>
           </div>
-          <p className="text-xs text-gray-400">
-            Full 10-city Overpass sweep — refreshes graphs + place labels. Cron runs <span className="font-mono text-gray-300">03:15 UTC on the 1st</span> (~<span className="font-mono text-gray-300">08:45 IST</span>). Multi-mirror fallback handles Overpass 5xx.
+          <p className="text-xs text-ink-2">
+            Full 10-city Overpass sweep — refreshes graphs + place labels. Cron runs <span className="font-mono text-ink-2">03:15 UTC on the 1st</span> (~<span className="font-mono text-ink-2">08:45 IST</span>). Multi-mirror fallback handles Overpass 5xx.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -328,15 +328,15 @@ function CityGraphsCronCard() {
       </div>
 
       {loading ? (
-        <p className="text-xs text-gray-500 py-4 text-center">Loading city cache…</p>
+        <p className="text-xs text-ink-3 py-4 text-center">Loading city cache…</p>
       ) : total === 0 ? (
-        <p className="text-xs text-gray-500 py-4 text-center">
+        <p className="text-xs text-ink-3 py-4 text-center">
           No cities cached yet — hit <span className="font-mono text-cyan-300">Run sweep now</span>.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-gray-800">
+        <div className="overflow-x-auto rounded-md border border-line">
           <table className="w-full text-[11px] font-mono">
-            <thead className="bg-gray-900/40 text-gray-500 uppercase tracking-wider text-[10px]">
+            <thead className="bg-surface-1/40 text-ink-3 uppercase tracking-wider text-[10px]">
               <tr>
                 <th className="text-left px-3 py-1.5">City</th>
                 <th className="text-right px-3 py-1.5">Nodes</th>
@@ -352,19 +352,19 @@ function CityGraphsCronCard() {
                 const stale = days > 30
                 return (
                   <tr key={c.slug} className="border-t border-gray-900">
-                    <td className="px-3 py-1.5 text-gray-300 capitalize">
+                    <td className="px-3 py-1.5 text-ink-2 capitalize">
                       {c.name || c.slug}
                     </td>
-                    <td className="px-3 py-1.5 text-right text-gray-400 tabular-nums">
+                    <td className="px-3 py-1.5 text-right text-ink-2 tabular-nums">
                       {(c.node_count || 0).toLocaleString()}
                     </td>
-                    <td className="px-3 py-1.5 text-right text-gray-400 tabular-nums">
+                    <td className="px-3 py-1.5 text-right text-ink-2 tabular-nums">
                       {(c.edge_count || 0).toLocaleString()}
                     </td>
-                    <td className="px-3 py-1.5 text-right text-gray-500 tabular-nums">
+                    <td className="px-3 py-1.5 text-right text-ink-3 tabular-nums">
                       {fmtBytes(c.kb ?? (c.bytes ? c.bytes / 1024 : null))}
                     </td>
-                    <td className={`px-3 py-1.5 text-right tabular-nums ${stale ? 'text-amber-300' : 'text-gray-500'}`}>
+                    <td className={`px-3 py-1.5 text-right tabular-nums ${stale ? 'text-amber-300' : 'text-ink-3'}`}>
                       {fmtWhen(age)}
                     </td>
                   </tr>

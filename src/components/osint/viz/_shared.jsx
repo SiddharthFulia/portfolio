@@ -23,9 +23,9 @@ export function flagEmoji(code) {
 export function KV({ label, value, mono = false }) {
   return (
     <>
-      <div className='text-gray-500 text-[11px] uppercase tracking-widest'>{label}</div>
-      <div className={`text-white text-xs truncate ${mono ? 'font-mono' : ''}`}>
-        {value ?? <span className='text-gray-600'>—</span>}
+      <div className='text-ink-3 text-[11px] uppercase tracking-widest'>{label}</div>
+      <div className={`text-ink-1 text-xs truncate ${mono ? 'font-mono' : ''}`}>
+        {value ?? <span className='text-ink-3'>—</span>}
       </div>
     </>
   )
@@ -46,9 +46,9 @@ export function HeroLine({ eyebrow, value, sub, right }) {
   return (
     <div className='flex items-start justify-between gap-3 mb-3'>
       <div className='min-w-0'>
-        <div className='text-[10px] uppercase tracking-widest text-gray-500 font-bold'>{eyebrow}</div>
-        <div className='text-white font-bold text-lg sm:text-xl leading-tight truncate'>{value}</div>
-        {sub && <div className='text-gray-400 text-xs mt-0.5'>{sub}</div>}
+        <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>{eyebrow}</div>
+        <div className='text-ink-1 font-bold text-lg sm:text-xl leading-tight truncate'>{value}</div>
+        {sub && <div className='text-ink-2 text-xs mt-0.5'>{sub}</div>}
       </div>
       {right && <div className='shrink-0'>{right}</div>}
     </div>
@@ -64,7 +64,7 @@ export function Chip({ tone = 'gray', children }) {
     cyan:    'bg-cyan-400/15 text-cyan-200 border-cyan-400/25',
     violet:  'bg-violet-400/15 text-violet-200 border-violet-400/25',
     fuchsia: 'bg-fuchsia-400/15 text-fuchsia-200 border-fuchsia-400/25',
-    gray:    'bg-white/[0.04] text-gray-300 border-white/[0.08]',
+    gray:    'bg-ink-1/[0.04] text-ink-2 border-ink-1/[0.08]',
   }
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${map[tone] || map.gray}`}>
@@ -99,10 +99,10 @@ export function CollapseRawJson({ data }) {
     } catch { return String(data) }
   })()
   return (
-    <div className='mt-3 border-t border-white/[0.05] pt-2'>
+    <div className='mt-3 border-t border-ink-1/[0.05] pt-2'>
       <button
         type='button'
-        className='flex items-center gap-1 text-[10px] uppercase tracking-widest text-gray-500 hover:text-gray-300 font-bold'
+        className='flex items-center gap-1 text-[10px] uppercase tracking-widest text-ink-3 hover:text-ink-2 font-bold'
         onClick={() => setOpen((o) => !o)}
       >
         <CaretRightOutlined style={{ fontSize: 9, transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />

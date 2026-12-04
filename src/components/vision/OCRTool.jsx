@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createWorker } from 'tesseract.js'
+import { Button } from '../ui'
+import CameraPermission from './CameraPermission'
 
 const OCRTool = () => {
   const videoRef = useRef(null)
@@ -8,6 +10,8 @@ const OCRTool = () => {
   const workerRef = useRef(null)
   const fileRef = useRef(null)
 
+  const [started, setStarted] = useState(false)
+  const [cameraError, setCameraError] = useState(null)
   const [text, setText] = useState('')
   const [loading, setLoading] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -15,8 +19,9 @@ const OCRTool = () => {
   const [image, setImage] = useState(null)
   const [copied, setCopied] = useState(false)
 
-  // Start camera
+  // Camera starts only after the user hits Start on the permission card.
   useEffect(() => {
+    if (!started) return
     let cancelled = false
     async function start() {
       try {
@@ -24,11 +29,11 @@ const OCRTool = () => {
         if (cancelled) { stream.getTracks().forEach(t => t.stop()); return }
         streamRef.current = stream
         if (videoRef.current) videoRef.current.srcObject = stream
-      } catch {}
+      } catch (err) { setCameraError(err.message) }
     }
     start()
     return () => { cancelled = true; streamRef.current?.getTracks().forEach(t => t.stop()) }
-  }, [])
+  }, [started])
 
   const runOCR = useCallback(async (imgSrc) => {
     setLoading(true); setProgress(0); setText('')
@@ -66,80 +71,107 @@ const OCRTool = () => {
   useEffect(() => () => { workerRef.current?.terminate() }, [])
 
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 24, maxWidth: 900, margin: '0 auto' }}>
+    <div className='flex flex-wrap justify-center gap-6 max-w-[900px] mx-auto'>
       {/* Camera / Image */}
-      <div style={{ flex: '0 0 auto', width: '100%', maxWidth: 500 }}>
-        <div className="relative rounded-2xl overflow-hidden border border-gray-800 bg-black" style={{ aspectRatio: '4/3' }}>
+      <div className='w-full max-w-[500px] flex-none'>
+        <div className='relative rounded-card overflow-hidden border border-line-strong bg-surface-1' style={{ aspectRatio: '4/3' }}>
           {image ? (
-            <img src={image} alt="OCR input" className="w-full h-full object-contain" />
+            <img src={image} alt='OCR input' className='w-full h-full object-contain' />
           ) : (
-            <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" style={{ transform: 'scaleX(-1)' }} />
+            <video ref={videoRef} autoPlay playsInline muted className='w-full h-full object-cover' style={{ transform: 'scaleX(-1)' }} />
           )}
-          <canvas ref={canvasRef} style={{ display: 'none' }} />
+          <canvas ref={canvasRef} className='hidden' />
+
+          {!image && (!started || cameraError) && (
+            <CameraPermission
+              icon='face'
+              hue='var(--cat-sim)'
+              title='Scan text with your camera'
+              note='Tesseract.js runs entirely in your browser — images never leave your device. You can also upload an image instead.'
+              buttonLabel='Start camera'
+              error={cameraError}
+              onStart={() => { setCameraError(null); setStarted(true) }}
+            />
+          )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 mt-3 justify-center">
-          <button onClick={captureFromCamera} disabled={loading}
-            style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid #ff980055', background: 'linear-gradient(135deg, #ff980022, #ffd54f15)', color: '#ff9800', fontSize: 12, fontWeight: 500, cursor: 'pointer', opacity: loading ? 0.5 : 1 }}>
+        <div className='flex flex-wrap items-center gap-2 mt-3 justify-center'>
+          <Button
+            variant='primary'
+            onClick={captureFromCamera}
+            disabled={loading || !started || !!cameraError}
+            className='min-h-[44px] rounded-full px-5 text-xs font-semibold'>
             Capture & Scan
-          </button>
-          <button onClick={() => fileRef.current?.click()} disabled={loading}
-            style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid #ffffff15', background: 'var(--luxe-surface)', color: 'var(--luxe-fg-muted)', fontSize: 12, cursor: 'pointer', opacity: loading ? 0.5 : 1 }}>
+          </Button>
+          <Button
+            onClick={() => fileRef.current?.click()}
+            disabled={loading}
+            className='min-h-[44px] rounded-full px-4 text-xs'>
             Upload Image
-          </button>
-          <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} style={{ display: 'none' }} />
-          {image && <button onClick={() => { setImage(null); setText('') }}
-            style={{ padding: '6px 14px', borderRadius: 8, border: '1px solid #ffffff15', background: 'var(--luxe-surface)', color: 'var(--luxe-fg-dim)', fontSize: 12, cursor: 'pointer' }}>
-            Clear
-          </button>}
-          <select value={lang} onChange={e => { setLang(e.target.value); workerRef.current?.terminate(); workerRef.current = null }}
-            style={{ padding: '6px 10px', borderRadius: 8, border: '1px solid #ffffff15', background: 'var(--luxe-surface)', color: 'var(--luxe-fg-muted)', fontSize: 12 }}>
-            <option value="eng">English</option>
-            <option value="hin">Hindi</option>
-            <option value="jpn">Japanese</option>
-            <option value="chi_sim">Chinese</option>
-            <option value="spa">Spanish</option>
-            <option value="fra">French</option>
-            <option value="deu">German</option>
+          </Button>
+          <input ref={fileRef} type='file' accept='image/*' onChange={handleUpload} className='hidden' />
+          {image && (
+            <Button
+              variant='ghost'
+              onClick={() => { setImage(null); setText('') }}
+              className='min-h-[44px] rounded-full px-4 text-xs'>
+              Clear
+            </Button>
+          )}
+          <label className='sr-only' htmlFor='ocr-lang'>OCR language</label>
+          <select
+            id='ocr-lang'
+            value={lang}
+            onChange={e => { setLang(e.target.value); workerRef.current?.terminate(); workerRef.current = null }}
+            className='min-h-[44px] px-3 rounded-full border border-line-strong bg-surface-1 text-ink-2 text-xs outline-none focus:border-accent'>
+            <option value='eng'>English</option>
+            <option value='hin'>Hindi</option>
+            <option value='jpn'>Japanese</option>
+            <option value='chi_sim'>Chinese</option>
+            <option value='spa'>Spanish</option>
+            <option value='fra'>French</option>
+            <option value='deu'>German</option>
           </select>
         </div>
       </div>
 
       {/* Results */}
-      <div style={{ flex: '1 1 280px', maxWidth: 380, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className='flex-1 basis-[280px] max-w-[380px] flex flex-col gap-3'>
         {loading && (
-          <div style={{ background: 'linear-gradient(135deg, #0d0d2bee, #1a1a3ecc)', borderRadius: 14, padding: 16, border: '1px solid #ffffff08' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 8 }}>
-              <span style={{ color: 'var(--luxe-fg-muted)' }}>Processing...</span>
-              <span style={{ color: '#ff9800', fontWeight: 600 }}>{progress}%</span>
+          <div className='glass-surface rounded-card p-4'>
+            <div className='flex justify-between text-xs mb-2'>
+              <span className='text-ink-2'>Processing...</span>
+              <span className='font-semibold text-accent'>{progress}%</span>
             </div>
-            <div style={{ height: 6, borderRadius: 3, background: 'var(--luxe-surface-hi)', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${progress}%`, background: 'linear-gradient(90deg, #ff980066, #ff9800)', borderRadius: 3, transition: 'width 0.3s ease' }} />
+            <div className='h-1.5 rounded-full bg-surface-2 overflow-hidden'>
+              <div className='h-full rounded-full bg-accent transition-[width] duration-300' style={{ width: `${progress}%` }} />
             </div>
           </div>
         )}
 
         {text && !loading && (
-          <div style={{ background: 'linear-gradient(135deg, #0d0d2bee, #1a1a3ecc)', borderRadius: 14, padding: 16, border: '1px solid #ffffff08' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-              <span style={{ fontSize: 11, fontWeight: 600, color: '#b388ff99', textTransform: 'uppercase', letterSpacing: 1 }}>Extracted Text</span>
-              <button onClick={copy}
-                style={{ padding: '4px 10px', borderRadius: 6, border: 'none', background: copied ? '#4caf50' : 'var(--luxe-surface-hi)', color: 'var(--luxe-fg)', fontSize: 11, cursor: 'pointer' }}>
+          <div className='glass-surface rounded-card p-4'>
+            <div className='flex justify-between items-center mb-2'>
+              <span className='eyebrow font-mono text-[10px]'>Extracted Text</span>
+              <Button
+                variant={copied ? 'success' : 'subtle'}
+                onClick={copy}
+                className='min-h-[36px] rounded-full px-3 text-[11px]'>
                 {copied ? 'Copied!' : 'Copy'}
-              </button>
+              </Button>
             </div>
-            <pre style={{ color: 'var(--luxe-fg)', fontSize: 12, lineHeight: 1.6, whiteSpace: 'pre-wrap', maxHeight: 300, overflowY: 'auto', background: 'var(--luxe-bg-elevated)', padding: 12, borderRadius: 8, fontFamily: 'monospace' }}>{text}</pre>
+            <pre className='text-ink-1 text-xs leading-relaxed whitespace-pre-wrap max-h-[300px] overflow-y-auto bg-bg/60 border border-line p-3 rounded-lg font-mono'>{text}</pre>
           </div>
         )}
 
         {!image && !loading && (
-          <div style={{ background: 'linear-gradient(135deg, #0d0d2bee, #1a1a3ecc)', borderRadius: 14, padding: 24, border: '1px solid #ffffff08', textAlign: 'center' }}>
-            <div style={{ fontSize: 40, marginBottom: 8 }}>📝</div>
-            <p style={{ color: 'var(--luxe-fg-dim)', fontSize: 13 }}>Capture from camera or upload an image</p>
+          <div className='glass-surface rounded-card p-6 text-center'>
+            <div className='text-4xl mb-2' aria-hidden>📝</div>
+            <p className='text-ink-3 text-[13px]'>Capture from camera or upload an image</p>
           </div>
         )}
 
-        <div style={{ background: 'linear-gradient(135deg, #0d0d2bee, #1a1a3ecc)', borderRadius: 14, padding: 12, border: '1px solid #ffffff08' }}>
-          <p style={{ color: 'var(--luxe-fg-dim)', fontSize: 11 }}>Tesseract.js OCR. 100+ languages. Runs in browser.</p>
+        <div className='glass-surface rounded-card p-3'>
+          <p className='text-ink-3 text-[11px] leading-relaxed'>Tesseract.js OCR. 100+ languages. Runs in browser.</p>
         </div>
       </div>
     </div>

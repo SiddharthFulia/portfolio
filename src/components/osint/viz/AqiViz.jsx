@@ -19,7 +19,7 @@ export default function AqiViz({ data }) {
   if (!d) {
     return (
       <div>
-        <div className='text-gray-500 text-xs'>City not found — try a different slug (e.g. "beijing", "delhi").</div>
+        <div className='text-ink-3 text-xs'>City not found — try a different slug (e.g. "beijing", "delhi").</div>
         <CollapseRawJson data={data} />
       </div>
     )
@@ -39,22 +39,22 @@ export default function AqiViz({ data }) {
     <div>
       <HeroLine
         eyebrow='Air quality index'
-        value={<><span className='text-3xl' style={{ color: z.color }}>{aqi}</span> <span className='text-xs text-gray-400 font-normal'>AQI</span></>}
+        value={<><span className='text-3xl' style={{ color: z.color }}>{aqi}</span> <span className='text-xs text-ink-2 font-normal'>AQI</span></>}
         sub={d.city?.name}
         right={<Chip tone={z.tone}>{z.label}</Chip>}
       />
       <div className='relative h-2 rounded-full overflow-hidden bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-600 mt-1'>
         <div className='absolute top-1/2 -translate-y-1/2 w-1 h-4 bg-white shadow' style={{ left: `${pct}%` }} />
       </div>
-      <div className='flex justify-between text-[9px] text-gray-500 mt-0.5'>
+      <div className='flex justify-between text-[9px] text-ink-3 mt-0.5'>
         <span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300+</span>
       </div>
       {pollutants.length > 0 && (
         <div className='grid grid-cols-3 sm:grid-cols-6 gap-1.5 mt-3'>
           {pollutants.map(([k, v]) => (
-            <div key={k} className='bg-white/[0.03] rounded px-2 py-1'>
-              <div className='text-[10px] uppercase tracking-widest text-gray-500'>{k}</div>
-              <div className='text-white font-mono text-xs'>{v}</div>
+            <div key={k} className='bg-ink-1/[0.03] rounded px-2 py-1'>
+              <div className='text-[10px] uppercase tracking-widest text-ink-3'>{k}</div>
+              <div className='text-ink-1 font-mono text-xs'>{v}</div>
             </div>
           ))}
         </div>

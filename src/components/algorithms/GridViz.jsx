@@ -14,14 +14,14 @@
 import { useMemo } from 'react'
 
 export const GRID_STATE_COLORS = {
-  idle:      'bg-white/[0.02]  border-white/10  text-gray-300',
-  filled:    'bg-white/[0.05]  border-white/15  text-gray-100',
-  computing: 'bg-amber-500/20  border-amber-400/70 text-amber-100',
-  current:   'bg-fuchsia-500/25 border-fuchsia-400/80 text-fuchsia-100',
-  chosen:    'bg-emerald-500/20 border-emerald-400/60 text-emerald-100',
-  discarded: 'bg-rose-500/15   border-rose-400/40 text-rose-100',
-  path:      'bg-cyan-500/20   border-cyan-400/60  text-cyan-100',
-  frontier:  'bg-violet-500/20 border-violet-400/60 text-violet-100',
+  idle:      'bg-ink-1/[0.02]  border-line  text-ink-2',
+  filled:    'bg-ink-1/[0.05]  border-line-strong  text-ink-1',
+  computing: 'bg-amber-500/20  border-amber-400/70 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]',
+  current:   'bg-fuchsia-500/25 border-fuchsia-400/80 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]',
+  chosen:    'bg-emerald-500/20 border-emerald-400/60 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]',
+  discarded: 'bg-rose-500/15   border-rose-400/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]',
+  path:      'bg-cyan-500/20   border-cyan-400/60  text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]',
+  frontier:  'bg-violet-500/20 border-violet-400/60 text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]',
 }
 
 function normalize(cell) {
@@ -59,15 +59,15 @@ export default function GridViz({
   const computedWidth = Math.min(maxWidth, gridColsCount * cellSize + (showRowHeader ? 40 : 0))
 
   return (
-    <div className={`luxe-card rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 ${className}`}>
+    <div className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 ${className}`}>
       {(title || legend) && (
         <div className="flex items-center justify-between mb-3">
-          {title && <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-white">{title}</p>}
-          {legend && <div className="text-[10px] font-mono text-gray-500">{legend}</div>}
+          {title && <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-ink-1">{title}</p>}
+          {legend && <div className="text-[10px] font-mono text-ink-3">{legend}</div>}
         </div>
       )}
       {rows === 0 ? (
-        <p className="text-sm text-gray-500 italic py-6 text-center">{emptyLabel}</p>
+        <p className="text-sm text-ink-3 italic py-6 text-center">{emptyLabel}</p>
       ) : (
         <div className="overflow-x-auto">
           <div
@@ -80,7 +80,7 @@ export default function GridViz({
                 {colLabels.map((l, i) => (
                   <div
                     key={`ch-${i}`}
-                    className="text-[10px] font-mono text-gray-500 text-center pb-1 uppercase tracking-wider"
+                    className="text-[10px] font-mono text-ink-3 text-center pb-1 uppercase tracking-wider"
                   >
                     {l}
                   </div>
@@ -90,7 +90,7 @@ export default function GridViz({
             {cells.map((row, r) => (
               <>
                 {showRowHeader && (
-                  <div key={`rh-${r}`} className="text-[10px] font-mono text-gray-500 text-right pr-2 flex items-center justify-end uppercase tracking-wider">
+                  <div key={`rh-${r}`} className="text-[10px] font-mono text-ink-3 text-right pr-2 flex items-center justify-end uppercase tracking-wider">
                     {rowLabels[r]}
                   </div>
                 )}
@@ -111,7 +111,7 @@ export default function GridViz({
                       title={cell.hint || undefined}
                     >
                       {cell.value === '' || cell.value === null ? (
-                        <span className="text-gray-600">·</span>
+                        <span className="text-ink-3">·</span>
                       ) : cell.value}
                     </div>
                   )

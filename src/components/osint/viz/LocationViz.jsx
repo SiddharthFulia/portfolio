@@ -10,7 +10,7 @@ export default function LocationViz({ data }) {
   if (!top) {
     return (
       <div>
-        <div className='text-gray-500 text-xs'>No results — try a broader place name.</div>
+        <div className='text-ink-3 text-xs'>No results — try a broader place name.</div>
         <CollapseRawJson data={data} />
       </div>
     )

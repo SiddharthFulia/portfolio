@@ -19,7 +19,7 @@ export default function GenderViz({ data }) {
         right={<Chip tone={tone}>{pct}%</Chip>}
       />
       <Bar pct={pct} tone={tone === 'gray' ? 'amber' : tone} />
-      <div className='text-[10px] text-gray-500 mt-1'>Probability the name matches this gender in Genderize's dataset.</div>
+      <div className='text-[10px] text-ink-3 mt-1'>Probability the name matches this gender in Genderize's dataset.</div>
       <CollapseRawJson data={data} />
     </div>
   )

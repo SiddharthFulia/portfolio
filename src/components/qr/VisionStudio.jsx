@@ -22,7 +22,7 @@ import { notice } from '../../lib/notice'
 import { LuxeLoader } from '../loaders'
 
 function FieldHelp({ children }) {
-  return <p className='text-[11px] text-fg-muted mt-1 leading-snug'>{children}</p>
+  return <p className='text-[11px] text-ink-2 mt-1 leading-snug'>{children}</p>
 }
 
 // Render a QR onto a canvas using the supplied style. Stripped-down copy
@@ -447,11 +447,11 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
   return (
     <div className='space-y-4'>
       {/* Intro */}
-      <div className='luxe-glass p-4 border border-fuchsia-400/20 bg-fuchsia-400/[0.03]'>
+      <div className='luxe-glass p-4 border border-accent-fuchsia/20 bg-accent-fuchsia/[0.03]'>
         <div className='flex items-start gap-3'>
-          <ThunderboltFilled className='text-fuchsia-300 text-lg mt-0.5' />
+          <ThunderboltFilled className='text-accent-fuchsia text-lg mt-0.5' />
           <div>
-            <div className='font-bold text-sm text-fuchsia-200'>Deep vision analysis</div>
+            <div className='font-bold text-sm text-ink-1'>Deep vision analysis</div>
             <FieldHelp>
               Caption, palette, text, and semantic tags for any image.
             </FieldHelp>
@@ -468,18 +468,18 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
         <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
           <div className='md:col-span-2'>
             {cameraOn ? (
-              <div className='rounded-lg border border-white/10 bg-black/60 overflow-hidden aspect-video flex items-center justify-center'>
+              <div className='rounded-lg border border-line bg-black/60 overflow-hidden aspect-video flex items-center justify-center'>
                 <video ref={videoRef} autoPlay playsInline muted className='w-full h-full object-cover' />
               </div>
             ) : (
-              <Upload.Dragger {...uploadProps} className='!bg-white/[0.02] !border-white/10'>
+              <Upload.Dragger {...uploadProps} className='!bg-ink-1/[0.02] !border-line'>
                 <p className='ant-upload-drag-icon'>
-                  <InboxOutlined style={{ color: '#fbbf24' }} />
+                  <InboxOutlined style={{ color: 'var(--accent)' }} />
                 </p>
-                <p className='ant-upload-text !text-fg-primary font-bold'>
+                <p className='ant-upload-text !text-ink-1 font-bold'>
                   Drop, click, or paste. Anything visual.
                 </p>
-                <p className='ant-upload-hint !text-fg-muted'>
+                <p className='ant-upload-hint !text-ink-2'>
                   JPEG / PNG / WebP · up to 8 MB.
                 </p>
               </Upload.Dragger>
@@ -510,10 +510,10 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
           </div>
 
           <div className='flex flex-col gap-3'>
-            <div className='rounded-lg border border-white/10 bg-black/30 overflow-hidden aspect-square flex items-center justify-center'>
+            <div className='rounded-lg border border-line bg-surface-2 overflow-hidden aspect-square flex items-center justify-center'>
               {preview
                 ? <img src={preview} alt='Vision preview' className='w-full h-full object-cover' />
-                : <div className='text-fg-muted text-sm text-center px-4'>
+                : <div className='text-ink-2 text-sm text-center px-4'>
                     <PictureOutlined className='text-2xl mb-2 block' />
                     Preview appears here.
                   </div>}
@@ -535,10 +535,10 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
 
         {/* Progressive loader */}
         {analyzing && (
-          <div className='mt-4 rounded-xl border border-white/10 bg-black/30 p-5 flex flex-col items-center gap-3'>
+          <div className='mt-4 rounded-xl border border-line bg-surface-2 p-5 flex flex-col items-center gap-3'>
             <LuxeLoader variant='cosmos' size='md' />
             <div className='text-center'>
-              <div className='font-bold text-fuchsia-200 text-sm'>{STATUS_MESSAGES[statusIdx]}</div>
+              <div className='font-bold text-accent-fuchsia text-sm'>{STATUS_MESSAGES[statusIdx]}</div>
               {elapsedSec >= 2 && (
                 <FieldHelp>This usually takes 3–5 seconds.</FieldHelp>
               )}
@@ -547,8 +547,8 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
         )}
 
         {error && (
-          <div className='mt-4 rounded-lg border border-rose-400/40 bg-rose-500/10 p-3 text-sm'>
-            <CloseCircleOutlined className='text-rose-300 mr-2' />
+          <div className='mt-4 rounded-lg border border-rose-brand/40 bg-rose-brand/10 p-3 text-sm'>
+            <CloseCircleOutlined className='text-rose-brand mr-2' />
             {error}
           </div>
         )}
@@ -567,7 +567,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             <div className='flex items-center justify-between mb-4'>
               <h2 className='font-bold text-lg'>2. What we saw</h2>
               {result.elapsedMs != null && (
-                <div className='text-[11px] text-fg-muted'>{(result.elapsedMs / 1000).toFixed(1)}s</div>
+                <div className='text-[11px] text-ink-2'>{(result.elapsedMs / 1000).toFixed(1)}s</div>
               )}
             </div>
 
@@ -577,7 +577,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                 {result.warnings.map((w, i) => (
                   <span
                     key={i}
-                    className='px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-200 text-[11px]'>
+                    className='px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-[11px]'>
                     {w}
                   </span>
                 ))}
@@ -587,8 +587,8 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {/* Caption */}
             {result.caption && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-amber-300 font-bold mb-1'>Caption</div>
-                <div className='text-xl md:text-2xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent leading-tight'>
+                <div className='text-[10px] uppercase tracking-widest text-accent font-bold mb-1'>Caption</div>
+                <div className='text-xl md:text-2xl font-bold text-grad leading-tight'>
                   {result.caption}
                 </div>
               </div>
@@ -597,7 +597,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {/* Semantic tags */}
             {Array.isArray(result.tags) && result.tags.length > 0 && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-fg-muted font-bold mb-2'>Semantic tags</div>
+                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Semantic tags</div>
                 <div className='flex flex-col gap-1'>
                   {result.tags.slice(0, 5).map((t, i) => (
                     <TagBar key={i} label={t.label} score={t.score} />
@@ -610,15 +610,15 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {/* Detected subjects */}
             {Array.isArray(result.subjects) && result.subjects.length > 0 && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-fg-muted font-bold mb-2'>Detected subjects</div>
+                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Detected subjects</div>
                 <div className='flex flex-wrap gap-1'>
                   {result.subjects.map((s, i) => (
                     <span
                       key={i}
-                      className='px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[12px]'
+                      className='px-2 py-0.5 rounded-full bg-surface-2 border border-line text-[12px]'
                       title={s.score != null ? `${Math.round(s.score * 100)}%` : ''}>
                       {s.label}{s.score != null && (
-                        <span className='ml-1 text-fg-muted'>{Math.round(s.score * 100)}%</span>
+                        <span className='ml-1 text-ink-2'>{Math.round(s.score * 100)}%</span>
                       )}
                     </span>
                   ))}
@@ -630,9 +630,9 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {Array.isArray(result.ocr?.lines) && result.ocr.lines.length > 0 && (
               <div className='mb-5'>
                 <div className='flex items-center justify-between mb-2'>
-                  <div className='text-[10px] uppercase tracking-widest text-fg-muted font-bold'>
+                  <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold'>
                     Extracted text {result.ocr?.confidence != null && (
-                      <span className='ml-2 text-fg-muted normal-case'>
+                      <span className='ml-2 text-ink-2 normal-case'>
                         confidence {Math.round(result.ocr.confidence * 100)}%
                       </span>
                     )}
@@ -643,14 +643,14 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                     </Button>
                   )}
                 </div>
-                <div className='rounded-lg border border-white/10 bg-black/30 divide-y divide-white/5 max-h-56 overflow-y-auto'>
+                <div className='rounded-lg border border-line bg-surface-2 divide-y divide-line max-h-56 overflow-y-auto'>
                   {result.ocr.lines.map((line, i) => (
                     <div key={i} className='flex items-center gap-2 px-3 py-2 text-sm'>
                       <span className='flex-1 font-mono text-[12px] truncate' title={line}>{line}</span>
                       <button
                         type='button'
                         onClick={() => copyLine(line)}
-                        className='text-fg-muted hover:text-amber-300 transition'
+                        className='text-ink-2 hover:text-accent transition'
                         title='Copy line'>
                         <CopyOutlined />
                       </button>
@@ -663,20 +663,20 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {/* Palette */}
             {Array.isArray(result.palette) && result.palette.length > 0 && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-fg-muted font-bold mb-2'>Dominant palette</div>
+                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Dominant palette</div>
                 <div className='flex flex-wrap gap-3'>
                   {result.palette.slice(0, 6).map((c, i) => (
                     <div key={i} className='flex flex-col items-center gap-1'>
                       <button
                         type='button'
                         onClick={() => copyLine(c.hex)}
-                        className='w-14 h-14 rounded-full shadow-inner ring-1 ring-white/20 hover:ring-amber-300/60 transition'
+                        className='w-14 h-14 rounded-full shadow-inner ring-1 ring-line-strong hover:ring-accent/60 transition'
                         style={{ background: c.hex }}
                         title={`${c.hex} · ${Math.round((c.weight || 0) * 100)}%`}
                       />
-                      <span className='font-mono text-[10px] text-fg-muted uppercase'>{c.hex}</span>
+                      <span className='font-mono text-[10px] text-ink-2 uppercase'>{c.hex}</span>
                       {c.weight != null && (
-                        <span className='text-[10px] text-fg-muted'>{Math.round(c.weight * 100)}%</span>
+                        <span className='text-[10px] text-ink-2'>{Math.round(c.weight * 100)}%</span>
                       )}
                     </div>
                   ))}
@@ -688,18 +688,18 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {/* Face insights */}
             {result.faces && result.faces.count > 0 && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-fg-muted font-bold mb-2'>
-                  Face insights <span className='ml-2 text-fg-muted normal-case'>{result.faces.count} detected</span>
+                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>
+                  Face insights <span className='ml-2 text-ink-2 normal-case'>{result.faces.count} detected</span>
                 </div>
                 <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2'>
                   {(result.faces.items || []).slice(0, 6).map((f, i) => (
                     <div key={i} className='luxe-glass-soft p-3 flex items-center gap-3'>
-                      <div className='w-10 h-10 rounded-full bg-gradient-to-br from-fuchsia-500/30 to-amber-400/30 border border-white/10 flex items-center justify-center font-bold text-sm'>
+                      <div className='w-10 h-10 rounded-full bg-gradient-to-br from-accent-fuchsia/30 to-accent/30 border border-line flex items-center justify-center font-bold text-sm'>
                         {i + 1}
                       </div>
                       <div className='flex-1 min-w-0'>
                         <div className='text-sm font-bold capitalize'>{f.emotion || 'neutral'}</div>
-                        <div className='text-[11px] text-fg-muted'>
+                        <div className='text-[11px] text-ink-2'>
                           {[f.gender, f.age != null ? `~${Math.round(f.age)} yrs` : null].filter(Boolean).join(' · ')}
                         </div>
                       </div>
@@ -712,8 +712,8 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {/* Depth preview */}
             {result.depth?.dataUrl && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-fg-muted font-bold mb-2'>Depth</div>
-                <div className='rounded-lg overflow-hidden border border-white/10 bg-black/30 inline-block'>
+                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Depth</div>
+                <div className='rounded-lg overflow-hidden border border-line bg-surface-2 inline-block'>
                   <img src={result.depth.dataUrl} alt='Depth map' className='max-w-[240px] max-h-[240px] object-contain' />
                 </div>
                 <FieldHelp>Brighter areas are closer to the camera.</FieldHelp>
@@ -726,10 +726,10 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                 click "Use this style". */}
             {extraction?.mask?.png_data_url && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-fg-muted font-bold mb-2'>
+                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>
                   Extracted subject
                   {extraction.mask.coverage != null && (
-                    <span className='ml-2 text-fg-muted normal-case'>
+                    <span className='ml-2 text-ink-2 normal-case'>
                       {Math.round(extraction.mask.coverage * 100)}% coverage
                     </span>
                   )}
@@ -737,25 +737,25 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                 <div className='flex flex-wrap gap-3 items-start'>
                   {extraction.subject_thumbnail_url && (
                     <div className='flex flex-col items-center gap-1'>
-                      <div className='rounded-lg border border-white/10 bg-[repeating-conic-gradient(#1a1a20_0deg_90deg,#0a0a0e_90deg_180deg)] bg-[length:12px_12px] overflow-hidden'>
+                      <div className='rounded-lg border border-line bg-[repeating-conic-gradient(rgb(var(--surface-2-c))_0deg_90deg,rgb(var(--bg-c))_90deg_180deg)] bg-[length:12px_12px] overflow-hidden'>
                         <img
                           src={extraction.subject_thumbnail_url}
                           alt='Extracted subject on transparent background'
                           className='w-24 h-24 object-contain'
                         />
                       </div>
-                      <span className='text-[10px] text-fg-muted'>subject</span>
+                      <span className='text-[10px] text-ink-2'>subject</span>
                     </div>
                   )}
                   <div className='flex flex-col items-center gap-1'>
-                    <div className='rounded-lg border border-white/10 bg-black/40 overflow-hidden'>
+                    <div className='rounded-lg border border-line bg-black/40 overflow-hidden'>
                       <img
                         src={extraction.mask.png_data_url}
                         alt='Binary silhouette mask'
                         className='w-24 h-24 object-contain'
                       />
                     </div>
-                    <span className='text-[10px] text-fg-muted'>silhouette mask</span>
+                    <span className='text-[10px] text-ink-2'>silhouette mask</span>
                   </div>
                 </div>
                 <div className='flex flex-wrap gap-2 mt-3'>
@@ -773,7 +773,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {/* Aesthetic pills */}
             {result.aesthetic && (
               <div className='mb-2'>
-                <div className='text-[10px] uppercase tracking-widest text-fg-muted font-bold mb-2'>Aesthetic</div>
+                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Aesthetic</div>
                 <div className='flex flex-wrap gap-2'>
                   {result.aesthetic.warmth != null && (
                     <AestheticPill label={result.aesthetic.warmth > 0.5 ? 'warm' : 'cool'} />
@@ -837,7 +837,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                   value={manualUrl}
                   onChange={(e) => setManualUrl(e.target.value)}
                   placeholder='https://…  (leave blank to use a URL detected in the image)'
-                  className='w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none focus:border-amber-300/60 transition'
+                  className='w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm outline-none focus:border-accent/60 transition'
                 />
                 <FieldHelp>Falls back to the first URL found in the image text.</FieldHelp>
               </div>
@@ -855,8 +855,8 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
               {/* Config summary */}
               <div className='space-y-3'>
                 <div>
-                  <div className='text-[10px] uppercase tracking-widest text-fg-muted font-bold mb-1'>Payload</div>
-                  <div className='rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-[12px] break-all max-h-32 overflow-y-auto'>
+                  <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-1'>Payload</div>
+                  <div className='rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] break-all max-h-32 overflow-y-auto'>
                     {suggested.payload}
                   </div>
                 </div>
@@ -868,13 +868,13 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                 </div>
                 <div className='flex items-center gap-3'>
                   <div className='flex flex-col items-center'>
-                    <span className='w-8 h-8 rounded-full ring-1 ring-white/20' style={{ background: suggested.state.fgColor }} />
-                    <span className='font-mono text-[10px] text-fg-muted mt-1'>{suggested.state.fgColor}</span>
+                    <span className='w-8 h-8 rounded-full ring-1 ring-line-strong' style={{ background: suggested.state.fgColor }} />
+                    <span className='font-mono text-[10px] text-ink-2 mt-1'>{suggested.state.fgColor}</span>
                   </div>
-                  <span className='text-fg-muted'>→</span>
+                  <span className='text-ink-2'>→</span>
                   <div className='flex flex-col items-center'>
-                    <span className='w-8 h-8 rounded-full ring-1 ring-white/20' style={{ background: suggested.state.fgColor2 }} />
-                    <span className='font-mono text-[10px] text-fg-muted mt-1'>{suggested.state.fgColor2}</span>
+                    <span className='w-8 h-8 rounded-full ring-1 ring-line-strong' style={{ background: suggested.state.fgColor2 }} />
+                    <span className='font-mono text-[10px] text-ink-2 mt-1'>{suggested.state.fgColor2}</span>
                   </div>
                 </div>
                 <div className='flex flex-wrap gap-2'>
@@ -902,29 +902,29 @@ function TagBar({ label, score = 0 }) {
   return (
     <div className='flex items-center gap-3'>
       <span className='text-sm font-bold capitalize min-w-[7rem] truncate' title={label}>{label}</span>
-      <div className='flex-1 h-2 rounded-full bg-white/5 overflow-hidden'>
+      <div className='flex-1 h-2 rounded-full bg-surface-2 overflow-hidden'>
         <div
-          className='h-full bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400'
-          style={{ width: `${pct}%` }}
+          className='h-full'
+          style={{ width: `${pct}%`, background: 'var(--grad)' }}
         />
       </div>
-      <span className='font-mono text-[11px] text-fg-muted min-w-[2.5rem] text-right'>{pct}%</span>
+      <span className='font-mono text-[11px] text-ink-2 min-w-[2.5rem] text-right'>{pct}%</span>
     </div>
   )
 }
 
 function StyleChip({ label, value }) {
   return (
-    <div className='rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2'>
-      <div className='text-[10px] uppercase tracking-widest text-fg-muted font-bold'>{label}</div>
-      <div className='text-sm font-bold text-fg-primary mt-0.5'>{value}</div>
+    <div className='rounded-lg border border-line bg-ink-1/[0.03] px-3 py-2'>
+      <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold'>{label}</div>
+      <div className='text-sm font-bold text-ink-1 mt-0.5'>{value}</div>
     </div>
   )
 }
 
 function AestheticPill({ label }) {
   return (
-    <span className='px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[12px] capitalize'>
+    <span className='px-3 py-1 rounded-full bg-surface-2 border border-line text-[12px] capitalize'>
       {label}
     </span>
   )
@@ -938,8 +938,8 @@ function PayloadModeButton({ active, onClick, icon, label }) {
       className={
         'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[12px] font-bold border transition ' +
         (active
-          ? 'bg-gradient-to-r from-amber-400/20 to-fuchsia-400/20 border-amber-300/50 text-amber-100'
-          : 'bg-white/[0.03] border-white/10 text-fg-muted hover:text-fg-primary hover:border-white/25')
+          ? 'bg-gradient-to-r from-accent/20 to-accent-fuchsia/20 border-accent/50 text-ink-1'
+          : 'bg-ink-1/[0.03] border-line text-ink-2 hover:text-ink-1 hover:border-line-strong')
       }>
       {icon}
       {label}

@@ -14,7 +14,7 @@ export default function WikipediaViz({ data }) {
           <img
             src={data.thumbnail.source}
             alt=''
-            className='w-20 h-20 sm:w-24 sm:h-24 object-cover rounded-lg border border-white/10 shrink-0'
+            className='w-20 h-20 sm:w-24 sm:h-24 object-cover rounded-lg border border-line shrink-0'
             loading='lazy'
           />
         )}
@@ -26,7 +26,7 @@ export default function WikipediaViz({ data }) {
           />
         </div>
       </div>
-      <p className='text-gray-300 text-xs leading-relaxed line-clamp-5 mt-2'>{data.extract || '—'}</p>
+      <p className='text-ink-2 text-xs leading-relaxed line-clamp-5 mt-2'>{data.extract || '—'}</p>
       {link && (
         <a href={link} target='_blank' rel='noopener noreferrer' className='mt-2 inline-block text-cyan-300 hover:text-cyan-200 text-xs'>
           Read on Wikipedia →

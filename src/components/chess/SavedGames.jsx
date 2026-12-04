@@ -16,9 +16,9 @@ import { Modal } from 'antd'
 import { chessListGames, chessUpdateGame, chessDeleteGame } from '../../api/ai'
 
 const RESULT_TAG = {
-  '1-0':    { label: '1-0', tone: 'text-amber-200 bg-amber-500/15 border-amber-500/40' },
-  '0-1':    { label: '0-1', tone: 'text-cyan-200 bg-cyan-500/15 border-cyan-500/40' },
-  '1/2-1/2':{ label: '½-½', tone: 'text-gray-300 bg-gray-700/40 border-gray-600' },
+  '1-0':    { label: '1-0', tone: 'text-accent bg-accent/15 border-accent/40' },
+  '0-1':    { label: '0-1', tone: 'text-accent-cyan bg-accent-cyan/15 border-accent-cyan/40' },
+  '1/2-1/2':{ label: '½-½', tone: 'text-ink-2 bg-surface-2/40 border-line-strong' },
   '*':      { label: '·',  tone: 'text-violet-300 bg-violet-500/15 border-violet-500/40' },
 }
 const fmtAgo = (iso) => {
@@ -93,9 +93,9 @@ export default function SavedGames({ refreshKey, onLoad }) {
     Modal.confirm({
       title: '🗑 Delete saved game?',
       content: (
-        <div className="text-sm text-gray-300 mt-2">
-          About to delete <span className="text-amber-200 font-semibold">"{row.name}"</span>.
-          <div className="text-[11px] text-gray-500 mt-2">
+        <div className="text-sm text-ink-2 mt-2">
+          About to delete <span className="text-accent font-semibold">"{row.name}"</span>.
+          <div className="text-[11px] text-ink-3 mt-2">
             {row.moveCount} ply · {row.engineName || row.mode} · result {row.result === '1/2-1/2' ? '½-½' : row.result}
           </div>
         </div>
@@ -112,7 +112,7 @@ export default function SavedGames({ refreshKey, onLoad }) {
     Modal.confirm({
       title: '⚠ Are you sure? This is permanent.',
       content: (
-        <div className="text-sm text-rose-200/90 mt-2 leading-relaxed">
+        <div className="text-sm text-accent-rose/90 mt-2 leading-relaxed">
           Final confirmation. <span className="font-semibold">"{row.name}"</span> will be
           removed from your library and there's no undo. The PGN and game
           metadata get wiped from the database immediately.
@@ -136,17 +136,17 @@ export default function SavedGames({ refreshKey, onLoad }) {
     const tag = RESULT_TAG[row.result] || RESULT_TAG['*']
     return (
       <li key={row.id}
-        className="group rounded-lg border border-gray-800 hover:border-amber-500/40 bg-gray-900/40 hover:bg-gray-900/80 transition-colors p-2">
+        className="group rounded-lg border border-line hover:border-accent/40 bg-surface-1/40 hover:bg-surface-1/80 transition-colors p-2">
         <div className="flex items-center justify-between gap-2 mb-1">
           {editingId === row.id ? (
             <input value={editName} onChange={e => setEditName(e.target.value)}
               onBlur={() => commitRename(row)}
               onKeyDown={e => { if (e.key === 'Enter') commitRename(row); if (e.key === 'Escape') setEditingId(null) }}
               autoFocus
-              className="flex-1 bg-surface-elevated border border-amber-500/40 rounded px-1.5 py-0.5 text-xs text-gray-100" />
+              className="flex-1 bg-surface-elevated border border-accent/40 rounded px-1.5 py-0.5 text-xs text-ink-1" />
           ) : (
             <button onClick={() => onLoad?.(row)}
-              className="flex-1 text-left text-xs font-semibold text-gray-100 hover:text-amber-200 line-clamp-2 leading-tight">
+              className="flex-1 text-left text-xs font-semibold text-ink-1 hover:text-accent line-clamp-2 leading-tight">
               {row.name}
             </button>
           )}
@@ -154,18 +154,18 @@ export default function SavedGames({ refreshKey, onLoad }) {
             {tag.label}
           </span>
         </div>
-        <div className="flex items-center justify-between text-[10px] text-gray-500 font-mono">
+        <div className="flex items-center justify-between text-[10px] text-ink-3 font-mono">
           <span className="truncate">
             {row.engineName && (
               <>
-                <span className="text-gray-400">{row.engineName}</span>
-                {row.engineStrength ? <span className="text-amber-400/80"> · {row.engineStrength}</span> : null}
-                {row.timeControl && row.timeControl !== 'none' ? <span className="text-cyan-400/80"> · {row.timeControl}</span> : null}
+                <span className="text-ink-2">{row.engineName}</span>
+                {row.engineStrength ? <span className="text-accent/80"> · {row.engineStrength}</span> : null}
+                {row.timeControl && row.timeControl !== 'none' ? <span className="text-accent-cyan/80"> · {row.timeControl}</span> : null}
               </>
             )}
             {!row.engineName && <span>{row.mode || '—'}</span>}
             {row.collection && (
-              <span className="ml-1 inline-block text-[9px] uppercase tracking-wider text-emerald-300/80 bg-emerald-500/10 border border-emerald-500/30 rounded px-1">
+              <span className="ml-1 inline-block text-[9px] uppercase tracking-wider text-accent-emerald/80 bg-accent-emerald/10 border border-accent-emerald/30 rounded px-1">
                 {row.collection}
               </span>
             )}
@@ -174,11 +174,11 @@ export default function SavedGames({ refreshKey, onLoad }) {
         </div>
         <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 mt-1">
           <button onClick={() => startRename(row)}
-            className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-gray-700 hover:border-gray-500 text-gray-400 hover:text-gray-200">
+            className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-line-strong hover:border-line-strong text-ink-2 hover:text-ink-1">
             ✎ Rename
           </button>
           <button onClick={() => remove(row)}
-            className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-rose-500/40 hover:border-rose-400 text-rose-300 hover:text-rose-200">
+            className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-accent-rose/40 hover:border-accent-rose text-accent-rose hover:text-accent-rose">
             ✕ Delete
           </button>
         </div>
@@ -187,22 +187,22 @@ export default function SavedGames({ refreshKey, onLoad }) {
   }
 
   return (
-    <div className="luxe-card p-3">
+    <div className="glass-surface rounded-2xl p-3">
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[10px] uppercase tracking-wider text-gray-500">Saved games</p>
-        <span className="text-[10px] text-gray-600">{items.length}</span>
+        <p className="text-[10px] uppercase tracking-wider text-ink-3">Saved games</p>
+        <span className="text-[10px] text-ink-3">{items.length}</span>
       </div>
       {loading ? (
-        <p className="text-[11px] text-gray-600 text-center py-3">Loading…</p>
+        <p className="text-[11px] text-ink-3 text-center py-3">Loading…</p>
       ) : items.length === 0 ? (
-        <p className="text-[11px] text-gray-600 text-center py-3">
-          No saved games yet. Click <span className="text-amber-300">Save game</span> after a few moves.
+        <p className="text-[11px] text-ink-3 text-center py-3">
+          No saved games yet. Click <span className="text-accent">Save game</span> after a few moves.
         </p>
       ) : (
         <div data-lenis-prevent className="space-y-3 max-h-[28rem] overflow-y-auto pr-1">
           {grouped.unfiled.length > 0 && (
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-gray-600 mb-1">
+              <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-1">
                 Unfiled · {grouped.unfiled.length}
               </p>
               <ul className="space-y-1.5">
@@ -216,18 +216,18 @@ export default function SavedGames({ refreshKey, onLoad }) {
               <div key={name}>
                 <button
                   onClick={() => toggle(name)}
-                  className="w-full flex items-center justify-between gap-2 px-2 py-1 rounded border border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10 text-emerald-200 transition-colors"
+                  className="w-full flex items-center justify-between gap-2 px-2 py-1 rounded border border-accent-emerald/30 bg-accent-emerald/5 hover:bg-accent-emerald/10 text-accent-emerald transition-colors"
                 >
                   <span className="text-[11px] font-semibold line-clamp-2 leading-tight text-left">
                     <span className="mr-1">{isCollapsed ? '▶' : '▼'}</span>
                     📁 {name}
                   </span>
-                  <span className="text-[10px] text-emerald-300/70 font-mono">
+                  <span className="text-[10px] text-accent-emerald/70 font-mono">
                     {rows.length} {rows.length === 1 ? 'game' : 'games'}
                   </span>
                 </button>
                 {!isCollapsed && (
-                  <ul className="space-y-1.5 mt-1.5 pl-2 border-l border-emerald-500/20">
+                  <ul className="space-y-1.5 mt-1.5 pl-2 border-l border-accent-emerald/20">
                     {rows.map(renderRow)}
                   </ul>
                 )}

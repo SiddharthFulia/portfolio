@@ -33,11 +33,11 @@ export default function EnginePanel({ telemetry, status, thinking }) {
     { label: 'Time',    value: telemetry?.elapsedMs ? `${telemetry.elapsedMs} ms` : '—' },
   ]
   return (
-    <div className="luxe-card p-3">
+    <div className="glass-surface rounded-2xl p-3">
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[10px] uppercase tracking-wider text-gray-500">Engine telemetry</p>
+        <p className="text-[10px] uppercase tracking-wider text-ink-3">Engine telemetry</p>
         <span className={`text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0.5 rounded ${
-          thinking ? 'bg-cyan-500/20 text-cyan-300' : 'bg-gray-800 text-gray-400'
+          thinking ? 'bg-accent-cyan/20 text-accent-cyan' : 'bg-surface-2 text-ink-2'
         }`}>
           {thinking ? 'thinking' : 'idle'}
         </span>
@@ -45,8 +45,8 @@ export default function EnginePanel({ telemetry, status, thinking }) {
       <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
         {rows.map(r => (
           <div key={r.label} className="flex justify-between items-baseline text-[11px] font-mono">
-            <span className="text-gray-500">{r.label}</span>
-            <span className="text-gray-200 tabular-nums" title={r.hint || undefined}>{r.value}</span>
+            <span className="text-ink-3">{r.label}</span>
+            <span className="text-ink-1 tabular-nums" title={r.hint || undefined}>{r.value}</span>
           </div>
         ))}
       </div>
@@ -54,9 +54,9 @@ export default function EnginePanel({ telemetry, status, thinking }) {
           the transposition table is at a glance. */}
       {telemetry?.hashfull != null && (
         <div className="mt-2">
-          <div className="h-1 rounded-full bg-gray-800 overflow-hidden">
+          <div className="h-1 rounded-full bg-surface-2 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-400 transition-all duration-300"
+              className="h-full bg-gradient-to-r from-accent-emerald via-accent to-accent-rose transition-all duration-300"
               style={{ width: `${telemetry.hashfull / 10}%` }}
             />
           </div>

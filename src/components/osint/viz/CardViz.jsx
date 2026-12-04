@@ -14,23 +14,23 @@ export default function CardViz({ data }) {
   const isPrepaid = data.CardTier === 'PREPAID'
   return (
     <div>
-      <div className='rounded-xl p-4 sm:p-5 bg-gradient-to-br from-slate-800 via-slate-900 to-black border border-white/10 relative overflow-hidden'>
+      <div className='rounded-xl p-4 sm:p-5 bg-gradient-to-br from-slate-800 via-slate-900 to-black border border-line relative overflow-hidden'>
         <div className='absolute -top-16 -right-10 w-40 h-40 rounded-full bg-amber-400/10 blur-2xl' />
         <div className='relative'>
           <div className='flex items-start justify-between gap-3 mb-6'>
             <div>
-              <div className='text-[10px] uppercase tracking-widest text-gray-500 font-bold'>Bank</div>
-              <div className='text-white font-bold text-sm truncate max-w-[16rem]'>{bank}</div>
+              <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Bank</div>
+              <div className='text-ink-1 font-bold text-sm truncate max-w-[16rem]'>{bank}</div>
             </div>
             <div className='text-right'>
-              <div className='text-2xl font-bold text-white'>{brand || '—'}</div>
-              <div className='text-[10px] uppercase tracking-widest text-gray-500 font-bold'>{type}</div>
+              <div className='text-2xl font-bold text-ink-1'>{brand || '—'}</div>
+              <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>{type}</div>
             </div>
           </div>
-          <div className='font-mono text-white text-lg tracking-widest mb-2'>
+          <div className='font-mono text-ink-1 text-lg tracking-widest mb-2'>
             {String(data.Number?.Length ? '•••• •••• •••• ' : '')}<span className='text-amber-300'>{data.BIN || '—'}</span>
           </div>
-          <div className='flex items-center justify-between text-[10px] uppercase tracking-widest text-gray-400'>
+          <div className='flex items-center justify-between text-[10px] uppercase tracking-widest text-ink-2'>
             <span>{flagEmoji(country)} {data.Country?.Name || ''}</span>
             <div className='flex gap-1'>
               {isPrepaid && <Chip tone='amber'>prepaid</Chip>}

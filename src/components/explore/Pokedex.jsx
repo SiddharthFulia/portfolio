@@ -81,7 +81,7 @@ const Pokedex = () => {
       <div className="flex flex-col sm:flex-row gap-3">
         <Input
           placeholder="Search by name or Pokedex number..."
-          prefix={<SearchOutlined className="text-gray-500" />}
+          prefix={<SearchOutlined className="text-ink-3" />}
           allowClear size="large"
           value={search}
           onChange={e => { setSearch(e.target.value); setVisible(48) }}
@@ -94,12 +94,12 @@ const Pokedex = () => {
           size="large"
         />
       </div>
-      <p className="text-xs text-gray-500 -mt-3">
+      <p className="text-xs text-ink-3 -mt-3">
         Search matches on English name or number (e.g. "pikachu", "25"). Type badges appear on the detail card.
       </p>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-500">
+        <span className="text-ink-3">
           {filtered.length} of {pokemon.length} in {gen}
         </span>
       </div>
@@ -109,20 +109,20 @@ const Pokedex = () => {
           <LuxeLoader variant="orbital" size="lg" label="Waking Pokemon…" />
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/5 bg-white/[0.02] p-10 text-center">
-          <p className="text-gray-400 text-sm">No Pokemon match "{search}".</p>
+        <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
+          <p className="text-ink-2 text-sm">No Pokemon match "{search}".</p>
         </div>
       ) : (
         <>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
             {filtered.slice(0, visible).map(p => (
               <AnimatedCard key={p.id} onClick={() => loadDetail(p.id)} tiltAmount={12}
-                className="cursor-pointer rounded-xl border border-white/5 bg-white/[0.02] hover:border-white/20 transition-colors">
+                className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors">
                 <div className="p-2 text-center">
                   <img src={spriteUrl(p.id)} alt={p.name} className="w-16 h-16 mx-auto object-contain drop-shadow-lg" loading="lazy"
                     onError={(e) => { e.currentTarget.style.opacity = '0.3' }} />
-                  <div className="text-[9px] text-gray-500 font-mono">#{String(p.id).padStart(3, '0')}</div>
-                  <div className="text-white text-[11px] font-semibold capitalize line-clamp-2 leading-tight">{p.name}</div>
+                  <div className="text-[9px] text-ink-3 font-mono">#{String(p.id).padStart(3, '0')}</div>
+                  <div className="text-ink-1 text-[11px] font-semibold capitalize line-clamp-2 leading-tight">{p.name}</div>
                 </div>
               </AnimatedCard>
             ))}
@@ -147,8 +147,8 @@ const Pokedex = () => {
         ) : (
           <div className="text-center">
             <img src={spriteUrl(detail.id)} alt={detail.name} className="w-36 h-36 mx-auto mb-2" />
-            <div className="text-gray-500 text-xs font-mono">#{String(detail.id).padStart(3, '0')}</div>
-            <h2 className="text-2xl font-black capitalize mb-2 text-white">{detail.name}</h2>
+            <div className="text-ink-3 text-xs font-mono">#{String(detail.id).padStart(3, '0')}</div>
+            <h2 className="text-2xl font-black capitalize mb-2 text-ink-1">{detail.name}</h2>
 
             <div className="flex justify-center gap-1.5 mb-4">
               {detail.types?.map(t => (
@@ -157,17 +157,17 @@ const Pokedex = () => {
             </div>
 
             <div className="flex justify-center gap-8 mb-4 text-sm">
-              <div><span className="font-bold text-white">{(detail.height / 10).toFixed(1)}</span><span className="text-gray-500"> m</span></div>
-              <div><span className="font-bold text-white">{(detail.weight / 10).toFixed(1)}</span><span className="text-gray-500"> kg</span></div>
-              <div><span className="font-bold text-white">{detail.base_experience || '—'}</span><span className="text-gray-500"> XP</span></div>
+              <div><span className="font-bold text-ink-1">{(detail.height / 10).toFixed(1)}</span><span className="text-ink-3"> m</span></div>
+              <div><span className="font-bold text-ink-1">{(detail.weight / 10).toFixed(1)}</span><span className="text-ink-3"> kg</span></div>
+              <div><span className="font-bold text-ink-1">{detail.base_experience || '—'}</span><span className="text-ink-3"> XP</span></div>
             </div>
 
             <div className="text-left space-y-2 mb-4">
-              <h4 className="text-xs font-semibold text-gray-400">BASE STATS</h4>
+              <h4 className="text-xs font-semibold text-ink-2">BASE STATS</h4>
               {detail.stats?.map(s => (
                 <div key={s.stat.name} className="flex items-center gap-2">
-                  <span className="text-[10px] text-gray-500 w-14 text-right font-mono">{STAT_LABELS[s.stat.name] || s.stat.name}</span>
-                  <span className="text-xs font-bold w-7 text-right text-white">{s.base_stat}</span>
+                  <span className="text-[10px] text-ink-3 w-14 text-right font-mono">{STAT_LABELS[s.stat.name] || s.stat.name}</span>
+                  <span className="text-xs font-bold w-7 text-right text-ink-1">{s.base_stat}</span>
                   <Progress
                     percent={Math.round((s.base_stat / 255) * 100)}
                     showInfo={false}
@@ -181,7 +181,7 @@ const Pokedex = () => {
             </div>
 
             <div className="text-left">
-              <h4 className="text-xs font-semibold text-gray-400 mb-1">ABILITIES</h4>
+              <h4 className="text-xs font-semibold text-ink-2 mb-1">ABILITIES</h4>
               <div className="flex flex-wrap gap-1">
                 {detail.abilities?.map(a => (
                   <Tag key={a.ability.name} className="capitalize">

@@ -7,6 +7,7 @@ import {
   ExpandAltOutlined, ClockCircleOutlined, ThunderboltOutlined,
   CheckCircleOutlined, CloseCircleOutlined,
 } from '@ant-design/icons'
+import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
 
 // Shared detail page for any single job/asset in the studio stack. URL pattern:
 //   /<lane>/:id   →  /ai-video/<videoId>, /image-enhancer/<imageId>,
@@ -31,22 +32,25 @@ import {
 //   renderError? — optional (job) => JSX for failed jobs (default: generic)
 //   idKey        — id field on the job ('videoId' | 'jobId' | 'imageId' | 'projectId')
 
+// Status tones — token layer only (semantic accent scale), so the chip
+// reads correctly in both themes. queued = neutral, processing = brand
+// accent, completed = emerald, failed = rose.
 const TONE_COLORS = {
-  queued:     'border-amber-500/40 bg-amber-500/10 text-amber-300',
-  processing: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300',
-  completed:  'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
-  failed:     'border-rose-500/40 bg-rose-500/10 text-rose-300',
+  queued:     'border-line bg-surface-2/80 text-ink-2',
+  processing: 'border-accent/40 bg-accent/10 text-accent',
+  completed:  'border-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald',
+  failed:     'border-accent-rose/40 bg-accent-rose/10 text-accent-rose',
 }
 
 const STATUS_ICON = {
   queued:     <ClockCircleOutlined />,
-  processing: <ThunderboltOutlined className="animate-pulse" />,
+  processing: <ThunderboltOutlined className="motion-safe:animate-pulse" />,
   completed:  <CheckCircleOutlined />,
   failed:     <CloseCircleOutlined />,
 }
 
 const logTone = (text) => {
-  if (!text) return 'text-gray-400'
+  if (!text) return 'text-ink-2'
   if (text.startsWith('✗')) return 'text-rose-400'
   if (text.startsWith('🎬') || text.startsWith('🖼') || text.startsWith('🔊')) return 'text-emerald-300'
   if (text.startsWith('✓')) return 'text-emerald-400/80'
@@ -54,7 +58,7 @@ const logTone = (text) => {
   if (text.startsWith('⏱')) return 'text-cyan-300'
   if (text.startsWith('→') || text.startsWith('↑')) return 'text-fuchsia-300'
   if (text.startsWith('sampler') || text.startsWith('step')) return 'text-sky-300'
-  return 'text-gray-400'
+  return 'text-ink-2'
 }
 
 const fmtTs = (ts) => {
@@ -166,14 +170,15 @@ export default function JobDetailPage({
     /* pt-28 (was pt-20) — the global Navbar is `fixed` and ~80px tall.
        Old padding put the Back button right under the navbar, clipping
        it on phones + producing a "where's the button" moment on desktop. */
-    <div className="min-h-screen bg-black text-gray-100 pt-28 sm:pt-32 pb-16 px-3 sm:px-6">
+    <div className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-3 sm:px-6">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <header className="mb-6">
           {/* Pill-style back button with hover affordance — was inline
               text only which felt unfinished. */}
           <button onClick={() => navigate(backTo)}
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-3 py-1.5 rounded-full border border-gray-800 hover:border-cyan-500/50 bg-gray-900/60 hover:bg-cyan-500/10 text-gray-400 hover:text-cyan-200 mb-4 transition-all">
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-3 py-1.5 min-h-[44px] rounded-full border border-line hover:border-accent/50 bg-surface-1/60 hover:bg-accent/10 text-ink-2 hover:text-accent mb-4 transition-all">
             <ArrowLeftOutlined className="text-[10px]" /> Back to {title}
           </button>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
@@ -184,23 +189,23 @@ export default function JobDetailPage({
               {STATUS_ICON[status]} {status}
             </span>
           </div>
-          <p className="text-[10px] font-mono text-gray-600 break-all">{id}</p>
+          <p className="text-[10px] font-mono text-ink-3 break-all">{id}</p>
         </header>
 
         {/* Progress bar + ETA — only while active */}
         {pct != null && status !== 'failed' && (
-          <section className="rounded-2xl border border-gray-800 bg-gray-900/40 p-4 mb-5">
-            <div className="flex items-center justify-between text-[10px] font-mono text-gray-500 mb-2">
+          <section className="glass-surface rounded-card p-4 mb-5">
+            <div className="flex items-center justify-between text-[10px] font-mono text-ink-3 mb-2">
               <span>elapsed {fmtSec(elapsed)}</span>
-              <span className="text-gray-200 text-xs font-semibold">{pct}%</span>
+              <span className="text-ink-1 text-xs font-semibold tabular-nums">{pct}%</span>
               <span>{remaining != null ? `~${fmtSec(remaining)} left` : 'done'}</span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-gray-800 overflow-hidden">
-              <div className={`h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-gradient-to-r from-cyan-500 to-fuchsia-500'} transition-all duration-1000 ease-linear`}
-                style={{ width: `${pct}%` }} />
+            <div className="w-full h-1.5 rounded-full bg-surface-2 overflow-hidden">
+              <div className={`h-full ${pct === 100 ? 'bg-accent-emerald' : ''} transition-all duration-1000 ease-linear`}
+                style={{ width: `${pct}%`, ...(pct === 100 ? {} : { backgroundImage: 'var(--grad)' }) }} />
             </div>
             {job?.progressMessage && (
-              <p className="text-[11px] text-gray-400 mt-2 leading-relaxed">{job.progressMessage}</p>
+              <p className="text-[11px] text-ink-2 mt-2 leading-relaxed">{job.progressMessage}</p>
             )}
           </section>
         )}
@@ -210,19 +215,19 @@ export default function JobDetailPage({
           {status === 'completed' && renderOutput && renderOutput(job)}
           {status === 'failed' && (
             renderError ? renderError(job) : (
-              <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4">
-                <p className="text-sm font-semibold text-rose-300 mb-1">Generation failed</p>
-                <p className="text-gray-400 text-xs leading-relaxed">{job?.error || error || 'Unknown error'}</p>
+              <div className="rounded-card border border-accent-rose/40 bg-accent-rose/10 p-4">
+                <p className="text-sm font-semibold text-accent-rose mb-1">Generation failed</p>
+                <p className="text-ink-2 text-xs leading-relaxed">{job?.error || error || 'Unknown error'}</p>
               </div>
             )
           )}
           {(status === 'queued' || status === 'processing') && (
-            <div className="rounded-2xl border-2 border-dashed border-gray-800 py-12 flex flex-col items-center gap-2">
-              <div className="w-12 h-12 rounded-full border-2 border-cyan-500/40 border-t-cyan-400 animate-spin" />
-              <p className="text-sm text-gray-300 font-semibold">
+            <div className="rounded-card border-2 border-dashed border-line-strong py-12 flex flex-col items-center gap-2">
+              <div className="w-12 h-12 rounded-full border-2 border-accent/30 border-t-accent motion-safe:animate-spin" />
+              <p className="text-sm text-ink-2 font-semibold">
                 {status === 'processing' ? 'Generating…' : 'Queued…'}
               </p>
-              <p className="text-[11px] text-gray-600 max-w-sm text-center px-4 leading-relaxed">
+              <p className="text-[11px] text-ink-3 max-w-sm text-center px-4 leading-relaxed">
                 This page survives refreshes — close the tab and come back any time.
                 The worker keeps rendering even if you leave.
               </p>
@@ -232,15 +237,15 @@ export default function JobDetailPage({
 
         {/* Live log feed — always rendered when there are any logs */}
         {!hideLogs && (
-        <section className="rounded-2xl border border-gray-800 bg-gray-900/40 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-800 bg-gradient-to-r from-cyan-500/5 to-fuchsia-500/5">
+        <section className="glass-surface rounded-card overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-line bg-gradient-to-r from-accent/5 to-transparent">
             <div className="flex items-center gap-2">
               <span className={`w-1.5 h-1.5 rounded-full ${
-                status === 'completed' ? 'bg-emerald-400'
-                : status === 'failed' ? 'bg-rose-400'
-                : paused ? 'bg-amber-400' : 'bg-emerald-400 animate-pulse'
+                status === 'completed' ? 'bg-accent-emerald'
+                : status === 'failed' ? 'bg-accent-rose'
+                : paused ? 'bg-accent' : 'bg-accent-emerald motion-safe:animate-pulse'
               }`} />
-              <span className="text-[10px] uppercase tracking-wider font-semibold text-gray-300">
+              <span className="text-[10px] uppercase tracking-wider font-semibold text-ink-2">
                 {status === 'completed' || status === 'failed'
                   ? 'Worker transcript'
                   : (paused ? 'paused' : 'live')} · {allLogs.length} {allLogs.length === 1 ? 'event' : 'events'}
@@ -249,29 +254,32 @@ export default function JobDetailPage({
             <div className="flex items-center gap-1.5">
               {(status === 'queued' || status === 'processing') && (
                 <button type="button" onClick={() => setPaused(p => !p)}
-                  className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white transition-colors">
+                  className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 min-h-[32px] rounded-full border border-line hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
                   {paused ? <><CaretRightOutlined className="text-[9px]" /> Resume</>
                           : <><PauseOutlined className="text-[9px]" /> Pause</>}
                 </button>
               )}
               <button type="button" onClick={refresh}
-                className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white transition-colors">
+                className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 min-h-[32px] rounded-full border border-line hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
                 <ReloadOutlined className="text-[9px]" /> Refresh
               </button>
               {allLogs.length > 0 && (
                 <button type="button" onClick={() => setLogsOpen(true)}
-                  className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-cyan-500/40 hover:border-cyan-400 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 transition-colors">
+                  className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 min-h-[32px] rounded-full border border-accent/40 hover:border-accent bg-accent/10 hover:bg-accent/20 text-accent transition-colors">
                   <ExpandAltOutlined className="text-[9px]" /> Expand
                 </button>
               )}
             </div>
           </div>
-          <button type="button"
+          {/* data-theme="dark" — the worker transcript is a terminal; it
+              stays a dark island in light mode so the log hue coding
+              keeps its contrast (sanctioned nested-island pattern). */}
+          <button type="button" data-theme="dark"
             onClick={() => allLogs.length > 0 && setLogsOpen(true)}
-            className="block w-full text-left bg-surface-elevated hover:bg-surface-overlay transition-colors">
-            <div className="max-h-80 overflow-y-auto p-4">
+            className="block w-full text-left bg-surface-1 hover:bg-surface-2 transition-colors">
+            <div className="max-h-80 overflow-y-auto p-4" data-lenis-prevent>
               {allLogs.length === 0 ? (
-                <p className="text-center text-gray-600 text-xs py-6">
+                <p className="text-center text-ink-3 text-xs py-6">
                   Waiting for the worker to emit its first event…
                 </p>
               ) : (
@@ -285,7 +293,7 @@ export default function JobDetailPage({
                 </ul>
               )}
               {allLogs.length > 30 && (
-                <p className="text-[10px] text-gray-500 mt-2 text-center hover:text-cyan-300 transition-colors">
+                <p className="text-[10px] text-ink-3 mt-2 text-center hover:text-accent transition-colors">
                   + {allLogs.length - 30} earlier events — click to view all
                 </p>
               )}
@@ -298,26 +306,28 @@ export default function JobDetailPage({
         <Modal open={logsOpen} onCancel={() => setLogsOpen(false)} footer={null}
           width={760} centered closeIcon={null}
           styles={{
-            content: { background: '#0b0f17', padding: 0, borderRadius: 16, border: '1px solid rgba(34,211,238,0.25)' },
+            content: { background: 'var(--surface-1)', padding: 0, borderRadius: 16, border: '1px solid var(--line-strong)' },
             body: { padding: 0 },
             header: { display: 'none' },
             mask: { backdropFilter: 'blur(6px)' },
           }}>
-          <div className="flex items-center justify-between px-5 py-3 border-b border-gray-800 bg-gradient-to-r from-cyan-500/10 via-fuchsia-500/5 to-transparent">
-            <h3 className="text-sm font-semibold text-white tracking-wide">
-              Worker activity · <span className="font-mono text-cyan-300 break-all">{id}</span>
+          {/* Dark terminal island — see note on the inline log feed. */}
+          <div data-theme="dark" className="rounded-2xl overflow-hidden bg-surface-1">
+          <div className="flex items-center justify-between px-5 py-3 border-b border-line bg-gradient-to-r from-accent/10 to-transparent">
+            <h3 className="text-sm font-semibold text-ink-1 tracking-wide">
+              Worker activity · <span className="font-mono text-accent break-all">{id}</span>
             </h3>
             <button onClick={() => setLogsOpen(false)}
-              className="text-gray-400 hover:text-white text-xs px-2 py-1 rounded">✕</button>
+              className="text-ink-2 hover:text-ink-1 text-xs px-2 py-1 min-h-[32px] rounded">✕</button>
           </div>
-          <div className="max-h-[65vh] overflow-y-auto p-5 bg-surface-overlay">
+          <div className="max-h-[65vh] overflow-y-auto p-5 bg-surface-2" data-lenis-prevent>
             {allLogs.length === 0 ? (
-              <p className="text-gray-500 text-sm text-center py-12">No events yet.</p>
+              <p className="text-ink-3 text-sm text-center py-12">No events yet.</p>
             ) : (
               <ul className="space-y-1.5">
                 {allLogs.map((entry, i) => (
                   <li key={`${entry?.ts || i}-${i}`} className="flex gap-3 items-start">
-                    <span className="text-[10px] font-mono text-gray-600 shrink-0 pt-0.5 select-none">
+                    <span className="text-[10px] font-mono text-ink-3 shrink-0 pt-0.5 select-none">
                       {fmtTs(entry?.ts)}
                     </span>
                     <span className={`text-[12px] font-mono leading-relaxed break-all ${logTone(entry?.msg || '')}`}>
@@ -328,12 +338,13 @@ export default function JobDetailPage({
               </ul>
             )}
           </div>
+          </div>
         </Modal>
 
         {/* Footer: back link */}
         <div className="mt-6 flex justify-center">
           <Link to={backTo}
-            className="text-xs text-gray-500 hover:text-cyan-300 transition-colors flex items-center gap-1.5">
+            className="text-xs text-ink-3 hover:text-accent transition-colors flex items-center gap-1.5 min-h-[44px]">
             <ArrowLeftOutlined /> Back to {title} library
           </Link>
         </div>

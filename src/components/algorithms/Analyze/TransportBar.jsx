@@ -38,7 +38,7 @@ export default function TransportBar({
   const scrubMax = Math.max(0, total - 1)
 
   return (
-    <div className="border-t border-white/10 bg-black/40 p-3 space-y-2">
+    <div className="border-t border-line bg-ink-1/[0.03] p-3 space-y-2">
       {/* Buttons row */}
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -92,7 +92,7 @@ export default function TransportBar({
 
         {/* Speed selector */}
         <div className="flex items-center gap-1 ml-auto">
-          <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mr-1">Speed</span>
+          <span className="text-[10px] font-bold text-ink-2 uppercase tracking-wider mr-1">Speed</span>
           {SPEEDS.map(s => {
             const on = Math.abs(speed - s.v) < 1e-6
             return (
@@ -103,8 +103,8 @@ export default function TransportBar({
                 disabled={disabled}
                 className={`text-[11px] font-bold px-2 py-0.5 rounded border transition-colors ${
                   on
-                    ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-                    : 'text-gray-400 border-white/10 hover:text-gray-100 hover:bg-white/[0.05]'
+                    ? 'bg-amber-500/20 text-accent border-amber-400/40'
+                    : 'text-ink-2 border-line hover:text-ink-1 hover:bg-ink-1/[0.05]'
                 }`}
                 aria-pressed={on}
               >
@@ -117,7 +117,7 @@ export default function TransportBar({
 
       {/* Scrubber row */}
       <div className="flex items-center gap-3">
-        <span className="text-[10px] font-mono text-gray-500 shrink-0">
+        <span className="text-[10px] font-mono text-ink-3 shrink-0">
           Step {total > 0 ? step + 1 : 0} / {total}
         </span>
         <div className="flex-1 min-w-0">

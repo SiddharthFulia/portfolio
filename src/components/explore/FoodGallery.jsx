@@ -156,7 +156,7 @@ const FoodGallery = () => {
           Random meal
         </Button>
       </div>
-      <p className="text-xs text-gray-500 -mt-3">
+      <p className="text-xs text-ink-3 -mt-3">
         Search across every recipe in the database, or shuffle for 8 random dishes.
       </p>
 
@@ -169,7 +169,7 @@ const FoodGallery = () => {
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors border ${
               category === c.id && !search
                 ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
-                : 'bg-white/[0.02] border-white/10 text-gray-400 hover:border-white/25 hover:text-white'
+                : 'bg-ink-1/[0.02] border-line text-ink-2 hover:border-white/25 hover:text-ink-1'
             }`}
           >
             <span className="mr-1">{c.icon}</span>{c.id}
@@ -178,7 +178,7 @@ const FoodGallery = () => {
       </div>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-500">{meals.length} recipes</span>
+        <span className="text-ink-3">{meals.length} recipes</span>
         {error && <span className="text-rose-400">{error}</span>}
       </div>
 
@@ -187,7 +187,7 @@ const FoodGallery = () => {
           <LuxeLoader variant="cosmos" size="lg" label="Plating up recipes…" />
         </div>
       ) : meals.length === 0 ? (
-        <Empty description={<span className="text-gray-500">No recipes match that filter.</span>} />
+        <Empty description={<span className="text-ink-3">No recipes match that filter.</span>} />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {meals.map(m => (
@@ -196,12 +196,12 @@ const FoodGallery = () => {
               tiltAmount={10}
               onClick={() => openDetail(m.idMeal)}
               effect="fire"
-              className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-white/[0.02] hover:border-white/20 transition-colors"
+              className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors"
             >
               <img src={m.strMealThumb} alt={m.strMeal} loading="lazy"
                 className="w-full aspect-square object-cover" />
               <div className="p-2.5">
-                <p className="text-white text-[11px] font-semibold line-clamp-2 leading-tight">{m.strMeal}</p>
+                <p className="text-ink-1 text-[11px] font-semibold line-clamp-2 leading-tight">{m.strMeal}</p>
               </div>
             </AnimatedCard>
           ))}
@@ -224,7 +224,7 @@ const FoodGallery = () => {
         ) : (
           <div>
             <img src={detail.strMealThumb} alt={detail.strMeal} className="w-full h-56 object-cover rounded-lg mb-4" />
-            <h2 className="text-xl font-bold text-white mb-2">{detail.strMeal}</h2>
+            <h2 className="text-xl font-bold text-ink-1 mb-2">{detail.strMeal}</h2>
             <div className="flex flex-wrap gap-1.5 mb-4">
               {detail.strCategory && <Tag color="orange">{detail.strCategory}</Tag>}
               {detail.strArea && <Tag color="cyan">{detail.strArea}</Tag>}
@@ -233,18 +233,18 @@ const FoodGallery = () => {
               ))}
             </div>
 
-            <h4 className="text-xs font-semibold text-gray-400 mb-2">INGREDIENTS</h4>
+            <h4 className="text-xs font-semibold text-ink-2 mb-2">INGREDIENTS</h4>
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 mb-4">
               {ingredients(detail).map(({ ing, measure }, i) => (
                 <div key={i} className="flex items-baseline justify-between text-xs border-b border-white/5 py-1">
-                  <span className="text-white">{ing}</span>
-                  <span className="text-gray-500 text-[11px] shrink-0 ml-2">{measure}</span>
+                  <span className="text-ink-1">{ing}</span>
+                  <span className="text-ink-3 text-[11px] shrink-0 ml-2">{measure}</span>
                 </div>
               ))}
             </div>
 
-            <h4 className="text-xs font-semibold text-gray-400 mb-2">INSTRUCTIONS</h4>
-            <p className="text-gray-300 text-xs leading-relaxed whitespace-pre-line mb-4">{detail.strInstructions}</p>
+            <h4 className="text-xs font-semibold text-ink-2 mb-2">INSTRUCTIONS</h4>
+            <p className="text-ink-2 text-xs leading-relaxed whitespace-pre-line mb-4">{detail.strInstructions}</p>
 
             <div className="flex flex-wrap gap-2">
               <Button variant="primary" icon={<DownloadOutlined />} onClick={() => downloadImage(detail.strMealThumb, detail.strMeal)}>

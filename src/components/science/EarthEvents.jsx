@@ -53,7 +53,7 @@ const WorldMap = ({ events, selectedId, onSelect }) => {
   })
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl bg-gray-950 border border-gray-800">
+    <div className="relative w-full overflow-hidden rounded-2xl bg-bg border border-line">
       <svg viewBox="0 0 800 400" className="w-full h-auto">
         {/* Grid */}
         {[...Array(7)].map((_, i) => (
@@ -118,7 +118,7 @@ const EventCard = ({ event, selected, onSelect }) => {
           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color, boxShadow: `0 0 6px ${cat.color}` }} />
         </div>
         <div className="flex-1 min-w-0">
-          <h4 className="text-white text-sm font-semibold line-clamp-2 leading-tight">{event.title}</h4>
+          <h4 className="text-ink-1 text-sm font-semibold line-clamp-2 leading-tight">{event.title}</h4>
           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
             <span
               className="text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider"
@@ -126,9 +126,9 @@ const EventCard = ({ event, selected, onSelect }) => {
             >
               {cat.label}
             </span>
-            <span className="text-gray-500 text-[10px] font-mono">{date}</span>
+            <span className="text-ink-3 text-[10px] font-mono">{date}</span>
           </div>
-          {coords && <p className="text-gray-600 text-[10px] font-mono mt-1">{coords}</p>}
+          {coords && <p className="text-ink-3 text-[10px] font-mono mt-1">{coords}</p>}
         </div>
       </div>
     </button>
@@ -222,7 +222,7 @@ const EarthEvents = () => {
           <div>
             <SectionHeader>Filter feed</SectionHeader>
             <FilterChips options={chipOptions} value={filter} onChange={setFilter} />
-            <p className="text-[10px] text-gray-600 mt-2 font-mono">tip: pick a category to filter both the map and the list</p>
+            <p className="text-[10px] text-ink-3 mt-2 font-mono">tip: pick a category to filter both the map and the list</p>
           </div>
 
           {/* Map */}
@@ -231,8 +231,8 @@ const EarthEvents = () => {
           {/* Grid */}
           {filtered.length === 0 ? (
             <div className="luxe-card p-6 text-center">
-              <p className="text-gray-300 font-semibold mb-1">Nothing in this category right now</p>
-              <p className="text-gray-500 text-sm">Try another filter or refresh in a bit.</p>
+              <p className="text-ink-2 font-semibold mb-1">Nothing in this category right now</p>
+              <p className="text-ink-3 text-sm">Try another filter or refresh in a bit.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

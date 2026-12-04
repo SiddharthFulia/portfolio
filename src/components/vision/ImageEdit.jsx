@@ -107,8 +107,8 @@ const ImageEdit = () => {
 
   return (
     <div className="space-y-6 max-w-3xl mx-auto">
-      <div className="rounded-xl border border-gray-700 bg-gray-900/40 p-4">
-        <p className="text-gray-400 text-xs">
+      <div className="rounded-xl border border-line-strong bg-surface-1/40 p-4">
+        <p className="text-ink-2 text-xs">
           Upload a photo and describe how you want it changed.
         </p>
       </div>
@@ -117,7 +117,7 @@ const ImageEdit = () => {
       {!image ? (
         <div className="space-y-4">
           {cameraOn ? (
-            <div className="rounded-xl overflow-hidden border border-gray-700 bg-black relative mx-auto" style={{ width: '100%', maxWidth: 480 }}>
+            <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative mx-auto" style={{ width: '100%', maxWidth: 480 }}>
               <div style={{ position: 'relative', width: '100%', paddingBottom: '75%' }}>
                 <video ref={videoRef} autoPlay playsInline muted
                   style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
@@ -140,28 +140,28 @@ const ImageEdit = () => {
         <>
           {/* Side-by-side comparison */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl overflow-hidden border border-gray-700 bg-black relative">
+            <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
               <img src={image} alt="Original" className="w-full max-h-80 object-contain" />
-              <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-gray-400">Original</div>
+              <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-ink-2">Original</div>
             </div>
 
             {result ? (
-              <div className="rounded-xl overflow-hidden border border-gray-700 bg-black relative">
+              <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
                 <img src={result} alt="Edited" className="w-full max-h-80 object-contain" />
                 <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-purple-300">Edited</div>
                 <Button size="small" icon={<DownloadOutlined />} className="absolute top-2 right-2"
                   onClick={() => download(result, 'edited.png')}>Save</Button>
               </div>
             ) : (
-              <div className="rounded-xl border-2 border-dashed border-gray-700 bg-gray-900/40 flex items-center justify-center min-h-[200px]">
-                <span className="text-gray-600 text-sm">{loading ? 'Generating edit...' : 'Edited image will appear here'}</span>
+              <div className="rounded-xl border-2 border-dashed border-line-strong bg-surface-1/40 flex items-center justify-center min-h-[200px]">
+                <span className="text-ink-3 text-sm">{loading ? 'Generating edit...' : 'Edited image will appear here'}</span>
               </div>
             )}
           </div>
 
           {/* Prompt + presets */}
           <div className="space-y-3">
-            <p className="text-gray-500 text-[10px] font-semibold uppercase tracking-wider">Edit Prompt</p>
+            <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider">Edit Prompt</p>
             <Input.TextArea
               value={prompt}
               onChange={e => setPrompt(e.target.value)}
@@ -171,7 +171,7 @@ const ImageEdit = () => {
             <div className="flex flex-wrap gap-2">
               {PROMPT_PRESETS.map(p => (
                 <button key={p} onClick={() => setPrompt(p)}
-                  className="px-3 py-1.5 bg-gray-800 hover:bg-gray-700 text-gray-400 text-xs rounded-lg transition-colors">
+                  className="px-3 py-1.5 bg-surface-2 hover:bg-surface-1 text-ink-2 text-xs rounded-lg transition-colors">
                   {p}
                 </button>
               ))}
@@ -181,12 +181,12 @@ const ImageEdit = () => {
           {/* Strength slider */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <p className="text-gray-500 text-[10px] font-semibold uppercase tracking-wider">Strength: how much to change</p>
-              <span className="text-purple-400 text-xs font-semibold">{Math.round(strength * 100)}%</span>
+              <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider">Strength: how much to change</p>
+              <span className="text-accent text-xs font-semibold">{Math.round(strength * 100)}%</span>
             </div>
             <Slider min={0.1} max={0.95} step={0.05} value={strength} onChange={setStrength}
               tooltip={{ formatter: v => `${Math.round(v * 100)}%` }} />
-            <p className="text-gray-600 text-[10px]">
+            <p className="text-ink-3 text-[10px]">
               Lower = closer to original. Higher = more creative interpretation.
             </p>
           </div>
@@ -194,16 +194,15 @@ const ImageEdit = () => {
           {/* Actions */}
           <div className="flex gap-2 flex-wrap">
             <Button type="primary" icon={<EditOutlined />} onClick={generate}
-              loading={loading} disabled={!prompt.trim()}
-              style={{ background: '#7c3aed' }}>
+              loading={loading} disabled={!prompt.trim()}>
               {loading ? 'Editing...' : 'Generate Edit'}
             </Button>
             <Button onClick={reset}>New Photo</Button>
           </div>
 
           {error && (
-            <div className="p-3 bg-gray-800/60 border border-yellow-700 rounded-lg">
-              <p className="text-yellow-400 text-sm">{error}</p>
+            <div className="p-3 bg-surface-2/60 border border-line-strong rounded-lg">
+              <p className="text-rose-brand text-sm">{error}</p>
             </div>
           )}
         </>

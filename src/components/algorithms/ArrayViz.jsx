@@ -22,27 +22,27 @@ import { useMemo } from 'react'
 // Semantic palette. Sibling visualisers reference these keys, not raw
 // colours, so a future theme swap only touches this map.
 export const STATE_COLORS = {
-  idle:      { bg: 'bg-white/[0.04]',        border: 'border-white/10',            text: 'text-gray-200'  },
-  comparing: { bg: 'bg-amber-500/20',        border: 'border-amber-400/70',        text: 'text-amber-100' },
-  swapping:  { bg: 'bg-rose-500/25',         border: 'border-rose-400/80',         text: 'text-rose-100'  },
-  sorted:    { bg: 'bg-emerald-500/20',      border: 'border-emerald-400/60',      text: 'text-emerald-100' },
-  pivot:     { bg: 'bg-fuchsia-500/25',      border: 'border-fuchsia-400/80',      text: 'text-fuchsia-100' },
-  found:     { bg: 'bg-cyan-500/25',         border: 'border-cyan-400/80',         text: 'text-cyan-100'  },
-  visited:   { bg: 'bg-violet-500/15',       border: 'border-violet-400/50',       text: 'text-violet-100' },
-  window:    { bg: 'bg-amber-500/10',        border: 'border-amber-400/40',        text: 'text-amber-200' },
-  active:    { bg: 'bg-cyan-500/20',         border: 'border-cyan-400/70',         text: 'text-cyan-100'  },
-  target:    { bg: 'bg-fuchsia-500/25',      border: 'border-fuchsia-400/80',      text: 'text-fuchsia-100' },
-  eliminated:{ bg: 'bg-black/40',            border: 'border-white/5',             text: 'text-gray-500'  },
+  idle:      { bg: 'bg-ink-1/[0.04]',        border: 'border-line',            text: 'text-ink-1'  },
+  comparing: { bg: 'bg-amber-500/20',        border: 'border-amber-400/70',        text: 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' },
+  swapping:  { bg: 'bg-rose-500/25',         border: 'border-rose-400/80',         text: 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'  },
+  sorted:    { bg: 'bg-emerald-500/20',      border: 'border-emerald-400/60',      text: 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' },
+  pivot:     { bg: 'bg-fuchsia-500/25',      border: 'border-fuchsia-400/80',      text: 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]' },
+  found:     { bg: 'bg-cyan-500/25',         border: 'border-cyan-400/80',         text: 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'  },
+  visited:   { bg: 'bg-violet-500/15',       border: 'border-violet-400/50',       text: 'text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]' },
+  window:    { bg: 'bg-amber-500/10',        border: 'border-amber-400/40',        text: 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' },
+  active:    { bg: 'bg-cyan-500/20',         border: 'border-cyan-400/70',         text: 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'  },
+  target:    { bg: 'bg-fuchsia-500/25',      border: 'border-fuchsia-400/80',      text: 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]' },
+  eliminated:{ bg: 'bg-ink-1/10',            border: 'border-line',                text: 'text-ink-3'  },
 }
 
 const MARKER_COLORS = {
-  amber:   'text-amber-300',
-  rose:    'text-rose-300',
-  cyan:    'text-cyan-300',
-  fuchsia: 'text-fuchsia-300',
-  emerald: 'text-emerald-300',
-  violet:  'text-violet-300',
-  gray:    'text-gray-300',
+  amber:   'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]',
+  rose:    'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]',
+  cyan:    'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]',
+  fuchsia: 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]',
+  emerald: 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]',
+  violet:  'text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]',
+  gray:    'text-ink-2',
 }
 
 // Small "▼" pointer used for i/j/lo/mid/hi markers above cells.
@@ -85,16 +85,16 @@ export default function ArrayViz({
   }, [markers])
 
   return (
-    <div className={`luxe-card rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 ${className}`}>
+    <div className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 ${className}`}>
       {(title || legend) && (
         <div className="flex items-center justify-between mb-3">
-          {title && <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-white">{title}</p>}
-          {legend && <div className="text-[10px] font-mono text-gray-500">{legend}</div>}
+          {title && <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-ink-1">{title}</p>}
+          {legend && <div className="text-[10px] font-mono text-ink-3">{legend}</div>}
         </div>
       )}
 
       {values.length === 0 ? (
-        <p className="text-sm text-gray-500 italic py-6 text-center">{emptyLabel}</p>
+        <p className="text-sm text-ink-3 italic py-6 text-center">{emptyLabel}</p>
       ) : (
         <LayoutGroup id="array-viz">
           {markerRow && (
@@ -128,9 +128,9 @@ export default function ArrayViz({
           {(showIndex || labels) && (
             <div className="flex gap-1.5 mt-1.5">
               {values.map((_, i) => (
-                <div key={`i${i}`} className="flex-1 min-w-[38px] flex flex-col items-center text-[10px] font-mono text-gray-500 leading-tight">
+                <div key={`i${i}`} className="flex-1 min-w-[38px] flex flex-col items-center text-[10px] font-mono text-ink-3 leading-tight">
                   {showIndex && <span>{i}</span>}
-                  {labels?.[i] != null && <span className="text-gray-400">{labels[i]}</span>}
+                  {labels?.[i] != null && <span className="text-ink-2">{labels[i]}</span>}
                 </div>
               ))}
             </div>

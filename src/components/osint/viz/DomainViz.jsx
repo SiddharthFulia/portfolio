@@ -56,7 +56,7 @@ export default function DomainViz({ data }) {
   if (!r) {
     return (
       <div>
-        <div className='text-gray-500 text-xs'>Unrecognised RDAP shape — check the domain.</div>
+        <div className='text-ink-3 text-xs'>Unrecognised RDAP shape — check the domain.</div>
         <CollapseRawJson data={data} />
       </div>
     )
@@ -80,7 +80,7 @@ export default function DomainViz({ data }) {
       </KVGrid>
       {r.ns.length > 0 && (
         <div className='mt-2'>
-          <div className='text-gray-500 text-[10px] uppercase tracking-widest font-bold mb-1'>Nameservers</div>
+          <div className='text-ink-3 text-[10px] uppercase tracking-widest font-bold mb-1'>Nameservers</div>
           <div className='flex flex-wrap gap-1'>
             {r.ns.slice(0, 6).map((n) => (
               <span key={n} className='text-[10px] font-mono text-cyan-200 bg-cyan-400/10 border border-cyan-400/20 px-2 py-0.5 rounded'>

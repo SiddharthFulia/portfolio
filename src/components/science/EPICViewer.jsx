@@ -120,7 +120,7 @@ const EPICViewer = () => {
       <div>
         <SectionHeader>Browse capture dates</SectionHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={goOlder} disabled={currentIdx < 0 || currentIdx >= availableDates.length - 1} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-gray-800 bg-gray-900/40 text-gray-300 hover:border-gray-700 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+          <button onClick={goOlder} disabled={currentIdx < 0 || currentIdx >= availableDates.length - 1} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
             ← Older
           </button>
           <input
@@ -130,15 +130,15 @@ const EPICViewer = () => {
             min={availableDates[availableDates.length - 1] || undefined}
             onChange={onPickDate}
             aria-label="EPIC capture date"
-            className="px-3 py-2 bg-gray-900/60 border border-gray-800 rounded-full text-white text-xs sm:text-sm font-mono focus:outline-none focus:border-cyan-500/50 transition-colors"
+            className="px-3 py-2 bg-surface-1/60 border border-line rounded-full text-ink-1 text-xs sm:text-sm font-mono focus:outline-none focus:border-cyan-500/50 transition-colors"
           />
-          <button onClick={goNewer} disabled={currentIdx <= 0} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-gray-800 bg-gray-900/40 text-gray-300 hover:border-gray-700 hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+          <button onClick={goNewer} disabled={currentIdx <= 0} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
             Newer →
           </button>
           <button onClick={goLatest} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 transition-colors">
             Latest
           </button>
-          <span className="text-[10px] text-gray-600 ml-auto font-mono">{availableDates.length} days in archive</span>
+          <span className="text-[10px] text-ink-3 ml-auto font-mono">{availableDates.length} days in archive</span>
         </div>
       </div>
 
@@ -150,14 +150,14 @@ const EPICViewer = () => {
         </div>
       ) : (!error && images.length === 0) ? (
         <div className="luxe-card p-6 text-center">
-          <p className="text-gray-300 font-semibold mb-1">No frames captured for this day</p>
-          <p className="text-gray-500 text-sm">DSCOVR relays a batch every few hours; try the latest date.</p>
+          <p className="text-ink-2 font-semibold mb-1">No frames captured for this day</p>
+          <p className="text-ink-3 text-sm">DSCOVR relays a batch every few hours; try the latest date.</p>
         </div>
       ) : (!error && current) ? (
         <>
           {/* Hero frame */}
           <div className="luxe-card overflow-hidden">
-            <div className="relative bg-black">
+            <div className="relative bg-bg">
               <img
                 src={buildImageUrl(current)}
                 alt={`Earth from DSCOVR · ${current.date}`}
@@ -171,38 +171,38 @@ const EPICViewer = () => {
             </div>
             <div className="p-5 sm:p-6 space-y-3">
               <div className="flex items-start justify-between gap-4 flex-wrap">
-                <h2 className="text-lg sm:text-xl font-bold text-white">DSCOVR / EPIC Earth capture</h2>
+                <h2 className="text-lg sm:text-xl font-bold text-ink-1">DSCOVR / EPIC Earth capture</h2>
                 <span className="shrink-0 px-3 py-1 bg-cyan-500/10 text-cyan-300 text-xs font-mono rounded-full border border-cyan-500/30">
                   frame {selectedIdx + 1} / {images.length}
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                 <div>
-                  <div className="text-[10px] text-gray-500 uppercase tracking-widest">Capture time (UTC)</div>
-                  <div className="text-white font-mono text-xs mt-0.5">{captureTime || '—'}</div>
+                  <div className="text-[10px] text-ink-3 uppercase tracking-widest">Capture time (UTC)</div>
+                  <div className="text-ink-1 font-mono text-xs mt-0.5">{captureTime || '—'}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-gray-500 uppercase tracking-widest">Centroid latitude</div>
+                  <div className="text-[10px] text-ink-3 uppercase tracking-widest">Centroid latitude</div>
                   <div className="text-cyan-300 font-mono text-xs mt-0.5">{centroidLat != null ? centroidLat.toFixed(2) + '°' : '—'}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-gray-500 uppercase tracking-widest">Centroid longitude</div>
+                  <div className="text-[10px] text-ink-3 uppercase tracking-widest">Centroid longitude</div>
                   <div className="text-cyan-300 font-mono text-xs mt-0.5">{centroidLng != null ? centroidLng.toFixed(2) + '°' : '—'}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-gray-500 uppercase tracking-widest">Position (J2000)</div>
+                  <div className="text-[10px] text-ink-3 uppercase tracking-widest">Position (J2000)</div>
                   <div className="text-fuchsia-300 font-mono text-xs mt-0.5">
                     {current.sun_j2000_position ? `${(current.sun_j2000_position.x / 1e6).toFixed(1)} M km` : '—'}
                   </div>
                 </div>
               </div>
-              {current.caption && <p className="text-gray-400 text-sm">{current.caption}</p>}
+              {current.caption && <p className="text-ink-2 text-sm">{current.caption}</p>}
             </div>
           </div>
 
           {/* Filmstrip */}
           <div>
-            <SectionHeader trailing={<span className="text-[10px] text-gray-600 font-mono">{images.length} frames</span>}>
+            <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">{images.length} frames</span>}>
               Today's filmstrip
             </SectionHeader>
             <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-thin">
@@ -213,7 +213,7 @@ const EPICViewer = () => {
                   className={`shrink-0 snap-start relative rounded-xl overflow-hidden transition-all duration-300 ${
                     selectedIdx === i
                       ? 'ring-2 ring-cyan-400 scale-[1.02] shadow-lg shadow-cyan-900/30'
-                      : 'opacity-60 hover:opacity-100 border border-gray-800'
+                      : 'opacity-60 hover:opacity-100 border border-line'
                   }`}
                 >
                   <img
@@ -224,7 +224,7 @@ const EPICViewer = () => {
                     onError={(e) => { e.currentTarget.src = buildImageUrl(img) }}
                   />
                   <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-1">
-                    <span className="text-white text-[10px] font-mono">
+                    <span className="text-ink-1 text-[10px] font-mono">
                       {new Date(img.date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })}
                     </span>
                   </div>

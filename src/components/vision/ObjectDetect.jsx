@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { detectObjects, checkFaceHealth } from '../../api/face'
+import { Slider } from '../ui'
+import { cssVar, onThemeChange } from '../redesign/theme'
+import CameraPermission from './CameraPermission'
 
 const CLASS_EMOJIS = {
   person: '🧑', cat: '🐱', dog: '🐶', car: '🚗', bottle: '🍶', cup: '☕',
@@ -8,12 +11,14 @@ const CLASS_EMOJIS = {
   keyboard: '⌨️', mouse: '🖱️', 'potted plant': '🪴', remote: '📱',
   'wine glass': '🍷', 'teddy bear': '🧸', pizza: '🍕', banana: '🍌',
 }
-const BOX_COLORS = ['#e91e8c', '#4fc3f7', '#ff9800', '#4caf50', '#b388ff', '#ffd54f', '#ef5350', '#26c6da']
+// Box colors come from the design-token category hues, resolved once per
+// theme (canvas can't read CSS vars per draw cheaply).
+const BOX_TOKEN_NAMES = ['--rose', '--cat-eng', '--cat-ai', '--cat-game', '--cat-sim', '--accent', '--cat-tool', '--fuchsia']
 
-function GlassCard({ title, children, style = {} }) {
+function GlassCard({ title, children, className = '' }) {
   return (
-    <div style={{ background: 'linear-gradient(135deg, #0d0d2bee, #1a1a3ecc)', borderRadius: 14, padding: 16, border: '1px solid #ffffff08', boxShadow: '0 4px 24px #00000040', ...style }}>
-      {title && <div style={{ fontSize: 11, fontWeight: 600, color: '#b388ff99', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>{title}</div>}
+    <div className={`glass-surface rounded-card p-4 ${className}`}>
+      {title && <div className='eyebrow font-mono text-[10px] mb-2'>{title}</div>}
       {children}
     </div>
   )
@@ -30,8 +35,8 @@ const ObjectDetect = () => {
   const colorMapRef = useRef({})
   const colorIdxRef = useRef(0)
   const smoothedRef = useRef([])  // smoothed bounding boxes
-  const animRef = useRef(null)
 
+  const [started, setStarted] = useState(false)
   const [serviceOnline, setServiceOnline] = useState(null)
   const [predictions, setPredictions] = useState([])
   const [fps, setFps] = useState(0)
@@ -43,13 +48,30 @@ const ObjectDetect = () => {
 
   useEffect(() => { checkFaceHealth().then(setServiceOnline) }, [])
 
+  // Resolved token palette for canvas boxes — re-resolved on theme flip.
+  const paletteRef = useRef({ boxes: [], chip: '' })
+  useEffect(() => {
+    const resolve = () => {
+      paletteRef.current = {
+        boxes: BOX_TOKEN_NAMES.map(n => cssVar(n)),
+        chip: `rgb(${cssVar('--surface-1-c')})`,
+      }
+      colorMapRef.current = {}
+      colorIdxRef.current = 0
+    }
+    resolve()
+    return onThemeChange(resolve)
+  }, [])
+
   const getColor = useCallback((cls) => {
-    if (!colorMapRef.current[cls]) { colorMapRef.current[cls] = BOX_COLORS[colorIdxRef.current % BOX_COLORS.length]; colorIdxRef.current++ }
+    const boxes = paletteRef.current.boxes
+    if (!colorMapRef.current[cls]) { colorMapRef.current[cls] = boxes[colorIdxRef.current % boxes.length]; colorIdxRef.current++ }
     return colorMapRef.current[cls]
   }, [])
 
-  // Start camera
+  // Camera starts only after the user hits Start on the permission card.
   useEffect(() => {
+    if (!started) return
     let cancelled = false
     async function start() {
       try {
@@ -61,11 +83,11 @@ const ObjectDetect = () => {
     }
     start()
     return () => { cancelled = true; streamRef.current?.getTracks().forEach(t => t.stop()) }
-  }, [])
+  }, [started])
 
   // Detection loop — sends frames to server
   useEffect(() => {
-    if (paused || !serviceOnline) return
+    if (!started || paused || !serviceOnline) return
     intervalRef.current = setInterval(() => {
       if (pendingRef.current) return
       const video = videoRef.current, canvas = canvasRef.current
@@ -109,7 +131,7 @@ const ObjectDetect = () => {
       }).catch(() => {}).finally(() => { pendingRef.current = false })
     }, 400)
     return () => clearInterval(intervalRef.current)
-  }, [paused, serviceOnline, threshold])
+  }, [started, paused, serviceOnline, threshold])
 
   // Draw bounding boxes (mirrored to match selfie video)
   const drawBoxes = (objects, imgW, imgH) => {
@@ -139,8 +161,8 @@ const ObjectDetect = () => {
       const label = `${emoji} ${obj.class} ${Math.round(obj.score * 100)}%`
       ctx.font = 'bold 13px system-ui'
       const tw = ctx.measureText(label).width
-      ctx.fillStyle = color; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.roundRect(x, y - 24, tw + 12, 22, 4); ctx.fill(); ctx.globalAlpha = 1
-      ctx.fillStyle = '#fff'; ctx.fillText(label, x + 6, y - 8)
+      ctx.fillStyle = paletteRef.current.chip; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.roundRect(x, y - 24, tw + 12, 22, 4); ctx.fill(); ctx.globalAlpha = 1
+      ctx.fillStyle = color; ctx.fillText(label, x + 6, y - 8)
     })
   }
 
@@ -157,65 +179,83 @@ const ObjectDetect = () => {
   }, [videoDims])
 
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 24, maxWidth: 900, margin: '0 auto' }}>
-      <div style={{ flex: '0 0 auto', width: '100%', maxWidth: 640 }}>
-        <div className="relative rounded-2xl overflow-hidden border border-gray-800 bg-black" style={{ aspectRatio: '4/3' }}>
-          {cameraError ? (
-            <div className="absolute inset-0 flex items-center justify-center text-red-400 text-sm">{cameraError}</div>
-          ) : (
-            <>
-              <video ref={videoRef} autoPlay playsInline muted onLoadedMetadata={() => { const v = videoRef.current; if (v) setVideoDims({ w: v.videoWidth, h: v.videoHeight }) }}
-                className="w-full h-full object-cover" style={{ transform: 'scaleX(-1)' }} />
-              <canvas ref={overlayRef} className="absolute inset-0 w-full h-full pointer-events-none" />
-              <canvas ref={canvasRef} style={{ display: 'none' }} />
-            </>
+    <div className='flex flex-wrap justify-center gap-6 max-w-[900px] mx-auto'>
+      <div className='w-full max-w-[640px] flex-none'>
+        <div className='relative rounded-card overflow-hidden border border-line-strong bg-surface-1' style={{ aspectRatio: '4/3' }}>
+          <video ref={videoRef} autoPlay playsInline muted onLoadedMetadata={() => { const v = videoRef.current; if (v) setVideoDims({ w: v.videoWidth, h: v.videoHeight }) }}
+            className='w-full h-full object-cover' style={{ transform: 'scaleX(-1)' }} />
+          <canvas ref={overlayRef} className='absolute inset-0 w-full h-full pointer-events-none' />
+          <canvas ref={canvasRef} className='hidden' />
+
+          {(!started || cameraError) && (
+            <CameraPermission
+              icon='face'
+              hue='var(--cat-eng)'
+              title='Real-time object detection'
+              note='Small downscaled frames are sent to the backend YOLOv8 service for detection — nothing is stored.'
+              buttonLabel='Start camera'
+              error={cameraError}
+              onStart={() => { setCameraError(null); setStarted(true) }}
+            />
           )}
+
           {!serviceOnline && serviceOnline !== null && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/80">
-              <div className="text-center">
-                <div style={{ fontSize: 48, marginBottom: 16 }}>🔧</div>
-                <div style={{ fontSize: 15, color: '#e91e8c', fontWeight: 600 }}>Detection Service Offline</div>
-                <div style={{ fontSize: 12, color: 'var(--luxe-fg-muted)', marginTop: 4 }}>Start the Python service with YOLOv8</div>
+            <div className='absolute inset-0 z-20 grid place-items-center bg-bg/70 backdrop-blur-sm p-4'>
+              <div className='glass-surface rounded-card px-6 py-5 text-center max-w-[280px]'>
+                <div className='text-4xl mb-3' aria-hidden>🔧</div>
+                <div className='text-[15px] font-semibold text-ink-1 mb-1'>Detection service offline</div>
+                <div className='text-xs text-ink-3'>The YOLOv8 service on the backend isn't reachable right now.</div>
               </div>
             </div>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-3 mt-3 justify-center">
-          <button onClick={() => setPaused(p => !p)}
-            style={{ padding: '6px 14px', borderRadius: 8, border: `1px solid ${!paused ? '#e91e8c55' : '#ffffff15'}`, background: !paused ? 'linear-gradient(135deg, #e91e8c22, #b388ff15)' : '#0d0d2b', color: !paused ? '#e91e8c' : '#666', fontSize: 12, fontWeight: 500, cursor: 'pointer' }}>
+        <div className='flex flex-wrap items-center gap-3 mt-3 justify-center'>
+          <button
+            onClick={() => setPaused(p => !p)}
+            aria-pressed={!paused}
+            className={`min-h-[44px] px-4 rounded-full text-xs font-semibold border transition-colors ${
+              !paused
+                ? 'border-transparent bg-accent text-accent-ink'
+                : 'border-line-strong text-ink-2 hover:text-ink-1 hover:border-accent'
+            }`}>
             {paused ? 'Resume' : 'Pause'}
           </button>
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-gray-500">Threshold</span>
-            <input type="range" min="0.1" max="0.9" step="0.05" value={threshold} onChange={e => setThreshold(parseFloat(e.target.value))}
-              className="w-20 h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-pink-500" />
-            <span className="text-xs text-pink-400 font-mono">{Math.round(threshold * 100)}%</span>
+          <div className='flex items-center gap-2'>
+            <span className='text-xs text-ink-3'>Threshold</span>
+            <Slider
+              accent='rose'
+              min={0.1} max={0.9} step={0.05} value={threshold}
+              onChange={setThreshold}
+              className='w-24'
+              tooltip={{ formatter: v => `${Math.round(v * 100)}%` }}
+            />
+            <span className='text-xs text-rose-brand font-mono'>{Math.round(threshold * 100)}%</span>
           </div>
-          <div style={{ fontSize: 12, color: 'var(--luxe-fg-muted)', padding: '6px 10px', background: 'var(--luxe-surface)', borderRadius: 8, border: '1px solid #ffffff10' }}>
-            <span style={{ color: '#e91e8c', fontWeight: 600 }}>{fps}</span> FPS
-            <span style={{ color: 'var(--luxe-fg-dim)', marginLeft: 8 }}>{processMs}ms</span>
+          <div className='flex items-center text-xs text-ink-3 px-3 rounded-full border border-line bg-surface-2/60 min-h-[44px]'>
+            <span className='font-semibold text-accent mr-1'>{fps}</span> FPS
+            <span className='text-ink-3 ml-2'>{processMs}ms</span>
           </div>
         </div>
       </div>
 
-      <div style={{ flex: '1 1 240px', maxWidth: 300, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className='flex-1 basis-[240px] max-w-[300px] flex flex-col gap-3'>
         <GlassCard title={`Detected (${predictions.length})`}>
           {predictions.length === 0 ? (
-            <p className="text-gray-600 text-xs">Point camera at objects...</p>
+            <p className='text-ink-3 text-xs'>Point camera at objects...</p>
           ) : (
-            <div className="space-y-2 max-h-80 overflow-y-auto">
+            <div className='space-y-2 max-h-80 overflow-y-auto'>
               {predictions.map((p, i) => (
-                <div key={i} className="flex items-center gap-2 p-2 rounded-lg" style={{ background: 'var(--luxe-surface)' }}>
-                  <span className="text-lg">{CLASS_EMOJIS[p.class] || '📦'}</span>
-                  <span className="text-white text-sm capitalize flex-1">{p.class}</span>
-                  <span className="text-xs font-mono" style={{ color: getColor(p.class) }}>{Math.round(p.score * 100)}%</span>
+                <div key={i} className='flex items-center gap-2 p-2 rounded-lg border border-line bg-surface-2/60'>
+                  <span className='text-lg' aria-hidden>{CLASS_EMOJIS[p.class] || '📦'}</span>
+                  <span className='text-ink-1 text-sm capitalize flex-1'>{p.class}</span>
+                  <span className='text-xs font-mono' style={{ color: getColor(p.class) }}>{Math.round(p.score * 100)}%</span>
                 </div>
               ))}
             </div>
           )}
         </GlassCard>
         <GlassCard>
-          <p style={{ color: 'var(--luxe-fg-dim)', fontSize: 11 }}>YOLOv8-nano on server. 80 classes. No download needed on your device.</p>
+          <p className='text-ink-3 text-[11px] leading-relaxed'>YOLOv8-nano on server. 80 classes. No download needed on your device.</p>
         </GlassCard>
       </div>
     </div>

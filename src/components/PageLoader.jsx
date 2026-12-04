@@ -1,6 +1,6 @@
 // Shared page loader — antd Skeleton on a dark page bg, used as the
 // Suspense fallback for every lazy-loaded route. Replaces the hand-
-// rolled bg-gray-950 pulse blocks with antd's animated shimmer for a
+// rolled bg-bg pulse blocks with antd's animated shimmer for a
 // nicer "this is loading" feel.
 
 import { Skeleton } from 'antd'
@@ -12,14 +12,14 @@ import ThinkOrb from './loaders/ThinkOrb'
 export default function PageLoader({ variant = 'page' }) {
   if (variant === 'home') {
     return (
-      <div className="w-full h-screen flex items-center justify-center bg-surface-base">
+      <div className="w-full h-screen flex items-center justify-center bg-bg">
         <ThinkOrb state="working" size={64} />
       </div>
     )
   }
   // Standard page — title + paragraph + grid skeleton on a dark bg.
   return (
-    <div className="min-h-screen bg-surface-base pt-28 px-6 pb-16">
+    <div className="min-h-screen bg-bg pt-28 px-6 pb-16">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Header band */}
         <Skeleton.Input active size="large" style={{ width: 320, height: 44 }} />

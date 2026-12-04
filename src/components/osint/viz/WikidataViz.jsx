@@ -11,7 +11,7 @@ export default function WikidataViz({ data }) {
   if (!top) {
     return (
       <div>
-        <div className='text-gray-500 text-xs'>No Wikidata entities matched.</div>
+        <div className='text-ink-3 text-xs'>No Wikidata entities matched.</div>
         <CollapseRawJson data={data} />
       </div>
     )
@@ -29,8 +29,8 @@ export default function WikidataViz({ data }) {
           {results.slice(1, 6).map((r) => (
             <div key={r.id} className='flex items-baseline gap-2 text-xs'>
               <span className='font-mono text-amber-300/70 w-16 shrink-0'>{r.id}</span>
-              <span className='text-white truncate'>{r.label}</span>
-              <span className='text-gray-500 truncate hidden sm:inline'>{r.description}</span>
+              <span className='text-ink-1 truncate'>{r.label}</span>
+              <span className='text-ink-3 truncate hidden sm:inline'>{r.description}</span>
             </div>
           ))}
         </div>

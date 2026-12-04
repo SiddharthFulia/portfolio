@@ -163,7 +163,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
   const deleteOne = (c) => {
     Modal.confirm({
       title: `Delete "${(c.title || 'this chat').slice(0, 40)}"?`,
-      content: <p className="text-sm text-rose-300 font-medium">⚠ Removes this conversation + all messages. Can't be undone.</p>,
+      content: <p className="text-sm text-accent-rose font-medium">⚠ Removes this conversation + all messages. Can't be undone.</p>,
       okText: 'Delete', okButtonProps: { danger: true }, cancelText: 'Cancel', centered: true,
       onOk: async () => {
         const { error: err } = await deleteConversation(c.chatId)
@@ -180,7 +180,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
     if (!ids.length) { notify.info('Pick at least one chat'); return }
     Modal.confirm({
       title: `Delete ${ids.length} chat${ids.length === 1 ? '' : 's'}?`,
-      content: <p className="text-sm text-rose-300 font-medium">⚠ Removes the conversation + all messages. Can't be undone.</p>,
+      content: <p className="text-sm text-accent-rose font-medium">⚠ Removes the conversation + all messages. Can't be undone.</p>,
       okText: 'Delete', okButtonProps: { danger: true }, cancelText: 'Cancel', centered: true,
       onOk: async () => {
         const { data, error: err } = await conversationsBulkAction('delete', ids)
@@ -261,12 +261,12 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
 
       {/* Bulk-delete strip */}
       {selectMode && selected.size > 0 && (
-        <div className="mx-3 mb-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-2 flex items-center justify-between">
-          <span className="eyebrow !text-rose-200">
+        <div className="mx-3 mb-2 rounded-xl border border-accent-rose/40 bg-accent-rose/10 p-2 flex items-center justify-between">
+          <span className="eyebrow !text-accent-rose">
             {selected.size} selected
           </span>
           <button onClick={bulkDelete}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 transition-colors">
+            className="inline-flex items-center gap-1 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-accent-rose/20 hover:bg-accent-rose/30 text-accent-rose border border-accent-rose/40 transition-colors">
             <DeleteOutlined /> Delete
           </button>
         </div>
@@ -276,7 +276,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
         {loading ? (
           <div className="space-y-1.5 px-1">
             {[1,2,3,4,5,6].map(i => (
-              <div key={i} className="h-14 rounded-xl bg-surface-2/60 animate-pulse" />
+              <div key={i} className="h-14 rounded-xl bg-surface-2/60 motion-safe:animate-pulse" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -366,7 +366,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
                               </>
                             )}
                             {c.compactedCount > 0 && (
-                              <span className="text-fuchsia-400/80" title={`${c.compactedCount} earlier messages compacted`}>
+                              <span className="text-accent-fuchsia/80" title={`${c.compactedCount} earlier messages compacted`}>
                                 · 🗜
                               </span>
                             )}
@@ -468,7 +468,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
 
       {/* Mobile drawer — slides in from the left when isOpenMobile is true.
           Uses a CSS transform so the slide-in is smooth on phone. */}
-      <div className={`lg:hidden fixed inset-0 z-40 bg-black/60 transition-opacity ${isOpenMobile ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      <div className={`lg:hidden fixed inset-0 z-40 bg-bg/60 transition-opacity ${isOpenMobile ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         onClick={onCloseMobile} />
       <aside
         className={`lg:hidden fixed top-0 bottom-0 left-0 w-80 max-w-[88vw] bg-surface-1 z-50 flex flex-col border-r border-line pt-16 transition-transform duration-200 ease-out ${

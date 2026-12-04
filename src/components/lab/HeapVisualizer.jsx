@@ -212,47 +212,47 @@ export default function HeapVisualizer() {
   }
 
   return (
-    <div className="bg-gray-900 rounded-xl p-5 text-white select-none">
+    <div className="bg-surface-1 rounded-xl p-5 text-ink-1 select-none">
       {/* Mode toggle */}
       <div className="flex flex-wrap gap-3 mb-4 items-center">
         <div className="flex rounded-lg overflow-hidden border border-gray-700">
           {['min', 'max'].map(m => (
             <button key={m} onClick={() => handleModeToggle(m)}
               className={`px-4 py-1.5 text-sm font-bold transition-colors ${mode === m
-                ? (m === 'min' ? 'bg-blue-600 text-white' : 'bg-red-600 text-white')
-                : 'bg-gray-800 text-gray-400 hover:bg-gray-700'}`}>
+                ? (m === 'min' ? 'bg-blue-600 text-ink-1' : 'bg-red-600 text-ink-1')
+                : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
               {m === 'min' ? 'Min Heap' : 'Max Heap'}
             </button>
           ))}
         </div>
         <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleInsert()}
           placeholder="Value" disabled={animating}
-          className="bg-gray-800 border border-gray-700 text-cyan-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-28 focus:outline-none focus:border-cyan-500 disabled:opacity-50" />
+          className="bg-surface-2 border border-gray-700 text-cyan-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-28 focus:outline-none focus:border-cyan-500 disabled:opacity-50" />
         <button onClick={handleInsert} disabled={animating}
-          className="px-3 py-1.5 bg-cyan-700 hover:bg-cyan-600 disabled:opacity-50 text-white text-sm rounded-lg font-semibold transition-colors">
+          className="px-3 py-1.5 bg-cyan-700 hover:bg-cyan-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           Insert
         </button>
         <button onClick={handleExtract} disabled={animating || !heap.length}
-          className="px-3 py-1.5 bg-orange-700 hover:bg-orange-600 disabled:opacity-50 text-white text-sm rounded-lg font-semibold transition-colors">
+          className="px-3 py-1.5 bg-orange-700 hover:bg-orange-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           Extract {mode === 'min' ? 'Min' : 'Max'}
         </button>
         <button onClick={handleHeapify} disabled={animating}
-          className="px-3 py-1.5 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 text-white text-sm rounded-lg font-semibold transition-colors">
+          className="px-3 py-1.5 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           Heapify
         </button>
-        <span className="ml-auto text-xs text-gray-400">Size: <span className="text-cyan-400 font-bold">{heap.length}</span></span>
+        <span className="ml-auto text-xs text-ink-2">Size: <span className="text-cyan-400 font-bold">{heap.length}</span></span>
       </div>
 
       {/* Status */}
       <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-mono border transition-all ${
-        animating ? 'bg-yellow-900/30 border-yellow-600/50 text-yellow-300' : 'bg-gray-800 border-gray-700 text-gray-300'
+        animating ? 'bg-yellow-900/30 border-yellow-600/50 text-yellow-300' : 'bg-surface-2 border-gray-700 text-ink-2'
       }`}>
         {animating && <span className="inline-block w-2 h-2 bg-yellow-400 rounded-full mr-2 animate-pulse" />}
         {status}
       </div>
 
       {/* Tree SVG */}
-      <div className="bg-gray-950 rounded-xl overflow-x-auto mb-4">
+      <div className="bg-bg rounded-xl overflow-x-auto mb-4">
         <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} style={{ minWidth: 400 }}>
           <defs>
             <filter id="heap-glow">
@@ -293,7 +293,7 @@ export default function HeapVisualizer() {
 
       {/* Array representation */}
       <div className="mb-3">
-        <div className="text-xs text-gray-500 mb-1.5 font-mono">Array representation (0-indexed):</div>
+        <div className="text-xs text-ink-3 mb-1.5 font-mono">Array representation (0-indexed):</div>
         <div className="flex flex-wrap gap-1.5">
           {heap.map((val, i) => {
             const isHighlighted = highlight.includes(i) || swapPair.includes(i)
@@ -302,18 +302,18 @@ export default function HeapVisualizer() {
                 swapPair.includes(i) ? 'border-yellow-400' : isHighlighted ? 'border-purple-400' : i === 0 ? 'border-cyan-600' : 'border-gray-700'
               }`}>
                 <div className={`px-3 py-1.5 text-sm font-mono font-bold transition-colors ${
-                  swapPair.includes(i) ? 'bg-amber-700 text-white' : isHighlighted ? 'bg-purple-800 text-white' : i === 0 ? 'bg-blue-900/60 text-cyan-300' : 'bg-gray-800 text-gray-300'
+                  swapPair.includes(i) ? 'bg-amber-700 text-ink-1' : isHighlighted ? 'bg-purple-800 text-ink-1' : i === 0 ? 'bg-blue-900/60 text-cyan-300' : 'bg-surface-2 text-ink-2'
                 }`}>{val}</div>
-                <div className="px-3 py-0.5 bg-gray-900 text-gray-600 text-xs font-mono">[{i}]</div>
+                <div className="px-3 py-0.5 bg-surface-1 text-ink-3 text-xs font-mono">[{i}]</div>
               </div>
             )
           })}
-          {heap.length === 0 && <span className="text-gray-600 text-sm italic">empty</span>}
+          {heap.length === 0 && <span className="text-ink-3 text-sm italic">empty</span>}
         </div>
       </div>
 
       {/* Formula hint */}
-      <div className="flex flex-wrap gap-3 text-xs text-gray-500 font-mono">
+      <div className="flex flex-wrap gap-3 text-xs text-ink-3 font-mono">
         <span>parent(i) = ⌊(i-1)/2⌋</span>
         <span>left(i) = 2i+1</span>
         <span>right(i) = 2i+2</span>

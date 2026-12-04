@@ -259,7 +259,7 @@ const ParticlePlayground = () => {
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
         />
-        <div className="absolute top-3 right-3 text-xs text-gray-500 font-mono bg-black/50 px-2 py-1 rounded">
+        <div className="absolute top-3 right-3 text-xs text-ink-3 font-mono bg-black/50 px-2 py-1 rounded">
           {particleCount} particles
         </div>
       </div>
@@ -272,8 +272,8 @@ const ParticlePlayground = () => {
             onClick={() => setMode(m.name)}
             className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all ${
               mode === m.name
-                ? 'bg-cyan-600 text-white shadow-lg shadow-cyan-600/30'
-                : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                ? 'bg-cyan-600 text-ink-1 shadow-lg shadow-cyan-600/30'
+                : 'bg-surface-2 text-ink-2 hover:bg-gray-700'
             }`}
             title={m.desc}
           >
@@ -282,14 +282,14 @@ const ParticlePlayground = () => {
         ))}
         <button
           onClick={clearAll}
-          className="px-4 py-2 rounded-lg text-xs font-semibold bg-gray-800 text-red-400 hover:bg-gray-700 transition-colors"
+          className="px-4 py-2 rounded-lg text-xs font-semibold bg-surface-2 text-red-400 hover:bg-gray-700 transition-colors"
         >
           Clear All
         </button>
         <button
           onClick={() => setShowConnections(c => !c)}
           className={`px-3 py-2 rounded-lg text-xs font-semibold ${
-            showConnections ? 'bg-gray-700 text-white' : 'bg-gray-800 text-gray-500'
+            showConnections ? 'bg-gray-700 text-ink-1' : 'bg-surface-2 text-ink-3'
           }`}
         >
           Lines
@@ -300,30 +300,30 @@ const ParticlePlayground = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <div className="flex justify-between mb-1">
-            <span className="text-xs text-gray-400">Max Particles</span>
+            <span className="text-xs text-ink-2">Max Particles</span>
             <span className="text-xs text-cyan-400 font-mono">{maxParticles}</span>
           </div>
           <input type="range" min="100" max="2000" step="100" value={maxParticles}
             onChange={e => setMaxParticles(Number(e.target.value))}
-            className="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
+            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
         </div>
         <div>
           <div className="flex justify-between mb-1">
-            <span className="text-xs text-gray-400">Particle Size</span>
+            <span className="text-xs text-ink-2">Particle Size</span>
             <span className="text-xs text-cyan-400 font-mono">{particleSize}px</span>
           </div>
           <input type="range" min="1" max="8" value={particleSize}
             onChange={e => setParticleSize(Number(e.target.value))}
-            className="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
+            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
         </div>
         <div>
           <div className="flex justify-between mb-1">
-            <span className="text-xs text-gray-400">Gravity</span>
+            <span className="text-xs text-ink-2">Gravity</span>
             <span className="text-xs text-cyan-400 font-mono">{gravity}</span>
           </div>
           <input type="range" min="0" max="200" value={gravity}
             onChange={e => setGravity(Number(e.target.value))}
-            className="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
+            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
         </div>
       </div>
 
@@ -335,8 +335,8 @@ const ParticlePlayground = () => {
             onClick={() => setPaletteIdx(i)}
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-all ${
               paletteIdx === i
-                ? 'bg-gray-700 text-white border border-gray-500'
-                : 'bg-gray-800 text-gray-500 hover:text-gray-300 border border-transparent'
+                ? 'bg-gray-700 text-ink-1 border border-gray-500'
+                : 'bg-surface-2 text-ink-3 hover:text-ink-2 border border-transparent'
             }`}
           >
             <div className="flex gap-0.5">
@@ -349,7 +349,7 @@ const ParticlePlayground = () => {
         ))}
       </div>
 
-      <p className="text-xs text-gray-600 text-center">
+      <p className="text-xs text-ink-3 text-center">
         {MODES.find(m => m.name === mode)?.desc}
       </p>
     </div>

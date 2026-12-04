@@ -146,9 +146,9 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+    <div className="rounded-2xl border border-line bg-ink-1/[0.02] p-3">
       <div className="flex flex-wrap items-center gap-2 mb-3">
-        <span className="font-mono text-[11px] text-gray-400">
+        <span className="font-mono text-[11px] text-ink-2">
           {filtered.length.toLocaleString()} endpoint{filtered.length === 1 ? '' : 's'}
         </span>
         <div className="ml-auto flex items-center gap-2">
@@ -165,11 +165,11 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
       </div>
 
       {sorted.length === 0 ? (
-        <Empty description={<span className="text-xs text-gray-500 font-bold">No endpoints match.</span>} />
+        <Empty description={<span className="text-xs text-ink-3 font-bold">No endpoints match.</span>} />
       ) : (
         <div className="overflow-auto max-h-[55vh] rounded-lg border border-white/5">
           <table className="w-full text-[11px]">
-            <thead className="bg-white/[0.03] border-b border-white/10 sticky top-0 z-10 backdrop-blur">
+            <thead className="bg-ink-1/[0.03] border-b border-line sticky top-0 z-10 backdrop-blur">
               <tr>
                 {COLUMNS.map(c => {
                   const active = sortKey === c.key
@@ -177,7 +177,7 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                     <th
                       key={c.key}
                       className={[
-                        'px-2 py-1.5 font-mono text-[10px] text-gray-400 uppercase tracking-wider whitespace-nowrap font-bold',
+                        'px-2 py-1.5 font-mono text-[10px] text-ink-2 uppercase tracking-wider whitespace-nowrap font-bold',
                         c.align === 'right' ? 'text-right' : 'text-left',
                       ].join(' ')}
                       style={c.width && c.width !== 'auto' ? { width: c.width } : undefined}
@@ -204,7 +204,7 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                 const isSelected = selectedPath && row.path === selectedPath
                 const errRate = row.errorRate
                 const errTint =
-                  errRate == null ? 'text-gray-500' :
+                  errRate == null ? 'text-ink-3' :
                   errRate >= 5    ? 'text-rose-300' :
                   errRate >= 1    ? 'text-amber-300' :
                                     'text-emerald-300'
@@ -213,10 +213,10 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                     key={`${row.method}-${row.path}-${i}`}
                     onClick={() => onSelect?.(row)}
                     className={[
-                      'border-b border-white/[0.04] last:border-0 cursor-pointer transition-colors',
+                      'border-b border-ink-1/[0.04] last:border-0 cursor-pointer transition-colors',
                       isSelected
                         ? 'bg-amber-500/10 hover:bg-amber-500/15'
-                        : 'hover:bg-white/[0.03]',
+                        : 'hover:bg-ink-1/[0.03]',
                     ].join(' ')}
                   >
                     <td className="px-2 py-1.5 align-middle">
@@ -236,15 +236,15 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                         {row.category || '—'}
                       </Tag>
                     </td>
-                    <td className="px-2 py-1.5 align-middle text-gray-400 font-mono text-[10px] truncate max-w-[140px]">
+                    <td className="px-2 py-1.5 align-middle text-ink-2 font-mono text-[10px] truncate max-w-[140px]">
                       {hostOnly(row.upstream)}
                     </td>
                     <td className="px-2 py-1.5 align-middle text-[10px] font-mono">
                       {row.auth
                         ? <span className="text-amber-300">{row.auth}</span>
-                        : <span className="text-gray-500">none</span>}
+                        : <span className="text-ink-3">none</span>}
                     </td>
-                    <td className="px-2 py-1.5 align-middle text-right text-gray-400 font-mono text-[10px]">
+                    <td className="px-2 py-1.5 align-middle text-right text-ink-2 font-mono text-[10px]">
                       {fmtTtl(row.cacheTtl)}
                     </td>
                     <td className="px-2 py-1.5 align-middle text-right font-mono tabular-nums text-gray-200">
@@ -253,7 +253,7 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                     <td className="px-2 py-1.5 align-middle">
                       <Sparkline data={row.hourly || []} />
                     </td>
-                    <td className="px-2 py-1.5 align-middle text-right font-mono tabular-nums text-gray-300">
+                    <td className="px-2 py-1.5 align-middle text-right font-mono tabular-nums text-ink-2">
                       {fmtMs(row.avgMs)}
                     </td>
                     <td className={`px-2 py-1.5 align-middle text-right font-mono tabular-nums ${errTint}`}>

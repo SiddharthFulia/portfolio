@@ -203,16 +203,16 @@ export default function GraphViz({
   }
 
   return (
-    <div className={`luxe-card rounded-2xl border border-white/10 bg-white/[0.02] p-4 sm:p-5 ${className}`}>
+    <div className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 ${className}`}>
       {(title || legend) && (
         <div className="flex items-center justify-between mb-3">
-          {title && <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-white">{title}</p>}
-          {legend && <div className="text-[10px] font-mono text-gray-500">{legend}</div>}
+          {title && <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-ink-1">{title}</p>}
+          {legend && <div className="text-[10px] font-mono text-ink-3">{legend}</div>}
         </div>
       )}
       <div
         ref={wrapRef}
-        className="relative rounded-lg overflow-hidden bg-[#0a0a0e]/60 border border-white/5"
+        className="relative rounded-lg overflow-hidden bg-bg/60 border border-line"
         style={{ width: '100%', maxWidth: width, aspectRatio: `${width}/${height}` }}
         onMouseMove={onMove}
         onMouseLeave={() => setTooltip(null)}
@@ -220,12 +220,13 @@ export default function GraphViz({
         <canvas ref={canvasRef} className="block max-w-full h-auto" />
         {tooltip && (
           <div
-            className="absolute z-10 pointer-events-none px-2 py-1 rounded-md bg-black/90 border border-white/10 text-[11px] text-white font-mono whitespace-nowrap"
+            data-theme="dark"
+            className="absolute z-10 pointer-events-none px-2 py-1 rounded-md bg-black/90 border border-line text-[11px] text-ink-1 font-mono whitespace-nowrap"
             style={{ left: Math.min(tooltip.x + 12, width - 100), top: Math.max(0, tooltip.y - 28) }}
           >
             {tooltip.node.label ?? tooltip.node.id}
             {tooltip.node.meta != null && (
-              <span className="text-amber-300"> · {String(tooltip.node.meta)}</span>
+              <span className="text-accent"> · {String(tooltip.node.meta)}</span>
             )}
           </div>
         )}

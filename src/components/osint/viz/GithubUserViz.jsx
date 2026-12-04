@@ -11,7 +11,7 @@ export default function GithubUserViz({ data }) {
     <div>
       <div className='flex gap-3'>
         {data.avatar_url && (
-          <img src={data.avatar_url} alt='' className='w-16 h-16 rounded-full border border-white/10 shrink-0' loading='lazy' />
+          <img src={data.avatar_url} alt='' className='w-16 h-16 rounded-full border border-line shrink-0' loading='lazy' />
         )}
         <div className='flex-1 min-w-0'>
           <HeroLine
@@ -28,9 +28,9 @@ export default function GithubUserViz({ data }) {
           ['Followers', data.followers],
           ['Following', data.following],
         ].map(([label, val]) => (
-          <div key={label} className='bg-white/[0.03] rounded px-2 py-2 text-center'>
-            <div className='text-white font-bold text-lg'>{val ?? 0}</div>
-            <div className='text-[10px] uppercase tracking-widest text-gray-500'>{label}</div>
+          <div key={label} className='bg-ink-1/[0.03] rounded px-2 py-2 text-center'>
+            <div className='text-ink-1 font-bold text-lg'>{val ?? 0}</div>
+            <div className='text-[10px] uppercase tracking-widest text-ink-3'>{label}</div>
           </div>
         ))}
       </div>

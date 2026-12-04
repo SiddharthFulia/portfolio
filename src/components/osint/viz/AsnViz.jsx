@@ -60,7 +60,7 @@ export default function AsnViz({ data }) {
   // Unknown shape — show a friendly hint, keep raw JSON collapsible.
   return (
     <div>
-      <div className='text-gray-500 text-xs'>No ASN records matched — check the number and try again.</div>
+      <div className='text-ink-3 text-xs'>No ASN records matched — check the number and try again.</div>
       <CollapseRawJson data={data} />
     </div>
   )

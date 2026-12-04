@@ -10,6 +10,9 @@
 
 import { useEffect, useRef } from 'react'
 import { Chessground } from 'chessground'
+// Token-driven board skin — light board on light theme, dark on dark.
+// Pure CSS overrides on top of chessground.base/brown.css; zero logic.
+import './chess-theme.css'
 // chess.js v1+ moved SQUARES from an instance property to a named module
 // export. Old v0.x code (`chess.SQUARES`) throws 'is not iterable' here.
 import { SQUARES } from 'chess.js'
@@ -100,6 +103,22 @@ export default function ChessBoard({
     const id = requestAnimationFrame(() => cgRef.current?.redrawAll?.())
     return () => cancelAnimationFrame(id)
   }, [layoutKey])
+
+  // The board is now sized from the viewport (min of width / height-chrome),
+  // so a window resize changes its box without any React re-render. Recompute
+  // chessground's cached bounds on resize or hitboxes drift off the squares.
+  useEffect(() => {
+    let raf = 0
+    const onResize = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => cgRef.current?.redrawAll?.())
+    }
+    window.addEventListener('resize', onResize)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [])
 
   // Sync state from React → chessground on every change.
   useEffect(() => {

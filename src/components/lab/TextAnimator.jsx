@@ -190,7 +190,7 @@ const TextAnimator = () => {
       {/* Preview */}
       <div
         ref={displayRef}
-        className="w-full min-h-[140px] rounded-xl border border-gray-700 bg-gray-900/80 flex items-center justify-center p-6 overflow-hidden"
+        className="w-full min-h-[140px] rounded-xl border border-gray-700 bg-surface-1/80 flex items-center justify-center p-6 overflow-hidden"
       >
         <div className="flex flex-wrap justify-center">
           {(effect === 'typewriter' ? text.split('') : displayText).map((char, i) => (
@@ -208,7 +208,7 @@ const TextAnimator = () => {
         onChange={e => { setText(e.target.value); resetAnimation() }}
         maxLength={30}
         placeholder="Type your text..."
-        className="w-full bg-gray-900 text-white text-base font-mono px-4 py-3 rounded-xl border border-gray-700 focus:border-cyan-500 focus:outline-none transition-colors"
+        className="w-full bg-surface-1 text-ink-1 text-base font-mono px-4 py-3 rounded-xl border border-gray-700 focus:border-cyan-500 focus:outline-none transition-colors"
       />
 
       {/* Effect selector */}
@@ -219,8 +219,8 @@ const TextAnimator = () => {
             onClick={() => { setEffect(e.id); resetAnimation() }}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               effect === e.id
-                ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
-                : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                ? 'bg-purple-600 text-ink-1 shadow-lg shadow-purple-600/30'
+                : 'bg-surface-2 text-ink-2 hover:bg-gray-700'
             }`}
           >
             {e.name}
@@ -232,21 +232,21 @@ const TextAnimator = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div>
           <div className="flex justify-between mb-1">
-            <span className="text-xs text-gray-400">Speed</span>
+            <span className="text-xs text-ink-2">Speed</span>
             <span className="text-xs text-purple-400 font-mono">{speed}%</span>
           </div>
           <input type="range" min="10" max="100" value={speed}
             onChange={e => setSpeed(Number(e.target.value))}
-            className="w-full h-1.5 bg-gray-800 rounded-lg appearance-none cursor-pointer accent-purple-500" />
+            className="w-full h-1.5 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-purple-500" />
         </div>
         <div className="flex items-end gap-2">
           <div className="flex-1">
-            <label className="text-xs text-gray-400 mb-1 block">Color 1</label>
+            <label className="text-xs text-ink-2 mb-1 block">Color 1</label>
             <input type="color" value={color1} onChange={e => setColor1(e.target.value)}
               className="w-full h-9 rounded cursor-pointer bg-transparent border border-gray-700" />
           </div>
           <div className="flex-1">
-            <label className="text-xs text-gray-400 mb-1 block">Color 2</label>
+            <label className="text-xs text-ink-2 mb-1 block">Color 2</label>
             <input type="color" value={color2} onChange={e => setColor2(e.target.value)}
               className="w-full h-9 rounded cursor-pointer bg-transparent border border-gray-700" />
           </div>
@@ -254,7 +254,7 @@ const TextAnimator = () => {
         <div className="flex items-end">
           <button
             onClick={startAnimation}
-            className="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-purple-600 text-white hover:opacity-90 transition-opacity shadow-lg shadow-purple-600/20"
+            className="w-full px-4 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-purple-600 text-ink-1 hover:opacity-90 transition-opacity shadow-lg shadow-purple-600/20"
           >
             {playing ? 'Restart' : 'Play Animation'}
           </button>

@@ -203,14 +203,14 @@ function colorLine(text, type) {
   let last = 0
   let m
   while ((m = regex.exec(text)) !== null) {
-    if (m.index > last) parts.push(<span key={last} className="text-gray-300">{text.slice(last, m.index)}</span>)
+    if (m.index > last) parts.push(<span key={last} className="text-ink-2">{text.slice(last, m.index)}</span>)
     if (m[1] || m[2]) parts.push(<span key={m.index} className="text-green-400">{m[0]}</span>)
     else if (m[3])    parts.push(<span key={m.index} className="text-cyan-400">{m[0]}</span>)
     else if (m[4])    parts.push(<span key={m.index} className="text-purple-400">{m[0]}</span>)
     last = m.index + m[0].length
   }
-  if (last < text.length) parts.push(<span key={last} className="text-gray-300">{text.slice(last)}</span>)
-  return parts.length > 0 ? parts : <span className="text-gray-300">{text}</span>
+  if (last < text.length) parts.push(<span key={last} className="text-ink-2">{text.slice(last)}</span>)
+  return parts.length > 0 ? parts : <span className="text-ink-2">{text}</span>
 }
 
 export default function CodeRunner() {
@@ -237,28 +237,28 @@ export default function CodeRunner() {
   const lines = code.split('\n')
 
   return (
-    <div className="bg-gray-900 rounded-xl p-5 text-white">
+    <div className="bg-surface-1 rounded-xl p-5 text-ink-1">
       <div className="flex flex-wrap gap-2 mb-3 items-center">
         <select
           onChange={e => { const ex = EXAMPLES.find(x => x.label === e.target.value); if (ex) setCode(ex.code) }}
-          className="bg-gray-800 border border-gray-700 text-gray-300 text-xs rounded px-2 py-1.5 focus:outline-none focus:border-cyan-600 font-mono"
+          className="bg-surface-2 border border-gray-700 text-ink-2 text-xs rounded px-2 py-1.5 focus:outline-none focus:border-cyan-600 font-mono"
           defaultValue="">
           <option value="" disabled>Load example…</option>
           {EXAMPLES.map(ex => <option key={ex.label} value={ex.label}>{ex.label}</option>)}
         </select>
         <div className="ml-auto flex gap-2">
           <button onClick={() => { setCode(''); setOutput(null) }}
-            className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-gray-300 text-sm rounded-lg font-semibold transition-colors">Clear</button>
+            className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-2 text-sm rounded-lg font-semibold transition-colors">Clear</button>
           <button onClick={execute}
-            className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-sm rounded-lg font-semibold transition-colors">Run</button>
-          <span className="text-gray-600 text-xs font-mono self-center">Ctrl+Enter</span>
+            className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Run</button>
+          <span className="text-ink-3 text-xs font-mono self-center">Ctrl+Enter</span>
         </div>
       </div>
 
-      <div className="flex rounded-xl overflow-hidden border border-gray-700 bg-gray-950 mb-4">
-        <div className="py-3 px-2 bg-gray-900/80 border-r border-gray-800 select-none min-w-[2.5rem] text-right">
+      <div className="flex rounded-xl overflow-hidden border border-gray-700 bg-bg mb-4">
+        <div className="py-3 px-2 bg-surface-1/80 border-r border-line select-none min-w-[2.5rem] text-right">
           {lines.map((_, i) => (
-            <div key={i} className="text-gray-600 font-mono text-xs leading-5 px-1">{i + 1}</div>
+            <div key={i} className="text-ink-3 font-mono text-xs leading-5 px-1">{i + 1}</div>
           ))}
         </div>
         <textarea
@@ -274,13 +274,13 @@ export default function CodeRunner() {
       </div>
 
       {output && (
-        <div className="bg-gray-950 rounded-xl border border-gray-800 overflow-hidden">
-          <div className="bg-gray-800/60 px-4 py-2 flex items-center justify-between border-b border-gray-700">
-            <span className="text-gray-400 text-xs font-mono uppercase tracking-wide">Output</span>
-            <span className="text-gray-500 text-xs font-mono">{output.time}ms · {output.logs.length} line{output.logs.length !== 1 ? 's' : ''}</span>
+        <div className="bg-bg rounded-xl border border-line overflow-hidden">
+          <div className="bg-surface-2/60 px-4 py-2 flex items-center justify-between border-b border-gray-700">
+            <span className="text-ink-2 text-xs font-mono uppercase tracking-wide">Output</span>
+            <span className="text-ink-3 text-xs font-mono">{output.time}ms · {output.logs.length} line{output.logs.length !== 1 ? 's' : ''}</span>
           </div>
           <div className="p-4 font-mono text-sm leading-6 max-h-72 overflow-y-auto">
-            {output.logs.length === 0 && <span className="text-gray-600">No output</span>}
+            {output.logs.length === 0 && <span className="text-ink-3">No output</span>}
             {output.logs.map((log, i) => (
               <div key={i} className="whitespace-pre-wrap break-all">
                 {colorLine(log.text, log.type)}

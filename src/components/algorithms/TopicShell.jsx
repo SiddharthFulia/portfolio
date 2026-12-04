@@ -43,10 +43,10 @@ function SidebarLinks({ slug, onNavigate }) {
         return (
           <div key={cat}>
             <div className="flex items-center justify-between mb-2 px-2">
-              <p className="text-[10px] uppercase tracking-[0.22em] font-bold text-amber-300">
+              <p className="text-[10px] uppercase tracking-[0.22em] font-bold text-accent">
                 {cat}
               </p>
-              <span className="text-[9.5px] font-mono font-bold text-amber-200/70 bg-amber-500/10 border border-amber-400/25 rounded-full px-1.5 py-[1px]">
+              <span className="text-[9.5px] font-mono font-bold text-accent/70 bg-accent/10 border border-accent/25 rounded-full px-1.5 py-[1px]">
                 {items.length}
               </span>
             </div>
@@ -61,13 +61,13 @@ function SidebarLinks({ slug, onNavigate }) {
                       className={({ isActive: navActive }) =>
                         `flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-md text-[12.5px] transition-colors border-l-2 ${
                           navActive || isActive
-                            ? 'bg-amber-500/15 text-amber-100 border-amber-400'
-                            : 'text-gray-400 hover:text-white hover:bg-white/[0.03] border-transparent'
+                            ? 'bg-accent/15 text-accent border-accent'
+                            : 'text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.03] border-transparent'
                         }`
                       }
                     >
-                      <span className={`w-1 h-1 rounded-full shrink-0 ${
-                        isActive ? 'bg-amber-400' : 'bg-gray-600'
+                      <span aria-hidden className={`w-1 h-1 rounded-full shrink-0 ${
+                        isActive ? 'bg-accent' : 'bg-line-strong'
                       }`} />
                       <span className="truncate">{t.title}</span>
                     </NavLink>
@@ -90,10 +90,10 @@ function TopicChipBar({ slug }) {
           <Link
             key={t.slug}
             to={`/algorithms/${t.slug}`}
-            className={`text-[11px] font-semibold px-2.5 py-1.5 rounded-full whitespace-nowrap border transition-colors ${
+            className={`inline-flex min-h-[44px] items-center text-[11px] font-semibold px-3 rounded-full whitespace-nowrap border transition-colors ${
               t.slug === slug
-                ? 'bg-amber-500/15 border-amber-400/50 text-amber-200'
-                : 'bg-white/[0.02] border-white/10 text-gray-400 hover:text-white hover:border-white/20'
+                ? 'bg-accent text-accent-ink border-transparent'
+                : 'bg-surface-1 border-line text-ink-2 hover:text-ink-1 hover:border-line-strong'
             }`}
           >
             {t.title}
@@ -153,7 +153,7 @@ export default function TopicShell({
   const hasSlottedBelowFold = !!(explanation || pseudocode || complexity || realWorld || furtherReading?.length)
 
   return (
-    <div className="min-h-screen bg-[#0a0a0e] text-gray-100 pt-24 pb-16">
+    <div className="min-h-screen bg-bg text-ink-1 pt-24 pb-16">
       <div className="max-w-[88rem] mx-auto px-4 sm:px-6">
         <div className="flex items-start gap-6 lg:gap-8">
 
@@ -161,7 +161,7 @@ export default function TopicShell({
           <aside className="hidden lg:block w-60 shrink-0 sticky top-20 self-start max-h-[calc(100vh-5.5rem)] overflow-y-auto pr-2 pb-8">
             <Link
               to="/algorithms"
-              className="inline-flex items-center gap-1.5 mb-5 text-[11px] font-mono uppercase tracking-[0.2em] text-gray-500 hover:text-amber-300 transition-colors"
+              className="inline-flex items-center gap-1.5 mb-5 text-[11px] font-mono uppercase tracking-[0.2em] text-ink-3 hover:text-accent transition-colors"
             >
               <ArrowLeftOutlined className="text-[10px]" /> All algorithms
             </Link>
@@ -175,14 +175,14 @@ export default function TopicShell({
             <div className="lg:hidden flex items-center justify-between mb-3">
               <Link
                 to="/algorithms"
-                className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.2em] text-gray-500 hover:text-amber-300"
+                className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.2em] text-ink-3 hover:text-accent"
               >
                 <ArrowLeftOutlined className="text-[10px]" /> All
               </Link>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-gray-300 hover:text-white bg-white/[0.04] border border-white/10 rounded-md px-2.5 py-1.5"
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-2 hover:text-ink-1 bg-ink-1/[0.04] border border-line rounded-md px-2.5 py-1.5"
                 aria-label="Open topic list"
               >
                 <MenuOutlined /> Topics
@@ -193,26 +193,22 @@ export default function TopicShell({
 
             {/* Hero */}
             <header className="mb-6">
-              {displayEyebrow && (
-                <p className="eyebrow-mono text-[11px] font-mono uppercase tracking-[0.24em] text-amber-300/90 mb-2">
-                  {displayEyebrow}
-                </p>
-              )}
-              <h1
-                className="font-poppins font-black tracking-tight leading-[0.95] text-3xl sm:text-4xl md:text-5xl"
-                style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}
-              >
-                {displayTitle}
+              <p className="eyebrow mb-2">
+                {slug ? `~/algorithms/${slug}` : '~/algorithms'}
+                {displayEyebrow ? ` · ${displayEyebrow}` : ''}
+              </p>
+              <h1 className="font-semibold tracking-tight leading-[1.05] text-3xl sm:text-4xl md:text-5xl text-ink-1">
+                <span className="serif-accent text-grad">{displayTitle}</span>
               </h1>
               {displayIntro && (
-                <p className="mt-3 max-w-3xl text-[15px] sm:text-base text-gray-300 leading-relaxed">
+                <p className="mt-3 max-w-3xl text-[15px] sm:text-base text-ink-2 leading-relaxed">
                   {displayIntro}
                 </p>
               )}
               {displayChip && (
-                <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/10 text-[11px] font-mono">
-                  <span className="text-gray-500 uppercase tracking-wider">Complexity</span>
-                  <span className="text-amber-300 font-semibold">{displayChip}</span>
+                <div className="mt-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ink-1/[0.03] border border-line text-[11px] font-mono">
+                  <span className="text-ink-3 uppercase tracking-wider">Complexity</span>
+                  <span className="text-accent font-semibold">{displayChip}</span>
                 </div>
               )}
             </header>
@@ -249,13 +245,13 @@ export default function TopicShell({
                 {complexity}
                 {realWorld}
                 {furtherReading?.length > 0 && (
-                  <section className="luxe-card rounded-2xl border border-white/10 bg-white/[0.02] p-5 sm:p-6">
-                    <h2 className="text-lg font-bold text-white mb-3">Further reading</h2>
+                  <section className="luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-5 sm:p-6">
+                    <h2 className="text-lg font-bold text-ink-1 mb-3">Further reading</h2>
                     <ul className="space-y-2">
                       {furtherReading.map((r, i) => (
                         <li key={i}>
                           <a href={r.href} target="_blank" rel="noreferrer noopener"
-                            className="text-[13px] text-cyan-300 hover:text-cyan-200 underline underline-offset-2 decoration-cyan-500/30 hover:decoration-cyan-300">
+                            className="text-[13px] text-accent hover:opacity-80 underline underline-offset-2 decoration-accent/40 hover:decoration-accent transition-opacity">
                             {r.label}
                           </a>
                         </li>
@@ -272,19 +268,19 @@ export default function TopicShell({
                 {nextPrev.prev ? (
                   <Link
                     to={`/algorithms/${nextPrev.prev.slug}`}
-                    className="rounded-xl border border-white/10 bg-white/[0.02] p-4 hover:border-amber-400/40 transition-colors"
+                    className="rounded-xl glass-surface p-4 hover:border-accent/40 transition-colors"
                   >
-                    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-gray-500">← Previous</p>
-                    <p className="mt-1 text-sm font-semibold text-white">{nextPrev.prev.title}</p>
+                    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-3">← Previous</p>
+                    <p className="mt-1 text-sm font-semibold text-ink-1">{nextPrev.prev.title}</p>
                   </Link>
                 ) : <div />}
                 {nextPrev.next ? (
                   <Link
                     to={`/algorithms/${nextPrev.next.slug}`}
-                    className="rounded-xl border border-white/10 bg-white/[0.02] p-4 hover:border-amber-400/40 transition-colors text-right"
+                    className="rounded-xl glass-surface p-4 hover:border-accent/40 transition-colors text-right"
                   >
-                    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-gray-500">Next →</p>
-                    <p className="mt-1 text-sm font-semibold text-white">{nextPrev.next.title}</p>
+                    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-3">Next →</p>
+                    <p className="mt-1 text-sm font-semibold text-ink-1">{nextPrev.next.title}</p>
                   </Link>
                 ) : <div />}
               </nav>
@@ -308,18 +304,18 @@ export default function TopicShell({
             />
             <motion.aside
               key="algo-drawer"
-              className="fixed z-50 top-0 bottom-0 left-0 w-72 max-w-[85vw] bg-[#0a0a0e] border-r border-white/10 lg:hidden overflow-y-auto"
+              className="fixed z-50 top-0 bottom-0 left-0 w-72 max-w-[85vw] bg-bg border-r border-line lg:hidden overflow-y-auto"
               initial={reduce ? false : { x: -320 }}
               animate={{ x: 0 }}
               exit={{ x: -320 }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             >
-              <div className="p-4 border-b border-white/10 flex items-center justify-between">
-                <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-amber-300">All topics</p>
+              <div className="p-4 border-b border-line flex items-center justify-between">
+                <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-accent">All topics</p>
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
-                  className="text-gray-400 hover:text-white"
+                  className="tap-44 inline-flex items-center justify-center text-ink-2 hover:text-ink-1"
                   aria-label="Close topic list"
                 >
                   <CloseOutlined />

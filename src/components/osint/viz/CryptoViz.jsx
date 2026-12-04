@@ -43,8 +43,8 @@ export default function CryptoViz({ data }) {
         right={<Chip tone={positive ? 'emerald' : 'rose'}>{change24 != null ? `${positive ? '+' : ''}${change24.toFixed(2)}%` : '—'}</Chip>}
       />
       <div className='flex items-baseline gap-2 mb-2'>
-        <span className='text-3xl font-bold text-white'>${fmt(price, { digits: price > 1 ? 2 : 6 })}</span>
-        <span className='text-[10px] uppercase tracking-widest text-gray-500'>USD</span>
+        <span className='text-3xl font-bold text-ink-1'>${fmt(price, { digits: price > 1 ? 2 : 6 })}</span>
+        <span className='text-[10px] uppercase tracking-widest text-ink-3'>USD</span>
       </div>
       {spark && <Spark points={spark} />}
       <KVGrid>

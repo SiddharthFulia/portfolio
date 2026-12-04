@@ -72,7 +72,7 @@ function Waveform({ url, accent = '#22d3ee', height = 56 }) {
 function Stat({ label, value, accent }) {
   return (
     <div className="flex items-baseline justify-between gap-2 py-0.5">
-      <span className="text-[10px] uppercase tracking-wider text-gray-500">{label}</span>
+      <span className="text-[10px] uppercase tracking-wider text-ink-3">{label}</span>
       <span className={`text-xs font-mono ${accent || 'text-gray-200'}`}>{value}</span>
     </div>
   )
@@ -104,14 +104,14 @@ export default function VoiceCloneAnalysis({ analysis, referenceUrl, outputUrl }
         <p className="text-xs uppercase tracking-wider text-fuchsia-300 font-semibold">
           📊 Voice clone analysis
         </p>
-        <div className="flex items-center gap-2 text-[10px] text-gray-400">
+        <div className="flex items-center gap-2 text-[10px] text-ink-2">
           {data.language_used && (
-            <span className="px-2 py-0.5 rounded-full border border-gray-700 bg-gray-900/60">
+            <span className="px-2 py-0.5 rounded-full border border-gray-700 bg-surface-1/60">
               lang · <span className="text-fuchsia-300">{data.language_used}</span>
             </span>
           )}
           {chunks > 1 && (
-            <span className="px-2 py-0.5 rounded-full border border-gray-700 bg-gray-900/60">
+            <span className="px-2 py-0.5 rounded-full border border-gray-700 bg-surface-1/60">
               {chunks} chunks
             </span>
           )}
@@ -136,7 +136,7 @@ export default function VoiceCloneAnalysis({ analysis, referenceUrl, outputUrl }
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Reference original */}
-        <div className="rounded-xl bg-black/30 border border-gray-800 p-3">
+        <div className="rounded-xl bg-black/30 border border-line p-3">
           <p className="text-[10px] uppercase tracking-wider text-cyan-300 mb-1.5 font-semibold">
             Reference (raw)
           </p>
@@ -151,7 +151,7 @@ export default function VoiceCloneAnalysis({ analysis, referenceUrl, outputUrl }
 
         {/* Cleaned reference (if preprocessing succeeded) */}
         {cleaned ? (
-          <div className="rounded-xl bg-black/30 border border-gray-800 p-3">
+          <div className="rounded-xl bg-black/30 border border-line p-3">
             <p className="text-[10px] uppercase tracking-wider text-emerald-300 mb-1.5 font-semibold">
               Reference (cleaned)
             </p>
@@ -164,10 +164,10 @@ export default function VoiceCloneAnalysis({ analysis, referenceUrl, outputUrl }
             </p>
           </div>
         ) : (
-          <div className="rounded-xl bg-black/30 border border-gray-800 p-3 flex items-center justify-center min-h-[160px]">
-            <p className="text-[10px] text-gray-500 text-center px-3 leading-snug">
+          <div className="rounded-xl bg-black/30 border border-line p-3 flex items-center justify-center min-h-[160px]">
+            <p className="text-[10px] text-ink-3 text-center px-3 leading-snug">
               Preprocessing skipped<br/>
-              <span className="text-gray-600">{data.preprocess?.preprocess_error?.slice(0, 80) || 'librosa unavailable on worker'}</span>
+              <span className="text-ink-3">{data.preprocess?.preprocess_error?.slice(0, 80) || 'librosa unavailable on worker'}</span>
             </p>
           </div>
         )}
@@ -190,7 +190,7 @@ export default function VoiceCloneAnalysis({ analysis, referenceUrl, outputUrl }
         </div>
       </div>
 
-      <p className="text-[10px] text-gray-500 mt-3 leading-snug">
+      <p className="text-[10px] text-ink-3 mt-3 leading-snug">
         {data.words ?? '—'} words · {data.chars ?? '—'} characters · synthesised on the 5090
       </p>
     </section>

@@ -42,16 +42,32 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
     ]).finally(() => setLoading(false))
   }, [username])
 
+  // Cell colours derive from theme tokens (--cat-game = the emerald category
+  // hue) so the heatmap reads correctly on both dark and paper backgrounds —
+  // low counts are translucent washes, the top band is the full hue.
   const getColor = (count) => {
-    if (!count || count === 0) return '#161b22'
-    if (count <= 2) return '#0e4429'
-    if (count <= 5) return '#006d32'
-    if (count <= 10) return '#26a641'
-    return '#39d353'
+    if (!count || count === 0) return 'var(--line)'
+    if (count <= 2) return 'color-mix(in srgb, var(--cat-game) 30%, transparent)'
+    if (count <= 5) return 'color-mix(in srgb, var(--cat-game) 55%, transparent)'
+    if (count <= 10) return 'color-mix(in srgb, var(--cat-game) 80%, transparent)'
+    return 'var(--cat-game)'
   }
 
   const weeks = Array.isArray(contributions) ? contributions : []
-  const LANG_COLORS = { JavaScript: '#f1e05a', Python: '#3572A5', TypeScript: '#3178c6', HTML: '#e34c26', CSS: '#563d7c', Java: '#b07219', 'C++': '#f34b7d', Go: '#00ADD8', Rust: '#dea584', Shell: '#89e051' }
+  // Language dots mapped onto the site's category hues (theme tokens), not
+  // GitHub's hex palette — keeps light mode legible and greps clean.
+  const LANG_COLORS = {
+    JavaScript: 'var(--cat-ai)',
+    TypeScript: 'var(--cat-eng)',
+    Python: 'var(--cat-sim)',
+    HTML: 'var(--rose)',
+    CSS: 'var(--fuchsia)',
+    Java: 'var(--cat-ai)',
+    'C++': 'var(--cat-tool)',
+    Go: 'var(--cat-eng)',
+    Rust: 'var(--accent)',
+    Shell: 'var(--cat-game)',
+  }
 
   if (loading && !profile && !contributions) {
     return (
@@ -94,7 +110,7 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
             { n: stats.best, label: 'Best Day' },
             { n: (profile?.public_repos || 0) + 12, label: 'Repositories' },
           ].map(s => (
-            <div key={s.label} className="px-4 py-2.5 rounded-xl border border-line bg-white/[0.03]">
+            <div key={s.label} className="px-4 py-2.5 rounded-xl border border-line bg-ink-1/[0.03]">
               <div className="font-bold text-lg leading-none text-ink-1 tabular-nums">{s.n}</div>
               <div className="text-[11px] uppercase tracking-wider text-ink-3 mt-1">{s.label}</div>
             </div>
@@ -139,7 +155,7 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {repos.filter(r => !r.fork).slice(0, 6).map(r => (
               <a key={r.id} href={r.html_url} target="_blank" rel="noopener noreferrer"
-                className="min-w-0 p-3.5 bg-white/[0.03] border border-line rounded-xl hover:border-line-strong transition-colors">
+                className="min-w-0 p-3.5 bg-ink-1/[0.03] border border-line rounded-xl hover:border-line-strong transition-colors">
                 <div className="flex items-center gap-2 mb-1 min-w-0">
                   <span className="text-ink-1 text-[13px] font-semibold break-words min-w-0">{r.name}</span>
                   {r.private && <span className="text-[10px] border border-line text-ink-3 px-1.5 py-0.5 rounded shrink-0">Private</span>}
@@ -148,7 +164,7 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
                 <div className="flex items-center gap-3 mt-2 flex-wrap">
                   {r.language && (
                     <span className="flex items-center gap-1.5 text-[12px] text-ink-2">
-                      <span className="w-2 h-2 rounded-full" style={{ background: LANG_COLORS[r.language] || '#8b949e' }} />
+                      <span className="w-2 h-2 rounded-full" style={{ background: LANG_COLORS[r.language] || 'var(--text-3)' }} />
                       {r.language}
                     </span>
                   )}

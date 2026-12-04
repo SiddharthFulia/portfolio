@@ -35,7 +35,7 @@ const ISSMap = ({ pos, trail }) => {
   const point = pos ? toXY(pos.longitude, pos.latitude) : null
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl bg-gray-950 border border-gray-800">
+    <div className="relative w-full overflow-hidden rounded-2xl bg-bg border border-line">
       <svg viewBox="0 0 800 400" className="w-full h-auto">
         {[...Array(7)].map((_, i) => (
           <line key={`h${i}`} x1="0" y1={i * (400/6)} x2="800" y2={i * (400/6)} stroke="#1e293b" strokeWidth="0.5" />
@@ -237,22 +237,22 @@ const SatelliteViewer = () => {
 
           {/* Crew list */}
           <div>
-            <SectionHeader trailing={<span className="text-[10px] text-gray-600 font-mono">{people.length} humans off-world</span>}>
+            <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">{people.length} humans off-world</span>}>
               Current crew
             </SectionHeader>
             {people.length === 0 ? (
               <div className="luxe-card p-6 text-center">
-                <p className="text-gray-500 text-sm">No one is in orbit right now (or the feed is quiet).</p>
+                <p className="text-ink-3 text-sm">No one is in orbit right now (or the feed is quiet).</p>
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
                 {people.map((p, i) => (
                   <div key={i} className="luxe-card p-3 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-white text-sm font-bold shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-ink-1 text-sm font-bold shrink-0">
                       {p.name?.charAt(0) || '?'}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-white text-xs font-semibold truncate">{p.name}</div>
+                      <div className="text-ink-1 text-xs font-semibold truncate">{p.name}</div>
                       <div className="text-[10px] text-violet-300 font-mono">{p.craft}</div>
                     </div>
                   </div>
@@ -272,13 +272,13 @@ const SatelliteViewer = () => {
                   onChange={onSearchInput}
                   placeholder="Search Hubble, TESS, Landsat, GOES…"
                   aria-label="Search satellites"
-                  className="w-full px-4 py-3 pl-10 bg-gray-900/60 border border-gray-800 rounded-xl text-white text-sm placeholder-gray-500 focus:outline-none focus:border-violet-500/50 transition-colors"
+                  className="w-full px-4 py-3 pl-10 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm placeholder-gray-500 focus:outline-none focus:border-violet-500/50 transition-colors"
                 />
-                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
               </div>
-              <p className="text-[10px] text-gray-600 font-mono">tip: results update as you type</p>
+              <p className="text-[10px] text-ink-3 font-mono">tip: results update as you type</p>
             </form>
 
             <div className="mt-3">
@@ -311,43 +311,43 @@ const SatelliteViewer = () => {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-white text-sm font-semibold truncate">{sat.name}</div>
-                          <div className="text-[10px] text-gray-500 font-mono mt-0.5">catalog #{sat.satelliteId}</div>
+                          <div className="text-ink-1 text-sm font-semibold truncate">{sat.name}</div>
+                          <div className="text-[10px] text-ink-3 font-mono mt-0.5">catalog #{sat.satelliteId}</div>
                         </div>
-                        <svg className={`w-4 h-4 text-gray-500 transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                        <svg className={`w-4 h-4 text-ink-3 transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                         </svg>
                       </div>
 
                       {open && (
-                        <div className="mt-3 pt-3 border-t border-gray-800/60 space-y-2">
+                        <div className="mt-3 pt-3 border-t border-line/60 space-y-2">
                           {elements && (
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
                               <div>
-                                <div className="text-[9px] text-gray-500 uppercase tracking-wider">Inclination</div>
+                                <div className="text-[9px] text-ink-3 uppercase tracking-wider">Inclination</div>
                                 <div className="text-violet-300 font-mono text-xs">{elements.inclination.toFixed(2)}°</div>
                               </div>
                               <div>
-                                <div className="text-[9px] text-gray-500 uppercase tracking-wider">Eccentricity</div>
+                                <div className="text-[9px] text-ink-3 uppercase tracking-wider">Eccentricity</div>
                                 <div className="text-fuchsia-300 font-mono text-xs">{elements.eccentricity.toFixed(5)}</div>
                               </div>
                               <div>
-                                <div className="text-[9px] text-gray-500 uppercase tracking-wider">Period</div>
+                                <div className="text-[9px] text-ink-3 uppercase tracking-wider">Period</div>
                                 <div className="text-cyan-300 font-mono text-xs">{facts ? facts.periodMinutes.toFixed(1) + ' min' : '—'}</div>
                               </div>
                               <div>
-                                <div className="text-[9px] text-gray-500 uppercase tracking-wider">Altitude</div>
+                                <div className="text-[9px] text-ink-3 uppercase tracking-wider">Altitude</div>
                                 <div className="text-emerald-300 font-mono text-xs">{facts ? facts.altitude.toFixed(0) + ' km' : '—'}</div>
                               </div>
                             </div>
                           )}
                           <div>
-                            <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">TLE line 1</div>
-                            <code className="block text-cyan-300 text-[10px] font-mono break-all bg-black/40 rounded p-2 border border-gray-800">{sat.line1}</code>
+                            <div className="text-[9px] text-ink-3 uppercase tracking-wider mb-1">TLE line 1</div>
+                            <code className="block text-cyan-300 text-[10px] font-mono break-all bg-black/40 rounded p-2 border border-line">{sat.line1}</code>
                           </div>
                           <div>
-                            <div className="text-[9px] text-gray-500 uppercase tracking-wider mb-1">TLE line 2</div>
-                            <code className="block text-cyan-300 text-[10px] font-mono break-all bg-black/40 rounded p-2 border border-gray-800">{sat.line2}</code>
+                            <div className="text-[9px] text-ink-3 uppercase tracking-wider mb-1">TLE line 2</div>
+                            <code className="block text-cyan-300 text-[10px] font-mono break-all bg-black/40 rounded p-2 border border-line">{sat.line2}</code>
                           </div>
                         </div>
                       )}
@@ -359,8 +359,8 @@ const SatelliteViewer = () => {
 
             {!satLoading && satellites.length === 0 && searchQuery && (
               <div className="luxe-card p-6 text-center mt-4">
-                <p className="text-gray-300 font-semibold mb-1">No satellites match "{searchQuery}"</p>
-                <p className="text-gray-500 text-sm">Try one of the preset chips.</p>
+                <p className="text-ink-2 font-semibold mb-1">No satellites match "{searchQuery}"</p>
+                <p className="text-ink-3 text-sm">Try one of the preset chips.</p>
               </div>
             )}
           </div>

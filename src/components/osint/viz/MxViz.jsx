@@ -26,16 +26,16 @@ export default function MxViz({ data }) {
         right={data?.Status === 0 && <Chip tone='emerald'>OK</Chip>}
       />
       {rows.length === 0 ? (
-        <div className='text-gray-500 text-xs'>Domain resolves but no MX records are published — check spelling.</div>
+        <div className='text-ink-3 text-xs'>Domain resolves but no MX records are published — check spelling.</div>
       ) : (
         <div className='space-y-1'>
           {rows.map((r, i) => (
-            <div key={`${r.host}-${i}`} className='flex items-center gap-2 bg-white/[0.02] rounded px-2 py-1.5 text-xs'>
+            <div key={`${r.host}-${i}`} className='flex items-center gap-2 bg-ink-1/[0.02] rounded px-2 py-1.5 text-xs'>
               <span className='inline-block w-8 text-center text-[10px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded'>
                 {r.priority}
               </span>
-              <span className='font-mono text-white flex-1 truncate' title={r.host}>{r.host || '—'}</span>
-              <span className='text-gray-500 text-[10px]'>TTL {r.ttl}s</span>
+              <span className='font-mono text-ink-1 flex-1 truncate' title={r.host}>{r.host || '—'}</span>
+              <span className='text-ink-3 text-[10px]'>TTL {r.ttl}s</span>
             </div>
           ))}
         </div>

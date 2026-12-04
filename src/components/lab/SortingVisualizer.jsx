@@ -112,27 +112,27 @@ const SortingVisualizer = () => {
   const cx = COMPLEXITY[algo]
 
   return (
-    <div className='bg-gray-900 rounded-xl p-6'>
+    <div className='bg-surface-1 rounded-xl p-6'>
       <div className='flex flex-wrap gap-2 mb-5 items-center'>
         {ALGOS.map(a => (
           <button key={a} onClick={() => { if (!running) { setAlgo(a); reset() } }}
             disabled={running && algo !== a}
             className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all
-              ${algo === a ? 'bg-cyan-500 text-black' : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`}>
+              ${algo === a ? 'bg-cyan-500 text-black' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
             {a} Sort
           </button>
         ))}
-        <div className='ml-auto flex items-center gap-2 text-xs text-gray-400'>
+        <div className='ml-auto flex items-center gap-2 text-xs text-ink-2'>
           Speed <input type='range' min={5} max={100} value={speed} onChange={e => setSpeed(+e.target.value)}
             disabled={running} className='w-20 accent-cyan-500' />
         </div>
         <button onClick={reset} disabled={running}
-          className='px-3 py-1.5 bg-gray-800 text-gray-300 rounded-lg text-sm hover:bg-gray-700 disabled:opacity-40'>
+          className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700 disabled:opacity-40'>
           Shuffle
         </button>
         <button onClick={running ? () => { stopRef.current = true; setRunning(false) } : run}
           className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-all
-            ${running ? 'bg-red-500 text-white hover:bg-red-400' : 'bg-cyan-500 text-black hover:bg-cyan-400'}`}>
+            ${running ? 'bg-red-500 text-ink-1 hover:bg-red-400' : 'bg-cyan-500 text-black hover:bg-cyan-400'}`}>
           {running ? '■ Stop' : '▶ Sort'}
         </button>
       </div>
@@ -144,15 +144,15 @@ const SortingVisualizer = () => {
         ))}
       </div>
 
-      <div className='flex flex-wrap gap-x-6 gap-y-1 mt-4 text-sm text-gray-400 items-center'>
+      <div className='flex flex-wrap gap-x-6 gap-y-1 mt-4 text-sm text-ink-2 items-center'>
         <span>Comparisons: <strong className='text-cyan-400'>{stats.comparisons.toLocaleString()}</strong></span>
         <span>Swaps: <strong className='text-yellow-400'>{stats.swaps.toLocaleString()}</strong></span>
-        <span className='ml-auto text-xs text-gray-500'>
-          Time: <span className='text-white'>{cx.time}</span> · Space: <span className='text-white'>{cx.space}</span> · {cx.note}
+        <span className='ml-auto text-xs text-ink-3'>
+          Time: <span className='text-ink-1'>{cx.time}</span> · Space: <span className='text-ink-1'>{cx.space}</span> · {cx.note}
         </span>
       </div>
 
-      <div className='flex gap-5 mt-3 text-xs text-gray-500'>
+      <div className='flex gap-5 mt-3 text-xs text-ink-3'>
         {[['#1d4ed8', 'Unsorted'], ['#fbbf24', 'Comparing'], ['#10b981', 'Sorted'], ['#f43f5e', 'Pivot']].map(([c, l]) => (
           <span key={l} className='flex items-center gap-1.5'>
             <span className='w-3 h-3 rounded-sm inline-block' style={{ background: c }} />{l}

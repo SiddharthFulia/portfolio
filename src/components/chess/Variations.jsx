@@ -47,30 +47,30 @@ function uciPVToSAN(rootFen, uciList) {
 export default function Variations({ variations, chess }) {
   if (!variations || variations.length === 0) return null
   return (
-    <div className="luxe-card p-3">
-      <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">
+    <div className="glass-surface rounded-2xl p-3">
+      <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">
         Top {variations.length} moves
       </p>
       <ul className="space-y-1.5">
         {variations.map(v => {
           const sanPv = chess ? uciPVToSAN(chess.fen(), v.pv) : []
-          const headColour = sanPv[0]?.color === 'b' ? 'text-gray-300' : 'text-amber-100'
+          const headColour = sanPv[0]?.color === 'b' ? 'text-ink-2' : 'text-accent'
           return (
             <li key={v.rank} className="space-y-1">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-amber-300 font-mono w-4 text-right">{v.rank}.</span>
+                <span className="text-accent font-mono w-4 text-right">{v.rank}.</span>
                 <span className={`flex-1 font-semibold ${headColour} truncate`}>
                   {/* First move pops with a slightly larger font so the
                       eye lands on it before the PV continuation. */}
                   <span className="text-[14px] mr-1">{sanPv[0]?.display || v.pv[0]}</span>
-                  <span className="text-gray-500 text-[10px] font-mono">
+                  <span className="text-ink-3 text-[10px] font-mono">
                     {sanPv.slice(1, 5).map(m => m.display).join(' ')}
                   </span>
                 </span>
                 <span className={`font-bold tabular-nums text-xs ${
-                  v.score?.value > 0 ? 'text-emerald-300'
-                  : v.score?.value < 0 ? 'text-rose-300'
-                  : 'text-gray-400'
+                  v.score?.value > 0 ? 'text-accent-emerald'
+                  : v.score?.value < 0 ? 'text-accent-rose'
+                  : 'text-ink-2'
                 }`}>
                   {fmtScore(v.score)}
                 </span>
@@ -79,7 +79,7 @@ export default function Variations({ variations, chess }) {
           )
         })}
       </ul>
-      <p className="text-[9px] text-gray-600 mt-2 leading-snug">
+      <p className="text-[9px] text-ink-3 mt-2 leading-snug">
         Top-3 candidate arrows drawn on the board · opacity drops by rank.
       </p>
     </div>

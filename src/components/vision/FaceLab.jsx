@@ -256,7 +256,7 @@ const FaceLab = () => {
       {!image ? (
         <div className="space-y-4">
           {cameraOn ? (
-            <div className="rounded-xl overflow-hidden border border-gray-700 bg-black relative mx-auto" style={{ width: '100%', maxWidth: 480 }}>
+            <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative mx-auto" style={{ width: '100%', maxWidth: 480 }}>
               <div style={{ position: 'relative', width: '100%', paddingBottom: '75%' }}>
                 <video ref={videoRef} autoPlay playsInline muted
                   style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
@@ -279,19 +279,19 @@ const FaceLab = () => {
         <div className="space-y-4">
           {/* Original + result side by side */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl overflow-hidden border border-gray-700 bg-black relative">
+            <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
               {selectedFilter !== 'none' && faceData ? (
                 <canvas ref={filterCanvasRef} className="w-full max-h-80 object-contain" />
               ) : (
                 <img src={image} alt="Your photo" className="w-full max-h-80 object-contain" />
               )}
-              <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-gray-400">Original</div>
+              <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-ink-2">Original</div>
             </div>
 
             {result && (
-              <div className="rounded-xl overflow-hidden border border-gray-700 bg-black relative">
+              <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
                 <img src={result} alt="AI Generated" className="w-full max-h-80 object-contain" />
-                <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-gray-400">AI Generated</div>
+                <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-ink-2">AI Generated</div>
                 <Button size="small" icon={<DownloadOutlined />} className="absolute top-2 right-2"
                   onClick={() => download(result, `face-${selectedStyle}.png`)}>Save</Button>
               </div>
@@ -319,9 +319,9 @@ const FaceLab = () => {
             children: (
               <div className="space-y-4">
                 {/* Editable AI description */}
-                <div className="p-3 bg-gray-800/50 border border-gray-700 rounded-lg">
+                <div className="p-3 bg-surface-2/50 border border-line-strong rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-gray-500 text-[10px] font-semibold uppercase">AI Description (editable)</p>
+                    <p className="text-ink-3 text-[10px] font-semibold uppercase">AI Description (editable)</p>
                     <Button size="small" icon={<ReloadOutlined />} loading={describing} onClick={describeFace}>
                       Re-describe
                     </Button>
@@ -333,17 +333,17 @@ const FaceLab = () => {
                     autoSize={{ minRows: 3, maxRows: 8 }}
                     disabled={describing}
                   />
-                  <p className="text-gray-600 text-[10px] mt-1.5">Tip: edit this text to control the output — change clothing color, hair style, expression, background, anything.</p>
+                  <p className="text-ink-3 text-[10px] mt-1.5">Tip: edit this text to control the output — change clothing color, hair style, expression, background, anything.</p>
                 </div>
 
                 {/* Style picker */}
                 <div>
-                  <p className="text-gray-500 text-[10px] font-semibold uppercase tracking-wider mb-2">Style</p>
+                  <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">Style</p>
                   <div className="flex flex-wrap gap-2">
                     {STYLES.map(s => (
                       <button key={s.id} onClick={() => setSelectedStyle(s.id)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                          selectedStyle === s.id ? 'bg-purple-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                          selectedStyle === s.id ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-ink-2 hover:bg-surface-1'
                         }`}>{s.label}</button>
                     ))}
                   </div>
@@ -351,28 +351,27 @@ const FaceLab = () => {
 
                 {/* Provider picker */}
                 <div>
-                  <p className="text-gray-500 text-[10px] font-semibold uppercase tracking-wider mb-2">Provider</p>
+                  <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">Provider</p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {IMAGE_PROVIDERS.map(p => (
                       <button key={p.id} onClick={() => setImageProvider(p.id)}
                         className={`p-2.5 rounded-lg border text-left transition-colors ${
                           imageProvider === p.id
-                            ? 'border-purple-500 bg-purple-600/15'
-                            : 'border-gray-700 bg-gray-800/40 hover:bg-gray-800'
+                            ? 'border-accent bg-accent/10'
+                            : 'border-line-strong bg-surface-2/40 hover:bg-surface-2'
                         }`}>
-                        <div className={`text-xs font-semibold ${imageProvider === p.id ? 'text-purple-300' : 'text-gray-300'}`}>{p.label}</div>
-                        <div className="text-[10px] text-gray-500 mt-0.5">{p.desc}</div>
+                        <div className={`text-xs font-semibold ${imageProvider === p.id ? 'text-accent' : 'text-ink-2'}`}>{p.label}</div>
+                        <div className="text-[10px] text-ink-3 mt-0.5">{p.desc}</div>
                       </button>
                     ))}
                   </div>
                 </div>
 
-                <Button type="primary" onClick={generateStyled} loading={loading} disabled={!image || describing}
-                  style={{ background: '#7c3aed' }}>
+                <Button type="primary" onClick={generateStyled} loading={loading} disabled={!image || describing}>
                   {loading ? 'Generating...' : `Generate ${STYLES.find(s => s.id === selectedStyle)?.label}`}
                 </Button>
 
-                <p className="text-gray-600 text-[10px]">Note: AI generates a new portrait inspired by the description. It won't be an exact copy of your face — think of it as "what would someone matching my description look like in this style".</p>
+                <p className="text-ink-3 text-[10px]">Note: AI generates a new portrait inspired by the description. It won't be an exact copy of your face — think of it as "what would someone matching my description look like in this style".</p>
               </div>
             )
           },
@@ -384,11 +383,11 @@ const FaceLab = () => {
                   {FILTERS.map(f => (
                     <button key={f.id} onClick={() => setSelectedFilter(f.id)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        selectedFilter === f.id ? 'bg-pink-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                        selectedFilter === f.id ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-ink-2 hover:bg-surface-1'
                       }`}>{f.label}</button>
                   ))}
                 </div>
-                {!faceData && <p className="text-gray-500 text-xs">Detecting face...</p>}
+                {!faceData && <p className="text-ink-3 text-xs">Detecting face...</p>}
               </div>
             )
           },
@@ -396,11 +395,11 @@ const FaceLab = () => {
       )}
 
       {error && (
-        <div className="p-4 bg-gray-800/60 border border-gray-700 rounded-xl">
+        <div className="p-4 bg-surface-2/60 border border-line-strong rounded-xl">
           {/503|disabled|unavailable|GEMINI_DISABLED|not configured/i.test(error) ? (
             <>
-              <p className="text-amber-300 text-sm font-semibold">Auto face description is offline</p>
-              <p className="text-gray-400 text-xs mt-1 leading-relaxed">
+              <p className="text-accent text-sm font-semibold">Auto face description is offline</p>
+              <p className="text-ink-2 text-xs mt-1 leading-relaxed">
                 The vision-to-text lane is currently disabled. You can still
                 generate styled portraits — type a short description of yourself
                 in the editor above (skin tone, hair, expression, outfit) and the
@@ -408,7 +407,7 @@ const FaceLab = () => {
               </p>
             </>
           ) : (
-            <p className="text-yellow-400 text-sm">{error}</p>
+            <p className="text-rose-brand text-sm">{error}</p>
           )}
         </div>
       )}
