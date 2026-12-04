@@ -18,7 +18,11 @@ const DYNAMIC_CACHE_NAME = "openreel-dynamic-v1";
  * Static assets to cache on install
  * These are the core application files needed for offline functionality
  */
-const STATIC_ASSETS = ["/", "/index.html", "/manifest.json"];
+const STATIC_ASSETS = [
+  "/video-editor-advanced/",
+  "/video-editor-advanced/index.html",
+  "/video-editor-advanced/manifest.json",
+];
 
 /**
  * Patterns for assets that should be cached dynamically
@@ -190,7 +194,7 @@ self.addEventListener("fetch", (event) => {
               return cachedResponse;
             }
             // Fall back to index.html for SPA routing
-            return caches.match("/index.html");
+            return caches.match("/video-editor-advanced/index.html");
           });
         })
     );
