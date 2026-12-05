@@ -157,7 +157,7 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
               className="absolute w-24 h-24 rounded-full border border-line animate-ping opacity-50"
               style={{ animationDelay: '0.5s' }}
             />
-            <div className="w-8 h-8 rounded-full bg-white/80 backdrop-blur-md" />
+            <div className="w-8 h-8 rounded-full bg-white/90" />
           </div>
 
           {/* Orbit ring */}
@@ -182,7 +182,7 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
                 ref={(el) => {
                   nodeRefs.current[item.id] = el
                 }}
-                className="absolute transition-all duration-700 cursor-pointer"
+                className="absolute transition-[transform,opacity] duration-700 cursor-pointer"
                 style={nodeStyle}
                 onClick={(e) => {
                   e.stopPropagation()
@@ -223,7 +223,7 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
                           ? 'border-white animate-pulse'
                           : 'border-white/40'
                     }
-                    transition-all duration-300 transform
+                    transition-[background-color,border-color,color,transform,box-shadow] duration-300 transform
                     ${isExpanded ? 'scale-150' : ''}
                   `}
                 >
@@ -235,7 +235,7 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
                   className={`
                     absolute top-12 whitespace-nowrap
                     text-xs font-semibold tracking-wider
-                    transition-all duration-300
+                    transition-[color,transform] duration-300
                     ${isExpanded ? 'text-ink-1 scale-125' : 'text-ink-1/70'}
                   `}
                 >
@@ -305,7 +305,7 @@ export default function RadialTimeline({ timelineData = [], className = '' }) {
                                 <button
                                   key={relatedId}
                                   type="button"
-                                  className="flex items-center h-6 px-2 py-0 text-xs rounded-none border border-white/20 bg-transparent hover:bg-white/10 text-ink-1/80 hover:text-ink-1 transition-all"
+                                  className="flex items-center h-6 px-2 py-0 text-xs rounded-none border border-white/20 bg-transparent hover:bg-white/10 text-ink-1/80 hover:text-ink-1 transition-[background-color,color]"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     toggleItem(relatedId)

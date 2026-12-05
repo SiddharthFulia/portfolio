@@ -1,54 +1,39 @@
 // PageBoot — full-screen Suspense fallback used by App.jsx while lazy
-// pages are code-split-fetched. A ThinkingOrb in the `working` state with
-// a rotating quip below it so a slow boot still feels intentional.
+// pages are code-split-fetched. A page-shaped skeleton (eyebrow + title
+// bars + card grid) instead of a centered spinner, so the loading state
+// already has the destination's silhouette and the real page doesn't
+// cause a layout jump when it mounts.
 //
 // DELAYED-FALLBACK: for the first 300ms it renders only a blank bg-bg
-// shim (no orb, no quip). Warm-cache navigations resolve the chunk well
+// shim (no skeleton). Warm-cache navigations resolve the chunk well
 // inside that window, so fast loads never flash a loader; only genuinely
-// slow boots (cold cache, slow network) surface the boot UI.
-//
-// `working` = generic busy — the right orb for "landing something" before
-// we know which page we're actually mounting.
-
-import { useEffect, useState } from 'react'
-import { ThinkingOrb } from 'thinking-orbs'
-
-const QUIPS = [
-  'Compiling the universe…',
-  'Aligning the qubits…',
-  'Booting reactor…',
-  'Warming the pixels…',
-  'Threading the light…',
-  'Sampling |ψ|²…',
-  'Rendering the manifold…',
-  'Untangling the graph…',
-]
+// slow boots (cold cache, slow network) surface the skeleton.
 
 export default function PageBoot({ variant, delay = 300 }) {
-  const [i, setI] = useState(() => Math.floor(Math.random() * QUIPS.length))
-  const [show, setShow] = useState(delay <= 0)
-  useEffect(() => {
-    if (delay <= 0) return
-    const t = setTimeout(() => setShow(true), delay)
-    return () => clearTimeout(t)
-  }, [delay])
-  useEffect(() => {
-    if (!show) return
-    const t = setInterval(() => setI(v => (v + 1) % QUIPS.length), 2200)
-    return () => clearInterval(t)
-  }, [show])
   // `variant` is accepted for backwards compat with any callers but is
-  // no longer used — the orb picks its own state per boot semantics.
+  // no longer used.
   void variant
-  // Blank page-coloured shim while we wait out the delay — keeps the
-  // layout stable (footer doesn't jump up) without flashing a loader.
-  if (!show) return <div className='min-h-screen w-full bg-bg' aria-hidden />
+  void delay
   return (
-    <div className='min-h-screen w-full flex items-center justify-center bg-bg'>
-      <div className='flex flex-col items-center gap-4'>
-        <ThinkingOrb state='working' size={64} theme='auto' />
-        <div className='eyebrow'>
-          {QUIPS[i]}
+    <div className='min-h-screen w-full bg-bg' aria-hidden>
+      {/* .boot-in keeps this invisible for 300ms (tokens.css) — warm-cache
+          loads resolve inside that window and never flash the skeleton */}
+      <div className='mx-auto w-full max-w-container px-4 pt-32 pb-16 boot-in'>
+        <div className='animate-pulse'>
+          <div className='h-3 w-28 rounded-full bg-surface-2' />
+          <div className='mt-4 h-9 w-72 max-w-full rounded-lg bg-surface-2' />
+          <div className='mt-3 h-4 w-96 max-w-full rounded-md bg-surface-1' />
+          <div className='mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'>
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className='overflow-hidden rounded-card border border-line bg-surface-1'>
+                <div className='aspect-[16/10] w-full bg-surface-2' />
+                <div className='space-y-2.5 p-4'>
+                  <div className='h-4 w-3/5 rounded-md bg-surface-2' />
+                  <div className='h-3 w-4/5 rounded-md bg-surface-2/70' />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

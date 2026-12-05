@@ -491,7 +491,7 @@ function AIMultiModalGenDemo() {
               </p>
             </div>
             <div className="w-full h-2 bg-zinc-700 rounded-full overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-fuchsia-500 to-violet-500 transition-all duration-300 ease-linear"
+              <div className="h-full bg-gradient-to-r from-fuchsia-500 to-violet-500 transition-[width] duration-300 ease-linear"
                 style={{ width: `${progress}%` }} />
             </div>
           </div>
@@ -643,7 +643,7 @@ function AIMultiModalGenDemo() {
   )
 
   return (
-    <div className="group relative overflow-hidden w-full max-w-3xl mx-auto bg-zinc-900/85 backdrop-blur border border-zinc-800 rounded-2xl transition-all duration-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.35)] min-h-[600px] flex flex-col justify-between gap-2">
+    <div className="group relative overflow-hidden w-full max-w-3xl mx-auto bg-zinc-900/85 backdrop-blur border border-zinc-800 rounded-2xl transition-[box-shadow] duration-300 hover:shadow-[0_8px_30px_rgb(0,0,0,0.35)] min-h-[600px] flex flex-col justify-between gap-2">
       {renderHeader()}
       {renderTabs()}
       <div className="flex-1 overflow-hidden flex flex-col">

@@ -105,7 +105,7 @@ function DifficultyMeter({ level = 1, className = '' }) {
 }
 
 const CategoryChip = ({ category, className = '' }) => (
-  <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.14em] text-ink-2 border border-line bg-bg/70 rounded-full px-2 py-0.5 backdrop-blur ${className}`}>
+  <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.14em] text-ink-2 border border-line bg-bg/85 rounded-full px-2 py-0.5 ${className}`}>
     <span aria-hidden className="w-1 h-1 rounded-full" style={{ background: CAT_HUES[category] || 'var(--accent)' }} />
     {category}
   </span>
@@ -316,7 +316,7 @@ export default function Codex() {
             </Reveal>
 
             {continueGames.length > 0 && (
-              <Reveal className="mb-10">
+              <Reveal className="cv-auto mb-10">
                 <p className="eyebrow mb-3">Continue playing</p>
                 <div className="flex flex-wrap gap-3">
                   {continueGames.map((g) => (
@@ -372,7 +372,7 @@ export default function Codex() {
         ) : (
           <div className="space-y-14">
             {sections.filter((s) => s.games.length > 0).map(({ cat, games, total }) => (
-              <section key={cat} id={`codex-${cat.toLowerCase()}`} className="scroll-mt-28" aria-label={`${cat} games`}>
+              <section key={cat} id={`codex-${cat.toLowerCase()}`} className="cv-auto-lg scroll-mt-28" aria-label={`${cat} games`}>
                 <Reveal className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-semibold tracking-tight text-ink-1">
                     <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: CAT_HUES[cat] || 'var(--accent)' }} />

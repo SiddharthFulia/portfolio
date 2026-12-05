@@ -28,7 +28,7 @@ function ClockBox({ ms, isActive, label }) {
   const low = ms != null && ms < 10_000
   const flagged = ms != null && ms <= 0
   return (
-    <div className={`glass-surface rounded-2xl px-3 py-2 transition-all ${
+    <div className={`glass-surface rounded-2xl px-3 py-2 transition-[background-color,box-shadow,opacity] ${
       isActive
         ? (low ? 'ring-2 ring-accent-rose/70 bg-accent-rose/10' : 'ring-2 ring-accent/60 bg-accent/5')
         : 'opacity-60'

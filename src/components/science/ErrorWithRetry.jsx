@@ -79,7 +79,7 @@ const ErrorWithRetry = ({ error, onRetry }) => {
                   <div className="flex items-center gap-3">
                     <div className="flex-1 h-1.5 bg-surface-2 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-accent rounded-full transition-all duration-1000 ease-linear"
+                        className="h-full bg-accent rounded-full transition-[width] duration-1000 ease-linear"
                         style={{ width: `${((10 - countdown) / 10) * 100}%` }}
                       />
                     </div>

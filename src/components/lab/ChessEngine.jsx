@@ -1556,7 +1556,7 @@ export default function ChessEngine() {
                         background: 'var(--luxe-surface-hi)', border: '1px solid rgba(255,255,255,0.15)',
                         borderRadius: '8px', cursor: 'pointer',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        transition: 'all 0.15s',
+                        transition: 'background 0.15s, transform 0.15s',
                         color: 'inherit',
                       }}
                       onMouseEnter={e => { e.target.style.background = '#475569'; e.target.style.transform = 'scale(1.1)' }}
@@ -1678,7 +1678,7 @@ export default function ChessEngine() {
                       border: d === aiDepth ? '1px solid #60a5fa' : '1px solid rgba(255,255,255,0.08)',
                       borderRadius: '4px', color: d === aiDepth ? '#fff' : 'var(--luxe-fg-muted)',
                       fontWeight: 600, cursor: 'pointer', fontSize: '0.75rem',
-                      transition: 'all 0.15s',
+                      transition: 'background 0.15s, border-color 0.15s, color 0.15s',
                     }}
                   >
                     {d}
@@ -1701,7 +1701,7 @@ export default function ChessEngine() {
                       border: id === pieceTheme ? '1px solid #a78bfa' : '1px solid rgba(255,255,255,0.08)',
                       borderRadius: '4px', color: id === pieceTheme ? '#fff' : 'var(--luxe-fg-muted)',
                       fontWeight: 600, cursor: 'pointer', fontSize: '0.7rem',
-                      transition: 'all 0.15s',
+                      transition: 'background 0.15s, border-color 0.15s, color 0.15s',
                     }}
                   >
                     {t.label}

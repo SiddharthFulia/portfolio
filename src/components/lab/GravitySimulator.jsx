@@ -162,7 +162,7 @@ const GravitySimulator = () => {
     <div className='bg-surface-1 rounded-xl overflow-hidden'>
       <div className='flex flex-wrap gap-3 p-4 items-center border-b border-line'>
         <button onClick={togglePause}
-          className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-all
+          className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-[background-color,color]
             ${paused ? 'bg-cyan-500 text-black' : 'bg-gray-700 text-ink-2 hover:bg-gray-600'}`}>
           {paused ? '▶ Resume' : '⏸ Pause'}
         </button>

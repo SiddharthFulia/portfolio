@@ -131,7 +131,7 @@ function Chip({ active, onClick, children, disabled, tint = 'amber' }) {
   return (
     <button
       type="button" onClick={onClick} disabled={disabled}
-      className={`px-2.5 py-1.5 rounded-md text-[11px] font-semibold border transition-all ${
+      className={`px-2.5 py-1.5 rounded-md text-[11px] font-semibold border transition-[background-color,border-color,color,box-shadow] ${
         active
           ? `${tintMap[tint]} ring-1`
           : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'
@@ -607,7 +607,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     <button key={b.id}
                       onClick={() => setBackground(b.value)}
                       title={b.label}
-                      className={`w-7 h-7 rounded-md border transition-all ${
+                      className={`w-7 h-7 rounded-md border transition-[border-color,box-shadow] ${
                         background === b.value
                           ? 'border-cyan-400 ring-2 ring-cyan-400/40'
                           : 'border-gray-700 hover:border-gray-500'
@@ -675,12 +675,12 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     <button key={f.id}
                       onClick={() => exportAs(f.id)}
                       title={f.hint}
-                      className="px-2.5 py-1.5 rounded-md text-[11px] font-semibold border border-emerald-400/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 transition-all">
+                      className="px-2.5 py-1.5 rounded-md text-[11px] font-semibold border border-emerald-400/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 transition-[background-color]">
                       Download .{f.label}
                     </button>
                   ))}
                   <button onClick={screenshot}
-                    className="px-2.5 py-1.5 rounded-md text-[11px] font-semibold border border-cyan-400/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 transition-all">
+                    className="px-2.5 py-1.5 rounded-md text-[11px] font-semibold border border-cyan-400/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 transition-[background-color]">
                     Screenshot PNG
                   </button>
                 </div>
@@ -918,7 +918,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       <button key={q.id}
                         onClick={() => applyQualityPreset(q.id)}
                         disabled={isWorking}
-                        className={`text-center p-1.5 rounded-md border text-[10.5px] font-semibold transition-all ${
+                        className={`text-center p-1.5 rounded-md border text-[10.5px] font-semibold transition-[background-color,border-color,color,box-shadow] ${
                           activeQuality === q.id
                             ? 'border-amber-400/60 bg-amber-500/10 text-amber-200 ring-1 ring-amber-400/40'
                             : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'

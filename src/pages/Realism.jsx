@@ -619,7 +619,7 @@ export default function Realism() {
                   const active = resolution === r.key;
                   return (
                     <button key={r.key} onClick={() => setResolution(r.key)}
-                      className={`px-3 py-2 rounded-lg text-center transition-all ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
+                      className={`px-3 py-2 rounded-lg text-center transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
                       <p className={`text-xs font-mono ${active ? "text-accent-rose" : "text-ink-1"}`}>{r.label}</p>
                       <p className="text-[10px] text-ink-3">{r.note}</p>
                     </button>

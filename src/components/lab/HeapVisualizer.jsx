@@ -244,7 +244,7 @@ export default function HeapVisualizer() {
       </div>
 
       {/* Status */}
-      <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-mono border transition-all ${
+      <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-mono border transition-[background-color,border-color,color] ${
         animating ? 'bg-yellow-900/30 border-yellow-600/50 text-yellow-300' : 'bg-surface-2 border-gray-700 text-ink-2'
       }`}>
         {animating && <span className="inline-block w-2 h-2 bg-yellow-400 rounded-full mr-2 animate-pulse" />}
@@ -298,7 +298,7 @@ export default function HeapVisualizer() {
           {heap.map((val, i) => {
             const isHighlighted = highlight.includes(i) || swapPair.includes(i)
             return (
-              <div key={i} className={`flex flex-col items-center rounded-lg overflow-hidden border transition-all ${
+              <div key={i} className={`flex flex-col items-center rounded-lg overflow-hidden border transition-[border-color] ${
                 swapPair.includes(i) ? 'border-yellow-400' : isHighlighted ? 'border-purple-400' : i === 0 ? 'border-cyan-600' : 'border-gray-700'
               }`}>
                 <div className={`px-3 py-1.5 text-sm font-mono font-bold transition-colors ${

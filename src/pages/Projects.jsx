@@ -155,7 +155,7 @@ const StackChips = ({ items }) =>
   items?.length ? (
     <ul className="mt-4 flex flex-wrap gap-1.5">
       {items.map((s) => (
-        <li key={s} className="rounded-full border border-line bg-surface-1/70 px-2.5 py-1 font-mono text-[11px] text-ink-2 backdrop-blur">
+        <li key={s} className="rounded-full border border-line bg-surface-1/80 px-2.5 py-1 font-mono text-[11px] text-ink-2">
           {s}
         </li>
       ))}
@@ -348,7 +348,7 @@ const Projects = () => {
 
         {/* ── Flagship work: bento grid ── */}
         {showFlagships && (
-          <div className="mt-14">
+          <div className="cv-auto-lg mt-14">
             <Reveal>
               <div className="flex flex-wrap items-baseline gap-3">
                 <h2 className="eyebrow">Flagship work</h2>
@@ -366,7 +366,7 @@ const Projects = () => {
 
         {/* ── Open-source tooling: grouped cards, everything visible ── */}
         {visibleGroups.length > 0 && (
-          <div className={showFlagships ? "mt-20" : "mt-14"}>
+          <div className={`cv-auto-lg ${showFlagships ? "mt-20" : "mt-14"}`}>
             <Reveal>
               <div className="flex flex-wrap items-baseline gap-3">
                 <h2 className="eyebrow">Open source</h2>

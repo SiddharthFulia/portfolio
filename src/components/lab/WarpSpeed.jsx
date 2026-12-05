@@ -103,7 +103,7 @@ const WarpSpeed = () => {
       </div>
       <button onClick={toggleWarp}
         className={`absolute bottom-6 left-1/2 -translate-x-1/2 px-8 py-3 rounded-full font-bold text-sm
-          transition-all duration-300 shadow-lg
+          transition-[background-color,color,box-shadow] duration-300 shadow-lg
           ${warping
             ? 'bg-red-500 text-ink-1 shadow-red-500/40 hover:bg-red-400'
             : 'bg-cyan-400 text-black shadow-cyan-400/40 hover:bg-cyan-300'}`}>

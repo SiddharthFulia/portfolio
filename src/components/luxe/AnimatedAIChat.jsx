@@ -82,7 +82,7 @@ const Textarea = forwardRef(function Textarea(
         ref={ref}
         className={cn(
           'flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm',
-          'transition-all duration-200 ease-in-out',
+          'transition-[color,background-color,border-color,opacity,box-shadow] duration-200 ease-in-out',
           'placeholder:text-muted-foreground',
           'disabled:cursor-not-allowed disabled:opacity-50',
           showRing ? 'focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0' : '',
@@ -451,7 +451,7 @@ export default function AnimatedAIChat({
                 whileTap={{ scale: 0.98 }}
                 disabled={isTyping || !value.trim()}
                 className={cn(
-                  'px-4 py-2 rounded-lg text-sm font-medium transition-all',
+                  'px-4 py-2 rounded-lg text-sm font-medium transition-[background-color,color,box-shadow]',
                   'flex items-center gap-2',
                   value.trim()
                     ? 'bg-white text-[#0A0A0B] shadow-lg shadow-white/10'
@@ -472,7 +472,7 @@ export default function AnimatedAIChat({
               <motion.button
                 key={suggestion.prefix}
                 onClick={() => selectCommandSuggestion(index)}
-                className="flex items-center gap-2 px-3 py-2 bg-ink-1/[0.02] hover:bg-ink-1/[0.05] rounded-lg text-sm text-ink-1/60 hover:text-ink-1/90 transition-all relative group"
+                className="flex items-center gap-2 px-3 py-2 bg-ink-1/[0.02] hover:bg-ink-1/[0.05] rounded-lg text-sm text-ink-1/60 hover:text-ink-1/90 transition-[background-color,color] relative group"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: index * 0.1 }}

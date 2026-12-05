@@ -133,7 +133,7 @@ const Home = () => {
         {/* 2 — PROOF: full stack strip + positioning statement + real numbers */}
         <TechRow items={STACK} />
 
-        <section className="mx-auto max-w-container px-6 py-24 md:py-28">
+        <section className="cv-auto mx-auto max-w-container px-6 py-24 md:py-28">
           <Reveal>
             <p className="eyebrow">The short version</p>
           </Reveal>
@@ -173,7 +173,7 @@ const Home = () => {
         </section>
 
         {/* 3 — BEST WORK: bento of flagships */}
-        <section className="mx-auto max-w-container px-6 pb-24 md:pb-28">
+        <section className="cv-auto-lg mx-auto max-w-container px-6 pb-24 md:pb-28">
           <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
               <p className="eyebrow">~/projects</p>
@@ -197,7 +197,7 @@ const Home = () => {
         <WorkbenchIndex />
 
         {/* Vault strip + locale line — small, deliberate, above the footer */}
-        <section className="mx-auto max-w-container px-6 pb-20">
+        <section className="cv-auto mx-auto max-w-container px-6 pb-20">
           <Reveal>
             <GlassCard className="flex flex-col justify-between gap-6 p-6 md:flex-row md:items-center md:p-8">
               <div className="min-w-0">

@@ -191,7 +191,7 @@ export default function Algorithms() {
 
         {/* ── Featured strip (hidden while searching) ── */}
         {!query && activeFilter === 'all' && featured.length > 0 && (
-          <section className="mb-14" aria-label="Featured picks">
+          <section className="cv-auto mb-14" aria-label="Featured picks">
             <Reveal>
               <div className="flex items-baseline justify-between gap-3 flex-wrap mb-5">
                 <h2 className="text-h2 font-semibold tracking-tight text-ink-1">
@@ -215,7 +215,7 @@ export default function Algorithms() {
           const items = grouped[cat] || []
           if (!items.length) return null
           return (
-            <section key={cat} className="mb-16" aria-label={cat}>
+            <section key={cat} className="cv-auto-lg mb-16" aria-label={cat}>
               <Reveal>
                 <div className="flex items-baseline justify-between gap-3 flex-wrap mb-5">
                   <h2 className="text-h2 font-semibold tracking-tight text-ink-1">

@@ -68,7 +68,7 @@ const GradientGenerator = () => {
       {/* Preview */}
       <div
         ref={previewRef}
-        className="w-full h-56 rounded-xl border border-gray-700 transition-all duration-500"
+        className="w-full h-56 rounded-xl border border-gray-700 transition-[background] duration-500"
         style={{ background: getGradientCSS() }}
       />
 
@@ -78,7 +78,7 @@ const GradientGenerator = () => {
           <button
             key={t}
             onClick={() => setGradType(t)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-[background-color,color,box-shadow] ${
               gradType === t
                 ? 'bg-indigo-600 text-ink-1 shadow-lg shadow-indigo-600/30'
                 : 'bg-surface-2 text-ink-2 hover:bg-gray-700 hover:text-ink-1'
@@ -178,7 +178,7 @@ const GradientGenerator = () => {
           <span className="text-xs text-ink-3 font-mono">CSS Output</span>
           <button
             onClick={copyCSS}
-            className={`text-xs px-3 py-1 rounded-lg font-semibold transition-all ${
+            className={`text-xs px-3 py-1 rounded-lg font-semibold transition-[background-color,color] ${
               copied
                 ? 'bg-green-600 text-ink-1'
                 : 'bg-indigo-600 hover:bg-indigo-500 text-ink-1'

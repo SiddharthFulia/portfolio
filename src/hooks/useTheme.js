@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 const KEY = 'sid-theme';
 
@@ -17,6 +18,10 @@ const apply = (t) => {
   window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: t } }));
 };
 
+const reducedMotion = () => {
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+};
+
 export function useTheme() {
   const [theme, setThemeState] = useState(read);
 
@@ -28,10 +33,48 @@ export function useTheme() {
     return () => window.removeEventListener('storage', onStorage);
   }, []);
 
-  const setTheme = (t) => {
+  // origin = {x, y} viewport coords of the toggle button → circular
+  // clip-path reveal of the NEW theme expanding from the button (450ms).
+  // html.theme-vt zeroes the per-element view-transition-names so the
+  // wipe is one root snapshot (see tokens.css). Falls back to the
+  // instant swap without startViewTransition or with reduced motion.
+  const setTheme = (t, origin) => {
     try { localStorage.setItem(KEY, t); } catch {}
-    setThemeState(t);
+
+    if (!origin || !document.startViewTransition || reducedMotion()) {
+      setThemeState(t);
+      return;
+    }
+
+    const { x, y } = origin;
+    document.documentElement.classList.add('theme-vt');
+    const vt = document.startViewTransition(() => {
+      flushSync(() => setThemeState(t));
+      apply(t);
+    });
+    vt.ready
+      .then(() => {
+        const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+          { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      })
+      .catch(() => {});
+    vt.finished.finally(() => document.documentElement.classList.remove('theme-vt'));
   };
 
-  return { theme, setTheme, toggle: () => setTheme(theme === 'light' ? 'dark' : 'light') };
+  return {
+    theme,
+    setTheme,
+    toggle: (e) => {
+      let origin;
+      const el = e && e.currentTarget instanceof Element ? e.currentTarget : null;
+      if (el) {
+        const r = el.getBoundingClientRect();
+        origin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      }
+      setTheme(theme === 'light' ? 'dark' : 'light', origin);
+    },
+  };
 }

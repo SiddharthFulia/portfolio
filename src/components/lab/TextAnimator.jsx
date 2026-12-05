@@ -81,7 +81,7 @@ const TextAnimator = () => {
       fontFamily: "'Courier New', monospace",
       fontSize: 'clamp(1.5rem, 4vw, 3rem)',
       fontWeight: 700,
-      transition: 'all 0.3s ease',
+      transition: 'color 0.3s ease, transform 0.3s ease, opacity 0.3s ease, text-shadow 0.3s ease, filter 0.3s ease, border-right 0.3s ease',
       whiteSpace: char === ' ' ? 'pre' : 'normal',
       minWidth: char === ' ' ? '0.5em' : undefined,
     }
@@ -217,7 +217,7 @@ const TextAnimator = () => {
           <button
             key={e.id}
             onClick={() => { setEffect(e.id); resetAnimation() }}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] ${
               effect === e.id
                 ? 'bg-purple-600 text-ink-1 shadow-lg shadow-purple-600/30'
                 : 'bg-surface-2 text-ink-2 hover:bg-gray-700'

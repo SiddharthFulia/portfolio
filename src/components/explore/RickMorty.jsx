@@ -131,7 +131,7 @@ const RickMorty = () => {
             >
               <div className="relative">
                 <img src={c.image} alt={c.name} className="w-full aspect-square object-cover" loading="lazy" />
-                <div className="absolute top-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/70 backdrop-blur">
+                <div className="absolute top-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/85">
                   <span className={`inline-block w-2 h-2 rounded-full shadow-sm ${STATUS_DOT[c.status] || STATUS_DOT.unknown}`} />
                   <span className="text-ink-1 text-[10px] font-semibold">{c.status}</span>
                 </div>

@@ -89,7 +89,7 @@ const ParticleCanvas = () => {
 
   return (
     <div className='relative rounded-xl overflow-hidden' style={{ height: '500px' }}>
-      <div className='absolute top-4 left-4 z-10 text-ink-2 text-xs bg-bg/60 px-3 py-1.5 rounded-full backdrop-blur'>
+      <div className='absolute top-4 left-4 z-10 text-ink-2 text-xs bg-bg/80 px-3 py-1.5 rounded-full'>
         Move cursor to repel particles
       </div>
       <canvas ref={canvasRef} className='w-full h-full bg-bg' />

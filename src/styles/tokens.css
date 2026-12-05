@@ -102,10 +102,11 @@
   --cat-game: #34d399;
   --cat-tool: #f472b6;
 
-  /* Type */
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  /* Type — size-adjusted local fallbacks (declared at the end of this
+     file) so text doesn't shift when the web fonts arrive. */
+  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", "Instrument Serif Fallback", ui-serif, Georgia, serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
 
   /* Fluid type scale */
   --fs-display: clamp(3rem, 8vw + 1rem, 8.5rem);
@@ -263,10 +264,10 @@ html[data-route-kind="app"] body::after { display: none; }
    Strength is a token so light mode can run quieter washes. */
 :root, [data-theme="dark"] { --ambient-strength: 10%; }
 [data-theme="light"]       { --ambient-strength: 14%; }
+/* DOM fallback path only (no WebGL / low tier) — the gradient is already
+   gaussian-soft, so no live blur() filter is needed to match the look. */
 .ambient-blob {
-  filter: blur(70px);
   animation: ambient-drift 28s var(--ease-in-out) infinite alternate;
-  will-change: transform;
 }
 @keyframes ambient-drift {
   from { transform: translate3d(0, 0, 0) scale(1); }
@@ -280,4 +281,159 @@ html[data-route-kind="app"] body::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   body::after { animation: none; }
+}
+
+/* ══ Performance pass (Dec 2026) — same pixels, lighter rendering ══════ */
+
+/* Below-the-fold sections skip layout/paint until near the viewport.
+   `auto` intrinsic size remembers the real rendered height after first
+   paint, so the estimate only matters before a section is ever shown. */
+.cv-auto     { content-visibility: auto; contain-intrinsic-size: auto 700px; }
+.cv-auto-lg  { content-visibility: auto; contain-intrinsic-size: auto 1200px; }
+
+/* Endless ambient animations pause while scrolling (src/lib/scrollPerf.js
+   flips the attributes; resumes 150ms after the last scroll event), when
+   the tab is hidden, and entirely on the low device tier. */
+html[data-scrolling] body::after,
+html[data-hidden] body::after,
+html[data-scrolling] .ambient-blob,
+html[data-hidden] .ambient-blob { animation-play-state: paused; }
+html[data-tier="low"] body::after,
+html[data-tier="low"] .ambient-blob { animation: none; }
+html[data-tier="low"] .glass-sheen { display: none; }
+
+/* Glass card chrome WITHOUT live backdrop blur. GlassCard sits over the
+   ambient background (smooth gaussian washes) — blurring an already-
+   gaussian field is visually a no-op, so the translucent fill + inner
+   highlight reads identically at a fraction of the cost. Real
+   backdrop-filter stays on .glass-surface (navbar, modals, media
+   overlays). */
+.glass-card {
+  background: rgb(var(--surface-1-c) / var(--glass-alpha));
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    0 8px 32px -12px rgb(0 0 0 / 0.45);
+}
+[data-theme="light"] .glass-card {
+  box-shadow:
+    inset 0 1px 0 var(--glass-hi),
+    0 8px 28px -14px rgb(20 18 24 / 0.22);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-card { background: rgb(var(--surface-1-c)); }
+}
+
+/* Opt-in IO gate for glass that DOES need real blur (over photos/video):
+   src/lib/glassObserver.js adds .glass-on within 300px of the viewport. */
+.glass-io:not(.glass-on) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ── View transitions ──────────────────────────────────────────────────
+   ViewTransitionNav.jsx wraps link navigations in startViewTransition.
+   Only the route subtree (.vt-page) crossfades (220ms); the navbar is
+   its own group so it never flickers. While a VT runs (html.vt-nav) the
+   mount-time .page-fade-in is suppressed to avoid a double fade — it
+   remains the fallback for unsupported browsers / popstate. */
+.vt-page   { view-transition-name: page; }
+.vt-navbar { view-transition-name: navbar; }
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(page),
+::view-transition-new(page),
+::view-transition-group(page) { animation-duration: 220ms; }
+::view-transition-old(vt-card),
+::view-transition-new(vt-card),
+::view-transition-group(vt-card) { animation-duration: 260ms; }
+html.vt-nav .page-fade-in { animation: none; }
+
+/* Theme toggle wipe: everything joins the root group (names zeroed) and
+   useTheme animates a circular clip-path on the new snapshot. */
+html.theme-vt .vt-page,
+html.theme-vt .vt-navbar { view-transition-name: none !important; }
+html.theme-vt::view-transition-old(root) { z-index: 1; }
+html.theme-vt::view-transition-new(root) { z-index: 2147483646; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Scroll-driven progress bar (ScrollProgress.jsx) — compositor-only,
+   zero JS per frame. Framer fallback when unsupported. */
+@supports (animation-timeline: scroll(root)) {
+  .sd-progress {
+    transform: scaleX(0);
+    animation: sd-progress linear both;
+    animation-timeline: scroll(root);
+  }
+  @keyframes sd-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+
+/* PageBoot skeleton — invisible for the first 300ms (warm-cache chunk
+   loads resolve inside that window and never flash the skeleton). */
+@keyframes boot-in { from { opacity: 0; } to { opacity: 1; } }
+.boot-in { animation: boot-in 200ms var(--ease-out) 300ms both; }
+
+/* Press feedback — transform only, tokenized timing. */
+.ant-btn:not(:disabled) { transition: transform 150ms var(--ease-out), color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.2s; }
+.ant-btn:not(:disabled):active { transform: scale(0.97); }
+
+/* ── Every-device hardening ───────────────────────────────────────────
+   dvh instead of vh (no URL-bar jump), 16px inputs on touch (no iOS
+   focus zoom), no sideways rubber-banding. */
+@supports (height: 100dvh) {
+  .min-h-screen { min-height: 100dvh; }
+  .h-screen { height: 100dvh; }
+}
+@media (pointer: coarse) {
+  input, select, textarea { font-size: max(16px, 1rem); }
+}
+html { overscroll-behavior-x: none; }
+
+/* OKLCH composites via relative colour syntax — identity transforms of
+   the exact same channels, so rendering is pixel-identical; the rgb
+   channel tokens above remain the source of truth and the fallback. */
+@supports (color: oklch(from rgb(10 10 14) l c h)) {
+  :root, [data-theme="dark"], [data-theme="light"] {
+    --bg: oklch(from rgb(var(--bg-c)) l c h);
+    --surface-1: oklch(from rgb(var(--surface-1-c)) l c h);
+    --surface-2: oklch(from rgb(var(--surface-2-c)) l c h);
+    --text-1: oklch(from rgb(var(--ink-1-c)) l c h);
+    --text-2: oklch(from rgb(var(--ink-2-c)) l c h);
+    --text-3: oklch(from rgb(var(--ink-3-c)) l c h);
+    --accent: oklch(from rgb(var(--accent-c)) l c h);
+    --accent-ink: oklch(from rgb(var(--accent-ink-c)) l c h);
+  }
+}
+
+/* Size-adjusted fallback faces — text renders at web-font metrics from
+   the first frame, so the swap doesn't shift layout. */
+@font-face {
+  font-family: "Geist Fallback";
+  src: local("Arial");
+  size-adjust: 104%;
+  ascent-override: 96%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Geist Mono Fallback";
+  src: local("Courier New");
+  size-adjust: 110%;
+  ascent-override: 92%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Instrument Serif Fallback";
+  src: local("Georgia");
+  size-adjust: 97%;
+  ascent-override: 92%;
+  descent-override: 22%;
+  line-gap-override: 0%;
 }

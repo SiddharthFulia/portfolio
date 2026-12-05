@@ -179,7 +179,7 @@ export default function JobDetailPage({
           {/* Pill-style back button with hover affordance — was inline
               text only which felt unfinished. */}
           <button onClick={() => navigate(backTo)}
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-3 py-1.5 min-h-[44px] rounded-full border border-line hover:border-accent/50 bg-surface-1/60 hover:bg-accent/10 text-ink-2 hover:text-accent mb-4 transition-all">
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-3 py-1.5 min-h-[44px] rounded-full border border-line hover:border-accent/50 bg-surface-1/60 hover:bg-accent/10 text-ink-2 hover:text-accent mb-4 transition-[border-color,background-color,color]">
             <ArrowLeftOutlined className="text-[10px]" /> Back to {title}
           </button>
           <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
@@ -202,7 +202,7 @@ export default function JobDetailPage({
               <span>{remaining != null ? `~${fmtSec(remaining)} left` : 'done'}</span>
             </div>
             <div className="w-full h-1.5 rounded-full bg-surface-2 overflow-hidden">
-              <div className={`h-full ${pct === 100 ? 'bg-accent-emerald' : ''} transition-all duration-1000 ease-linear`}
+              <div className={`h-full ${pct === 100 ? 'bg-accent-emerald' : ''} transition-[width,background-color] duration-1000 ease-linear`}
                 style={{ width: `${pct}%`, ...(pct === 100 ? {} : { backgroundImage: 'var(--grad)' }) }} />
             </div>
             {job?.progressMessage && (

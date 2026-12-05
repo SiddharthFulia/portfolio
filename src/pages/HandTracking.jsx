@@ -756,8 +756,8 @@ export default function HandTracking() {
               }}
               title="Switch camera"
               className="absolute bottom-3 right-3 w-10 h-10 inline-flex items-center justify-center
-                         rounded-lg bg-bg/85 hover:bg-cyan-500/30 border border-line-strong
-                         hover:border-cyan-400 text-ink-2 hover:text-ink-1 backdrop-blur-sm
+                         rounded-lg bg-bg/95 hover:bg-cyan-500/30 border border-line-strong
+                         hover:border-cyan-400 text-ink-2 hover:text-ink-1
                          transition-colors">
               <ReloadOutlined />
             </button>
@@ -767,7 +767,7 @@ export default function HandTracking() {
               stage on phone so it can't push the camera frame around. */}
           {gestures && running && (
             <div className="absolute top-3 right-3 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg
-                            bg-bg/85 backdrop-blur-sm border border-line-strong
+                            bg-bg/95 border border-line-strong
                             text-[10px] sm:text-[11px] max-w-[55%]">
               <div className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold mb-0.5 truncate">
                 {gestures.hand}{gestures.pinch && ' · pinch'}

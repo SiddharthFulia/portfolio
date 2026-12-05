@@ -128,7 +128,7 @@ export default function MessageImage({ src, messageId, alt = '', prompt }) {
           Keeps context visible on long chats. */}
       {prompt && (
         <div className="absolute bottom-2 left-2 right-2 px-2 py-1 rounded-md
-                        bg-bg/80 backdrop-blur-sm border border-line
+                        bg-bg/90 border border-line
                         text-[10px] text-ink-2 line-clamp-1 italic
                         opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
           🎨 {prompt}

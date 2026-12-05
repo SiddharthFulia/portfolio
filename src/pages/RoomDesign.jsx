@@ -368,7 +368,7 @@ export default function RoomDesign() {
               className="hidden"
               onChange={(e) => onPickFile(e.target.files?.[0])}
             />
-            <div className="rounded-3xl ring-2 ring-dashed ring-line-strong hover:ring-accent/50 bg-ink-1/[0.03] hover:bg-ink-1/[0.05] transition-all px-8 py-16 grid place-items-center text-center min-h-[280px]">
+            <div className="rounded-3xl ring-2 ring-dashed ring-line-strong hover:ring-accent/50 bg-ink-1/[0.03] hover:bg-ink-1/[0.05] transition-[box-shadow,background-color] px-8 py-16 grid place-items-center text-center min-h-[280px]">
               <div>
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-accent/15 ring-1 ring-accent/30 text-accent text-3xl mb-4">
                   <CloudUploadOutlined />
@@ -454,7 +454,7 @@ export default function RoomDesign() {
                     type="button"
                     aria-pressed={isPicked}
                     onClick={() => togglePick(item.id)}
-                    className={`group relative rounded-2xl overflow-hidden ring-1 transition-all text-left ${
+                    className={`group relative rounded-2xl overflow-hidden ring-1 transition-[box-shadow] text-left ${
                       isPicked
                         ? "ring-accent shadow-[0_0_40px_-8px_rgba(245,158,11,0.5)]"
                         : "ring-line hover:ring-line-strong"
@@ -468,7 +468,7 @@ export default function RoomDesign() {
                         loading="lazy"
                       />
                     </div>
-                    <div className="absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-bg/60 backdrop-blur-md text-[10px] font-mono uppercase tracking-[0.18em] text-accent">
+                    <div className="absolute top-2 left-2 inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-bg/80 text-[10px] font-mono uppercase tracking-[0.18em] text-accent">
                       {item.slot}
                     </div>
                     {isPicked && (

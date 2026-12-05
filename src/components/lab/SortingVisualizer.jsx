@@ -117,7 +117,7 @@ const SortingVisualizer = () => {
         {ALGOS.map(a => (
           <button key={a} onClick={() => { if (!running) { setAlgo(a); reset() } }}
             disabled={running && algo !== a}
-            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all
+            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-[background-color,color]
               ${algo === a ? 'bg-cyan-500 text-black' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
             {a} Sort
           </button>
@@ -131,7 +131,7 @@ const SortingVisualizer = () => {
           Shuffle
         </button>
         <button onClick={running ? () => { stopRef.current = true; setRunning(false) } : run}
-          className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-all
+          className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-[background-color,color]
             ${running ? 'bg-red-500 text-ink-1 hover:bg-red-400' : 'bg-cyan-500 text-black hover:bg-cyan-400'}`}>
           {running ? '■ Stop' : '▶ Sort'}
         </button>

@@ -917,7 +917,7 @@ function CategoryChips({ counts, active, onChange }) {
             type='button'
             onClick={() => onChange(c.slug)}
             className={[
-              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all',
+              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-[background-color,color,border-color]',
               'border',
               isActive
                 ? 'bg-accent text-accent-ink border-transparent'

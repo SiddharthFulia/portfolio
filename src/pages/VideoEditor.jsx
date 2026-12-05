@@ -390,7 +390,7 @@ export default function VideoEditor() {
                     )}
                     {!customCrop && (
                       <div className="absolute inset-0 grid place-items-center pointer-events-none">
-                        <div className="rounded-xl px-3 py-1.5 bg-bg/60 backdrop-blur-md ring-1 ring-accent-rose/40 text-accent-rose text-[11px] font-mono uppercase tracking-[0.2em]">
+                        <div className="rounded-xl px-3 py-1.5 bg-bg/80 ring-1 ring-accent-rose/40 text-accent-rose text-[11px] font-mono uppercase tracking-[0.2em]">
                           Click + drag to crop
                         </div>
                       </div>
@@ -554,7 +554,7 @@ export default function VideoEditor() {
                     const active = aspect === a.key;
                     return (
                       <button key={a.key} onClick={() => setAspect(a.key)}
-                        className={`px-3 py-2 rounded-lg text-left transition-all ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
+                        className={`px-3 py-2 rounded-lg text-left transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
                         <p className={`text-xs font-mono ${active ? "text-accent-rose" : "text-ink-1"}`}>{a.label}</p>
                         <p className="text-[10px] text-ink-3">{a.note}</p>
                       </button>
@@ -571,7 +571,7 @@ export default function VideoEditor() {
                     const active = quality === q.key;
                     return (
                       <button key={q.key} onClick={() => setQuality(q.key)}
-                        className={`px-2 py-2 rounded-lg text-center transition-all ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
+                        className={`px-2 py-2 rounded-lg text-center transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
                         <p className={`text-[11px] font-mono ${active ? "text-accent-rose" : "text-ink-1"}`}>{q.label}</p>
                         <p className="text-[9px] text-ink-3 truncate">{q.note}</p>
                       </button>
@@ -588,7 +588,7 @@ export default function VideoEditor() {
                     const active = fps === f.key;
                     return (
                       <button key={f.key} onClick={() => setFps(f.key)}
-                        className={`px-1 py-2 rounded-lg text-center transition-all ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
+                        className={`px-1 py-2 rounded-lg text-center transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
                         <p className={`text-[11px] font-mono ${active ? "text-accent-rose" : "text-ink-1"}`}>{f.label}</p>
                       </button>
                     );

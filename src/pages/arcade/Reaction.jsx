@@ -242,7 +242,7 @@ export default function Reaction() {
   }
 
   const modeSwitch = (
-    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex gap-1 bg-black/60 border border-line rounded-full p-1 backdrop-blur">
+    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex gap-1 bg-black/80 border border-line rounded-full p-1">
       {['single', 'sequence', 'stroop'].map((m) => (
         <button
           key={m}

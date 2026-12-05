@@ -25,7 +25,7 @@ export default function TimeControlPicker({ value, onChange }) {
           <button key={t.id}
             onClick={() => onChange(t)}
             title={t.label}
-            className={`px-2 py-1.5 rounded-lg border text-center transition-all ${
+            className={`px-2 py-1.5 rounded-lg border text-center transition-[border-color,background-color,color] ${
               value?.id === t.id
                 ? 'border-accent/70 bg-accent/15 text-accent'
                 : 'border-line bg-surface-1/40 text-ink-2 hover:border-line-strong hover:text-ink-1'

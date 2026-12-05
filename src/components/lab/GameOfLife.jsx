@@ -129,7 +129,7 @@ const GameOfLife = () => {
     <div className='bg-surface-1 rounded-xl p-6'>
       <div className='flex flex-wrap gap-2 mb-4 items-center'>
         <button onClick={toggleRun}
-          className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-all
+          className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-[background-color,color]
             ${running ? 'bg-red-500 text-ink-1 hover:bg-red-400' : 'bg-cyan-500 text-black hover:bg-cyan-400'}`}>
           {running ? '⏸ Pause' : '▶ Play'}
         </button>

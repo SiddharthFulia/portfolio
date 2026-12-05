@@ -100,7 +100,7 @@ const TicTacToe = () => {
         <div className='grid grid-cols-3 gap-2'>
           {board.map((cell, i) => (
             <button key={i} onClick={() => click(i)}
-              className={`w-20 h-20 rounded-xl text-4xl font-black select-none transition-all duration-150
+              className={`w-20 h-20 rounded-xl text-4xl font-black select-none transition-[background-color,box-shadow,transform,color] duration-150
                 ${winLine?.includes(i) ? 'bg-emerald-900 ring-2 ring-emerald-400 scale-105' :
                   i === lastAI ? 'bg-rose-950 ring-1 ring-rose-600' : 'bg-surface-2 hover:bg-gray-750'}
                 ${!cell && !w && !thinking ? 'hover:scale-105 cursor-pointer' : 'cursor-default'}
@@ -112,7 +112,7 @@ const TicTacToe = () => {
 
         {w && (
           <button onClick={reset}
-            className='px-6 py-2 bg-cyan-500 text-black rounded-lg font-bold hover:bg-cyan-400 transition-all'>
+            className='px-6 py-2 bg-cyan-500 text-black rounded-lg font-bold hover:bg-cyan-400 transition-[background-color]'>
             Play Again
           </button>
         )}

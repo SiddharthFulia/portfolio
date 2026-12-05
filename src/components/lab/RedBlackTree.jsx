@@ -405,7 +405,7 @@ export default function RedBlackTree() {
       </div>
 
       {/* Status */}
-      <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-mono border transition-all ${
+      <div className={`mb-4 px-4 py-2 rounded-lg text-sm font-mono border transition-[background-color,border-color,color] ${
         animating ? 'bg-yellow-900/30 border-yellow-600/50 text-yellow-300' : 'bg-surface-2 border-gray-700 text-ink-2'
       }`}>
         {animating && <span className="inline-block w-2 h-2 bg-yellow-400 rounded-full mr-2 animate-pulse" />}

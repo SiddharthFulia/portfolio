@@ -1,17 +1,20 @@
 // GlassCard — the pass-2 house card. Drop-in replacement for SpotlightCard
 // (same props: as / hue / className / children) with the full glass chrome:
-//   - translucent surface + blur (via .glass-surface in tokens.css)
+//   - translucent surface (.glass-card — blur folded into the fill, the
+//     ambient field behind it is already gaussian-smooth so live
+//     backdrop-filter was a visual no-op)
 //   - cursor-following light + border that brightens to the card's hue
 //   - one diagonal sheen sweep per hover entry (.glass-sheen)
-//   - 3D tilt (max 6°, reuses useTilt) + -4px lift
-// Tilt, sheen and lift are disabled on touch devices and for
-// prefers-reduced-motion users; the glow never fires there either
-// (no mousemove on touch).
+//   - 3D tilt (max 6°) + -4px lift
+// Pointer tracking is handled by ONE document-level listener
+// (lib/cardPointer.js) that writes --mx/--my/--tx/--ty/--lift on the
+// card under the pointer; the gradients below read those vars in plain
+// CSS. Tilt, sheen, lift and glow are disabled on touch devices and for
+// prefers-reduced-motion users.
 //
 // <GlassCard as={Link} to="/chess" hue="var(--cat-eng)">…</GlassCard>
-import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
-import { useMemo } from "react";
-import { useTilt } from "../../useTilt";
+import { useEffect, useMemo } from "react";
+import { installCardPointer } from "../../../lib/cardPointer";
 
 const staticEnv = () => {
   try {
@@ -26,34 +29,15 @@ const staticEnv = () => {
 
 export default function GlassCard({ as: As = "div", hue = "var(--accent)", className = "", children, ...props }) {
   const isStatic = useMemo(staticEnv, []);
-  const tilt = useTilt(6);
-  const mx = useMotionValue(-300);
-  const my = useMotionValue(-300);
-  const glow = useMotionTemplate`radial-gradient(420px circle at ${mx}px ${my}px, color-mix(in srgb, ${hue} 16%, transparent), transparent 60%)`;
-  const ring = useMotionTemplate`radial-gradient(260px circle at ${mx}px ${my}px, color-mix(in srgb, ${hue} 70%, transparent), transparent 70%)`;
+  useEffect(() => { if (!isStatic) installCardPointer(); }, [isStatic]);
 
-  const onMove = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    mx.set(e.clientX - r.left);
-    my.set(e.clientY - r.top);
-    tilt.onMouseMove(e);
-  };
-  const onLeave = (e) => {
-    mx.set(-300);
-    my.set(-300);
-    tilt.onMouseLeave();
-    e.currentTarget.style.setProperty("--lift", "0px");
-  };
-  const onEnter = (e) => e.currentTarget.style.setProperty("--lift", "-4px");
+  const interactive = isStatic ? {} : { "data-pointer-card": "", "data-tilt": "6", "data-lift": "-4px" };
 
   return (
     <As
       {...props}
-      ref={tilt.ref}
-      onMouseMove={isStatic ? undefined : onMove}
-      onMouseEnter={isStatic ? undefined : onEnter}
-      onMouseLeave={isStatic ? undefined : onLeave}
-      className={`group relative isolate overflow-hidden rounded-card glass-surface transition-[border-color,box-shadow] duration-300 ${className}`}
+      {...interactive}
+      className={`group relative isolate overflow-hidden rounded-card glass-card transition-[border-color,box-shadow] duration-300 ${className}`}
       style={
         isStatic
           ? undefined
@@ -65,16 +49,23 @@ export default function GlassCard({ as: As = "div", hue = "var(--accent)", class
       }
     >
       {/* hue border light */}
-      <motion.span
+      <span
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] p-px opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background: ring, WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)", WebkitMaskComposite: "xor", maskComposite: "exclude" }}
+        style={{
+          background: `radial-gradient(260px circle at var(--mx, -300px) var(--my, -300px), color-mix(in srgb, ${hue} 70%, transparent), transparent 70%)`,
+          WebkitMask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+          WebkitMaskComposite: "xor",
+          maskComposite: "exclude",
+        }}
       />
       {/* cursor-following surface light */}
-      <motion.span
+      <span
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-        style={{ background: glow }}
+        style={{
+          background: `radial-gradient(420px circle at var(--mx, -300px) var(--my, -300px), color-mix(in srgb, ${hue} 16%, transparent), transparent 60%)`,
+        }}
       />
       {/* one diagonal sheen sweep per hover entry */}
       {!isStatic && <span aria-hidden className="glass-sheen pointer-events-none absolute inset-0 -z-10 rounded-[inherit]" />}

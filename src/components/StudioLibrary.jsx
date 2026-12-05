@@ -178,7 +178,7 @@ export default function StudioLibrary({
             <ReloadOutlined /> Refresh
           </button>
           <button onClick={() => setSelectMode(s => !s)}
-            className={`flex items-center gap-1 px-3 py-1 min-h-[32px] text-[10px] rounded-full border transition-all ${
+            className={`flex items-center gap-1 px-3 py-1 min-h-[32px] text-[10px] rounded-full border transition-[background-color,color,border-color] ${
               selectMode
                 ? 'bg-accent/15 text-accent border-accent/50'
                 : 'bg-surface-1/60 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'

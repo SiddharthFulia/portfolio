@@ -273,7 +273,7 @@ function Tile({ item, onView, onLogs, onDelete }) {
 
   return (
     <div
-      className={`group relative rounded-2xl overflow-hidden ring-1 transition-all ring-line hover:ring-line-strong`}
+      className={`group relative rounded-2xl overflow-hidden ring-1 transition-[box-shadow] ring-line hover:ring-line-strong`}
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
     >
@@ -287,11 +287,11 @@ function Tile({ item, onView, onLogs, onDelete }) {
             <LockOutlined className="text-[9px]" /> vault
           </div>
         ) : null}
-        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-bg/60 backdrop-blur-md text-ink-1 text-[10px] font-mono">
+        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-bg/80 text-ink-1 text-[10px] font-mono">
           {fmtBytes(item.bytes)}
         </div>
         {item.model && (
-          <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-bg/60 backdrop-blur-md text-ink-1 text-[10px] font-mono">
+          <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-bg/80 text-ink-1 text-[10px] font-mono">
             {item.model}
           </div>
         )}

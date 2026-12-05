@@ -248,7 +248,7 @@ const NASAMediaSearch = () => {
                 <button
                   key={`${data.nasa_id || i}`}
                   onClick={() => setSelectedItem(item)}
-                  className="w-full break-inside-avoid group relative rounded-xl overflow-hidden border border-line hover:border-blue-500/40 transition-all duration-300 block text-left"
+                  className="w-full break-inside-avoid group relative rounded-xl overflow-hidden border border-line hover:border-blue-500/40 transition-[border-color] duration-300 block text-left"
                 >
                   <img
                     src={link}

@@ -127,7 +127,7 @@ const MagneticButton = () => {
             ? 'radial-gradient(ellipse, rgba(0,255,255,0.25) 0%, rgba(168,85,247,0.15) 40%, transparent 70%)'
             : 'radial-gradient(ellipse, rgba(0,255,255,0.06) 0%, transparent 60%)',
           filter: hover ? 'blur(20px)' : 'blur(12px)',
-          transition: 'all 0.4s ease',
+          transition: 'background 0.4s ease, filter 0.4s ease, transform 0.4s ease',
           pointerEvents: 'none',
           zIndex: 0,
           transform: `translate(${state.current.x * 0.5}px, ${state.current.y * 0.5}px)`,

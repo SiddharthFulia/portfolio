@@ -347,7 +347,7 @@ const Lab = () => {
       </header>
 
       {/* ── Grid ── */}
-      <div className='mx-auto max-w-container px-6 pb-10'>
+      <div className='cv-auto-lg mx-auto max-w-container px-6 pb-10'>
         {filtered.length === 0 ? (
           <div className='text-center py-16 rounded-card border border-line bg-surface-1 mt-6 p-8'>
             <p className='text-ink-1 font-semibold mb-1'>Nothing matches those filters</p>

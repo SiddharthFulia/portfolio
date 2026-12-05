@@ -561,7 +561,7 @@ export default function CityBuilder() {
       type="button"
       key={t}
       onClick={() => setTool(t)}
-      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-all ${tool === t ? 'border-amber-400 bg-amber-400/10' : 'border-white/15 hover:border-white/30'}`}
+      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-[border-color,background-color,color] ${tool === t ? 'border-amber-400 bg-amber-400/10' : 'border-white/15 hover:border-white/30'}`}
       style={tool === t ? {} : { color }}
     >
       {label} <span className="text-ink-1/50">${TOOL_COSTS[t]}</span>

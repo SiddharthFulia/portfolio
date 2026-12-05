@@ -172,7 +172,8 @@ const Navbar = () => {
       initial={false}
       animate={{ y: hidden ? -110 : 0 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-x-0 top-3 sm:top-4 z-50 flex justify-center px-3 sm:px-4"
+      className="vt-navbar fixed inset-x-0 top-3 sm:top-4 z-50 flex justify-center px-3 sm:px-4"
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <nav
         aria-label="Main"
@@ -235,7 +236,7 @@ const Navbar = () => {
           <button
             onClick={() => setMoreOpen(o => !o)}
             aria-expanded={moreOpen}
-            className={`group text-[12px] px-3 py-1.5 rounded-full font-semibold transition-all flex items-center gap-1 whitespace-nowrap border ${
+            className={`group text-[12px] px-3 py-1.5 rounded-full font-semibold transition-[color,background-color,border-color] flex items-center gap-1 whitespace-nowrap border ${
               moreOpen
                 ? 'text-ink-1 bg-accent/15 border-accent/40'
                 : 'text-ink-2 hover:text-ink-1 border-line hover:border-accent/40 hover:bg-ink-1/[0.05]'
@@ -272,7 +273,7 @@ const Navbar = () => {
                         <li key={it.to}>
                           <NavLink to={it.to} onClick={() => setMoreOpen(false)}
                             className={({ isActive }) =>
-                              `group flex flex-col px-2.5 py-1.5 rounded-md transition-all ${
+                              `group flex flex-col px-2.5 py-1.5 rounded-md transition-[background-color,box-shadow] ${
                                 isActive
                                   ? 'bg-ink-1/[0.06] ring-1 ring-accent/40'
                                   : 'hover:bg-ink-1/[0.04]'
@@ -321,8 +322,8 @@ const Navbar = () => {
         <button onClick={() => setMenuOpen(o => !o)}
           aria-label='Menu' aria-expanded={menuOpen}
           className="w-11 h-11 flex flex-col items-center justify-center gap-1.5 rounded-full transition-colors border border-line bg-ink-1/[0.04] hover:bg-ink-1/[0.08]">
-          <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-all duration-300 ${menuOpen ? 'rotate-45 translate-y-[4px]' : ''}`} />
-          <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-all duration-300 ${menuOpen ? '-rotate-45 -translate-y-[4px]' : ''}`} />
+          <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-transform duration-300 ${menuOpen ? 'rotate-45 translate-y-[4px]' : ''}`} />
+          <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-transform duration-300 ${menuOpen ? '-rotate-45 -translate-y-[4px]' : ''}`} />
         </button>
       </div>
 
@@ -418,7 +419,7 @@ const Navbar = () => {
 
 const MusicBtn = ({ playing, toggleMusic }) => (
   <button onClick={toggleMusic}
-    className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-all duration-300 shrink-0 ${
+    className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-[color,background-color,border-color] duration-300 shrink-0 ${
       playing
         ? 'bg-accent/15 text-accent'
         : 'bg-ink-1/[0.04] text-ink-3 hover:text-ink-2 hover:bg-ink-1/[0.08]'

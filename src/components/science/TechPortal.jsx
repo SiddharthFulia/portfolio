@@ -223,7 +223,7 @@ const TechPortal = () => {
                 <button
                   key={`${patent[0] || i}-${i}-${page}`}
                   onClick={() => setSelectedPatent(patent)}
-                  className="w-full text-left luxe-card p-4 hover:border-sky-500/30 transition-all"
+                  className="w-full text-left luxe-card p-4 hover:border-sky-500/30 transition-[border-color]"
                 >
                   <div className="absolute inset-x-0 top-0 h-0.5 bg-sky-500 opacity-70" />
                   <div className="flex items-start gap-3">

@@ -43,7 +43,7 @@ const AsteroidCard = ({ asteroid, maxDiam }) => {
   const hazardous = asteroid.is_potentially_hazardous_asteroid
 
   return (
-    <div className={`luxe-card p-4 sm:p-5 h-full flex flex-col transition-all hover:-translate-y-0.5 ${
+    <div className={`luxe-card p-4 sm:p-5 h-full flex flex-col transition-[transform,border-color] hover:-translate-y-0.5 ${
       hazardous ? 'hover:border-red-500/40' : 'hover:border-cyan-500/30'
     }`}>
       <div className={`absolute inset-x-0 top-0 h-0.5 opacity-70 ${hazardous ? 'bg-red-500' : 'bg-cyan-500'}`} />

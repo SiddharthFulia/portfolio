@@ -1664,7 +1664,7 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
   const progress = ((step + 1) / totalSteps) * 100
 
   return (
-    <div className={`luxe-card-hover rounded-2xl border transition-all duration-300 overflow-hidden ${
+    <div className={`luxe-card-hover rounded-2xl border transition-[border-color,background-color] duration-300 overflow-hidden ${
       isOpen
         ? 'border-purple-600/50 bg-surface-1/80 col-span-full'
         : 'border-line bg-surface-1/60 hover:border-gray-700 hover:bg-surface-1 cursor-pointer'
@@ -1694,7 +1694,7 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
           </div>
           <button
             onClick={(e) => { e.stopPropagation(); onToggle() }}
-            className={`shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+            className={`shrink-0 px-4 py-2 rounded-lg text-sm font-semibold transition-[background-color,color] ${
               isOpen
                 ? 'bg-surface-2 text-ink-2 hover:bg-gray-700'
                 : 'bg-purple-700 text-ink-1 hover:bg-purple-600'
@@ -1716,7 +1716,7 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
             </div>
             <div className="h-1.5 bg-surface-2 rounded-full overflow-hidden">
               <div
-                className="h-full bg-amber-500 rounded-full transition-all duration-500"
+                className="h-full bg-amber-500 rounded-full transition-[width] duration-500"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -1728,7 +1728,7 @@ function TutorialCard({ tutorial, isOpen, onToggle, onComplete, completed }) {
               <button
                 key={i}
                 onClick={() => setStep(i)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
+                className={`px-3 py-1 rounded-full text-xs font-semibold transition-[background-color,color] ${
                   i === step
                     ? 'bg-purple-600 text-ink-1'
                     : i < step

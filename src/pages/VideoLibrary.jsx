@@ -392,7 +392,7 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
 
   return (
     <div
-      className={`group relative rounded-2xl overflow-hidden ring-1 transition-all ${
+      className={`group relative rounded-2xl overflow-hidden ring-1 transition-[box-shadow] ${
         selected
           ? "ring-accent-rose shadow-[0_0_40px_-8px_rgba(244,63,94,0.5)]"
           : "ring-line hover:ring-line-strong"
@@ -425,14 +425,14 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
         ) : null}
 
         {/* Size badge (top-right of the media area, per user ask) */}
-        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-bg/60 backdrop-blur-md text-ink-1 text-[10px] font-mono">
+        <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-bg/80 text-ink-1 text-[10px] font-mono">
           {fmtBytes(item.bytes)}
         </div>
 
         {/* Selection checkbox (bottom-left, doesn't overlap badges) */}
         <button
           onClick={(e) => { e.stopPropagation(); onToggle(); }}
-          className={`absolute bottom-2 left-2 w-7 h-7 rounded-md grid place-items-center transition-all ${
+          className={`absolute bottom-2 left-2 w-7 h-7 rounded-md grid place-items-center transition-[background-color,box-shadow,opacity] ${
             selected
               ? "bg-accent-rose ring-2 ring-accent-rose"
               : "bg-bg/50 ring-1 ring-line-strong hover:ring-line-strong opacity-0 group-hover:opacity-100"

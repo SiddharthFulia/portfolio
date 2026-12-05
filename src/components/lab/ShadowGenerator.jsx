@@ -73,7 +73,7 @@ const ShadowGenerator = () => {
         style={{ background: bgColor }}
       >
         <div
-          className="transition-all duration-300 flex items-center justify-center"
+          className="transition-[width,height,background,border-radius,box-shadow] duration-300 flex items-center justify-center"
           style={{
             width: boxSize,
             height: boxSize,
@@ -197,7 +197,7 @@ const ShadowGenerator = () => {
           <span className="text-xs text-ink-3 font-mono">CSS Output</span>
           <button
             onClick={copyCSS}
-            className={`text-xs px-3 py-1 rounded-lg font-semibold transition-all ${
+            className={`text-xs px-3 py-1 rounded-lg font-semibold transition-[background-color,color] ${
               copied ? 'bg-green-600 text-ink-1' : 'bg-indigo-600 hover:bg-indigo-500 text-ink-1'
             }`}
           >

@@ -313,7 +313,7 @@ export default function ChatSidebar({ refreshKey = 0, onNewChat, isOpenMobile, o
                       navigate(`/ai/${encodeURIComponent(c.chatId)}`)
                       onCloseMobile?.()
                     }}
-                    className={`group w-full text-left rounded-xl pl-2.5 pr-1 py-2 transition-all relative cursor-pointer border ${
+                    className={`group w-full text-left rounded-xl pl-2.5 pr-1 py-2 transition-[background-color,border-color,box-shadow] relative cursor-pointer border ${
                       active
                         ? 'bg-accent/10 border-accent/30'
                         : 'hover:bg-surface-2 border-transparent hover:border-line'

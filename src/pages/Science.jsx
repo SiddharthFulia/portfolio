@@ -430,7 +430,7 @@ const Science = () => {
           </div>
         </Reveal>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div className="cv-auto-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filtered.map((m, i) => (
             <Reveal key={m.id} delay={(i % 3) * 0.06} className="h-full">
               <ModuleCard m={m} preview={previews[m.id]} />
@@ -454,7 +454,7 @@ const Science = () => {
       </div>
 
       {/* Stats footer */}
-      <div className="mx-auto max-w-container px-6 pb-16">
+      <div className="cv-auto mx-auto max-w-container px-6 pb-16">
         <Reveal>
           <p className="eyebrow mb-3">By the numbers</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">

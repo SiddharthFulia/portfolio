@@ -362,7 +362,7 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
           {pct != null && (
             <>
               <div className="w-full h-1.5 rounded-full bg-[color:var(--luxe-surface-hi)] overflow-hidden">
-                <div className={`h-full ${barColor} transition-all duration-1000 ease-linear`}
+                <div className={`h-full ${barColor} transition-[width,background-color] duration-1000 ease-linear`}
                   style={{ width: `${pct}%` }} />
               </div>
               <div className="flex justify-between text-[10px] text-ink-3 font-mono">

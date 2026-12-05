@@ -18,7 +18,11 @@ import VaultModal from './components/VaultModal';
 import SmoothScroll from './components/redesign/motion/SmoothScroll';
 import ScrollProgress from './components/redesign/ui/ScrollProgress';
 import CommandPalette from './components/redesign/nav/CommandPalette';
+import ViewTransitionNav from './components/ViewTransitionNav';
 import { installRoutePrefetch } from './lib/routePrefetch';
+import { installPerfTier } from './lib/perfTier';
+import { installScrollPerf } from './lib/scrollPerf';
+import { installGlassGating } from './lib/glassObserver';
 
 // Lazy import wrapper that auto-recovers from Vite/Vercel chunk-hash
 // mismatches. After a deploy, an open tab still has the OLD index.html
@@ -507,7 +511,7 @@ const RoutesWithBoundary = ({ children }) => {
 const PageFade = ({ children }) => {
   const { pathname } = useLocation();
   return (
-    <div key={'/' + (pathname.split('/')[1] || '')} className="page-fade-in">
+    <div key={'/' + (pathname.split('/')[1] || '')} className="page-fade-in vt-page">
       {children}
     </div>
   );
@@ -607,7 +611,7 @@ const useSiteTheme = () => {
 
 const App = () => {
   const mode = useSiteTheme();
-  useEffect(() => { installRoutePrefetch(); }, []);
+  useEffect(() => { installPerfTier(); installScrollPerf(); installGlassGating(); installRoutePrefetch(); }, []);
   return (
     <ConfigProvider theme={{
       algorithm: mode === 'light' ? theme.defaultAlgorithm : theme.darkAlgorithm,
@@ -620,6 +624,7 @@ const App = () => {
     <main className='bg-slate-300/20'>
       <Router>
         <TitleManager />
+        <ViewTransitionNav />
         <ConditionalNavbar />
         <CommandPalette />
         <ScrollProgress />

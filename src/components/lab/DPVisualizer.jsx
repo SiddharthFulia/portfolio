@@ -66,7 +66,7 @@ function FibSection() {
           {Array.from({ length: Math.min(n, 15) + 1 }, (_, i) => (
             <div key={i} className="flex flex-col items-center">
               <div className="text-xs text-ink-3 mb-1 font-mono">F({i})</div>
-              <div className={`w-14 h-10 flex items-center justify-center rounded font-mono font-bold text-sm border transition-all duration-300 ${
+              <div className={`w-14 h-10 flex items-center justify-center rounded font-mono font-bold text-sm border transition-[background-color,border-color,color] duration-300 ${
                 i < table.length
                   ? i === currentIdx
                     ? 'bg-yellow-600 border-yellow-400 text-ink-1'
@@ -208,7 +208,7 @@ function LCSSection() {
                     const isCurrent = current === key
                     const isPath = path.includes(key) && i > 0 && j > 0
                     return (
-                      <td key={j} className={`w-8 h-8 text-center border border-gray-700/50 transition-all duration-200 font-bold ${
+                      <td key={j} className={`w-8 h-8 text-center border border-gray-700/50 transition-[background-color,color] duration-200 font-bold ${
                         isCurrent ? 'bg-yellow-600 text-ink-1' :
                         isPath ? 'bg-orange-700/70 text-orange-200' :
                         val !== null && val > 0 ? 'bg-blue-900/50 text-blue-300' :
@@ -321,7 +321,7 @@ function KnapsackSection() {
       {/* Items table */}
       <div className="flex flex-wrap gap-2 text-xs">
         {items.map((item, i) => (
-          <div key={i} className={`px-3 py-1.5 rounded-lg border font-mono transition-all ${
+          <div key={i} className={`px-3 py-1.5 rounded-lg border font-mono transition-[background-color,border-color,color] ${
             selected.includes(i) ? 'bg-green-800/50 border-green-500 text-green-300' : 'bg-surface-2 border-gray-700 text-ink-2'
           }`}>
             Item {i + 1}: w={item.w}, v={item.v}
@@ -366,7 +366,7 @@ function KnapsackSection() {
                     const key = `${i},${j}`
                     const isCurrent = current === key
                     return (
-                      <td key={j} className={`w-9 h-7 text-center border border-gray-700/50 transition-all duration-200 ${
+                      <td key={j} className={`w-9 h-7 text-center border border-gray-700/50 transition-[background-color,color] duration-200 ${
                         isCurrent ? 'bg-yellow-600 text-ink-1 font-bold' :
                         val !== null && val > 0 ? 'bg-blue-900/50 text-blue-300' :
                         val === 0 ? 'bg-surface-2/40 text-ink-3' :
@@ -413,7 +413,7 @@ export default function DPVisualizer() {
       <div className="flex gap-2 mb-5 flex-wrap">
         {TABS.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
-            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+            className={`px-4 py-2 rounded-lg text-sm font-semibold transition-[background-color,color,box-shadow] ${
               tab === t.id
                 ? 'bg-yellow-600 text-ink-1 shadow-lg shadow-yellow-900/30'
                 : 'bg-surface-2 text-ink-2 hover:bg-gray-700 hover:text-ink-1'

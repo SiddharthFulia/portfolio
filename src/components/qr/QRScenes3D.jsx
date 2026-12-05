@@ -2344,7 +2344,7 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
           )}
           {transitionPct > 0 && (
             <div className='absolute bottom-3 left-3 md:w-56 w-[calc(100%-1.5rem)] pointer-events-none'>
-              <div className='rounded-md bg-surface-1/80 backdrop-blur-sm px-3 py-2 border border-line'>
+              <div className='rounded-md bg-surface-1/90 px-3 py-2 border border-line'>
                 <div className='text-[10px] uppercase tracking-wide text-ink-2 mb-1'>
                   Camera transition
                 </div>

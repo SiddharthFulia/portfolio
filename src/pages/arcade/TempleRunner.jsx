@@ -474,7 +474,7 @@ export default function TempleRunner() {
           <div className="flex flex-col items-start min-w-[64px]">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Monkey</span>
             <div className="w-16 h-2 bg-white/10 rounded-full overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all"
+              <div className="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-[width]"
                    style={{ width: `${Math.round(monkey * 100)}%` }} />
             </div>
           </div>

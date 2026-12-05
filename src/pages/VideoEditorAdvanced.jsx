@@ -102,7 +102,7 @@ export default function VideoEditorAdvanced() {
               </button>
               <button
                 onClick={() => navigate("/edit/library")}
-                className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-lg bg-accent text-accent-ink hover:opacity-90 font-semibold transition-all"
+                className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-lg bg-accent text-accent-ink hover:opacity-90 font-semibold transition-[opacity]"
               >
                 <AppstoreOutlined /> My Library
               </button>

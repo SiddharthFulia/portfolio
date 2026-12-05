@@ -137,7 +137,7 @@ export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
           >
             Auto-redirecting in {Math.max(0, Math.ceil((AUTO_NAV_DELAY - navProgress * AUTO_NAV_DELAY / 100) / 1000))}s...
           </span>
-          <div className="w-40 h-1 bg-white/20 rounded-full overflow-hidden backdrop-blur-sm">
+          <div className="w-40 h-1 bg-white/30 rounded-full overflow-hidden">
             <div
               className="h-full bg-cyan-400 rounded-full"
               style={{ width: `${navProgress}%`, transition: "width 0.05s linear" }}
@@ -150,7 +150,7 @@ export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
         {[1, 2, 3, 4].map((s) => (
           <div
             key={s}
-            className={`w-2 h-2 rounded-full transition-all duration-300 ${
+            className={`w-2 h-2 rounded-full transition-[background-color,transform] duration-300 ${
               currentStage === s ? "bg-amber-400 scale-125" : "bg-white/30"
             }`}
           />

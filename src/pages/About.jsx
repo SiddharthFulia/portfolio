@@ -313,12 +313,12 @@ const About = () => {
           </Reveal>
 
           {/* ── Terminal ── */}
-          <Reveal className="mt-16">
+          <Reveal className="cv-auto mt-16">
             <TypingTerminal />
           </Reveal>
 
           {/* ── GitHub contributions ── */}
-          <Reveal className="mt-8">
+          <Reveal className="cv-auto mt-8">
             <GlassCard className="p-5 sm:p-7">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base font-semibold text-ink-1">GitHub contributions</h3>
@@ -406,7 +406,7 @@ const About = () => {
           </div>
 
           {/* ── Skills ── */}
-          <div className="mt-28">
+          <div className="cv-auto mt-28">
             <Reveal>
               <p className="eyebrow">Skills</p>
               <h2 className="mt-3 text-h2 font-extrabold text-ink-1">
@@ -426,7 +426,7 @@ const About = () => {
           </div>
 
           {/* ── Tech Expertise ── */}
-          <div className="mt-28">
+          <div className="cv-auto-lg mt-28">
             <Reveal>
               <p className="eyebrow">What I build</p>
               <h2 className="mt-3 text-h2 font-extrabold text-ink-1">
@@ -446,7 +446,7 @@ const About = () => {
           </div>
 
           {/* ── Research & Publications ── */}
-          <div className="mt-28">
+          <div className="cv-auto-lg mt-28">
             <Reveal>
               <p className="eyebrow">Research</p>
               <h2 className="mt-3 text-h2 font-extrabold text-ink-1">
@@ -470,7 +470,7 @@ const About = () => {
                       {Cover && (
                         <Cover className="transition-transform duration-700 ease-out-expo group-hover:scale-[1.04]" />
                       )}
-                      <span className="absolute left-4 top-4 rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-accent backdrop-blur-sm">
+                      <span className="absolute left-4 top-4 rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-accent">
                         {pub.status}
                       </span>
                     </div>
@@ -508,7 +508,7 @@ const About = () => {
           </div>
 
           {/* ── Achievements ── */}
-          <div className="mt-28">
+          <div className="cv-auto mt-28">
             <Reveal>
               <p className="eyebrow">Achievements</p>
               <h2 className="mt-3 text-h2 font-extrabold text-ink-1">
@@ -544,7 +544,7 @@ const About = () => {
           </div>
 
           {/* ── Competitive Programming ── */}
-          <div className="mt-28">
+          <div className="cv-auto-lg mt-28">
             <Reveal>
               <p className="eyebrow">Competitive programming</p>
               <h2 className="mt-3 text-h2 font-extrabold text-ink-1">

@@ -952,7 +952,7 @@ export default function ChessPage() {
         {/* Back button — top-left corner, always visible */}
         <button onClick={() => setFullscreen(false)}
           className="absolute top-4 left-4 z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                     bg-surface-1/80 backdrop-blur border border-line-strong hover:border-accent/60
+                     bg-surface-1/90 border border-line-strong hover:border-accent/60
                      text-ink-1 hover:text-accent text-xs font-semibold transition-colors">
           <ArrowLeftOutlined /> Back
         </button>

@@ -794,7 +794,7 @@ export default function MiniRts() {
                     type="button"
                     key={k}
                     onClick={() => setSelBuilding(k === selBuilding ? null : k)}
-                    className={`rounded-lg border p-2 text-left transition-all ${selBuilding === k ? 'border-amber-400 bg-amber-400/10' : 'border-line hover:border-white/30'}`}
+                    className={`rounded-lg border p-2 text-left transition-[border-color,background-color] ${selBuilding === k ? 'border-amber-400 bg-amber-400/10' : 'border-line hover:border-white/30'}`}
                   >
                     <div className="flex items-center gap-2 mb-1">
                       <span className="w-3 h-3 rounded-sm" style={{ background: info.color }} />

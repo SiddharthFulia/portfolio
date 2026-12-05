@@ -20,7 +20,7 @@ export default function PieceSetPicker({ value, onChange }) {
             key={set.id}
             onClick={() => onChange(set.id)}
             title={`${set.label} · ${set.blurb}`}
-            className={`group relative aspect-square rounded-lg border-2 bg-surface-1/40 hover:bg-surface-1 transition-all overflow-hidden ${
+            className={`group relative aspect-square rounded-lg border-2 bg-surface-1/40 hover:bg-surface-1 transition-[background-color,border-color,box-shadow] overflow-hidden ${
               value === set.id
                 ? 'border-accent ring-2 ring-accent/40'
                 : 'border-line hover:border-line-strong'
@@ -32,10 +32,10 @@ export default function PieceSetPicker({ value, onChange }) {
               className="absolute inset-0 w-full h-full object-contain p-1"
               loading="lazy"
             />
-            <span className={`absolute bottom-0 left-0 right-0 text-[8px] font-semibold uppercase tracking-wider px-1 py-0.5 backdrop-blur-sm ${
+            <span className={`absolute bottom-0 left-0 right-0 text-[8px] font-semibold uppercase tracking-wider px-1 py-0.5 ${
               value === set.id
                 ? 'bg-accent/90 text-accent-ink'
-                : 'bg-bg/60 text-ink-2 group-hover:text-ink-1'
+                : 'bg-bg/80 text-ink-2 group-hover:text-ink-1'
             }`}>
               {set.label}
             </span>

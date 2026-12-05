@@ -56,7 +56,7 @@ export default function EnginePanel({ telemetry, status, thinking }) {
         <div className="mt-2">
           <div className="h-1 rounded-full bg-surface-2 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-accent-emerald via-accent to-accent-rose transition-all duration-300"
+              className="h-full bg-gradient-to-r from-accent-emerald via-accent to-accent-rose transition-[width] duration-300"
               style={{ width: `${telemetry.hashfull / 10}%` }}
             />
           </div>

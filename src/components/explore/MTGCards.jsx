@@ -157,7 +157,7 @@ const MTGCards = () => {
               <AnimatedCard key={c.id} tiltAmount={15}
                 effect={c.rarity === 'mythic' ? 'fire' : c.rarity === 'rare' ? 'electric' : c.rarity === 'uncommon' ? 'grass' : 'default'}
                 onClick={() => setSelected(c)}
-                className="cursor-pointer rounded-xl overflow-hidden ring-1 ring-white/5 hover:ring-white/20 transition-all">
+                className="cursor-pointer rounded-xl overflow-hidden ring-1 ring-white/5 hover:ring-white/20 transition-[box-shadow]">
                 <img src={c.image_uris?.normal || c.image_uris?.small} alt={c.name} loading="lazy"
                   className="w-full rounded-xl" />
               </AnimatedCard>

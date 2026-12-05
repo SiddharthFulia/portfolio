@@ -1,0 +1,60 @@
+// Same-document View Transitions for internal link clicks.
+// react-router-dom 6.17 has no `viewTransition` prop (landed in 6.19), so a
+// capture-phase document click listener intercepts plain left-clicks on
+// internal <a> links, calls preventDefault (router Links check
+// defaultPrevented, so no double navigation) and wraps navigate() in
+// document.startViewTransition + flushSync. tokens.css scopes the
+// crossfade to the route subtree (.vt-page, 220ms) and keeps the navbar
+// in its own group (.vt-navbar); html.vt-nav suppresses the fallback
+// .page-fade-in so the fade doesn't play twice. Popstate/back-forward and
+// unsupported browsers keep the plain CSS fade. If the clicked link sits
+// inside [data-vt-card], its [data-vt-poster] gets view-transition-name:
+// vt-card for a shared-element morph into the destination page.
+import { useEffect } from "react";
+import { flushSync } from "react-dom";
+import { useNavigate } from "react-router-dom";
+
+const reducedMotion = () => {
+  try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
+};
+
+export default function ViewTransitionNav() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (typeof document === "undefined" || !document.startViewTransition) return;
+
+    const onClick = (e) => {
+      if (e.defaultPrevented || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (!a) return;
+      if (a.target && a.target !== "_self") return;
+      if (a.hasAttribute("download")) return;
+      const href = a.getAttribute("href") || "";
+      if (!href.startsWith("/") || href.startsWith("//")) return;
+      if (reducedMotion()) return;
+      const to = href + (a.hash && !href.includes("#") ? a.hash : "");
+      if (to === window.location.pathname + window.location.search + window.location.hash) return;
+
+      e.preventDefault();
+
+      const poster = a.closest("[data-vt-card]")?.querySelector("[data-vt-poster]") || null;
+      if (poster) poster.style.viewTransitionName = "vt-card";
+      document.documentElement.classList.add("vt-nav");
+
+      const vt = document.startViewTransition(() => {
+        flushSync(() => navigate(to));
+      });
+      vt.finished.finally(() => {
+        if (poster) poster.style.viewTransitionName = "";
+        document.documentElement.classList.remove("vt-nav");
+      });
+    };
+
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [navigate]);
+
+  return null;
+}

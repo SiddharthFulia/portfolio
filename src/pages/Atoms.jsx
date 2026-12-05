@@ -1544,7 +1544,7 @@ function DecayGraph({ chain, currentSym, onPick }) {
             <button
               type='button'
               onClick={() => onPick(n.id)}
-              className={`px-2.5 py-2 rounded-lg border text-left transition-all
+              className={`px-2.5 py-2 rounded-lg border text-left transition-[background-color,border-color,box-shadow]
                 ${n.id === currentSym
                   ? 'bg-amber-500/15 border-amber-400/50 ring-1 ring-amber-400/40'
                   : n.mode === 'stable'

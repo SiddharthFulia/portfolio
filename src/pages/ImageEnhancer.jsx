@@ -2087,7 +2087,7 @@ function LibraryCard({ image, onDelete, selectMode = false, checked = false, onT
       {/* Selection checkbox — overlay when select-mode is on */}
       {selectMode && (
         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleSelect?.() }}
-          className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-all z-20 ${
+          className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-[background-color,color,border-color,box-shadow] z-20 ${
             checked
               ? 'bg-accent-cyan text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))] shadow-md'
               : 'bg-bg/70 text-ink-2 border border-line-strong hover:bg-bg/90 hover:text-ink-1'

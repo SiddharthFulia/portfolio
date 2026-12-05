@@ -189,7 +189,7 @@ const GlitchText = () => {
           <button
             key={f.name}
             onClick={() => setFontIdx(i)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-[background-color,color] ${
               fontIdx === i ? 'bg-pink-600 text-ink-1' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'
             }`}
           >
@@ -213,7 +213,7 @@ const GlitchText = () => {
           <button
             key={th.name}
             onClick={() => setThemeIdx(i)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-all ${
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-[background-color,color,border-color] ${
               themeIdx === i
                 ? 'bg-gray-700 text-ink-1 border border-gray-500'
                 : 'bg-surface-2 text-ink-3 hover:text-ink-2 border border-transparent'

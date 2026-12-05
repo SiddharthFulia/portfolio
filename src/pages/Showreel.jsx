@@ -195,14 +195,14 @@ export default function Showreel() {
           <div className="mt-12 flex flex-wrap items-center gap-4">
             <button
               onClick={() => navigate("/ai-video")}
-              className="group inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-all"
+              className="group inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-[background-color]"
             >
               Open AI Video Studio
               <ArrowRightOutlined className="text-[12px] transition-transform group-hover:translate-x-0.5" />
             </button>
             <button
               onClick={() => navigate("/ai-video?tab=cinema")}
-              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 backdrop-blur text-ink-1 hover:border-accent/50 font-semibold text-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 backdrop-blur text-ink-1 hover:border-accent/50 font-semibold text-sm transition-[border-color]"
             >
               Plan a Cinema render
             </button>
@@ -266,25 +266,25 @@ export default function Showreel() {
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={() => navigate("/ai-video")}
-              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-[background-color]"
             >
               <RocketOutlined /> Studio
             </button>
             <button
               onClick={() => navigate("/ai-video?tab=cinema")}
-              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-[border-color]"
             >
               Cinema
             </button>
             <button
               onClick={() => navigate("/splat")}
-              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-[border-color]"
             >
               Splat Viewer
             </button>
             <button
               onClick={() => navigate("/room")}
-              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-all"
+              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-[border-color]"
             >
               Room Designer
             </button>

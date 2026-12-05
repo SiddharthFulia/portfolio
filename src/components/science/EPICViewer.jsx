@@ -210,7 +210,7 @@ const EPICViewer = () => {
                 <button
                   key={img.identifier || i}
                   onClick={() => setSelectedIdx(i)}
-                  className={`shrink-0 snap-start relative rounded-xl overflow-hidden transition-all duration-300 ${
+                  className={`shrink-0 snap-start relative rounded-xl overflow-hidden transition-[box-shadow,transform,opacity,border-color] duration-300 ${
                     selectedIdx === i
                       ? 'ring-2 ring-cyan-400 scale-[1.02] shadow-lg shadow-cyan-900/30'
                       : 'opacity-60 hover:opacity-100 border border-line'

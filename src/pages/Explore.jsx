@@ -59,7 +59,7 @@ const Explore = () => (
 
     {/* ── Module grid ── */}
     <div className="mx-auto max-w-container px-6 pb-24">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="cv-auto-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {MODULES.map((m, i) => (
           <Reveal key={m.id} delay={(i % 3) * 0.06} className="h-full">
             <GlassCard

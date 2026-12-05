@@ -400,7 +400,7 @@ export default function Twenty48() {
             return (
               <div
                 key={t.id}
-                className="absolute rounded-lg flex items-center justify-center font-black transition-all duration-150 ease-out"
+                className="absolute rounded-lg flex items-center justify-center font-black transition-[left,top,background,color,font-size,box-shadow] duration-150 ease-out"
                 style={{
                   width: CELL, height: CELL,
                   left: GAP + t.x * (CELL + GAP),

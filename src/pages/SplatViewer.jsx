@@ -121,7 +121,7 @@ export default function SplatViewer() {
 
         {/* Editor frame */}
         <div
-          className={`relative overflow-hidden border border-line-strong bg-bg transition-all ${
+          className={`relative overflow-hidden border border-line-strong bg-bg transition-[border-radius] ${
             isFullscreen
               ? "fixed inset-0 z-50 rounded-none"
               : "rounded-3xl aspect-[16/10] sm:aspect-[16/9]"
@@ -182,7 +182,7 @@ export default function SplatViewer() {
                     <button
                       key={s.slug}
                       onClick={() => openSample(s.slug)}
-                      className={`group rounded-xl px-4 py-3 border text-left transition-all min-w-[200px] min-h-[44px] ${
+                      className={`group rounded-xl px-4 py-3 border text-left transition-[border-color,background-color] min-w-[200px] min-h-[44px] ${
                         active
                           ? "border-accent/60 bg-accent/10"
                           : "border-line bg-surface-1/60 hover:bg-surface-2 hover:border-accent/30"

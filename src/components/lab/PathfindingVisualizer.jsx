@@ -142,7 +142,7 @@ const PathfindingVisualizer = () => {
       <div className='flex flex-wrap gap-2 mb-4 items-center'>
         {['A*', 'BFS', 'DFS'].map(a => (
           <button key={a} onClick={() => { if (!running) setAlgo(a) }}
-            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-all
+            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-[background-color,color]
               ${algo === a ? 'bg-cyan-500 text-black' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
             {a}
           </button>

@@ -167,7 +167,7 @@ const WaveGenerator = () => {
           <button
             key={t}
             onClick={() => setWaveType(t)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] ${
               waveType === t
                 ? 'bg-cyan-600 text-ink-1 shadow-lg shadow-cyan-600/30'
                 : 'bg-surface-2 text-ink-2 hover:bg-gray-700'
@@ -201,7 +201,7 @@ const WaveGenerator = () => {
           <button
             key={c.name}
             onClick={() => setScheme(i)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-all ${
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-[background-color,color,border-color] ${
               scheme === i
                 ? 'bg-gray-700 text-ink-1 border border-gray-500'
                 : 'bg-surface-2 text-ink-3 hover:text-ink-2 border border-transparent'

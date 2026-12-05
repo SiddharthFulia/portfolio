@@ -57,8 +57,8 @@ export default function SmoothScroll({ children }) {
     if (reduce || nativeScroll) return; // native scroll — no Lenis instance
 
     const instance = new Lenis({
-      duration: 1.15,
-      easing: (t) => 1 - Math.pow(1 - t, 4),
+      duration: 1.0,
+      easing: (t) => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       touchMultiplier: 1.4,
     });

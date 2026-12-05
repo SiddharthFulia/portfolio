@@ -924,7 +924,7 @@ function StorageCard({ data, loading }) {
             </div>
             <div className="w-full h-2 rounded-full bg-surface-1 overflow-hidden">
               <div
-                className="h-full bg-amber-400 transition-all"
+                className="h-full bg-amber-400 transition-[width]"
                 style={{ width: `${diskPct || 0}%` }}
               />
             </div>
@@ -956,7 +956,7 @@ function StorageCard({ data, loading }) {
                   <span className={`font-mono ${txt}`}>{fmtBytes(b.sizeBytes)}</span>
                 </div>
                 <div className="h-1.5 rounded-full bg-surface-1 overflow-hidden">
-                  <div className={`h-full ${grad} transition-all`} style={{ width: `${pct}%` }} />
+                  <div className={`h-full ${grad} transition-[width]`} style={{ width: `${pct}%` }} />
                 </div>
                 <div className="text-[10px] text-ink-3 mt-1">{b.fileCount.toLocaleString()} files</div>
               </div>

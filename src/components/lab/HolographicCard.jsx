@@ -226,7 +226,7 @@ const HolographicCard = () => {
                 borderRadius: '50%',
                 background: `conic-gradient(from ${hover ? pos.x * 360 : 0}deg, #ff0080, #7928ca, #00d4ff, #00ff88, #ff0080)`,
                 padding: 2,
-                transition: 'all 0.3s ease',
+                transition: 'background 0.3s ease',
                 animation: hover ? 'none' : 'pulse-glow 3s ease-in-out infinite',
               }}
             >
@@ -282,7 +282,7 @@ const HolographicCard = () => {
               height: 1,
               background: `linear-gradient(90deg, transparent, rgba(120,80,255,${hover ? 0.5 : 0.2}), rgba(0,200,255,${hover ? 0.5 : 0.2}), transparent)`,
               marginBottom: 14,
-              transition: 'all 0.4s ease',
+              transition: 'background 0.4s ease',
             }}
           />
 
