@@ -470,7 +470,7 @@ const About = () => {
                       {Cover && (
                         <Cover className="transition-transform duration-700 ease-out-expo group-hover:scale-[1.04]" />
                       )}
-                      <span className="absolute left-4 top-4 rounded-md border border-accent/30 bg-surface-1/80 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-accent">
+                      <span className="absolute left-4 top-4 rounded-md border border-accent/30 bg-accent/10 px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-accent backdrop-blur-sm">
                         {pub.status}
                       </span>
                     </div>

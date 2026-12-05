@@ -15,11 +15,7 @@ import { motion, useReducedMotion } from "framer-motion";
 const EASE = [0.16, 1, 0.3, 1];
 const VIEWPORT = { amount: 0, margin: "0px 0px -80px 0px" };
 
-// blur defaults OFF (2026-12): animating CSS filter repaints the card
-// every frame — with several cards entering at once it visibly janks
-// scroll. opacity+transform composite on the GPU; pass blur explicitly
-// only for a hero element that animates alone.
-export default function Reveal({ children, delay = 0, y = 28, blur = false, className = "", as = "div", once = true }) {
+export default function Reveal({ children, delay = 0, y = 28, blur = true, className = "", as = "div", once = true }) {
   const reduce = useReducedMotion();
   const Tag = motion[as] ?? motion.div;
   if (reduce) return <div className={className}>{children}</div>;
@@ -27,8 +23,8 @@ export default function Reveal({ children, delay = 0, y = 28, blur = false, clas
   return (
     <Tag
       className={className}
-      initial={{ opacity: 0, y, ...(blur ? { filter: "blur(8px)" } : {}) }}
-      whileInView={{ opacity: 1, y: 0, ...(blur ? { filter: "blur(0px)" } : {}) }}
+      initial={{ opacity: 0, y, filter: blur ? "blur(8px)" : "blur(0px)" }}
+      whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       viewport={{ once, ...VIEWPORT }}
       transition={{ duration: 0.9, ease: EASE, delay }}
     >
@@ -58,8 +54,8 @@ function Item({ children, className = "" }) {
     <motion.div
       className={className}
       variants={{
-        hidden: { opacity: 0, y: 24 },
-        show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } },
+        hidden: { opacity: 0, y: 24, filter: "blur(6px)" },
+        show: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: 0.8, ease: EASE } },
       }}
     >
       {children}

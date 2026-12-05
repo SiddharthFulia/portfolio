@@ -264,9 +264,7 @@ html[data-route-kind="app"] body::after { display: none; }
 :root, [data-theme="dark"] { --ambient-strength: 10%; }
 [data-theme="light"]       { --ambient-strength: 14%; }
 .ambient-blob {
-  /* No filter: blur() here — the radial-gradient already fades to
-     transparent, and a 70px blur on a 40vw layer made every scroll
-     frame composite three near-viewport-sized GPU textures. */
+  filter: blur(70px);
   animation: ambient-drift 28s var(--ease-in-out) infinite alternate;
   will-change: transform;
 }

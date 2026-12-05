@@ -155,7 +155,7 @@ const StackChips = ({ items }) =>
   items?.length ? (
     <ul className="mt-4 flex flex-wrap gap-1.5">
       {items.map((s) => (
-        <li key={s} className="rounded-full border border-line bg-surface-1/90 px-2.5 py-1 font-mono text-[11px] text-ink-2">
+        <li key={s} className="rounded-full border border-line bg-surface-1/70 px-2.5 py-1 font-mono text-[11px] text-ink-2 backdrop-blur">
           {s}
         </li>
       ))}
