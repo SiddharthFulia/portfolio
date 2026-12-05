@@ -201,6 +201,17 @@ export const ENDPOINTS = {
   // against city_places for real coordinates, or geocodes as a fallback.
   PATHFINDING_RECOMMEND: '/api/pathfinding/recommend',
 
+  // Sentinel — live video decode + detection (see sentinel/CONTRACT.md).
+  // Session sub-paths appended at call site: /:id, /:id/upload-chunk,
+  // /:id/video, /:id/start, /:id/stop
+  SENTINEL_SESSIONS:    '/api/sentinel/sessions',
+  SENTINEL_RECORDINGS:  '/api/sentinel/recordings',   // /:id appended at call site
+  SENTINEL_FACES:       '/api/sentinel/faces',        // /:id appended for DELETE
+  SENTINEL_STATUS:      '/api/sentinel/status',
+  // WS paths — join with ws(s) base derived from VITE_BE_URL; /:sessionId appended
+  WS_LIVE_CLIENT:       '/ws/live-client',
+  WS_LIVE_CAMERA:       '/ws/live-camera',
+
   // Sandboxed code execution — powers the "Run" button on /algorithms.
   // Body: { language, code, stdin? }. BE proxies to a hidden upstream
   // sandbox, enforces 5s run / 15s compile / 256MB / 20KB source /
