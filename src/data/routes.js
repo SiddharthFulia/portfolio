@@ -33,6 +33,7 @@ export const ROUTES = [
   { path: "/showreel", title: "Showreel", blurb: "Cinematic chapter reel of the AI stack", cat: "ai" },
   { path: "/splat", title: "Splat Viewer", blurb: "Walk through Gaussian splats in the browser", cat: "ai" },
   { path: "/vision", title: "Vision", blurb: "Face mesh, YOLOv8 objects and OCR", cat: "ai" },
+  { path: "/sentinel", title: "Sentinel", blurb: "Live video decode + detection on a local RTX 5090", cat: "ai" },
 
   // Engineered
   { path: "/chess", title: "Chess", blurb: "Stockfish 17, 10 variants, puzzles, online play", cat: "eng", featured: true },

@@ -122,6 +122,8 @@ const FaceDetection = lazyWithReload(() => import("./pages/FaceDetection"));
 const Explore = lazyWithReload(() => import("./pages/Explore"));
 const ExploreModule = lazyWithReload(() => import("./pages/ExploreModule"));
 const AIChat = lazyWithReload(() => import("./pages/AIChat"));
+const Sentinel = lazyWithReload(() => import("./pages/Sentinel"));
+const SentinelReplay = lazyWithReload(() => import("./pages/SentinelReplay"));
 const AIVideo = lazyWithReload(() => import("./pages/AIVideo"));
 const ImageEnhancer = lazyWithReload(() => import("./pages/ImageEnhancer"));
 const AIStudio = lazyWithReload(() => import("./pages/AIStudio"));
@@ -140,8 +142,7 @@ const ImageEnhancerDetail = lazyWithReload(() => import("./pages/ImageEnhancerDe
 const LipsyncDetail = lazyWithReload(() => import("./pages/LipsyncDetail"));
 const AudioDetail = lazyWithReload(() => import("./pages/AudioDetail"));
 const CinemaDetail = lazyWithReload(() => import("./pages/CinemaDetail"));
-const CinemaRenderPage = lazyWithReload(() => import("./pages/CinemaRenderPage"));
-const SplatViewer = lazyWithReload(() => import("./pages/SplatViewer"));
+const CinemaRenderPage = lazyWithReload(() => import("./pages/CinemaRenderPage"));const SplatViewer = lazyWithReload(() => import("./pages/SplatViewer"));
 const Showreel = lazyWithReload(() => import("./pages/Showreel"));
 const RoomDesign = lazyWithReload(() => import("./pages/RoomDesign"));
 const VideoEditor         = lazyWithReload(() => import("./pages/VideoEditor"));
@@ -438,6 +439,7 @@ const ROUTE_TITLES = {
   '/settings'      : 'Settings · Sid',
   '/vision'        : 'Vision AI · Sid',
   '/face'          : 'Vision AI · Sid',
+  '/sentinel'      : 'Sentinel · Sid',
   '/lipsync'       : 'Lip Sync · Sid',
   '/splat'         : 'Splat Viewer · Sid',
   '/showreel'      : 'Showreel · Sid',
@@ -696,6 +698,8 @@ const App = () => {
           <Route path='/face' element={<Suspense fallback={<PageBoot />}><FaceDetection /></Suspense>} />
           <Route path='/explore' element={<Suspense fallback={<PageBoot />}><Explore /></Suspense>} />
           <Route path='/explore/:module' element={<Suspense fallback={<PageBoot />}><ExploreModule /></Suspense>} />
+          <Route path='/sentinel' element={<Suspense fallback={<PageBoot />}><Sentinel /></Suspense>} />
+          <Route path='/sentinel/r/:id' element={<Suspense fallback={<PageBoot />}><SentinelReplay /></Suspense>} />
           <Route path='/ai' element={<Suspense fallback={<PageBoot />}><AIChat /></Suspense>} />
           <Route path='/ai/:chatId' element={<Suspense fallback={<PageBoot />}><AIChat /></Suspense>} />
           {/* AI Video + Image Studio are fully public. Generate / browse / delete
@@ -753,8 +757,7 @@ const App = () => {
           {/* Render page — resumable live-logs view tied to a single
               render attempt. Must be registered BEFORE /cinema/:id so
               /cinema/render/<renderId> isn't swallowed as a projectId. */}
-          <Route path='/cinema/render/:renderId' element={<Suspense fallback={<PageBoot />}><CinemaRenderPage /></Suspense>} />
-          <Route path='/cinema/:id' element={<Suspense fallback={<PageBoot />}><CinemaDetail /></Suspense>} />
+          <Route path='/cinema/render/:renderId' element={<Suspense fallback={<PageBoot />}><CinemaRenderPage /></Suspense>} />          <Route path='/cinema/:id' element={<Suspense fallback={<PageBoot />}><CinemaDetail /></Suspense>} />
 
           {/* Splat viewer — in-browser Gaussian splat camera. */}
           <Route path='/splat'    element={<Suspense fallback={<PageBoot />}><SplatViewer /></Suspense>} />
