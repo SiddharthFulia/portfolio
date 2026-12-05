@@ -19,27 +19,24 @@ export const ROUTES = [
   { path: "/contact", title: "Contact", blurb: "Email, socials, form", primary: true },
 
   // AI Studios
-  { path: "/ai", title: "AI Chat", blurb: "Groq cloud + local Ollama models, multi-conversation", cat: "ai" },
-  { path: "/ai-studio", title: "AI Studio", blurb: "Prompt-first text, image and video studio", cat: "ai" },
-  { path: "/ai-video", title: "AI Video Studio", blurb: "Text and image to video on a local RTX 5090", cat: "ai", featured: true },
+  { path: "/ai", title: "Oracle", blurb: "Multimodal AI chat — Groq cloud + local 5090", cat: "ai" },
+  { path: "/ai-video", title: "Reel", blurb: "Text and image to video on a local RTX 5090", cat: "ai", featured: true },
   { path: "/ai-video?tab=cinema", title: "Cinema", blurb: "Multi-shot AI director: prompt → shots → stitched film", cat: "ai", featured: true },
-  { path: "/image-enhancer", title: "Image Studio", blurb: "Upscale and enhance, cloud or local GPU", cat: "ai" },
-  { path: "/audio", title: "Audio Studio", blurb: "TTS, speech-to-text and music generation", cat: "ai" },
-  { path: "/lipsync", title: "Lip Sync", blurb: "Audio + video → lip-synced talking heads", cat: "ai" },
-  { path: "/3d", title: "3D Studio", blurb: "Text to 3D mesh with Shap-E and Point-E", cat: "ai" },
-  { path: "/room", title: "Room Designer", blurb: "Room video → analysis → redesigned render", cat: "ai" },
+  { path: "/image-enhancer", title: "Chroma", blurb: "Image generate, enhance and upscale — cloud or local GPU", cat: "ai" },
+  { path: "/audio", title: "Tempo", blurb: "TTS, speech-to-text and music generation", cat: "ai" },
+  { path: "/lipsync", title: "Mimic", blurb: "Audio + video → lip-synced talking heads", cat: "ai" },
+  { path: "/3d", title: "Volume", blurb: "Text to 3D mesh with Shap-E and Point-E", cat: "ai" },
+  { path: "/room", title: "Chamber", blurb: "Room video → analysis → redesigned render", cat: "ai" },
   { path: "/realism", title: "Realism", blurb: "Prompt enrichment + image-to-video pipeline", cat: "ai" },
-  { path: "/edit", title: "Video Editor", blurb: "Timeline editor with a library of edits", cat: "ai" },
+  { path: "/edit", title: "Splice", blurb: "Drop, trim, crop, score and save in one pass", cat: "ai" },
   { path: "/showreel", title: "Showreel", blurb: "Cinematic chapter reel of the AI stack", cat: "ai" },
-  { path: "/splat", title: "Splat Viewer", blurb: "Walk through Gaussian splats in the browser", cat: "ai" },
+  { path: "/splat", title: "Splat", blurb: "Walk through Gaussian splats in the browser", cat: "ai" },
   { path: "/vision", title: "Vision", blurb: "Face mesh, YOLOv8 objects and OCR", cat: "ai" },
-  { path: "/sentinel", title: "Sentinel", blurb: "Live video decode + detection on a local RTX 5090", cat: "ai" },
+  { path: "/sentinel", title: "Sentinel", blurb: "Live video decode + crowd / fire / custom on a local RTX 5090", cat: "ai" },
 
   // Engineered
-  { path: "/chess", title: "Chess", blurb: "Stockfish 17, 10 variants, puzzles, online play", cat: "eng", featured: true },
-  { path: "/codex", title: "Codex", blurb: "50 hand-built browser games", cat: "eng", featured: true },
+  { path: "/chess", title: "Stockfish", blurb: "Full chess engine — 10 variants, puzzles, online play", cat: "eng", featured: true },
   { path: "/qr", title: "QR Compiler", blurb: "Reed–Solomon QR studio, artistic and scan-tested", cat: "eng" },
-  { path: "/osint", title: "OSINT Hub", blurb: "150+ intel APIs behind one interface", cat: "eng" },
   { path: "/pathfinding", title: "City Pathfinding", blurb: "A* and Dijkstra on real OpenStreetMap cities", cat: "eng" },
 
   // Science & simulations
@@ -56,6 +53,8 @@ export const ROUTES = [
   { path: "/gesture-hammy", title: "Gesture Hammy", blurb: "A hamster that reacts to your hands", cat: "game" },
 
   // Toolbox
+  { path: "/codex", title: "Codex", blurb: "50 hand-built browser games", cat: "tool", featured: true },
+  { path: "/osint", title: "OSINT Hub", blurb: "150+ intel APIs behind one interface", cat: "tool" },
   { path: "/lab", title: "Interactive Lab", blurb: "30 browser-native demos", cat: "tool" },
   { path: "/algorithms", title: "Algorithms", blurb: "30 step-through DSA topics with a code runner", cat: "tool" },
   { path: "/summarizer", title: "Summarizer", blurb: "Paste text, get the short version", cat: "tool" },
