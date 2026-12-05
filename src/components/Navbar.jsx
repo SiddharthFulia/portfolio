@@ -20,7 +20,10 @@ const Navbar = () => {
   const { theme, toggle: toggleTheme } = useTheme();
 
   useEffect(() => {
-    const a = new Audio(sakura);
+    // preload='none' — the 5 MB track must not download until first play.
+    const a = new Audio();
+    a.preload = 'none';
+    a.src = sakura;
     a.volume = 0.4;
     a.loop = true;
     audioRef.current = a;

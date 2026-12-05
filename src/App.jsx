@@ -18,6 +18,7 @@ import VaultModal from './components/VaultModal';
 import SmoothScroll from './components/redesign/motion/SmoothScroll';
 import ScrollProgress from './components/redesign/ui/ScrollProgress';
 import CommandPalette from './components/redesign/nav/CommandPalette';
+import { installRoutePrefetch } from './lib/routePrefetch';
 
 // Lazy import wrapper that auto-recovers from Vite/Vercel chunk-hash
 // mismatches. After a deploy, an open tab still has the OLD index.html
@@ -606,6 +607,7 @@ const useSiteTheme = () => {
 
 const App = () => {
   const mode = useSiteTheme();
+  useEffect(() => { installRoutePrefetch(); }, []);
   return (
     <ConfigProvider theme={{
       algorithm: mode === 'light' ? theme.defaultAlgorithm : theme.darkAlgorithm,
