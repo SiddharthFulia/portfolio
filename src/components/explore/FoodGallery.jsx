@@ -14,12 +14,13 @@
 //   GET  /search.php?s=<q>                      → search by name
 // All served fresh, no cache — safe to hammer.
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Input, Modal, Tag, Empty } from 'antd'
 import { SearchOutlined, ReloadOutlined, DownloadOutlined, PlayCircleOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 const API = 'https://www.themealdb.com/api/json/v1/1'
 
@@ -44,6 +45,7 @@ const FoodGallery = () => {
   const [selectedId, setSelectedId] = useState(null)
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
+  const lastQuery = useRef('')
 
   const loadCategory = useCallback(async (cat) => {
     setLoading(true)
@@ -78,6 +80,7 @@ const FoodGallery = () => {
     setLoading(true)
     setError(null)
     setSearch('')
+    lastQuery.current = ''
     try {
       // Pull 8 random cards in parallel; TheMealDB has ~300 recipes total,
       // so eight fetches will rarely all collide.
@@ -98,6 +101,17 @@ const FoodGallery = () => {
   }, [])
 
   useEffect(() => { loadCategory(category) }, [category, loadCategory])
+
+  // Search-as-you-type: fire once the text settles for 400ms. Clearing
+  // the input falls back to the active category list.
+  const debouncedSearch = useDebouncedValue(search, 400)
+  useEffect(() => {
+    const q = debouncedSearch.trim()
+    if (q === lastQuery.current) return
+    lastQuery.current = q
+    searchMeals(q)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch])
 
   const openDetail = async (id) => {
     setSelectedId(id)
@@ -149,7 +163,7 @@ const FoodGallery = () => {
           enterButton={<SearchOutlined />}
           value={search}
           onChange={e => setSearch(e.target.value)}
-          onSearch={searchMeals}
+          onSearch={(v) => { lastQuery.current = v.trim(); searchMeals(v) }}
           className="flex-1"
         />
         <Button variant="secondary" size="large" icon={<ReloadOutlined />} onClick={loadRandom}>
@@ -165,7 +179,7 @@ const FoodGallery = () => {
         {CATEGORIES.map(c => (
           <button
             key={c.id}
-            onClick={() => { setCategory(c.id); setSearch('') }}
+            onClick={() => { setCategory(c.id); setSearch(''); lastQuery.current = '' }}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors border ${
               category === c.id && !search
                 ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'

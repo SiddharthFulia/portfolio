@@ -17,6 +17,7 @@ import {
   adminCloudinaryUsage, adminCloudinaryResources, adminCloudinaryDelete,
 } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
+import { useDebouncedValue } from '../hooks/useDebouncedValue'
 
 // /settings — Vault-gated admin dashboard. Intentionally NOT in the public
 // nav; only the password-holder navigates here directly. Mirrors the
@@ -1026,6 +1027,13 @@ function DatabaseCard({ data, loading }) {
 // and paginates server-side. Supports a substring search too.
 function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChange, onQueryChange }) {
   const total = data?.total ?? (data?.queues?.length ?? 0)
+  // Filter-as-you-type: push to the server-side query once typing settles.
+  const [q, setQ] = useState(query)
+  const dq = useDebouncedValue(q, 400)
+  useEffect(() => {
+    if (dq !== query) onQueryChange(dq)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dq])
   return (
     <Card icon={<ApiOutlined />} title="Queues (RabbitMQ)" accent="amber">
       {!data ? (loading ? <CardSkeleton rows={8} /> : <Empty />) : data.configured === false ? (
@@ -1040,9 +1048,9 @@ function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChang
               size="small"
               allowClear
               placeholder="Filter queues…"
-              defaultValue={query}
+              value={q}
               onSearch={onQueryChange}
-              onChange={(e) => { if (!e.target.value) onQueryChange('') }}
+              onChange={(e) => setQ(e.target.value)}
               className="!max-w-[200px]"
             />
             <span className="text-[10px] text-ink-3 font-mono tabular-nums">

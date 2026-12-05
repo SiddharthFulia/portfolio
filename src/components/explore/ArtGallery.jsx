@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Input, Pagination, Modal, Empty, Descriptions, Tag } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { fetchArtworks } from '../../api/nasa'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 const IIIF = 'https://www.artic.edu/iiif/2'
 const imgUrl = (id, w = 843) => `${IIIF}/${id}/full/${w},/0/default.jpg`
@@ -38,10 +39,24 @@ const ArtGallery = () => {
     setLoading(false)
   }, [])
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { fetchData(search, page) }, [page])
 
-  const handleSearch = (val) => { setPage(1); fetchData(val, 1) }
-  const handleTag = (tag) => { setSearch(tag); setPage(1); fetchData(tag, 1) }
+  // Search-as-you-type: fire once the text settles for 400ms. The ref
+  // guards against refiring after button/Enter/tag already searched.
+  const debouncedSearch = useDebouncedValue(search, 400)
+  const lastQuery = useRef(search)
+  useEffect(() => {
+    const q = debouncedSearch.trim()
+    if (q === lastQuery.current) return
+    lastQuery.current = q
+    setPage(1)
+    fetchData(q, 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch])
+
+  const handleSearch = (val) => { lastQuery.current = val.trim(); setPage(1); fetchData(val, 1) }
+  const handleTag = (tag) => { lastQuery.current = tag; setSearch(tag); setPage(1); fetchData(tag, 1) }
 
   return (
     <div className="space-y-6">

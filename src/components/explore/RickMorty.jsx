@@ -5,12 +5,13 @@
 // because there are 826 characters and infinite scroll gets ugly on
 // filtered result sets.
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Input, Tag, Modal, Descriptions, Select, Pagination } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
 import { fetchRickMorty } from '../../api/nasa'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 const STATUS_COLORS = { Alive: 'green', Dead: 'red', unknown: 'default' }
 const STATUS_DOT = {
@@ -57,7 +58,21 @@ const RickMorty = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [page, statusFilter, speciesFilter])
 
-  const handleSearch = (val) => { setPage(1); fetchData(val, 1, statusFilter, speciesFilter) }
+  // Search-as-you-type: fire once the text settles for 400ms. The ref
+  // guards against refiring when the debounced value catches up with a
+  // search the button/Enter handler already ran.
+  const debouncedSearch = useDebouncedValue(search, 400)
+  const lastSearch = useRef('')
+  useEffect(() => {
+    const q = debouncedSearch.trim()
+    if (q === lastSearch.current) return
+    lastSearch.current = q
+    setPage(1)
+    fetchData(q, 1, statusFilter, speciesFilter)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch])
+
+  const handleSearch = (val) => { lastSearch.current = val.trim(); setPage(1); fetchData(val, 1, statusFilter, speciesFilter) }
 
   return (
     <div className="space-y-6">

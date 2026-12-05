@@ -7,13 +7,14 @@
 //
 // Colour identity chips render the classic W U B R G in-line.
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Input, Modal, Tag, Empty, message } from 'antd'
 import { SearchOutlined, ReloadOutlined, DownloadOutlined, CopyOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
 import { fetchMTG } from '../../api/nasa'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 const RARITY_COLORS = { common: 'default', uncommon: 'silver', rare: 'gold', mythic: 'orange' }
 
@@ -48,11 +49,13 @@ const MTGCards = () => {
   const [hasMore, setHasMore] = useState(false)
   const [page, setPage] = useState(1)
   const [loadingMore, setLoadingMore] = useState(false)
+  const lastQuery = useRef('')
 
   const loadRandom = useCallback(async () => {
     setLoading(true)
     setError(null)
     setSearch('')
+    lastQuery.current = ''
     const responses = await Promise.all(
       Array.from({ length: 8 }, () => fetchMTG({ random: 'true' }))
     )
@@ -92,7 +95,19 @@ const MTGCards = () => {
 
   useEffect(() => { loadRandom() }, [loadRandom])
 
-  const handleSearch = (val) => { setPage(1); searchCards(val, 1, false) }
+  // Search-as-you-type: fire once the text settles for 450ms. Clearing
+  // the input falls back to a fresh random 8 (searchCards('') → loadRandom).
+  const debouncedSearch = useDebouncedValue(search, 450)
+  useEffect(() => {
+    const q = debouncedSearch.trim()
+    if (q === lastQuery.current) return
+    lastQuery.current = q
+    setPage(1)
+    searchCards(q, 1, false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch])
+
+  const handleSearch = (val) => { lastQuery.current = val.trim(); setPage(1); searchCards(val, 1, false) }
 
   const download = async (url, name) => {
     try {
