@@ -4,15 +4,28 @@
 // alert timeline and a telemetry row. Pure render — all state comes
 // from useSentinelFeed at page level.
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AreaChart, Area, ResponsiveContainer, YAxis } from 'recharts'
 import { TeamOutlined, FireOutlined, DashboardOutlined, SmileOutlined, AimOutlined } from '@ant-design/icons'
 import { fmtPts } from './constants'
 
 const ALERT_FRESH_MS = 5000
 
+function fmtS(s) {
+  if (!s && s !== 0) return '—'
+  s = Math.max(0, Math.round(s))
+  const m = Math.floor(s / 60)
+  const r = s - m * 60
+  return m > 0 ? `${m}m ${String(r).padStart(2, '0')}s` : `${r}s`
+}
+
 export default function LiveStats({ feed, chosenPreset }) {
-  const { last, series, names, alerts, lastAlertAt } = feed
+  const { last, series, names, alerts, lastAlertAt, progress, logs } = feed
+  const logEnd = useRef(null)
+  useEffect(() => {
+    if (!logs?.length) return
+    logEnd.current?.scrollIntoView({ block: 'end', behavior: 'instant' })
+  }, [logs?.length])
 
   // The banner expires on a clock, not on an event — tick while fresh so
   // it disappears 5s after the last alert even if no new events arrive.
@@ -24,7 +37,7 @@ export default function LiveStats({ feed, chosenPreset }) {
   }, [lastAlertAt])
   const alertFresh = lastAlertAt > 0 && now - lastAlertAt < ALERT_FRESH_MS
 
-  if (!last && !alerts.length) return null
+  if (!last && !alerts.length && !progress && !logs?.length) return null
 
   const count = last?.people?.count ?? 0
   const runningPreset = last?.preset
@@ -150,6 +163,78 @@ export default function LiveStats({ feed, chosenPreset }) {
           {alerts.length > 20 && (
             <p className='text-[10px] text-ink-3 mt-2'>+ {alerts.length - 20} earlier — all land in the recording's event log.</p>
           )}
+        </div>
+      )}
+
+      {progress && (
+        <div className='glass-surface rounded-card p-4'>
+          <div className='flex flex-wrap items-baseline justify-between gap-2 mb-2'>
+            <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono inline-flex items-center gap-1.5'>
+              <DashboardOutlined aria-hidden /> Processing
+              {progress.crowd && (
+                <span className='ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-accent-rose/15 text-accent-rose border border-accent-rose/40'>
+                  crowd mode
+                </span>
+              )}
+            </p>
+            <p className='text-[11px] font-mono text-ink-3 tabular-nums'>
+              {progress.framesAnalyzed} frames
+              {progress.framesDropped > 0 ? ` · ${progress.framesDropped} dropped` : ' · 0 dropped'}
+            </p>
+          </div>
+          {typeof progress.pct === 'number' && (
+            <div className='h-2 w-full rounded-full bg-ink-1/10 overflow-hidden mb-2'>
+              <div
+                className='h-full bg-gradient-to-r from-accent to-accent-rose transition-[width] duration-300'
+                style={{ width: `${Math.round(progress.pct * 100)}%` }}
+              />
+            </div>
+          )}
+          <div className='grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] font-mono text-ink-2 tabular-nums'>
+            <div>
+              <p className='text-[10px] uppercase tracking-wider text-ink-3'>elapsed</p>
+              <p>{fmtS(progress.elapsedS)}</p>
+            </div>
+            <div>
+              <p className='text-[10px] uppercase tracking-wider text-ink-3'>eta</p>
+              <p>{typeof progress.etaS === 'number' ? fmtS(progress.etaS) : '—'}</p>
+            </div>
+            <div>
+              <p className='text-[10px] uppercase tracking-wider text-ink-3'>peak</p>
+              <p>{progress.peakPeople} ppl</p>
+            </div>
+            <div>
+              <p className='text-[10px] uppercase tracking-wider text-ink-3'>alerts</p>
+              <p>{progress.alerts}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {logs?.length > 0 && (
+        <div className='glass-surface rounded-card p-4'>
+          <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-2 inline-flex items-center gap-1.5'>
+            <DashboardOutlined aria-hidden /> Worker log · {logs.length}
+          </p>
+          <div className='max-h-48 overflow-y-auto rounded border border-line bg-black/40 p-2 font-mono text-[11px] leading-snug'>
+            {logs.map((l, i) => (
+              <div key={`${l.ts}-${i}`} className='flex gap-2'>
+                <span className='shrink-0 text-ink-3 tabular-nums'>
+                  {new Date(l.ts * 1000).toLocaleTimeString('en-GB', { hour12: false })}
+                </span>
+                <span className={`shrink-0 uppercase tracking-wider text-[10px] self-center ${
+                  l.level === 'error' ? 'text-red-400'
+                  : l.level === 'warning' ? 'text-amber-400'
+                  : 'text-ink-3'
+                }`}>
+                  {l.level.slice(0, 4)}
+                </span>
+                <span className='shrink-0 text-accent-rose'>{l.name}</span>
+                <span className='text-ink-1 break-all'>{l.msg}</span>
+              </div>
+            ))}
+            <div ref={logEnd} />
+          </div>
         </div>
       )}
 
