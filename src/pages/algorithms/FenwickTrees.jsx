@@ -18,7 +18,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, TextInput, Chip, OperationLog, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { BIT_CODE, BIT_SAMPLES } from './code/FenwickTrees'
@@ -37,15 +37,16 @@ function planUpdate(bit, arr, idx, delta) {
   const frames = []
   const n = arr.length
   const b = [...bit]
-  frames.push({ msg: `update index ${idx} by ${delta > 0 ? '+' : ''}${delta}`, touch: null })
+  const newArr = [...arr]; newArr[idx] += delta
+  // Each frame keeps the tree as it stands at that step.
+  frames.push({ msg: `update index ${idx} by ${delta > 0 ? '+' : ''}${delta}`, touch: null, bit, arr })
   let i = idx + 1
   while (i <= n) {
     b[i] += delta
-    frames.push({ touch: i, msg: `bit[${i}] += ${delta}; jump +low(${i})=${lowbit(i)}`, jump: lowbit(i) })
+    frames.push({ touch: i, msg: `bit[${i}] += ${delta}; jump +low(${i})=${lowbit(i)}`, jump: lowbit(i), bit: [...b], arr: newArr })
     i += lowbit(i)
   }
-  frames.push({ msg: 'done', touch: null })
-  const newArr = [...arr]; newArr[idx] += delta
+  frames.push({ msg: 'done', touch: null, bit: b, arr: newArr })
   return { frames, newBit: b, newArr }
 }
 
@@ -88,8 +89,8 @@ function BitChart({ bit, arr, activeSet, takeSet }) {
       {/* index labels along the top */}
       {arr.map((v, i) => (
         <g key={`hdr-${i}`}>
-          <text x={i * cellW + cellW / 2 + 16} y={10} fontSize={9} textAnchor="middle" fill="#9ca3af" fontFamily="ui-monospace">{i}</text>
-          <text x={i * cellW + cellW / 2 + 16} y={bars.length * H_ROW + 32} fontSize={9} textAnchor="middle" fill="#f3f4f6" fontFamily="ui-monospace">{v}</text>
+          <text x={i * cellW + cellW / 2 + 16} y={10} fontSize={9} textAnchor="middle" fill="rgb(var(--ink-2-c))" fontFamily="ui-monospace">{i}</text>
+          <text x={i * cellW + cellW / 2 + 16} y={bars.length * H_ROW + 32} fontSize={9} textAnchor="middle" fill="rgb(var(--ink-1-c))" fontFamily="ui-monospace">{v}</text>
         </g>
       ))}
       {bars.map((b) => {
@@ -144,38 +145,58 @@ export default function FenwickTrees() {
     return s
   }, [frames, engine.i])
 
+  // An update is a preview until it is committed. The next operation works
+  // on what is on screen, so it commits the pending update first.
+  const liveArr = pendingArr || arr, liveBit = pendingBit || bit
+  const last = arr.length - 1
+  const show = (frames, nextMode) => { setFrames(frames); setMode(nextMode); engine.reset() }
+  const reject = (msg) => show([{ msg, err: true, bit: liveBit, arr: liveArr }], mode)
+  const keep = () => { setArr(liveArr); setPendingBit(null); setPendingArr(null) }
+
   const doUpdate = () => {
-    const i = Math.max(0, Math.min(arr.length - 1, Number(ui) | 0))
-    const d = Number(ud); if (Number.isNaN(d)) return
-    const { frames, newBit, newArr } = planUpdate(bit, arr, i, d)
-    setFrames(frames); setMode('update'); setPendingBit(newBit); setPendingArr(newArr); engine.reset()
+    const i = readInt(ui, 0, last), d = readInt(ud)
+    if (i === null) return reject(`idx must be a whole number from 0 to ${last}`)
+    if (d === null) return reject('delta must be a whole number from -9999 to 9999')
+    const { frames, newBit, newArr } = planUpdate(liveBit, liveArr, i, d)
+    keep()
+    setPendingBit(newBit); setPendingArr(newArr)
+    show(frames, 'update')
   }
   const doPrefix = () => {
-    const r = Math.max(0, Math.min(arr.length - 1, Number(pr) | 0))
-    const { frames } = planPrefix(bit, r)
-    setFrames(frames); setMode('prefix'); setPendingBit(null); setPendingArr(null); engine.reset()
+    const r = readInt(pr, 0, last)
+    if (r === null) return reject(`r must be a whole number from 0 to ${last}`)
+    keep()
+    show(planPrefix(liveBit, r).frames, 'prefix')
   }
   const doRange = () => {
-    const l = Math.max(0, Number(rl) | 0), r = Math.max(0, Math.min(arr.length - 1, Number(rr) | 0))
+    const l = readInt(rl, 0, last), r = readInt(rr, 0, last)
+    if (l === null || r === null || l > r) return reject(`the range must satisfy 0 ≤ l ≤ r ≤ ${last}`)
+    keep()
     // prefix(r) - prefix(l-1)
-    const A = planPrefix(bit, r).frames.map(f => ({ ...f, msg: `[prefix(r)] ${f.msg}` }))
-    const B = l === 0 ? [] : planPrefix(bit, l - 1).frames.map(f => ({ ...f, msg: `[prefix(l-1)] ${f.msg}` }))
-    const sumR = planPrefix(bit, r).result
-    const sumL = l === 0 ? 0 : planPrefix(bit, l - 1).result
-    const combined = [...A, ...B, { msg: `range [${l}, ${r}] = ${sumR} - ${sumL} = ${sumR - sumL}`, result: sumR - sumL }]
-    setFrames(combined); setMode('range'); engine.reset()
+    const A = planPrefix(liveBit, r)
+    const B = l === 0 ? { frames: [], result: 0 } : planPrefix(liveBit, l - 1)
+    show([
+      ...A.frames.map(f => ({ ...f, msg: `[prefix(r)] ${f.msg}` })),
+      ...B.frames.map(f => ({ ...f, msg: `[prefix(l-1)] ${f.msg}` })),
+      { msg: `range [${l}, ${r}] = ${A.result} - ${B.result} = ${A.result - B.result}`, result: A.result - B.result },
+    ], 'range')
   }
-  const commit = () => { if (pendingArr) { setArr(pendingArr); setPendingArr(null); setPendingBit(null) } }
+  const commit = () => { keep(); show([{ msg: 'update committed' }], mode) }
+  const doReset = () => {
+    setArr(INITIAL); setPendingBit(null); setPendingArr(null)
+    show([{ msg: 'reset' }], mode)
+  }
 
   const activeLine = useMemo(() => {
-    if (!current || !current.msg) return -1
+    if (!current || !current.msg || current.err) return -1
     if (mode === 'update') {
       if (current.msg.startsWith('bit[')) return 2
-      if (current.msg.startsWith('update')) return 0
+      if (current.msg.startsWith('update index')) return 0
       return -1
     }
-    if (current.msg.startsWith('sum +=')) return 8
-    if (current.msg.startsWith('prefix')) return 5
+    if (current.msg.includes('sum +=')) return 8
+    if (current.msg.includes('prefix sum up')) return 5
+    if (current.msg.includes('prefix[')) return 10
     return -1
   }, [current, mode])
 
@@ -183,15 +204,15 @@ export default function FenwickTrees() {
     <><ExplanationBlock>
         <p>
           A <b>Binary Indexed Tree</b> (Fenwick) is a compact structure for
-          prefix sums with point updates: both O(log n). It uses only <b>n + 1</b>
+          prefix sums with point updates: both O(log n). It uses only <b>n + 1</b>{' '}
           integers of extra space (vs ~4n for a segment tree). The whole
-          thing runs on one trick — the <b>lowbit</b> function
+          thing runs on one trick — the <b>lowbit</b> function{' '}
           <code> i &amp; -i</code>, which extracts the least significant
           1-bit of i.
         </p>
         <p>
           <b>Interpretation:</b> bit[i] stores the sum of arr[i - low(i) + 1 ..
-          i]. That range is exactly 2<sup>k</sup> long, where k is the position
+          i], counting the array from 1. That range is exactly 2<sup>k</sup> long, where k is the position
           of the low bit. So bit[6] (=110b) covers 2 elements; bit[8] (=1000b)
           covers 8; bit[3] (=11b) covers 1. The chart below draws each bit
           index as a bar over its covered range so this responsibility
@@ -201,13 +222,13 @@ export default function FenwickTrees() {
           <b>Update</b> walks upward, adding lowbit each time — that's how it
           reaches every ancestor that contains i. <b>Prefix sum</b> walks
           downward, subtracting lowbit each time — that skips over already-
-          accounted-for ranges. Both paths visit at most log₂(n) nodes.
+          accounted-for ranges. Both paths visit at most ⌊log₂ n⌋ + 1 nodes.
         </p>
       </ExplanationBlock>
 
       <VisualiserSection>
         <VizPanel>
-          <BitChart bit={pendingBit || bit} arr={pendingArr || arr} activeSet={activeSet} takeSet={takeSet} />
+          <BitChart bit={current?.bit || bit} arr={current?.arr || arr} activeSet={activeSet} takeSet={takeSet} />
           <div className="mt-3 flex gap-2 flex-wrap justify-center">
             <Chip tone="amber">n = {arr.length}</Chip>
             <Chip tone="fuchsia">log₂ n ≈ {Math.ceil(Math.log2(arr.length))}</Chip>
@@ -220,24 +241,16 @@ export default function FenwickTrees() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-          />
+          <StepControls {...engine.controls} />
           <div className="h-px bg-white/10 my-1" />
 
-          <Field label="Point update" helper="Adds delta to arr[idx].">
+          <Field label="Point update" helper="Adds delta to arr[idx]. A preview until you commit; the next operation commits it too.">
             <div className="grid grid-cols-2 gap-1.5">
               <TextInput value={ui} onChange={setUi} placeholder="idx" />
               <TextInput value={ud} onChange={setUd} placeholder="delta" />
             </div>
             <Button variant="primary" size="small" onClick={doUpdate} className="mt-1.5 w-full">Update</Button>
-            <Button variant="success" size="small" onClick={commit} className="mt-1.5 w-full">Commit Update</Button>
+            <Button variant="success" size="small" onClick={commit} disabled={!pendingArr} className="mt-1.5 w-full">Commit Update</Button>
           </Field>
 
           <Field label="Prefix sum" helper="Sum from 0..r.">
@@ -253,7 +266,7 @@ export default function FenwickTrees() {
             <Button variant="accent" size="small" onClick={doRange} className="mt-1.5 w-full">Range Sum</Button>
           </Field>
 
-          <Button variant="subtle" size="small" onClick={() => { setArr(INITIAL); engine.reset() }}>Reset Array</Button>
+          <Button variant="subtle" size="small" onClick={doReset}>Reset Array</Button>
         </ControlsPanel>
       </VisualiserSection>
 
@@ -276,10 +289,9 @@ export default function FenwickTrees() {
           BITs are competitive-programming's favourite tool for order-statistics
           problems (count inversions, k-th smallest online) because they nail
           both memory (n words) and cache locality (a flat array).
-          Analytics systems that need running counts over sliding windows
-          (a la MongoDB's index-only counts, DuckDB's window aggregates) use
-          the same idea. And any "how many elements less than x are still
-          alive" question in a game engine's collision system.
+          They fit any running count that also changes: live leaderboards
+          ("how many players score above x?"), cumulative histograms, and the
+          adaptive arithmetic coders that Peter Fenwick designed them for.
         </p>
       </RealWorldCard></>
   )

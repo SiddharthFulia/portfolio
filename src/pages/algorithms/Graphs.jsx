@@ -6,13 +6,12 @@
 //     from two angles.
 //
 // Layout: nodes are placed on a circle for stability. Edges are drawn
-// as straight lines (or curved arcs when directed to distinguish
-// a→b from b→a).
+// as straight lines; a directed pair a→b and b→a is drawn side by side.
 
-import { useMemo, useRef, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, Field, TextInput, Chip,
+  MultiLangCode, ComplexityTable, RealWorldCard, Field, TextInput, FormNote, Chip, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { GRAPH_CODE, GRAPH_SAMPLES } from './code/Graphs'
@@ -25,6 +24,9 @@ const INITIAL = {
   ],
 }
 
+const MAX_NODES = 12
+const NODE_R = 18
+
 function nodeLayout(nodes, w = 340, h = 260) {
   const R = Math.min(w, h) / 2 - 34
   const cx = w / 2, cy = h / 2
@@ -35,7 +37,7 @@ function nodeLayout(nodes, w = 340, h = 260) {
   })
 }
 
-function AdjacencyList({ nodes, edges, directed }) {
+function AdjacencyList({ nodes, edges, directed, weighted }) {
   const map = new Map(nodes.map(n => [n, []]))
   for (const [u, v, w] of edges) {
     map.get(u)?.push({ to: v, w })
@@ -52,7 +54,7 @@ function AdjacencyList({ nodes, edges, directed }) {
               ? <span className="text-ink-3">∅</span>
               : map.get(n).map((e, i) => (
                 <span key={i} className="inline-block bg-surface-2 border border-line-strong rounded px-1.5 py-0.5 mr-1 mb-1">
-                  {e.to}{e.w != null ? `(${e.w})` : ''}
+                  {e.to}{weighted ? `(${e.w})` : ''}
                 </span>
               ))}
           </span>
@@ -65,7 +67,7 @@ function AdjacencyList({ nodes, edges, directed }) {
 function AdjacencyMatrix({ nodes, edges, directed, weighted }) {
   const idx = new Map(nodes.map((n, i) => [n, i]))
   const n = nodes.length
-  const M = Array.from({ length: n }, () => Array(n).fill(0))
+  const M = Array.from({ length: n }, () => Array(n).fill(null))
   for (const [u, v, w] of edges) {
     const i = idx.get(u), j = idx.get(v)
     const val = weighted ? w : 1
@@ -89,10 +91,10 @@ function AdjacencyMatrix({ nodes, edges, directed, weighted }) {
                 <td
                   key={j}
                   className={`p-1 w-8 h-6 text-center border ${
-                    M[i][j] ? 'bg-accent-emerald/15 border-accent-emerald/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'border-line text-ink-3'
+                    M[i][j] !== null ? 'bg-accent-emerald/15 border-accent-emerald/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'border-line text-ink-3'
                   }`}
                 >
-                  {M[i][j] || '·'}
+                  {M[i][j] ?? '·'}
                 </td>
               ))}
             </tr>
@@ -109,26 +111,36 @@ function GraphCanvas({ nodes, edges, directed, weighted }) {
   return (
     <svg viewBox="0 0 340 260" className="w-full max-w-md mx-auto">
       <defs>
-        <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto">
           <path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24" />
         </marker>
       </defs>
       {edges.map(([u, v, w], i) => {
         const p1 = posById.get(u), p2 = posById.get(v)
         if (!p1 || !p2) return null
-        const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2
+        // Stop at the node's rim so the arrowhead is not hidden under it,
+        // and shift each half of an a→b / b→a pair to its own side.
+        const len = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1
+        const dx = (p2.x - p1.x) / len, dy = (p2.y - p1.y) / len
+        const paired = directed && edges.some(([a, b]) => a === v && b === u)
+        const off = paired ? 7 : 0
+        const trim = Math.sqrt(NODE_R ** 2 - off ** 2) + 1
+        const x1 = p1.x + dx * trim - dy * off, y1 = p1.y + dy * trim + dx * off
+        const x2 = p2.x - dx * trim - dy * off, y2 = p2.y - dy * trim + dx * off
+        const t = paired ? 0.35 : 0.5
+        const mx = x1 + (x2 - x1) * t, my = y1 + (y2 - y1) * t
         return (
           <g key={i}>
             <motion.line
               initial={false}
-              animate={{ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y }}
+              animate={{ x1, y1, x2, y2 }}
               stroke="#9ca3af"
               strokeWidth={2}
               markerEnd={directed ? 'url(#arrow)' : undefined}
             />
             {weighted && (
               <g>
-                <rect x={mx - 10} y={my - 8} width={20} height={13} rx={3} fill="#111" stroke="#fbbf24" />
+                <rect x={mx - 11} y={my - 8} width={22} height={13} rx={3} fill="#111" stroke="#fbbf24" />
                 <text x={mx} y={my + 2} fontSize={9} textAnchor="middle" fill="#fbbf24" fontFamily="ui-monospace">{w}</text>
               </g>
             )}
@@ -137,7 +149,7 @@ function GraphCanvas({ nodes, edges, directed, weighted }) {
       })}
       {pts.map(p => (
         <motion.g key={p.id} initial={false} animate={{ x: p.x, y: p.y }}>
-          <circle r={18} fill="#1f2937" stroke="#fbbf24" strokeWidth={2} />
+          <circle r={NODE_R} fill="#1f2937" stroke="#fbbf24" strokeWidth={2} />
           <text y={5} textAnchor="middle" fontSize={13} fill="#fef3c7" fontFamily="ui-monospace">{p.id}</text>
         </motion.g>
       ))}
@@ -156,23 +168,48 @@ export default function Graphs() {
   const [edgeV, setEdgeV] = useState('E')
   const [edgeW, setEdgeW] = useState('6')
 
+  const [note, setNote] = useState('')
+
+  const clean = (s) => String(s).trim().toUpperCase()
+  // Undirected a–b and b–a are the same edge.
+  const sameEdge = (e, u, v, dir = directed) =>
+    (e[0] === u && e[1] === v) || (!dir && e[0] === v && e[1] === u)
+
   const addNode = () => {
-    const nn = String(newNode).trim().toUpperCase()
-    if (!nn || nodes.includes(nn)) return
-    setNodes([...nodes, nn])
+    const nn = clean(newNode)
+    if (!nn) return setNote('Type a node name first.')
+    if (nodes.includes(nn)) return setNote(`Node ${nn} already exists.`)
+    if (nodes.length >= MAX_NODES) return setNote(`The drawing holds up to ${MAX_NODES} nodes.`)
+    setNodes([...nodes, nn]); setNote('')
   }
   const removeNode = () => {
-    const nn = String(newNode).trim().toUpperCase()
-    if (!nn) return
+    const nn = clean(newNode)
+    if (!nodes.includes(nn)) return setNote(nn ? `There is no node ${nn}.` : 'Type a node name first.')
     setNodes(nodes.filter(x => x !== nn))
-    setEdges(edges.filter(([u, v]) => u !== nn && v !== nn))
+    setEdges(edges.filter(([u, v]) => u !== nn && v !== nn)); setNote('')
   }
   const addEdge = () => {
-    if (!nodes.includes(edgeU) || !nodes.includes(edgeV) || edgeU === edgeV) return
-    setEdges([...edges, [edgeU, edgeV, Number(edgeW) || 1]])
+    const u = clean(edgeU), v = clean(edgeV)
+    const w = readInt(edgeW, -99, 999)
+    const missing = [u, v].find(x => !nodes.includes(x))
+    if (missing !== undefined) return setNote(missing ? `There is no node ${missing}.` : 'Type both end nodes first.')
+    if (u === v) return setNote('An edge needs two different nodes.')
+    if (weighted && w === null) return setNote('Weight must be a whole number from -99 to 999.')
+    // Adding an edge that is already there changes its weight.
+    const old = edges.find(e => sameEdge(e, u, v))
+    const weight = weighted ? w : old?.[2] ?? w ?? 1
+    setEdges(old ? edges.map(e => e === old ? [e[0], e[1], weight] : e) : [...edges, [u, v, weight]])
+    setNote('')
   }
   const removeEdge = () => {
-    setEdges(edges.filter(([u, v]) => !(u === edgeU && v === edgeV) && !(!directed && u === edgeV && v === edgeU)))
+    const u = clean(edgeU), v = clean(edgeV)
+    if (!edges.some(e => sameEdge(e, u, v))) return setNote(`There is no edge ${u || '?'} to ${v || '?'}.`)
+    setEdges(edges.filter(e => !sameEdge(e, u, v))); setNote('')
+  }
+  const pickDirected = (next) => {
+    // Going undirected folds a→b and b→a into the first of the two.
+    if (!next) setEdges(edges.filter((e, i) => edges.findIndex(o => sameEdge(o, e[0], e[1], false)) === i))
+    setDirected(next); setNote('')
   }
 
   return (
@@ -214,7 +251,7 @@ export default function Graphs() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
             <div className="rounded-lg border border-line bg-surface-2/60 p-3">
               <div className="text-[10px] text-ink-3 uppercase tracking-widest mb-2">Adjacency list</div>
-              <AdjacencyList nodes={nodes} edges={edges} directed={directed} />
+              <AdjacencyList nodes={nodes} edges={edges} directed={directed} weighted={weighted} />
             </div>
             <div className="rounded-lg border border-line bg-surface-2/60 p-3">
               <div className="text-[10px] text-ink-3 uppercase tracking-widest mb-2">Adjacency matrix</div>
@@ -226,8 +263,8 @@ export default function Graphs() {
         <ControlsPanel>
           <Field label="Graph type" helper="Directed reads edges as one-way.">
             <div className="grid grid-cols-2 gap-1.5">
-              <Button variant={directed ? 'ghost' : 'primary'} size="small" onClick={() => setDirected(false)}>Undirected</Button>
-              <Button variant={directed ? 'primary' : 'ghost'} size="small" onClick={() => setDirected(true)}>Directed</Button>
+              <Button variant={directed ? 'ghost' : 'primary'} size="small" onClick={() => pickDirected(false)}>Undirected</Button>
+              <Button variant={directed ? 'primary' : 'ghost'} size="small" onClick={() => pickDirected(true)}>Directed</Button>
             </div>
             <div className="grid grid-cols-2 gap-1.5 mt-1.5">
               <Button variant={weighted ? 'ghost' : 'primary'} size="small" onClick={() => setWeighted(false)}>Unweighted</Button>
@@ -236,7 +273,7 @@ export default function Graphs() {
           </Field>
 
           <Field label="Node" helper="Add / remove by name.">
-            <TextInput value={newNode} onChange={setNewNode} placeholder="name" />
+            <TextInput value={newNode} onChange={setNewNode} placeholder="name" maxLength={3} />
             <div className="grid grid-cols-2 gap-1.5 mt-1.5">
               <Button variant="primary" size="small" onClick={addNode}>Add Node</Button>
               <Button variant="danger" size="small" onClick={removeNode}>Remove Node</Button>
@@ -245,8 +282,8 @@ export default function Graphs() {
 
           <Field label="Edge" helper="From, To, Weight.">
             <div className="grid grid-cols-3 gap-1">
-              <TextInput value={edgeU} onChange={setEdgeU} placeholder="u" />
-              <TextInput value={edgeV} onChange={setEdgeV} placeholder="v" />
+              <TextInput value={edgeU} onChange={setEdgeU} placeholder="u" maxLength={3} />
+              <TextInput value={edgeV} onChange={setEdgeV} placeholder="v" maxLength={3} />
               <TextInput value={edgeW} onChange={setEdgeW} placeholder="w" />
             </div>
             <div className="grid grid-cols-2 gap-1.5 mt-1.5">
@@ -255,7 +292,9 @@ export default function Graphs() {
             </div>
           </Field>
 
-          <Button variant="subtle" size="small" onClick={() => { setNodes(INITIAL.nodes); setEdges(INITIAL.edges) }}>Reset</Button>
+          <FormNote>{note}</FormNote>
+
+          <Button variant="subtle" size="small" onClick={() => { setNodes(INITIAL.nodes); setEdges(INITIAL.edges); setNote('') }}>Reset</Button>
         </ControlsPanel>
       </VisualiserSection>
 

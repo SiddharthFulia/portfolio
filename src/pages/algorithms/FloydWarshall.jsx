@@ -11,8 +11,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { InputNumber } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 
 function mulberry32(seed) {
@@ -45,7 +45,7 @@ function genGraph(n, density, seed) {
 function fwFrames(dist0) {
   const n = dist0.length
   const dist = dist0.map(r => r.slice())
-  const frames = [{ dist: dist.map(r => r.slice()), k: -1, changed: new Set(), msg: 'initial', line: 0 }]
+  const frames = [{ dist: dist.map(r => r.slice()), k: -1, changed: new Set(), msg: 'initial', phase: 'init' }]
   for (let k = 0; k < n; k++) {
     const changedThisK = new Set()
     for (let i = 0; i < n; i++) {
@@ -61,10 +61,10 @@ function fwFrames(dist0) {
       k,
       changed: changedThisK,
       msg: `k = ${k} · ${changedThisK.size} cells updated`,
-      line: 3,
+      phase: 'fill',
     })
   }
-  frames.push({ dist: dist.map(r => r.slice()), k: -1, changed: new Set(), msg: 'done', line: 4 })
+  frames.push({ dist: dist.map(r => r.slice()), k: -1, changed: new Set(), msg: 'done', phase: 'done' })
   return frames
 }
 
@@ -242,25 +242,20 @@ const FW_SAMPLES = [
   { name: 'Isolated',       description: 'No edges — infinities stay', stdin: '', expected: '' },
 ]
 
-const ACTIVE_MAP = {
-  pseudo: { init: 0, fill: 5, done: 6 },
-  c:      { init: 3, fill: 9, done: 13 },
-  cpp:    { init: 4, fill: 10, done: 14 },
-  python: { init: 3, fill: 10, done: 12 },
-  java:   { init: 1, fill: 7, done: 11 },
-  rust:   { init: 1, fill: 9, done: 12 },
-}
-function activeLinesFor(frame) {
-  const kind = frame?.k == null || frame.k < 0
-    ? (frame?.msg === 'done' ? 'done' : 'init')
-    : 'fill'
-  const out = {}
-  for (const lang of Object.keys(ACTIVE_MAP)) {
-    const v = ACTIVE_MAP[lang][kind]
-    if (typeof v === 'number') out[lang] = v
-  }
-  return out
-}
+const activeLinesFor = lineMap(CODE, {
+  init: {
+    pseudo: 'dist = adjacency matrix', c: 'for (int k = 0;', cpp: 'int n = (int)dist.size();',
+    python: 'n = len(dist)', java: 'int n = dist.length;', rust: 'let n = dist.len();',
+  },
+  fill: {
+    pseudo: 'dist[i][j] = dist[i][k] + dist[k][j]', c: 'dist[i][j] = via;',
+    cpp: 'dist[i][j] = via;', python: 'dist[i][j] = via', java: 'dist[i][j] = via;',
+    rust: 'dist[i][j] = via;',
+  },
+  done: {
+    pseudo: '# After iteration k', python: 'return dist',
+  },
+})
 
 function Matrix({ dist, k, changed }) {
   const n = dist.length
@@ -274,7 +269,7 @@ function Matrix({ dist, k, changed }) {
             {Array.from({ length: n }, (_, j) => (
               <th
                 key={j}
-                className={`px-2 py-1 text-center font-medium ${j === k ? 'text-amber-300' : 'text-ink-1/45'}`}
+                className={`px-2 py-1 text-center font-medium ${j === k ? TONE.amber : 'text-ink-1/60'}`}
                 style={{ minWidth: cellSize }}
               >
                 {j}
@@ -286,7 +281,7 @@ function Matrix({ dist, k, changed }) {
           {dist.map((row, i) => (
             <tr key={i}>
               <th
-                className={`px-2 py-1 text-center font-medium ${i === k ? 'text-amber-300' : 'text-ink-1/45'}`}
+                className={`px-2 py-1 text-center font-medium ${i === k ? TONE.amber : 'text-ink-1/60'}`}
               >
                 {i}
               </th>
@@ -294,13 +289,13 @@ function Matrix({ dist, k, changed }) {
                 const isChanged = changed.has(`${i}-${j}`)
                 const inCol = j === k
                 const inRow = i === k
-                let cls = 'bg-black/40 text-ink-1/85'
-                if (isChanged) cls = 'bg-emerald-400/30 text-emerald-100 border-emerald-300/60'
-                else if (inRow || inCol) cls = 'bg-amber-400/10 text-amber-100'
+                let cls = 'bg-ink-1/[0.04] text-ink-1/85'
+                if (isChanged) cls = 'bg-emerald-400/30 text-ink-1 border-emerald-300/60'
+                else if (inRow || inCol) cls = 'bg-amber-400/10 text-ink-1'
                 return (
                   <td
                     key={j}
-                    className={`px-2 py-1 text-center border border-white/5 ${cls}`}
+                    className={`px-2 py-1 text-center border border-ink-1/[0.06] ${cls}`}
                     style={{ minWidth: cellSize, height: 32 }}
                   >
                     {v >= INF / 2 ? '∞' : v}
@@ -322,7 +317,7 @@ export default function FloydWarshall() {
   const dist0 = useMemo(() => genGraph(n, density, seed), [n, density, seed])
   const frames = useMemo(() => fwFrames(dist0), [dist0])
   const [idx, setIdx] = useState(0)
-  const { i, playing, play, pause, step, reset, speed, setSpeed } = useStepEngine({
+  const { i, reset, controls } = useStepEngine({
     frameCount: frames.length,
     onFrame: setIdx,
   })
@@ -332,8 +327,8 @@ export default function FloydWarshall() {
   return (
     <><ExplanationBlock>
         <p>
-          Floyd–Warshall computes shortest paths between <b>every</b>
-          pair of vertices in <TeX tex='O(V^3)' /> time and
+          Floyd–Warshall computes shortest paths between <b>every</b>{' '}
+          pair of vertices in <TeX tex='O(V^3)' /> time and{' '}
           <TeX tex='O(V^2)' /> space. Beats <b>V</b> runs of Dijkstra
           when the graph is dense or when edge weights can be negative
           (as long as there's no negative cycle).
@@ -341,10 +336,10 @@ export default function FloydWarshall() {
         <p>
           The core insight: at iteration <TeX tex='k' />, the DP invariant
           is that <TeX tex='dist[i][j]' /> equals the shortest path using
-          only intermediate nodes in <TeX tex='\\{0, \\dots, k-1\\}' />.
+          only intermediate nodes in <TeX tex='\{0, \dots, k-1\}' />.
           Adding node <TeX tex='k' /> lets us either keep the current
           path or route through <TeX tex='k' />:
-          {' '}<TeX tex='\\min(dist[i][j],\\ dist[i][k] + dist[k][j])' />.
+          {' '}<TeX tex='\min(dist[i][j],\ dist[i][k] + dist[k][j])' />.
         </p>
         <p>
           The visualiser highlights the current <TeX tex='k' /> row and
@@ -361,18 +356,15 @@ export default function FloydWarshall() {
         </VizPanel>
         <ControlsPanel>
           <Field label='Node count'>
-            <InputNumber min={3} max={9} value={n} onChange={v => setN(v || 3)} className='w-full' />
+            <IntInput min={3} max={9} value={n} onChange={setN} />
           </Field>
           <Field label='Edge density' helper='Probability of any (i,j) edge.'>
-            <InputNumber min={0.1} max={0.9} step={0.05} value={density} onChange={v => setDensity(v || 0.4)} className='w-full' />
+            <InputNumber min={0.1} max={0.9} step={0.05} value={density} onChange={v => v !== null && setDensity(v)} className='w-full' />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
-          <StepControls
-            playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
-            speed={speed} onSpeed={setSpeed}
-          />
+          <StepControls {...controls} />
           <div className='pt-2 flex gap-1.5 flex-wrap'>
             <Chip tone='amber'>current k row/col</Chip>
             <Chip tone='emerald'>updated cell</Chip>
@@ -381,7 +373,7 @@ export default function FloydWarshall() {
         </ControlsPanel>
       </VisualiserSection>
 
-      <MultiLangCode title='Floyd–Warshall — all-pairs shortest paths' code={CODE} samples={FW_SAMPLES} activeLines={activeLinesFor(f)} />
+      <MultiLangCode title='Floyd–Warshall — all-pairs shortest paths' code={CODE} samples={FW_SAMPLES} activeLines={activeLinesFor(f?.phase)} />
 
       <ComplexityTable rows={[
         { op: 'Floyd–Warshall',    best: 'O(V^3)',      avg: 'O(V^3)',       worst: 'O(V^3)',       space: 'O(V^2)' },
@@ -391,35 +383,35 @@ export default function FloydWarshall() {
       ]} />
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Path reconstruction</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Path reconstruction</h2>
         <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           Distances alone aren't a route. To reconstruct the path, keep
           a second matrix <TeX tex='next[i][j]' /> — the first node on
           the shortest path from <TeX tex='i' /> to <TeX tex='j' />.
-          Update whenever <TeX tex='dist[i][j]' /> updates via
+          Update whenever <TeX tex='dist[i][j]' /> updates via{' '}
           <TeX tex='next[i][j] = next[i][k]' />. Then to reconstruct,
           keep following <TeX tex='next' /> pointers.
         </p>
       </section>
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Related APSP algorithms</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Related APSP algorithms</h2>
         <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
-            <b>Johnson's algorithm</b> — <TeX tex='O(V^2 \\log V + VE)' />{' '}
+            <b>Johnson's algorithm</b> — <TeX tex='O(V^2 \log V + VE)' />{' '}
             on sparse graphs. Uses Bellman–Ford once to reweight
             negative edges, then runs Dijkstra from each vertex on the
             non-negative graph.
           </li>
           <li>
-            <b>Seidel's algorithm</b> — <TeX tex='O(V^\\omega \\log V)' />{' '}
+            <b>Seidel's algorithm</b> — <TeX tex='O(V^\omega \log V)' />{' '}
             on unweighted undirected graphs via matrix multiplication.
             Theoretical breakthrough, rarely used in practice.
           </li>
           <li>
-            <b>Warshall's transitive closure</b> — replace
-            <TeX tex='+' /> and <TeX tex='\\min' /> with <TeX tex='\\lor' />{' '}
-            and <TeX tex='\\land' />. Same algorithm computes
+            <b>Warshall's transitive closure</b> — replace{' '}
+            <TeX tex='+' /> and <TeX tex='\min' /> with <TeX tex='\lor' />{' '}
+            and <TeX tex='\land' />. Same algorithm computes
             "is there a path?" instead of "how short?".
           </li>
         </ul>
@@ -431,10 +423,10 @@ export default function FloydWarshall() {
           precomputation for a city with a few hundred landmarks,
           latency matrices in an intra-datacenter fabric. Also used
           inside the transitive closure of relations (reachability,
-          regular expression → DFA construction, Warshall's original).
+          DFA → regular expression conversion, Kleene's algorithm).
         </p>
         <p>
-          Detect a negative cycle: if any diagonal entry
+          Detect a negative cycle: if any diagonal entry{' '}
           <TeX tex='dist[i][i] < 0' /> after the algorithm finishes, the
           graph has one.
         </p>

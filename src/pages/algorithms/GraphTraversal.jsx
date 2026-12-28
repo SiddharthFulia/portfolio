@@ -5,10 +5,9 @@
 // (spring layout is nice but a distraction here).
 
 import { useEffect, useMemo, useState } from 'react'
-import { InputNumber } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, linkEngines, MultiLangCode,
+  ComplexityTable, RealWorldCard, Field, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 import { CODE as TRAVERSAL_CODE, BFS_SAMPLES, DFS_SAMPLES } from './code/GraphTraversal'
 
@@ -21,6 +20,9 @@ function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+
+// A spanning tree uses n-1 of the n(n-1)/2 possible edges.
+const maxExtraEdges = (n) => Math.min(20, (n * (n - 1)) / 2 - (n - 1))
 
 // Build a random connected graph — spanning tree + extra edges.
 function genGraph(n, extraEdges, seed) {
@@ -41,7 +43,7 @@ function genGraph(n, extraEdges, seed) {
     adj[parent].add(shuffled[i])
   }
   let added = 0
-  while (added < extraEdges) {
+  while (added < Math.min(extraEdges, maxExtraEdges(n))) {
     const a = Math.floor(rng() * n)
     const b = Math.floor(rng() * n)
     if (a !== b && !adj[a].has(b)) {
@@ -52,6 +54,7 @@ function genGraph(n, extraEdges, seed) {
 }
 
 // ─── BFS + DFS frame builders ─────────────────
+// `line` is the 0-indexed pseudocode line each frame shows.
 function bfsFrames(adj, start) {
   const visited = new Set()
   const q = [start]
@@ -64,16 +67,16 @@ function bfsFrames(adj, start) {
     if (visited.has(u)) continue
     visited.add(u)
     order.push(u)
-    frames.push({ kind: 'visit', u, visited: new Set(visited), q: q.slice(), order: order.slice(), parent: new Map(parent), line: 3 })
+    frames.push({ kind: 'visit', u, visited: new Set(visited), q: q.slice(), order: order.slice(), parent: new Map(parent), line: 7 })
     for (const v of adj[u]) {
       if (!visited.has(v) && !q.includes(v)) {
         q.push(v)
         parent.set(v, u)
-        frames.push({ kind: 'enqueue', u, v, visited: new Set(visited), q: q.slice(), order: order.slice(), parent: new Map(parent), line: 6 })
+        frames.push({ kind: 'enqueue', u, v, visited: new Set(visited), q: q.slice(), order: order.slice(), parent: new Map(parent), line: 11 })
       }
     }
   }
-  frames.push({ kind: 'done', visited: new Set(visited), q: [], order: order.slice(), parent, line: 8 })
+  frames.push({ kind: 'done', visited: new Set(visited), q: [], order: order.slice(), parent, line: 12 })
   return frames
 }
 
@@ -89,41 +92,19 @@ function dfsFrames(adj, start) {
     if (visited.has(u)) continue
     visited.add(u)
     order.push(u)
-    frames.push({ kind: 'visit', u, visited: new Set(visited), stack: stack.slice(), order: order.slice(), parent: new Map(parent), line: 3 })
+    frames.push({ kind: 'visit', u, visited: new Set(visited), stack: stack.slice(), order: order.slice(), parent: new Map(parent), line: 8 })
     for (let k = adj[u].length - 1; k >= 0; k--) {
       const v = adj[u][k]
       if (!visited.has(v)) {
         stack.push(v)
-        if (!parent.has(v)) parent.set(v, u)
-        frames.push({ kind: 'push', u, v, visited: new Set(visited), stack: stack.slice(), order: order.slice(), parent: new Map(parent), line: 6 })
+        parent.set(v, u) // the latest push is the one that gets popped
+        frames.push({ kind: 'push', u, v, visited: new Set(visited), stack: stack.slice(), order: order.slice(), parent: new Map(parent), line: 9 })
       }
     }
   }
-  frames.push({ kind: 'done', visited: new Set(visited), stack: [], order: order.slice(), parent, line: 8 })
+  frames.push({ kind: 'done', visited: new Set(visited), stack: [], order: order.slice(), parent, line: 4 })
   return frames
 }
-
-const BFS_PSEUDO = [
-  'visited = {}',
-  'queue = [start]',
-  'while queue not empty:',
-  '  u = queue.dequeue()',
-  '  visited.add(u)',
-  '  for v in adj[u]:',
-  '    if v not in visited: queue.enqueue(v)',
-  '# order = level-by-level',
-]
-
-const DFS_PSEUDO = [
-  'visited = {}',
-  'stack = [start]',
-  'while stack not empty:',
-  '  u = stack.pop()',
-  '  visited.add(u)',
-  '  for v in adj[u]:',
-  '    if v not in visited: stack.push(v)',
-  '# order = deep-first',
-]
 
 function GraphSVG({ nodes, adj, frame, tone = 'amber' }) {
   const isVisited = (id) => frame?.visited?.has(id)
@@ -170,13 +151,13 @@ function GraphSVG({ nodes, adj, frame, tone = 'amber' }) {
 }
 
 function FrontierList({ label, items, tone }) {
-  const color = tone === 'rose' ? 'text-rose-300 border-rose-300/40 bg-rose-400/10' : 'text-cyan-300 border-cyan-300/40 bg-cyan-400/10'
+  const color = tone === 'rose' ? 'text-ink-1 border-rose-300/40 bg-rose-400/10' : 'text-ink-1 border-cyan-300/40 bg-cyan-400/10'
   return (
     <div className='mt-2'>
-      <div className='text-[10px] uppercase tracking-widest text-ink-1/45 mb-1'>{label} [{items.length}]</div>
+      <div className='text-[10px] uppercase tracking-widest text-ink-1/60 mb-1'>{label} [{items.length}]</div>
       <div className='flex flex-wrap gap-1'>
         {items.length === 0
-          ? <span className='text-xs text-ink-1/40 italic'>empty</span>
+          ? <span className='text-xs text-ink-1/60 italic'>empty</span>
           : items.map((v, i) => (
               <span key={i} className={`rounded border font-mono text-xs px-2 py-0.5 ${color}`}>{v}</span>
             ))
@@ -189,8 +170,8 @@ function FrontierList({ label, items, tone }) {
 function OrderList({ order }) {
   return (
     <div className='mt-2 min-w-0'>
-      <div className='text-[10px] uppercase tracking-widest text-ink-1/45 mb-1'>visit order</div>
-      <div className='text-xs font-mono text-emerald-300 break-words'>{order.join(' → ') || '—'}</div>
+      <div className='text-[10px] uppercase tracking-widest text-ink-1/60 mb-1'>visit order</div>
+      <div className={`text-xs font-mono ${TONE.emerald} break-words`}>{order.join(' → ') || '—'}</div>
     </div>
   )
 }
@@ -199,9 +180,9 @@ export default function GraphTraversal() {
   const [n, setN] = useState(8)
   const [seed, setSeed] = useState(3)
   const [extra, setExtra] = useState(3)
-  const [start, setStart] = useState(0)
+  const [pickedStart, setStart] = useState(0)
+  const start = pickedStart < n ? pickedStart : 0
   const { nodes, adj } = useMemo(() => genGraph(n, extra, seed), [n, seed, extra])
-  useEffect(() => { if (start >= n) setStart(0) }, [n, start])
   const bfsAll = useMemo(() => bfsFrames(adj, start), [adj, start])
   const dfsAll = useMemo(() => dfsFrames(adj, start), [adj, start])
 
@@ -218,14 +199,16 @@ export default function GraphTraversal() {
         <p>
           BFS and DFS are the same skeleton — mark visited, expand
           neighbours — with different frontier data structures. BFS uses
-          a <b>queue</b> (FIFO), so it visits level-by-level. DFS uses a
+          a <b>queue</b> (FIFO), so it visits level-by-level. DFS uses a{' '}
           <b> stack</b> (LIFO), so it drills all the way down one branch
           before backtracking.
         </p>
         <p>
           Both run in <TeX tex='O(V + E)' /> on adjacency lists. Below,
           both run from the same start node on the same random graph —
-          watch how the two frontiers diverge.
+          watch how the two frontiers diverge. The drawing keeps the DFS
+          stack in plain sight; the code lets the call stack do that job.
+          Both visit the nodes in the same order.
         </p>
       </ExplanationBlock>
 
@@ -248,31 +231,23 @@ export default function GraphTraversal() {
         </VizPanel>
         <ControlsPanel>
           <Field label='Node count'>
-            <InputNumber min={4} max={16} value={n} onChange={v => setN(v || 4)} className='w-full' />
+            <IntInput min={4} max={16} value={n} onChange={setN} />
           </Field>
           <Field label='Extra edges' helper='On top of a spanning tree.'>
-            <InputNumber min={0} max={20} value={extra} onChange={v => setExtra(v ?? 0)} className='w-full' />
+            <IntInput min={0} max={maxExtraEdges(n)} value={Math.min(extra, maxExtraEdges(n))} onChange={setExtra} />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
           <Field label='Start node'>
-            <InputNumber min={0} max={n - 1} value={start} onChange={v => setStart(v ?? 0)} className='w-full' />
+            <IntInput min={0} max={n - 1} value={start} onChange={setStart} />
           </Field>
-          <StepControls
-            playing={bfsEng.playing || dfsEng.playing}
-            onPlay={() => { bfsEng.play(); dfsEng.play() }}
-            onPause={() => { bfsEng.pause(); dfsEng.pause() }}
-            onStep={() => { bfsEng.step(); dfsEng.step() }}
-            onReset={() => { bfsEng.reset(); dfsEng.reset() }}
-            speed={bfsEng.speed}
-            onSpeed={(v) => { bfsEng.setSpeed(v); dfsEng.setSpeed(v) }}
-          />
+          <StepControls {...linkEngines(bfsEng, dfsEng)} />
         </ControlsPanel>
       </VisualiserSection>
 
-      <MultiLangCode title='BFS' code={TRAVERSAL_CODE.bfs} samples={BFS_SAMPLES} />
-      <MultiLangCode title='DFS' code={TRAVERSAL_CODE.dfs} samples={DFS_SAMPLES} />
+      <MultiLangCode title='BFS' code={TRAVERSAL_CODE.bfs} samples={BFS_SAMPLES} activeLines={{ pseudo: bfsF.line }} />
+      <MultiLangCode title='DFS' code={TRAVERSAL_CODE.dfs} samples={DFS_SAMPLES} activeLines={{ pseudo: dfsF.line }} />
 
       <ComplexityTable rows={[
         { op: 'BFS',                   best: 'O(V+E)', avg: 'O(V+E)', worst: 'O(V+E)', space: 'O(V)' },

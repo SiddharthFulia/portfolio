@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, TextInput, FormNote, OperationLog,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { TREES_PRE, TREES_IN, TREES_POST, TREES_LEVEL, TREES_SAMPLES } from './code/Trees'
@@ -124,7 +124,6 @@ function removeNode(root, v) {
   }
 }
 function addChild(root, parentV, val) {
-  if (!root) return null
   if (root.v === parentV) {
     return { ...root, children: [...root.children, mkNode(val)] }
   }
@@ -134,7 +133,8 @@ function addChild(root, parentV, val) {
 /* ---------- render ---------- */
 
 function TreeSVG({ root, visits, currentIdx }) {
-  const positions = useMemo(() => layoutTree(root), [root])
+  const positions = useMemo(() => (root ? layoutTree(root) : []), [root])
+  if (!root) return <div className="text-ink-3 text-sm py-16 text-center">empty tree — add a node to start a new one</div>
   const byId = new Map(positions.map(p => [p.id, p]))
   const w = Math.max(320, Math.max(...positions.map(p => p.x)) + 30)
   const h = Math.max(200, Math.max(...positions.map(p => p.y)) + 40)
@@ -179,6 +179,9 @@ function TreeSVG({ root, visits, currentIdx }) {
 }
 
 const TRAVERSAL_CODE = { pre: TREES_PRE, in: TREES_IN, post: TREES_POST, level: TREES_LEVEL }
+// 0-indexed pseudocode line that says visit(node).
+const VISIT_LINE = { pre: 1, in: 3, post: 3, level: 4 }
+const MAX_NODES = 24
 
 export default function Trees() {
   const [root, setRoot] = useState(seedTree())
@@ -196,13 +199,24 @@ export default function Trees() {
   const [child, setChild] = useState('J')
   const [delV, setDelV] = useState('F')
 
+  const [note, setNote] = useState('')
+
+  // Names are how you point at a node, so they have to be unique.
+  const clean = (s) => s.trim().toUpperCase()
   const doAdd = () => {
-    if (!parent || !child) return
-    setRoot(prev => addChild(prev, parent, child))
-    engine.reset()
+    const p = clean(parent), c = clean(child)
+    if (!c) return setNote('Type a name for the new node.')
+    if (findNode(root, c)) return setNote(`Node ${c} already exists.`)
+    if (visits.length >= MAX_NODES) return setNote(`The drawing holds up to ${MAX_NODES} nodes.`)
+    if (root && !findNode(root, p)) return setNote(p ? `There is no node ${p}.` : 'Type the parent first.')
+    setRoot(root ? addChild(root, p, c) : mkNode(c)); setNote(''); engine.reset()
   }
-  const doRemove = () => { setRoot(prev => removeNode(prev, delV)); engine.reset() }
-  const doReset = () => { NID = 100; setRoot(seedTree()); engine.reset() }
+  const doRemove = () => {
+    const v = clean(delV)
+    if (!findNode(root, v)) return setNote(v ? `There is no node ${v}.` : 'Type the node to remove.')
+    setRoot(removeNode(root, v)); setNote(''); engine.reset()
+  }
+  const doReset = () => { NID = 100; setRoot(seedTree()); setNote(''); engine.reset() }
 
   const visitFrames = useMemo(() => visits.map((v, i) => ({ msg: `visit ${v.v}`, i })), [visits])
 
@@ -246,7 +260,7 @@ export default function Trees() {
                   key={`${v.id}-${i}`}
                   initial={{ scale: 0.6, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
-                  className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-900/40 border border-emerald-700 text-emerald-200"
+                  className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/40 text-ink-1"
                 >
                   {v.v}
                 </motion.span>
@@ -259,16 +273,7 @@ export default function Trees() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-            stepLabel="Next visit"
-          />
+          <StepControls {...engine.controls} />
           <div className="h-px bg-white/10 my-1" />
 
           <Field label="Traversal" helper="Pick an order, then Play.">
@@ -291,16 +296,18 @@ export default function Trees() {
 
           <Field label="Add child" helper="Attaches a new child under the named parent.">
             <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={parent} onChange={setParent} placeholder="parent" />
-              <TextInput value={child} onChange={setChild} placeholder="new" />
+              <TextInput value={parent} onChange={setParent} placeholder="parent" maxLength={3} />
+              <TextInput value={child} onChange={setChild} placeholder="new" maxLength={3} />
             </div>
             <Button variant="primary" size="small" onClick={doAdd} className="mt-1.5 w-full">Add Child</Button>
           </Field>
 
           <Field label="Remove subtree" helper="Removes node and everything under it.">
-            <TextInput value={delV} onChange={setDelV} placeholder="value" />
+            <TextInput value={delV} onChange={setDelV} placeholder="value" maxLength={3} />
             <Button variant="danger" size="small" onClick={doRemove} className="mt-1.5 w-full">Remove Subtree</Button>
           </Field>
+
+          <FormNote>{note}</FormNote>
 
           <Button variant="subtle" size="small" onClick={doReset}>Reset Tree</Button>
         </ControlsPanel>
@@ -310,7 +317,7 @@ export default function Trees() {
         title={`Implementation — ${order}-order`}
         code={TRAVERSAL_CODE[order]}
         samples={TREES_SAMPLES}
-        activeLines={{ pseudo: currentIdx >= 0 ? 1 : -1 }}
+        activeLines={{ pseudo: currentIdx >= 0 ? VISIT_LINE[order] : -1 }}
       />
 
       <ComplexityTable rows={[

@@ -9,10 +9,9 @@
 // step, either accept (glow amber) or reject (fade gray).
 
 import { useEffect, useMemo, useState } from 'react'
-import { InputNumber } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 
@@ -183,22 +182,25 @@ const GI_SAMPLES = [
   { name: 'No overlap',    description: 'All disjoint — pick everything',          stdin: '', expected: '' },
 ]
 
-const ACTIVE_MAP = {
-  pseudo: { sort: 0, accept: 5, reject: 4, done: 7 },
-  c:      { sort: 10, accept: 14, reject: 12, done: 18 },
-  cpp:    { sort: 7, accept: 13, reject: 11, done: 16 },
-  python: { sort: 3, accept: 7, reject: 6, done: 8 },
-  java:   { sort: 5, accept: 9, reject: 8, done: 13 },
-  rust:   { sort: 3, accept: 7, reject: 6, done: 10 },
-}
-function activeLinesFor(kind) {
-  const out = {}
-  for (const lang of Object.keys(ACTIVE_MAP)) {
-    const v = ACTIVE_MAP[lang][kind]
-    if (typeof v === 'number') out[lang] = v
-  }
-  return out
-}
+const activeLinesFor = lineMap(CODE, {
+  sort: {
+    pseudo: 'sort intervals by end time', c: 'qsort(', cpp: 'std::sort(', python: 'sorted(',
+    java: 'Arrays.sort(', rust: 'sort_by_key(',
+  },
+  accept: {
+    pseudo: 'chosen.push(iv)', c: 'out[k++] = iv[i];', cpp: 'chosen.push_back(x)',
+    python: 'chosen.append(', java: 'chosen.add(x)', rust: 'chosen.push(x)',
+  },
+  reject: {
+    pseudo: 'if iv.start >= lastEnd', c: 'if (iv[i].start >= last_end)',
+    cpp: 'if (x.start >= last_end)', python: 'if start >= last_end',
+    java: 'if (x[0] >= lastEnd)', rust: 'if x.0 >= last_end',
+  },
+  done: {
+    pseudo: 'return chosen', c: 'return k;', cpp: 'return chosen;', python: 'return chosen',
+    java: 'return chosen.toArray', rust: '    chosen',
+  },
+})
 
 function Timeline({ intervals, frame, span }) {
   if (!intervals.length) return null
@@ -214,7 +216,7 @@ function Timeline({ intervals, frame, span }) {
       {Array.from({ length: span + 1 }, (_, i) => (
         <g key={i}>
           <line x1={scale(i)} x2={scale(i)} y1={rows * rowH + 6} y2={rows * rowH + 12} stroke='#475569' />
-          {i % 5 === 0 && <text x={scale(i)} y={rows * rowH + 18} fontSize={7} textAnchor='middle' fill='#94a3b8'>{i}</text>}
+          {i % 5 === 0 && <text x={scale(i)} y={rows * rowH + 18} fontSize={7} textAnchor='middle' fill='rgb(var(--ink-2-c))'>{i}</text>}
         </g>
       ))}
       {/* current-lastEnd marker */}
@@ -225,6 +227,12 @@ function Timeline({ intervals, frame, span }) {
         const isAccepted = frame?.accepted?.includes(iv.id)
         const isCur = frame?.cur === r
         const fill = isAccepted ? '#fbbf24' : isCur ? '#fb7185' : '#475569'
+        // Short bars cannot hold their label: put it beside them.
+        const label = `[${iv.start},${iv.end})`
+        const labelW = label.length * 5.5 + 6
+        const x1 = scale(iv.start), x2 = scale(iv.end)
+        const inside = x2 - x1 >= labelW
+        const left = !inside && x2 + labelW > W
         return (
           <g key={iv.id}>
             <rect
@@ -236,8 +244,12 @@ function Timeline({ intervals, frame, span }) {
               opacity={isAccepted ? 1 : isCur ? 1 : 0.55}
               rx={2}
             />
-            <text x={scale(iv.start) + 3} y={r * rowH + 15} fontSize={9} fill='#0b0b0f' fontFamily='ui-monospace, monospace'>
-              [{iv.start},{iv.end})
+            <text
+              x={inside ? x1 + 3 : left ? x1 - 3 : x2 + 3} y={r * rowH + 15}
+              textAnchor={left ? 'end' : 'start'} fontSize={9} fontFamily='ui-monospace, monospace'
+              fill={inside && (isAccepted || isCur) ? '#0b0b0f' : 'rgb(var(--ink-1-c))'}
+            >
+              {label}
             </text>
           </g>
         )
@@ -253,7 +265,7 @@ export default function GreedyIntervals() {
   const input = useMemo(() => genIntervals(n, seed, span), [n, seed, span])
   const frames = useMemo(() => buildFrames(input), [input])
   const [idx, setIdx] = useState(0)
-  const { i, playing, play, pause, step, reset, speed, setSpeed } = useStepEngine({
+  const { i, reset, controls } = useStepEngine({
     frameCount: frames.length,
     onFrame: setIdx,
   })
@@ -277,7 +289,7 @@ export default function GreedyIntervals() {
           without hurting anything.
         </p>
         <p>
-          Runs in <TeX tex='O(n \\log n)' /> (dominated by the sort).
+          Runs in <TeX tex='O(n \log n)' /> (dominated by the sort).
           Selecting is a single linear pass.
         </p>
       </ExplanationBlock>
@@ -288,24 +300,21 @@ export default function GreedyIntervals() {
           <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f?.msg}
           </div>
-          <div className='mt-1 text-xs text-emerald-300 font-mono'>
+          <div className={`mt-1 text-xs ${TONE.emerald} font-mono`}>
             accepted: {f?.accepted?.length || 0} intervals
           </div>
         </VizPanel>
         <ControlsPanel>
           <Field label='Interval count' helper='More intervals = more conflicts.'>
-            <InputNumber min={4} max={20} value={n} onChange={v => setN(v || 4)} className='w-full' />
+            <IntInput min={4} max={20} value={n} onChange={setN} />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
           <Field label='Time span' helper='Total width of the schedule.'>
-            <InputNumber min={10} max={60} value={span} onChange={v => setSpan(v || 10)} className='w-full' />
+            <IntInput min={10} max={60} value={span} onChange={setSpan} />
           </Field>
-          <StepControls
-            playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
-            speed={speed} onSpeed={setSpeed}
-          />
+          <StepControls {...controls} />
           <div className='pt-2 flex gap-1.5 flex-wrap'>
             <Chip tone='amber'>accepted</Chip>
             <Chip tone='rose'>current</Chip>
@@ -325,12 +334,12 @@ export default function GreedyIntervals() {
       ]} />
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Why does "sort by end time" work?</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Why does "sort by end time" work?</h2>
         <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           Exchange argument. Let <TeX tex='I_1' /> be the earliest-finishing
-          interval. Let <TeX tex='O' /> be an optimal solution. If <TeX tex='I_1 \\notin O' />,
-          take the first interval <TeX tex='I' /> in <TeX tex='O' /> and swap it for
-          <TeX tex='I_1' />. Because <TeX tex='I_1' /> ends no later than
+          interval. Let <TeX tex='O' /> be an optimal solution. If <TeX tex='I_1 \notin O' />,
+          take the first interval <TeX tex='I' /> in <TeX tex='O' /> and swap it for{' '}
+          <TeX tex='I_1' />. Because <TeX tex='I_1' /> ends no later than{' '}
           <TeX tex='I' />, everything after in <TeX tex='O' /> is still
           compatible, and the swap doesn't change |O|. Repeat: the
           greedy solution is at least as good as any optimal one.
@@ -338,18 +347,18 @@ export default function GreedyIntervals() {
       </section>
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Failure modes</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Failure modes</h2>
         <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
-            <b>Sort by start time</b> — fails on
-            <TeX tex='\\{[0, 10), [1, 2), [3, 4)\\}' />: you'd take the
+            <b>Sort by start time</b> — fails on{' '}
+            <TeX tex='\{[0, 10), [1, 2), [3, 4)\}' />: you'd take the
             first, miss the two short intervals that fit.
           </li>
           <li>
-            <b>Sort by length ascending</b> — fails on
-            <TeX tex='\\{[0, 2), [1, 3), [2, 4)\\}' /> where two of the
-            three-length intervals fit but the middle two-length one
-            doesn't leave room.
+            <b>Sort by length ascending</b> — fails on{' '}
+            <TeX tex='\{[0, 5), [4, 7), [6, 11)\}' />: you'd take the
+            short middle one, which blocks the two longer intervals that
+            fit together.
           </li>
           <li>
             <b>Weighted variant</b> — every interval has a weight;

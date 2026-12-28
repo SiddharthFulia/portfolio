@@ -5,10 +5,9 @@
 // Composites fade; primes glow.
 
 import { useEffect, useMemo, useState } from 'react'
-import { InputNumber } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 
 // ─── Analytic helpers (twin primes, primorial, PNT check) ────
@@ -31,22 +30,22 @@ function pntEstimate(n) {
 function buildSieve(n) {
   const state = new Array(n + 1).fill('pending')
   state[0] = state[1] = 'composite'
-  const frames = [{ state: state.slice(), msg: 'initial', p: null, line: 0 }]
+  const frames = [{ state: state.slice(), msg: 'initial', p: null, phase: 'init' }]
 
   for (let p = 2; p * p <= n; p++) {
     if (state[p] === 'composite') continue
     state[p] = 'prime'
-    frames.push({ state: state.slice(), msg: `p = ${p} is prime`, p, line: 2 })
+    frames.push({ state: state.slice(), msg: `p = ${p} is prime`, p, phase: 'prime' })
     for (let m = p * p; m <= n; m += p) {
       if (state[m] !== 'prime') {
         state[m] = 'composite'
-        frames.push({ state: state.slice(), msg: `cross ${m} (multiple of ${p})`, p, mark: m, line: 4 })
+        frames.push({ state: state.slice(), msg: `cross ${m} (multiple of ${p})`, p, mark: m, phase: 'cross' })
       }
     }
   }
   // Any remaining "pending" are primes
   for (let i = 2; i <= n; i++) if (state[i] === 'pending') state[i] = 'prime'
-  frames.push({ state: state.slice(), msg: 'complete', p: null, line: 5 })
+  frames.push({ state: state.slice(), msg: 'complete', p: null, phase: 'done' })
   return frames
 }
 
@@ -170,29 +169,29 @@ const SIEVE_SAMPLES = [
   { name: 'N = 2',    description: 'Edge case — only 2',              stdin: '', expected: '' },
 ]
 
-const ACTIVE_MAP = {
-  pseudo: { init: 0, prime: 2, cross: 4, done: 5 },
-  c:      { init: 5, prime: 7, cross: 10, done: 13 },
-  cpp:    { init: 3, prime: 5, cross: 8, done: 11 },
-  python: { init: 4, prime: 7, cross: 10, done: 12 },
-  java:   { init: 3, prime: 5, cross: 8, done: 11 },
-  rust:   { init: 2, prime: 5, cross: 8, done: 12 },
-}
-function activeLinesFor(frame) {
-  const kind = !frame?.p ? (frame?.msg === 'complete' ? 'done' : 'init')
-              : frame?.mark ? 'cross' : 'prime'
-  const out = {}
-  for (const lang of Object.keys(ACTIVE_MAP)) {
-    const v = ACTIVE_MAP[lang][kind]
-    if (typeof v === 'number') out[lang] = v
-  }
-  return out
-}
+const activeLinesFor = lineMap(CODE, {
+  init: {
+    pseudo: 'let mark[2..N]', c: 'calloc(', cpp: 'mark(N + 1', python: 'mark = [False]',
+    java: 'boolean[] mark', rust: 'let mut mark',
+  },
+  prime: {
+    pseudo: 'if not mark[p]', c: 'if (mark[p]) continue;', cpp: 'if (mark[p]) continue;',
+    python: 'if not mark[p]', java: 'if (mark[p]) continue;', rust: 'if !mark[p]',
+  },
+  cross: {
+    pseudo: 'mark[m] = true', c: 'mark[m] = true;', cpp: 'mark[m] = true;',
+    python: 'mark[m] = True', java: 'mark[(int) m] = true;', rust: 'mark[m] = true;',
+  },
+  done: {
+    pseudo: 'primes = {', c: 'out[k++] = i;', cpp: 'primes.push_back(i);',
+    python: 'return [i for i', java: 'primes.add(i);', rust: '(2..=n)',
+  },
+})
 
 function Grid({ state, p, mark, n }) {
   const cols = n <= 100 ? 10 : n <= 400 ? 20 : 25
   return (
-    <div className='overflow-auto rounded-lg border border-line bg-black/30 p-2'>
+    <div className='overflow-auto rounded-lg border border-line bg-surface-2/60 p-2'>
       <div
         className='grid gap-1'
         style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
@@ -200,8 +199,8 @@ function Grid({ state, p, mark, n }) {
         {state.map((s, i) => {
           if (i < 2) return null
           const cls =
-            s === 'prime' ? 'bg-amber-400/25 text-amber-200 border-amber-300/60' :
-            s === 'composite' ? 'bg-ink-1/[0.02] text-ink-1/25 line-through border-white/5' :
+            s === 'prime' ? 'bg-amber-400/25 text-ink-1 border-amber-300/60' :
+            s === 'composite' ? 'bg-ink-1/[0.02] text-ink-1/25 line-through border-ink-1/[0.06]' :
             'bg-ink-1/[0.05] text-ink-1/80 border-line'
           const ring = i === p ? 'ring-2 ring-emerald-300' : i === mark ? 'ring-2 ring-rose-400' : ''
           return (
@@ -222,7 +221,7 @@ export default function Sieve() {
   const [n, setN] = useState(120)
   const frames = useMemo(() => buildSieve(n), [n])
   const [idx, setIdx] = useState(0)
-  const { i, playing, play, pause, step, reset, speed, setSpeed } = useStepEngine({
+  const { i, reset, controls } = useStepEngine({
     frameCount: frames.length,
     onFrame: setIdx,
   })
@@ -244,17 +243,17 @@ export default function Sieve() {
         </p>
         <p>
           Two optimisations turn this into the algorithm you'd actually
-          ship. First, you only need to sieve up to <TeX tex='\\sqrt{N}' /> —
-          any composite <TeX tex='c \\le N' /> has a prime factor no larger
-          than <TeX tex='\\sqrt c' />. Second, when you sieve a new prime
-          <TeX tex='p' />, start at <TeX tex='p^2' /> rather than
+          ship. First, you only need to sieve up to <TeX tex='\sqrt{N}' /> —
+          any composite <TeX tex='c \le N' /> has a prime factor no larger
+          than <TeX tex='\sqrt c' />. Second, when you sieve a new prime{' '}
+          <TeX tex='p' />, start at <TeX tex='p^2' /> rather than{' '}
           <TeX tex='2p' />: every smaller multiple of <TeX tex='p' /> was
           already crossed out by a smaller prime.
         </p>
         <p>
-          Total work: <TeX tex='O(N \\log \\log N)' /> — nearly linear,
-          which is why the sieve stays the go-to method for primes up to
-          <TeX tex='\\sim 10^9' />.
+          Total work: <TeX tex='O(N \log \log N)' /> — nearly linear,
+          which is why the sieve stays the go-to method for primes up to{' '}
+          <TeX tex='\sim 10^9' />.
         </p>
       </ExplanationBlock>
 
@@ -263,42 +262,39 @@ export default function Sieve() {
           <Grid state={f.state} p={f.p} mark={f.mark} n={n} />
           <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f.msg} · primes so far
-            <span className='text-amber-300 ml-1'>{primeCount}</span>
+            <span className={`${TONE.amber} ml-1`}>{primeCount}</span>
           </div>
         </VizPanel>
         <ControlsPanel>
           <Field label='N (upper bound)' helper='All integers from 2 to N are sieved.'>
-            <InputNumber min={10} max={600} value={n} onChange={v => setN(v || 10)} className='w-full' />
+            <IntInput min={10} max={600} value={n} onChange={setN} />
           </Field>
-          <StepControls
-            playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
-            speed={speed} onSpeed={setSpeed}
-          />
+          <StepControls {...controls} />
           <div className='pt-2 flex gap-1.5 flex-wrap'>
             <Chip tone='amber'>prime</Chip>
             <Chip tone='gray'>pending</Chip>
             <Chip tone='rose'>crossed</Chip>
           </div>
           <div className='pt-2 text-xs text-ink-1/60'>
-            √N ≈ <span className='font-mono text-emerald-300'>{Math.floor(Math.sqrt(n))}</span> — sieve stops here.
+            √N ≈ <span className={`font-mono ${TONE.emerald}`}>{Math.floor(Math.sqrt(n))}</span> — sieve stops here.
           </div>
           <div className='pt-2 mt-2 border-t border-line space-y-1'>
-            <div className='text-[10px] uppercase tracking-widest text-ink-1/45'>stats</div>
+            <div className='text-[10px] uppercase tracking-widest text-ink-1/60'>stats</div>
             <div className='text-xs font-mono flex justify-between'>
               <span className='text-ink-1/60'>π(N) exact</span>
-              <span className='text-amber-300'>{finalCount}</span>
+              <span className={TONE.amber}>{finalCount}</span>
             </div>
             <div className='text-xs font-mono flex justify-between'>
               <span className='text-ink-1/60'>N / ln(N)</span>
-              <span className='text-emerald-300'>{pntEst}</span>
+              <span className={TONE.emerald}>{pntEst}</span>
             </div>
             <div className='text-xs font-mono flex justify-between'>
               <span className='text-ink-1/60'>density</span>
-              <span className='text-cyan-300'>{density.toFixed(1)}%</span>
+              <span className={TONE.cyan}>{density.toFixed(1)}%</span>
             </div>
             <div className='text-xs font-mono flex justify-between'>
               <span className='text-ink-1/60'>twin primes</span>
-              <span className='text-fuchsia-300'>{twins.length}</span>
+              <span className={TONE.fuchsia}>{twins.length}</span>
             </div>
           </div>
         </ControlsPanel>
@@ -306,7 +302,7 @@ export default function Sieve() {
 
       {/* Extra deep-dive panel */}
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Twin primes so far</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Twin primes so far</h2>
         <p className='text-sm text-ink-2 leading-relaxed mb-3'>
           Two primes that differ by exactly 2 (like 11 &amp; 13 or 41 &amp; 43)
           form a <b>twin pair</b>. The Twin Prime Conjecture — still open
@@ -315,9 +311,9 @@ export default function Sieve() {
         </p>
         <div className='flex flex-wrap gap-1.5'>
           {twins.length === 0
-            ? <span className='text-xs text-ink-1/40 italic'>no twin primes in this range yet</span>
+            ? <span className='text-xs text-ink-1/60 italic'>no twin primes in this range yet</span>
             : twins.map(([a, b]) => (
-                <span key={a} className='rounded border border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-100 font-mono text-xs px-2 py-0.5'>
+                <span key={a} className='rounded border border-fuchsia-500/40 bg-fuchsia-500/10 text-ink-1 font-mono text-xs px-2 py-0.5'>
                   ({a}, {b})
                 </span>
               ))
@@ -326,17 +322,17 @@ export default function Sieve() {
       </section>
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Variations</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Variations</h2>
         <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Linear (Euler) sieve</b> — each composite is crossed by
-            its <i>smallest</i> prime factor exactly once, giving
+            its <i>smallest</i> prime factor exactly once, giving{' '}
             <TeX tex='O(N)' /> time at the cost of a slightly more
             careful loop.
           </li>
           <li>
             <b>Segmented sieve</b> — for large N that doesn't fit in
-            RAM, sieve in windows of size <TeX tex='\\sqrt N' /> using
+            RAM, sieve in windows of size <TeX tex='\sqrt N' /> using
             only the primes found in the first window as "wheels".
           </li>
           <li>
@@ -345,14 +341,14 @@ export default function Sieve() {
             210. Cuts constant factor by ~4×.
           </li>
           <li>
-            <b>Sieve of Atkin</b> — <TeX tex='O(N / \\log\\log N)' />{' '}
+            <b>Sieve of Atkin</b> — <TeX tex='O(N / \log\log N)' />{' '}
             using quadratic forms; asymptotically faster but the
             constants are worse until <TeX tex='N > 10^{10}' />.
           </li>
         </ul>
       </section>
 
-      <MultiLangCode title='Sieve of Eratosthenes' code={CODE} samples={SIEVE_SAMPLES} activeLines={activeLinesFor(f)} />
+      <MultiLangCode title='Sieve of Eratosthenes' code={CODE} samples={SIEVE_SAMPLES} activeLines={activeLinesFor(f?.phase)} />
 
       <ComplexityTable rows={[
         { op: 'Sieve of Eratosthenes', best: 'O(N \\log \\log N)', avg: 'O(N \\log \\log N)', worst: 'O(N \\log \\log N)', space: 'O(N)' },

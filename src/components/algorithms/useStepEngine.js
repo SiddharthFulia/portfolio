@@ -15,7 +15,10 @@
 //   pause()     — stop advancing
 //   step(dir=+1)— jump one frame in dir (also usable as onStep from StepControls)
 //   reset()     — back to frame 0
+//   goTo(n)     — jump to frame n, which may be one added in the same update
 //   setSpeed(n) — 0.25 .. 4
+//   atEnd       — true on the last frame
+//   controls    — everything <StepControls> needs: <StepControls {...engine.controls} />
 //
 // Notes:
 //   * On play, tick period = 500ms / speed. speed=1 → one frame every
@@ -81,6 +84,36 @@ export default function useStepEngine({ frameCount = 0, onFrame, initialSpeed = 
     })
   }, [frameCount])
   const reset = useCallback(() => { setPlaying(false); setI(0); iRef.current = 0 }, [])
+  const goTo  = useCallback((n) => {
+    const nxt = Math.max(0, n)
+    setPlaying(false); setI(nxt); iRef.current = nxt
+  }, [])
 
-  return { i, playing, play, pause, step, reset, speed, setSpeed }
+  const atEnd = i >= frameCount - 1
+  // Spread these on <StepControls>. Buttons with nothing to step through are off.
+  const controls = {
+    playing, onPlay: play, onPause: pause, onStep: step, onReset: reset, speed, onSpeed: setSpeed,
+    canPlay: frameCount > 1, canStepBack: i > 0, canStepNext: !atEnd,
+  }
+  return { i, playing, atEnd, play, pause, step, reset, goTo, speed, setSpeed, controls }
+}
+
+// StepControls props that drive several engines side by side. Play leaves
+// an engine that has finished alone, and restarts them once all have.
+export function linkEngines(...engines) {
+  return {
+    playing: engines.some(e => e.playing),
+    onPlay: () => {
+      const open = engines.filter(e => !e.atEnd)
+      ;(open.length ? open : engines).forEach(e => e.play())
+    },
+    onPause: () => engines.forEach(e => e.pause()),
+    onStep:  (dir) => engines.forEach(e => e.step(dir)),
+    onReset: () => engines.forEach(e => e.reset()),
+    speed: engines[0].speed,
+    onSpeed: (v) => engines.forEach(e => e.setSpeed(v)),
+    canPlay: engines.some(e => e.controls.canPlay),
+    canStepBack: engines.some(e => e.controls.canStepBack),
+    canStepNext: engines.some(e => e.controls.canStepNext),
+  }
 }

@@ -11,15 +11,14 @@
 //      Right panel shows the point cloud with the current strip / active
 //      slab / candidate segment overlaid.
 //
-// We ship the O(n log n) algorithm — sort by y within the strip and
+// We ship the O(n log² n) version — sort by y within the strip and
 // only inspect the next 7 points below (the classic Shamos bound), so
 // this is a real implementation, not brute force in a wig.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { InputNumber } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 
@@ -104,6 +103,14 @@ function closestPairFrames(points) {
   }
 
   const result = rec(0, byX.length, 0, -1)
+  // `best` on a frame belongs to one subproblem; `soFar` is the closest
+  // pair seen anywhere up to that frame.
+  let soFar = null
+  for (const f of frames) {
+    const seen = f.kind === 'strip-check' ? f : f.best
+    if (seen?.a && (!soFar || seen.d < soFar.d)) soFar = { d: seen.d, a: seen.a, b: seen.b }
+    f.soFar = soFar
+  }
   return { result, frames, treeNodes, byX }
 }
 
@@ -177,7 +184,7 @@ static int cmp_y(const void* a, const void* b) {
     return (d > 0) - (d < 0);
 }
 
-/* pts must be pre-sorted by x. Solves in O(n log n). */
+/* pts must be pre-sorted by x. Solves in O(n log^2 n). */
 double solve(Point* pts, int lo, int hi) {
     int n = hi - lo;
     if (n <= 3) {
@@ -195,7 +202,7 @@ double solve(Point* pts, int lo, int hi) {
     double dR = solve(pts, mid, hi);
     double best = dL < dR ? dL : dR;
 
-    Point strip[256]; int sn = 0;
+    Point* strip = malloc(n * sizeof(Point)); int sn = 0;
     for (int i = lo; i < hi; i++)
         if (fabs(pts[i].x - midX) < best) strip[sn++] = pts[i];
     qsort(strip, sn, sizeof(Point), cmp_y);
@@ -204,6 +211,7 @@ double solve(Point* pts, int lo, int hi) {
             double d = dist(strip[i], strip[j]);
             if (d < best) best = d;
         }
+    free(strip);
     return best;
 }
 
@@ -380,22 +388,38 @@ const DC_SAMPLES = [
 ]
 
 // Map frame kind to active line index for each language body.
-const ACTIVE_MAP = {
-  pseudo:   { divide: 4, brute: 5, 'leaf-done': 5, compare: 9, strip: 10, 'strip-check': 14, 'combine-done': 15 },
-  c:        { divide: 22, brute: 24, 'leaf-done': 29, compare: 32, strip: 39, 'strip-check': 44, 'combine-done': 47 },
-  cpp:      { divide: 9, brute: 12, 'leaf-done': 15, compare: 19, strip: 22, 'strip-check': 27, 'combine-done': 29 },
-  python:   { divide: 5, brute: 8, 'leaf-done': 11, compare: 14, strip: 17, 'strip-check': 22, 'combine-done': 24 },
-  java:     { divide: 4, brute: 8, 'leaf-done': 11, compare: 15, strip: 19, 'strip-check': 24, 'combine-done': 27 },
-  rust:     { divide: 8, brute: 11, 'leaf-done': 13, compare: 17, strip: 20, 'strip-check': 26, 'combine-done': 29 },
-}
-function activeLinesForKind(kind) {
-  const out = {}
-  for (const lang of Object.keys(ACTIVE_MAP)) {
-    const v = ACTIVE_MAP[lang][kind]
-    if (typeof v === 'number') out[lang] = v
-  }
-  return out
-}
+const activeLinesFor = lineMap(CODE, {
+  divide: {
+    pseudo: 'solve(lo, hi):', c: 'int n = hi - lo;', cpp: 'int n = hi - lo;',
+    python: 'n = hi - lo', java: 'int n = hi - lo;', rust: 'let n = pts.len();',
+  },
+  brute: {
+    pseudo: 'bruteForce(lo, hi)', c: 'double d = dist(pts[i], pts[j]);',
+    cpp: 'dist(pts[i], pts[j])', python: 'best = min(best, hypot(pts[i]',
+    java: 'Math.hypot(pts[i][0]', rust: 'dist(pts[i], pts[j])',
+  },
+  'leaf-done': {
+    pseudo: 'bruteForce(lo, hi)', c: 'return best;', cpp: 'return best;', python: 'return best',
+    java: 'return best;', rust: 'return best;',
+  },
+  compare: {
+    pseudo: 'best  = min(left, right)', c: 'double best = dL', cpp: 'std::min(solve(',
+    python: 'best = min(solve(', java: 'Math.min(solve(', rust: 'solve(&pts[..mid])',
+  },
+  strip: {
+    pseudo: 'strip = { p in', c: 'strip[sn++] = pts[i];', cpp: 'strip.push_back(pts[i]);',
+    python: 'strip = sorted(', java: 'strip[sn++] = pts[i];', rust: '.copied().filter(',
+  },
+  'strip-check': {
+    pseudo: 'best = min(best, dist(strip[i]', c: 'double d = dist(strip[i], strip[j]);',
+    cpp: 'dist(strip[i], strip[j])', python: 'best = min(best, hypot(strip[i]',
+    java: 'Math.hypot(strip[i][0]', rust: 'dist(strip[i], strip[j])',
+  },
+  'combine-done': {
+    pseudo: 'return best', c: ['return best;', 2], cpp: ['return best;', 2],
+    python: ['return best', 2], java: ['return best;', 2], rust: ['        cur', 2],
+  },
+})
 
 // ─── Point cloud viz ─────────────────────────────────────────
 function PointCloud({ points, frame }) {
@@ -408,8 +432,7 @@ function PointCloud({ points, frame }) {
   if (frame) {
     if (frame.a) activeIds.add(frame.a.id)
     if (frame.b) activeIds.add(frame.b.id)
-    if (frame.best?.a) activeIds.add(frame.best.a.id)
-    if (frame.best?.b) activeIds.add(frame.best.b.id)
+    if (frame.soFar) { activeIds.add(frame.soFar.a.id); activeIds.add(frame.soFar.b.id) }
   }
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className='w-full h-auto max-h-[420px]'>
@@ -427,10 +450,10 @@ function PointCloud({ points, frame }) {
         />
       )}
       {/* current best */}
-      {frame?.best?.a && frame.best.b && (
+      {frame?.soFar && (
         <line
-          x1={sx(frame.best.a.x)} y1={sy(frame.best.a.y)}
-          x2={sx(frame.best.b.x)} y2={sy(frame.best.b.y)}
+          x1={sx(frame.soFar.a.x)} y1={sy(frame.soFar.a.y)}
+          x2={sx(frame.soFar.b.x)} y2={sy(frame.soFar.b.y)}
           stroke='#34d399' strokeWidth={2}
         />
       )}
@@ -496,7 +519,7 @@ export default function DivideConquer() {
   const { result, frames, treeNodes } = useMemo(() => closestPairFrames(points), [points])
   const layout = useMemo(() => layoutTree(treeNodes), [treeNodes])
   const [frameIdx, setFrameIdx] = useState(0)
-  const { i, playing, play, pause, step, reset, speed, setSpeed } = useStepEngine({
+  const { i, reset, controls } = useStepEngine({
     frameCount: frames.length,
     onFrame: setFrameIdx,
   })
@@ -504,30 +527,33 @@ export default function DivideConquer() {
   useEffect(() => { reset() /* eslint-disable-next-line */ }, [n, seed])
 
   const frame = frames[frameIdx] || null
-  const activeLines = activeLinesForKind(frame?.kind)
+  const activeLines = activeLinesFor(frame?.kind)
 
   return (
     <><ExplanationBlock>
         <p>
           <b>Divide & Conquer</b> attacks a big problem by chopping it into
           smaller versions of itself, solving each recursively, then merging
-          the sub-solutions. Three ingredients: a <b>base case</b>, a
+          the sub-solutions. Three ingredients: a <b>base case</b>, a{' '}
           <b> recursive step</b>, and a <b>combine</b> that stitches
           sub-answers together in less time than solving the whole thing
           from scratch.
         </p>
         <p>
-          Because each level of recursion halves the input, the depth is
-          <TeX tex='\\log_2 n' /> and — if the combine is linear — the total
-          cost is <TeX tex='T(n)=2T(n/2)+O(n)=O(n\\log n)' /> by the Master
+          Because each level of recursion halves the input, the depth is{' '}
+          <TeX tex='\log_2 n' /> and — if the combine is linear — the total
+          cost is <TeX tex='T(n)=2T(n/2)+O(n)=O(n\log n)' /> by the Master
           Theorem.
         </p>
         <p>
           The concrete example below is <b>closest pair of points</b> — a
           brute check is <TeX tex='O(n^2)' />, but Shamos & Hoey's D&C
-          strategy is <TeX tex='O(n\\log n)' />. Sort by x, split at the
+          strategy is <TeX tex='O(n\log n)' />. Sort by x, split at the
           median, recurse on each half, then combine by only checking a
-          narrow vertical strip against the current best.
+          narrow vertical strip against the current best. The code below
+          re-sorts each strip by y, which is easier to read but
+          costs <TeX tex='O(n\log^2 n)' />; keeping the halves merged by y on
+          the way up removes the extra log.
         </p>
       </ExplanationBlock>
 
@@ -539,28 +565,25 @@ export default function DivideConquer() {
               <RecursionTree treeNodes={treeNodes} layout={layout} frame={frame} />
             </div>
             <div>
-              <div className='text-xs text-ink-1/50 mb-2'>Point cloud (green = current best pair)</div>
+              <div className='text-xs text-ink-1/50 mb-2'>Point cloud (green = closest pair so far)</div>
               <PointCloud points={points} frame={frame} />
             </div>
           </div>
           <div className='mt-3 text-xs text-ink-1/60 font-mono'>
             step {i + 1}/{frames.length} · {frame?.msg || '—'} · closest so far
-            {' '}<span className='text-emerald-300'>
-              {frame?.best ? frame.best.d.toFixed(3) : '—'}
+            {' '}<span className={TONE.emerald}>
+              {frame?.soFar ? frame.soFar.d.toFixed(3) : '—'}
             </span>
           </div>
         </VizPanel>
         <ControlsPanel>
           <Field label='Point count' helper='More points = deeper recursion tree.'>
-            <InputNumber min={4} max={80} value={n} onChange={v => setN(v || 4)} className='w-full' />
+            <IntInput min={4} max={80} value={n} onChange={setN} />
           </Field>
           <Field label='Seed' helper='Same seed = same random cloud.'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
-          <StepControls
-            playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
-            speed={speed} onSpeed={setSpeed}
-          />
+          <StepControls {...controls} />
           <div className='flex flex-wrap gap-1.5 pt-2 border-t border-line'>
             <Chip tone='amber'>divide</Chip>
             <Chip tone='emerald'>base case</Chip>
@@ -568,7 +591,7 @@ export default function DivideConquer() {
             <Chip tone='rose'>strip check</Chip>
           </div>
           <div className='pt-2 text-xs text-ink-1/70 font-mono'>
-            answer d = <span className='text-emerald-300'>{result.d.toFixed(3)}</span>
+            answer d = <span className={TONE.emerald}>{result.d.toFixed(3)}</span>
           </div>
         </ControlsPanel>
       </VisualiserSection>

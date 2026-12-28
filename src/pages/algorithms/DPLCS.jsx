@@ -10,8 +10,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Input } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, TONE,
 } from '../../components/algorithms'
 
 function buildFrames(A, B) {
@@ -22,10 +22,10 @@ function buildFrames(A, B) {
     for (let j = 1; j <= n; j++) {
       if (A[i - 1] === B[j - 1]) {
         dp[i][j] = dp[i - 1][j - 1] + 1
-        frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'fill', kind: 'diag', match: true, msg: `A[${i}]='${A[i - 1]}' = B[${j}]='${B[j - 1]}' → diag+1`, line: 4 })
+        frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'fill', kind: 'diag', match: true, msg: `A[${i - 1}]='${A[i - 1]}' = B[${j - 1}]='${B[j - 1]}' → diag+1`, line: 4 })
       } else {
         dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1])
-        frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'fill', kind: 'max', match: false, msg: `A[${i}] ≠ B[${j}] → max(up, left)`, line: 6 })
+        frames.push({ dp: dp.map(r => r.slice()), i, j, phase: 'fill', kind: 'max', match: false, msg: `A[${i - 1}]='${A[i - 1]}' ≠ B[${j - 1}]='${B[j - 1]}' → max(up, left)`, line: 6 })
       }
     }
   }
@@ -205,7 +205,7 @@ fn main() {
     let b = "GAC";
     let r = lcs(a.as_bytes(), b.as_bytes());
     let rs = String::from_utf8(r).unwrap();
-    println!("LCS(\"{}\", \"{}\") = \"{}\" (len {})", a, b, rs, rs.len());
+    println!("LCS(\\"{}\\", \\"{}\\") = \\"{}\\" (len {})", a, b, rs, rs.len());
 }`,
 }
 
@@ -215,22 +215,39 @@ const LCS_SAMPLES = [
   { name: 'Disjoint',   description: 'No common chars — LCS = ""',                stdin: '', expected: '' },
 ]
 
-const ACTIVE_MAP = {
-  pseudo: { init: 0, fill: 6, back: 13 },
-  c:      { init: 4, fill: 10, back: 15 },
-  cpp:    { init: 6, fill: 12, back: 17 },
-  python: { init: 3, fill: 9, back: 14 },
-  java:   { init: 3, fill: 9, back: 14 },
-  rust:   { init: 3, fill: 8, back: 15 },
-}
-function activeLinesFor(phase) {
-  const out = {}
-  for (const lang of Object.keys(ACTIVE_MAP)) {
-    const v = ACTIVE_MAP[lang][phase]
-    if (typeof v === 'number') out[lang] = v
-  }
-  return out
-}
+const activeLinesFor = lineMap(CODE, {
+  init: {
+    pseudo: 'dp[0..m][0..n] = 0', c: 'calloc(m + 1', cpp: 'dp(m + 1', python: 'dp = [[0]',
+    java: 'int[][] dp', rust: 'let mut dp',
+  },
+  'fill-diag': {
+    pseudo: 'dp[i][j] = dp[i-1][j-1] + 1', c: 'dp[i][j] = dp[i - 1][j - 1] + 1',
+    cpp: 'dp[i][j] = dp[i - 1][j - 1] + 1', python: 'dp[i][j] = dp[i - 1][j - 1] + 1',
+    java: 'dp[i][j] = dp[i - 1][j - 1] + 1', rust: 'dp[i - 1][j - 1] + 1',
+  },
+  'fill-max': {
+    pseudo: 'dp[i][j] = max(', c: 'else dp[i][j] =', cpp: 'else dp[i][j] = std::max',
+    python: 'max(dp[i - 1][j]', java: 'else dp[i][j] = Math.max', rust: 'dp[i - 1][j].max(',
+  },
+  'back-diag': {
+    pseudo: 'out.push(A[i-1])', c: 'out[--k] = A[i - 1]', cpp: 'out.push_back(A[i - 1])',
+    python: 'out.append(A[i - 1])', java: 'sb.append(A.charAt(i - 1))',
+    rust: 'out.push(a[i - 1])',
+  },
+  'back-up': {
+    pseudo: ['i -= 1', 2], c: 'else if (dp[i - 1][j] >= dp[i][j - 1]) i--;',
+    cpp: 'else if (dp[i - 1][j] >= dp[i][j - 1]) --i;', python: 'elif dp[i - 1][j] >=',
+    java: 'else if (dp[i - 1][j] >= dp[i][j - 1]) i--;', rust: 'else if dp[i - 1][j] >=',
+  },
+  'back-left': {
+    pseudo: ['j -= 1', 2], c: 'else j--;', cpp: 'else --j;', python: ['else:', 2],
+    java: 'else j--;', rust: 'else { j -= 1; }',
+  },
+  done: {
+    pseudo: 'reverse out', c: 'return len;', cpp: 'return out;', python: '.join(reversed(out))',
+    java: 'return sb.reverse()', rust: 'out.reverse();',
+  },
+})
 
 function DPGrid({ A, B, dp, cur }) {
   const m = A.length, n = B.length
@@ -238,12 +255,12 @@ function DPGrid({ A, B, dp, cur }) {
   const backHit = new Set()
   if (cur?.chosen) cur.chosen.forEach(c => backHit.add(`${c.i}-${c.j}`))
   return (
-    <div className='overflow-auto rounded-lg border border-line bg-black/30 p-2'>
+    <div className='overflow-auto rounded-lg border border-line bg-surface-2/60 p-2'>
       <table className='text-[10px] sm:text-xs font-mono border-collapse'>
         <thead>
           <tr>
             <th className='px-1.5 py-1' />
-            <th className='px-1.5 py-1 text-ink-1/45'>ε</th>
+            <th className='px-1.5 py-1 text-ink-1/60'>ε</th>
             {B.split('').map((c, j) => (
               <th key={j} className='px-1.5 py-1 text-ink-1/70 text-center' style={{ minWidth: cellW }}>{c}</th>
             ))}
@@ -256,10 +273,10 @@ function DPGrid({ A, B, dp, cur }) {
               {row.map((v, j) => {
                 const isCur = cur?.i === i && cur?.j === j
                 const isBack = backHit.has(`${i}-${j}`)
-                let cls = 'bg-black/40 text-ink-1/85 border border-white/5'
-                if (isBack) cls = 'bg-amber-400/25 text-amber-100 border border-amber-300/60'
-                if (isCur && cur?.phase === 'fill') cls = cur.match ? 'bg-emerald-400/40 text-emerald-100 border-2 border-emerald-300' : 'bg-cyan-400/30 text-cyan-100 border-2 border-cyan-300'
-                if (isCur && cur?.phase === 'back') cls = 'bg-rose-400/40 text-rose-100 border-2 border-rose-300'
+                let cls = 'bg-ink-1/[0.04] text-ink-1/85 border border-ink-1/[0.06]'
+                if (isBack) cls = 'bg-amber-400/25 text-ink-1 border border-amber-300/60'
+                if (isCur && cur?.phase === 'fill') cls = cur.match ? 'bg-emerald-400/40 text-ink-1 border-2 border-emerald-300' : 'bg-cyan-400/30 text-ink-1 border-2 border-cyan-300'
+                if (isCur && cur?.phase === 'back') cls = 'bg-rose-400/40 text-ink-1 border-2 border-rose-300'
                 return (
                   <td
                     key={j}
@@ -283,7 +300,7 @@ export default function DPLCS() {
   const [B, setB] = useState('GAC')
   const { frames, lcs, length } = useMemo(() => buildFrames(A, B), [A, B])
   const [idx, setIdx] = useState(0)
-  const { i, playing, play, pause, step, reset, speed, setSpeed } = useStepEngine({
+  const { i, reset, controls } = useStepEngine({
     frameCount: frames.length,
     onFrame: setIdx,
   })
@@ -295,19 +312,19 @@ export default function DPLCS() {
         <p>
           A subsequence of a string keeps some characters in order but
           drops others. The <b>Longest Common Subsequence</b> of two
-          strings is the longest such shared skeleton — for
-          <TeX tex='\\text{AGCAT}' /> and <TeX tex='\\text{GAC}' /> it's
-          <TeX tex='\\text{GA}' /> (length 2).
+          strings is the longest such shared skeleton — for{' '}
+          <TeX tex='\text{AGCAT}' /> and <TeX tex='\text{GAC}' /> it's{' '}
+          <TeX tex='\text{GA}' /> (length 2).
         </p>
         <p>
-          Define <TeX tex='dp[i][j]' /> as the LCS length of the first
+          Define <TeX tex='dp[i][j]' /> as the LCS length of the first{' '}
           <TeX tex='i' /> chars of A and first <TeX tex='j' /> of B. When
           the next chars match, LCS grows by 1 diagonally; when they
           don't, take the better of "skip one from A" or "skip one from
           B".
         </p>
         <p>
-          After the grid is filled, backtrack from
+          After the grid is filled, backtrack from{' '}
           <TeX tex='dp[m][n]' />: follow the diagonal on matches, take
           the larger neighbour on mismatches. That path reveals the LCS
           in reverse.
@@ -320,7 +337,7 @@ export default function DPLCS() {
           <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f.msg}
           </div>
-          <div className='mt-1 text-xs text-emerald-300 font-mono'>
+          <div className={`mt-1 text-xs ${TONE.emerald} font-mono`}>
             LCS length = {length} · LCS = "{lcs}"
           </div>
         </VizPanel>
@@ -331,10 +348,7 @@ export default function DPLCS() {
           <Field label='String B'>
             <Input value={B} onChange={e => setB(e.target.value.toUpperCase().slice(0, 10))} />
           </Field>
-          <StepControls
-            playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
-            speed={speed} onSpeed={setSpeed}
-          />
+          <StepControls {...controls} />
           <div className='pt-2 flex gap-1.5 flex-wrap'>
             <Chip tone='emerald'>match (diag)</Chip>
             <Chip tone='cyan'>max (up/left)</Chip>
@@ -344,7 +358,7 @@ export default function DPLCS() {
         </ControlsPanel>
       </VisualiserSection>
 
-      <MultiLangCode title='Longest Common Subsequence' code={CODE} samples={LCS_SAMPLES} activeLines={activeLinesFor(f?.phase)} />
+      <MultiLangCode title='Longest Common Subsequence' code={CODE} samples={LCS_SAMPLES} activeLines={activeLinesFor(f?.kind ? `${f.phase}-${f.kind}` : f?.phase)} />
 
       <ComplexityTable rows={[
         { op: 'LCS DP',                 best: 'O(mn)',        avg: 'O(mn)',        worst: 'O(mn)',        space: 'O(mn)' },
@@ -354,33 +368,33 @@ export default function DPLCS() {
       ]} />
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Space optimisations</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Space optimisations</h2>
         <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           The full grid is <TeX tex='O(mn)' /> memory, but if you only
           need the LCS <i>length</i> (not the string itself) you can get
-          away with <TeX tex='O(\\min(m,n))' /> by rolling two rows.
+          away with <TeX tex='O(\min(m,n))' /> by rolling two rows.
         </p>
         <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           <b>Hirschberg's algorithm</b> keeps the string reconstruction
           alive in linear space via a clever divide-and-conquer:
           compute LCS length from both ends, meet in the middle, recurse
-          on the two halves. Same <TeX tex='O(mn)' /> time,
-          <TeX tex='O(\\min(m,n))' /> space.
+          on the two halves. Same <TeX tex='O(mn)' /> time,{' '}
+          <TeX tex='O(\min(m,n))' /> space.
         </p>
         <p className='text-sm text-ink-2 leading-relaxed'>
           <b>Bit-parallel Myers</b> packs each row into 64-bit words and
-          uses SIMD-friendly bit operations to get
+          uses SIMD-friendly bit operations to get{' '}
           <TeX tex='O(mn / w)' /> where <TeX tex='w' /> is the machine
           word size — practical 30–60× speedup on modern CPUs.
         </p>
       </section>
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Related DP recurrences</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Related DP recurrences</h2>
         <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Edit distance (Levenshtein)</b> — same grid shape;{' '}
-            <TeX tex='dp[i][j] = \\min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]) + \\text{cost}' />.
+            <TeX tex='dp[i][j] = \min(dp[i-1][j] + 1,\ dp[i][j-1] + 1,\ dp[i-1][j-1] + \text{cost})' />.
           </li>
           <li>
             <b>Longest Common Substring</b> — reset to 0 on mismatch
@@ -388,8 +402,8 @@ export default function DPLCS() {
             grid.
           </li>
           <li>
-            <b>Shortest Common Supersequence</b> — of length
-            <TeX tex='m + n - \\text{LCS}(A, B)' />.
+            <b>Shortest Common Supersequence</b> — of length{' '}
+            <TeX tex='m + n - \text{LCS}(A, B)' />.
           </li>
           <li>
             <b>Longest Palindromic Subsequence</b> — LCS of the string

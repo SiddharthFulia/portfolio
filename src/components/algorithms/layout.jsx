@@ -6,6 +6,7 @@
 // ControlsPanel     — the parameter surface on the right (form + buttons).
 // Field             — labelled slot with a helper line under it.
 // TextInput         — bare-bones text input styled to match antd dark.
+// FormNote          — one-line reason why an input was not accepted.
 // Chip              — small colour-tinted tag.
 // OperationLog      — auto-scrolling list of frame messages, active row
 //                     highlighted amber.
@@ -33,9 +34,21 @@ export function VisualiserSection({ children, className = '' }) {
   )
 }
 
+// Phones: every button, field and switch in a panel is at least 44px tall.
+const PANEL_TAP = [
+  'max-md:[&_.ant-btn]:!min-h-[44px]',
+  'max-md:[&_input[type=text]]:!min-h-[44px]',
+  'max-md:[&_input[type=number]]:!min-h-[44px]',
+  'max-md:[&_.ant-input-number-input]:!min-h-[44px]',
+  'max-md:[&_.ant-segmented-item-label]:!min-h-[44px]',
+  'max-md:[&_.ant-segmented-item-label]:!flex max-md:[&_.ant-segmented-item-label]:!items-center max-md:[&_.ant-segmented-item-label]:!justify-center',
+  "max-md:[&_.ant-switch]:after:content-[''] max-md:[&_.ant-switch]:after:absolute",
+  'max-md:[&_.ant-switch]:after:inset-x-0 max-md:[&_.ant-switch]:after:-inset-y-[11px]',
+].join(' ')
+
 export function VizPanel({ children, title, legend, className = '' }) {
   return (
-    <div className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 min-w-0 overflow-hidden ${className}`}>
+    <div className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 min-w-0 overflow-hidden ${PANEL_TAP} ${className}`}>
       {(title || legend) && (
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-ink-1/[0.06]">
           {title && <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent min-w-0 break-words">{title}</p>}
@@ -49,8 +62,10 @@ export function VizPanel({ children, title, legend, className = '' }) {
 
 export function ControlsPanel({ children, title = 'Controls', className = '' }) {
   return (
-    <aside className={`min-w-0 ${className}`}>
-      <div className="xl:sticky xl:top-20 luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 space-y-3 min-w-0 overflow-hidden">
+    // `sticky` sits here and not on the card: .luxe-card sets position:
+    // relative, which would win and push the panel over the next section.
+    <aside className={`min-w-0 xl:sticky xl:top-20 xl:self-start ${className}`}>
+      <div className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 space-y-3 min-w-0 overflow-hidden ${PANEL_TAP}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-1 border-b border-ink-1/[0.06]">
           <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent min-w-0 break-words">{title}</p>
           <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-ink-3 whitespace-nowrap">Panel</span>
@@ -93,6 +108,16 @@ export function TextInput({ value, onChange, placeholder, type = 'text', disable
       className={`w-full px-2.5 py-1.5 rounded-md bg-ink-1/[0.03] border border-line text-ink-1 text-sm font-mono placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:ring-1 focus:ring-accent/30 disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
       {...rest}
     />
+  )
+}
+
+// One-line reason why an input was not accepted.
+export function FormNote({ children }) {
+  if (!children) return null
+  return (
+    <p role="status" className="text-[11px] leading-snug text-[color-mix(in_srgb,var(--rose)_55%,rgb(var(--ink-1-c)))]">
+      {children}
+    </p>
   )
 }
 

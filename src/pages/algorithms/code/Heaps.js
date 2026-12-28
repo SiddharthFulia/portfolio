@@ -87,7 +87,7 @@ export const HEAP_INSERT_SAMPLES = [
 export const HEAP_EXTRACT_CODE = {
   pseudo: `function extractMin(a):
     root = a[0]
-    a[0] = a.pop()
+    last = a.pop();  if a not empty: a[0] = last
     i = 0
     while true:
         l = 2*i + 1;  r = 2*i + 2;  best = i
@@ -174,8 +174,8 @@ int main() {
         i = (i - 1) // 2
 
 def extract_min(a):
-    root = a[0]
-    a[0] = a.pop()
+    root, last = a[0], a.pop()
+    if a: a[0] = last
     i, n = 0, len(a)
     while True:
         l, r, best = 2*i + 1, 2*i + 2, i

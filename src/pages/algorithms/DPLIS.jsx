@@ -10,10 +10,9 @@
 //   Length of LIS = number of piles at end.
 
 import { useEffect, useMemo, useState } from 'react'
-import { InputNumber } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, linkEngines, MultiLangCode,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 import { CODE as LIS_CODE, LIS_DP_SAMPLES, LIS_PATIENCE_SAMPLES } from './code/DPLIS'
 
@@ -106,28 +105,9 @@ function patienceFrames(a) {
   return frames
 }
 
-const DP_PSEUDO = [
-  'dp[0..n-1] = 1',
-  'for i in 0..n-1:',
-  '  for j in 0..i-1:',
-  '    if a[j] < a[i]:',
-  '      if dp[j] + 1 > dp[i]:',
-  '        dp[i] = dp[j] + 1',
-  '        parent[i] = j',
-  'answer = max(dp)',
-]
-
-const PATIENCE_PSEUDO = [
-  'tails = []',
-  'for x in a:',
-  '  # binary search for leftmost tail >= x',
-  '  k = bisect_left(tails, x)',
-  '  if k == len(tails):',
-  '    tails.push(x); new pile',
-  '  else:',
-  '    tails[k] = x; replace top',
-  'answer = len(tails)',
-]
+// 0-indexed pseudocode line for each kind of frame.
+const DP_LINE = { check: 5, update: 6, seal: 3, done: 7 }
+const PATIENCE_LINE = { 'new-pile': 5, replace: 7, done: 8 }
 
 // ─── Rendering ─────────────────────────────────
 function DPPanel({ a, frame }) {
@@ -140,10 +120,10 @@ function DPPanel({ a, frame }) {
           const isJ = frame?.j === i
           const isPath = frame?.path?.includes(i)
           const cls =
-            isPath ? 'bg-amber-400/30 border-amber-300 text-amber-100' :
-            isI ? 'bg-rose-400/30 border-rose-300 text-rose-100' :
-            isJ ? 'bg-cyan-400/30 border-cyan-300 text-cyan-100' :
-            'bg-ink-1/[0.05] border-white/15 text-ink-1/85'
+            isPath ? 'bg-amber-400/30 border-amber-300 text-ink-1' :
+            isI ? 'bg-rose-400/30 border-rose-300 text-ink-1' :
+            isJ ? 'bg-cyan-400/30 border-cyan-300 text-ink-1' :
+            'bg-ink-1/[0.05] border-ink-1/15 text-ink-1/85'
           return (
             <div key={i} className={`rounded border font-mono text-xs flex items-center justify-center ${cls}`} style={{ width: cellW, height: cellW }}>
               {v}
@@ -153,12 +133,12 @@ function DPPanel({ a, frame }) {
       </div>
       <div className='flex gap-1'>
         {(frame?.dp || []).map((v, i) => (
-          <div key={i} className='rounded border font-mono text-[10px] flex items-center justify-center bg-black/40 border-line text-emerald-300' style={{ width: cellW, height: 22 }}>
+          <div key={i} className={`rounded border font-mono text-[10px] flex items-center justify-center bg-ink-1/[0.04] border-line text-ink-1`} style={{ width: cellW, height: 22 }}>
             {v}
           </div>
         ))}
       </div>
-      <div className='text-[10px] text-ink-1/45 mt-1 font-mono'>dp[i]</div>
+      <div className='text-[10px] text-ink-1/60 mt-1 font-mono'>dp[i]</div>
     </div>
   )
 }
@@ -171,9 +151,9 @@ function PatiencePanel({ a, frame }) {
           const isI = frame?.i === i
           const isPath = frame?.path?.includes(i)
           const cls =
-            isPath ? 'bg-amber-400/30 border-amber-300 text-amber-100' :
-            isI ? 'bg-rose-400/30 border-rose-300 text-rose-100' :
-            'bg-ink-1/[0.05] border-white/15 text-ink-1/85'
+            isPath ? 'bg-amber-400/30 border-amber-300 text-ink-1' :
+            isI ? 'bg-rose-400/30 border-rose-300 text-ink-1' :
+            'bg-ink-1/[0.05] border-ink-1/15 text-ink-1/85'
           return (
             <div key={i} className={`rounded border font-mono text-xs w-8 h-8 flex items-center justify-center ${cls}`}>
               {v}
@@ -185,11 +165,11 @@ function PatiencePanel({ a, frame }) {
         {(frame?.piles || []).map((pile, k) => (
           <div key={k} className='flex flex-col-reverse gap-1'>
             {pile.map((c, m) => (
-              <div key={m} className='rounded border font-mono text-xs w-8 h-8 flex items-center justify-center bg-fuchsia-400/15 border-fuchsia-300/40 text-fuchsia-100'>
+              <div key={m} className='rounded border font-mono text-xs w-8 h-8 flex items-center justify-center bg-fuchsia-400/15 border-fuchsia-300/40 text-ink-1'>
                 {c}
               </div>
             ))}
-            <div className='text-[9px] text-ink-1/40 font-mono text-center'>{k}</div>
+            <div className='text-[9px] text-ink-1/60 font-mono text-center'>{k}</div>
           </div>
         ))}
       </div>
@@ -209,11 +189,6 @@ export default function DPLIS() {
 
   useEffect(() => { dpEng.reset(); patEng.reset() /* eslint-disable-next-line */ }, [a])
 
-  const runBoth = () => { dpEng.play(); patEng.play() }
-  const stopBoth = () => { dpEng.pause(); patEng.pause() }
-  const resetBoth = () => { dpEng.reset(); patEng.reset() }
-  const stepBoth = () => { dpEng.step(); patEng.step() }
-
   const dpF = dp[dpEng.i] || dp[0]
   const patF = pat[patEng.i] || pat[0]
 
@@ -222,20 +197,20 @@ export default function DPLIS() {
         <p>
           Given a sequence, find the longest strictly increasing
           subsequence. For <TeX tex='[10, 9, 2, 5, 3, 7, 101, 18]' /> the
-          answer is 4 (<TeX tex='[2, 3, 7, 18]' /> or
+          answer is 4 (<TeX tex='[2, 3, 7, 18]' /> or{' '}
           <TeX tex='[2, 3, 7, 101]' />).
         </p>
         <p>
-          The classic DP: <TeX tex='dp[i] = 1 + \\max_{j < i,\\ a[j]<a[i]} dp[j]' />
+          The classic DP: <TeX tex='dp[i] = 1 + \max_{j < i,\ a[j]<a[i]} dp[j]' />{' '}
           takes <TeX tex='O(n^2)' />. Fine for small inputs but painful
           at <TeX tex='n = 10^5' />.
         </p>
         <p>
-          <b>Patience sort</b> gives <TeX tex='O(n \\log n)' />. Deal
+          <b>Patience sort</b> gives <TeX tex='O(n \log n)' />. Deal
           cards left-to-right onto piles by the rule "smallest tail
           &ge; card". By an exchange argument the number of piles equals
           the LIS length, and the piles themselves let you reconstruct
-          it. We keep an array <TeX tex='\\text{tails}[k]' /> — top of
+          it. We keep an array <TeX tex='\text{tails}[k]' /> — top of
           the <TeX tex='k' />-th pile — and binary-search into it for
           each card.
         </p>
@@ -247,14 +222,14 @@ export default function DPLIS() {
             <div>
               <div className='text-xs text-ink-1/60 mb-1'>DP · O(n²) · step {dpEng.i + 1}/{dp.length}</div>
               <DPPanel a={a} frame={dpF} />
-              <div className='text-xs text-emerald-300 font-mono mt-1'>
+              <div className={`text-xs ${TONE.emerald} font-mono mt-1`}>
                 length {Math.max(1, ...(dpF?.dp || [1]))}
               </div>
             </div>
             <div>
               <div className='text-xs text-ink-1/60 mb-1'>Patience · O(n log n) · step {patEng.i + 1}/{pat.length}</div>
               <PatiencePanel a={a} frame={patF} />
-              <div className='text-xs text-emerald-300 font-mono mt-1'>
+              <div className={`text-xs ${TONE.emerald} font-mono mt-1`}>
                 piles {patF?.piles?.length || 0}
               </div>
             </div>
@@ -262,19 +237,12 @@ export default function DPLIS() {
         </VizPanel>
         <ControlsPanel>
           <Field label='Array size'>
-            <InputNumber min={4} max={16} value={n} onChange={v => setN(v || 4)} className='w-full' />
+            <IntInput min={4} max={16} value={n} onChange={setN} />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
-          <StepControls
-            playing={dpEng.playing || patEng.playing}
-            onPlay={runBoth} onPause={stopBoth}
-            onStep={stepBoth}
-            onReset={resetBoth}
-            speed={dpEng.speed}
-            onSpeed={(v) => { dpEng.setSpeed(v); patEng.setSpeed(v) }}
-          />
+          <StepControls {...linkEngines(dpEng, patEng)} />
           <div className='pt-2 flex gap-1.5 flex-wrap'>
             <Chip tone='rose'>current i</Chip>
             <Chip tone='cyan'>compare j</Chip>
@@ -283,26 +251,26 @@ export default function DPLIS() {
         </ControlsPanel>
       </VisualiserSection>
 
-      <MultiLangCode title='LIS — O(n²) DP' code={LIS_CODE.dp} samples={LIS_DP_SAMPLES} />
-      <MultiLangCode title='LIS — Patience O(n log n)' code={LIS_CODE.patience} samples={LIS_PATIENCE_SAMPLES} />
+      <MultiLangCode title='LIS — O(n²) DP' code={LIS_CODE.dp} samples={LIS_DP_SAMPLES} activeLines={{ pseudo: DP_LINE[dpF.kind] }} />
+      <MultiLangCode title='LIS — Patience O(n log n)' code={LIS_CODE.patience} samples={LIS_PATIENCE_SAMPLES} activeLines={{ pseudo: PATIENCE_LINE[patF.kind] }} />
 
       <ComplexityTable rows={[
-        { op: 'DP (n²)',                best: 'O(n)',      avg: 'O(n^2)',       worst: 'O(n^2)',       space: 'O(n)' },
+        { op: 'DP (n²)',                best: 'O(n^2)',    avg: 'O(n^2)',       worst: 'O(n^2)',       space: 'O(n)' },
         { op: 'Patience (n log n)',     best: 'O(n)',      avg: 'O(n \\log n)',  worst: 'O(n \\log n)',  space: 'O(n)' },
         { op: 'Segment tree DP',        best: 'O(n \\log n)', avg: 'O(n \\log n)', worst: 'O(n \\log n)', space: 'O(n)' },
       ]} />
 
       <RealWorldCard>
         <p>
-          Version-control merge base finding (LCS reduces to LIS on
-          renumbered lines), stock-price monotonic problems, gene
+          Patience diff in version control (the LCS of unique lines reduces
+          to LIS on their line numbers), stock-price monotonic problems, gene
           alignment shortcuts.
         </p>
         <p>
-          Fun fact: patience sort is called that because it's literally
-          the card game "Patience" (aka Klondike) with a rule that
-          makes the pile count equal the LIS length. Named by Persi
-          Diaconis.
+          Fun fact: patience sorting takes its name from the card game
+          patience (solitaire), and its pile rule is what makes the pile
+          count equal the LIS length. Aldous and Diaconis tell the story in
+          a well-known 1999 survey.
         </p>
       </RealWorldCard></>
   )

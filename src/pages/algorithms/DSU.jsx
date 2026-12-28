@@ -13,7 +13,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, TextInput, Chip, OperationLog, readInt, svgTone,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { DSU_CODE, DSU_SAMPLES } from './code/DSU'
@@ -64,7 +64,7 @@ function planUnion(dsu, a, b) {
   else if (rank[rA] > rank[rB]) { winner = rA; loser = rB }
   else { winner = rA; loser = rB; rank[winner] += 1 }
   parent[loser] = winner
-  frames.push({ parent: [...parent], rank: [...rank], touch: loser, msg: `union: parent[${loser}] = ${winner}${winner === rA && loser === rB ? '' : ''}` })
+  frames.push({ parent: [...parent], rank: [...rank], touch: loser, msg: `union: parent[${loser}] = ${winner}` })
   if (rank[winner] > B.next.rank[winner]) {
     frames.push({ parent: [...parent], rank: [...rank], touch: winner, msg: `rank[${winner}] → ${rank[winner]}` })
   }
@@ -136,7 +136,7 @@ function ForestSVG({ parent, rank, touch }) {
           <motion.g key={`n-${p.id}`} initial={false} animate={{ x: p.x, y: p.y }} transition={{ type: 'spring', stiffness: 240, damping: 24 }}>
             <circle r={14} fill={tone.fill} stroke={tone.stroke} strokeWidth={2} />
             <text y={4} textAnchor="middle" fontSize={10} fill={tone.text} fontFamily="ui-monospace">{p.id}</text>
-            {isRoot && <text y={-19} textAnchor="middle" fontSize={8} fill="#34d399" fontFamily="ui-monospace">r={rank[p.id]}</text>}
+            {isRoot && <text y={-19} textAnchor="middle" fontSize={8} fill={svgTone('#34d399')} fontFamily="ui-monospace">r={rank[p.id]}</text>}
           </motion.g>
         )
       })}
@@ -164,13 +164,21 @@ export default function DSU() {
   const engine = useStepEngine({ frameCount: frames.length })
   const current = frames[engine.i] || dsu
 
+  const readId = (text) => readInt(text, 0, N - 1)
+  const reject = () => {
+    setFrames([{ ...dsu, msg: `elements are the whole numbers 0 to ${N - 1}`, err: true }]); engine.reset()
+  }
   const doUnion = () => {
-    const { frames: f, next } = planUnion(dsu, Number(a) | 0, Number(b) | 0)
-    setFrames([{ ...dsu, msg: `union(${a}, ${b})` }, ...f]); setDsu(next); engine.reset()
+    const x = readId(a), y = readId(b)
+    if (x === null || y === null) return reject()
+    const { frames: f, next } = planUnion(dsu, x, y)
+    setFrames([{ ...dsu, msg: `union(${x}, ${y})` }, ...f]); setDsu(next); engine.reset()
   }
   const doFind = () => {
-    const { frames: f, next } = planFind(dsu, Number(fx) | 0)
-    setFrames([{ ...dsu, msg: `find(${fx})` }, ...f]); setDsu(next); engine.reset()
+    const x = readId(fx)
+    if (x === null) return reject()
+    const { frames: f, next } = planFind(dsu, x)
+    setFrames([{ ...dsu, msg: `find(${x})` }, ...f]); setDsu(next); engine.reset()
   }
   const doReset = () => {
     let state = makeDSU(N)
@@ -179,10 +187,11 @@ export default function DSU() {
   }
 
   const activeLine = useMemo(() => {
-    if (!current.msg) return -1
+    if (!current.msg || current.err) return -1
     if (current.msg.includes('walk up')) return 2
     if (current.msg.includes('compress')) return 2
     if (current.msg.includes('root of')) return 1
+    if (current.msg.includes('same set')) return 7
     if (current.msg.startsWith('union:')) return 9
     if (current.msg.startsWith('rank[')) return 10
     return -1
@@ -234,15 +243,7 @@ export default function DSU() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-          />
+          <StepControls {...engine.controls} />
           <div className="h-px bg-white/10 my-1" />
 
           <Field label="Union" helper="Merges two sets by rank.">

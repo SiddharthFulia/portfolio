@@ -20,7 +20,7 @@ import { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, TextInput, Chip, OperationLog, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { ARRAYS_CODE, ARRAYS_SAMPLES } from './code/Arrays'
@@ -44,10 +44,13 @@ function planAccess(arr, cap, index) {
 }
 
 function planInsert(arr, cap, index, value) {
-  const frames = []
   const a = [...arr]
-  const idx = Math.max(0, Math.min(index, a.length))
+  const idx = index
   let curCap = cap
+  if (idx < 0 || idx > a.length) {
+    return [{ arr: a, cap, touch: null, msg: `index ${idx} out of bounds (0 to ${a.length})`, err: true }]
+  }
+  const frames = []
   frames.push({ arr: [...a], cap: curCap, touch: null, msg: `insert ${value} at index ${idx}` })
   // Grow?
   if (a.length + 1 > curCap) {
@@ -69,7 +72,10 @@ function planDelete(arr, cap, index) {
   const frames = []
   const a = [...arr]
   if (a.length === 0 || index < 0 || index >= a.length) {
-    return [{ arr: [...a], cap, touch: null, msg: 'nothing to delete', err: true }]
+    return [{
+      arr: [...a], cap, touch: null, err: true,
+      msg: a.length === 0 ? 'nothing to delete, the array is empty' : `index ${index} out of bounds (0 to ${a.length - 1})`,
+    }]
   }
   frames.push({ arr: [...a], cap, touch: index, msg: `delete arr[${index}] (=${a[index]})` })
   a[index] = null
@@ -157,23 +163,32 @@ export default function Arrays() {
   const [accessIdx, setAccessIdx] = useState('4')
   const [frames, setFrames] = useState([{ arr: INITIAL, cap: INITIAL_CAP, touch: null, msg: 'ready' }])
 
+  const [op, setOp] = useState('insert')
+
   const engine = useStepEngine({ frameCount: frames.length })
   const current = frames[engine.i]
 
   // Match pseudocode line to frame semantics.
   const activeLine = useMemo(() => {
-    if (!current) return -1
+    // The snippet is insert(), so delete / access frames have no line.
+    if (op !== 'insert' || !current || current.err) return -1
     if (current.grow) return 2
     if (current.msg?.startsWith('shift')) return 4
     if (current.msg?.startsWith('plant')) return 5
     if (current.msg?.startsWith('insert ')) return 0
     return -1
-  }, [current])
+  }, [current, op])
 
+  const reject = (msg) => {
+    setFrames([{ arr, cap, touch: null, msg, err: true }])
+    engine.reset()
+  }
   const runInsert = () => {
-    const v = Number(insertVal)
-    const i = Number(insertIdx)
-    if (Number.isNaN(v) || Number.isNaN(i)) return
+    const v = readInt(insertVal)
+    const i = readInt(insertIdx)
+    if (v === null) return reject('value must be a whole number from -9999 to 9999')
+    if (i === null) return reject('index must be a whole number')
+    setOp('insert')
     const plan = planInsert(arr, cap, i, v)
     setFrames(plan)
     // Commit new state at end of animation.
@@ -183,8 +198,9 @@ export default function Arrays() {
     engine.reset()
   }
   const runDelete = () => {
-    const i = Number(delIdx)
-    if (Number.isNaN(i)) return
+    const i = readInt(delIdx)
+    if (i === null) return reject('index must be a whole number')
+    setOp('delete')
     const plan = planDelete(arr, cap, i)
     setFrames(plan)
     const last = plan[plan.length - 1]
@@ -192,12 +208,14 @@ export default function Arrays() {
     engine.reset()
   }
   const runAccess = () => {
-    const i = Number(accessIdx)
-    if (Number.isNaN(i)) return
+    const i = readInt(accessIdx)
+    if (i === null) return reject('index must be a whole number')
+    setOp('access')
     setFrames(planAccess(arr, cap, i))
     engine.reset()
   }
   const runAppend = () => {
+    setOp('insert')
     const plan = planInsert(arr, cap, arr.length, Math.floor(Math.random() * 90) + 10)
     setFrames(plan)
     const last = plan[plan.length - 1]
@@ -223,11 +241,11 @@ export default function Arrays() {
         <p>
           The trade-off: insertions in the middle have to <b>shift every element to
           the right</b> to make room, and deletions leave a hole that has to be
-          collapsed. Both are O(n) in the worst case. Appending at the end is O(1)
-          <i> amortised</i> — a growable array (Java <code>ArrayList</code>, Python
+          collapsed. Both are O(n) in the worst case. Appending at the end is O(1){' '}
+          <i> amortised</i> — a growable array (Java <code>ArrayList</code>, Python{' '}
           <code> list</code>, C++ <code>std::vector</code>, JS array) doubles its
-          capacity when full, so the expensive copy only happens every O(log n)
-          pushes, and the average cost per push is a constant.
+          capacity when full, so n pushes trigger only O(log n) expensive copies,
+          and the average cost per push is a constant.
         </p>
         <ul className="list-disc pl-5 space-y-1">
           <li><b>Invariant:</b> <code>0 &le; length &le; capacity</code>, and all slots
@@ -235,7 +253,7 @@ export default function Arrays() {
           <li><b>Edge cases:</b> insert at <code>index == length</code> (append) does no shift;
             insert at <code>index == 0</code> shifts every existing element.</li>
           <li><b>When to use:</b> lots of reads, few structural changes, cache-friendly
-            iteration (linear scan hits every element in one cache line).</li>
+            iteration (neighbouring elements share a cache line).</li>
         </ul>
       </ExplanationBlock>
 
@@ -251,15 +269,7 @@ export default function Arrays() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-          />
+          <StepControls {...engine.controls} />
 
           <div className="h-px bg-line my-1" />
 
@@ -311,7 +321,7 @@ export default function Arrays() {
 
       <RealWorldCard>
         <p>
-          Every language's dynamic array — Python's <code>list</code>, Java's
+          Every language's dynamic array — Python's <code>list</code>, Java's{' '}
           <code> ArrayList</code>, C++ <code>std::vector</code>, JS's <code>Array</code>
           — is exactly this structure. GPU vertex buffers, WebAssembly linear
           memory, network packet queues, and pixel buffers are all arrays under

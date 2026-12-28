@@ -37,6 +37,8 @@ export async function runCode({ language, code, stdin = '', signal } = {}) {
     // Rate limits (429) + size caps (413) + pseudo-code (400) reach us
     // as thrown errors. Surface a clean message; the FE renders it as
     // the stderr panel body so users never see "Request failed: 429".
+    // A dead connection throws TypeError('Failed to fetch').
+    if (err instanceof TypeError) return { data: null, error: 'Could not reach the code runner. Check your connection and try again.' };
     return { data: null, error: err?.message || 'Run failed' };
   }
 }

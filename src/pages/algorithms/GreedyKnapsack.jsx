@@ -10,10 +10,9 @@
 // "capacity used" bar.
 
 import { useEffect, useMemo, useState } from 'react'
-import { InputNumber } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 
 function mulberry32(seed) {
@@ -200,22 +199,24 @@ const GK_SAMPLES = [
   { name: 'One split',  description: 'One item consumes remainder fractionally', stdin: '', expected: '' },
 ]
 
-const ACTIVE_MAP = {
-  pseudo: { sort: 0, whole: 6, frac: 10, done: 12 },
-  c:      { sort: 10, whole: 14, frac: 19, done: 22 },
-  cpp:    { sort: 6, whole: 13, frac: 17, done: 20 },
-  python: { sort: 3, whole: 8, frac: 10, done: 12 },
-  java:   { sort: 4, whole: 8, frac: 12, done: 15 },
-  rust:   { sort: 2, whole: 7, frac: 10, done: 13 },
-}
-function activeLinesFor(kind) {
-  const out = {}
-  for (const lang of Object.keys(ACTIVE_MAP)) {
-    const v = ACTIVE_MAP[lang][kind]
-    if (typeof v === 'number') out[lang] = v
-  }
-  return out
-}
+const activeLinesFor = lineMap(CODE, {
+  sort: {
+    pseudo: 'sort items by value/weight', c: 'qsort(', cpp: 'std::sort(', python: 'sorted(',
+    java: 'Arrays.sort(', rust: 'sort_by(',
+  },
+  whole: {
+    pseudo: 'used += it.weight', c: 'used += items[i].weight;', cpp: 'used += it.weight;',
+    python: 'used += w', java: 'used += it[0];', rust: 'used += w;',
+  },
+  frac: {
+    pseudo: 'gain += it.value * frac', c: '* (C - used) /', cpp: '* (C - used) /',
+    python: '* (C - used) /', java: '* (C - used) /', rust: '* (capacity - used) /',
+  },
+  done: {
+    pseudo: 'return gain', c: 'return gain;', cpp: 'return gain;', python: 'return gain',
+    java: 'return gain;', rust: '    gain',
+  },
+})
 
 // ─── Chart ───────────────────────────────────
 function RatioChart({ items, frame, capacity }) {
@@ -253,24 +254,24 @@ function RatioChart({ items, frame, capacity }) {
               stroke={isCur ? '#fef3c7' : 'none'}
               strokeWidth={isCur ? 1.5 : 0}
             />
-            <text x={pad + i * barW + barW / 2} y={H + 12} fontSize={7} textAnchor='middle' fill='#94a3b8' fontFamily='ui-monospace, monospace'>
+            <text x={pad + i * barW + barW / 2} y={H + 12} fontSize={7} textAnchor='middle' fill='rgb(var(--ink-2-c))' fontFamily='ui-monospace, monospace'>
               v={it.value}
             </text>
-            <text x={pad + i * barW + barW / 2} y={H + 22} fontSize={7} textAnchor='middle' fill='#94a3b8' fontFamily='ui-monospace, monospace'>
+            <text x={pad + i * barW + barW / 2} y={H + 22} fontSize={7} textAnchor='middle' fill='rgb(var(--ink-2-c))' fontFamily='ui-monospace, monospace'>
               w={it.weight}
             </text>
-            <text x={pad + i * barW + barW / 2} y={H + 32} fontSize={8} textAnchor='middle' fill='#fbbf24' fontFamily='ui-monospace, monospace'>
+            <text x={pad + i * barW + barW / 2} y={H + 32} fontSize={8} textAnchor='middle' fill='rgb(var(--accent-c))' fontFamily='ui-monospace, monospace'>
               {ratio.toFixed(1)}
             </text>
           </g>
         )
       })}
       {/* Capacity bar */}
-      <text x={pad} y={H + 50} fontSize={9} fill='#e5e7eb' fontFamily='ui-monospace, monospace'>
+      <text x={pad} y={H + 50} fontSize={9} fill='rgb(var(--ink-1-c))' fontFamily='ui-monospace, monospace'>
         capacity: {frame?.used?.toFixed(1) || 0} / {capacity}
       </text>
-      <rect x={pad + 90} y={H + 42} width={200} height={8} fill='#1f2937' rx={2} />
-      <rect x={pad + 90} y={H + 42} width={Math.min(200, (frame?.used || 0) / capacity * 200)} height={8} fill='#34d399' rx={2} />
+      <rect x={pad + 120} y={H + 42} width={200} height={8} fill='#1f2937' rx={2} />
+      <rect x={pad + 120} y={H + 42} width={Math.min(200, (frame?.used || 0) / capacity * 200)} height={8} fill='#34d399' rx={2} />
     </svg>
   )
 }
@@ -282,7 +283,7 @@ export default function GreedyKnapsack() {
   const items = useMemo(() => genItems(n, seed), [n, seed])
   const frames = useMemo(() => buildFrames(items, capacity), [items, capacity])
   const [idx, setIdx] = useState(0)
-  const { i, playing, play, pause, step, reset, speed, setSpeed } = useStepEngine({
+  const { i, reset, controls } = useStepEngine({
     frameCount: frames.length,
     onFrame: setIdx,
   })
@@ -315,28 +316,25 @@ export default function GreedyKnapsack() {
           <RatioChart items={rendered} frame={f} capacity={capacity} />
           <div className='mt-2 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · gain
-            <span className='text-emerald-300 ml-1'>{f?.gain?.toFixed(2) || '0'}</span>
+            <span className={`${TONE.emerald} ml-1`}>{f?.gain?.toFixed(2) || '0'}</span>
           </div>
           {f?.kind === 'frac' && (
-            <div className='text-xs text-amber-200 font-mono mt-1'>
+            <div className={`text-xs ${TONE.amber} font-mono mt-1`}>
               taking fraction {f.frac.toFixed(2)} of item · v/w = {(f.sorted[f.cur].value / f.sorted[f.cur].weight).toFixed(2)}
             </div>
           )}
         </VizPanel>
         <ControlsPanel>
           <Field label='Item count'>
-            <InputNumber min={3} max={15} value={n} onChange={v => setN(v || 3)} className='w-full' />
+            <IntInput min={3} max={15} value={n} onChange={setN} />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
           <Field label='Capacity' helper='Total weight the sack can hold.'>
-            <InputNumber min={5} max={50} value={capacity} onChange={v => setCapacity(v || 5)} className='w-full' />
+            <IntInput min={5} max={50} value={capacity} onChange={setCapacity} />
           </Field>
-          <StepControls
-            playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
-            speed={speed} onSpeed={setSpeed}
-          />
+          <StepControls {...controls} />
           <div className='flex gap-1.5 flex-wrap'>
             <Chip tone='amber'>current</Chip>
             <Chip tone='emerald'>taken</Chip>
@@ -354,14 +352,14 @@ export default function GreedyKnapsack() {
       ]} />
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Why greedy is optimal here</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Why greedy is optimal here</h2>
         <p className='text-sm text-ink-2 leading-relaxed mb-2'>
-          Exchange argument. Suppose in some optimal solution
-          <TeX tex='O' /> we take fraction <TeX tex='f_i' /> of item
-          <TeX tex='i' /> and fraction <TeX tex='f_j' /> of item
-          <TeX tex='j' /> with ratio<TeX tex='v_i / w_i > v_j / w_j' />{' '}
-          but <TeX tex='f_i < 1' />. We can move
-          <TeX tex='\\epsilon' /> weight from <TeX tex='j' /> to
+          Exchange argument. Suppose in some optimal solution{' '}
+          <TeX tex='O' /> we take fraction <TeX tex='f_i' /> of item{' '}
+          <TeX tex='i' /> and fraction <TeX tex='f_j' /> of item{' '}
+          <TeX tex='j' /> with ratio <TeX tex='v_i / w_i > v_j / w_j' />{' '}
+          but <TeX tex='f_i < 1' />. We can move{' '}
+          <TeX tex='\epsilon' /> weight from <TeX tex='j' /> to{' '}
           <TeX tex='i' />; the gain per unit weight is strictly higher,
           so <TeX tex='O' /> improves — contradiction. So any optimal
           takes the higher ratios first.
@@ -373,9 +371,9 @@ export default function GreedyKnapsack() {
       </section>
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Faster: median-of-medians</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Faster: median-of-medians</h2>
         <p className='text-sm text-ink-2 leading-relaxed mb-2'>
-          Sorting is <TeX tex='O(n \\log n)' />, but the answer only
+          Sorting is <TeX tex='O(n \log n)' />, but the answer only
           cares about a single "cut" in the ratio order — the pivot
           where we run out of capacity. A weighted median (
           <TeX tex='O(n)' /> via median-of-medians) finds that pivot

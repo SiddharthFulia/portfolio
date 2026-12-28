@@ -16,7 +16,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, TextInput, OperationLog, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { SEG_QUERY_CODE, SEG_UPDATE_CODE, SEG_QUERY_SAMPLES, SEG_UPDATE_SAMPLES } from './code/SegmentTrees'
@@ -43,25 +43,26 @@ function build(arr, op) {
 function planQuery(seg, arr, op, ql, qh) {
   const frames = []
   const n = arr.length
+  const push = (f) => frames.push({ ...f, seg, arr, range: { lo: ql, hi: qh } })
   function _q(node, lo, hi) {
-    frames.push({ node, lo, hi, msg: `visit node ${node} [${lo},${hi}]` })
+    push({ node, lo, hi, msg: `visit node ${node} [${lo},${hi}]` })
     if (qh < lo || hi < ql) {
-      frames.push({ node, lo, hi, msg: `disjoint — return identity`, skip: true })
+      push({ node, lo, hi, msg: `disjoint — return identity`, skip: true })
       return IDENTITY[op]
     }
     if (ql <= lo && hi <= qh) {
-      frames.push({ node, lo, hi, msg: `fully inside — return ${seg[node]}`, take: true })
+      push({ node, lo, hi, msg: `fully inside — return ${seg[node]}`, take: true })
       return seg[node]
     }
     const mid = (lo + hi) >> 1
     const L = _q(node * 2, lo, mid)
     const R = _q(node * 2 + 1, mid + 1, hi)
     const c = combine(op, L, R)
-    frames.push({ node, lo, hi, msg: `combine left(${L}) with right(${R}) = ${c}`, take: false })
+    push({ node, lo, hi, msg: `combine left(${L}) with right(${R}) = ${c}`, take: false })
     return c
   }
   const result = _q(1, 0, n - 1)
-  frames.push({ msg: `query [${ql}, ${qh}] = ${result}`, final: true, result })
+  push({ msg: `query [${ql}, ${qh}] = ${result}`, final: true, result })
   return { frames, result }
 }
 
@@ -71,18 +72,22 @@ function planUpdate(seg, arr, op, idx, val) {
   const newSeg = [...seg]
   const newArr = [...arr]
   newArr[idx] = val
+  // Each frame keeps the tree as it stands at that step.
+  let shown = arr
+  const push = (f) => frames.push({ ...f, seg: [...newSeg], arr: shown })
   function _u(node, lo, hi) {
-    frames.push({ node, lo, hi, msg: `visit node ${node} [${lo},${hi}]` })
+    push({ node, lo, hi, msg: `visit node ${node} [${lo},${hi}]` })
     if (lo === hi) {
       newSeg[node] = val
-      frames.push({ node, lo, hi, msg: `leaf — set to ${val}`, take: true })
+      shown = newArr
+      push({ node, lo, hi, msg: `leaf — set to ${val}`, take: true })
       return
     }
     const mid = (lo + hi) >> 1
     if (idx <= mid) _u(node * 2, lo, mid)
     else _u(node * 2 + 1, mid + 1, hi)
     newSeg[node] = combine(op, newSeg[node * 2], newSeg[node * 2 + 1])
-    frames.push({ node, lo, hi, msg: `recombine node ${node} = ${newSeg[node]}` })
+    push({ node, lo, hi, msg: `recombine node ${node} = ${newSeg[node]}` })
   }
   _u(1, 0, n - 1)
   return { frames, newSeg, newArr }
@@ -192,24 +197,41 @@ export default function SegmentTrees() {
   const [pendingSeg, setPendingSeg] = useState(null)
   const [pendingArr, setPendingArr] = useState(null)
 
+  // An update is a preview until it is committed. The next operation works
+  // on what is on screen, so it commits the pending update first.
+  const liveArr = pendingArr || arr, liveSeg = pendingSeg || seg
+  const last = arr.length - 1
+  const show = (frames, nextMode) => { setFrames(frames); setMode(nextMode); engine.reset() }
+  const keep = () => { setArr(liveArr); setPendingSeg(null); setPendingArr(null) }
+
   const doQuery = () => {
-    const l = Math.max(0, Number(ql) | 0), h = Math.min(arr.length - 1, Number(qh) | 0)
-    const { frames } = planQuery(seg, arr, op, l, h)
-    setFrames(frames); setMode('query'); engine.reset(); setPendingSeg(null); setPendingArr(null)
+    const l = readInt(ql, 0, last), h = readInt(qh, 0, last)
+    if (l === null || h === null || l > h) {
+      return show([{ msg: `the range must satisfy 0 ≤ ql ≤ qh ≤ ${last}`, err: true, seg: liveSeg, arr: liveArr }], 'query')
+    }
+    keep()
+    show(planQuery(liveSeg, liveArr, op, l, h).frames, 'query')
   }
   const doUpdate = () => {
-    const i = Math.max(0, Math.min(arr.length - 1, Number(ui) | 0))
-    const v = Number(uv) | 0
-    const { frames, newSeg, newArr } = planUpdate(seg, arr, op, i, v)
-    setFrames(frames); setMode('update'); setPendingSeg(newSeg); setPendingArr(newArr); engine.reset()
+    const i = readInt(ui, 0, last), v = readInt(uv)
+    if (i === null || v === null) {
+      const msg = i === null ? `idx must be a whole number from 0 to ${last}` : 'val must be a whole number from -9999 to 9999'
+      return show([{ msg, err: true, seg: liveSeg, arr: liveArr }], 'update')
+    }
+    const { frames, newSeg, newArr } = planUpdate(liveSeg, liveArr, op, i, v)
+    keep()
+    setPendingSeg(newSeg); setPendingArr(newArr)
+    show(frames, 'update')
   }
-  // Commit pending state after user finishes stepping through the frames.
-  const commit = () => {
-    if (pendingArr) { setArr(pendingArr); setPendingSeg(null); setPendingArr(null) }
+  const commit = () => { keep(); show([{ msg: 'update committed' }], mode) }
+  const pickOp = (next) => { keep(); setOp(next); show([{ msg: `tree rebuilt for range ${next}` }], mode) }
+  const doReset = () => {
+    setArr(INITIAL); setPendingSeg(null); setPendingArr(null)
+    show([{ msg: 'reset' }], mode)
   }
 
   const activeLine = useMemo(() => {
-    if (!current || !current.msg) return -1
+    if (!current || !current.msg || current.err) return -1
     if (mode === 'query') {
       if (current.msg.includes('disjoint')) return 2
       if (current.msg.includes('fully inside')) return 4
@@ -217,6 +239,7 @@ export default function SegmentTrees() {
       if (current.msg.includes('visit')) return 0
       return -1
     }
+    if (current.msg.includes('visit')) return 0
     if (current.msg.includes('leaf')) return 2
     if (current.msg.includes('recombine')) return 7
     return -1
@@ -264,7 +287,7 @@ export default function SegmentTrees() {
       <VisualiserSection>
         <VizPanel>
           <SegSVG
-            seg={mode === 'update' && pendingSeg ? pendingSeg : seg}
+            seg={current?.seg || seg}
             arr={arr}
             activeNode={current?.node}
             take={takeSet}
@@ -272,7 +295,7 @@ export default function SegmentTrees() {
           />
           <div className="mt-3">
             <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">Backing array</div>
-            <ArrayStrip arr={mode === 'update' && pendingArr ? pendingArr : arr} hi={mode === 'query' && current ? { lo: Number(ql) | 0, hi: Number(qh) | 0 } : null} />
+            <ArrayStrip arr={current?.arr || arr} hi={current?.range} />
           </div>
           <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
           <div className="mt-3">
@@ -281,20 +304,12 @@ export default function SegmentTrees() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-          />
+          <StepControls {...engine.controls} />
           <div className="h-px bg-white/10 my-1" />
           <Field label="Reduction" helper="Tree rebuilds when you switch.">
             <div className="grid grid-cols-2 gap-1.5">
-              <Button variant={op === OP_SUM ? 'primary' : 'ghost'} size="small" onClick={() => setOp(OP_SUM)}>Range Sum</Button>
-              <Button variant={op === OP_MIN ? 'primary' : 'ghost'} size="small" onClick={() => setOp(OP_MIN)}>Range Min</Button>
+              <Button variant={op === OP_SUM ? 'primary' : 'ghost'} size="small" onClick={() => pickOp(OP_SUM)}>Range Sum</Button>
+              <Button variant={op === OP_MIN ? 'primary' : 'ghost'} size="small" onClick={() => pickOp(OP_MIN)}>Range Min</Button>
             </div>
           </Field>
 
@@ -306,15 +321,15 @@ export default function SegmentTrees() {
             <Button variant="primary" size="small" onClick={doQuery} className="mt-1.5 w-full">Query</Button>
           </Field>
 
-          <Field label="Point update" helper="Commit happens on Reset.">
+          <Field label="Point update" helper="A preview until you commit. The next operation commits it too.">
             <div className="grid grid-cols-2 gap-1.5">
               <TextInput value={ui} onChange={setUi} placeholder="idx" />
               <TextInput value={uv} onChange={setUv} placeholder="val" />
             </div>
             <Button variant="accent" size="small" onClick={doUpdate} className="mt-1.5 w-full">Update</Button>
-            <Button variant="success" size="small" onClick={commit} className="mt-1.5 w-full">Commit Update</Button>
+            <Button variant="success" size="small" onClick={commit} disabled={!pendingArr} className="mt-1.5 w-full">Commit Update</Button>
           </Field>
-          <Button variant="subtle" size="small" onClick={() => { setArr(INITIAL); engine.reset() }}>Reset Array</Button>
+          <Button variant="subtle" size="small" onClick={doReset}>Reset Array</Button>
         </ControlsPanel>
       </VisualiserSection>
 
@@ -335,12 +350,10 @@ export default function SegmentTrees() {
         <p>
           Segment trees are a competitive-programming staple, but they show
           up in real systems anywhere you need "aggregate over a moving
-          window": OLAP time-series databases (partial pre-aggregation),
-          game engines (visibility BVHs are the geometric cousin — same
-          divide-and-cover structure), and version control (git range-diff
-          walks a similar range structure over the commit graph). Redis's
-          RedisTimeSeries module uses a segment-tree-like index for range
-          aggregates.
+          window": analytical databases use them for window functions
+          (DuckDB does), and game engines use a geometric cousin, the
+          bounding-volume hierarchy, with the same divide-and-cover
+          structure.
         </p>
       </RealWorldCard></>
   )

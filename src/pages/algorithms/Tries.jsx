@@ -10,7 +10,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard,
-  Field, TextInput, Chip,
+  Field, TextInput, FormNote, Chip, TONE,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { TRIES_CODE, TRIES_SAMPLES } from './code/Tries'
@@ -38,18 +38,20 @@ function trieHas(root, word) {
   return cur.terminal
 }
 function trieRemove(root, word) {
-  const w = word.toLowerCase()
+  const w = [...word.toLowerCase()]
   const path = [root]
   for (const ch of w) {
     const nxt = path[path.length - 1].children[ch]
-    if (!nxt) return
+    if (!nxt) return false
     path.push(nxt)
   }
+  if (!path[path.length - 1].terminal) return false
   path[path.length - 1].terminal = false
   for (let i = w.length; i >= 1; i--) {
     const child = path[i], parent = path[i - 1]
     if (!child.terminal && Object.keys(child.children).length === 0) delete parent.children[w[i - 1]]
   }
+  return true
 }
 function trieWalk(root, prefix) {
   const p = prefix.toLowerCase()
@@ -118,7 +120,7 @@ function TrieSVG({ root, walkPath, activeIdx }) {
             <line x1={p.x} y1={p.y} x2={child.x} y2={child.y}
                   stroke={edgeActive ? '#fbbf24' : '#4b5563'} strokeWidth={edgeActive ? 2 : 1.4} />
             <text x={(p.x + child.x) / 2} y={(p.y + child.y) / 2 - 4} fontSize={9}
-                  textAnchor="middle" fill={edgeActive ? '#fbbf24' : '#9ca3af'} fontFamily="ui-monospace">
+                  textAnchor="middle" fill={edgeActive ? 'rgb(var(--accent-c))' : 'rgb(var(--ink-2-c))'} fontFamily="ui-monospace">
               {k}
             </text>
           </g>
@@ -157,15 +159,28 @@ export default function Tries() {
   const [prefix, setPrefix] = useState('app')
   const [word, setWord] = useState('cake')
 
-  const walk = useMemo(() => trieWalk(root, prefix), [root, prefix])
-  const activeIdx = walk.path.length - 1
-  const suggestions = walk.matched ? collect(walk.path[walk.path.length - 1], prefix.toLowerCase()) : []
-  const exists = trieHas(root, prefix)
+  const [note, setNote] = useState('')
 
-  const doInsert = () => { const r = root; trieInsert(r, word); setRoot({ ...r }) }
-  const doRemove = () => { const r = root; trieRemove(r, word); setRoot({ ...r }) }
+  const typed = prefix.trim().toLowerCase()
+  const walk = useMemo(() => trieWalk(root, typed), [root, typed])
+  const activeIdx = walk.path.length - 1
+  const suggestions = walk.matched ? collect(walk.path[walk.path.length - 1], typed) : []
+  const exists = trieHas(root, typed)
+
+  const doInsert = () => {
+    const w = word.trim().toLowerCase()
+    if (!w) return setNote('Type a word first.')
+    if (trieHas(root, w)) return setNote(`"${w}" is already in the trie.`)
+    trieInsert(root, w); setRoot({ ...root }); setNote('')
+  }
+  const doRemove = () => {
+    const w = word.trim().toLowerCase()
+    if (!w) return setNote('Type a word first.')
+    if (!trieRemove(root, w)) return setNote(`"${w}" is not a word in the trie.`)
+    setRoot({ ...root }); setNote('')
+  }
   const doReset = () => {
-    const r = mkTrieNode(); for (const w of SEEDS) trieInsert(r, w); setRoot(r); setPrefix('app')
+    const r = mkTrieNode(); for (const w of SEEDS) trieInsert(r, w); setRoot(r); setPrefix('app'); setNote('')
   }
 
   return (
@@ -204,12 +219,12 @@ export default function Tries() {
             </Chip>
             <Chip tone="fuchsia">{suggestions.length} completions</Chip>
           </div>
-          <div className="mt-3 rounded-lg border border-line bg-black/40 p-2 max-h-32 overflow-auto">
-            <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">Autocomplete under "{prefix}"</div>
+          <div className="mt-3 rounded-lg border border-line bg-ink-1/[0.04] p-2 max-h-32 overflow-auto">
+            <div className="text-[10px] uppercase tracking-widest text-ink-3 mb-1">Autocomplete under "{typed}"</div>
             <div className="flex flex-wrap gap-1">
               {suggestions.length === 0 && <span className="text-xs text-ink-3">no words</span>}
               {suggestions.map(w => (
-                <span key={w} className="text-xs font-mono px-1.5 py-0.5 rounded bg-surface-2 border border-gray-600 text-emerald-200">{w}</span>
+                <span key={w} className={`text-xs font-mono px-1.5 py-0.5 rounded bg-surface-2 border border-gray-600 ${TONE.emerald}`}>{w}</span>
               ))}
             </div>
           </div>
@@ -217,15 +232,16 @@ export default function Tries() {
 
         <ControlsPanel>
           <Field label="Prefix (live)" helper="Walk lights up as you type.">
-            <TextInput value={prefix} onChange={setPrefix} placeholder="ap" />
+            <TextInput value={prefix} onChange={setPrefix} placeholder="ap" maxLength={12} />
           </Field>
           <Field label="Word" helper="For insert / remove.">
-            <TextInput value={word} onChange={setWord} placeholder="carbon" />
+            <TextInput value={word} onChange={setWord} placeholder="carbon" maxLength={12} />
             <div className="grid grid-cols-2 gap-1.5 mt-1.5">
               <Button variant="primary" size="small" onClick={doInsert}>Insert Word</Button>
               <Button variant="danger" size="small" onClick={doRemove}>Remove Word</Button>
             </div>
           </Field>
+          <FormNote>{note}</FormNote>
           <Button variant="subtle" size="small" onClick={doReset}>Reset Trie</Button>
         </ControlsPanel>
       </VisualiserSection>
@@ -234,7 +250,7 @@ export default function Tries() {
         title="Implementation — trie insert / search"
         code={TRIES_CODE}
         samples={TRIES_SAMPLES}
-        activeLines={{ pseudo: activeIdx > 0 ? 5 : -1 }}
+        activeLines={{ pseudo: !typed ? -1 : walk.matched ? 13 : 11 }}
       />
 
       <ComplexityTable rows={[

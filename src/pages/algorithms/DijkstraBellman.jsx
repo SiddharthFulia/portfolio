@@ -10,10 +10,10 @@
 // still relaxable, we've found a negative cycle.
 
 import { useEffect, useMemo, useState } from 'react'
-import { InputNumber, Switch } from 'antd'
+import { Switch } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, linkEngines, MultiLangCode,
+  ComplexityTable, RealWorldCard, Field, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 import { CODE as SP_CODE, DIJKSTRA_SAMPLES, BELLMAN_SAMPLES } from './code/DijkstraBellman'
 
@@ -76,6 +76,7 @@ function buildAdj(n, edges) {
 }
 
 // ─── Dijkstra frames ──────────────────────────
+// `line` is the 0-indexed pseudocode line each frame shows.
 function dijkstraFrames(n, edges, start) {
   const adj = buildAdj(n, edges)
   const dist = new Array(n).fill(INF); dist[start] = 0
@@ -88,17 +89,17 @@ function dijkstraFrames(n, edges, start) {
     const { id: u } = heap.shift()
     if (visited.has(u)) continue
     visited.add(u)
-    frames.push({ kind: 'extract', u, dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 4 })
+    frames.push({ kind: 'extract', u, dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 6 })
     for (const { to: v, w } of adj[u]) {
       if (dist[u] + w < dist[v]) {
         dist[v] = dist[u] + w
         parent[v] = u
         heap.push({ id: v, key: dist[v] })
-        frames.push({ kind: 'relax', u, v, dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 6 })
+        frames.push({ kind: 'relax', u, v, dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 10 })
       }
     }
   }
-  frames.push({ kind: 'done', dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 8 })
+  frames.push({ kind: 'done', dist: dist.slice(), parent: parent.slice(), visited: new Set(visited), line: 12 })
   return { frames, dist }
 }
 
@@ -106,7 +107,7 @@ function dijkstraFrames(n, edges, start) {
 function bellmanFordFrames(n, edges, start) {
   const dist = new Array(n).fill(INF); dist[start] = 0
   const parent = new Array(n).fill(-1)
-  const frames = [{ kind: 'init', dist: dist.slice(), parent: parent.slice(), line: 0, iter: 0 }]
+  const frames = [{ kind: 'init', dist: dist.slice(), parent: parent.slice(), line: 2, iter: 0 }]
   for (let iter = 0; iter < n - 1; iter++) {
     let changed = false
     for (const e of edges) {
@@ -114,10 +115,10 @@ function bellmanFordFrames(n, edges, start) {
         dist[e.to] = dist[e.from] + e.w
         parent[e.to] = e.from
         changed = true
-        frames.push({ kind: 'relax', iter, u: e.from, v: e.to, w: e.w, dist: dist.slice(), parent: parent.slice(), line: 3 })
+        frames.push({ kind: 'relax', iter, u: e.from, v: e.to, w: e.w, dist: dist.slice(), parent: parent.slice(), line: 6 })
       }
     }
-    frames.push({ kind: 'iter-end', iter, changed, dist: dist.slice(), parent: parent.slice(), line: 5 })
+    frames.push({ kind: 'iter-end', iter, changed, dist: dist.slice(), parent: parent.slice(), line: 3 })
     if (!changed) break
   }
   // Detect negative cycle
@@ -127,29 +128,11 @@ function bellmanFordFrames(n, edges, start) {
       negCycle = { u: e.from, v: e.to }; break
     }
   }
-  frames.push({ kind: 'done', dist: dist.slice(), parent: parent.slice(), line: 6, negCycle })
+  frames.push({ kind: 'done', dist: dist.slice(), parent: parent.slice(), line: negCycle ? 10 : 11, negCycle })
   return { frames, dist, negCycle }
 }
 
-const DIJKSTRA_PSEUDO = [
-  'dist[start] = 0; rest = INF',
-  'heap = { (start, 0) }',
-  'while heap not empty:',
-  '  u = extract-min(heap)',
-  '  for (v, w) in adj[u]:',
-  '    if dist[u] + w < dist[v]:',
-  '      dist[v] = dist[u] + w',
-  '      heap.push((v, dist[v]))',
-]
-
-const BF_PSEUDO = [
-  'dist[start] = 0; rest = INF',
-  'repeat V-1 times:',
-  '  for each edge (u, v, w):',
-  '    if dist[u] + w < dist[v]:',
-  '      dist[v] = dist[u] + w',
-  '# one more pass — if anything still relaxes, negative cycle exists',
-]
+const showDist = (dist) => dist.map(d => (d >= INF ? '∞' : d)).join(', ')
 
 function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
   const isVisited = (id) => frame?.visited?.has(id)
@@ -168,6 +151,10 @@ function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
         const isInTree = frame?.parent?.[e.to] === e.from
         const isCur = frame?.u === e.from && frame?.v === e.to
         const negFlag = e.w < 0
+        // With an edge each way, slide the two labels apart.
+        const paired = edges.some(o => o.from === e.to && o.to === e.from)
+        const at = paired ? 0.32 : 0.5
+        const lx = a.x + dx * at, ly = a.y + dy * at
         return (
           <g key={i}>
             <line
@@ -178,14 +165,14 @@ function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
               markerEnd='url(#arrow)'
             />
             <rect
-              x={(a.x + b.x) / 2 - 10}
-              y={(a.y + b.y) / 2 - 8}
+              x={lx - 10}
+              y={ly - 8}
               width={20} height={14} rx={3}
               fill='#0f172a' stroke={negFlag ? '#f97316' : '#475569'}
             />
             <text
-              x={(a.x + b.x) / 2}
-              y={(a.y + b.y) / 2 + 3}
+              x={lx}
+              y={ly + 3}
               textAnchor='middle' fontSize={9} fontFamily='ui-monospace, monospace'
               fill={negFlag ? '#fdba74' : '#e5e7eb'}
             >
@@ -200,30 +187,33 @@ function GraphSVG({ nodes, edges, frame, tone = 'amber' }) {
         </marker>
       </defs>
       {/* nodes */}
-      {nodes.map(n => (
+      {nodes.map(n => {
+        const isLit = frame?.u === n.id || frame?.v === n.id
+        return (
         <g key={n.id}>
           <circle
             cx={n.x} cy={n.y} r={16}
-            fill={frame?.u === n.id || frame?.v === n.id ? toneColor : isVisited(n.id) ? '#052e2b' : '#1f2937'}
+            fill={isLit ? toneColor : isVisited(n.id) ? '#052e2b' : '#1f2937'}
             stroke={frame?.u === n.id ? rimColor : isVisited(n.id) ? toneColor : '#64748b'}
             strokeWidth={frame?.u === n.id ? 3 : 1.5}
           />
           <text
             x={n.x} y={n.y - 4}
             textAnchor='middle' fontSize={10} fontFamily='ui-monospace, monospace'
-            fill='#e5e7eb'
+            fill={isLit ? '#0b0b0f' : '#e5e7eb'}
           >
             {n.id}
           </text>
           <text
             x={n.x} y={n.y + 8}
             textAnchor='middle' fontSize={9} fontFamily='ui-monospace, monospace'
-            fill='#34d399'
+            fill={isLit ? '#0b0b0f' : '#34d399'}
           >
             {(frame?.dist?.[n.id] ?? INF) >= INF ? '∞' : frame.dist[n.id]}
           </text>
         </g>
-      ))}
+        )
+      })}
     </svg>
   )
 }
@@ -233,7 +223,8 @@ export default function DijkstraBellman() {
   const [extra, setExtra] = useState(3)
   const [seed, setSeed] = useState(4)
   const [allowNeg, setAllowNeg] = useState(false)
-  const [start, setStart] = useState(0)
+  const [pickedStart, setStart] = useState(0)
+  const start = pickedStart < n ? pickedStart : 0
 
   const { nodes, edges } = useMemo(() => genGraph(n, extra, seed, allowNeg), [n, extra, seed, allowNeg])
 
@@ -248,7 +239,7 @@ export default function DijkstraBellman() {
   const djF = dj.frames[djEng.i] || dj.frames[0]
   const bfF = bf.frames[bfEng.i] || bf.frames[0]
 
-  const disagreement = allowNeg
+  const disagreement = allowNeg && djEng.atEnd && bfEng.atEnd
     ? dj.dist.some((d, i) => (d !== bf.dist[i]) && d < INF && bf.dist[i] < INF)
     : false
 
@@ -263,19 +254,26 @@ export default function DijkstraBellman() {
           the vertex with the smallest tentative distance. That greedy
           extraction only works when edges are non-negative — otherwise
           a later relaxation could improve a supposedly-settled node.
-          Runtime: <TeX tex='O((V + E) \\log V)' /> with a binary heap.
+          Runtime: <TeX tex='O((V + E) \log V)' /> with a binary heap.
         </p>
         <p>
           <b>Bellman–Ford</b> relaxes every edge <TeX tex='V - 1' />{' '}
           times, no priority queue needed. It handles negative edges
           natively and can detect a <b>negative cycle</b> by trying one
           more relaxation pass — if anything still improves,
-          you've found one. Runtime: <TeX tex='O(V \\cdot E)' />.
+          you've found one. Runtime: <TeX tex='O(V \cdot E)' />.
         </p>
         <p>
           Toggle "allow negative edges" and watch what happens: Dijkstra
           confidently returns wrong distances, while Bellman–Ford keeps
           working (or flags a negative cycle if one exists).
+        </p>
+        <p>
+          The drawing settles each node once, as the textbook proof does.
+          The Dijkstra code below only skips stale heap entries, so it
+          re-opens a node when a negative edge improves it: the answer can
+          still come out right, but the speed guarantee is gone, and on a
+          negative cycle it never stops.
         </p>
       </ExplanationBlock>
 
@@ -285,58 +283,50 @@ export default function DijkstraBellman() {
             <div>
               <div className='text-xs text-ink-1/60 mb-1'>
                 Dijkstra · step {djEng.i + 1}/{dj.frames.length}
-                {allowNeg && <span className='ml-2 text-rose-300'>(may be wrong with negative edges)</span>}
+                {allowNeg && <span className={`ml-2 ${TONE.rose}`}>(may be wrong with negative edges)</span>}
               </div>
               <GraphSVG nodes={nodes} edges={edges} frame={djF} tone='amber' />
-              <div className='text-xs text-emerald-300 font-mono mt-1'>
-                dist: [{dj.dist.map(d => d >= INF ? '∞' : d).join(', ')}]
+              <div className={`text-xs ${TONE.emerald} font-mono mt-1`}>
+                dist: [{showDist(djF.dist)}]
               </div>
             </div>
             <div>
               <div className='text-xs text-ink-1/60 mb-1'>Bellman–Ford · step {bfEng.i + 1}/{bf.frames.length}</div>
               <GraphSVG nodes={nodes} edges={edges} frame={bfF} tone='cyan' />
-              <div className='text-xs text-emerald-300 font-mono mt-1'>
-                dist: [{bf.dist.map(d => d >= INF ? '∞' : d).join(', ')}]
-                {bf.negCycle && <span className='ml-2 text-rose-300'>· negative cycle detected!</span>}
+              <div className={`text-xs ${TONE.emerald} font-mono mt-1`}>
+                dist: [{showDist(bfF.dist)}]
+                {bfF.negCycle && <span className={`ml-2 ${TONE.rose}`}>· negative cycle detected!</span>}
               </div>
             </div>
           </div>
           {disagreement && (
-            <div className='mt-3 text-xs text-rose-300 font-mono bg-rose-500/10 border border-rose-500/30 rounded-md p-2'>
+            <div className={`mt-3 text-xs ${TONE.rose} font-mono bg-rose-500/10 border border-rose-500/30 rounded-md p-2`}>
               Dijkstra disagrees with Bellman–Ford on at least one node — that's the negative-edge failure mode.
             </div>
           )}
         </VizPanel>
         <ControlsPanel>
           <Field label='Nodes'>
-            <InputNumber min={4} max={10} value={n} onChange={v => setN(v || 4)} className='w-full' />
+            <IntInput min={4} max={10} value={n} onChange={setN} />
           </Field>
           <Field label='Extra edges'>
-            <InputNumber min={0} max={12} value={extra} onChange={v => setExtra(v ?? 0)} className='w-full' />
+            <IntInput min={0} max={12} value={extra} onChange={setExtra} />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
           <Field label='Start node'>
-            <InputNumber min={0} max={n - 1} value={start} onChange={v => setStart(v ?? 0)} className='w-full' />
+            <IntInput min={0} max={n - 1} value={start} onChange={setStart} />
           </Field>
           <Field label='Allow negative edges' helper='Dijkstra will silently give wrong answers.'>
             <Switch checked={allowNeg} onChange={setAllowNeg} />
           </Field>
-          <StepControls
-            playing={djEng.playing || bfEng.playing}
-            onPlay={() => { djEng.play(); bfEng.play() }}
-            onPause={() => { djEng.pause(); bfEng.pause() }}
-            onStep={() => { djEng.step(); bfEng.step() }}
-            onReset={() => { djEng.reset(); bfEng.reset() }}
-            speed={djEng.speed}
-            onSpeed={(v) => { djEng.setSpeed(v); bfEng.setSpeed(v) }}
-          />
+          <StepControls {...linkEngines(djEng, bfEng)} />
         </ControlsPanel>
       </VisualiserSection>
 
-      <MultiLangCode title='Dijkstra (priority queue)' code={SP_CODE.dijkstra} samples={DIJKSTRA_SAMPLES} />
-      <MultiLangCode title='Bellman–Ford (with negative-cycle detection)' code={SP_CODE.bellman} samples={BELLMAN_SAMPLES} />
+      <MultiLangCode title='Dijkstra (priority queue)' code={SP_CODE.dijkstra} samples={DIJKSTRA_SAMPLES} activeLines={{ pseudo: djF.line }} />
+      <MultiLangCode title='Bellman–Ford (with negative-cycle detection)' code={SP_CODE.bellman} samples={BELLMAN_SAMPLES} activeLines={{ pseudo: bfF.line }} />
 
       <ComplexityTable rows={[
         { op: 'Dijkstra (binary heap)', best: 'O((V+E) \\log V)', avg: 'O((V+E) \\log V)', worst: 'O((V+E) \\log V)', space: 'O(V+E)' },

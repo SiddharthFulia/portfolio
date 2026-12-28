@@ -5,10 +5,10 @@
 // visceral. Race mode: both start at t=0 and we track total steps.
 
 import { useEffect, useMemo, useState } from 'react'
-import { InputNumber, Segmented } from 'antd'
+import { Segmented } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, linkEngines, MultiLangCode,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { CODE as SEARCHING_CODE, SEARCHING_LINEAR_SAMPLES, SEARCHING_BINARY_SAMPLES } from './code/Searching'
@@ -30,23 +30,20 @@ function genSorted(n, seed) {
   return [...set].sort((a, b) => a - b)
 }
 
+// Every frame carries `steps`, the comparisons made so far, and `line`,
+// the 0-indexed pseudocode line it shows. The last frame is the result.
+
 // ─── Linear ─────────────────────────────────────────
 function* linearSearch(arr, target) {
   for (let i = 0; i < arr.length; i++) {
-    yield { i, line: 1, found: false }
+    yield { i, steps: i + 1, line: 1 }
     if (arr[i] === target) {
-      yield { i, line: 2, found: true }
-      return { found: true, at: i, steps: i + 1 }
+      yield { i, steps: i + 1, line: 2, found: true, at: i }
+      return
     }
   }
-  return { found: false, at: -1, steps: arr.length }
+  yield { steps: arr.length, line: 3, found: false }
 }
-const LINEAR_PSEUDO = [
-  'for i = 0 .. n-1:',
-  '  if a[i] == target: return i',
-  'return -1',
-]
-
 // ─── Binary ─────────────────────────────────────────
 function* binarySearch(arr, target) {
   let lo = 0, hi = arr.length - 1
@@ -54,73 +51,52 @@ function* binarySearch(arr, target) {
   while (lo <= hi) {
     const mid = (lo + hi) >> 1
     steps++
-    yield { lo, hi, mid, line: 3, found: false }
+    yield { lo, hi, mid, steps, line: 3 }
     if (arr[mid] === target) {
-      yield { lo, hi, mid, line: 4, found: true }
-      return { found: true, at: mid, steps }
+      yield { lo, hi, mid, steps, line: 4, found: true, at: mid }
+      return
     }
-    if (arr[mid] < target) { lo = mid + 1; yield { lo, hi, mid, line: 6, found: false } }
-    else { hi = mid - 1; yield { lo, hi, mid, line: 7, found: false } }
+    if (arr[mid] < target) { lo = mid + 1; yield { lo, hi, mid, steps, line: 6 } }
+    else { hi = mid - 1; yield { lo, hi, mid, steps, line: 8 } }
   }
-  return { found: false, at: -1, steps }
+  yield { lo, hi, steps, line: 9, found: false }
 }
-const BINARY_PSEUDO = [
-  'lo = 0; hi = n - 1',
-  'while lo <= hi:',
-  '  mid = (lo + hi) / 2',
-  '  if a[mid] == target: return mid',
-  '  else if a[mid] < target:',
-  '    lo = mid + 1',
-  '  else:',
-  '    hi = mid - 1',
-  'return -1',
-]
-
 // ─── Row viz ─────────────────────────────────────────
 function ArrayRow({ arr, target, cur, kind }) {
-  const n = arr.length
-  const W = 100, barW = W / n
   return (
-    <svg viewBox={`0 0 ${W} 22`} preserveAspectRatio='none' className='w-full' style={{ height: 60 }}>
+    <div className='flex flex-wrap gap-0.5'>
       {arr.map((v, i) => {
-        let fill = '#334155'
-        if (kind === 'linear' && cur?.i === i) fill = cur.found ? '#34d399' : '#fbbf24'
-        if (kind === 'binary') {
-          if (cur && i >= cur.lo && i <= cur.hi) fill = '#475569'
-          if (cur?.mid === i) fill = cur.found ? '#34d399' : '#fbbf24'
-        }
+        const probe = kind === 'linear' ? cur?.i : cur?.mid
+        const inWindow = kind === 'binary' && cur && i >= cur.lo && i <= cur.hi
+        const isProbe = probe === i
+        const background = isProbe ? (cur.found ? '#34d399' : '#fbbf24') : inWindow ? '#475569' : '#1e293b'
+        const color = isProbe ? '#0b0b0f' : v === target ? '#fbbf24' : '#e5e7eb'
         return (
-          <g key={i}>
-            <rect x={i * barW + 0.1} y={4} width={barW - 0.2} height={14} fill={fill} />
-            {n <= 32 && (
-              <text
-                x={i * barW + barW / 2}
-                y={14}
-                fontSize={Math.min(4, barW * 0.4)}
-                textAnchor='middle'
-                fill={v === target ? '#fbbf24' : '#e5e7eb'}
-                fontFamily='ui-monospace, monospace'
-              >
-                {v}
-              </text>
-            )}
-          </g>
+          <div
+            key={i}
+            className='w-7 h-8 rounded-sm flex items-center justify-center font-mono text-[10px]'
+            style={{ background, color }}
+          >
+            {v}
+          </div>
         )
       })}
-    </svg>
+    </div>
+  )
+}
+
+function Verdict({ cur }) {
+  if (cur?.found === undefined) return null
+  return (
+    <span className='ml-2 font-mono'>
+      {cur.found ? `found at index ${cur.at}` : 'not in the array'}
+    </span>
   )
 }
 
 // ─── Per-algo player ────────────────────────────────
 function useFrames(gen, arr, target) {
-  return useMemo(() => {
-    const frames = []
-    const it = gen(arr, target)
-    let step
-    while (!(step = it.next()).done) frames.push(step.value)
-    frames.push({ done: true, value: step.value })
-    return frames
-  }, [gen, arr, target])
+  return useMemo(() => [...gen(arr, target)], [gen, arr, target])
 }
 
 export default function Searching() {
@@ -142,12 +118,7 @@ export default function Searching() {
   const linCur = linFrames[lin.i] || null
   const binCur = binFrames[bin.i] || null
 
-  const linSteps = (linCur && linCur.i != null) ? linCur.i + 1 : 0
-  const binSteps = Math.ceil((bin.i + 1) / 2)
-
-  const runBoth = () => { lin.play(); bin.play() }
-  const stopBoth = () => { lin.pause(); bin.pause() }
-  const resetBoth = () => { lin.reset(); bin.reset() }
+  const both = linkEngines(lin, bin)
 
   return (
     <><ExplanationBlock>
@@ -155,8 +126,8 @@ export default function Searching() {
           Linear search reads every element in turn — it works on any
           array. Binary search halves the search space every step but
           requires the array to be sorted first. On <TeX tex='n' /> items
-          binary makes <TeX tex='\\lceil \\log_2 n \\rceil' /> comparisons
-          worst case, so 1 million items resolves in ~20 steps.
+          binary makes at most <TeX tex='\lfloor \log_2 n \rfloor + 1' />{' '}
+          comparisons, so 1 million items resolves in 20 steps.
         </p>
         <p>
           Watch the pointers move below. The array is sorted ascending;
@@ -179,45 +150,38 @@ export default function Searching() {
           </div>
           {(mode === 'race' || mode === 'linear') && (
             <div className='mb-4'>
-              <div className='text-xs text-ink-1/60 mb-1'>Linear search · steps <span className='font-mono text-amber-300'>{linSteps}</span></div>
+              <div className='text-xs text-ink-1/60 mb-1'>Linear search · steps <span className={`font-mono ${TONE.amber}`}>{linCur?.steps ?? 0}</span><Verdict cur={linCur} /></div>
               <ArrayRow arr={arr} target={target} cur={linCur} kind='linear' />
             </div>
           )}
           {(mode === 'race' || mode === 'binary') && (
             <div className='mb-2'>
-              <div className='text-xs text-ink-1/60 mb-1'>Binary search · steps <span className='font-mono text-cyan-300'>{binSteps}</span></div>
+              <div className='text-xs text-ink-1/60 mb-1'>Binary search · steps <span className={`font-mono ${TONE.cyan}`}>{binCur?.steps ?? 0}</span><Verdict cur={binCur} /></div>
               <ArrayRow arr={arr} target={target} cur={binCur} kind='binary' />
             </div>
           )}
           <div className='mt-3 flex gap-2 flex-wrap'>
-            <Button variant='primary' onClick={runBoth}>Play Both</Button>
-            <Button variant='ghost' onClick={stopBoth}>Pause</Button>
-            <Button variant='subtle' onClick={resetBoth}>Reset</Button>
+            <Button variant='primary' onClick={both.onPlay}>{mode === 'race' ? 'Play Both' : 'Play'}</Button>
+            <Button variant='ghost' onClick={both.onPause}>Pause</Button>
+            <Button variant='subtle' onClick={both.onReset}>Reset</Button>
           </div>
         </VizPanel>
         <ControlsPanel>
           <Field label='Array size' helper='Values are distinct and pre-sorted.'>
-            <InputNumber min={4} max={64} value={n} onChange={v => setN(v || 4)} className='w-full' />
+            <IntInput min={4} max={64} value={n} onChange={setN} />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
           <Field label='Target' helper='Enter a value that may or may not exist.'>
-            <InputNumber min={0} max={1000} value={target} onChange={v => setTarget(v || 0)} className='w-full' />
+            <IntInput min={0} max={1000} value={target} onChange={setTarget} />
           </Field>
           <div className='flex flex-wrap gap-1.5 text-[11px] text-ink-1/60'>
             <Chip tone='amber'>{arr.includes(target) ? 'target present' : 'target missing'}</Chip>
-            <Chip tone='gray'>log₂(n) = {Math.ceil(Math.log2(Math.max(1, n)))}</Chip>
+            <Chip tone='gray'>binary needs at most {Math.floor(Math.log2(n)) + 1} steps</Chip>
           </div>
           <div className='pt-2'>
-            <StepControls
-              playing={lin.playing || bin.playing}
-              onPlay={runBoth} onPause={stopBoth}
-              onStep={() => { lin.step(); bin.step() }}
-              onReset={resetBoth}
-              speed={lin.speed}
-              onSpeed={(v) => { lin.setSpeed(v); bin.setSpeed(v) }}
-            />
+            <StepControls {...both} />
           </div>
         </ControlsPanel>
       </VisualiserSection>
@@ -237,10 +201,10 @@ export default function Searching() {
       ]} />
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Binary search gotchas</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Binary search gotchas</h2>
         <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
-            <b>Off-by-one</b> — the <TeX tex='lo <= hi' /> vs
+            <b>Off-by-one</b> — the <TeX tex='lo <= hi' /> vs{' '}
             <TeX tex='lo < hi' /> distinction depends on whether you
             include <TeX tex='hi' /> as a valid index. Pick one
             convention and stick with it.
@@ -251,23 +215,23 @@ export default function Searching() {
             JS's Number handles it fine up to <TeX tex='2^{53}' />.
           </li>
           <li>
-            <b>Duplicates</b> — vanilla binary search returns
+            <b>Duplicates</b> — vanilla binary search returns{' '}
             <i> some </i> index of the target if it exists. For "first"
-            or "last" occurrence you need <TeX tex='lower\\_bound' /> or
-            <TeX tex='upper\\_bound' /> (finding the boundary of the
+            or "last" occurrence you need <TeX tex='lower\_bound' /> or{' '}
+            <TeX tex='upper\_bound' /> (finding the boundary of the
             equal range).
           </li>
           <li>
             <b>Non-uniform data</b> — if values are roughly uniformly
-            distributed, interpolation search averages
-            <TeX tex='O(\\log\\log n)' />. Beats binary on huge sorted
+            distributed, interpolation search averages{' '}
+            <TeX tex='O(\log\log n)' />. Beats binary on huge sorted
             files.
           </li>
         </ul>
       </section>
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Binary search on the answer</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Binary search on the answer</h2>
         <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           A meta-pattern that shows up often in interviews: if the
           predicate "can we finish in ≤ X time" is monotone in X, you
@@ -276,8 +240,8 @@ export default function Searching() {
         <p className='text-sm text-ink-2 leading-relaxed'>
           Classic examples: "minimum capacity to ship packages within D
           days", "smallest divisor with sum ≤ threshold", "aggressive
-          cows on a fence". All reduce to
-          <TeX tex='O(\\log R \\cdot n)' /> where <TeX tex='R' /> is the
+          cows on a fence". All reduce to{' '}
+          <TeX tex='O(\log R \cdot n)' /> where <TeX tex='R' /> is the
           range of answers.
         </p>
       </section>
@@ -285,8 +249,8 @@ export default function Searching() {
       <RealWorldCard>
         <p>
           Every DB index resolves in log time via a B-tree, which is
-          "binary search but with wider fan-out". Rust's
-          <code>slice::binary_search</code>, C++'s
+          "binary search but with wider fan-out". Rust's{' '}
+          <code>slice::binary_search</code>, C++'s{' '}
           <code>std::lower_bound</code>, Python's <code>bisect</code>, and
           the lookup phase of Git's object database all use binary search
           under the hood.

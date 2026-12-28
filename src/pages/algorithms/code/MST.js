@@ -45,6 +45,7 @@ int main(void) {
 
   cpp: `#include <iostream>
 #include <algorithm>
+#include <functional>
 #include <vector>
 #include <tuple>
 #include <numeric>

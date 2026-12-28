@@ -173,7 +173,8 @@ export default function Analyze({ code, lang, topicSlug }) {
     try {
       let result
       if (normalized === 'python') {
-        const { tracePython } = await import('./runPython.js')
+        const { ensurePyodide, tracePython } = await import('./runPython.js')
+        await ensurePyodide()
         setStatus('tracing')
         setStatusMsg('Executing your code with the line tracer attached…')
         result = await tracePython(effectiveCode, { maxSteps: 5000 })
@@ -246,9 +247,8 @@ export default function Analyze({ code, lang, topicSlug }) {
             a debugger backend (GDB / JDB / rustc-lldb) that we're still wiring up.
           </p>
           <p className="text-sm text-ink-2 leading-relaxed">
-            For now, switch to the <span className="font-bold text-accent">Python</span> tab or
-            paste a JavaScript equivalent — both run entirely in your browser via WASM / JS
-            interpreter, no server round-trip.
+            For now, switch to the <span className="font-bold text-accent">Python</span> tab — it
+            runs entirely in your browser via WASM, no server round-trip.
           </p>
         </div>
       </div>
@@ -283,8 +283,8 @@ export default function Analyze({ code, lang, topicSlug }) {
               className="w-full text-[12px] font-mono bg-surface-2/60 border border-line rounded-md px-2 py-1.5 text-ink-1 placeholder-ink-3 focus:outline-none focus:border-amber-400/50 resize-y"
             />
             <p className="text-[10px] text-ink-3 leading-relaxed">
-              Reference implementations only <em>define</em> functions — a call is needed to
-              actually execute them. This demo call is appended to the code just before tracing.
+              The reference code already ends with a small demo, so you can trace it as it is.
+              Add a call here to step through your own input as well.
             </p>
           </div>
           <div className="text-center space-y-2">

@@ -162,7 +162,7 @@ export default function Algorithms() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search topics — dijkstra, sorting, DP…"
               prefix={<SearchOutlined className="text-ink-3" />}
-              className="!bg-surface-1 !border-line !text-ink-1 !rounded-full"
+              className="!min-h-[44px] !bg-surface-1 !border-line !text-ink-1 !rounded-full"
               aria-label="Search topics"
             />
           </div>
@@ -171,6 +171,7 @@ export default function Algorithms() {
               <button
                 key={f.key}
                 type="button"
+                aria-pressed={activeFilter === f.key}
                 onClick={() => setActiveFilter(f.key)}
                 className={`inline-flex min-h-[44px] items-center text-xs font-semibold px-4 rounded-full whitespace-nowrap border transition-colors ${
                   activeFilter === f.key

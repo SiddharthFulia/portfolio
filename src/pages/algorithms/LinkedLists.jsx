@@ -16,7 +16,7 @@
 import { useMemo, useState } from 'react'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, TextInput, Chip, OperationLog, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { motion } from 'framer-motion'
@@ -49,7 +49,18 @@ function snap(nodes, links, headId, msg, touch) {
   return { nodes: nodes.map(n => ({ ...n })), links: JSON.parse(JSON.stringify(links)), headId, msg, touch }
 }
 
+// `prev` pointers for a list that was only linked forwards so far.
+function withPrev(nodes, links, headId) {
+  const out = JSON.parse(JSON.stringify(links))
+  toArray(nodes, links, headId).forEach((n, i, list) => { out[n.id].prev = list[i - 1]?.id ?? null })
+  return out
+}
+
 function planInsert(nodes, links, headId, doubly, idx, value) {
+  const length = toArray(nodes, links, headId).length
+  if (idx < 0 || idx > length) {
+    return { frames: [{ ...snap(nodes, links, headId, `index ${idx} out of bounds (0 to ${length})`), err: true }], headId, nodes, links }
+  }
   const nn = mk(value)
   const newNodes = [...nodes, nn]
   const newLinks = { ...links, [nn.id]: { next: null, prev: null } }
@@ -88,7 +99,8 @@ function planDelete(nodes, links, headId, doubly, idx) {
   const list = toArray(nodes, links, headId)
   const frames = []
   if (idx < 0 || idx >= list.length) {
-    return { frames: [snap(nodes, links, headId, `index out of bounds`)], headId, nodes, links }
+    const msg = list.length === 0 ? 'nothing to delete, the list is empty' : `index ${idx} out of bounds (0 to ${list.length - 1})`
+    return { frames: [{ ...snap(nodes, links, headId, msg), err: true }], headId, nodes, links }
   }
   const target = list[idx]
   const before = idx > 0 ? list[idx - 1] : null
@@ -119,11 +131,14 @@ function planReverse(nodes, links, headId, doubly) {
   let prev = null
   let curr = headId
   const newLinks = JSON.parse(JSON.stringify(links))
+  // Mid-reversal the list is in two halves, so a walk from the head no
+  // longer reaches every node. Keep the boxes in their original order.
+  const order = toArray(nodes, links, headId).map(n => n.id)
   while (curr != null) {
     const nxt = newLinks[curr].next
     newLinks[curr].next = prev
     if (doubly) newLinks[curr].prev = nxt
-    frames.push(snap(nodes, newLinks, headId, `flip ${nodes.find(n => n.id === curr).v}.next → ${prev == null ? 'null' : nodes.find(n => n.id === prev).v}`, curr))
+    frames.push({ ...snap(nodes, newLinks, headId, `flip ${nodes.find(n => n.id === curr).v}.next → ${prev == null ? 'null' : nodes.find(n => n.id === prev).v}`, curr), order })
     prev = curr
     curr = nxt
   }
@@ -133,16 +148,31 @@ function planReverse(nodes, links, headId, doubly) {
 
 /* ---------- render ---------- */
 
+// Pointers that cross the gap between two neighbouring boxes.
+function gapArrows(links, a, b) {
+  const next = links[a].next === b ? '→' : links[b].next === a ? '←' : '✕'
+  const left = links[b].prev === a, right = links[a].prev === b
+  return { next, prev: left && right ? '⇄' : right ? '→' : left ? '←' : '' }
+}
+
 function ListViz({ frame, doubly }) {
   if (!frame) return null
-  const list = toArray(frame.nodes, frame.links, frame.headId)
+  const { links, order } = frame
+  const list = order
+    ? order.map(id => frame.nodes.find(n => n.id === id))
+    : toArray(frame.nodes, links, frame.headId)
+  const head = list.find(n => n.id === frame.headId)
   const W = 92
   return (
     <div className="w-full min-h-[240px] flex flex-col items-center justify-center py-6">
       {list.length === 0 && <div className="text-ink-3 text-sm">empty list — head → null</div>}
       <div className="flex items-center gap-0 flex-wrap justify-center">
+        {list.length > 1 && links[list[0].id].next == null && (
+          <div className="mr-2 text-ink-3 font-mono text-xs">null ←</div>
+        )}
         {list.map((n, i) => {
           const isTouch = n.id === frame.touch
+          const gap = i < list.length - 1 ? gapArrows(links, n.id, list[i + 1].id) : null
           return (
             <div key={n.id} className="flex items-center">
               <motion.div
@@ -162,21 +192,21 @@ function ListViz({ frame, doubly }) {
                   <span className="text-[9px] text-ink-3">#{i}</span>
                 </div>
               </motion.div>
-              {i < list.length - 1 && (
+              {gap && (
                 <div className="flex flex-col items-center px-1">
-                  <span className="text-ink-3">→</span>
-                  {doubly && <span className="text-ink-3 -mt-1">←</span>}
+                  <span className={gap.next === '←' ? 'text-accent' : 'text-ink-3'}>{gap.next}</span>
+                  {doubly && <span className="text-ink-3 -mt-1">{gap.prev}</span>}
                 </div>
               )}
             </div>
           )
         })}
-        {list.length > 0 && (
+        {list.length > 0 && links[list[list.length - 1].id].next == null && (
           <div className="ml-2 text-ink-3 font-mono text-xs">→ null</div>
         )}
       </div>
       <div className="mt-4 flex gap-2 flex-wrap justify-center">
-        <Chip tone="amber">head: {list[0]?.v ?? 'null'}</Chip>
+        <Chip tone="amber">head: {head?.v ?? 'null'}</Chip>
         <Chip tone="fuchsia">tail: {list[list.length - 1]?.v ?? 'null'}</Chip>
         <Chip tone={doubly ? 'cyan' : 'gray'}>{doubly ? 'doubly' : 'singly'}</Chip>
         <Chip tone="emerald">length: {list.length}</Chip>
@@ -206,12 +236,13 @@ export default function LinkedLists() {
   const [delIdx, setDelIdx] = useState('2')
 
   const [frames, setFrames] = useState([snap(nodes, links, headId, 'ready')])
-  const [mode, setMode] = useState('insert') // insert | reverse
+  const [mode, setMode] = useState('insert') // insert | delete | reverse
   const engine = useStepEngine({ frameCount: frames.length })
   const current = frames[engine.i]
 
   const activeLine = useMemo(() => {
-    if (!current || !current.msg) return -1
+    // The snippets are insertAt() and reverse(), so delete has no line.
+    if (!current || !current.msg || current.err || mode === 'delete') return -1
     if (mode === 'reverse') {
       if (current.msg.includes('three-pointer')) return 0
       if (current.msg.includes('flip')) return 5
@@ -233,13 +264,30 @@ export default function LinkedLists() {
     engine.reset()
   }
 
+  const reject = (msg) => {
+    setFrames([{ ...snap(nodes, links, headId, msg), err: true }])
+    engine.reset()
+  }
   const doInsert = () => {
+    const i = readInt(insertIdx), v = readInt(insertVal)
+    if (v === null) return reject('value must be a whole number from -9999 to 9999')
+    if (i === null) return reject('index must be a whole number')
     setMode('insert')
-    commit(planInsert(nodes, links, headId, doubly, Number(insertIdx), Number(insertVal)))
+    commit(planInsert(nodes, links, headId, doubly, i, v))
   }
   const doDelete = () => {
-    setMode('insert')
-    commit(planDelete(nodes, links, headId, doubly, Number(delIdx)))
+    const i = readInt(delIdx)
+    if (i === null) return reject('index must be a whole number')
+    setMode('delete')
+    commit(planDelete(nodes, links, headId, doubly, i))
+  }
+  const pickType = (next) => {
+    if (next === doubly) return
+    const ls = next ? withPrev(nodes, links, headId) : links
+    setDoubly(next)
+    setLinks(ls)
+    setFrames([snap(nodes, ls, headId, next ? 'doubly: every node also stores prev' : 'singly: next pointers only')])
+    engine.reset()
   }
   const doReverse = () => {
     setMode('reverse')
@@ -296,21 +344,13 @@ export default function LinkedLists() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-          />
+          <StepControls {...engine.controls} />
           <div className="h-px bg-white/10 my-1" />
 
           <Field label="List type" helper="Doubly stores an extra prev pointer.">
             <div className="grid grid-cols-2 gap-1.5">
-              <Button variant={doubly ? 'ghost' : 'primary'} size="small" onClick={() => setDoubly(false)}>Singly</Button>
-              <Button variant={doubly ? 'primary' : 'ghost'} size="small" onClick={() => setDoubly(true)}>Doubly</Button>
+              <Button variant={doubly ? 'ghost' : 'primary'} size="small" onClick={() => pickType(false)}>Singly</Button>
+              <Button variant={doubly ? 'primary' : 'ghost'} size="small" onClick={() => pickType(true)}>Doubly</Button>
             </div>
           </Field>
 

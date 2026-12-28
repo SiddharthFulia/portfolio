@@ -28,13 +28,14 @@ export {
   ControlsPanel,
   Field,
   TextInput,
+  FormNote,
   Chip,
   OperationLog,
 } from './layout'
 
 /* Transport + animation engine */
 export { default as StepControls } from './StepControls'
-export { default as useStepEngine } from './useStepEngine'
+export { default as useStepEngine, linkEngines } from './useStepEngine'
 
 /* Visualisers */
 export { default as ArrayViz, STATE_COLORS } from './ArrayViz'
@@ -47,6 +48,10 @@ export { default as ComplexityTable } from './ComplexityTable'
 export { default as ExplanationBlock, TeX } from './ExplanationBlock'
 export { default as PseudocodeBlock } from './PseudocodeBlock'
 export { default as MultiLangCode } from './MultiLangCode'
+export { default as lineMap } from './lineMap'
+export { default as readInt } from './readInt'
+export { default as IntInput } from './IntInput'
+export { TONE, svgTone } from './tones'
 export { default as RealWorldCard } from './RealWorldCard'
 
 /* Topic catalog (used by hub + sidebar) */

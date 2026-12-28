@@ -23,7 +23,6 @@ const INDEX_URL = `https://cdn.jsdelivr.net/pyodide/${PYODIDE_VERSION}/full/`
 
 // Single-flight loader promise — every caller awaits the same runtime.
 let pyodidePromise = null
-let scriptPromise = null
 
 function injectScript(src) {
   return new Promise((resolve, reject) => {
@@ -40,22 +39,34 @@ function injectScript(src) {
     s.async = true
     s.dataset.pyodide = PYODIDE_VERSION
     s.onload = () => resolve()
-    s.onerror = () => reject(new Error('Pyodide script failed to load'))
+    // Drop the failed tag so Retry can fetch the script again.
+    s.onerror = () => { s.remove(); reject(new Error('Could not download the Python runtime. Check your connection and retry.')) }
     document.head.appendChild(s)
   })
 }
 
+async function loadRuntime() {
+  // Monaco leaves an AMD `define` on the page. Pyodide's scripts would
+  // register with it and send it looking for a missing `stackframe` module.
+  const amd = window.define?.amd
+  if (amd) window.define.amd = undefined
+  try {
+    await injectScript(PYODIDE_URL)
+    if (!window.loadPyodide) {
+      throw new Error('Pyodide loader not available after script injection')
+    }
+    return await window.loadPyodide({ indexURL: INDEX_URL })
+  } finally {
+    if (amd) window.define.amd = amd
+  }
+}
+
 export async function ensurePyodide() {
-  if (pyodidePromise) return pyodidePromise
   if (typeof window === 'undefined') {
     throw new Error('Pyodide requires a browser environment')
   }
-  if (!scriptPromise) scriptPromise = injectScript(PYODIDE_URL)
-  await scriptPromise
-  if (!window.loadPyodide) {
-    throw new Error('Pyodide loader not available after script injection')
-  }
-  pyodidePromise = window.loadPyodide({ indexURL: INDEX_URL })
+  // Forget a failed load so Retry starts again.
+  if (!pyodidePromise) pyodidePromise = loadRuntime().catch((err) => { pyodidePromise = null; throw err })
   return pyodidePromise
 }
 
@@ -93,13 +104,18 @@ def __snapshot(frame):
         out[k] = __safe_repr(v)
     return out
 
+# Raised at the cap to stop the user's program. Without it an infinite
+# loop would keep running untraced and freeze the tab.
+class __StepCap(BaseException):
+    pass
+
 def __tracer(frame, event, arg):
     # Only trace inside the __user_script module (skip stdlib / __main__).
     fname = frame.f_code.co_filename
     if fname != "<user>":
         return __tracer if event == "call" else None
     if len(__frames) >= __step_cap:
-        return None  # short-circuit: bail out of tracing
+        raise __StepCap()
     if event in ("line", "call", "return", "exception"):
         step = {
             "line": frame.f_lineno,
@@ -121,9 +137,17 @@ sys.stdout = __stdout_capture
 try:
     sys.settrace(__tracer)
     exec(__code_obj, {"__name__": "__main__"})
+except __StepCap:
+    pass
 except Exception as _e:
+    __line = 0
+    __tb = _e.__traceback__
+    while __tb:
+        if __tb.tb_frame.f_code.co_filename == "<user>":
+            __line = __tb.tb_lineno
+        __tb = __tb.tb_next
     __frames.append({
-        "line": getattr(_e, "__traceback__", None).tb_lineno if getattr(_e, "__traceback__", None) else 0,
+        "line": __line,
         "event": "exception",
         "locals": {},
         "exception": __safe_repr(_e),
@@ -154,11 +178,14 @@ export async function tracePython(userCode, { maxSteps = 5000 } = {}) {
       error: null,
     }
   } catch (err) {
+    // Syntax errors arrive wrapped in Pyodide's own traceback: start at the
+    // user's code.
+    const msg = err?.message || String(err)
     return {
       frames: [],
       output: '',
       capped: false,
-      error: err?.message || String(err),
+      error: msg.slice(Math.max(0, msg.indexOf('  File "<user>"'))).trim(),
     }
   }
 }

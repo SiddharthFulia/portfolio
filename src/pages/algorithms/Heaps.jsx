@@ -15,11 +15,12 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, TextInput, OperationLog, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { HEAP_INSERT_CODE, HEAP_EXTRACT_CODE, HEAP_INSERT_SAMPLES, HEAP_EXTRACT_SAMPLES } from './code/Heaps'
 
+const MAX_SIZE = 15 // four full levels, the most the drawing fits
 const cmp = (a, b, isMin) => isMin ? a < b : a > b
 
 function planInsert(arr, v, isMin) {
@@ -161,7 +162,7 @@ export default function Heaps() {
   const current = frames[engine.i]
 
   const activeLine = useMemo(() => {
-    if (!current || !current.msg) return -1
+    if (!current || !current.msg || current.err) return -1
     if (mode === 'extract') {
       if (current.msg.includes('extract')) return 1
       if (current.msg.includes('move last')) return 2
@@ -171,11 +172,15 @@ export default function Heaps() {
     }
     if (current.msg.includes('append')) return 1
     if (current.msg.includes('swap up')) return 4
+    if (current.msg.includes('heap property ok')) return 3
     return -1
   }, [current, mode])
 
   const doInsert = () => {
-    const v = Number(insertVal); if (Number.isNaN(v)) return
+    const v = readInt(insertVal, -999, 9999)
+    const problem = v === null ? 'type a whole number from -999 to 9999'
+      : arr.length >= MAX_SIZE ? `the drawing holds up to ${MAX_SIZE} values — extract one first` : null
+    if (problem) { setFrames([{ arr, msg: problem, err: true }]); engine.reset(); return }
     const { frames: f, next } = planInsert(arr, v, isMin)
     setFrames(f); setArr(next); setMode('insert'); engine.reset()
   }
@@ -201,6 +206,7 @@ export default function Heaps() {
     setIsMin(next); setArr(a); setFrames([{ arr: a, msg: `heapified as ${next ? 'min' : 'max'}-heap` }]); engine.reset()
   }
   const doReset = () => {
+    setIsMin(true)
     setArr([2, 5, 4, 15, 10, 9, 8, 22])
     setFrames([{ arr: [2, 5, 4, 15, 10, 9, 8, 22], msg: 'reset' }])
     engine.reset()
@@ -249,15 +255,7 @@ export default function Heaps() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-          />
+          <StepControls {...engine.controls} />
           <div className="h-px bg-white/10 my-1" />
           <Field label="Type" helper="Toggle rebuilds the heap in O(n).">
             <div className="grid grid-cols-2 gap-1.5">
@@ -275,7 +273,7 @@ export default function Heaps() {
       </VisualiserSection>
 
       <MultiLangCode
-        title={mode === 'extract' ? 'Implementation — extract min' : 'Implementation — insert (min-heap)'}
+        title={`Implementation — ${mode === 'extract' ? 'extract min' : 'insert (min-heap)'}${isMin ? '' : ' — for a max-heap flip every <'}`}
         code={mode === 'extract' ? HEAP_EXTRACT_CODE : HEAP_INSERT_CODE}
         samples={mode === 'extract' ? HEAP_EXTRACT_SAMPLES : HEAP_INSERT_SAMPLES}
         activeLines={{ pseudo: activeLine }}

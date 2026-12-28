@@ -941,13 +941,15 @@ button:focus-visible:not(:disabled) {
 /* Reduced motion — kill every transition, transform, and animation
    defined in this block. Users who set OS-level "reduce motion" (or
    the antd Themer reduced-motion toggle) get flat instant state
-   changes, no scale, no ring pulses. */
+   changes, no scale, no ring pulses.
+   .ant-segmented-thumb is left out on purpose: antd marks an option as
+   selected only when the thumb's transition ends, so with `none` nothing
+   is ever highlighted. tokens.css already cuts it to 0.01ms. */
 @media (prefers-reduced-motion: reduce) {
   .ant-btn,
   .sid-btn,
   button[class*="rounded"],
   .ant-segmented-item,
-  .ant-segmented-thumb,
   .ant-segmented-item-label,
   .ant-slider-handle,
   [class*="rounded-full"],

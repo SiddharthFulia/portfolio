@@ -9,6 +9,7 @@
 //   [—————————— scrubber ——————————]
 
 import { Button, Slider } from '../../ui'
+import { TAP, SLIDER_TAP } from '../tap'
 
 const SPEEDS = [
   { v: 0.25, label: '0.25×' },
@@ -44,6 +45,7 @@ export default function TransportBar({
         <Button
           variant="ghost"
           size="small"
+          className={TAP}
           onClick={onStepBack}
           disabled={disabled || atStart}
           aria-label="Step backward one frame"
@@ -54,6 +56,7 @@ export default function TransportBar({
           <Button
             variant="primary"
             size="small"
+            className={TAP}
             onClick={onPause}
             disabled={disabled}
             aria-label="Pause playback"
@@ -64,6 +67,7 @@ export default function TransportBar({
           <Button
             variant="primary"
             size="small"
+            className={TAP}
             onClick={onPlay}
             disabled={disabled || atEnd || reducedMotion || total === 0}
             aria-label={reducedMotion ? 'Autoplay disabled by prefers-reduced-motion' : 'Play through the trace'}
@@ -74,6 +78,7 @@ export default function TransportBar({
         <Button
           variant="ghost"
           size="small"
+          className={TAP}
           onClick={onStepForward}
           disabled={disabled || atEnd}
           aria-label="Step forward one frame"
@@ -83,6 +88,7 @@ export default function TransportBar({
         <Button
           variant="subtle"
           size="small"
+          className={TAP}
           onClick={onReset}
           disabled={disabled || atStart}
           aria-label="Reset to first frame"
@@ -91,7 +97,7 @@ export default function TransportBar({
         </Button>
 
         {/* Speed selector */}
-        <div className="flex items-center gap-1 ml-auto">
+        <div className="flex flex-wrap items-center gap-1 ml-auto">
           <span className="text-[10px] font-bold text-ink-2 uppercase tracking-wider mr-1">Speed</span>
           {SPEEDS.map(s => {
             const on = Math.abs(speed - s.v) < 1e-6
@@ -101,7 +107,7 @@ export default function TransportBar({
                 type="button"
                 onClick={() => onSpeed?.(s.v)}
                 disabled={disabled}
-                className={`text-[11px] font-bold px-2 py-0.5 rounded border transition-colors ${
+                className={`text-[11px] font-bold px-2 py-0.5 rounded border transition-colors ${TAP} ${
                   on
                     ? 'bg-amber-500/20 text-accent border-amber-400/40'
                     : 'text-ink-2 border-line hover:text-ink-1 hover:bg-ink-1/[0.05]'
@@ -120,7 +126,7 @@ export default function TransportBar({
         <span className="text-[10px] font-mono text-ink-3 shrink-0">
           Step {total > 0 ? step + 1 : 0} / {total}
         </span>
-        <div className="flex-1 min-w-0">
+        <div className={`flex-1 min-w-0 ${SLIDER_TAP}`}>
           <Slider
             min={0}
             max={scrubMax}

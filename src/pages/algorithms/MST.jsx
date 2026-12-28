@@ -7,14 +7,14 @@
 //   cheapest edge that reaches a new vertex. Greedy over vertices.
 //
 // Both are correct — I sanity-checked total MST weight on a fixed
-// seed and both algorithms produce the same total (as they must —
-// MST is unique when all weights are distinct).
+// seed and both algorithms produce the same total (as they must: every
+// MST of a graph has the same total weight).
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, Chip, OperationLog,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { MST_KRUSKAL_CODE, MST_PRIM_CODE, MST_KRUSKAL_SAMPLES, MST_PRIM_SAMPLES } from './code/MST'
@@ -61,7 +61,7 @@ function planKruskal(nodes, edges) {
   const mst = []
   let total = 0
   for (const [u, v, w] of sorted) {
-    frames.push({ mst: [...mst], candidate: [u, v, w], msg: `consider ${u}-${v} (w=${w})` })
+    frames.push({ mst: [...mst], candidate: [u, v, w], total, msg: `consider ${u}-${v} (w=${w})` })
     const merged = union(u, v)
     if (merged) {
       mst.push([u, v, w]); total += w
@@ -100,7 +100,7 @@ function planPrim(nodes, edges, start) {
       }
     }
     if (!best) break
-    frames.push({ inTree: new Set(inTree), mst: [...mst], candidate: [best.u, best.v, best.w], msg: `cheapest crossing edge: ${best.u}-${best.v} (w=${best.w})` })
+    frames.push({ inTree: new Set(inTree), mst: [...mst], candidate: [best.u, best.v, best.w], total, msg: `cheapest crossing edge: ${best.u}-${best.v} (w=${best.w})` })
     inTree.add(best.v)
     mst.push([best.u, best.v, best.w]); total += best.w
     frames.push({ inTree: new Set(inTree), mst: [...mst], added: [best.u, best.v, best.w], total, msg: `add ${best.u}-${best.v}; grow tree to ${best.v}` })
@@ -133,15 +133,15 @@ function GraphViz({ frame, algo }) {
           <g key={i}>
             <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke={stroke} strokeWidth={sw} strokeDasharray={isRej ? '4 4' : '0'} />
             <rect x={mx - 10} y={my - 8} width={20} height={13} rx={3} fill="#111" stroke={stroke} />
-            <text x={mx} y={my + 2} fontSize={9} textAnchor="middle" fill={stroke} fontFamily="ui-monospace">{w}</text>
+            <text x={mx} y={my + 2} fontSize={9} textAnchor="middle" fill={inMst || isCand || isRej ? stroke : '#d1d5db'} fontFamily="ui-monospace">{w}</text>
           </g>
         )
       })}
       {pts.map(p => {
-        const included = algo === 'prim' && inTree ? inTree.has(p.id) : mstEdges.size > 0
-        const inMST = mstEdges.size > 0 &&
-          (frame?.mst || []).some(([u, v]) => u === p.id || v === p.id)
-        const tone = included || inMST
+        const included = algo === 'prim' && inTree
+          ? inTree.has(p.id)
+          : (frame?.mst || []).some(([u, v]) => u === p.id || v === p.id)
+        const tone = included
           ? { fill: '#064e3b', stroke: '#34d399', text: '#d1fae5' }
           : { fill: '#1f2937', stroke: '#9ca3af', text: '#f3f4f6' }
         return (
@@ -173,6 +173,7 @@ export default function MST() {
       if (current.msg.startsWith('MST complete')) return 9
       return -1
     }
+    if (current.msg.startsWith('start at')) return 1
     if (current.msg.startsWith('cheapest')) return 4
     if (current.msg.startsWith('add')) return 6
     if (current.msg.startsWith('MST complete')) return 7
@@ -201,8 +202,8 @@ export default function MST() {
             O(E + V log V).</li>
         </ul>
         <p>
-          Both are correct (and produce the same total weight when edge
-          weights are distinct), but they take different paths through the
+          Both are correct and always reach the same total weight (when edge
+          weights are distinct the tree itself is unique too), but they take different paths through the
           graph — Kruskal considers edges globally, Prim locally. Toggle the
           two side-by-side to see the frame-by-frame difference.
         </p>
@@ -224,15 +225,7 @@ export default function MST() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-          />
+          <StepControls {...engine.controls} />
           <div className="h-px bg-white/10 my-1" />
           <Field label="Algorithm" helper="Both build the same MST.">
             <div className="grid grid-cols-2 gap-1.5">
@@ -265,9 +258,10 @@ export default function MST() {
 
       <RealWorldCard>
         <p>
-          MSTs are how network engineers lay out spanning-tree protocol (STP)
-          on switched LANs — every packet flows over a computed MST that
-          eliminates loops. Chip designers use MSTs for wire routing (least
+          MSTs answer "what is the cheapest way to connect everything?":
+          laying cable, pipes or roads between sites. (The spanning-tree
+          protocol on switched LANs is a near miss: it also removes loops, but
+          it keeps the shortest paths to one root switch.) Chip designers use MSTs for wire routing (least
           copper). Cluster analysis in ML uses MSTs to detect natural groups
           (single-linkage clustering = MST cut). ISPs plan fibre rollouts on
           MSTs. And every Dungeons & Dragons dungeon generator that produces

@@ -1,16 +1,15 @@
 // Convex Hull — Andrew's Monotone Chain (O(n log n)).
 //
-// Sort points by (x, y). Build the upper hull left→right, then the
-// lower hull right→left, using the cross-product test to pop last
+// Sort points by (x, y). Build the lower hull left→right, then the
+// upper hull right→left, using the cross-product test to pop last
 // two points whenever we'd make a non-left turn.
 //
 // Users can click on the canvas to add points, then Run to compute.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { InputNumber } from 'antd'
+import { useEffect, useMemo, useState } from 'react'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 
@@ -92,6 +91,7 @@ static int cmp(const void* a, const void* b) {
 
 /* Writes hull to 'out', returns its vertex count. */
 int convex_hull(Pt* pts, int n, Pt* out) {
+    if (n < 2) { if (n == 1) out[0] = pts[0]; return n; }
     qsort(pts, n, sizeof(Pt), cmp);
     int k = 0;
     for (int i = 0; i < n; i++) {
@@ -126,6 +126,7 @@ static double cross(Pt O, Pt A, Pt B) {
 }
 
 std::vector<Pt> convex_hull(std::vector<Pt> pts) {
+    if (pts.size() < 2) return pts;
     std::sort(pts.begin(), pts.end(),
               [](Pt a, Pt b) { return a.x != b.x ? a.x < b.x : a.y < b.y; });
     int n = (int)pts.size(), k = 0;
@@ -185,6 +186,7 @@ public class Main {
         return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
     }
     public static double[][] convexHull(double[][] pts) {
+        if (pts.length < 2) return pts;
         Arrays.sort(pts, (a, b) -> a[0] != b[0]
             ? Double.compare(a[0], b[0]) : Double.compare(a[1], b[1]));
         int n = pts.length, k = 0;
@@ -209,6 +211,7 @@ public class Main {
 }`,
 
   rust: `fn convex_hull(mut pts: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
+    if pts.len() < 2 { return pts; }
     pts.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap()
         .then(a.1.partial_cmp(&b.1).unwrap()));
     let cross = |o: (f64, f64), a: (f64, f64), b: (f64, f64)| -> f64 {
@@ -244,26 +247,35 @@ const CH_SAMPLES = [
   { name: 'Colinear',          description: 'All on a line — hull = 2 endpoints',             stdin: '', expected: '' },
 ]
 
-const ACTIVE_MAP = {
-  pseudo: { 'lower-pop': 4, 'lower-push': 6, 'upper-pop': 9, 'upper-push': 11, done: 12 },
-  c:      { 'lower-pop': 18, 'lower-push': 19, 'upper-pop': 23, 'upper-push': 24, done: 26 },
-  cpp:    { 'lower-pop': 13, 'lower-push': 14, 'upper-pop': 18, 'upper-push': 19, done: 22 },
-  python: { 'lower-pop': 9, 'lower-push': 10, 'upper-pop': 14, 'upper-push': 15, done: 16 },
-  java:   { 'lower-pop': 7, 'lower-push': 8, 'upper-pop': 11, 'upper-push': 12, done: 14 },
-  rust:   { 'lower-pop': 11, 'lower-push': 12, 'upper-pop': 16, 'upper-push': 17, done: 19 },
-}
-function activeLinesFor(phase) {
-  const out = {}
-  for (const lang of Object.keys(ACTIVE_MAP)) {
-    const v = ACTIVE_MAP[lang][phase]
-    if (typeof v === 'number') out[lang] = v
-  }
-  return out
-}
+const activeLinesFor = lineMap(CODE, {
+  'lower-pop': {
+    pseudo: 'lower.pop()', c: 'k--;', cpp: '--k;', python: 'lower.pop()', java: 'k--;',
+    rust: 'h.pop();',
+  },
+  'lower-push': {
+    pseudo: 'lower.push(p)', c: 'out[k++] = pts[i];', cpp: 'h[k++] = pts[i];',
+    python: 'lower.append(p)', java: 'h[k++] = pts[i];', rust: 'h.push(p);',
+  },
+  'upper-pop': {
+    pseudo: 'upper.pop()', c: ['k--;', 2], cpp: ['--k;', 2], python: 'upper.pop()',
+    java: ['k--;', 2], rust: ['h.pop();', 2],
+  },
+  'upper-push': {
+    pseudo: 'upper.push(p)', c: ['out[k++] = pts[i];', 2], cpp: ['h[k++] = pts[i];', 2],
+    python: 'upper.append(p)', java: ['h[k++] = pts[i];', 2], rust: ['h.push(p);', 2],
+  },
+  done: {
+    pseudo: 'hull = lower', c: 'return k - 1;', cpp: 'h.resize(k - 1);',
+    python: 'return lower[:-1]', java: 'return Arrays.copyOf(h, k - 1);', rust: ['h.pop();', 3],
+  },
+})
+
+// y grows upwards, as in the maths: SVG's own y axis points down, which
+// would draw the lower chain on top and left turns as right turns.
+const W = 400, H = 320
 
 function Canvas({ points, frame, onClick }) {
-  const W = 400, H = 320
-  const path = (arr) => arr.length < 2 ? '' : 'M ' + arr.map(p => `${p.x} ${p.y}`).join(' L ')
+  const path = (arr) => arr.length < 2 ? '' : 'M ' + arr.map(p => `${p.x} ${H - p.y}`).join(' L ')
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
@@ -295,7 +307,7 @@ function Canvas({ points, frame, onClick }) {
         return (
           <circle
             key={i}
-            cx={p.x} cy={p.y}
+            cx={p.x} cy={H - p.y}
             r={isCur ? 6 : 4}
             fill={isCur ? '#fbbf24' : isPopped ? '#fb7185' : '#e5e7eb'}
           />
@@ -312,7 +324,7 @@ export default function ConvexHull() {
   const points = useMemo(() => genPoints(n, seed).concat(extra), [n, seed, extra])
   const { frames, hull } = useMemo(() => hullFrames(points), [points])
   const [idx, setIdx] = useState(0)
-  const { i, playing, play, pause, step, reset, speed, setSpeed } = useStepEngine({
+  const { i, reset, controls } = useStepEngine({
     frameCount: frames.length,
     onFrame: setIdx,
   })
@@ -321,12 +333,11 @@ export default function ConvexHull() {
   const f = frames[idx] || frames[0]
 
   const handleCanvasClick = (e) => {
-    const svg = e.currentTarget
-    const box = svg.getBoundingClientRect()
-    const vb = svg.viewBox.baseVal
-    const x = ((e.clientX - box.left) / box.width) * vb.width
-    const y = ((e.clientY - box.top) / box.height) * vb.height
-    setExtra(prev => [...prev, { x, y }])
+    // The drawing is letterboxed on wide screens, so ask the SVG where the
+    // click landed instead of scaling by its box.
+    const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM().inverse())
+    if (at.x < 0 || at.x > W || at.y < 0 || at.y > H) return
+    setExtra(prev => [...prev, { x: at.x, y: H - at.y }])
   }
 
   return (
@@ -337,16 +348,16 @@ export default function ConvexHull() {
           around a bunch of nails — that's the hull.
         </p>
         <p>
-          <b>Andrew's monotone chain</b>: sort by
+          <b>Andrew's monotone chain</b>: sort by{' '}
           <TeX tex='(x, y)' />, build the lower hull left-to-right and
           the upper hull right-to-left. When adding a point would create
           a right turn, pop the last hull vertex. The turn is decided by
           the sign of the cross product{' '}
-          <TeX tex='(A - O) \\times (B - O)' /> — positive means left
+          <TeX tex='(A - O) \times (B - O)' /> — positive means left
           turn, zero means collinear, negative means right turn.
         </p>
         <p>
-          Runs in <TeX tex='O(n \\log n)' /> — sorted once, each point
+          Runs in <TeX tex='O(n \log n)' /> — sorted once, each point
           pushed/popped at most once.
         </p>
       </ExplanationBlock>
@@ -357,22 +368,19 @@ export default function ConvexHull() {
           <div className='mt-2 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f?.msg}
           </div>
-          <div className='mt-1 text-xs text-amber-300 font-mono'>
+          <div className={`mt-1 text-xs ${TONE.amber} font-mono`}>
             hull vertices: {hull.length} · click the canvas to add a point
           </div>
         </VizPanel>
         <ControlsPanel>
           <Field label='Random point count'>
-            <InputNumber min={4} max={40} value={n} onChange={v => setN(v || 4)} className='w-full' />
+            <IntInput min={4} max={40} value={n} onChange={setN} />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
           <Button variant='ghost' onClick={() => setExtra([])}>Clear Clicked Points ({extra.length})</Button>
-          <StepControls
-            playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
-            speed={speed} onSpeed={setSpeed}
-          />
+          <StepControls {...controls} />
           <div className='pt-2 flex gap-1.5 flex-wrap'>
             <Chip tone='cyan'>lower chain</Chip>
             <Chip tone='violet'>upper chain</Chip>
@@ -392,10 +400,10 @@ export default function ConvexHull() {
       ]} />
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Cross-product test cheatsheet</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Cross-product test cheatsheet</h2>
         <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           Given three points O, A, B, the signed area of triangle
-          OAB is <TeX tex='\\tfrac12((A_x - O_x)(B_y - O_y) - (A_y - O_y)(B_x - O_x))' />.
+          OAB is <TeX tex='\tfrac12((A_x - O_x)(B_y - O_y) - (A_y - O_y)(B_x - O_x))' />.
         </p>
         <ul className='text-sm text-ink-2 space-y-1 list-disc list-inside'>
           <li><b>Positive</b> → OAB is a counter-clockwise (left) turn — keep it.</li>
@@ -405,7 +413,7 @@ export default function ConvexHull() {
       </section>
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Variations</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Variations</h2>
         <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Graham scan</b> — sort by polar angle around the
@@ -413,20 +421,20 @@ export default function ConvexHull() {
             Same complexity, slightly simpler geometry.
           </li>
           <li>
-            <b>Jarvis march</b> (gift wrap) — output-sensitive
+            <b>Jarvis march</b> (gift wrap) — output-sensitive{' '}
             <TeX tex='O(nh)' /> where <TeX tex='h' /> is the number of
             hull vertices. Beats the log-linear algorithms when the
             hull is tiny relative to <TeX tex='n' />.
           </li>
           <li>
-            <b>Chan's algorithm</b> — <TeX tex='O(n \\log h)' />{' '}
+            <b>Chan's algorithm</b> — <TeX tex='O(n \log h)' />{' '}
             output-sensitive, asymptotically the best possible.
             Combines Graham scan on chunks with a Jarvis-style walk
             across them.
           </li>
           <li>
             <b>QuickHull</b> — divide-and-conquer analogue of
-            quicksort. Expected <TeX tex='O(n \\log n)' />, worst-case
+            quicksort. Expected <TeX tex='O(n \log n)' />, worst-case{' '}
             <TeX tex='O(n^2)' />. Popular because it generalises
             neatly to 3D.
           </li>

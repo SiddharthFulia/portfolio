@@ -4,30 +4,31 @@
 // The whole point of showing both is that the second lets a
 // queue live in a fixed slice of memory without ever shifting.
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, TextInput, Chip, OperationLog, TONE, svgTone,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { QUEUE_CODE, QUEUE_SAMPLES } from './code/Queues'
 
 const CAP = 8
 
+// `line` on each frame is the 0-indexed pseudocode line it shows.
 function planEnq(state, v) {
   const frames = []
   const { cbuf, head, tail, size } = state
-  frames.push({ ...state, msg: `enqueue(${v})`, touch: tail })
+  frames.push({ ...state, msg: `enqueue(${v})`, touch: tail, line: 0 })
   if (size >= CAP) {
-    frames.push({ ...state, msg: 'buffer full', err: true })
+    frames.push({ ...state, msg: 'buffer full', err: true, line: 1 })
     return { frames, next: state }
   }
   const buf = [...cbuf]
   buf[tail] = v
   const newTail = (tail + 1) % CAP
   const next = { cbuf: buf, head, tail: newTail, size: size + 1 }
-  frames.push({ ...next, msg: `store at buf[${tail}]; tail → ${newTail}`, touch: tail })
+  frames.push({ ...next, msg: `store at buf[${tail}]; tail → ${newTail}`, touch: tail, line: 2 })
   return { frames, next }
 }
 
@@ -35,15 +36,15 @@ function planDeq(state) {
   const frames = []
   const { cbuf, head, tail, size } = state
   if (size === 0) {
-    frames.push({ ...state, msg: 'empty — nothing to dequeue', err: true })
+    frames.push({ ...state, msg: 'empty — nothing to dequeue', err: true, line: 7 })
     return { frames, next: state }
   }
   const v = cbuf[head]
-  frames.push({ ...state, msg: `dequeue → ${v}`, touch: head })
+  frames.push({ ...state, msg: `dequeue → ${v}`, touch: head, line: 8 })
   const buf = [...cbuf]; buf[head] = null
   const newHead = (head + 1) % CAP
   const next = { cbuf: buf, head: newHead, tail, size: size - 1 }
-  frames.push({ ...next, msg: `clear buf[${head}]; head → ${newHead}`, touch: head })
+  frames.push({ ...next, msg: `clear buf[${head}]; head → ${newHead}`, touch: head, line: 9 })
   return { frames, next }
 }
 
@@ -73,7 +74,7 @@ function CircularViz({ frame }) {
           return (
             <g key={s.i}>
               <circle cx={s.x} cy={s.y} r={17} fill={filled ? '#1f2937' : 'transparent'} stroke={tone} strokeWidth={2} />
-              <text x={s.x} y={s.y + 4} textAnchor="middle" fontSize={11} fill={filled ? '#f3f4f6' : '#4b5563'} fontFamily="ui-monospace">
+              <text x={s.x} y={s.y + 4} textAnchor="middle" fontSize={11} fill={filled ? '#f3f4f6' : 'rgb(var(--ink-3-c))'} fontFamily="ui-monospace">
                 {filled ? s.v : s.i}
               </text>
             </g>
@@ -88,9 +89,9 @@ function CircularViz({ frame }) {
           const ty = cy + (R + 26) * Math.sin(tAngle)
           return (
             <>
-              <text x={hx} y={hy + 3} textAnchor="middle" fontSize={9} fill="#34d399" fontFamily="ui-monospace">HEAD</text>
+              <text x={hx} y={hy + 3} textAnchor="middle" fontSize={9} fill={svgTone('#34d399')} fontFamily="ui-monospace">HEAD</text>
               {frame.tail !== frame.head && (
-                <text x={tx} y={ty + 3} textAnchor="middle" fontSize={9} fill="#fb7185" fontFamily="ui-monospace">TAIL</text>
+                <text x={tx} y={ty + 3} textAnchor="middle" fontSize={9} fill={svgTone('#fb7185')} fontFamily="ui-monospace">TAIL</text>
               )}
             </>
           )
@@ -116,7 +117,7 @@ function LinearViz({ frame }) {
   return (
     <div className="flex flex-col items-center min-h-[120px]">
       <div className="flex items-center gap-1 flex-wrap justify-center">
-        <span className="text-[10px] text-emerald-400 mr-1 font-mono">HEAD →</span>
+        <span className={`text-[10px] ${TONE.emerald} mr-1 font-mono`}>HEAD →</span>
         <AnimatePresence>
           {order.length === 0 && <div className="text-xs text-ink-3 px-2">(empty)</div>}
           {order.map((n, i) => (
@@ -138,7 +139,7 @@ function LinearViz({ frame }) {
             </motion.div>
           ))}
         </AnimatePresence>
-        <span className="text-[10px] text-rose-400 ml-1 font-mono">← TAIL</span>
+        <span className={`text-[10px] ${TONE.rose} ml-1 font-mono`}>← TAIL</span>
       </div>
       <div className="text-[10px] text-ink-3 mt-1 uppercase tracking-widest">Logical FIFO order</div>
     </div>
@@ -157,18 +158,12 @@ export default function Queues() {
   const engine = useStepEngine({ frameCount: frames.length })
   const current = frames[engine.i]
 
-  const activeLine = useMemo(() => {
-    if (!current || !current.msg) return -1
-    const m = current.msg
-    if (m.startsWith('enqueue(')) return 0
-    if (m.startsWith('store at')) return 2
-    if (m.startsWith('dequeue →')) return 6
-    if (m.startsWith('clear buf')) return 9
-    return -1
-  }, [current])
+  const activeLine = current?.line ?? -1
 
   const doEnq = () => {
-    const { frames: f, next } = planEnq(state, enqVal)
+    const v = enqVal.trim()
+    if (!v) { setFrames([{ ...state, msg: 'type a value to enqueue', err: true }]); engine.reset(); return }
+    const { frames: f, next } = planEnq(state, v)
     setFrames(f); setState(next); engine.reset()
   }
   const doDeq = () => {
@@ -224,19 +219,11 @@ export default function Queues() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-          />
+          <StepControls {...engine.controls} />
           <div className="h-px bg-white/10 my-1" />
 
           <Field label="Enqueue" helper="Store at tail, tail = (tail+1) mod CAP.">
-            <TextInput value={enqVal} onChange={setEnqVal} placeholder="value" />
+            <TextInput value={enqVal} onChange={setEnqVal} placeholder="value" maxLength={4} />
             <Button variant="primary" size="small" onClick={doEnq} className="mt-1.5 w-full">Enqueue</Button>
           </Field>
 

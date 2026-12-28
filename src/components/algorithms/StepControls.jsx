@@ -10,6 +10,7 @@
 //   onSpeed      — (n) => void
 //   canStepBack  — optional dim guard
 //   canStepNext  — optional dim guard
+//   canPlay      — optional dim guard, false while there is nothing to play
 //   step, totalSteps — informational
 //   disabled     — lock everything
 //   compact      — skip the "Shortcuts" hint row (tight layouts)
@@ -19,11 +20,13 @@
 //
 // Keyboard: Space = play/pause · ← / → = step · R = reset.
 // Ignored while an <input>/<textarea> has focus so parameter editors
-// don't lose keystrokes.
+// don't lose keystrokes, and with Ctrl / Cmd / Alt held so browser
+// shortcuts (Ctrl+R, Alt+Left) keep working.
 
 import { useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Button, Slider } from '../ui'
+import { TAP, SLIDER_TAP } from './tap'
 import {
   CaretRightOutlined,
   PauseOutlined,
@@ -43,10 +46,20 @@ const iconVariants = {
 }
 const iconTransition = { duration: 0.09, ease: 'easeOut' }
 
-const isTypingTarget = (el) => {
-  if (!el) return false
+// Does the focused element need this key itself?
+const ownsKey = (el, e) => {
+  if (!el || el === document.body) return false
   const tag = el.tagName
-  return tag === 'INPUT' || tag === 'TEXTAREA' || el.isContentEditable
+  const role = el.getAttribute('role')
+  const toggle = el.type === 'radio' || el.type === 'checkbox'
+  if (tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable || role === 'textbox') return true
+  if (tag === 'INPUT' && !toggle) return true
+  // Arrows move a slider thumb or a radio group.
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return role === 'slider' || el.type === 'radio'
+  // Space presses a control reached with Tab. After a mouse click the
+  // button keeps focus, but there Space still means play / pause.
+  if (e.code === 'Space') return el.type === 'checkbox' || (tag === 'BUTTON' && el.matches(':focus-visible'))
+  return false
 }
 
 export default function StepControls({
@@ -60,6 +73,7 @@ export default function StepControls({
   onSpeed,
   canStepBack = true,
   canStepNext = true,
+  canPlay = true,
   step,
   totalSteps,
   disabled = false,
@@ -73,8 +87,8 @@ export default function StepControls({
 
   useEffect(() => {
     const onKey = (e) => {
-      if (disabled) return
-      if (isTypingTarget(document.activeElement)) return
+      if (disabled || e.ctrlKey || e.metaKey || e.altKey) return
+      if (ownsKey(document.activeElement, e)) return
       if (e.code === 'Space')       { e.preventDefault(); togglePlay() }
       else if (e.key === 'ArrowLeft')  { e.preventDefault(); onStep?.(-1) }
       else if (e.key === 'ArrowRight') { e.preventDefault(); onStep?.(+1) }
@@ -96,6 +110,7 @@ export default function StepControls({
         <Button
           variant="ghost"
           size="small"
+          className={TAP}
           disabled={disabled || !canStepBack}
           onClick={() => onStep?.(-1)}
           icon={<StepBackwardOutlined />}
@@ -104,8 +119,9 @@ export default function StepControls({
         />
         <Button
           variant={playing ? 'danger' : 'primary'}
+          className={TAP}
           onClick={togglePlay}
-          disabled={disabled}
+          disabled={disabled || (!canPlay && !playing)}
           icon={
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
@@ -129,6 +145,7 @@ export default function StepControls({
         <Button
           variant="ghost"
           size="small"
+          className={TAP}
           disabled={disabled || !canStepNext}
           onClick={() => onStep?.(+1)}
           icon={<StepForwardOutlined />}
@@ -138,6 +155,7 @@ export default function StepControls({
         <Button
           variant="subtle"
           size="small"
+          className={TAP}
           disabled={disabled}
           onClick={onReset}
           icon={<ReloadOutlined />}
@@ -148,7 +166,7 @@ export default function StepControls({
 
         <div className="flex-1 min-w-[140px] flex items-center gap-2 pl-1 sm:pl-2">
           <span className="text-[10px] font-bold uppercase tracking-widest text-ink-3 shrink-0">Speed</span>
-          <div className="flex-1 min-w-0">
+          <div className={`flex-1 min-w-0 ${SLIDER_TAP}`}>
             <Slider
               accent="amber"
               min={0.25}

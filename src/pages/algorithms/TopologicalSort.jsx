@@ -9,10 +9,10 @@
 // node currently on the recursion stack, we've found a cycle.
 
 import { useEffect, useMemo, useState } from 'react'
-import { InputNumber, Switch } from 'antd'
+import { Switch } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, linkEngines, MultiLangCode,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 import { CODE as TOPO_CODE, KAHN_SAMPLES, DFS_TOPO_SAMPLES } from './code/TopologicalSort'
 
@@ -32,9 +32,9 @@ function genDAG(n, extra, seed, addCycle) {
   const layerCount = Math.max(2, Math.min(4, Math.ceil(n / 3)))
   const layers = Array.from({ length: layerCount }, () => [])
   for (let i = 0; i < n; i++) layers[Math.floor(rng() * layerCount)].push(i)
-  // Fix any empty layers
-  layers.forEach((l, idx) => {
-    if (l.length === 0 && idx > 0) l.push(layers[0].pop())
+  // Fill any empty layer from the fullest one.
+  layers.forEach((l) => {
+    if (l.length === 0) l.push(layers.reduce((a, b) => (b.length > a.length ? b : a)).pop())
   })
   const nodes = []
   const yStep = 260 / (layerCount + 1)
@@ -55,11 +55,13 @@ function genDAG(n, extra, seed, addCycle) {
     edges.push({ from: u, to: v })
   }
   // Connect each non-first-layer node to a previous-layer node so the DAG is meaningful.
+  const feeder = {}
   for (let li = 1; li < layerCount; li++) {
     for (const v of layers[li]) {
       const prev = layers[li - 1]
       const u = prev[Math.floor(rng() * prev.length)]
       addEdge(u, v)
+      feeder[v] = u
     }
   }
   // Extra forward edges
@@ -73,9 +75,10 @@ function genDAG(n, extra, seed, addCycle) {
     if (!seen.has(`${u}-${v}`)) { addEdge(u, v); added++ }
   }
   if (addCycle && n >= 3) {
-    // add a back-edge from a later layer back to earlier
+    // Back-edge from a last-layer node to the first-layer node that leads to it.
     const late = layers[layerCount - 1][0]
-    const early = layers[0][0]
+    let early = late
+    while (feeder[early] !== undefined) early = feeder[early]
     addEdge(late, early)
   }
   return { nodes, edges, layers }
@@ -89,25 +92,26 @@ function buildAdj(n, edges) {
 }
 
 // ─── Kahn's frames ─────────────────────
+// `line` is the 0-indexed pseudocode line each frame shows.
 function kahnFrames(n, edges) {
   const { adj, indeg } = buildAdj(n, edges)
   const inDeg = indeg.slice()
   const q = []
   for (let i = 0; i < n; i++) if (inDeg[i] === 0) q.push(i)
   const order = []
-  const frames = [{ kind: 'init', q: q.slice(), order: [], indeg: inDeg.slice(), line: 1 }]
+  const frames = [{ kind: 'init', q: q.slice(), order: [], indeg: inDeg.slice(), line: 2 }]
   while (q.length) {
     const u = q.shift()
     order.push(u)
-    frames.push({ kind: 'take', u, q: q.slice(), order: order.slice(), indeg: inDeg.slice(), line: 3 })
+    frames.push({ kind: 'take', u, q: q.slice(), order: order.slice(), indeg: inDeg.slice(), line: 6 })
     for (const v of adj[u]) {
       inDeg[v]--
       if (inDeg[v] === 0) q.push(v)
-      frames.push({ kind: 'decr', u, v, q: q.slice(), order: order.slice(), indeg: inDeg.slice(), line: 5 })
+      frames.push({ kind: 'decr', u, v, q: q.slice(), order: order.slice(), indeg: inDeg.slice(), line: inDeg[v] === 0 ? 10 : 8 })
     }
   }
   const hasCycle = order.length < n
-  frames.push({ kind: 'done', order: order.slice(), indeg: inDeg.slice(), hasCycle, line: 7 })
+  frames.push({ kind: 'done', order: order.slice(), indeg: inDeg.slice(), hasCycle, line: hasCycle ? 12 : 13 })
   return { frames, order, hasCycle }
 }
 
@@ -119,54 +123,31 @@ function dfsTopoFrames(n, edges) {
   const frames = []
   let hasCycle = false
 
+  // Returns false as soon as a cycle turns up, like the code below.
   function dfs(u) {
     state[u] = 1
-    frames.push({ kind: 'enter', u, state: state.slice(), finished: finished.slice(), line: 3 })
+    frames.push({ kind: 'enter', u, state: state.slice(), finished: finished.slice(), line: 11 })
     for (const v of adj[u]) {
       if (state[v] === 1) {
         hasCycle = true
-        frames.push({ kind: 'back-edge', u, v, state: state.slice(), finished: finished.slice(), line: 5 })
-      } else if (state[v] === 0) {
-        dfs(v)
+        frames.push({ kind: 'back-edge', u, v, state: state.slice(), finished: finished.slice(), line: 13 })
+        return false
       }
+      if (state[v] === 0 && !dfs(v)) return false
     }
     state[u] = 2
     finished.push(u)
-    frames.push({ kind: 'finish', u, state: state.slice(), finished: finished.slice(), line: 8 })
+    frames.push({ kind: 'finish', u, state: state.slice(), finished: finished.slice(), line: 16 })
+    return true
   }
 
   for (let i = 0; i < n; i++) {
-    if (state[i] === 0) dfs(i)
+    if (state[i] === 0 && !dfs(i)) break
   }
   const order = hasCycle ? [] : finished.slice().reverse()
-  frames.push({ kind: 'done', state: state.slice(), finished: finished.slice(), order, hasCycle, line: 9 })
+  frames.push({ kind: 'done', state: state.slice(), finished: finished.slice(), order, hasCycle, line: hasCycle ? 6 : 8 })
   return { frames, order, hasCycle }
 }
-
-const KAHN_PSEUDO = [
-  'compute in-degree for every node',
-  'queue = { v : indeg[v] == 0 }',
-  'while queue not empty:',
-  '  u = queue.dequeue(); order.push(u)',
-  '  for v in adj[u]:',
-  '    indeg[v]--; if indeg[v] == 0: queue.push(v)',
-  '# if |order| < n: cycle exists',
-  '# else: order is a valid topological ordering',
-]
-
-const DFS_PSEUDO = [
-  'color[v] = WHITE for all v',
-  'for v in nodes:',
-  '  if color[v] == WHITE: dfs(v)',
-  '',
-  'dfs(u):',
-  '  color[u] = GRAY',
-  '  for w in adj[u]:',
-  '    if color[w] == GRAY: CYCLE!',
-  '    else if color[w] == WHITE: dfs(w)',
-  '  color[u] = BLACK; finish.push(u)',
-  '# topological order = reverse(finish)',
-]
 
 function GraphSVG({ nodes, edges, frame, kahn }) {
   return (
@@ -192,7 +173,7 @@ function GraphSVG({ nodes, edges, frame, kahn }) {
       })}
       <defs>
         <marker id='arrow-topo' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'>
-          <path d='M 0 0 L 10 5 L 0 10 z' fill='#94a3b8' />
+          <path d='M 0 0 L 10 5 L 0 10 z' fill='rgb(var(--ink-2-c))' />
         </marker>
       </defs>
       {nodes.map(n => {
@@ -221,7 +202,7 @@ function GraphSVG({ nodes, edges, frame, kahn }) {
               {n.id}
             </text>
             {kahn && (
-              <text x={n.x + 18} y={n.y - 12} fontSize={8} fill='#94a3b8' fontFamily='ui-monospace, monospace'>
+              <text x={n.x + 18} y={n.y - 12} fontSize={8} fill='rgb(var(--ink-2-c))' fontFamily='ui-monospace, monospace'>
                 d={frame?.indeg?.[n.id] ?? 0}
               </text>
             )}
@@ -281,14 +262,14 @@ export default function TopologicalSort() {
               <GraphSVG nodes={nodes} edges={edges} frame={kF} kahn={true} />
               <div className='text-xs mt-1 font-mono break-words'>
                 <span className='text-ink-1/60'>queue: </span>
-                <span className='text-rose-300'>[{(kF?.q || []).join(', ')}]</span>
+                <span className={TONE.rose}>[{(kF?.q || []).join(', ')}]</span>
               </div>
               <div className='text-xs mt-1 font-mono break-words'>
                 <span className='text-ink-1/60'>order: </span>
-                <span className='text-emerald-300'>{(kF?.order || []).join(' → ')}</span>
+                <span className={TONE.emerald}>{(kF?.order || []).join(' → ')}</span>
               </div>
-              {kahn.hasCycle && (
-                <div className='mt-1 text-xs text-rose-300 font-mono'>cycle detected — no full ordering</div>
+              {kF?.hasCycle && (
+                <div className={`mt-1 text-xs ${TONE.rose} font-mono`}>cycle detected — no full ordering</div>
               )}
             </div>
             <div className='min-w-0'>
@@ -296,40 +277,35 @@ export default function TopologicalSort() {
               <GraphSVG nodes={nodes} edges={edges} frame={dF} kahn={false} />
               <div className='text-xs mt-1 font-mono break-words'>
                 <span className='text-ink-1/60'>finished (rev to get order): </span>
-                <span className='text-cyan-300'>[{(dF?.finished || []).join(', ')}]</span>
+                <span className={TONE.cyan}>[{(dF?.finished || []).join(', ')}]</span>
               </div>
               <div className='text-xs mt-1 font-mono break-words'>
                 <span className='text-ink-1/60'>topo order: </span>
-                <span className='text-emerald-300'>{dfs.order.join(' → ')}</span>
+                <span className={TONE.emerald}>{(dF?.order || []).join(' → ')}</span>
               </div>
               {dF?.kind === 'back-edge' && (
-                <div className='mt-1 text-xs text-rose-300 font-mono'>back edge {dF.u}→{dF.v} — cycle!</div>
+                <div className={`mt-1 text-xs ${TONE.rose} font-mono`}>back edge {dF.u}→{dF.v} — cycle!</div>
+              )}
+              {dF?.hasCycle && (
+                <div className={`mt-1 text-xs ${TONE.rose} font-mono`}>stopped at a cycle — no ordering exists</div>
               )}
             </div>
           </div>
         </VizPanel>
         <ControlsPanel>
           <Field label='Nodes'>
-            <InputNumber min={4} max={12} value={n} onChange={v => setN(v || 4)} className='w-full' />
+            <IntInput min={4} max={12} value={n} onChange={setN} />
           </Field>
           <Field label='Extra edges'>
-            <InputNumber min={0} max={15} value={extra} onChange={v => setExtra(v ?? 0)} className='w-full' />
+            <IntInput min={0} max={15} value={extra} onChange={setExtra} />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
           <Field label='Add a back-edge (cycle)' helper='Both algorithms should detect it.'>
             <Switch checked={addCycle} onChange={setAddCycle} />
           </Field>
-          <StepControls
-            playing={kEng.playing || dEng.playing}
-            onPlay={() => { kEng.play(); dEng.play() }}
-            onPause={() => { kEng.pause(); dEng.pause() }}
-            onStep={() => { kEng.step(); dEng.step() }}
-            onReset={() => { kEng.reset(); dEng.reset() }}
-            speed={kEng.speed}
-            onSpeed={(v) => { kEng.setSpeed(v); dEng.setSpeed(v) }}
-          />
+          <StepControls {...linkEngines(kEng, dEng)} />
           <div className='pt-2 flex gap-1.5 flex-wrap'>
             <Chip tone='amber'>current</Chip>
             <Chip tone='violet'>on stack (gray)</Chip>
@@ -339,8 +315,8 @@ export default function TopologicalSort() {
         </ControlsPanel>
       </VisualiserSection>
 
-      <MultiLangCode title="Kahn's algorithm (BFS on in-degree)" code={TOPO_CODE.kahn} samples={KAHN_SAMPLES} />
-      <MultiLangCode title='DFS post-order topological sort' code={TOPO_CODE.dfs} samples={DFS_TOPO_SAMPLES} />
+      <MultiLangCode title="Kahn's algorithm (BFS on in-degree)" code={TOPO_CODE.kahn} samples={KAHN_SAMPLES} activeLines={{ pseudo: kF.line }} />
+      <MultiLangCode title='DFS post-order topological sort' code={TOPO_CODE.dfs} samples={DFS_TOPO_SAMPLES} activeLines={{ pseudo: dF.line }} />
 
       <ComplexityTable rows={[
         { op: "Kahn's algorithm", best: 'O(V+E)', avg: 'O(V+E)', worst: 'O(V+E)', space: 'O(V)' },

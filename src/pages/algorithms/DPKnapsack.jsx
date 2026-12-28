@@ -9,10 +9,9 @@
 // from dp[n][C] to reconstruct which items were taken (glow amber).
 
 import { useEffect, useMemo, useState } from 'react'
-import { InputNumber } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 
 function mulberry32(seed) {
@@ -42,7 +41,7 @@ function buildFrames(items, C) {
   const n = items.length
   const dp = Array.from({ length: n + 1 }, () => new Array(C + 1).fill(0))
   const frames = []
-  frames.push({ dp: dp.map(r => r.slice()), i: 0, w: 0, msg: 'row 0 = base case: 0 items → 0 value', line: 0, phase: 'init' })
+  frames.push({ dp: dp.map(r => r.slice()), i: 0, w: 0, msg: 'row 0 = base case: 0 items → 0 value', phase: 'init', lineKey: 'init' })
   for (let i = 1; i <= n; i++) {
     for (let w = 0; w <= C; w++) {
       const it = items[i - 1]
@@ -57,8 +56,8 @@ function buildFrames(items, C) {
         dp: dp.map(r => r.slice()),
         i, w,
         msg: take ? `take item ${i}: v=${it.v}` : `skip item ${i}`,
-        line: take ? 5 : 4,
         phase: 'fill',
+        lineKey: w >= it.w ? 'fit' : 'nofit',
         take, item: it,
       })
     }
@@ -72,8 +71,8 @@ function buildFrames(items, C) {
       frames.push({
         dp: dp.map(r => r.slice()), i: ci, w: cw,
         msg: `backtrack: took item ${ci}`,
-        line: 8,
         phase: 'back',
+        lineKey: 'back-take',
         taken: taken.slice(),
       })
       cw -= items[ci - 1].w
@@ -81,8 +80,8 @@ function buildFrames(items, C) {
       frames.push({
         dp: dp.map(r => r.slice()), i: ci, w: cw,
         msg: `backtrack: skipped item ${ci}`,
-        line: 9,
         phase: 'back',
+        lineKey: 'back-skip',
         taken: taken.slice(),
       })
     }
@@ -90,8 +89,8 @@ function buildFrames(items, C) {
   }
   frames.push({
     dp: dp.map(r => r.slice()), i: 0, w: 0,
-    msg: `answer = ${dp[n][C]}, items taken = [${taken.join(', ')}]`,
-    line: 10, phase: 'done', taken: taken.slice(),
+    msg: `answer = ${dp[n][C]}, items taken = [${taken.map(id => id + 1).join(', ')}]`,
+    phase: 'done', lineKey: 'done', taken: taken.slice(),
   })
   return { frames, dp, taken, answer: dp[n][C] }
 }
@@ -288,22 +287,34 @@ const KNAPSACK_SAMPLES = [
   { name: 'All fit',   description: 'Sum of weights ≤ capacity',    stdin: '', expected: '' },
 ]
 
-const ACTIVE_MAP = {
-  pseudo: { init: 0, fill: 6, back: 12 },
-  c:      { init: 6, fill: 12, back: 21 },
-  cpp:    { init: 9, fill: 14, back: 21 },
-  python: { init: 4, fill: 9, back: 14 },
-  java:   { init: 5, fill: 10, back: 17 },
-  rust:   { init: 4, fill: 9, back: 20 },
-}
-function activeLinesFor(phase) {
-  const out = {}
-  for (const lang of Object.keys(ACTIVE_MAP)) {
-    const v = ACTIVE_MAP[lang][phase]
-    if (typeof v === 'number') out[lang] = v
-  }
-  return out
-}
+const activeLinesFor = lineMap(CODE, {
+  init: {
+    pseudo: 'dp[0..n][0..C] = 0', c: 'dp[0][w] = 0;', cpp: 'dp(n + 1', python: 'dp = [[0]',
+    java: 'int[][] dp', rust: 'let mut dp',
+  },
+  nofit: {
+    pseudo: 'dp[i][w] = dp[i-1][w]', c: 'dp[i][w] = dp[i - 1][w];',
+    cpp: 'dp[i][w] = dp[i - 1][w];', python: 'dp[i][cap] = dp[i - 1][cap]',
+    java: 'dp[i][cap] = dp[i - 1][cap];', rust: 'dp[i][cap] = dp[i - 1][cap];',
+  },
+  fit: {
+    pseudo: 'dp[i][w] = max(', c: 'if (alt > dp[i][w])', cpp: 'std::max(dp[i][w]',
+    python: 'max(dp[i][cap]', java: 'Math.max(dp[i][cap]', rust: 'if alt > dp[i][cap]',
+  },
+  'back-take': {
+    pseudo: 'taken.push(i)', c: 'taken_out[k++] = i - 1;', cpp: 'taken.push_back(i - 1);',
+    python: 'taken.append(i - 1)', java: 'taken.add(i - 1);', rust: 'taken.push(i - 1);',
+  },
+  'back-skip': {
+    pseudo: 'if dp[i][w] != dp[i-1][w]', c: 'if (dp[i][cw] != dp[i - 1][cw])',
+    cpp: 'if (dp[i][cw] != dp[i - 1][cw])', python: 'if dp[i][cap] != dp[i - 1][cap]',
+    java: 'if (dp[i][cw] != dp[i - 1][cw])', rust: 'if dp[i][cw] != dp[i - 1][cw]',
+  },
+  done: {
+    c: 'return ans;', cpp: 'return dp[n][C];', python: 'return dp[n][C]',
+    java: 'return dp[n][C];', rust: '(dp[n][capacity], taken)',
+  },
+})
 
 function DPGrid({ dp, cur, taken = [], phase }) {
   const rows = dp.length
@@ -315,26 +326,26 @@ function DPGrid({ dp, cur, taken = [], phase }) {
       <table className='text-[10px] sm:text-xs font-mono border-collapse'>
         <thead>
           <tr>
-            <th className='px-1.5 py-1 text-ink-1/45'>i \ w</th>
+            <th className='px-1.5 py-1 text-ink-1/60'>i \ w</th>
             {Array.from({ length: cols }, (_, w) => (
-              <th key={w} className='px-1.5 py-1 text-ink-1/45 text-center' style={{ minWidth: cellW }}>{w}</th>
+              <th key={w} className='px-1.5 py-1 text-ink-1/60 text-center' style={{ minWidth: cellW }}>{w}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {dp.map((row, i) => (
             <tr key={i}>
-              <td className='px-1.5 py-1 text-ink-1/45'>{i}</td>
+              <td className='px-1.5 py-1 text-ink-1/60'>{i}</td>
               {row.map((v, w) => {
                 const isCur = cur?.i === i && cur?.w === w
                 const isRef = cur?.phase === 'fill' && cur?.i - 1 === i && cur?.w === w
                 const isRefDiag = cur?.phase === 'fill' && cur?.item && cur?.i - 1 === i && cur?.w - cur.item.w === w
                 const isBack = phase === 'back' && cur?.i === i && cur?.w === w
-                let cls = 'bg-black/40 text-ink-1/85 border border-white/5'
-                if (isCur) cls = 'bg-amber-400/40 text-amber-100 border-2 border-amber-300'
-                if (isRef) cls = 'bg-cyan-400/25 text-cyan-100 border border-cyan-400/60'
-                if (isRefDiag) cls = 'bg-fuchsia-400/25 text-fuchsia-100 border border-fuchsia-400/60'
-                if (isBack) cls = 'bg-rose-400/35 text-rose-100 border-2 border-rose-300'
+                let cls = 'bg-ink-1/[0.04] text-ink-1/85 border border-ink-1/[0.06]'
+                if (isCur) cls = 'bg-amber-400/40 text-ink-1 border-2 border-amber-300'
+                if (isRef) cls = 'bg-cyan-400/25 text-ink-1 border border-cyan-400/60'
+                if (isRefDiag) cls = 'bg-fuchsia-400/25 text-ink-1 border border-fuchsia-400/60'
+                if (isBack) cls = 'bg-rose-400/35 text-ink-1 border-2 border-rose-300'
                 return (
                   <td
                     key={w}
@@ -362,7 +373,7 @@ function ItemsList({ items, taken }) {
           <div
             key={it.id}
             className={`rounded-md border p-2 text-xs font-mono ${
-              isTaken ? 'bg-amber-400/15 border-amber-300/50 text-amber-100' : 'bg-ink-1/[0.03] border-line text-ink-1/60'
+              isTaken ? 'bg-amber-400/15 border-amber-300/50 text-ink-1' : 'bg-ink-1/[0.03] border-line text-ink-1/60'
             }`}
           >
             <div>item {i + 1}</div>
@@ -381,7 +392,7 @@ export default function DPKnapsack() {
   const items = useMemo(() => genItems(n, seed), [n, seed])
   const { frames, answer } = useMemo(() => buildFrames(items, C), [items, C])
   const [idx, setIdx] = useState(0)
-  const { i, playing, play, pause, step, reset, speed, setSpeed } = useStepEngine({
+  const { i, reset, controls } = useStepEngine({
     frameCount: frames.length,
     onFrame: setIdx,
   })
@@ -405,7 +416,7 @@ export default function DPKnapsack() {
         </p>
         <p>
           Time <TeX tex='O(nC)' />, space <TeX tex='O(nC)' /> (can be
-          reduced to <TeX tex='O(C)' /> by rolling rows). The
+          reduced to <TeX tex='O(C)' /> by rolling rows). The{' '}
           <TeX tex='C' /> factor is the number of distinct capacity
           values — so this is <b>pseudo-polynomial</b>, not truly
           polynomial in the input size.
@@ -419,24 +430,21 @@ export default function DPKnapsack() {
           <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f.msg}
           </div>
-          <div className='mt-1 text-xs text-emerald-300 font-mono'>
+          <div className={`mt-1 text-xs ${TONE.emerald} font-mono`}>
             optimal value = {answer}
           </div>
         </VizPanel>
         <ControlsPanel>
           <Field label='Items'>
-            <InputNumber min={2} max={9} value={n} onChange={v => setN(v || 2)} className='w-full' />
+            <IntInput min={2} max={9} value={n} onChange={setN} />
           </Field>
           <Field label='Capacity'>
-            <InputNumber min={3} max={20} value={C} onChange={v => setC(v || 3)} className='w-full' />
+            <IntInput min={3} max={20} value={C} onChange={setC} />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
-          <StepControls
-            playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
-            speed={speed} onSpeed={setSpeed}
-          />
+          <StepControls {...controls} />
           <div className='pt-2 flex gap-1.5 flex-wrap'>
             <Chip tone='amber'>current cell</Chip>
             <Chip tone='cyan'>dp[i-1][w]</Chip>
@@ -446,7 +454,7 @@ export default function DPKnapsack() {
         </ControlsPanel>
       </VisualiserSection>
 
-      <MultiLangCode title='0/1 Knapsack — DP + backtrack' code={CODE} samples={KNAPSACK_SAMPLES} activeLines={activeLinesFor(f?.phase)} />
+      <MultiLangCode title='0/1 Knapsack — DP + backtrack' code={CODE} samples={KNAPSACK_SAMPLES} activeLines={activeLinesFor(f?.lineKey)} />
 
       <ComplexityTable rows={[
         { op: '0/1 Knapsack DP',       best: 'O(nC)',   avg: 'O(nC)',   worst: 'O(nC)',   space: 'O(nC)' },
@@ -456,30 +464,30 @@ export default function DPKnapsack() {
       ]} />
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Pseudo-polynomial vs polynomial</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Pseudo-polynomial vs polynomial</h2>
         <p className='text-sm text-ink-2 leading-relaxed mb-2'>
           The DP runs in <TeX tex='O(nC)' /> time. That looks polynomial —
           and it is, in the numeric <i>value</i> of <TeX tex='C' />. But
-          the input size is <TeX tex='\\log C' /> bits, so this is
+          the input size is <TeX tex='\log C' /> bits, so this is
           exponential in the input length. That's what "pseudo-
           polynomial" means, and it's why 0/1 knapsack is NP-hard in
           general even though our DP feels efficient.
         </p>
         <p className='text-sm text-ink-2 leading-relaxed'>
-          Once <TeX tex='C \\approx 10^9' /> the table doesn't fit. Then
+          Once <TeX tex='C \approx 10^9' /> the table doesn't fit. Then
           you drop back to branch-and-bound with a fractional upper
-          bound, or a meet-in-the-middle attack for
-          <TeX tex='n \\leq 40' />.
+          bound, or a meet-in-the-middle attack for{' '}
+          <TeX tex='n \leq 40' />.
         </p>
       </section>
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Space optimisation</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Space optimisation</h2>
         <p className='text-sm text-ink-2 leading-relaxed mb-2'>
-          Notice <TeX tex='dp[i][w]' /> only depends on
+          Notice <TeX tex='dp[i][w]' /> only depends on{' '}
           <TeX tex='dp[i-1][*]' />. Drop <TeX tex='O(n)' /> rows and keep
-          a 1-D array of size <TeX tex='C+1' />. Iterate
-          <TeX tex='w' /> from <TeX tex='C' /> <b>down</b> to
+          a 1-D array of size <TeX tex='C+1' />. Iterate{' '}
+          <TeX tex='w' /> from <TeX tex='C' /> <b>down</b> to{' '}
           <TeX tex='w_i' /> so we don't accidentally reuse the current
           item — that's the classic "0/1 vs unbounded" distinction.
           Unbounded knapsack iterates <TeX tex='w' /> forward, which
@@ -488,7 +496,7 @@ export default function DPKnapsack() {
       </section>
 
       <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-amber-100 mb-3'>Variants</h2>
+        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Variants</h2>
         <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
           <li>
             <b>Unbounded knapsack</b> — items can be taken infinitely.
@@ -503,8 +511,8 @@ export default function DPKnapsack() {
             Question is "can we hit exactly a target sum?"
           </li>
           <li>
-            <b>Partition equal subset</b> — subset sum with target
-            <TeX tex='\\sum w_i / 2' />.
+            <b>Partition equal subset</b> — subset sum with target{' '}
+            <TeX tex='\sum w_i / 2' />.
           </li>
         </ul>
       </section>

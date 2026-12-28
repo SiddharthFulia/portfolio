@@ -17,7 +17,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, TextInput, OperationLog, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { BST_INSERT_CODE, BST_DELETE_CODE, BST_INSERT_SAMPLES, BST_DELETE_SAMPLES } from './code/BST'
@@ -45,6 +45,7 @@ function deleteBST(root, v) {
 }
 
 /* ---------- planners: emit a frame per step of the walk ---------- */
+// Every frame carries the tree as it stands at that step (`root`).
 
 function planInsert(root, target) {
   const path = []
@@ -55,9 +56,10 @@ function planInsert(root, target) {
     else if (target > n.v) walk(n.right)
   }
   walk(root)
-  const frames = path.map((v, i) => ({ msg: `at ${v} — ${target < v ? 'go left' : target > v ? 'go right' : 'exists'}`, path: path.slice(0, i + 1), current: v }))
+  const frames = path.map((v, i) => ({ msg: `at ${v} — ${target < v ? 'go left' : target > v ? 'go right' : 'already in the tree, nothing to insert'}`, path: path.slice(0, i + 1), current: v, root }))
+  if (path[path.length - 1] === target) return { frames, next: root }
   const newRoot = insertBST(root, target)
-  frames.push({ msg: `insert ${target}`, path, current: target, newRoot })
+  frames.push({ msg: `insert ${target}`, path, current: target, root: newRoot })
   return { frames, next: newRoot }
 }
 function planSearch(root, target) {
@@ -72,9 +74,9 @@ function planSearch(root, target) {
   walk(root)
   const frames = path.map((v, i) => ({
     msg: v === target ? `found ${target}` : `at ${v} — ${target < v ? 'go left' : 'go right'}`,
-    path: path.slice(0, i + 1), current: v,
+    path: path.slice(0, i + 1), current: v, root,
   }))
-  if (!found) frames.push({ msg: `${target} not in tree`, path, current: null, err: true })
+  if (!found) frames.push({ msg: `${target} not in tree`, path, current: null, err: true, root })
   return { frames, next: root }
 }
 function planDelete(root, target) {
@@ -89,19 +91,19 @@ function planDelete(root, target) {
     return n
   }
   const t = walk(root)
-  path.forEach((v, i) => frames.push({ msg: `at ${v}`, path: path.slice(0, i + 1), current: v }))
+  path.forEach((v, i) => frames.push({ msg: target === v ? `found ${v}` : `at ${v} — ${target < v ? 'go left' : 'go right'}`, path: path.slice(0, i + 1), current: v, root }))
   if (!t) {
-    frames.push({ msg: `${target} not present`, err: true, path, current: null })
+    frames.push({ msg: `${target} not present`, err: true, path, current: null, root })
     return { frames, next: root }
   }
-  if (!t.left && !t.right) frames.push({ msg: 'case 1: leaf → detach', path, current: target })
-  else if (!t.left || !t.right) frames.push({ msg: 'case 2: one child → hoist', path, current: target })
+  if (!t.left && !t.right) frames.push({ msg: 'case 1: leaf → detach', path, current: target, root })
+  else if (!t.left || !t.right) frames.push({ msg: 'case 2: one child → hoist', path, current: target, root, oneChild: t.left ? 'left' : 'right' })
   else {
     const succ = minNode(t.right)
-    frames.push({ msg: `case 3: swap with in-order successor ${succ.v}`, path, current: target })
+    frames.push({ msg: `case 3: swap with in-order successor ${succ.v}`, path, current: target, root })
   }
   const newRoot = deleteBST(root, target)
-  frames.push({ msg: `deleted ${target}`, path, current: null, newRoot })
+  frames.push({ msg: `deleted ${target}`, path: path.slice(0, -1), current: null, root: newRoot })
   return { frames, next: newRoot }
 }
 
@@ -205,27 +207,34 @@ export default function BST() {
       return -1
     }
     if (mode === 'delete') {
+      if (current.msg.includes('go left')) return 1
+      if (current.msg.includes('go right')) return 2
+      if (current.msg.includes('found')) return 3
       if (current.msg.includes('case 1')) return 4
-      if (current.msg.includes('case 2')) return 5
+      if (current.msg.includes('case 2')) return current.oneChild === 'left' ? 5 : 4
       if (current.msg.includes('case 3')) return 6
       if (current.msg.includes('deleted')) return 9
-      return 0
+      return -1
     }
     return -1
   }, [current, mode])
 
+  const reject = () => {
+    setFrames([{ msg: 'type a whole number from -9999 to 9999', path: [], current: null, err: true, root }])
+    engine.reset()
+  }
   const doInsert = () => {
-    const v = Number(insertVal); if (Number.isNaN(v)) return
+    const v = readInt(insertVal); if (v === null) return reject()
     const { frames: f, next } = planInsert(root, v)
     setFrames(f); setRoot(next); setMode('insert'); engine.reset()
   }
   const doSearch = () => {
-    const v = Number(searchVal); if (Number.isNaN(v)) return
+    const v = readInt(searchVal); if (v === null) return reject()
     const { frames: f } = planSearch(root, v)
     setFrames(f); setMode('search'); engine.reset()
   }
   const doDelete = () => {
-    const v = Number(delVal); if (Number.isNaN(v)) return
+    const v = readInt(delVal); if (v === null) return reject()
     const { frames: f, next } = planDelete(root, v)
     setFrames(f); setRoot(next); setMode('delete'); engine.reset()
   }
@@ -271,7 +280,7 @@ export default function BST() {
       <VisualiserSection>
         <VizPanel>
           <TreeSVG
-            root={frames[engine.i]?.newRoot || root}
+            root={current && 'root' in current ? current.root : root}
             current={current?.current}
             path={current?.path}
             title="live tree"
@@ -283,15 +292,7 @@ export default function BST() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-          />
+          <StepControls {...engine.controls} />
           <div className="h-px bg-white/10 my-1" />
 
           <Field label="Insert" helper="Walks left / right to find its slot.">
@@ -330,7 +331,7 @@ export default function BST() {
       />
 
       <ComplexityTable rows={[
-        { op: 'search',  best: 'O(\\log n)', avg: 'O(\\log n)', worst: 'O(n)', space: 'O(n)' },
+        { op: 'search',  best: 'O(1)', avg: 'O(\\log n)', worst: 'O(n)', space: 'O(n)' },
         { op: 'insert',  best: 'O(\\log n)', avg: 'O(\\log n)', worst: 'O(n)', space: 'O(n)' },
         { op: 'delete',  best: 'O(\\log n)', avg: 'O(\\log n)', worst: 'O(n)', space: 'O(n)' },
         { op: 'in-order traversal', best: 'O(n)', avg: 'O(n)', worst: 'O(n)', space: 'O(h)' },
@@ -341,9 +342,9 @@ export default function BST() {
           A pure BST is mostly a teaching structure — production code uses
           self-balancing variants (AVL, Red-Black) so worst-case bounds don't
           bite. But the recursive "left is smaller, right is larger"
-          invariant is everywhere: RocksDB memtables, Linux CFS scheduler's
-          red-black tree of runnable tasks, Java's <code>TreeMap</code>,
-          C++ <code>std::map</code>, and Python's <code>sortedcontainers</code>.
+          invariant is everywhere: the Linux scheduler's red-black tree of
+          runnable tasks, Java's <code>TreeMap</code>, and
+          C++ <code>std::map</code>.
         </p>
       </RealWorldCard></>
   )

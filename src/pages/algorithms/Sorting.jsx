@@ -14,10 +14,10 @@
 // doesn't hold the whole race hostage.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { InputNumber, Segmented, Progress } from 'antd'
+import { ConfigProvider, InputNumber, Segmented, Progress } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
   ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX,
+  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE, svgTone,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import {
@@ -46,6 +46,9 @@ function genArray(n, seed) {
   return a
 }
 
+// `line` on each frame is the 0-indexed line of the pseudocode in
+// code/Sorting.js that the frame shows.
+
 // ─── Bubble sort ─────────────────────────────────────────
 function* bubbleSort(a) {
   a = a.slice()
@@ -67,15 +70,6 @@ function* bubbleSort(a) {
   }
   return { a, cmp, swap }
 }
-const BUBBLE_PSEUDO = [
-  'for i = 0 .. n-2:',
-  '  swapped = false',
-  '  for j = 0 .. n-i-2:',
-  '    if a[j] > a[j+1]:',
-  '      swap a[j], a[j+1]; swapped = true',
-  '  if not swapped: break',
-]
-
 // ─── Counting sort (assumes non-negative bounded values) ─
 function* countingSort(a) {
   a = a.slice()
@@ -91,20 +85,11 @@ function* countingSort(a) {
   for (let v = 0; v <= max; v++) {
     while (count[v] > 0) {
       a[out++] = v; count[v]--; swap++
-      yield { a: a.slice(), cmp, swap, line: 5, hi: [out - 1], count: count.slice() }
+      yield { a: a.slice(), cmp, swap, line: 6, hi: [out - 1], count: count.slice() }
     }
   }
   return { a, cmp, swap }
 }
-const COUNTING_PSEUDO = [
-  'k = max(a)',
-  'count = int[k+1]',
-  'for x in a: count[x] += 1',
-  'out = 0',
-  'for v = 0 .. k:',
-  '  while count[v] > 0: a[out++] = v; count[v]--',
-]
-
 // ─── Quicksort (Lomuto) ──────────────────────────────────
 function* quickSort(a) {
   a = a.slice()
@@ -115,32 +100,21 @@ function* quickSort(a) {
     let i = lo - 1
     for (let j = lo; j < hi; j++) {
       cmp++
-      yield { a: a.slice(), cmp, swap, line: 4, hi: [j, hi], pivot: hi }
+      yield { a: a.slice(), cmp, swap, line: 2, hi: [j, hi], pivot: hi }
       if (a[j] < pivot) {
         i++
         if (i !== j) { [a[i], a[j]] = [a[j], a[i]]; swap++ }
-        yield { a: a.slice(), cmp, swap, line: 5, hi: [i, j], pivot: hi }
+        yield { a: a.slice(), cmp, swap, line: 2, hi: [i, j], pivot: hi }
       }
     }
     [a[i + 1], a[hi]] = [a[hi], a[i + 1]]; swap++
-    yield { a: a.slice(), cmp, swap, line: 7, hi: [i + 1, hi], pivot: i + 1 }
+    yield { a: a.slice(), cmp, swap, line: 2, hi: [i + 1, hi], pivot: i + 1 }
     yield* rec(lo, i)
     yield* rec(i + 2, hi)
   }
   yield* rec(0, a.length - 1)
   return { a, cmp, swap }
 }
-const QUICK_PSEUDO = [
-  'quicksort(lo, hi):',
-  '  if lo >= hi: return',
-  '  pivot = a[hi]; i = lo - 1',
-  '  for j = lo .. hi-1:',
-  '    if a[j] < pivot:',
-  '      i++; swap a[i], a[j]',
-  '  swap a[i+1], a[hi]',
-  '  quicksort(lo, i); quicksort(i+2, hi)',
-]
-
 // ─── Merge sort ──────────────────────────────────────────
 function* mergeSort(a) {
   a = a.slice()
@@ -154,7 +128,7 @@ function* mergeSort(a) {
     let i = lo, j = mid
     while (i < mid && j < hi) {
       cmp++
-      yield { a: a.slice(), cmp, swap, line: 6, hi: [i, j] }
+      yield { a: a.slice(), cmp, swap, line: 5, hi: [i, j] }
       if (a[i] <= a[j]) merged.push(a[i++])
       else merged.push(a[j++])
     }
@@ -162,25 +136,12 @@ function* mergeSort(a) {
     while (j < hi) merged.push(a[j++])
     for (let k = 0; k < merged.length; k++) {
       a[lo + k] = merged[k]; swap++
-      yield { a: a.slice(), cmp, swap, line: 9, hi: [lo + k] }
+      yield { a: a.slice(), cmp, swap, line: 5, hi: [lo + k] }
     }
   }
   yield* rec(0, a.length)
   return { a, cmp, swap }
 }
-const MERGE_PSEUDO = [
-  'mergesort(lo, hi):',
-  '  if hi - lo <= 1: return',
-  '  mid = (lo + hi) / 2',
-  '  mergesort(lo, mid)',
-  '  mergesort(mid, hi)',
-  '  # merge',
-  '  while i < mid and j < hi:',
-  '    take smaller of a[i], a[j]',
-  '  drain the rest',
-  '  copy merged back into a',
-]
-
 // ─── Radix sort (LSD, base 10) ───────────────────────────
 function* radixSort(a) {
   a = a.slice()
@@ -197,28 +158,19 @@ function* radixSort(a) {
     for (let d = 0; d < 10; d++) {
       for (const v of buckets[d]) {
         a[k++] = v; swap++
-        yield { a: a.slice(), cmp, swap, line: 6, hi: [k - 1], exp }
+        yield { a: a.slice(), cmp, swap, line: 4, hi: [k - 1], exp }
       }
     }
   }
   return { a, cmp, swap }
 }
-const RADIX_PSEUDO = [
-  'max = max(a)',
-  'for exp = 1, 10, 100 .. max:',
-  '  buckets[0..9] = []',
-  '  for x in a:',
-  '    buckets[(x / exp) % 10].push(x)',
-  '  flatten buckets back into a',
-]
-
 // ─── Registry ──────────────────────────────────────────
 const ALGS = {
-  bubble:   { name: 'Bubble Sort',   gen: bubbleSort,   pseudo: BUBBLE_PSEUDO,   stable: 'yes', color: '#fbbf24' },
-  counting: { name: 'Counting Sort', gen: countingSort, pseudo: COUNTING_PSEUDO, stable: 'yes', color: '#34d399' },
-  quick:    { name: 'Quick Sort',    gen: quickSort,    pseudo: QUICK_PSEUDO,    stable: 'no',  color: '#fb7185' },
-  merge:    { name: 'Merge Sort',    gen: mergeSort,    pseudo: MERGE_PSEUDO,    stable: 'yes', color: '#a78bfa' },
-  radix:    { name: 'Radix Sort',    gen: radixSort,    pseudo: RADIX_PSEUDO,    stable: 'yes', color: '#22d3ee' },
+  bubble:   { name: 'Bubble Sort',   gen: bubbleSort,   stable: 'yes', color: '#fbbf24' },
+  counting: { name: 'Counting Sort', gen: countingSort, stable: 'yes', color: '#34d399' },
+  quick:    { name: 'Quick Sort',    gen: quickSort,    stable: 'no',  color: '#fb7185' },
+  merge:    { name: 'Merge Sort',    gen: mergeSort,    stable: 'yes', color: '#a78bfa' },
+  radix:    { name: 'Radix Sort',    gen: radixSort,    stable: 'yes', color: '#22d3ee' },
 }
 
 // ─── Bar chart ─────────────────────────────────────────
@@ -251,6 +203,11 @@ function useRace(baseArray, running, speed) {
   const stateRef = useRef({})
   const rafRef = useRef(0)
   const startRef = useRef(0)
+  const speedRef = useRef(speed)
+  useEffect(() => { speedRef.current = speed }, [speed]) // applies mid-race
+
+  // A new array makes the last race's charts and counts stale.
+  useEffect(() => { setStates({}) }, [baseArray])
 
   useEffect(() => {
     if (!running) return
@@ -272,7 +229,7 @@ function useRace(baseArray, running, speed) {
       if (!running2) return
       const now = performance.now()
       const elapsed = now - startRef.current
-      const stepsPerFrame = Math.max(1, Math.floor(STEPS_PER_FRAME_BASE * speed))
+      const stepsPerFrame = Math.max(1, Math.floor(STEPS_PER_FRAME_BASE * speedRef.current))
       const cur = stateRef.current
       for (const key of Object.keys(cur)) {
         const s = cur[key]
@@ -296,7 +253,7 @@ function useRace(baseArray, running, speed) {
     }
     rafRef.current = requestAnimationFrame(tick)
     return () => { running2 = false; cancelAnimationFrame(rafRef.current) }
-  }, [running, baseArray, speed])
+  }, [running, baseArray])
 
   return states
 }
@@ -309,10 +266,11 @@ function DetailMode({ pick, base }) {
     const it = ALGS[pick].gen(base)
     let step
     while (!(step = it.next()).done) out.push(step.value)
+    out.push({ ...step.value, hi: [], line: -1 }) // sorted, nothing lit
     setFrames(out)
   }, [pick, base])
   const [idx, setIdx] = useState(0)
-  const { i, playing, play, pause, step, reset, speed, setSpeed } = useStepEngine({
+  const { i, reset, speed, controls } = useStepEngine({
     frameCount: frames.length,
     onFrame: setIdx,
   })
@@ -328,10 +286,7 @@ function DetailMode({ pick, base }) {
         <Chip tone='gray'>step {i + 1}/{frames.length || 1}</Chip>
       </div>
       <div className='mt-3'>
-        <StepControls
-          playing={playing} onPlay={play} onPause={pause} onStep={step} onReset={reset}
-          speed={speed} onSpeed={setSpeed}
-        />
+        <StepControls {...controls} />
       </div>
       <div className='mt-4'>
         <MultiLangCode
@@ -345,6 +300,7 @@ function DetailMode({ pick, base }) {
             pick === 'radix'    ? SORTING_RADIX_SAMPLES :
             null
           }
+          activeLines={{ pseudo: cur.line }}
         />
       </div>
     </>
@@ -358,13 +314,15 @@ export default function Sorting() {
   const base = useMemo(() => genArray(n, seed), [n, seed])
   const [mode, setMode] = useState('race')
   const [pick, setPick] = useState('bubble')
-  const [running, setRunning] = useState(false)
-  const [runToken, setRunToken] = useState(0)
+  // The array being raced, or null. A new array therefore stops the race in
+  // the same render, before a single step runs on it.
+  const [raced, setRaced] = useState(null)
+  const running = raced === base
   const [raceSpeed, setRaceSpeed] = useState(1)
 
   const races = useRace(base, running, raceSpeed)
 
-  useEffect(() => { setRunning(false) }, [base, mode])
+  useEffect(() => { setRaced(null) }, [mode])
 
   return (
     <><ExplanationBlock>
@@ -379,8 +337,8 @@ export default function Sorting() {
           Below, race five classic sorts on the same random array. Watch
           how <b>Bubble Sort</b> crawls, <b>Counting Sort</b> finishes in a
           single pass (but only works for small integer keys), <b>Quick
-          Sort</b> is fast on average but hates already-sorted input,
-          <b> Merge Sort</b> is rock-solid <TeX tex='O(n\\log n)' /> always
+          Sort</b> is fast on average but hates already-sorted input,{' '}
+          <b> Merge Sort</b> is rock-solid <TeX tex='O(n\log n)' /> always
           but needs O(n) extra memory, and <b>Radix Sort</b> beats them all
           on fixed-width integer keys.
         </p>
@@ -398,10 +356,15 @@ export default function Sorting() {
               value={mode} onChange={setMode}
             />
             {mode === 'detail' && (
-              <Segmented
-                options={Object.entries(ALGS).map(([k, v]) => ({ label: v.name, value: k }))}
-                value={pick} onChange={setPick}
-              />
+              // Five options wrap on a phone. antd's sliding highlight only moves
+              // sideways and gets stuck between rows, so it is off here.
+              <ConfigProvider theme={{ token: { motion: false } }}>
+                <Segmented
+                  className='max-md:[&_.ant-segmented-group]:!flex-wrap'
+                  options={Object.entries(ALGS).map(([k, v]) => ({ label: v.name, value: k }))}
+                  value={pick} onChange={setPick}
+                />
+              </ConfigProvider>
             )}
           </div>
 
@@ -411,9 +374,9 @@ export default function Sorting() {
                 {Object.entries(ALGS).map(([key, meta]) => {
                   const s = races[key] || { frame: { a: base, cmp: 0, swap: 0 }, elapsed: 0, done: false, timedOut: false }
                   return (
-                    <div key={key} className='rounded-lg border border-line bg-black/30 p-3'>
+                    <div key={key} className='rounded-lg border border-line bg-surface-2/60 p-3'>
                       <div className='flex items-center justify-between text-xs mb-1'>
-                        <span className='font-medium' style={{ color: meta.color }}>{meta.name}</span>
+                        <span className='font-medium' style={{ color: svgTone(meta.color) }}>{meta.name}</span>
                         <span className='text-ink-1/60 font-mono'>
                           {s.done ? `${(s.elapsed / 1000).toFixed(2)}s` : s.timedOut ? 'timeout' : `${(s.elapsed / 1000).toFixed(1)}s`}
                         </span>
@@ -422,8 +385,8 @@ export default function Sorting() {
                       <div className='mt-1 flex gap-2 text-[10px] text-ink-1/50 font-mono'>
                         <span>cmp {s.frame.cmp}</span>
                         <span>swap {s.frame.swap}</span>
-                        {s.done ? <span className='text-emerald-300'>done</span> : null}
-                        {s.timedOut ? <span className='text-rose-300'>5s cap</span> : null}
+                        {s.done ? <span className={TONE.emerald}>done</span> : null}
+                        {s.timedOut ? <span className={TONE.rose}>5s cap</span> : null}
                       </div>
                     </div>
                   )
@@ -445,12 +408,12 @@ export default function Sorting() {
                     {Object.entries(ALGS).map(([key, meta]) => {
                       const s = races[key] || { frame: { cmp: 0, swap: 0 }, elapsed: 0 }
                       return (
-                        <tr key={key} className='border-b border-white/5'>
+                        <tr key={key} className='border-b border-ink-1/[0.06]'>
                           <td className='py-1.5 pr-3'><span style={{ color: meta.color }}>■</span> {meta.name}</td>
                           <td className='py-1.5 pr-3 font-mono'>{s.frame.cmp}</td>
                           <td className='py-1.5 pr-3 font-mono'>{s.frame.swap}</td>
                           <td className='py-1.5 pr-3 font-mono'>{(s.elapsed / 1000).toFixed(2)}s</td>
-                          <td className='py-1.5 pr-3'>{meta.stable === 'yes' ? <span className='text-emerald-300'>yes</span> : <span className='text-rose-300'>no</span>}</td>
+                          <td className='py-1.5 pr-3'>{meta.stable === 'yes' ? <span className={TONE.emerald}>yes</span> : <span className={TONE.rose}>no</span>}</td>
                         </tr>
                       )
                     })}
@@ -464,23 +427,23 @@ export default function Sorting() {
         </VizPanel>
         <ControlsPanel>
           <Field label='Array size' helper='Race caps at 5s per algorithm.'>
-            <InputNumber min={5} max={200} value={n} onChange={v => setN(v || 5)} className='w-full' />
+            <IntInput min={5} max={200} value={n} onChange={setN} />
           </Field>
           <Field label='Seed'>
-            <InputNumber min={0} max={9999} value={seed} onChange={v => setSeed(v || 0)} className='w-full' />
+            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
           </Field>
           {mode === 'race' && (
             <>
               <Field label='Race speed' helper='Steps per animation frame.'>
-                <InputNumber min={0.25} max={4} step={0.25} value={raceSpeed} onChange={v => setRaceSpeed(v || 1)} className='w-full' />
+                <InputNumber min={0.25} max={4} step={0.25} value={raceSpeed} onChange={v => v !== null && setRaceSpeed(v)} className='w-full' />
               </Field>
               <Button
                 variant='primary'
-                onClick={() => { setRunning(false); setTimeout(() => setRunning(true), 30); setRunToken(x => x + 1) }}
+                onClick={() => { setRaced(null); setTimeout(() => setRaced(base), 30) }}
               >
                 {running ? 'Restart Race' : 'Run Race'}
               </Button>
-              <Button variant='ghost' onClick={() => setRunning(false)}>Stop Race</Button>
+              <Button variant='ghost' onClick={() => setRaced(null)}>Stop Race</Button>
             </>
           )}
         </ControlsPanel>
@@ -496,16 +459,17 @@ export default function Sorting() {
 
       <RealWorldCard>
         <p>
-          <b>Quicksort</b> is what <code>std::sort</code>, Rust's
-          <code>slice::sort_unstable</code>, and V8's Array.sort actually
-          use (with median-of-three + insertion-sort tail).
-          <b> Timsort</b> (a hybrid of Merge + Insertion) powers Python's
-          <code>sorted()</code> and Java's <code>Arrays.sort(Object[])</code>.
+          <b>Quicksort</b> is the core of <code>std::sort</code> and
+          Rust's <code>slice::sort_unstable</code>, which switch to other
+          sorts for tiny or badly behaved ranges.{' '}
+          <b> Timsort</b> (a hybrid of Merge + Insertion) powers Python's{' '}
+          <code>sorted()</code>, Java's <code>Arrays.sort(Object[])</code>
+          {' '}and, since 2018, V8's <code>Array.sort</code>.
         </p>
         <p>
           <b>Radix</b> and <b>Counting</b> show up in specialised paths:
           GPU sort, IP-address sorting, database column sort on integer
-          keys. They dodge the <TeX tex='\\Omega(n \\log n)' /> comparison
+          keys. They dodge the <TeX tex='\Omega(n \log n)' /> comparison
           lower bound by not using comparisons.
         </p>
       </RealWorldCard></>

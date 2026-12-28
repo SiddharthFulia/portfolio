@@ -178,7 +178,7 @@ fn main() {
     let mut root = Node::new();
     for w in ["cat", "car", "dog", "dove"] { root.insert(w); }
     for t in ["cat", "car", "ca", "dove", "dov", "dogs"] {
-        println!("search(\"{}\") = {}", t, root.search(t));
+        println!("search(\\"{}\\") = {}", t, root.search(t));
     }
 }`,
 }

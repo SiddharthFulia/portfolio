@@ -31,6 +31,7 @@
 
 import { Link, NavLink } from 'react-router-dom'
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { MenuOutlined, CloseOutlined, ArrowLeftOutlined } from '@ant-design/icons'
 import { TOPICS, TOPICS_BY_SLUG, CATEGORIES } from './topics'
@@ -46,7 +47,7 @@ function SidebarLinks({ slug, onNavigate }) {
               <p className="text-[10px] uppercase tracking-[0.22em] font-bold text-accent">
                 {cat}
               </p>
-              <span className="text-[9.5px] font-mono font-bold text-accent/70 bg-accent/10 border border-accent/25 rounded-full px-1.5 py-[1px]">
+              <span className="text-[9.5px] font-mono font-bold text-accent bg-accent/10 border border-accent/25 rounded-full px-1.5 py-[1px]">
                 {items.length}
               </span>
             </div>
@@ -59,7 +60,7 @@ function SidebarLinks({ slug, onNavigate }) {
                       to={`/algorithms/${t.slug}`}
                       onClick={onNavigate}
                       className={({ isActive: navActive }) =>
-                        `flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-md text-[12.5px] transition-colors border-l-2 ${
+                        `flex max-lg:min-h-[44px] items-center gap-2 pl-3 pr-2 py-1.5 rounded-md text-[12.5px] transition-colors border-l-2 ${
                           navActive || isActive
                             ? 'bg-accent/15 text-accent border-accent'
                             : 'text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.03] border-transparent'
@@ -175,14 +176,14 @@ export default function TopicShell({
             <div className="lg:hidden flex items-center justify-between mb-3">
               <Link
                 to="/algorithms"
-                className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.2em] text-ink-3 hover:text-accent"
+                className="inline-flex min-h-[44px] items-center gap-1.5 pr-3 text-[11px] font-mono uppercase tracking-[0.2em] text-ink-3 hover:text-accent"
               >
                 <ArrowLeftOutlined className="text-[10px]" /> All
               </Link>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-2 hover:text-ink-1 bg-ink-1/[0.04] border border-line rounded-md px-2.5 py-1.5"
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[11px] font-semibold text-ink-2 hover:text-ink-1 bg-ink-1/[0.04] border border-line rounded-md px-3"
                 aria-label="Open topic list"
               >
                 <MenuOutlined /> Topics
@@ -289,13 +290,15 @@ export default function TopicShell({
         </div>
       </div>
 
-      {/* Mobile drawer */}
+      {/* Mobile drawer. Drawn on <body>: inside the page it would sit under
+          the fixed navbar, which covers its close button. */}
+      {createPortal(
       <AnimatePresence>
         {drawerOpen && (
           <>
             <motion.div
               key="algo-drawer-bg"
-              className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+              className="fixed inset-0 z-[60] bg-black/60 lg:hidden"
               initial={reduce ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -304,7 +307,7 @@ export default function TopicShell({
             />
             <motion.aside
               key="algo-drawer"
-              className="fixed z-50 top-0 bottom-0 left-0 w-72 max-w-[85vw] bg-bg border-r border-line lg:hidden overflow-y-auto"
+              className="fixed z-[61] top-0 bottom-0 left-0 w-72 max-w-[85vw] bg-bg border-r border-line lg:hidden overflow-y-auto"
               initial={reduce ? false : { x: -320 }}
               animate={{ x: 0 }}
               exit={{ x: -320 }}
@@ -327,7 +330,8 @@ export default function TopicShell({
             </motion.aside>
           </>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body)}
     </div>
   )
 }

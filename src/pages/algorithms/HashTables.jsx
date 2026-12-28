@@ -2,7 +2,7 @@
 //
 // Interactive:
 //   - Insert / get / delete on either implementation
-//   - Load-factor slider triggers a real rehash (double capacity, re-insert)
+//   - Rehash button doubles the capacity and re-inserts every entry
 //   - Every op highlights the hash → bucket path
 //
 // Correctness:
@@ -19,12 +19,13 @@ import { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog,
+  Field, TextInput, Chip, OperationLog, TONE,
 } from '../../components/algorithms'
 import { Button, Slider } from '../../components/ui'
 import { HASH_CHAIN_CODE, HASH_PROBE_CODE, HASH_CHAIN_SAMPLES, HASH_PROBE_SAMPLES } from './code/HashTables'
 
 const INITIAL_CAP = 8
+const MAX_CAP = 64
 
 // djb2 — small, fast, well-distributed on ASCII strings.
 function hashStr(s) {
@@ -108,7 +109,14 @@ function probeInsert(state, key, val) {
     }
     i = (i + 1) % cap
   }
-  frames.push({ ...state, msg: 'table full', err: true })
+  // No empty slot anywhere, but a tombstone on the way can be reused.
+  if (firstTomb >= 0) {
+    arr[firstTomb] = { k: String(key), v: val }
+    const next = { ...state, arr, size: state.size + 1 }
+    frames.push({ ...next, msg: `no empty slot → reuse tombstone at ${firstTomb}`, touch: firstTomb })
+    return { frames, next }
+  }
+  frames.push({ ...state, msg: 'table full — rehash to make room', err: true })
   return { frames, next: state }
 }
 function probeGet(state, key) {
@@ -129,7 +137,7 @@ function probeGet(state, key) {
     frames.push({ ...state, msg: `slot ${i} — probe next`, touch: i })
     i = (i + 1) % cap
   }
-  frames.push({ ...state, msg: 'walked whole table', err: true })
+  frames.push({ ...state, msg: `walked whole table → "${key}" not present`, err: true })
   return { frames, next: state }
 }
 function probeDelete(state, key) {
@@ -150,8 +158,10 @@ function probeDelete(state, key) {
       frames.push({ ...next, msg: `slot ${i} → tombstone`, touch: i })
       return { frames, next }
     }
+    frames.push({ ...state, msg: e === TOMB ? `slot ${i} tombstone — keep probing` : `slot ${i} holds "${e.k}" — probe next`, touch: i })
     i = (i + 1) % cap
   }
+  frames.push({ ...state, msg: `walked whole table → "${key}" not found`, err: true })
   return { frames, next: state }
 }
 
@@ -167,7 +177,7 @@ function rehashChain(state, newCap) {
   return { table, cap: newCap, size }
 }
 function rehashProbe(state, newCap) {
-  const arr = new Array(newCap)
+  const arr = new Array(newCap).fill(null)
   let size = 0
   for (const e of state.arr) {
     if (!e || e === TOMB) continue
@@ -207,7 +217,7 @@ function ChainViz({ state, touch }) {
                     initial={{ scale: 0.6, opacity: 0 }}
                     animate={{ scale: 1, opacity: 1 }}
                     exit={{ scale: 0.6, opacity: 0 }}
-                    className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-2 border border-gray-600 text-emerald-200"
+                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-2 border border-gray-600 ${TONE.emerald} break-all`}
                   >
                     {e.k}:{e.v}
                   </motion.span>
@@ -240,8 +250,8 @@ function ProbeViz({ state, touch }) {
             }}
           >
             <div className="text-[9px] text-ink-3 font-mono">{i}</div>
-            {filled && <div className="text-[10px] font-mono text-emerald-200 truncate">{e.k}:{e.v}</div>}
-            {tomb && <div className="text-[10px] font-mono text-rose-300">✗</div>}
+            {filled && <div className={`text-[10px] font-mono ${TONE.emerald} truncate`} title={`${e.k}:${e.v}`}>{e.k}:{e.v}</div>}
+            {tomb && <div className={`text-[10px] font-mono ${TONE.rose}`}>✗</div>}
           </div>
         )
       })}
@@ -259,7 +269,7 @@ export default function HashTables() {
     return s
   })
   const [probe, setProbe] = useState(() => {
-    let s = { arr: new Array(INITIAL_CAP), cap: INITIAL_CAP, size: 0 }
+    let s = { arr: new Array(INITIAL_CAP).fill(null), cap: INITIAL_CAP, size: 0 }
     for (const [k, v] of [['ada', 1], ['linus', 42], ['grace', 7]]) {
       let i = bucket(k, s.cap)
       while (s.arr[i] != null) i = (i + 1) % s.cap
@@ -275,19 +285,20 @@ export default function HashTables() {
   const state = mode === 'chain' ? chain : probe
   const load = state.size / state.cap
   const [frames, setFrames] = useState([{ ...state, msg: 'ready' }])
+  const [op, setOp] = useState('insert') // insert | get | delete
   const engine = useStepEngine({ frameCount: frames.length })
   const current = frames[engine.i]
 
+  // The snippets are insert(), so get / delete frames have no line.
   const activeLine = useMemo(() => {
-    if (!current || !current.msg) return -1
+    if (op !== 'insert' || !current?.msg || current.err) return -1
     const m = current.msg
     if (m.startsWith('hash(')) return 1
-    if (m.startsWith('append') || m.startsWith('insert')) return 4
-    if (m.startsWith('update')) return 3
-    if (m.startsWith('slot') && m.includes('probe')) return 3
-    if (m.startsWith('slot') && m.includes('empty')) return 4
+    if (mode === 'chain') return m.startsWith('update') ? 3 : m.startsWith('append') ? 4 : -1
+    if (m.includes('occupied') || m.includes('keep probing')) return 3
+    if (m.includes('insert at') || m.includes('reuse') || m.includes('update')) return 4
     return -1
-  }, [current])
+  }, [current, mode, op])
 
   const commit = (frames, nextState) => {
     setFrames(frames)
@@ -296,26 +307,38 @@ export default function HashTables() {
     engine.reset()
   }
 
+  const needKey = () => {
+    setFrames([{ ...state, msg: 'type a key first', err: true }])
+    engine.reset()
+  }
   const doInsert = () => {
-    if (!insertKey) return
+    const key = insertKey.trim(), val = insertVal.trim()
+    if (!key) return needKey()
+    setOp('insert')
     if (mode === 'chain') {
-      const { frames, next } = chainInsert(chain, insertKey, insertVal); commit(frames, next)
+      const { frames, next } = chainInsert(chain, key, val); commit(frames, next)
     } else {
-      const { frames, next } = probeInsert(probe, insertKey, insertVal); commit(frames, next)
+      const { frames, next } = probeInsert(probe, key, val); commit(frames, next)
     }
   }
   const doGet = () => {
+    const key = getKey.trim()
+    if (!key) return needKey()
+    setOp('get')
     if (mode === 'chain') {
-      const { frames, next } = chainGet(chain, getKey); commit(frames, next)
+      const { frames, next } = chainGet(chain, key); commit(frames, next)
     } else {
-      const { frames, next } = probeGet(probe, getKey); commit(frames, next)
+      const { frames, next } = probeGet(probe, key); commit(frames, next)
     }
   }
   const doDelete = () => {
+    const key = delKey.trim()
+    if (!key) return needKey()
+    setOp('delete')
     if (mode === 'chain') {
-      const { frames, next } = chainDelete(chain, delKey); commit(frames, next)
+      const { frames, next } = chainDelete(chain, key); commit(frames, next)
     } else {
-      const { frames, next } = probeDelete(probe, delKey); commit(frames, next)
+      const { frames, next } = probeDelete(probe, key); commit(frames, next)
     }
   }
   const doRehash = () => {
@@ -344,13 +367,13 @@ export default function HashTables() {
           collision it <i>probes</i> to a nearby slot (linear probe: i+1, i+2, …).
           Cache-friendly and allocation-free, but demands a <b>tombstone</b>{' '}
           marker on delete so later lookups don't stop at what looks like an
-          empty slot. Slide the load factor slider — as the table fills past
-          0.6-0.7, expect the collision animation to get visibly longer, which is
+          empty slot. Insert more keys and watch the load factor — as the table
+          fills past 0.6-0.7, expect the collision animation to get visibly longer, which is
           exactly why every open-addressing table triggers a rehash at that
           threshold.
         </p>
         <ul className="list-disc pl-5 space-y-1">
-          <li><b>Invariant:</b> for every live entry <code>e</code>,
+          <li><b>Invariant:</b> for every live entry <code>e</code>,{' '}
             <code> arr[hash(e.k) mod cap ... e.slot]</code> is filled with either
             a different key or a tombstone — probing must always find the entry.</li>
           <li><b>Rehash trigger:</b> load factor <TeXInline tex="\alpha = n/m" /> exceeds a
@@ -374,41 +397,35 @@ export default function HashTables() {
         </VizPanel>
 
         <ControlsPanel>
-          <StepControls
-            playing={engine.playing}
-            onPlay={engine.play}
-            onPause={engine.pause}
-            onStep={engine.step}
-            onReset={engine.reset}
-            speed={engine.speed}
-            onSpeed={engine.setSpeed}
-          />
+          <StepControls {...engine.controls} />
           <div className="h-px bg-white/10 my-1" />
 
           <Field label="Insert" helper="Key + value pair.">
             <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={insertKey} onChange={setInsertKey} placeholder="key" />
-              <TextInput value={insertVal} onChange={setInsertVal} placeholder="val" />
+              <TextInput value={insertKey} onChange={setInsertKey} placeholder="key" maxLength={16} />
+              <TextInput value={insertVal} onChange={setInsertVal} placeholder="val" maxLength={8} />
             </div>
             <Button variant="primary" size="small" onClick={doInsert} className="mt-1.5 w-full">Insert</Button>
           </Field>
 
           <Field label="Get" helper="Follows the hash → bucket path.">
-            <TextInput value={getKey} onChange={setGetKey} placeholder="key" />
+            <TextInput value={getKey} onChange={setGetKey} placeholder="key" maxLength={16} />
             <Button variant="ghost" size="small" onClick={doGet} className="mt-1.5 w-full">Get</Button>
           </Field>
 
           <Field label="Delete" helper={mode === 'probe' ? 'Leaves a tombstone.' : 'Removes from chain.'}>
-            <TextInput value={delKey} onChange={setDelKey} placeholder="key" />
+            <TextInput value={delKey} onChange={setDelKey} placeholder="key" maxLength={16} />
             <Button variant="danger" size="small" onClick={doDelete} className="mt-1.5 w-full">Delete</Button>
           </Field>
 
           <Field label="Load factor" helper="size / capacity — higher = more collisions.">
             <div className="flex gap-2 items-center">
               <div className="flex-1"><Slider accent="rose" min={0} max={1} step={0.05} value={load} disabled /></div>
-              <span className="text-xs font-mono text-rose-200">{load.toFixed(2)}</span>
+              <span className={`text-xs font-mono ${TONE.rose}`}>{load.toFixed(2)}</span>
             </div>
-            <Button variant="accent" size="small" onClick={doRehash} className="mt-1.5 w-full">Rehash (×2)</Button>
+            <Button variant="accent" size="small" onClick={doRehash} disabled={state.cap >= MAX_CAP} className="mt-1.5 w-full">
+              {state.cap >= MAX_CAP ? `Largest Size (${MAX_CAP})` : 'Rehash (×2)'}
+            </Button>
           </Field>
         </ControlsPanel>
       </VisualiserSection>
@@ -430,7 +447,7 @@ export default function HashTables() {
       <RealWorldCard>
         <p>
           Every language's built-in map/dict — Python's <code>dict</code>,
-          Java's <code>HashMap</code>, Go's <code>map</code>, JS <code>Object</code>
+          Java's <code>HashMap</code>, Go's <code>map</code>, JS <code>Object</code>{' '}
           and <code>Map</code> — is a hash table. Redis is an in-memory hash
           table on the wire. TCP session tables in the kernel are open-addressed
           hash tables. Bloom filters and cuckoo hashing are hash-table

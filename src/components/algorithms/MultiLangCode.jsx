@@ -27,12 +27,13 @@
 //                  (Learn tutorials, etc.) to hide the Run + editor
 //                  controls; falls back to a read-only Monaco view.
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Tooltip, Switch } from 'antd'
 import { CopyOutlined, CheckOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { runCode } from '../../api/codeRun'
 import { THEMES, DEFAULT_THEME_ID } from './monacoThemes'
+import { TAP } from './tap'
 
 // Monaco is heavy (~500KB gzipped) — code-split it out of the main
 // bundle. Only algorithms-page visitors download this chunk.
@@ -109,35 +110,51 @@ function currentTopicSlug() {
   } catch { return 'general' }
 }
 
-// ─── localStorage: per-topic-per-language code drafts ─────────────
-function codeKey(topic, lang) { return `algo.code.${topic}.${lang}` }
-function readSavedCode(topic, lang) {
-  try { return window.localStorage?.getItem(codeKey(topic, lang)) ?? null }
+// A topic can show several snippets (insert / delete, BFS / DFS), so
+// drafts and cached runs are stored per snippet: topic + a short
+// fingerprint of the reference code.
+function snippetSlot(topic, text) {
+  let h = 5381
+  for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0
+  return `${topic}.${h.toString(36)}`
+}
+
+// ─── localStorage: per-snippet-per-language code drafts ───────────
+function codeKey(slot, lang) { return `algo.code.${slot}.${lang}` }
+function readSavedCode(slot, lang) {
+  try { return window.localStorage?.getItem(codeKey(slot, lang)) ?? null }
   catch { return null }
 }
-function writeSavedCode(topic, lang, value) {
-  try { window.localStorage?.setItem(codeKey(topic, lang), value) }
+function writeSavedCode(slot, lang, value) {
+  try { window.localStorage?.setItem(codeKey(slot, lang), value) }
   catch { /* private mode or quota */ }
 }
-function clearSavedCode(topic, lang) {
-  try { window.localStorage?.removeItem(codeKey(topic, lang)) }
+function clearSavedCode(slot, lang) {
+  try { window.localStorage?.removeItem(codeKey(slot, lang)) }
   catch { /* ignore */ }
 }
 
 // ─── sessionStorage: cached run results ─────────────────────────
-function runCacheKey(topic, lang) { return `algo.run.${topic}.${lang}` }
-function readCachedRun(topic, lang) {
+function runCacheKey(slot, lang) { return `algo.run.${slot}.${lang}` }
+function readCachedRun(slot, lang) {
   try {
-    const raw = window.sessionStorage?.getItem(runCacheKey(topic, lang))
+    const raw = window.sessionStorage?.getItem(runCacheKey(slot, lang))
     if (!raw) return null
     const parsed = JSON.parse(raw)
     if (parsed && typeof parsed === 'object') return parsed
     return null
   } catch { return null }
 }
-function writeCachedRun(topic, lang, payload) {
-  try { window.sessionStorage?.setItem(runCacheKey(topic, lang), JSON.stringify(payload)) }
+function writeCachedRun(slot, lang, payload) {
+  try { window.sessionStorage?.setItem(runCacheKey(slot, lang), JSON.stringify(payload)) }
   catch { /* private mode or quota */ }
+}
+
+// The sandbox reports no exit code when anything reached stderr, which
+// includes harmless javac notes and rustc warnings.
+function ranWithWarnings(p) {
+  return p?.exit_code === null && !!p.stdout && !!p.stderr
+    && !/\b(error|panicked|exception|traceback|fault|abort|aborted|signal|killed|timed out)\b/i.test(p.stderr)
 }
 
 function infoLine(payload) {
@@ -147,6 +164,7 @@ function infoLine(payload) {
   if (payload.version) bits.push(`v${payload.version}`)
   if (typeof payload.runtime_ms === 'number') bits.push(`${payload.runtime_ms} ms`)
   if (payload.exit_code === 0) bits.push('exit 0')
+  else if (ranWithWarnings(payload)) bits.push('ran with warnings')
   else if (payload.exit_code === null) bits.push('runtime issue')
   else if (typeof payload.exit_code === 'number') bits.push(`exit ${payload.exit_code}`)
   if (payload.cached) bits.push('cached')
@@ -218,16 +236,18 @@ export default function MultiLangCode({
   // used as the baseline for Reset and as the initial value when there
   // is no saved draft.
   const canonical = code[lang] || ''
+  const slot = useMemo(() => snippetSlot(topic, canonical), [topic, canonical])
+  const stdinId = useId()
 
   // The editor's current value. Seeded from localStorage first, falling
   // back to canonical.
   const [source, setSource] = useState(() => {
-    const saved = readSavedCode(topic, lang)
+    const saved = readSavedCode(slot, lang)
     return saved != null ? saved : canonical
   })
 
   // Run state
-  const [runResult, setRunResult] = useState(() => readCachedRun(topic, lang))
+  const [runResult, setRunResult] = useState(() => readCachedRun(slot, lang))
   const [runPhase, setRunPhase] = useState('idle')     // 'idle' | 'compiling' | 'running' | 'auto'
   const [runElapsed, setRunElapsed] = useState(0)
   const [runTab, setRunTab] = useState('stdout')
@@ -237,7 +257,6 @@ export default function MultiLangCode({
   const [activeSample, setActiveSample] = useState(null)
   const runTimerRef = useRef(null)
   const abortRef = useRef(null)
-  const saveDebounceRef = useRef(null)
   const autoRunDebounceRef = useRef(null)
 
   // Analyze mode — swaps the Monaco editor + Run panels for the
@@ -254,19 +273,21 @@ export default function MultiLangCode({
     return () => mq.removeEventListener?.('change', on)
   }, [])
 
-  // ─── re-hydrate cached run + saved source when lang / topic flips
+  // ─── re-hydrate cached run + saved source when the language or the
+  // snippet flips (pages swap `code` when the user picks another mode).
+  // `slot` and `canonical` are plain strings, so a parent re-render with
+  // a fresh `code` object does not clobber the user's edits.
   useEffect(() => {
-    setRunResult(readCachedRun(topic, lang))
+    setRunResult(readCachedRun(slot, lang))
     setRunPhase('idle')
     setRunElapsed(0)
     setRunTab('stdout')
-    const saved = readSavedCode(topic, lang)
-    setSource(saved != null ? saved : (code[lang] || ''))
-  // Intentionally exclude `code` — it's a fresh object literal on every
-  // parent render, so including it would clobber the user's edits with
-  // canonical on every keystroke elsewhere on the page.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topic, lang])
+    setActiveSample(null)
+    const saved = readSavedCode(slot, lang)
+    setSource(saved != null ? saved : canonical)
+    // A run started for the previous snippet must not land in this one.
+    return () => { try { abortRef.current?.abort() } catch { /* ignore */ } }
+  }, [slot, lang, canonical])
 
   useEffect(() => {
     if (!available.some(t => t.key === lang)) setLang(fallback)
@@ -358,36 +379,35 @@ export default function MultiLangCode({
         language: lang,
       }
       setRunResult(payload)
-      writeCachedRun(topic, lang, payload)
+      writeCachedRun(slot, lang, payload)
       if (!silent) {
-        if (payload.exit_code === 0 && payload.stdout) setRunTab('stdout')
+        if ((payload.exit_code === 0 && payload.stdout) || ranWithWarnings(payload)) setRunTab('stdout')
         else if (payload.stderr || payload.compile_output) setRunTab('stderr')
         else setRunTab('info')
       }
     } finally {
-      if (runTimerRef.current) { clearInterval(runTimerRef.current); runTimerRef.current = null }
-      setRunPhase('idle')
-      if (abortRef.current === ctrl) abortRef.current = null
+      // Skip the clean-up when a newer run has taken over.
+      if (abortRef.current === ctrl) {
+        abortRef.current = null
+        if (runTimerRef.current) { clearInterval(runTimerRef.current); runTimerRef.current = null }
+        setRunPhase('idle')
+      }
     }
-  }, [isRunnable, lang, source, stdin, topic])
+  }, [isRunnable, lang, source, stdin, slot])
 
   const onRun = useCallback(() => {
     if (runPhase !== 'idle') return
     doRun({ silent: false })
   }, [doRun, runPhase])
 
-  // ─── debounced localStorage save on every edit ────────────────
-  useEffect(() => {
-    if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current)
-    saveDebounceRef.current = setTimeout(() => {
-      // Only persist a draft when it diverges from the canonical value.
-      if (source === canonical) clearSavedCode(topic, lang)
-      else writeSavedCode(topic, lang, source)
-    }, 500)
-    return () => {
-      if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current)
-    }
-  }, [source, canonical, topic, lang])
+  // ─── save every edit straight away, so nothing is lost when the user
+  // switches language or leaves the page right after typing ─────────
+  const onEdit = useCallback((next) => {
+    setSource(next)
+    // Only persist a draft when it diverges from the canonical value.
+    if (next === canonical) clearSavedCode(slot, lang)
+    else writeSavedCode(slot, lang, next)
+  }, [canonical, slot, lang])
 
   // ─── auto-run: debounce 800ms after keystrokes, abort in-flight ─
   useEffect(() => {
@@ -413,7 +433,6 @@ export default function MultiLangCode({
   useEffect(() => () => {
     if (runTimerRef.current) clearInterval(runTimerRef.current)
     if (autoRunDebounceRef.current) clearTimeout(autoRunDebounceRef.current)
-    if (saveDebounceRef.current) clearTimeout(saveDebounceRef.current)
     if (abortRef.current) { try { abortRef.current.abort() } catch { /* ignore */ } }
   }, [])
 
@@ -427,16 +446,19 @@ export default function MultiLangCode({
 
   // ─── Reset: revert to canonical + clear the localStorage draft ──
   const onReset = useCallback(() => {
-    clearSavedCode(topic, lang)
+    clearSavedCode(slot, lang)
     setSource(canonical)
-  }, [topic, lang, canonical])
+  }, [slot, lang, canonical])
 
   const currentTab = TABS.find(t => t.key === lang)
   const currentName = currentTab?.name || lang
   const monacoLang = currentTab?.monacoLang || 'plaintext'
   const running = runPhase !== 'idle'
   const isDirty = source !== canonical
-  const exitOk = runResult?.exit_code === 0
+  const exitOk = runResult?.exit_code === 0 || ranWithWarnings(runResult)
+  const tracksLine = typeof activeLines?.[lang] === 'number'
+    || (lang === 'pseudo' && typeof active === 'number')
+  const sample = Array.isArray(samples) ? samples.find(s => s.name === activeSample) : null
   const outputHeaderClass = runResult
     ? exitOk
       ? 'bg-emerald-500/10 border-emerald-400/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
@@ -479,7 +501,7 @@ export default function MultiLangCode({
               value={theme}
               onChange={e => pickTheme(e.target.value)}
               aria-label="Editor theme"
-              className="text-[10px] font-mono px-2 py-1 rounded border border-line bg-ink-1/[0.03] text-ink-1 hover:bg-ink-1/[0.06] focus:outline-none focus:border-amber-400/50"
+              className="max-md:min-h-[44px] text-[10px] font-mono px-2 py-1 rounded border border-line bg-ink-1/[0.03] text-ink-1 hover:bg-ink-1/[0.06] focus:outline-none focus:border-amber-400/50"
             >
               {THEMES.map(t => (
                 <option key={t.id} value={t.id} className="bg-bg text-ink-1">
@@ -492,7 +514,7 @@ export default function MultiLangCode({
             type="button"
             onClick={onCopy}
             data-success={copied ? 'true' : undefined}
-            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded border transition-colors ${
+            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded border transition-colors ${TAP} ${
               copied
                 ? 'border-emerald-400/60 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
                 : 'border-line bg-ink-1/[0.03] text-ink-2 hover:bg-ink-1/[0.06] hover:text-ink-1'
@@ -514,7 +536,7 @@ export default function MultiLangCode({
               key={t.key}
               type="button"
               onClick={() => { setLang(t.key); if (analyzeOn) setAnalyzeOn(false) }}
-              className={`text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors ${
+              className={`text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors ${TAP} ${
                 on && !analyzeOn
                   ? t.key === 'pseudo'
                     ? 'bg-amber-500/20 text-accent border border-amber-400/40'
@@ -537,7 +559,7 @@ export default function MultiLangCode({
           <button
             type="button"
             onClick={() => setAnalyzeOn(v => !v)}
-            className={`text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors inline-flex items-center gap-1 ${
+            className={`text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors inline-flex items-center gap-1 ${TAP} ${
               analyzeOn
                 ? 'bg-fuchsia-500/20 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] border border-fuchsia-400/40'
                 : 'text-ink-2 border border-transparent hover:bg-ink-1/[0.04] hover:text-ink-1'
@@ -571,15 +593,16 @@ export default function MultiLangCode({
             value={source}
             language={monacoLang}
             theme={theme}
-            onChange={setSource}
+            onChange={onEdit}
+            activeLine={activeIdx}
             height="360px"
             readOnly={editorReadOnly}
             reducedMotion={reducedMotion}
           />
         </Suspense>
-        {activeIdx >= 0 && (
+        {tracksLine && (
           <div className="px-4 py-1 text-[10px] font-mono text-amber-300/80 bg-amber-500/5 border-t border-amber-400/20">
-            active line: {activeIdx + 1}
+            active line: {activeIdx >= 0 ? activeIdx + 1 : isDirty ? 'off while the code is edited' : '—'}
           </div>
         )}
       </div>
@@ -588,42 +611,49 @@ export default function MultiLangCode({
       {/* Run controls + auto-run + export + reset */}
       {runnable && !analyzeOn && (
         <div className="flex flex-col gap-2 px-3 py-2 border-b border-line bg-ink-1/[0.015]">
-          {/* Sample-input chip row */}
+          {/* Test cases. None of the reference programs read stdin, so a
+              chip explains the case; stdin is only filled when it has one. */}
           {Array.isArray(samples) && samples.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] font-bold text-ink-2 uppercase tracking-widest mr-1">
-                Samples
+                Cases to try
               </span>
               {samples.map((s) => {
                 const on = activeSample === s.name
                 return (
-                  <Tooltip key={s.name} title={s.description || s.name}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStdin(s.stdin || '')
-                        setActiveSample(s.name)
-                        setShowStdin(true)
-                      }}
-                      className={`text-[11px] font-bold px-2 py-0.5 rounded border transition-colors ${
-                        on
-                          ? 'bg-amber-500/20 text-accent border-amber-400/40'
-                          : 'text-ink-2 border-line bg-ink-1/[0.03] hover:bg-ink-1/[0.06] hover:text-ink-1'
-                      }`}
-                      aria-pressed={on}
-                    >
-                      {s.name}
-                    </button>
-                  </Tooltip>
+                  <button
+                    key={s.name}
+                    type="button"
+                    onClick={() => {
+                      setActiveSample(on ? null : s.name)
+                      if (s.stdin) { setStdin(on ? '' : s.stdin); setShowStdin(!on) }
+                    }}
+                    className={`text-[11px] font-bold px-2 py-0.5 rounded border transition-colors ${TAP} ${
+                      on
+                        ? 'bg-amber-500/20 text-accent border-amber-400/40'
+                        : 'text-ink-2 border-line bg-ink-1/[0.03] hover:bg-ink-1/[0.06] hover:text-ink-1'
+                    }`}
+                    aria-pressed={on}
+                  >
+                    {s.name}
+                  </button>
                 )
               })}
             </div>
+          )}
+          {sample && (
+            <p className="text-[11px] leading-relaxed text-ink-2">
+              <span className="font-bold text-ink-1">{sample.name}</span>
+              {sample.description ? `: ${sample.description}. ` : '. '}
+              {!sample.stdin && 'To try it, change the input in the code and press Run.'}
+            </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
             {isRunnable ? (
               <Button
                 variant="primary"
                 size="small"
+                className={TAP}
                 onClick={onRun}
                 loading={running && runPhase !== 'auto'}
                 disabled={running}
@@ -639,7 +669,7 @@ export default function MultiLangCode({
                 ? 'Pseudo-code — pick a language to run'
                 : 'This tab has nothing to run'}>
                 <span>
-                  <Button variant="secondary" size="small" disabled aria-disabled="true">
+                  <Button variant="secondary" size="small" className={TAP} disabled aria-disabled="true">
                     Run
                   </Button>
                 </span>
@@ -663,15 +693,18 @@ export default function MultiLangCode({
             )}
 
             <Tooltip title={`Downloads the current code as a .${currentTab?.ext || 'txt'} file.`}>
-              <Button
-                variant="ghost"
-                size="small"
-                onClick={onExport}
-                disabled={!source.trim()}
-                aria-label="Export code as file"
-              >
-                Export
-              </Button>
+              <span>
+                <Button
+                  variant="ghost"
+                  size="small"
+                  className={TAP}
+                  onClick={onExport}
+                  disabled={!source.trim()}
+                  aria-label="Export code as file"
+                >
+                  Export
+                </Button>
+              </span>
             </Tooltip>
 
             <Tooltip title="Reverts to the reference implementation.">
@@ -679,6 +712,7 @@ export default function MultiLangCode({
                 <Button
                   variant="subtle"
                   size="small"
+                  className={TAP}
                   onClick={onReset}
                   disabled={!isDirty}
                   aria-label="Reset to reference implementation"
@@ -691,9 +725,9 @@ export default function MultiLangCode({
             <button
               type="button"
               onClick={() => setShowStdin(v => !v)}
-              className="text-[11px] font-bold text-ink-2 hover:text-ink-1 px-2 py-1 rounded border border-transparent hover:border-line transition-colors"
+              className={`text-[11px] font-bold text-ink-2 hover:text-ink-1 px-2 py-1 rounded border border-transparent hover:border-line transition-colors ${TAP}`}
               aria-expanded={showStdin}
-              aria-controls="algo-stdin-input"
+              aria-controls={stdinId}
             >
               {showStdin ? 'Hide Stdin' : 'Add Stdin'}
             </button>
@@ -722,11 +756,11 @@ export default function MultiLangCode({
           {/* Stdin */}
           {showStdin && (
             <div>
-              <label htmlFor="algo-stdin-input" className="text-[10px] font-bold text-ink-2 uppercase tracking-widest block mb-1">
+              <label htmlFor={stdinId} className="text-[10px] font-bold text-ink-2 uppercase tracking-widest block mb-1">
                 Stdin
               </label>
               <textarea
-                id="algo-stdin-input"
+                id={stdinId}
                 value={stdin}
                 onChange={e => setStdin(e.target.value.slice(0, 4096))}
                 rows={2}
@@ -761,7 +795,7 @@ export default function MultiLangCode({
                   key={t.key}
                   type="button"
                   onClick={() => setRunTab(t.key)}
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded transition-colors ${
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded transition-colors ${TAP} ${
                     on ? 'bg-ink-1/10 text-ink-1' : 'text-ink-2 hover:text-ink-1'
                   }`}
                   aria-pressed={on}
