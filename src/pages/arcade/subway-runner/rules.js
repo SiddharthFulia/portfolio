@@ -5,10 +5,10 @@
 
 export const RULES = [
   { heading: 'Goal', body: 'Run as far as you can down the 3-lane track. Score is the distance travelled in metres. Any collision with an obstacle ends the run — no lives.' },
-  { heading: 'Controls', body: '← → / A D / swipe — switch lanes.\n↑ / W / Space / swipe up — jump (also breaks low barriers when landing on them).\n↓ / S / swipe down — slide under high barriers.\nP pauses; R restarts.' },
-  { heading: 'Obstacles', body: 'Low barriers can only be crossed by jumping. High barriers only by sliding. Wide crash-blocks span an entire lane and must be dodged sideways.' },
-  { heading: 'Coins & pickups', body: 'Coins add score directly and appear in lines and jumping arcs. Pickups fall in one of three types:\n• Magnet (~6 s) — draws coins toward you across lanes.\n• Shield (~6 s) — absorbs one crash without dying.\n• Multiplier (~6 s) — 1.25× distance speed and score.' },
-  { heading: 'Environments', body: 'Every 500 m the world swaps between Subway (violet pillars), Bridge (orange pylons + sky) and Tunnel (pink cables). Different environments seed slightly different obstacle mixes.' },
+  { heading: 'Controls', body: '← → / A D / swipe — switch lanes.\n↑ / W / Space / swipe up — jump.\n↓ / S / swipe down — slide under high barriers.\nP pauses; R restarts.' },
+  { heading: 'Obstacles', body: 'Low striped barriers can be jumped, hanging SLIDE signs can be slid under, and both can be dodged by switching lane. When two lanes are blocked, the third is always free.' },
+  { heading: 'Coins & pickups', body: 'Coins have their own counter and appear in lines and jumping arcs. Pickups fall in one of three types:\n• Magnet (~6 s) — draws coins toward you across lanes.\n• Shield (~6 s) — absorbs one crash without dying.\n• Multiplier (~6 s) — 1.25× distance speed and score.' },
+  { heading: 'Environments', body: 'Every 500 m the world swaps between Subway (violet pillars), Bridge (orange pylons + sky) and Tunnel (pink cables).' },
   { heading: 'Speed ramp', body: 'Base run speed is 220 z-units/s and creeps up as you cover more ground, capped at 520. Obstacle spawn interval shrinks proportionally, so long runs feel truly frantic.' },
   { heading: 'Difficulty', body: 'Easy = slower, fewer trains, dense coins, common pickups. Hard = faster start, packed obstacles, sparse coins, rare pickups. Custom exposes base speed, spawn interval, coin density and pickup rate.' },
 ]

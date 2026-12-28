@@ -6,12 +6,12 @@
 
 export const RULES = [
   { heading: 'Goal', body: 'Run as far as you can down a twisting temple path while a monkey chases you. Missing a corner, a jump, or a slide drops you off the path.' },
-  { heading: 'Controls', body: '← → / A D / swipe — switch lanes and steer through corners.\n↑ / W / Space / swipe up — jump over gaps.\n↓ / S / swipe down — slide under vines.\nHold Shift or swipe forward for a sprint burst (drains stamina).' },
-  { heading: 'Corners', body: 'The path bends left or right at random intervals. A directional arrow flashes ahead — swipe or press the matching arrow BEFORE the corner arrives. Nailing it inside the window scores a "Turn!" bonus and pushes the monkey back a little.' },
-  { heading: 'Obstacles', body: 'Gaps must be jumped, hanging vines must be slid under, and low idols must be dodged sideways. Each successful clear counts toward missions.' },
-  { heading: 'Coins, gems & monkey', body: 'Coins are common line-collectibles; gems are rare and worth a lot. The chasing monkey is represented by a proximity meter — coins/gems slow it slightly, missed turns speed it up. Meter full = caught.' },
-  { heading: 'Missions', body: 'Every run has 3 procedurally chosen missions (distance / coins / gems / turns / slides / jumps). Completing one awards a permanent +5% speed upgrade stored in localStorage — carries into future runs.' },
-  { heading: 'Difficulty', body: 'Easy = slower baseline, corners rare, obstacles sparse, generous sprint. Hard = fast baseline, corners every few seconds, dense obstacles, tiny sprint pool. Custom exposes base speed, turn frequency, obstacle density, and sprint multiplier.' },
+  { heading: 'Controls', body: '← → / A D / swipe — switch lanes and steer through corners.\n↑ / W / Space / swipe up — jump over gaps.\n↓ / S / swipe down — slide under vines.\nHold Shift for a sprint burst: it drains stamina and shakes the monkey off.' },
+  { heading: 'Corners', body: 'The path bends left or right at random intervals. A directional arrow flashes ahead — swipe or press the matching arrow when it says "Turn now!". Nailing it inside the window scores a "Turn!" bonus and pushes the monkey back a little.' },
+  { heading: 'Obstacles', body: 'Gaps and rocks can be jumped, hanging vines can be slid under, and all of them can be dodged by switching lane. Your jumps and slides count toward missions.' },
+  { heading: 'Coins, gems & monkey', body: 'Coins are common line-collectibles; gems are rare and worth a lot. The chasing monkey is represented by a proximity meter — it creeps up all the time, and turns, coins, gems and sprinting push it back. Meter full = caught.' },
+  { heading: 'Missions', body: 'Every run has 3 procedurally chosen missions (distance / coins / gems / turns / slides / jumps). Completing one awards a permanent +2% speed upgrade stored in localStorage — carries into future runs.' },
+  { heading: 'Difficulty', body: 'Easy = slower baseline, corners rare, obstacles sparse, strong sprint. Hard = fast baseline, corners every few seconds, dense obstacles, weaker sprint. Custom exposes base speed, turn frequency, obstacle density, and sprint multiplier.' },
 ]
 
 export const DIFFICULTIES = {

@@ -31,13 +31,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fixedSteps } from '../../components/arcade/fixedSteps'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const BEST_KEY = 'sid-arcade-bullethell-best'
 
 const RULES = [
   { heading: 'Goal', body: 'Survive dense boss bullet patterns. Score climbs from bullets grazed and from the boss shot down. Losing all lives ends the run.' },
-  { heading: 'Controls', body: 'Arrow keys / WASD — move the plane.\nZ or fire button — shoot (auto-fires while held).\nShift — focus mode (half speed, hitbox indicator becomes visible, letting you thread tight gaps).\nSpace / bomb button — smart bomb (clears the screen + gives brief invincibility).' },
+  { heading: 'Controls', body: 'Arrow keys / WASD — move the plane.\nSpace or Z — shoot (the gun also auto-fires).\nShift — focus mode (half speed, hitbox indicator becomes visible, letting you thread tight gaps).\nX or the BOMB button — smart bomb (clears the screen + gives brief invincibility).\nP pauses; R restarts.' },
   { heading: 'Hitbox convention', body: 'Your visual sprite is a plane, but the real hitbox is a 2 px circle at the centre. This is a classic danmaku trick — everything looks impossibly tight but is actually thread-able if you focus.' },
   { heading: 'Graze', body: 'Every frame your plane is within ~24 px of a bullet but doesn\'t collide, you score +2 and the graze counter ticks up. Encourages you to weave close instead of retreating to the edge.' },
   { heading: 'Boss patterns', body: 'Spiral — bullets radiate from the boss and rotate over time.\nWave — sinusoidal streams sweep left-right.\nAimed — bullets fire directly at your current position.\nBeam — a wide beam sweeps across the field, forcing dodges.' },
@@ -68,7 +70,6 @@ const PLAYER_FOCUS_SPEED = 1.8
 const PLAYER_BULLET_SPEED = 8
 const PLAYER_FIRE_COOLDOWN = 90
 const START_LIVES = 3
-const START_BOMBS = 2
 
 // Bullet palette by tint id
 const BULLET_TINTS = [
@@ -80,6 +81,12 @@ const BULLET_TINTS = [
 ]
 
 export default function BulletHell() {
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('bullet-hell'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('bullet-hell', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
+  const cfgRef = useRef(cfg)
+  useEffect(() => { cfgRef.current = cfg }, [cfg])
+
   const sfx = useMemo(() => getSfx(), [])
   const [soundOn, setSoundOn] = useState(true)
   useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
@@ -92,22 +99,12 @@ export default function BulletHell() {
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(() => Number(localStorage.getItem(BEST_KEY) || 0))
   const [lives, setLives] = useState(START_LIVES)
-  const [bombs, setBombs] = useState(START_BOMBS)
+  const [bombs, setBombs] = useState(() => cfgRef.current.bombCount)
   const [graze, setGraze] = useState(0)
   const [wave, setWave] = useState(1)
   const [maxBullets, setMaxBullets] = useState(0)
   const [shake, setShake] = useState(0)
   const [chromatic, setChromatic] = useState(0)  // 0..1 for death aberration
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    hitboxR: CUSTOM_SCHEMA.hitboxR.default,
-    bombCount: CUSTOM_SCHEMA.bombCount.default,
-    patternsUnlocked: CUSTOM_SCHEMA.patternsUnlocked.default,
-    grazeMult: CUSTOM_SCHEMA.grazeMult.default,
-  })
-  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   // Non-reactive game state (mutated per-frame — kept out of React re-render)
   const g = useRef({
@@ -137,9 +134,10 @@ export default function BulletHell() {
     keys: new Set(),
     touch: { active: false, dx: 0, dy: 0, focus: false, fire: true, bomb: false },
     // Timing
-    lastT: 0,
     waveT: 0,
     running: false,
+    bombs: 0,
+    wave: 1,
     // Live stats
     liveBullets: 0,
     grazedIds: new Set(),
@@ -181,9 +179,11 @@ export default function BulletHell() {
   }
 
   const bomb = () => {
-    if (status !== 'playing') return
-    if (bombs <= 0) return
-    setBombs((b) => b - 1)
+    // Count on the ref: the key handler closes over the first render's state,
+    // so the bomb supply never ran out and the HUD went negative (and crashed).
+    if (status !== 'playing' || g.current.bombs <= 0) return
+    g.current.bombs -= 1
+    setBombs(g.current.bombs)
     // Clear all live bullets
     clearAllEnemyBullets()
     // Damage boss
@@ -206,20 +206,29 @@ export default function BulletHell() {
     s.scoreAcc = 0
     s.peakBullets = 0
     s.grazedIds.clear()
-    setScore(0); setLives(START_LIVES); setBombs(cfgRef.current.bombCount); setGraze(0); setWave(1); setMaxBullets(0)
+    setScore(0); setLives(START_LIVES); s.bombs = cfgRef.current.bombCount; s.wave = 1; setBombs(s.bombs); setGraze(0); setWave(1); setMaxBullets(0)
     setStatus('playing')
     setChromatic(0)
   }
+
+  const backToReady = () => {
+    g.current.running = false
+    setScore(0); setLives(START_LIVES); setBombs(cfgRef.current.bombCount); setGraze(0); setWave(1); setMaxBullets(0)
+    setStatus('ready')
+  }
+
+  // Runs after the final score has landed in state (the game loop only ever
+  // sees the score from the render that started it).
+  useEffect(() => {
+    if (status !== 'over' || score <= best) return
+    setBest(score)
+    localStorage.setItem(BEST_KEY, String(score))
+  }, [status, score, best])
 
   const gameOver = () => {
     setStatus('over')
     setChromatic(1)
     sfx.death()
-    setBest((b) => {
-      const nb = Math.max(b, score)
-      localStorage.setItem(BEST_KEY, String(nb))
-      return nb
-    })
   }
 
   // Boss AI — every couple seconds, rotate the pattern.
@@ -339,8 +348,11 @@ export default function BulletHell() {
           sfx.boom()
           setTimeout(() => {
             // Respawn boss stronger — next wave
-            setWave((w) => w + 1)
-            s.boss = { x: FIELD_W / 2, y: 120, hp: 600 + wave * 200, hpMax: 600 + wave * 200, spinPhase: 0, pattern: 'spiral', patternT: 0, alive: true, _lastFire: 0 }
+            if (s.boss.alive) return // restarted meanwhile
+            s.wave += 1
+            setWave(s.wave)
+            const hp = 400 + s.wave * 200
+            s.boss = { x: FIELD_W / 2, y: 120, hp, hpMax: hp, spinPhase: 0, pattern: 'spiral', patternT: 0, alive: true, _lastFire: 0 }
           }, 800)
         }
       }
@@ -382,7 +394,8 @@ export default function BulletHell() {
     if (live > s.peakBullets) s.peakBullets = live
 
     if (s.grazeThisFrame > 0) {
-      setGraze((g0) => g0 + s.grazeThisFrame)
+      const grazed = s.grazeThisFrame
+      setGraze((g0) => g0 + grazed)
       s.scoreAcc += s.grazeThisFrame * 2 * cfgRef.current.grazeMult
     }
 
@@ -565,17 +578,16 @@ export default function BulletHell() {
     if (status !== 'playing') return
     const s = g.current
     s.running = true
-    s.lastT = performance.now()
     let raf = 0
+    const steps = fixedSteps()
     const loop = (now) => {
       if (!s.running) return
-      const dt = Math.min(64, now - s.lastT)
-      s.lastT = now
-      stepFrame(dt)
+      for (let n = steps(now); n > 0; n--) stepFrame(1000 / 60)
       draw()
       // Flush accumulated score
       if (s.scoreAcc > 0) {
-        setScore((old) => old + s.scoreAcc)
+        const gain = s.scoreAcc // the updater can run after the reset below
+        setScore((old) => old + gain)
         s.scoreAcc = 0
       }
       raf = requestAnimationFrame(loop)
@@ -625,6 +637,7 @@ export default function BulletHell() {
     const s = g.current
     const anchor = { x: 0, y: 0 }
     const onDown = (e) => {
+      if (e.target.closest('button')) return // FOCUS and BOMB sit inside this area
       const p = e.touches ? e.touches[0] : e
       const rect = el.getBoundingClientRect()
       anchor.x = p.clientX; anchor.y = p.clientY
@@ -730,12 +743,14 @@ export default function BulletHell() {
       score={score}
       best={best}
       level={wave}
-      status={status === 'ready' ? 'ready' : status === 'over' ? 'over' : 'playing'}
+      status={status}
       extraStats={extraStats}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
+      pauseKey="P"
       onPause={() => setStatus((s) => s === 'playing' ? 'paused' : s === 'paused' ? 'playing' : s)}
       onRestart={start}
+      onModeRestart={backToReady}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}

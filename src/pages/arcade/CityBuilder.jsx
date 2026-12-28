@@ -6,11 +6,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import useGameKeys from '../../components/arcade/useGameKeys'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'This is an open-ended sim — there\'s no fixed win state. Grow the population as high as you can without going bankrupt. The current run "score" is peak population, saved to your best.' },
-  { heading: 'Controls', body: 'Left-click and drag on the map to apply the selected tool.\nTool bar (bottom): Bulldoze, Road, Power, R-zone, C-zone, I-zone.\nTax slider adjusts income vs desirability. Space pauses the clock; R starts a fresh city.' },
+  { heading: 'Controls', body: 'Left-click and drag on the map to apply the selected tool.\nTool bar (bottom), or keys 1-6: Bulldoze, Road, Power, R-zone, C-zone, I-zone.\nTax slider adjusts income vs desirability. Space pauses the clock; R starts a fresh city.' },
   { heading: 'Zoning', body: 'Residential zones (green) become homes when adjacent to a road AND a power line. Commercial (blue) needs road access. Industrial (yellow) needs road access + water/power access; produces jobs.\nEach zone has 4 growth stages that appear over time if their needs stay met.' },
   { heading: 'Economy', body: 'Yearly income = population × tax rate × 12.\nExpenses = building upkeep + disaster payouts.\nHigh tax slows growth (residents leave for lower-tax neighbourhoods); low tax explodes growth but starves the treasury.' },
   { heading: 'Disasters', body: 'A random-event timer rolls every 25-50 seconds:\n• Fire — burns a random building. Roads act as firebreaks.\n• Earthquake — cracks a random cluster of tiles into rubble; bulldoze to clear.\nDisaster frequency scales with city size.' },
@@ -87,28 +90,24 @@ function seedMap() {
 }
 
 export default function CityBuilder() {
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('city-builder'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('city-builder', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
+  const cfgRef = useRef(cfg)
+  useEffect(() => { cfgRef.current = cfg }, [cfg])
+
   const canvasRef = useRef(null)
   const sfxRef = useRef(getSfx())
 
   const [status, setStatus] = useState('playing')
   const [soundOn, setSoundOn] = useState(true)
-  const [money, setMoney] = useState(20000)
+  const [money, setMoney] = useState(() => cfg.startFunds)
   const [population, setPopulation] = useState(0)
   const [year, setYear] = useState(1)
   const [best, setBest] = useState(0)
   const [tool, setTool] = useState(TOOL.R)
   const [tax, setTax] = useState(7)
   const [tick, setTick] = useState(0)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    startFunds: CUSTOM_SCHEMA.startFunds.default,
-    taxElasticity: CUSTOM_SCHEMA.taxElasticity.default,
-    disasterFreq: CUSTOM_SCHEMA.disasterFreq.default,
-    popGrowth: CUSTOM_SCHEMA.popGrowth.default,
-  })
-  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => { try { setBest(Number(localStorage.getItem('sid-city-best') || 0)) } catch {} }, [])
@@ -155,6 +154,7 @@ export default function CityBuilder() {
     const cost = TOOL_COSTS[tool] || 0
     if (s.moneyFloat < cost && tool !== TOOL.BULLDOZE) { sfxRef.current.hit(); return }
     if (tool === TOOL.BULLDOZE) {
+      if (kind === K.GRASS) return
       s.map[idx] = K.GRASS
       s.density[idx] = 0
       s.floats.push({ x: c*TILE + TILE/2, y: r*TILE + TILE/2, text: `-$${cost}`, color: '#ef4444', life: 0.9 })
@@ -185,13 +185,17 @@ export default function CityBuilder() {
   const onCanvasDown = (e) => {
     const s = stateRef.current; if (!s) return
     s.dragging = true
+    e.currentTarget.setPointerCapture?.(e.pointerId)
     const { c, r } = mouseToCell(e)
+    s.lastCell = r * COLS + c
     applyTool(c, r)
   }
   const onCanvasMove = (e) => {
     const s = stateRef.current; if (!s || !s.dragging) return
     const { c, r } = mouseToCell(e)
-    if (tool === TOOL.ROAD || tool === TOOL.POWER || tool === TOOL.BULLDOZE) applyTool(c, r)
+    if (r * COLS + c === s.lastCell) return // one action per tile, not per pointer event
+    s.lastCell = r * COLS + c
+    applyTool(c, r)
   }
   const onCanvasUp = () => {
     const s = stateRef.current; if (!s) return
@@ -556,6 +560,10 @@ export default function CityBuilder() {
   }
   const onRestart = () => reset()
 
+  // Number keys: R already restarts the city from the shell.
+  const toolKeys = [TOOL.BULLDOZE, TOOL.ROAD, TOOL.POWER, TOOL.R, TOOL.C, TOOL.I]
+  useGameKeys((key) => { if (toolKeys[key - 1] !== undefined) setTool(toolKeys[key - 1]) })
+
   const toolBtn = (t, label, color) => (
     <button
       type="button"
@@ -600,10 +608,9 @@ export default function CityBuilder() {
       }
       controls={[
         { key: 'Click', label: 'Apply tool' },
-        { key: 'Drag', label: 'Paint roads/power' },
-        { key: 'R', label: 'Zone R' },
-        { key: 'C', label: 'Zone C' },
-        { key: 'I', label: 'Zone I' },
+        { key: 'Drag', label: 'Paint tiles' },
+        { key: '1-6', label: 'Pick tool' },
+        { key: 'Space', label: 'Pause' },
       ]}
       footer={
         <div className="mt-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
@@ -645,23 +652,11 @@ export default function CityBuilder() {
     >
       <canvas
         ref={canvasRef}
-        onMouseDown={onCanvasDown}
-        onMouseMove={onCanvasMove}
-        onMouseUp={onCanvasUp}
-        onMouseLeave={onCanvasUp}
-        onTouchStart={(e) => { const t = e.touches[0]; if (t) onCanvasDown({ clientX: t.clientX, clientY: t.clientY }) }}
-        onTouchMove={(e) => { const t = e.touches[0]; if (t) onCanvasMove({ clientX: t.clientX, clientY: t.clientY }); e.preventDefault() }}
-        onTouchEnd={onCanvasUp}
-        onKeyDown={(e) => {
-          if (e.key === 'r' || e.key === 'R') setTool(TOOL.R)
-          if (e.key === 'c' || e.key === 'C') setTool(TOOL.C)
-          if (e.key === 'i' || e.key === 'I') setTool(TOOL.I)
-          if (e.key === 'd' || e.key === 'D') setTool(TOOL.ROAD)
-          if (e.key === 'p' || e.key === 'P') setTool(TOOL.POWER)
-          if (e.key === 'x' || e.key === 'X') setTool(TOOL.BULLDOZE)
-        }}
-        tabIndex={0}
-        style={{ width: '100%', maxHeight: '80vh', display: 'block', cursor: 'crosshair' }}
+        onPointerDown={onCanvasDown}
+        onPointerMove={onCanvasMove}
+        onPointerUp={onCanvasUp}
+        onPointerCancel={onCanvasUp}
+        style={{ ...fitBoard(CANVAS_W, CANVAS_H), touchAction: 'none', cursor: 'crosshair' }}
       />
     </GameShell>
   )

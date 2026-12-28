@@ -20,9 +20,8 @@ export default function Kakuro() {
     <GameShell
       title="Kakuro"
       category="Puzzle"
-      status="idle"
+      status="soon"
       rules={RULES}
-      onRestart={() => {}}
     >
       <PuzzleStub
         title="Kakuro"

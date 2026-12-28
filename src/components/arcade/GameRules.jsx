@@ -29,15 +29,19 @@ export default function GameRules({
 }) {
   const cardRef = useRef(null)
 
-  // Escape closes.
+  // Escape closes. onClose lives in a ref: callers pass a fresh arrow every
+  // render, and re-subscribing mid-dispatch dropped the keypress whenever the
+  // game underneath re-rendered on it.
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     if (!open) return
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose?.()
+      if (e.key === 'Escape') closeRef.current?.()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  }, [open])
 
   // Focus the modal card on open so screen-readers announce it.
   useEffect(() => {

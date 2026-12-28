@@ -15,24 +15,26 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const BEST_KEY = 'arcade.icy.best'
 
 const RULES = [
   { heading: 'Goal', body: 'Climb the tower as high as you can by wall-jumping between the two icy walls. Your score is the highest floor reached; the fire crawling up from below ends the run if it catches you.' },
-  { heading: 'Controls', body: '← → / A D — steer.\n↑ / W / Space / tap — jump when touching a wall.\nP pauses; R restarts. On mobile, tap the left / right side to move and swipe up to jump.' },
-  { heading: 'Wall-jumping', body: 'Every wall touch registers as a kick — a horizontal shove away from the wall plus vertical lift. Alternating walls (left → right → left …) inside 1.2 s builds combo. Missing the timing resets combo to 0.' },
-  { heading: 'Combos', body: 'Consecutive alternating wall-kicks multiply floor points. A 5-combo scores 5× the floor value; combos over 10 unlock the yellow "chain" popup and are the main way to break high scores.' },
+  { heading: 'Controls', body: '← → / A D — steer.\n↑ / W / Space / tap — jump when touching a wall.\nP pauses; R restarts. On touch screens, hold the left or right side to move and tap the top third to jump.' },
+  { heading: 'Wall-jumping', body: 'Every wall touch registers as a kick — a horizontal shove away from the wall plus vertical lift. Alternating walls (left → right → left …) inside 1.2 s (1.5 on Easy, 1.1 on Hard) builds combo. The same wall twice in a row only gives a small hop. Missing the timing resets combo to 0.' },
+  { heading: 'Combos', body: 'Every alternating kick in a row lifts you higher, up to 40% at a 5-combo. That is the fastest way up. Landing on a block ends the chain.' },
   { heading: 'Rising fire', body: 'The floor of fire scrolls up at a base 30 px/s and accelerates as you climb (roughly +1.2 px/s per floor cleared). You can outrun it by chaining wall-kicks — a slow, careful climb will always lose.' },
   { heading: 'Tiers', body: 'Every 40 floors the platform hue advances: cyan → violet → magenta → orange → gold. Repeated tiers signal you\'ve crossed a milestone.' },
-  { heading: 'Difficulty', body: 'Easy = slow scroll, low friction, generous 1.5 s combo window, powerful jump. Hard = fast scroll, sticky walls, 0.8 s combo window, weaker jump. Custom exposes scroll speed, wall friction, jump power, and combo timeout.' },
+  { heading: 'Difficulty', body: 'Easy = slow scroll, low friction, generous 1.5 s combo window, powerful jump. Hard = fast scroll, sticky walls, 1.1 s combo window, weaker jump. Custom exposes scroll speed, wall friction, jump power, and combo timeout.' },
 ]
 
 const DIFFICULTIES = {
   Easy:   { scrollBase: 20, wallKick: 300, jump: -750, comboTimeout: 1.5 },
   Medium: { scrollBase: 30, wallKick: 260, jump: -680, comboTimeout: 1.2 },
-  Hard:   { scrollBase: 45, wallKick: 210, jump: -620, comboTimeout: 0.8 },
+  Hard:   { scrollBase: 45, wallKick: 210, jump: -620, comboTimeout: 1.1 },
 }
 
 const CUSTOM_SCHEMA = {
@@ -53,7 +55,8 @@ const LOGICAL_H = 640
 const WALL_W = 30
 const GRAV = 1200
 const JUMP_V = -680
-const WALL_KICK_H = 260
+const RUN_SPEED = 320
+const FIRE_LAG = 100 // the fire trails the bottom edge by this much at most
 
 const readBest = () => { try { return parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0 } catch { return 0 } }
 const writeBest = (v) => { try { localStorage.setItem(BEST_KEY, String(v)) } catch {} }
@@ -78,13 +81,8 @@ export default function IcyTower() {
   const [status, setStatus] = useState('ready')
   const [soundOn, setSoundOn] = useState(true)
   const [gameOver, setGameOver] = useState(null)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    scrollBase: CUSTOM_SCHEMA.scrollBase.default,
-    wallKick: CUSTOM_SCHEMA.wallKick.default,
-    jump: CUSTOM_SCHEMA.jump.default,
-    comboTimeout: CUSTOM_SCHEMA.comboTimeout.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('icy-tower'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('icy-tower', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
@@ -105,7 +103,9 @@ export default function IcyTower() {
     const blocks = []
     // Sparse middle platforms — 1 in every ~3 floor bands.
     let y = LOGICAL_H - 60
-    for (let i = 0; i < 40; i++) {
+    blocks.push({ x: WALL_W, y, w: LOGICAL_W - 2 * WALL_W, h: 12 }) // ground floor
+    y -= 90
+    for (let i = 1; i < 40; i++) {
       if (rand() < 0.55) {
         const wide = 60 + rand() * 90
         const x = 40 + rand() * (LOGICAL_W - 80 - wide)
@@ -115,9 +115,9 @@ export default function IcyTower() {
     }
     stateRef.current = {
       rand, seed,
-      player: { x: LOGICAL_W / 2, y: LOGICAL_H - 120, vx: 0, vy: 0, dir: 1, onGround: true, squash: 1, stretch: 1, lastWall: 0 },
+      player: { x: LOGICAL_W / 2, y: LOGICAL_H - 60, vx: 0, vy: 0, dir: 1, onGround: true, squash: 1, stretch: 1, lastWall: 0 },
       blocks,
-      fireY: LOGICAL_H + 40,       // pixel Y in world space that fire has climbed to
+      fireY: LOGICAL_H + FIRE_LAG, // screen Y the fire has climbed to
       camY: 0,                     // total world scroll up
       lastBlockY: y,
       floor: 0,
@@ -149,33 +149,33 @@ export default function IcyTower() {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keysRef.current.left = down; e.preventDefault() }
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') { keysRef.current.right = down; e.preventDefault() }
       else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        e.preventDefault()
         keysRef.current.up = down
         if (down) setStatus((p) => p === 'ready' ? 'playing' : p)
       }
-      else if (down && e.code === 'KeyP') setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)
-      else if (down && e.code === 'KeyR') reset()
     }
     const dn = (e) => set(e, true)
     const up = (e) => set(e, false)
     window.addEventListener('keydown', dn)
     window.addEventListener('keyup', up)
     return () => { window.removeEventListener('keydown', dn); window.removeEventListener('keyup', up) }
-  }, [reset])
+  }, [])
 
   // Touch — left half moves left, right half moves right, tap top for jump.
   useEffect(() => {
     const c = canvasRef.current
     if (!c) return
+    const held = new Map() // per finger: one can steer while another jumps
+    const sync = () => { for (const k of ['left', 'right', 'up']) keysRef.current[k] = [...held.values()].includes(k) }
     const onDown = (e) => {
       const rect = c.getBoundingClientRect()
       const x = (e.clientX - rect.left) / rect.width
       const y = (e.clientY - rect.top) / rect.height
-      if (y < 0.35) keysRef.current.up = true
-      else if (x < 0.5) keysRef.current.left = true
-      else keysRef.current.right = true
+      held.set(e.pointerId, y < 0.35 ? 'up' : x < 0.5 ? 'left' : 'right')
+      sync()
       setStatus((p) => p === 'ready' ? 'playing' : p)
     }
-    const onUp = () => { keysRef.current.left = false; keysRef.current.right = false; keysRef.current.up = false }
+    const onUp = (e) => { held.delete(e.pointerId); sync() }
     c.addEventListener('pointerdown', onDown)
     c.addEventListener('pointerup', onUp)
     c.addEventListener('pointerleave', onUp)
@@ -197,7 +197,7 @@ export default function IcyTower() {
     let last = performance.now()
 
     const step = (t) => {
-      const dt = Math.min(0.033, (t - last) / 1000); last = t
+      const dt = Math.max(0, Math.min(0.033, (t - last) / 1000)); last = t // the first frame can predate `last`
       const s = stateRef.current
       if (!s) { rafRef.current = requestAnimationFrame(step); return }
       if (status === 'playing') update(s, dt)
@@ -213,7 +213,8 @@ export default function IcyTower() {
     const kb = keysRef.current
     // Horizontal input — capped so it feels tight.
     const horiz = (kb.left ? -1 : 0) + (kb.right ? 1 : 0)
-    p.vx = horiz * 280
+    // Eased, so the sideways shove of a wall kick is felt before you steer.
+    p.vx += (horiz * RUN_SPEED - p.vx) * Math.min(1, dt * 8)
 
     p.vy = Math.min(1400, p.vy + GRAV * dt)
     p.x += p.vx * dt
@@ -231,7 +232,6 @@ export default function IcyTower() {
     if (hitWall && (kb.up || p.vy > 60)) {
       // wall-jump: kick off horizontally + upward burst
       p.vx = -hitWall * cfgRef.current.wallKick
-      p.vy = cfgRef.current.jump
       p.dir = -hitWall
       p.squash = 0.55
       // combo — chain if within 1.2s AND on the OPPOSITE wall
@@ -240,6 +240,9 @@ export default function IcyTower() {
       } else {
         s.combo = 1
       }
+      // Alternating walls lifts more with every kick; the same wall twice in
+      // a row is only a hop (holding one side used to climb forever).
+      p.vy = cfgRef.current.jump * (p.lastWall === hitWall ? 0.35 : 1 + Math.min(5, s.combo) * 0.08)
       s.comboT = 0
       p.lastWall = hitWall
       setCombo(s.combo)
@@ -252,10 +255,11 @@ export default function IcyTower() {
       for (const b of s.blocks) {
         if (p.x > b.x - 12 && p.x < b.x + b.w + 12 && p.y > b.y - 4 && p.y < b.y + b.h + 4) {
           if (p.y - p.vy * dt <= b.y) {
+            if (p.vy > 60) p.squash = 0.6
             p.y = b.y
             p.vy = 0
             p.onGround = true
-            p.squash = 0.6
+            p.lastWall = 0
             // Jump on landing if holding up
             if (kb.up) {
               p.vy = cfgRef.current.jump * 0.9
@@ -271,7 +275,7 @@ export default function IcyTower() {
       p.onGround = false
       sfx.jump()
     }
-    if (p.vy !== 0) p.onGround = false
+    if (p.vy < 0) p.onGround = false
 
     if (horiz > 0) p.dir = 1
     else if (horiz < 0) p.dir = -1
@@ -284,9 +288,6 @@ export default function IcyTower() {
       scrollDelta = scrollTarget - p.y
       p.y = scrollTarget
     }
-    // Auto scroll (fire chase)
-    const autoScroll = s.scrollSpeed * dt
-    scrollDelta += autoScroll
 
     if (scrollDelta > 0) {
       s.camY += scrollDelta
@@ -294,13 +295,10 @@ export default function IcyTower() {
       for (const q of s.particles) q.y += scrollDelta
       for (const fl of s.floaters) fl.y += scrollDelta
       s.lastBlockY += scrollDelta
-      s.fireY += scrollDelta
     }
-
-    // Fire creeps up regardless (in world space). It has climbed
-    // proportional to s.camY - initial-camY. Simpler: keep it slightly
-    // below the current bottom of screen and only rise when player is
-    // idle. We use scrollSpeed to already move it up by autoScroll.
+    // The fire climbs at its own pace; your climb pushes it back down, but
+    // never further than FIRE_LAG below the screen.
+    s.fireY = Math.min(LOGICAL_H + FIRE_LAG, s.fireY + scrollDelta - s.scrollSpeed * dt)
 
     // Increase difficulty
     s.floor = Math.floor(s.camY / 90)
@@ -378,6 +376,7 @@ export default function IcyTower() {
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
+      pauseKey="P"
       onPause={() => setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
       rules={RULES}
@@ -404,8 +403,7 @@ export default function IcyTower() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full block max-h-[80vh]"
-        style={{ aspectRatio: '5 / 8', touchAction: 'none' }}
+        style={{ ...fitBoard(5, 8), touchAction: 'none' }}
       />
     </GameShell>
   )

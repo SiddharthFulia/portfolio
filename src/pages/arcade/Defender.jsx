@@ -20,6 +20,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fixedSteps } from '../../components/arcade/fixedSteps'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const CANVAS_W = 720
@@ -32,7 +34,7 @@ const RULES = [
   { heading: 'Enemies', body: 'Lander — descends toward a human and grabs it. Carries the human up; if it reaches the top, the human is converted into a mutant.\nMutant — fast swarm enemy with no grab behaviour, aims straight at the player.\nHuman — walks the surface. Waves arms when abducted. Dies from a fall of more than 3 tiles if you shot the carrying lander mid-air.' },
   { heading: 'Radar', body: 'The strip at the top shows the entire world at reduced scale. Landers appear as red dots, mutants as pink, humans as amber, and your ship as a green triangle. Use it to spot abduction attempts far offscreen.' },
   { heading: 'Scoring', body: 'Lander = 150. Mutant = 250. Rescue human (mid-air catch) = 500. Return human to ground = 250. Wave clear bonus grows each level.' },
-  { heading: 'Wave loop', body: 'A wave ends when every lander is dead. If all 10 humans are lost the planet "collapses" — all remaining enemies convert to mutants and stay that way for the whole run.' },
+  { heading: 'Wave loop', body: 'A wave ends when every lander is dead. If all 10 humans are lost the planet "collapses" — all remaining enemies convert to mutants and stay that way for the whole run. New landers arrive at least half a screen away, and a new ship blinks and cannot be hit for its first second.' },
   { heading: 'Difficulty', body: 'Easy = only 6 humans (spare to lose), slow landers, 5 smart bombs, generous warp. Hard = 10 humans, fast landers, 1 bomb, long warp cooldown. Custom exposes human count, lander speed, smart-bomb count, and warp cooldown.' },
 ]
 
@@ -73,6 +75,12 @@ const buildTerrain = () => {
 }
 
 export default function Defender() {
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('defender'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('defender', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
+  const cfgRef = useRef(cfg)
+  useEffect(() => { cfgRef.current = cfg }, [cfg])
+
   const canvasRef = useRef(null)
   const rafRef = useRef(0)
 
@@ -81,18 +89,8 @@ export default function Defender() {
   const [best, setBest] = useState(() => Number(localStorage.getItem('arcade.defender.best') || 0))
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
-  const [bombs, setBombs] = useState(3)
+  const [bombs, setBombs] = useState(() => cfgRef.current.smartBombs)
   const [soundOn, setSoundOn] = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    humanCount: CUSTOM_SCHEMA.humanCount.default,
-    landerSpeed: CUSTOM_SCHEMA.landerSpeed.default,
-    smartBombs: CUSTOM_SCHEMA.smartBombs.default,
-    warpCd: CUSTOM_SCHEMA.warpCd.default,
-  })
-  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   const state = useRef(null)
   const keys = useRef({})
@@ -106,8 +104,10 @@ export default function Defender() {
     s.mutants.length = 0
     for (let i = 0; i < cfgRef.current.humanCount; i++)
       s.humans.push({ x: Math.random() * WORLD_W, y: GROUND_Y - 10, dir: Math.random() < 0.5 ? -1 : 1, alive: true, grabbedBy: null, falling: false, fallStart: 0, waveArms: false })
+    // Never closer than half a screen, or the ship is hit before it can move.
+    const near = CANVAS_W / 2 + 40
     for (let i = 0; i < 5 + lvl * 2; i++)
-      s.landers.push({ x: Math.random() * WORLD_W, y: 60 + Math.random() * 120, vx: 0, vy: cfgRef.current.landerSpeed, state: 'seek', target: null })
+      s.landers.push({ x: wrap(s.player.x + near + Math.random() * (WORLD_W - near * 2)), y: 60 + Math.random() * 120, vx: 0, vy: cfgRef.current.landerSpeed, state: 'seek', target: null })
   }, [])
 
   const reset = useCallback(() => {
@@ -133,12 +133,13 @@ export default function Defender() {
       popups: [],
     }
     seedWave(1)
-    setScore(0); setLives(3); setLevel(1); setBombs(3); setStatus('ready')
+    setScore(0); setLives(3); setLevel(1); setBombs(cfgRef.current.smartBombs); setStatus('ready')
   }, [seedWave])
 
   useEffect(() => { reset() }, [reset])
 
   const fire = useCallback(() => {
+    if (status !== 'playing' && status !== 'ready') return
     const s = state.current; if (!s) return
     if (s.cooldown > 0 || !s.player.alive) return
     s.bullets.push({ x: s.player.x, y: s.player.y, vx: 10 * s.player.dir, ttl: 60 })
@@ -148,6 +149,7 @@ export default function Defender() {
   }, [soundOn, sfx, status])
 
   const smartBomb = useCallback(() => {
+    if (status !== 'playing' && status !== 'ready') return
     const s = state.current; if (!s) return
     if (s.bombs <= 0 || !s.player.alive) return
     s.bombs--
@@ -170,9 +172,10 @@ export default function Defender() {
     s.shake = 18
     s.chromatic = 25
     if (soundOn) sfx.boom()
-  }, [soundOn, sfx])
+  }, [soundOn, sfx, status])
 
   const hyperspace = useCallback(() => {
+    if (status !== 'playing' && status !== 'ready') return
     const s = state.current; if (!s) return
     if (s.hyperspace <= 0 || !s.player.alive) return
     if ((s.warpCd || 0) > 0) return
@@ -189,7 +192,7 @@ export default function Defender() {
       s.player.y = 80 + Math.random() * 200
       if (soundOn) sfx.pop()
     }
-  }, [soundOn, sfx])
+  }, [soundOn, sfx, status])
 
   useEffect(() => {
     const down = (e) => {
@@ -197,7 +200,6 @@ export default function Defender() {
       if (e.key === ' ') fire()
       if (e.key === 'b' || e.key === 'B') smartBomb()
       if (e.key === 'h' || e.key === 'H') hyperspace()
-      if (e.key === 'p' || e.key === 'P') setStatus(p => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)
       if (status === 'ready') setStatus('playing')
       if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault()
     }
@@ -215,20 +217,18 @@ export default function Defender() {
     const ctx = canvas.getContext('2d')
     canvas.width = CANVAS_W; canvas.height = CANVAS_H
 
-    let last = performance.now()
+    const steps = fixedSteps()
     let frame = 0
 
     const loop = (t) => {
-      const dt = Math.min(0.05, (t - last) / 1000); last = t
-      frame++
-      if (status === 'playing') step(dt, frame)
+      for (let n = steps(t); n > 0; n--) { frame++; if (status === 'playing') step(1 / 60, frame) }
       draw(frame)
       rafRef.current = requestAnimationFrame(loop)
     }
 
     const killPlayer = () => {
       const s = state.current
-      if (!s.player.alive) return
+      if (!s.player.alive || s.startT > 0) return // a new ship is safe for its first second
       s.player.alive = false
       s.player.deathT = 0
       s.shake = 22
@@ -320,7 +320,9 @@ export default function Defender() {
           if (!l.target || !l.target.alive || l.target.grabbedBy) {
             l.target = s.humans.find(h => h.alive && !h.grabbedBy) || null
           }
-          l.y += l.vy
+          // Hover at grab height until a human is underneath. Without the cap
+          // landers sank through the ground and the wave could never be cleared.
+          l.y = Math.min(l.y + l.vy, GROUND_Y - 30)
           if (l.target) {
             const dx = wrapDelta(l.target.x, l.x)
             l.x = wrap(l.x + Math.sign(dx) * 0.4)
@@ -432,7 +434,7 @@ export default function Defender() {
       if (s.landers.length === 0 && s.mutants.length === 0) {
         s.level++
         setLevel(s.level)
-        s.bombs = Math.min(s.bombs + 1, 5)
+        s.bombs = Math.max(s.bombs, Math.min(s.bombs + 1, 5))
         setBombs(s.bombs)
         seedWave(s.level)
       }
@@ -588,7 +590,7 @@ export default function Defender() {
 
       const psx = worldToScreen(s.player.x, s.camX)
       if (s.player.alive) {
-        drawShip(psx, s.player.y, s.player.dir)
+        if (!s.startT || f % 8 < 5) drawShip(psx, s.player.y, s.player.dir)
       } else {
         const t = s.player.deathT
         ctx.strokeStyle = '#ff425c'
@@ -642,7 +644,10 @@ export default function Defender() {
 
   useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
-  const touchHold = (k, v) => { keys.current[k] = v }
+  const touchHold = (k, v) => {
+    keys.current[k] = v
+    if (v && status === 'ready') setStatus('playing')
+  }
 
   return (
     <GameShell
@@ -666,6 +671,7 @@ export default function Defender() {
       }
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
+      pauseKey="P"
       onPause={() => setStatus(p => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
       rules={RULES}
@@ -688,14 +694,14 @@ export default function Defender() {
           style={{ imageRendering: 'pixelated', touchAction: 'none' }}
         />
       </div>
-      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5">
-        <button type="button" onTouchStart={() => touchHold('ArrowLeft', true)}  onTouchEnd={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowUp', true)}    onTouchEnd={() => touchHold('ArrowUp', false)}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowDown', true)}  onTouchEnd={() => touchHold('ArrowDown', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowRight', true)} onTouchEnd={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
-        <button type="button" onTouchStart={fire}      className="h-12 col-span-2 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
-        <button type="button" onTouchStart={smartBomb} className="h-12 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 text-sm font-semibold active:bg-rose-500/30">BOMB</button>
-        <button type="button" onTouchStart={hyperspace} className="h-12 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-sm font-semibold active:bg-cyan-500/30">WARP</button>
+      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5 touch-none select-none">
+        <button type="button" onPointerDown={() => touchHold('ArrowLeft', true)}  onPointerUp={() => touchHold('ArrowLeft', false)} onPointerLeave={() => touchHold('ArrowLeft', false)} onPointerCancel={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
+        <button type="button" onPointerDown={() => touchHold('ArrowUp', true)}    onPointerUp={() => touchHold('ArrowUp', false)} onPointerLeave={() => touchHold('ArrowUp', false)} onPointerCancel={() => touchHold('ArrowUp', false)}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
+        <button type="button" onPointerDown={() => touchHold('ArrowDown', true)}  onPointerUp={() => touchHold('ArrowDown', false)} onPointerLeave={() => touchHold('ArrowDown', false)} onPointerCancel={() => touchHold('ArrowDown', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
+        <button type="button" onPointerDown={() => touchHold('ArrowRight', true)} onPointerUp={() => touchHold('ArrowRight', false)} onPointerLeave={() => touchHold('ArrowRight', false)} onPointerCancel={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
+        <button type="button" onPointerDown={fire}      className="h-12 col-span-2 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
+        <button type="button" onPointerDown={smartBomb} className="h-12 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 text-sm font-semibold active:bg-rose-500/30">BOMB</button>
+        <button type="button" onPointerDown={hyperspace} className="h-12 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-sm font-semibold active:bg-cyan-500/30">WARP</button>
       </div>
     </GameShell>
   )

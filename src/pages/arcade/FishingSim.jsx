@@ -31,6 +31,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import useGameKeys from '../../components/arcade/useGameKeys'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -45,7 +48,7 @@ const RULES = [
 
 const DIFFICULTIES = {
   Easy:   { castCeiling: 1.0, lineStrength: 1.4, fishVariety: 10, rareFishRate: 2.0 },
-  Medium: { castCeiling: 0.9, lineStrength: 1.0, fishVariety: 10, rareFishRate: 1.0 },
+  Medium: { castCeiling: 0.96, lineStrength: 1.0, fishVariety: 10, rareFishRate: 1.0 },
   Hard:   { castCeiling: 0.7, lineStrength: 0.7, fishVariety: 5,  rareFishRate: 0.5 },
 }
 
@@ -138,13 +141,8 @@ export default function FishingSim() {
   const [lastCatch, setLastCatch]     = useState(null)
   const [flash, setFlash]             = useState(null)
   const [soundOn, setSoundOn]         = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    castCeiling: CUSTOM_SCHEMA.castCeiling.default,
-    lineStrength: CUSTOM_SCHEMA.lineStrength.default,
-    fishVariety: CUSTOM_SCHEMA.fishVariety.default,
-    rareFishRate: CUSTOM_SCHEMA.rareFishRate.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('fishing-sim'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('fishing-sim', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
@@ -217,7 +215,10 @@ export default function FishingSim() {
         return zone && target >= zone.min && target <= zone.max && s.bait <= lureObj.baitLevel
       })
       if (!zoneFish.length) return
-      const sp = zoneFish[Math.floor(Math.random() * zoneFish.length)]
+      // Rare = worth 80 XP or more; the difficulty scales how often they show.
+      const weightOf = (s) => (s.xp >= 80 ? 0.4 : 1) * (s.xp >= 80 ? cfgRef.current.rareFishRate : 1)
+      let roll = Math.random() * zoneFish.reduce((n, s) => n + weightOf(s), 0)
+      const sp = zoneFish.find((s) => (roll -= weightOf(s)) < 0) || zoneFish[0]
       const fromLeft = Math.random() < 0.5
       setFish(f => [
         ...f,
@@ -324,7 +325,7 @@ export default function FishingSim() {
         const biter = fish.find(f => f.id === biterId)
         const sp = biter ? SPECIES_BY_ID[biter.species] : SPECIES[0]
         const fightMult = Math.min(2.2, 0.5 + (biter?.weight || 1) / 25)
-        const tension = Math.max(0, r.tension + dt * 0.35 * fightMult)
+        const tension = Math.max(0, r.tension + dt * 0.35 * fightMult / cfgRef.current.lineStrength)
         if (tension > 1) {
           // Line snapped.
           showFlash('Line snapped!', 'err')
@@ -450,6 +451,24 @@ export default function FishingSim() {
     }
   }, [phase, reelDir, reel.distance, fish, biterId, sfx])
 
+  // A cast into a locked zone, or with too basic a lure, never gets a bite.
+  const biting = zoneUnlocked && SPECIES.slice(0, cfg.fishVariety).some((s) => s.zone === currentZone.id && s.bait <= lureObj.baitLevel)
+  const reelBack = () => {
+    setPhase(PHASE.AIM)
+    setFish([]); setBiterId(null)
+    setLureDepth(0); setPower(0); setCastPower(0)
+  }
+
+  useGameKeys((k, e) => {
+    if (k === ' ') {
+      e.preventDefault()
+      if (phase === PHASE.HOOK) setHook()
+      else if (phase === PHASE.AIM && charging) onCanvasUp()
+      else if (phase === PHASE.AIM) { setCharging(true); setPower(0) }
+    } else if (phase === PHASE.REEL && (k === 'arrowleft' || k === 'a')) doReel('L')
+    else if (phase === PHASE.REEL && (k === 'arrowright' || k === 'd')) doReel('R')
+  })
+
   // ── Input on the game canvas ──
   const onCanvasDown = (e) => {
     e.preventDefault()
@@ -461,7 +480,7 @@ export default function FishingSim() {
     } else if (phase === PHASE.REEL) {
       // Left half of canvas = L, right half = R.
       const rect = e.currentTarget.getBoundingClientRect()
-      const cx = (e.clientX ?? e.touches?.[0]?.clientX) - rect.left
+      const cx = e.clientX - rect.left
       doReel(cx < rect.width / 2 ? 'L' : 'R')
     }
   }
@@ -485,11 +504,15 @@ export default function FishingSim() {
       category="Sim"
       score={xp}
       best={Object.keys(encyclopedia).length}
-      level={casts}
-      status={phase === PHASE.DONE ? 'won' : 'playing'}
+      scoreLabel="XP"
+      bestLabel="Species"
+      trackBest={false}
+      level={unlockedZones.length}
+      status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
       onRestart={resetProgress}
+      onModeRestart={reelBack}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -497,21 +520,20 @@ export default function FishingSim() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       controls={[
-        { key: 'Hold',    label: 'Charge cast power' },
-        { key: 'Release', label: 'Cast the lure' },
-        { key: 'Click',   label: 'SET on bite (500ms)' },
-        { key: 'L / R',   label: 'Alternate to reel in' },
+        { key: 'Hold',    label: 'Charge cast power (or Space)' },
+        { key: 'Release', label: 'Cast the lure (or Space again)' },
+        { key: 'Click',   label: 'SET on bite within 500 ms (or Space)' },
+        { key: '← / →',   label: 'Alternate to reel in' },
       ]}
     >
       <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row">
         <div className="flex-1 min-w-0">
           <div
             className="relative rounded-xl overflow-hidden border border-line bg-[#050a30] select-none"
-            onMouseDown={onCanvasDown}
-            onMouseUp={onCanvasUp}
-            onMouseLeave={onCanvasUp}
-            onTouchStart={onCanvasDown}
-            onTouchEnd={onCanvasUp}
+            onPointerDown={onCanvasDown}
+            onPointerUp={onCanvasUp}
+            onPointerLeave={onCanvasUp}
+            onPointerCancel={onCanvasUp}
             style={{ touchAction: 'none' }}
           >
             <canvas
@@ -558,7 +580,14 @@ export default function FishingSim() {
               </div>
             )}
             {phase === PHASE.WAIT && (
-              <div className="text-xs text-ink-1/60">Fish approach the lure. Wait for the strike…</div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className={`text-xs ${biting ? 'text-ink-1/60' : 'text-amber-300'}`}>
+                  {biting ? 'Fish approach the lure. Wait for the strike…'
+                    : !zoneUnlocked ? `Nothing bites here yet — ${currentZone.name} unlocks at ${ZONE_UNLOCKS[currentZone.id]} XP.`
+                    : 'Nothing here takes this lure. Try a better lure or another depth.'}
+                </div>
+                <Button size="small" onClick={reelBack}>Reel in &amp; recast</Button>
+              </div>
             )}
             {phase === PHASE.HOOK && (
               <button

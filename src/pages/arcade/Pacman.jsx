@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const COLS = 28
@@ -39,16 +40,15 @@ const RULES = [
 ]
 
 const DIFFICULTIES = {
-  Easy:   { ghostSpeed: 5.2, powerDuration: 12, houseRelease: 60, dotCountMult: 1.0 },
-  Medium: { ghostSpeed: 6.5, powerDuration: 8,  houseRelease: 30, dotCountMult: 1.0 },
-  Hard:   { ghostSpeed: 7.8, powerDuration: 4,  houseRelease: 10, dotCountMult: 1.0 },
+  Easy:   { ghostSpeed: 5.2, powerDuration: 12, houseRelease: 60 },
+  Medium: { ghostSpeed: 6.5, powerDuration: 8,  houseRelease: 30 },
+  Hard:   { ghostSpeed: 7.8, powerDuration: 4,  houseRelease: 10 },
 }
 
 const CUSTOM_SCHEMA = {
   ghostSpeed:    { label: 'Ghost speed',      min: 3.5, max: 9.0, step: 0.1, default: 6.5 },
   powerDuration: { label: 'Power mode (s)',   min: 2,   max: 20,  step: 1,   default: 8 },
   houseRelease: { label: 'House release (dots)', min: 0,  max: 100, step: 5,  default: 30 },
-  dotCountMult:  { label: 'Dot speed mult',   min: 0.5, max: 1.5, step: 0.05, default: 1.0 },
 }
 
 // Hand-authored maze. Symmetrical, with tunnels on row 14 (0-indexed).
@@ -102,7 +102,7 @@ const DIRS = {
 const DIR_KEYS = ['up', 'down', 'left', 'right']
 const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' }
 
-const GHOST_HOME = { x: 13.5, y: 14 }
+const HOUSE_DOOR = { x: 13.5, y: 11 } // corridor tile above the door
 const SCATTER_CORNERS = {
   blinky: { x: 25, y: 0 },
   pinky:  { x: 2,  y: 0 },
@@ -162,10 +162,19 @@ const chooseGhostDir = (ghost, target, grid, canReverse = false) => {
   return opts[0].k
 }
 
+// `cell` is the tile a ghost last chose a direction in (one choice per tile).
+const turnBack = (g) => { g.dir = OPPOSITE[g.dir]; g.cell = null }
+
+// Out of the door, onto the corridor above the house.
+const leaveHouse = (g) => {
+  g.inHouse = false; g.mode = 'normal'
+  g.x = 13.5; g.y = 11; g.dir = 'left'; g.cell = null
+}
+
 const targetForGhost = (ghost, pac, blinky, mode) => {
   if (mode === 'scatter' && ghost.mode !== 'eyes')
     return SCATTER_CORNERS[ghost.name]
-  if (ghost.mode === 'eyes') return GHOST_HOME
+  if (ghost.mode === 'eyes') return HOUSE_DOOR
   const pd = DIRS[pac.dir]
 
   if (ghost.name === 'blinky') return { x: pac.x, y: pac.y }
@@ -201,6 +210,7 @@ const newGhost = (name, baseRelease = 30) => ({
   // Pinky always leaves immediately; inky at 1×base; clyde at 2×base.
   releaseAt: name === 'pinky' ? 0 : name === 'inky' ? baseRelease : name === 'clyde' ? baseRelease * 2 : 0,
   wobble: 0,
+  cell: null,
 })
 
 export default function Pacman() {
@@ -213,21 +223,19 @@ export default function Pacman() {
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
   const [soundOn, setSoundOn] = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    ghostSpeed: CUSTOM_SCHEMA.ghostSpeed.default,
-    powerDuration: CUSTOM_SCHEMA.powerDuration.default,
-    houseRelease: CUSTOM_SCHEMA.houseRelease.default,
-    dotCountMult: CUSTOM_SCHEMA.dotCountMult.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('pacman'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('pacman', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   const state = useRef(null)
+  const nextTimer = useRef(0)
+  useEffect(() => () => clearTimeout(nextTimer.current), [])
   const sfx = useMemo(() => getSfx(), [])
 
   const reset = useCallback((keepLevel = false) => {
+    clearTimeout(nextTimer.current); nextTimer.current = 0
     const grid = parseMaze()
     const totalPellets = countPellets(grid)
     state.current = {
@@ -261,6 +269,7 @@ export default function Pacman() {
   }, [])
 
   const nextLevel = useCallback(() => {
+    clearTimeout(nextTimer.current); nextTimer.current = 0
     const grid = parseMaze()
     const s = state.current
     s.grid = grid
@@ -275,6 +284,7 @@ export default function Pacman() {
     s.fruitTimer = 0
     s.level += 1
     s.startCountdown = 90
+    s.dotsEatenThisLife = 0
     setLevel(s.level)
     setStatus('ready')
   }, [])
@@ -306,6 +316,29 @@ export default function Pacman() {
     if (status === 'ready') setStatus('playing')
   }, [status])
 
+  // Swipe on the maze — the arrow pad below it only shows on phones.
+  useEffect(() => {
+    const canvas = canvasRef.current; if (!canvas) return
+    let from = null
+    const down = (e) => { from = [e.clientX, e.clientY] }
+    const move = (e) => {
+      if (!from) return
+      const dx = e.clientX - from[0], dy = e.clientY - from[1]
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return
+      nudge(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'))
+      from = [e.clientX, e.clientY]
+    }
+    const up = () => { from = null }
+    canvas.addEventListener('pointerdown', down)
+    canvas.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    return () => {
+      canvas.removeEventListener('pointerdown', down)
+      canvas.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+  }, [nudge])
+
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
@@ -316,10 +349,12 @@ export default function Pacman() {
     let frame = 0
 
     const loop = (t) => {
-      const dt = Math.min(0.05, (t - last) / 1000); last = t
+      const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t
       frame++
       const reduced = document.querySelector('[data-reduced-motion="true"]') != null
-      if (status === 'playing') step(dt, frame)
+      // Slow frames are cut up, so nobody skips a tile centre and leaves the maze.
+      const parts = Math.max(1, Math.ceil(dt / 0.018))
+      for (let i = 0; i < parts && status === 'playing'; i++) step(dt / parts, frame)
       draw(ctx, W, H, frame, reduced)
       rafRef.current = requestAnimationFrame(loop)
     }
@@ -341,7 +376,7 @@ export default function Pacman() {
         const target = t < 7 ? 'scatter' : t < 27 ? 'chase' : t < 34 ? 'scatter' : 'chase'
         if (s.mode !== target) {
           s.mode = target
-          for (const g of s.ghosts) if (g.mode === 'normal') g.dir = OPPOSITE[g.dir]
+          for (const g of s.ghosts) if (g.mode === 'normal') turnBack(g)
         }
       }
 
@@ -375,7 +410,9 @@ export default function Pacman() {
 
       const nearCentreX = Math.abs(pac.x - Math.round(pac.x)) < 0.15
       const nearCentreY = Math.abs(pac.y - Math.round(pac.y)) < 0.15
-      if (nearCentreX && nearCentreY) {
+      // Only when he actually turns — re-centring on every frame held him in
+      // place, because one frame's step is shorter than the 0.15 tolerance.
+      if (pac.next !== pac.dir && nearCentreX && nearCentreY) {
         const cx = Math.round(pac.x), cy = Math.round(pac.y)
         const nd = DIRS[pac.next]
         if (!isWall(s.grid, cx + nd.dx, cy + nd.dy)) {
@@ -415,7 +452,7 @@ export default function Pacman() {
           s.chainMul = 1
           for (const g of s.ghosts) if (g.mode === 'normal') {
             g.mode = 'frightened'
-            g.dir = OPPOSITE[g.dir]
+            turnBack(g)
           }
           if (soundOn) sfx.pop()
         }
@@ -446,9 +483,9 @@ export default function Pacman() {
       }
 
       for (const g of s.ghosts) {
-        if (g.inHouse && s.dotsEatenThisLife >= g.releaseAt) {
-          g.inHouse = false
-          g.x = 13.5; g.y = 11; g.dir = 'left'
+        if (g.inHouse) {
+          if (s.dotsEatenThisLife < g.releaseAt) continue // waits inside
+          leaveHouse(g)
         }
         const baseSpeed = g.mode === 'frightened' ? Math.max(3, cfgRef.current.ghostSpeed * 0.65) :
                           g.mode === 'eyes' ? 12 :
@@ -462,7 +499,9 @@ export default function Pacman() {
 
         const centred = Math.abs(g.x - Math.round(g.x)) < 0.12 &&
                         Math.abs(g.y - Math.round(g.y)) < 0.12
-        if (centred) {
+        const cell = `${Math.round(g.x)},${Math.round(g.y)}`
+        if (centred && cell !== g.cell) {
+          g.cell = cell
           g.x = Math.round(g.x); g.y = Math.round(g.y)
           const blinky = s.ghosts.find(x => x.name === 'blinky')
           if (g.mode === 'frightened') {
@@ -474,13 +513,8 @@ export default function Pacman() {
             })
             if (opts.length) g.dir = opts[Math.floor(Math.random() * opts.length)]
           } else if (g.mode === 'eyes') {
-            g.dir = chooseGhostDir(g, GHOST_HOME, s.grid, true)
-            if (Math.hypot(g.x - GHOST_HOME.x, g.y - GHOST_HOME.y) < 0.6) {
-              g.mode = 'normal'
-              g.x = GHOST_SPAWN[g.name].x
-              g.y = GHOST_SPAWN[g.name].y
-              g.dir = 'up'
-            }
+            g.dir = chooseGhostDir(g, HOUSE_DOOR, s.grid, false)
+            if (Math.hypot(g.x - HOUSE_DOOR.x, g.y - HOUSE_DOOR.y) < 0.6) leaveHouse(g)
           } else {
             const target = targetForGhost(g, pac, blinky, s.mode)
             g.dir = chooseGhostDir(g, target, s.grid, false)
@@ -512,10 +546,10 @@ export default function Pacman() {
 
       setScore(s.score)
 
-      if (s.pelletsLeft === 0) {
+      if (s.pelletsLeft === 0 && !nextTimer.current) {
         if (soundOn) sfx.win()
         setStatus('won')
-        setTimeout(() => nextLevel(), 1600)
+        nextTimer.current = setTimeout(nextLevel, 1600)
       }
     }
 
@@ -710,13 +744,13 @@ export default function Pacman() {
         />
       </div>
 
-      <div className="sm:hidden grid grid-cols-3 gap-2 p-3 border-t border-line bg-white/5">
+      <div className="sm:hidden grid grid-cols-3 gap-2 p-3 border-t border-line bg-white/5 touch-none select-none">
         <div />
-        <button type="button" onTouchStart={() => nudge('up')}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
+        <button type="button" onPointerDown={() => nudge('up')}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
         <div />
-        <button type="button" onTouchStart={() => nudge('left')}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
-        <button type="button" onTouchStart={() => nudge('down')}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
-        <button type="button" onTouchStart={() => nudge('right')} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
+        <button type="button" onPointerDown={() => nudge('left')}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
+        <button type="button" onPointerDown={() => nudge('down')}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
+        <button type="button" onPointerDown={() => nudge('right')} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
       </div>
     </GameShell>
   )

@@ -23,18 +23,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const BEST_KEY = 'sid-arcade-rhythm-best'
 
 const RULES = [
   { heading: 'Goal', body: 'Tap each falling note when it crosses the hit line at the bottom of the lane. Score is per-note based on how close you were to the perfect moment.' },
-  { heading: 'Controls', body: 'Keyboard: D F J K for lanes 1-4 (left to right).\nTouch: four big lane buttons at the bottom. Down-press registers immediately (no click delay). Chord notes require tapping two lanes at the same instant.' },
+  { heading: 'Controls', body: 'Keyboard: D F J K L for the lanes, left to right (3, 4 or 5 of them depending on difficulty).\nTouch: the big lane buttons at the bottom. Down-press registers immediately (no click delay). Chord notes require tapping two lanes at the same instant.' },
   { heading: 'Timing windows', body: 'Perfect (±40 ms) → 300 pts, builds combo.\nGreat (±80 ms) → 200 pts, builds combo.\nGood (±140 ms) → 100 pts, builds combo.\nMiss (outside window) → 0 pts, combo resets to 0.' },
   { heading: 'Tracks', body: 'Neon Pulse — 100 BPM, mostly on-beat quarter notes. Easy warmup.\nRush Hour — 132 BPM, syncopated eighths, occasional chords. Medium.\nStorm Front — 156 BPM, dense triplets and fast lane alternation. Hard.' },
   { heading: 'Music', body: 'Every track is synthesised in real time via AudioContext — no external audio files. A kick + snare drum pattern on the downbeat plus a per-note melody tone tuned to the pentatonic scale.' },
-  { heading: 'Combo bonus', body: 'Combo multiplier caps at ×4 at combo 30. A single miss zeroes it — chase perfects to keep it climbing.' },
-  { heading: 'Difficulty', body: 'Easy = slow BPM, 3 lanes, wide ±160 ms hit window, combo cap ×2. Hard = fast BPM, 5 lanes, tight ±80 ms window, combo cap ×5. Custom exposes BPM multiplier, lane count, hit tolerance, and combo bonus threshold.' },
+  { heading: 'Combo bonus', body: 'Every 10 hits in a row on Easy (20 on Medium, 30 on Hard) raises the score multiplier, up to ×4. A single miss drops it back to ×1.' },
+  { heading: 'Difficulty', body: 'Easy = slow BPM, 3 lanes, wide ±160 ms hit window, multiplier rises every 10 hits. Hard = fast BPM, 5 lanes, tight ±80 ms window, multiplier rises every 30 hits. Custom exposes BPM multiplier, lane count, hit tolerance, and combo bonus threshold.' },
 ]
 
 const DIFFICULTIES = {
@@ -50,18 +51,17 @@ const CUSTOM_SCHEMA = {
   comboBonus:   { label: 'Combo bonus threshold', min: 5, max: 50, step: 5, default: 20 },
 }
 
-const LANES = 4
-const LANE_KEYS = ['d', 'f', 'j', 'k']
-const LANE_LABELS = ['D', 'F', 'J', 'K']
-const LANE_HUES = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6']
-const LANE_GLOWS = ['#fda4af', '#fde68a', '#86efac', '#93c5fd']
+const LANE_KEYS = ['d', 'f', 'j', 'k', 'l']
+const LANE_LABELS = ['D', 'F', 'J', 'K', 'L']
+const LANE_HUES = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7']
+const LANE_GLOWS = ['#fda4af', '#fde68a', '#86efac', '#93c5fd', '#d8b4fe']
 const NOTE_TRAVEL_MS = 1400   // ms from spawn (top) to hit line (bottom)
 
 // Judgement windows in ms
 const WIN_PERFECT = 40
 const WIN_GREAT   = 80
 const WIN_GOOD    = 140
-const WIN_MAX     = 180   // outside this = miss auto-registered
+const MISS_MARGIN = 40    // this far past the GOOD window = miss auto-registered
 
 // Track builder — creates a note list from a beat pattern.
 // Pattern strings use one char per subdivision:
@@ -74,13 +74,13 @@ const buildTrack = (rows, subdiv, melodyRoot = 220) => {
   let t = 2000  // 2s intro
   const patternChars = rows.join('').split('')
   patternChars.forEach((ch, i) => {
-    if (ch === '.') return
+    if (ch === '.') { t += subdiv; return } // rests take time too
     if (/[0-3]/.test(ch)) {
       notes.push({ lane: Number(ch), t, melody: melodyRoot * Math.pow(1.05946, (i % 12)) })
     } else if (ch === '*') {
       // Chord — random two lanes on the same beat
-      const a = Math.floor(Math.random() * LANES)
-      let b = Math.floor(Math.random() * LANES); if (b === a) b = (a + 1) % LANES
+      const a = Math.floor(Math.random() * 4)
+      let b = Math.floor(Math.random() * 4); if (b === a) b = (a + 1) % 4
       notes.push({ lane: a, t, melody: melodyRoot })
       notes.push({ lane: b, t, melody: melodyRoot * 1.5 })
     }
@@ -132,6 +132,22 @@ const TRACKS = [
   },
 ]
 
+// The tracks are written for 4 lanes at their own tempo. This fits one to the
+// chosen lane count and BPM multiplier.
+const INTRO_MS = 2000
+const fitTrack = (track, { bpmMult, laneCount }) => {
+  const at = (t) => INTRO_MS + (t - INTRO_MS) / bpmMult
+  const taken = new Set()
+  const notes = []
+  track.notes.forEach((n, i) => {
+    let lane = laneCount === 5 && i % 5 === 4 ? 4 : n.lane % laneCount
+    if (taken.has(`${n.t}:${lane}`)) lane = (lane + 1) % laneCount // keep chords on two lanes
+    taken.add(`${n.t}:${lane}`)
+    notes.push({ ...n, lane, t: at(n.t) })
+  })
+  return { ...track, bpm: Math.round(track.bpm * bpmMult), notes, duration: at(track.duration) }
+}
+
 // A note object at runtime: { id, lane, t, hit, judge, melody }
 export default function RhythmTap() {
   const sfx = useMemo(() => getSfx(), [])
@@ -139,18 +155,17 @@ export default function RhythmTap() {
   useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
   const [trackIdx, setTrackIdx] = useState(0)
-  const track = TRACKS[trackIdx]
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    bpmMult: CUSTOM_SCHEMA.bpmMult.default,
-    laneCount: CUSTOM_SCHEMA.laneCount.default,
-    hitTolerance: CUSTOM_SCHEMA.hitTolerance.default,
-    comboBonus: CUSTOM_SCHEMA.comboBonus.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('rhythm-tap'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('rhythm-tap', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
-  const [status, setStatus] = useState('ready')  // ready | playing | over
+  const LANES = cfg.laneCount
+  const track = useMemo(
+    () => fitTrack(TRACKS[trackIdx], { bpmMult: cfg.bpmMult, laneCount: cfg.laneCount }),
+    [trackIdx, cfg.bpmMult, cfg.laneCount]
+  )
+  const [status, setStatus] = useState('ready')  // ready | playing | paused | over
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(() => Number(localStorage.getItem(BEST_KEY) || 0))
   const [combo, setCombo] = useState(0)
@@ -164,9 +179,10 @@ export default function RhythmTap() {
   useEffect(() => { notesRef.current = notes }, [notes])
 
   const startAt = useRef(0)  // performance.now() when track began
+  const pausedAt = useRef(0)
   const rafRef = useRef(0)
   const [tick, setTick] = useState(0)  // triggers re-render each frame
-  const laneFlashUntil = useRef([0, 0, 0, 0])
+  const laneFlashUntil = useRef([0, 0, 0, 0, 0])
 
   // AudioContext for melody
   const audioCtx = useRef(null)
@@ -200,7 +216,7 @@ export default function RhythmTap() {
   useEffect(() => {
     if (status !== 'playing') { if (beatTimer.current) clearInterval(beatTimer.current); return }
     const stepMs = 60_000 / track.bpm / 2 // eighth note
-    let beat = 0
+    let beat = Math.round((performance.now() - startAt.current) / stepMs) % 8 // carries on after a pause
     beatTimer.current = setInterval(() => {
       const ctx = ensureAC(); if (!ctx || !soundOn) { beat = (beat + 1) % 8; return }
       const t0 = ctx.currentTime
@@ -238,6 +254,15 @@ export default function RhythmTap() {
 
   const restart = () => start()
 
+  const togglePause = () => {
+    if (status === 'playing') { pausedAt.current = performance.now(); setStatus('paused'); return }
+    // Resume from the last half-beat, so the drums and the notes stay together.
+    const step = 60000 / track.bpm / 2
+    const played = pausedAt.current - startAt.current
+    startAt.current = performance.now() - Math.floor(played / step) * step
+    setStatus('playing')
+  }
+
   // Main render loop — advances tick, evaluates auto-misses for notes
   // that fell past the hit line, and ends the track when done.
   useEffect(() => {
@@ -250,7 +275,7 @@ export default function RhythmTap() {
         let mutated = false
         const next = prev.map((n) => {
           if (n.judged) return n
-          if (now - n.t > WIN_MAX) {
+          if (now - n.t > cfgRef.current.hitTolerance + MISS_MARGIN) {
             mutated = true
             setJudgeCounts((jc) => ({ ...jc, miss: jc.miss + 1 }))
             setCombo(0)
@@ -291,23 +316,25 @@ export default function RhythmTap() {
       const delta = Math.abs(now - n.t)
       if (delta < bestDelta) { bestDelta = delta; bestNote = n }
     }
-    const effectiveMax = Math.max(WIN_MAX, cfgRef.current.hitTolerance)
-    if (!bestNote || bestDelta > effectiveMax) {
+    // The hit tolerance is the GOOD window; the tighter ones scale with it.
+    const tol = cfgRef.current.hitTolerance
+    const k = tol / WIN_GOOD
+    if (!bestNote || bestDelta > tol + MISS_MARGIN) {
       // Ghost tap — small penalty (no combo break, no score change)
       sfx.beep({ freq: 220, type: 'sine', dur: 0.04, gain: 0.03 })
       return
     }
     let judge, pts
-    if      (bestDelta <= WIN_PERFECT) { judge = 'perfect'; pts = 300 }
-    else if (bestDelta <= WIN_GREAT)   { judge = 'great';   pts = 200 }
-    else if (bestDelta <= WIN_GOOD)    { judge = 'good';    pts = 100 }
+    if      (bestDelta <= WIN_PERFECT * k) { judge = 'perfect'; pts = 300 }
+    else if (bestDelta <= WIN_GREAT * k) { judge = 'great';   pts = 200 }
+    else if (bestDelta <= tol) { judge = 'good';    pts = 100 }
     else                                { judge = 'miss';    pts = 0 }
     setNotes((prev) => prev.map((n) => n.id === bestNote.id ? { ...n, judged: true, hit: judge !== 'miss', judgeKind: judge } : n))
     setJudgeCounts((jc) => ({ ...jc, [judge]: jc[judge] + 1 }))
     if (judge === 'miss') { setCombo(0); sfx.hit() }
     else {
       setCombo((c) => { const nc = c + 1; setMaxCombo((mm) => Math.max(mm, nc)); return nc })
-      setScore((s) => s + pts + Math.floor(combo * 5))
+      setScore((s) => s + pts * Math.min(4, 1 + Math.floor(combo / cfgRef.current.comboBonus)))
       playMelody(bestNote.melody || 330)
     }
     setLastJudge({ kind: judge, at: performance.now() })
@@ -318,12 +345,12 @@ export default function RhythmTap() {
     if (status !== 'playing') return
     const down = (e) => {
       const k = e.key.toLowerCase()
-      const idx = LANE_KEYS.indexOf(k)
+      const idx = LANE_KEYS.slice(0, LANES).indexOf(k)
       if (idx >= 0) { e.preventDefault(); tapLane(idx) }
     }
     window.addEventListener('keydown', down)
     return () => window.removeEventListener('keydown', down)
-  }, [status, tapLane])
+  }, [status, tapLane, LANES])
 
   const accuracy = (() => {
     const j = judgeCounts
@@ -352,7 +379,7 @@ export default function RhythmTap() {
         <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
           Feel the beat
         </h2>
-        <p className="text-ink-1/70 mb-4">Tap when notes cross the hit line. 4 lanes: D F J K.</p>
+        <p className="text-ink-1/70 mb-4">Tap when notes cross the hit line. {LANES} lanes: {LANE_LABELS.slice(0, LANES).join(' ')}.</p>
         <div className="grid gap-2 mb-6">
           {TRACKS.map((t, i) => (
             <button
@@ -393,7 +420,8 @@ export default function RhythmTap() {
 
   // Playfield metrics
   const HIT_LINE_FROM_BOTTOM_PCT = 15
-  const playT = status === 'playing' ? performance.now() - startAt.current : 0
+  const playT = status === 'playing' ? performance.now() - startAt.current
+    : status === 'paused' ? pausedAt.current - startAt.current : 0
 
   // Compute Y position of a note as a % from top.
   // At (n.t - NOTE_TRAVEL_MS) it spawns at top (0%),
@@ -419,11 +447,13 @@ export default function RhythmTap() {
       score={score}
       best={best}
       level={track.difficulty}
-      status={status === 'ready' ? 'ready' : status === 'over' ? 'won' : 'playing'}
+      status={status === 'over' ? 'won' : status}
       extraStats={extraStats}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
+      onPause={status === 'playing' || status === 'paused' ? togglePause : undefined}
       onRestart={restart}
+      onModeRestart={() => { setScore(0); setCombo(0); setStatus('ready') }}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -431,12 +461,14 @@ export default function RhythmTap() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       controls={[
-        { key: 'D F J K', label: 'Lane taps' },
+        { key: LANE_LABELS.slice(0, LANES).join(' '), label: 'Lane taps' },
         { key: 'Tap',     label: 'Touch lane buttons' },
+        { key: 'Space',   label: 'Pause' },
       ]}
       overlay={overlay}
     >
-      <div className="relative w-full aspect-[3/4] sm:aspect-[4/5] bg-gradient-to-b from-slate-950 via-purple-950/30 to-black overflow-hidden select-none">
+      <div className="relative mx-auto aspect-[3/4] sm:aspect-[4/5] bg-gradient-to-b from-slate-950 via-purple-950/30 to-black overflow-hidden select-none"
+           style={{ width: 'min(100%, 64vh)' }}>
         {/* Ambient background */}
         <div className="absolute inset-0 pointer-events-none opacity-20"
              style={{ background: 'radial-gradient(circle at 50% 40%, #a855f755 0%, transparent 55%)' }} />

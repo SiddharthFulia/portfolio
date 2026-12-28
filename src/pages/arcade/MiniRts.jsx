@@ -6,6 +6,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import useGameKeys from '../../components/arcade/useGameKeys'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './mini-rts/rules'
 
@@ -65,27 +68,23 @@ function seedResources() {
 }
 
 export default function MiniRts() {
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('mini-rts'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('mini-rts', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
+  const cfgRef = useRef(cfg)
+  useEffect(() => { cfgRef.current = cfg }, [cfg])
+
   const canvasRef = useRef(null)
   const sfxRef = useRef(getSfx())
 
   const [soundOn, setSoundOn] = useState(true)
   const [status, setStatus] = useState('ready')
   const [best, setBest] = useState(0)
-  const [gold, setGold] = useState(120)
-  const [wood, setWood] = useState(60)
+  const [gold, setGold] = useState(() => cfg.startGold)
+  const [wood, setWood] = useState(() => Math.round(cfg.startGold * 0.5))
   const [pop, setPop] = useState({ used: 2, cap: 6 })
   const [selBuilding, setSelBuilding] = useState(null)
   const [showFog, setShowFog] = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    startGold: CUSTOM_SCHEMA.startGold.default,
-    fogRadius: CUSTOM_SCHEMA.fogRadius.default,
-    aiAggro: CUSTOM_SCHEMA.aiAggro.default,
-    victoryHQOnly: CUSTOM_SCHEMA.victoryHQOnly.default,
-  })
-  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => { try { setBest(Number(localStorage.getItem('sid-rts-best') || 0)) } catch {} }, [])
@@ -190,6 +189,7 @@ export default function MiniRts() {
       setSelBuilding(null)
       return
     }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
     s.dragStart = { x: w.x, y: w.y }
     s.dragEnd = { x: w.x, y: w.y }
   }
@@ -209,10 +209,17 @@ export default function MiniRts() {
     const x1 = Math.max(s.dragStart.x, s.dragEnd.x)
     const y0 = Math.min(s.dragStart.y, s.dragEnd.y)
     const y1 = Math.max(s.dragStart.y, s.dragEnd.y)
-    s.selection.clear()
     const dragArea = (x1 - x0) * (y1 - y0)
+    const near = s.units.find((u) => u.side === 'player' && Math.hypot(u.x - w.x, u.y - w.y) < 12)
+    // No right button on a touch screen: a tap away from your own units
+    // orders the selected ones there instead of dropping the selection.
+    if (e.pointerType !== 'mouse' && dragArea < 100 && !near && s.selection.size) {
+      s.dragStart = null; s.dragEnd = null
+      orderTo(w)
+      return
+    }
+    s.selection.clear()
     if (dragArea < 30) {
-      const near = s.units.find((u) => u.side === 'player' && Math.hypot(u.x - w.x, u.y - w.y) < 12)
       if (near) s.selection.add(near.id)
     } else {
       for (const u of s.units) {
@@ -226,8 +233,11 @@ export default function MiniRts() {
 
   const onContextMenu = (e) => {
     e.preventDefault()
-    const s = stateRef.current; if (!s) return
-    const w = mouseToWorld(e)
+    if (stateRef.current) orderTo(mouseToWorld(e))
+  }
+
+  const orderTo = (w) => {
+    const s = stateRef.current
     let attackTarget = null
     for (const u of s.units) {
       if (u.side === 'enemy' && Math.hypot(u.x - w.x, u.y - w.y) < 12) { attackTarget = u; break }
@@ -374,7 +384,7 @@ export default function MiniRts() {
           if (playerTH) {
             for (const u of enemyArmy) {
               if (u.task === 'idle') {
-                u.task = 'move'
+                u.task = 'attack'; u.target = playerTH // 'move' only parked them beside it
                 u.tx = (playerTH.c + 1) * TILE
                 u.ty = (playerTH.r + 1) * TILE
               }
@@ -553,8 +563,9 @@ export default function MiniRts() {
 
       runAI(s, dt)
 
-      const playerAlive = s.buildings.some((b) => b.side === 'player' && b.hp > 0)
-      const enemyAlive  = s.buildings.some((b) => b.side === 'enemy'  && b.hp > 0)
+      const standing = (side) => s.buildings.some((b) => b.side === side && b.hp > 0 && (!cfgRef.current.victoryHQOnly || b.type === 'townhall'))
+      const playerAlive = standing('player')
+      const enemyAlive = standing('enemy')
       if (!playerAlive && s.running) {
         s.running = false; setStatus('over'); sfxRef.current.death()
       } else if (!enemyAlive && s.running) {
@@ -740,11 +751,17 @@ export default function MiniRts() {
   }
   const onRestart = () => reset()
 
+  useGameKeys((key) => {
+    const pick = { b: 'farm', v: 'barracks', t: 'tower' }[key]
+    if (pick) setSelBuilding(pick)
+    if (key === 'f') setShowFog((v) => !v)
+  })
+
   return (
     <GameShell
       title="Mini RTS"
       category="Strategy"
-      score={pop.used}
+      score={status === 'won' ? stateRef.current.score : 0}
       best={best}
       level={Math.floor((stateRef.current?.elapsed || 0) / 30) + 1}
       status={status}
@@ -776,7 +793,7 @@ export default function MiniRts() {
       }
       controls={[
         { key: 'Drag', label: 'Box select' },
-        { key: 'Right-click', label: 'Move / attack' },
+        { key: 'Right-click / tap', label: 'Move / attack' },
         { key: 'B', label: 'Build farm' },
         { key: 'V', label: 'Build barracks' },
         { key: 'T', label: 'Build tower' },
@@ -859,21 +876,11 @@ export default function MiniRts() {
     >
       <canvas
         ref={canvasRef}
-        onMouseDown={onMouseDown}
-        onMouseMove={onMouseMove}
-        onMouseUp={onMouseUp}
+        onPointerDown={onMouseDown}
+        onPointerMove={onMouseMove}
+        onPointerUp={onMouseUp}
         onContextMenu={onContextMenu}
-        onTouchStart={(e) => { const t = e.touches[0]; if (t) onMouseDown({ button: 0, clientX: t.clientX, clientY: t.clientY }) }}
-        onTouchMove={(e) => { const t = e.touches[0]; if (t) onMouseMove({ clientX: t.clientX, clientY: t.clientY }) }}
-        onTouchEnd={(e) => { const t = e.changedTouches[0]; if (t) onMouseUp({ clientX: t.clientX, clientY: t.clientY }) }}
-        onKeyDown={(e) => {
-          if (e.key === 'b' || e.key === 'B') setSelBuilding('farm')
-          if (e.key === 'v' || e.key === 'V') setSelBuilding('barracks')
-          if (e.key === 't' || e.key === 'T') setSelBuilding('tower')
-          if (e.key === 'f' || e.key === 'F') setShowFog((v) => !v)
-        }}
-        tabIndex={0}
-        style={{ width: '100%', maxHeight: '80vh', display: 'block', cursor: selBuilding ? 'cell' : 'default' }}
+        style={{ ...fitBoard(CANVAS_W, CANVAS_H), touchAction: 'none', cursor: selBuilding ? 'cell' : 'default' }}
       />
     </GameShell>
   )

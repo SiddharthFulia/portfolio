@@ -29,6 +29,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { useCellSize } from '../../components/arcade/useCellSize'
+import { DIFFICULTY_KEY, savedCustom, savedDifficulty, writeJSON } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -147,7 +149,19 @@ function countSolutions(board, limit = 2) {
 
 const CLUES_BY_DIFF = { easy: 40, medium: 32, hard: 26, expert: 23 }
 
+// One pass of digging stops at whatever clue count that shuffle allows (often
+// 26-28), so low targets take the best of a few boards.
 function generatePuzzle(difficultyOrClueCount) {
+  const until = performance.now() + 500
+  let best = null
+  do {
+    const next = digPuzzle(difficultyOrClueCount)
+    if (!best || next.clues < best.clues) best = next
+  } while (best.clues > best.target && performance.now() < until)
+  return best
+}
+
+function digPuzzle(difficultyOrClueCount) {
   const clueTarget = typeof difficultyOrClueCount === 'number'
     ? Math.max(17, Math.min(45, difficultyOrClueCount))
     : (CLUES_BY_DIFF[difficultyOrClueCount] ?? 32)
@@ -169,21 +183,29 @@ function generatePuzzle(difficultyOrClueCount) {
       puzzle[mirror] = saveB
     }
   }
-  return { puzzle, solution }
+  return { puzzle, solution, clues: remaining, target: clueTarget }
 }
 
 const DIFFICULTIES = ['easy', 'medium', 'hard', 'expert']
 
 export default function Sudoku() {
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('sudoku'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('sudoku', CUSTOM_SCHEMA))
   const shellCfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : PRESET_DIFFICULTIES[shellDifficulty] || PRESET_DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
   )
-  const [difficulty, setDifficulty] = useState('medium')
+  // Expert only exists as a button over the board. The other buttons pick the
+  // same modes as the shell's picker; they used to change the label only.
+  const [expert, setExpert] = useState(false)
+  const difficulty = expert ? 'expert' : shellDifficulty.toLowerCase()
+  const pickMode = (d) => {
+    setExpert(d === 'expert')
+    if (d === 'expert') return
+    const mode = d[0].toUpperCase() + d.slice(1)
+    setShellDifficulty(mode)
+    writeJSON(DIFFICULTY_KEY('sudoku'), mode)
+  }
   const [puzzle, setPuzzle] = useState(null)
   const [solution, setSolution] = useState(null)
   const [board, setBoard] = useState(null)
@@ -213,7 +235,7 @@ export default function Sudoku() {
     setGenerating(true)
     setTimeout(() => {
       // Prefer explicit shell clue count when set; fall back to legacy difficulty string.
-      const clueOrDiff = shellCfg.clueCount ?? diff
+      const clueOrDiff = diff === 'expert' ? diff : shellCfg.clueCount
       const { puzzle: p, solution: s } = generatePuzzle(clueOrDiff)
       setPuzzle(new Int8Array(p))
       setSolution(new Int8Array(s))
@@ -342,14 +364,14 @@ export default function Sudoku() {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (status === 'won') return
+      if (status === 'won' || paused || generating || e.ctrlKey && !/^[zy]$/i.test(e.key)) return
       const k = e.key
       if (k >= '1' && k <= '9') { if (selected !== null) setCell(selected, parseInt(k, 10)); return }
       if (k === '0' || k === 'Backspace' || k === 'Delete') { if (selected !== null) setCell(selected, 0); return }
       if (k === 'p' || k === 'P') return setPencilMode((m) => !m)
       if (k === 'h' || k === 'H') return useHint()
-      if (k === 'z' || k === 'Z') return undo()
-      if (k === 'y' || k === 'Y') return redo()
+      if (k === 'z' && !e.shiftKey) return undo()
+      if (k === 'y' || k === 'Y' || k === 'Z') return redo()
       if (selected === null) return
       let ns = selected
       if (k === 'ArrowLeft')  ns = Math.max(0, selected - 1)
@@ -360,7 +382,7 @@ export default function Sudoku() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selected, setCell, useHint, undo, redo, status])
+  }, [selected, setCell, useHint, undo, redo, status, paused, generating])
 
   const selectedValue = selected !== null && board ? board[selected] : 0
   const selectedRow = selected !== null ? rowOf(selected) : -1
@@ -391,29 +413,24 @@ export default function Sudoku() {
     return `${m}:${s}`
   }, [best])
 
-  const boardPx = 486
-  const cellPx = 54
+  const timerVisible = shellCfg.timerVisible !== 0 && shellCfg.timerVisible !== false
+  const cellPx = useCellSize(54, 9, 64)
+  const boardPx = cellPx * 9
 
   return (
     <GameShell
       title="Sudoku"
       category="Puzzle"
-      score={seconds}
-      best={best}
+      score={timerVisible ? timeStr : '—'}
+      best={bestStr}
+      scoreLabel="Time"
+      bestLabel="Best time"
+      trackBest={false}
+      ownEndScreen
       level={DIFFICULTIES.indexOf(difficulty) + 1}
       status={status === 'won' ? 'won' : (paused ? 'paused' : (generating ? 'ready' : 'playing'))}
       extraStats={
         <>
-          {shellCfg.timerVisible !== 0 && shellCfg.timerVisible !== false && (
-            <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Time</span>
-              <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{timeStr}</span>
-            </div>
-          )}
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Best</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{bestStr}</span>
-          </div>
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Hints</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{hintsLeft}</span>
@@ -438,7 +455,8 @@ export default function Sudoku() {
       ]}
       rules={RULES}
       difficulty={shellDifficulty}
-      onDifficultyChange={setShellDifficulty}
+      onDifficultyChange={(mode) => { setExpert(false); setShellDifficulty(mode) }}
+      onModeRestart={() => {}} // the effect on `difficulty` already deals a new board
       difficultyModes={DIFFICULTY_MODES}
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
@@ -449,7 +467,7 @@ export default function Sudoku() {
           {DIFFICULTIES.map((d) => (
             <button
               key={d}
-              onClick={() => setDifficulty(d)}
+              onClick={() => pickMode(d)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${d===difficulty ? 'bg-cyan-500 text-black border-cyan-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
             >{d}</button>
           ))}
@@ -558,7 +576,7 @@ export default function Sudoku() {
             {DIFFICULTIES.map((d) => (
               <button
                 key={d}
-                onClick={() => setDifficulty(d)}
+                onClick={() => pickMode(d)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${d===difficulty ? 'bg-cyan-500 text-black border-cyan-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
               >{d}</button>
             ))}

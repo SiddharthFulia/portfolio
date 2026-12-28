@@ -14,6 +14,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const BEST_KEY = 'arcade.flappy.best'
@@ -102,13 +104,8 @@ export default function Flappy() {
   const [status, setStatus] = useState('ready')
   const [soundOn, setSoundOn] = useState(true)
   const [gameOverInfo, setGameOverInfo] = useState(null)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    pipeGap: CUSTOM_SCHEMA.pipeGap.default,
-    pipeInterval: CUSTOM_SCHEMA.pipeInterval.default,
-    gravity: CUSTOM_SCHEMA.gravity.default,
-    flap: CUSTOM_SCHEMA.flap.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('flappy'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('flappy', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
@@ -169,8 +166,6 @@ export default function Flappy() {
     const onKey = (e) => {
       if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
         e.preventDefault(); flap()
-      } else if (e.code === 'KeyP') {
-        setStatus((prev) => prev === 'paused' ? 'playing' : prev === 'playing' ? 'paused' : prev)
       } else if (e.code === 'KeyR') {
         reset()
       }
@@ -417,6 +412,7 @@ export default function Flappy() {
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
+      pauseKey="P"
       onPause={() => setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
       rules={RULES}
@@ -435,8 +431,7 @@ export default function Flappy() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full block max-h-[80vh]"
-        style={{ aspectRatio: '3 / 4', touchAction: 'none' }}
+        style={{ ...fitBoard(3, 4), touchAction: 'none' }}
       />
     </GameShell>
   )

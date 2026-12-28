@@ -8,6 +8,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { fitBoard } from '../../components/arcade/fitBoard'
 import { getSfx } from '../../components/arcade/sfx'
 
 // ── Neural net (2 layers, dense, tanh + softmax) ─────────────
@@ -26,10 +28,10 @@ const B2_SIZE = OUTPUT             // 4
 const GENOME = W1_SIZE + B1_SIZE + W2_SIZE + B2_SIZE
 
 const RULES = [
-  { heading: 'What is this?', body: 'A live genetic algorithm running 20 snakes in parallel. Each snake carries a tiny 2-layer neural net (24 → 12 tanh → 4 argmax). Every generation the top performers cross over and mutate to produce the next.' },
+  { heading: 'What is this?', body: 'A live genetic algorithm running 10 to 50 snakes in parallel (20 on Medium). Each snake carries a tiny 2-layer neural net (24 → 12 tanh → 4 argmax). Every generation the top performers cross over and mutate to produce the next.' },
   { heading: 'Reading the screen', body: 'The big centre board shows the current best snake. The strip of mini-boards is the rest of the population. When you see one collapse into a bounded shape it\'s found a hamiltonian-like path; when they thrash randomly the net is still untrained.' },
   { heading: 'Neural net inputs', body: 'For each of 8 directions the snake sees: (a) 1 / distance to wall, (b) whether food is visible along that ray, (c) whether its own body is visible. 8 × 3 = 24 features feed into the hidden layer.' },
-  { heading: 'GA loop', body: '1. Simulate every snake until it dies (wall / self / starve @ 220 idle steps).\n2. Sort by fitness = 2^score + step_bonus − starve_penalty.\n3. Keep top 4 elite genomes untouched.\n4. Fill the rest with crossover(a, b) + mutation.\n5. Repeat.' },
+  { heading: 'GA loop', body: '1. Simulate every snake until it dies (wall / self / starve @ 220 idle steps).\n2. Sort by fitness = 2^score + step_bonus − starve_penalty.\n3. Keep the top 2 genomes untouched.\n4. Fill the rest with crossover(a, b) + mutation.\n5. Repeat.' },
   { heading: 'Controls', body: 'This is a spectator sim — there\'s no player. Use the speed slider to step 1-30× faster. Space pauses the sim.' },
   { heading: 'Difficulty', body: 'Easy = small population + low mutation, slow evolution but visible progress. Hard = large population + high mutation, chaotic but explores wider. Custom exposes population size, mutation rate, food count, and vision distance.' },
 ]
@@ -47,10 +49,7 @@ const CUSTOM_SCHEMA = {
   visionDist:   { label: 'Vision distance', min: 5, max: 20,  step: 1,   default: 15 },
 }
 
-const POP_DEFAULT = 20
-let POP = POP_DEFAULT
 const BOARD = 15
-const CELL_MINI = 12
 const CELL_HERO = 22
 const MAX_STEPS = 220     // steps without food before starve
 
@@ -116,7 +115,7 @@ const DIRS = [
 const MOVES = [[0,-1],[1,0],[0,1],[-1,0]]
 
 // Encode the snake state as INPUT floats.
-function encode(snake, food) {
+function encode(snake, vision) {
   const input = new Float32Array(INPUT)
   const head = snake.body[0]
   const bodySet = new Set(snake.body.slice(1).map(([x,y]) => x*100 + y))
@@ -125,11 +124,11 @@ function encode(snake, food) {
     let step = 1
     let sawFood = 0
     let sawSelf = 0
-    while (true) {
+    while (step <= vision) {
       const x = head[0] + dx * step
       const y = head[1] + dy * step
       if (x < 0 || y < 0 || x >= BOARD || y >= BOARD) break
-      if (x === food[0] && y === food[1]) sawFood = 1
+      if (snake.foods.some(([fx, fy]) => fx === x && fy === y)) sawFood = 1
       if (bodySet.has(x*100 + y) && !sawSelf) sawSelf = 1
       step++
     }
@@ -140,24 +139,35 @@ function encode(snake, food) {
   return input
 }
 
-function newSnake(genome) {
+// A free cell for new food, or null when the snake fills the board.
+function freeCell(s) {
+  for (let tries = 0; tries < 100; tries++) {
+    const fx = Math.floor(Math.random() * BOARD), fy = Math.floor(Math.random() * BOARD)
+    if (![...s.body, ...s.foods].some(([x, y]) => x === fx && y === fy)) return [fx, fy]
+  }
+  return null
+}
+
+function newSnake(genome, foodCount) {
   const start = Math.floor(BOARD / 2)
-  return {
+  const s = {
     genome,
     body: [[start, start], [start-1, start], [start-2, start]],
     dir: 1,          // right
-    food: [Math.floor(Math.random() * BOARD), Math.floor(Math.random() * BOARD)],
+    foods: [],
     alive: true,
     steps: 0,
     stepsSinceFood: 0,
     score: 0,
     fitness: 0,
   }
+  for (let i = 0; i < foodCount; i++) s.foods.push(freeCell(s))
+  return s
 }
 
-function stepSnake(s) {
+function stepSnake(s, vision) {
   if (!s.alive) return
-  const input = encode(s, s.food)
+  const input = encode(s, vision)
   const action = forward(s.genome, input)
   // Prevent 180° reversal on the fly — if opposite direction, keep current.
   const opp = (s.dir + 2) % 4
@@ -169,18 +179,14 @@ function stepSnake(s) {
   if (nx < 0 || ny < 0 || nx >= BOARD || ny >= BOARD) { s.alive = false; return }
   for (let i = 0; i < s.body.length; i++) if (s.body[i][0] === nx && s.body[i][1] === ny) { s.alive = false; return }
   s.body.unshift([nx, ny])
-  if (nx === s.food[0] && ny === s.food[1]) {
+  const eaten = s.foods.findIndex(([fx, fy]) => fx === nx && fy === ny)
+  if (eaten >= 0) {
     s.score += 1
     s.stepsSinceFood = 0
     // New food
-    let placed = false
-    for (let tries = 0; tries < 100; tries++) {
-      const fx = Math.floor(Math.random() * BOARD)
-      const fy = Math.floor(Math.random() * BOARD)
-      const on = s.body.some(([bx, by]) => bx === fx && by === fy)
-      if (!on) { s.food = [fx, fy]; placed = true; break }
-    }
-    if (!placed) { s.alive = false; return }
+    const cell = freeCell(s)
+    if (!cell) { s.alive = false; return }
+    s.foods[eaten] = cell
   } else {
     s.body.pop()
   }
@@ -206,16 +212,11 @@ export default function SnakeAi() {
   const [bestEver, setBestEver] = useState(0)
   const [speed, setSpeed] = useState(4)      // steps per frame multiplier
   const [status, setStatus] = useState('playing')
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    popSize: CUSTOM_SCHEMA.popSize.default,
-    mutationRate: CUSTOM_SCHEMA.mutationRate.default,
-    foodCount: CUSTOM_SCHEMA.foodCount.default,
-    visionDist: CUSTOM_SCHEMA.visionDist.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('snake-ai'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('snake-ai', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg; POP = cfg.popSize }, [cfg])
+  useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => { try { setBestEver(Number(localStorage.getItem('sid-snake-best') || 0)) } catch {} }, [])
@@ -224,7 +225,8 @@ export default function SnakeAi() {
 
   const reset = useCallback(() => {
     const pop = []
-    for (let i = 0; i < POP; i++) pop.push(newSnake(randomGenome()))
+    const { popSize, foodCount } = cfgRef.current
+    for (let i = 0; i < popSize; i++) pop.push(newSnake(randomGenome(), foodCount))
     stateRef.current = {
       pop, gen: 1, paused: false,
       history: [],       // last N generations best score
@@ -259,14 +261,14 @@ export default function SnakeAi() {
     const parents = s.pop.slice(0, 6).map((s) => s.genome)
     // Elitism — 2 top clones survive
     const nextPop = [
-      newSnake(new Float32Array(s.pop[0].genome)),
-      newSnake(new Float32Array(s.pop[1].genome)),
+      newSnake(new Float32Array(s.pop[0].genome), cfgRef.current.foodCount),
+      newSnake(new Float32Array(s.pop[1].genome), cfgRef.current.foodCount),
     ]
-    while (nextPop.length < POP) {
+    while (nextPop.length < s.pop.length) {
       const a = parents[Math.floor(Math.random() * parents.length)]
       const b = parents[Math.floor(Math.random() * parents.length)]
       const child = mutate(crossover(a, b), cfgRef.current.mutationRate)
-      nextPop.push(newSnake(child))
+      nextPop.push(newSnake(child, cfgRef.current.foodCount))
     }
     s.pop = nextPop
     s.gen++
@@ -280,15 +282,23 @@ export default function SnakeAi() {
     // Layout: 4 columns × 5 rows of mini boards on the right,
     // one big hero board on the left showing the best snake.
     const heroSize = BOARD * CELL_HERO
-    const miniSize = BOARD * CELL_MINI
-    const cols = 4
-    const rows = 5
     const gap = 6
-    const gridW = cols * miniSize + (cols - 1) * gap
-    const totalW = heroSize + 20 + gridW
-    const totalH = Math.max(heroSize + 130, rows * miniSize + (rows - 1) * gap)
-    canvas.width = totalW * dpr
-    canvas.height = totalH * dpr
+    // Mini boards shrink for big populations; the canvas is resized to fit them
+    // plus the history graph underneath.
+    let grid = null
+    const layout = (n) => {
+      const cell = n <= 20 ? 12 : 8
+      const cols = n <= 20 ? 4 : 6
+      const size = BOARD * cell
+      const rows = Math.ceil(n / cols)
+      grid = { n, cell, cols, size, rows }
+      const totalW = heroSize + 20 + cols * (size + gap) + 2
+      const totalH = Math.max(heroSize + 130, 8 + rows * (size + gap) + 56)
+      canvas.width = totalW * dpr
+      canvas.height = totalH * dpr
+      Object.assign(canvas.style, fitBoard(totalW, totalH, 85))
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     let raf = 0
@@ -306,7 +316,7 @@ export default function SnakeAi() {
       for (let i = 0; i < iters; i++) {
         let anyAlive = false
         for (const snake of s.pop) {
-          if (snake.alive) { stepSnake(snake); anyAlive = true }
+          if (snake.alive) { stepSnake(snake, cfgRef.current.visionDist); anyAlive = true }
         }
         if (!anyAlive) { advanceGeneration(); break }
       }
@@ -331,8 +341,9 @@ export default function SnakeAi() {
       }
       // Food
       ctx.fillStyle = '#ef4444'
-      const [fx, fy] = snake.food
-      ctx.beginPath(); ctx.arc(x + fx*cell + cell/2, y + fy*cell + cell/2, cell*0.4, 0, Math.PI*2); ctx.fill()
+      for (const [fx, fy] of snake.foods) {
+        ctx.beginPath(); ctx.arc(x + fx*cell + cell/2, y + fy*cell + cell/2, cell*0.4, 0, Math.PI*2); ctx.fill()
+      }
       // Body
       for (let i = snake.body.length - 1; i >= 0; i--) {
         const [bx, by] = snake.body[i]
@@ -375,11 +386,10 @@ export default function SnakeAi() {
 
     const draw = () => {
       const s = stateRef.current; if (!s) return
+      if (grid?.n !== s.pop.length) layout(s.pop.length)
+      const { cell: miniCell, cols, size: miniSize, rows } = grid
       ctx.fillStyle = '#0a0a0e'
       ctx.fillRect(0, 0, canvas.width / dpr, canvas.height / dpr)
-      const heroSize = BOARD * CELL_HERO
-      const miniSize = BOARD * CELL_MINI
-      const cols = 4, rows = 5, gap = 6
       // Hero — best living snake or #0
       let hero = s.pop.find((sn) => sn.alive) || s.pop[0]
       // Actually prefer the highest-score one for visibility
@@ -392,7 +402,7 @@ export default function SnakeAi() {
       ctx.fillText(`BEST ALIVE · score ${hero.score} · steps ${hero.steps}`, 8, heroSize + 26)
       ctx.fillStyle = '#94a3b8'
       ctx.font = '10px ui-monospace, monospace'
-      ctx.fillText(`Generation ${s.gen} · population ${POP} · genome ${GENOME}`, 8, heroSize + 42)
+      ctx.fillText(`Generation ${s.gen} · population ${s.pop.length} · genome ${GENOME}`, 8, heroSize + 42)
 
       // Heatmap of hero's W1 layer
       const hmX = 8, hmY = heroSize + 54
@@ -405,12 +415,12 @@ export default function SnakeAi() {
       // Mini boards
       const gx = heroSize + 20
       const gy = 8
-      for (let i = 0; i < POP; i++) {
+      for (let i = 0; i < s.pop.length; i++) {
         const col = i % cols
         const row = Math.floor(i / cols)
         const bx = gx + col * (miniSize + gap)
         const by = gy + row * (miniSize + gap)
-        drawBoard(s.pop[i], bx, by, CELL_MINI)
+        drawBoard(s.pop[i], bx, by, miniCell)
       }
 
       // History sparkline
@@ -462,6 +472,9 @@ export default function SnakeAi() {
       category="Strategy"
       score={bestScore}
       best={bestEver}
+      scoreLabel="Last gen best"
+      bestLabel="Best ever"
+      trackBest={false}
       level={generation}
       status={status}
       soundOn={soundOn}
@@ -514,10 +527,7 @@ export default function SnakeAi() {
         </div>
       }
     >
-      <canvas
-        ref={canvasRef}
-        style={{ width: '100%', maxHeight: '80vh', display: 'block' }}
-      />
+      <canvas ref={canvasRef} />
     </GameShell>
   )
 }

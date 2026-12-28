@@ -8,16 +8,18 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
-  { heading: 'Goal', body: 'Push every box (yellow) onto every target (green outline). Boxes on targets fill in solid green. When every target is covered the level is cleared.' },
+  { heading: 'Goal', body: 'Push every box (yellow) onto every target (green outline). Boxes on targets fill in solid green. When every box is on a target the level is cleared (some levels have spare targets).' },
   { heading: 'Controls', body: 'Arrows / WASD — move the player.\nZ — undo the last move.\nR — restart the current level.\nH — hint (BFS solver finds the next optimal push, may bail on the biggest levels).\nEsc — back to level select.' },
   { heading: 'Rules', body: 'You can only push, never pull. Boxes cannot be pushed into walls or into another box. Getting a box stuck in a corner (not on a target) is unrecoverable — undo or restart.' },
   { heading: 'Star rating', body: '1 star — solved.\n2 stars — solved within 110% of par moves.\n3 stars — solved within 75% of par moves.\nStars persist per level in localStorage.' },
   { heading: 'Hints', body: 'The hint solver runs a bounded BFS over box-push states. For small levels it finds an optimal next push instantly; for large levels it may time out and say "too complex". You have a limited hint budget per level in higher difficulties.' },
-  { heading: 'Levels', body: '20 hand-crafted levels of ramping complexity. Custom level via ?lvl=<encoded-string> in the URL, or paste a level into the editor at the bottom.' },
-  { heading: 'Difficulty', body: 'Easy = 5 hints per level, undo history unlimited, par bumped by 30%. Hard = 1 hint per level, only 5 undos, par tightened by 20%. Custom exposes level pack (which subset to include), hint budget, move counter visibility, and undo history depth.' },
+  { heading: 'Levels', body: '20 hand-crafted levels of ramping complexity. Custom level via ?lvl=<encoded-string> in the URL, or write one in the editor (Editor button), which can also copy a share link.' },
+  { heading: 'Difficulty', body: 'Easy = 5 hints per level, undo history unlimited, par bumped by 30%. Hard = 1 hint per level, only 5 undos, par tightened by 20%. Custom exposes hint budget, undo history depth, move counter visibility, and par leniency.' },
 ]
 
 const DIFFICULTIES = {
@@ -107,7 +109,7 @@ const RAW_LEVELS = [
 #      #
 # ##.# #
 # $  $ #
-# .@$. #
+# .@ . #
 # $  $ #
 # #.## #
 #      #
@@ -120,18 +122,18 @@ const RAW_LEVELS = [
 ##########`,
   // 11
   `########
-#.  .  #
+#. . . #
 #  $$  #
 # $ @$ #
 #  $$  #
-#.  .  #
+#. . . #
 ########`,
   // 12
   `#########
 #   #   #
 # $ # . #
 #  $#.  #
-# @ #   #
+# @     #
 # $ # . #
 #   #   #
 #########`,
@@ -146,16 +148,16 @@ const RAW_LEVELS = [
   `##########
 #   #    #
 # $ # $. #
-#   #    #
+#   #  . #
 # $ @  . #
-#   #    #
+#   #  . #
 # $ # $. #
 #   #    #
 ##########`,
   // 15
   `##########
 #. . . . #
-# $ $ $ $#
+#$ $ $ $ #
 #        #
 # $ $ $ $#
 # . . . .#
@@ -172,7 +174,7 @@ const RAW_LEVELS = [
   `##########
 ##...#####
 ##$$$#####
-##  ######
+##   #####
 ##  $ .  #
 ##       #
 ##@    ..#
@@ -184,7 +186,7 @@ const RAW_LEVELS = [
 #  #  #  #
 # $    $ #
 #  #  #  #
-# $    $ #
+#        #
 #   @    #
 ##########`,
   // 19
@@ -199,9 +201,9 @@ const RAW_LEVELS = [
   // 20 — grand finale
   `############
 #. . . . . #
-# $ $ $ $ $#
+#$ $ $ $ $ #
 #          #
-# $ $ $ $ $#
+#$ $ $ $ $ #
 #. . . . . #
 #     @    #
 ############`,
@@ -278,7 +280,9 @@ function decodeLevel(b64) {
   try { return decodeURIComponent(escape(atob(b64))) } catch { return null }
 }
 
-const PAR = [10, 22, 26, 34, 60, 44, 30, 60, 55, 40, 46, 44, 30, 70, 90, 24, 55, 80, 70, 100]
+// Every par leaves three stars (75% of it) within reach of a solver-checked
+// solution. Check a level with a solver before adding or changing one.
+const PAR = [10, 22, 30, 39, 67, 44, 30, 60, 74, 40, 60, 90, 32, 120, 50, 39, 25, 120, 70, 60]
 
 export default function Sokoban() {
   const canvasRef = useRef(null)
@@ -294,13 +298,10 @@ export default function Sokoban() {
   const [hint, setHint] = useState(null)
   const [state, setState] = useState(() => parseLevel(RAW_LEVELS[0]))
   const historyRef = useRef([])
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    hintBudget: CUSTOM_SCHEMA.hintBudget.default,
-    undoDepth: CUSTOM_SCHEMA.undoDepth.default,
-    showCounter: CUSTOM_SCHEMA.showCounter.default,
-    parLenience: CUSTOM_SCHEMA.parLenience.default,
-  })
+  const customRef = useRef(null)          // source of the custom level being played
+  const [shared, setShared] = useState(false)
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('sokoban'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('sokoban', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   const [hintsUsed, setHintsUsed] = useState(0)
@@ -318,6 +319,7 @@ export default function Sokoban() {
       if (raw) {
         const parsed = parseLevel(raw)
         if (parsed.player) {
+          customRef.current = raw
           setState(parsed); setShowLevelSelect(false); setLevelIdx(-1); setMoves(0)
         }
       }
@@ -325,6 +327,7 @@ export default function Sokoban() {
   }, [])
 
   const loadLevel = (idx) => {
+    if (idx !== levelIdx) setHintsUsed(0)   // the hint budget is per level
     setLevelIdx(idx)
     const parsed = parseLevel(RAW_LEVELS[idx])
     setState(parsed); setMoves(0); setStatus('playing'); setShowLevelSelect(false)
@@ -336,12 +339,7 @@ export default function Sokoban() {
   const restart = () => {
     if (levelIdx >= 0) loadLevel(levelIdx)
     else {
-      const params = new URLSearchParams(window.location.search)
-      const custom = params.get('lvl')
-      if (custom) {
-        const raw = decodeLevel(custom)
-        if (raw) setState(parseLevel(raw))
-      }
+      if (customRef.current) setState(parseLevel(customRef.current))
       setMoves(0); historyRef.current = []; setHint(null); setStatus('playing')
     }
   }
@@ -359,16 +357,17 @@ export default function Sokoban() {
 
   const tryMove = useCallback((dx, dy) => {
     if (status === 'won') return
-    setState((cur) => {
+    const cur = state
+    {
       const [px, py] = cur.player
       const nx = px + dx, ny = py + dy
-      if (cur.grid[ny]?.[nx] === '#') { sfxRef.current.hit(); return cur }
+      if (cur.grid[ny]?.[nx] === '#') { sfxRef.current.hit(); return }
       const boxIdx = cur.boxes.findIndex(([bx, by]) => bx === nx && by === ny)
       let newBoxes = cur.boxes
       if (boxIdx !== -1) {
         const bxN = nx + dx, byN = ny + dy
-        if (cur.grid[byN]?.[bxN] === '#') { sfxRef.current.hit(); return cur }
-        if (cur.boxes.some(([bx, by]) => bx === bxN && by === byN)) { sfxRef.current.hit(); return cur }
+        if (cur.grid[byN]?.[bxN] === '#') { sfxRef.current.hit(); return }
+        if (cur.boxes.some(([bx, by]) => bx === bxN && by === byN)) { sfxRef.current.hit(); return }
         newBoxes = cur.boxes.map((b, i) => i === boxIdx ? [bxN, byN] : b)
         boxSlideRef.current.push({ from: [nx, ny], to: [bxN, byN], t: 0 })
         if (cur.grid[byN]?.[bxN] === '.') sfxRef.current.pop()
@@ -401,20 +400,21 @@ export default function Sokoban() {
           })
         }
       }
-      return { ...cur, boxes: newBoxes, player: [nx, ny] }
-    })
-  }, [status, moves, levelIdx])
+      setState({ ...cur, boxes: newBoxes, player: [nx, ny] })
+    }
+  }, [status, moves, levelIdx, state])
 
   useEffect(() => {
     const onKey = (e) => {
-      if (showLevelSelect || showEditor) return
-      if (e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); tryMove(0, -1) }
-      else if (e.key === 'ArrowDown' || e.key === 's') { e.preventDefault(); tryMove(0, 1) }
-      else if (e.key === 'ArrowLeft' || e.key === 'a') { e.preventDefault(); tryMove(-1, 0) }
-      else if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); tryMove(1, 0) }
-      else if (e.key === 'z' || e.key === 'Z') undo()
-      else if (e.key === 'r' || e.key === 'R') restart()
-      else if (e.key === 'h' || e.key === 'H') runHint()
+      if (showLevelSelect || showEditor || e.ctrlKey || e.metaKey || document.querySelector('[role="dialog"]')) return
+      const k = e.key.toLowerCase()   // R is handled by the shell
+      if (k === 'arrowup' || k === 'w') { e.preventDefault(); tryMove(0, -1) }
+      else if (k === 'arrowdown' || k === 's') { e.preventDefault(); tryMove(0, 1) }
+      else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); tryMove(-1, 0) }
+      else if (k === 'arrowright' || k === 'd') { e.preventDefault(); tryMove(1, 0) }
+      else if (k === 'z') undo()
+      else if (k === 'h') runHint()
+      else if (k === 'escape') setShowLevelSelect(true)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -549,9 +549,7 @@ export default function Sokoban() {
   }, [state, hint, playerFacing])
 
   const shareUrl = () => {
-    if (levelIdx < 0) return ''
-    const raw = RAW_LEVELS[levelIdx]
-    const b64 = encodeLevel(raw)
+    const b64 = encodeLevel(editorText)
     const u = new URL(window.location.href)
     u.searchParams.set('lvl', b64)
     return u.toString()
@@ -569,6 +567,7 @@ export default function Sokoban() {
     let targetCount = 0
     for (const row of parsed.grid) for (const ch of row) if (ch === '.') targetCount++
     if (targetCount !== parsed.boxes.length) { alert(`Boxes (${parsed.boxes.length}) must equal targets (${targetCount})`); return }
+    customRef.current = editorText
     setState(parsed); setMoves(0); setStatus('playing'); setShowEditor(false); setShowLevelSelect(false); setLevelIdx(-1)
     historyRef.current = []
   }
@@ -577,14 +576,16 @@ export default function Sokoban() {
     <GameShell
       title="Sokoban"
       category="Strategy"
-      score={moves}
-      best={levelIdx >= 0 ? (PAR[levelIdx] || 0) : 0}
+      score={cfg.showCounter ? moves : '—'}
+      best={levelIdx >= 0 ? PAR[levelIdx] : '—'}
+      scoreLabel="Moves"
+      bestLabel="Par"
+      trackBest={false}
       level={levelIdx >= 0 ? levelIdx + 1 : 0}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
       onRestart={restart}
-      onPause={() => setShowLevelSelect((v) => !v)}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -596,6 +597,7 @@ export default function Sokoban() {
         { key: 'Z', label: 'Undo' },
         { key: 'R', label: 'Restart' },
         { key: 'H', label: 'Hint' },
+        { key: 'Esc', label: 'Level select' },
       ]}
       footer={
         <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -614,6 +616,7 @@ export default function Sokoban() {
             onClick={runHint}
             className="px-3 py-2 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold hover:bg-amber-500/30"
           >Hint (H)</button>
+          <Button onClick={() => setShowLevelSelect(true)} className="!h-auto !py-2 !font-semibold">Levels</Button>
           <button
             type="button"
             onClick={() => setShowEditor(true)}
@@ -692,16 +695,16 @@ export default function Sokoban() {
                     onClick={() => setShowEditor(false)}
                     className="px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-sm"
                   >Cancel</button>
-                  {levelIdx >= 0 && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const url = shareUrl()
-                        if (url) navigator.clipboard?.writeText(url).catch(() => {})
-                      }}
-                      className="ml-auto px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-sm"
-                    >Copy share URL</button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(shareUrl()).then(() => {
+                        setShared(true)
+                        setTimeout(() => setShared(false), 1500)
+                      }).catch(() => {})
+                    }}
+                    className="ml-auto px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-sm"
+                  >{shared ? 'Link copied' : 'Copy share link'}</button>
                 </div>
               </div>
             </div>

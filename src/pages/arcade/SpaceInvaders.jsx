@@ -12,6 +12,8 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -21,12 +23,12 @@ const RULES = [
   { heading: 'Bunkers', body: 'Four green bunkers sit above the player. They erode with every bullet (yours OR alien bombs) that hits them, so use them sparingly.' },
   { heading: 'Alien behaviour', body: 'The whole formation shifts side-to-side and steps down when it hits a wall. Aliens speed up as their numbers thin out. From level 3, some bombs are "smart bombs" that home in on you.' },
   { heading: 'UFO', body: 'The pink saucer streaks across the top every 400–800 ticks. It is worth big points but never bombs you.' },
-  { heading: 'Lives', body: 'You start with 3 lives. Getting bombed costs a life (and a small stun frame). Zero lives ends the game.' },
+  { heading: 'Lives', body: 'You start with 3 lives (4 on Easy). Getting bombed costs a life (and a small stun frame). Zero lives ends the game.' },
   { heading: 'Difficulty', body: 'Easy slows the march, lowers bomb frequency and gives 4 lives. Hard doubles bomb rate, speeds the march, and raises smart-bomb chance. Custom exposes march speed, fire rate, UFO frequency and bunker HP.' },
 ]
 
 const DIFFICULTIES = {
-  Easy:   { stepBase: 60, shootChance: 0.18, ufoInterval: 800, bunkerHp: 4 },
+  Easy:   { stepBase: 60, shootChance: 0.18, ufoInterval: 800, bunkerHp: 4, lives: 4 },
   Medium: { stepBase: 45, shootChance: 0.30, ufoInterval: 500, bunkerHp: 3 },
   Hard:   { stepBase: 30, shootChance: 0.55, ufoInterval: 300, bunkerHp: 2 },
 }
@@ -99,19 +101,17 @@ export default function SpaceInvaders() {
 
   const [score, setScore] = useState(0)
   const [level, setLevel] = useState(1)
-  const [lives, setLives] = useState(3)
   const [status, setStatus] = useState('playing')
   const [soundOn, setSoundOn] = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('space-invaders'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('space-invaders', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium,
     [difficulty, customValues],
   )
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
+  const [lives, setLives] = useState(() => cfg.lives || 3)
 
   const stateRef = useRef({
     player: { x: W / 2 - PLAYER_W / 2, hit: 0 },
@@ -151,7 +151,7 @@ export default function SpaceInvaders() {
     }
     const bunkers = []
     for (let i = 0; i < 4; i++) {
-      const bx = 80 + i * (W - 160) / 3
+      const bx = 80 + i * (W - 160 - BUNKER_SPRITE[0].length * 6) / 3
       const by = H - 160
       const bunkerHp = cfgRef.current.bunkerHp || 3
       const cells = BUNKER_SPRITE.map((row) => row.split('').map((v) => v === '1' ? bunkerHp : 0))
@@ -168,7 +168,7 @@ export default function SpaceInvaders() {
   }, [])
 
   const reset = useCallback(() => {
-    setScore(0); setLevel(1); setLives(3); setStatus('playing')
+    setScore(0); setLevel(1); setLives(cfgRef.current.lives || 3); setStatus('playing')
     stateRef.current.player = { x: W / 2 - PLAYER_W / 2, hit: 0 }
     buildWave(1)
   }, [buildWave])
@@ -489,24 +489,22 @@ export default function SpaceInvaders() {
   }, [status, level, lives, buildWave, sfx])
 
   // Touch button binder.
-  const bindTouch = (key, on) => (e) => {
-    e.preventDefault()
-    stateRef.current.keys[key] = on
+  // Held for as long as the finger or mouse button is down on it.
+  const hold = (key) => {
+    const set = (on) => () => { stateRef.current.keys[key] = on }
+    return { onPointerDown: set(true), onPointerUp: set(false), onPointerLeave: set(false), onPointerCancel: set(false) }
   }
 
   const mobilePad = (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-3 touch-none select-none">
       <button type="button"
-        onTouchStart={bindTouch('left', true)} onTouchEnd={bindTouch('left', false)}
-        onMouseDown={bindTouch('left', true)} onMouseUp={bindTouch('left', false)} onMouseLeave={bindTouch('left', false)}
+        {...hold('left')}
         className="w-14 h-14 rounded-full bg-white/10 border border-white/30 text-ink-1 text-2xl font-bold active:bg-white/20">←</button>
       <button type="button"
-        onTouchStart={bindTouch('right', true)} onTouchEnd={bindTouch('right', false)}
-        onMouseDown={bindTouch('right', true)} onMouseUp={bindTouch('right', false)} onMouseLeave={bindTouch('right', false)}
+        {...hold('right')}
         className="w-14 h-14 rounded-full bg-white/10 border border-white/30 text-ink-1 text-2xl font-bold active:bg-white/20">→</button>
       <button type="button"
-        onTouchStart={bindTouch('fire', true)} onTouchEnd={bindTouch('fire', false)}
-        onMouseDown={bindTouch('fire', true)} onMouseUp={bindTouch('fire', false)} onMouseLeave={bindTouch('fire', false)}
+        {...hold('fire')}
         className="w-16 h-16 rounded-full bg-rose-500/30 border border-rose-400 text-ink-1 text-sm font-bold active:bg-rose-500/50">FIRE</button>
     </div>
   )
@@ -536,7 +534,7 @@ export default function SpaceInvaders() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[78vh] block bg-bg" />
+      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H, 78)} />
     </GameShell>
   )
 }

@@ -47,9 +47,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { CATEGORY_ACCENTS, GAMES } from './gameRegistry'
+import { CATEGORY_ACCENTS, PLAYABLE_GAMES } from './gameRegistry'
 import GameRules from './GameRules'
 import DifficultySelect from './DifficultySelect'
+import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
 import MediaPoster from '../redesign/media/MediaPoster'
 
 /* ── localStorage helpers ──────────────────────────────
@@ -153,6 +154,7 @@ const STATUS_HUES = {
   won:     { label: 'Cleared',   hue: 'var(--fuchsia)',  pulse: false },
   ready:   { label: 'Ready',     hue: 'var(--cat-eng)',  pulse: false },
   idle:    { label: 'Ready',     hue: 'var(--cat-eng)',  pulse: false },
+  soon:    { label: 'Coming soon', hue: 'var(--accent)', pulse: false }, // placeholder page, nothing to play yet
 }
 
 const StatusPill = ({ status, reducedMotion }) => {
@@ -240,54 +242,54 @@ const IconPlay     = () => (<svg viewBox="0 0 24 24" width="14" height="14" fill
 const IconReload   = () => (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4a8 8 0 1 0 7.74 10h-2.09A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>)
 const IconHelp     = () => (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><line x1="12" y1="17" x2="12" y2="17"/></svg>)
 
-const DIFFICULTY_KEY        = (slug) => `codex.${slug}.difficulty`
-const CUSTOM_KEY            = (slug) => `codex.${slug}.custom`
-const LEGACY_DIFFICULTY_KEY = (slug) => `arcade.${slug}.difficulty`
-const LEGACY_CUSTOM_KEY     = (slug) => `arcade.${slug}.custom`
-
-function readJSON(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key)
-    if (!raw) return fallback
-    return JSON.parse(raw)
-  } catch { return fallback }
-}
-function writeJSON(key, val) {
-  try { localStorage.setItem(key, JSON.stringify(val)) } catch { /* private mode */ }
-}
-
-/* Migrate an `arcade.*` JSON entry to the equivalent `codex.*` key if
- * the new one is empty. Returns the parsed value (from either key) or
- * null if neither is present. Only runs once per slug via the boot
- * effect below. */
-function readJSONWithMigration(newKey, legacyKey, fallback) {
-  try {
-    const rawNew = localStorage.getItem(newKey)
-    if (rawNew !== null && rawNew !== '') {
-      return JSON.parse(rawNew)
-    }
-    const rawLegacy = localStorage.getItem(legacyKey)
-    if (rawLegacy !== null && rawLegacy !== '') {
-      try { localStorage.setItem(newKey, rawLegacy) } catch { /* private mode */ }
-      return JSON.parse(rawLegacy)
-    }
-    return fallback
-  } catch {
-    return fallback
-  }
-}
-
 /* ── Main component ──────────────────────────────── */
+function UpNext({ games }) {
+  return (
+    <>
+      <div className="text-[10px] font-mono uppercase tracking-widest text-ink-3 mb-2">
+        Up next
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {games.map((g) => (
+          <Link
+            key={g.slug}
+            to={`/codex/${g.slug}`}
+            className="group/next rounded-lg border border-line bg-surface-1 overflow-hidden hover:border-line-strong transition-colors"
+          >
+            <MediaPoster
+              slug={`codex-${g.slug}`}
+              title={g.title}
+              alt={`${g.title} gameplay`}
+              className="aspect-[8/5]"
+            />
+            <span className="block px-2 py-2 text-[11px] font-medium leading-tight text-ink-2 group-hover/next:text-ink-1 break-words">
+              {g.title}
+            </span>
+          </Link>
+        ))}
+      </div>
+    </>
+  )
+}
+
 export default function GameShell({
   slug,                      // optional — auto-derived from /codex/:slug URL
   title = 'Game',
   category = 'Arcade',       // one of gameRegistry.CATEGORIES
   score = 0,
   best,                      // optional — shell tracks its own if unset
+  scoreLabel = 'Score',      // what the two stat tiles really show, e.g.
+  bestLabel = 'Best',        // 'Time' / 'Best time' or 'You' / 'AI'
+  trackBest = true,          // false when a bigger `score` isn't better —
+                             // nothing is then saved as a high score
   level,                     // optional — hidden if not passed
-  status = 'playing',        // playing | paused | over | won | ready | idle
+  status = 'playing',        // playing | paused | over | won | ready | idle | soon
   onRestart,
   onPause,
+  ownEndScreen = false,      // the game draws its own result screen inside children
+  pausedCover = true,        // false for sandboxes you keep editing while paused
+  restartKey = true,         // false when R is a letter the game needs (Wordle)
+  pauseKey = 'Space',        // 'P' for games where Space is an action key
   soundOn = true,
   onSoundToggle,
   controls = [],             // [{ key: 'Space', label: 'Fire' }, …]
@@ -299,6 +301,8 @@ export default function GameShell({
   rules = null,              // [{ heading, body }] — surfaces a "?" button
   difficulty,                // current mode string; if omitted, picker is hidden
   onDifficultyChange,        // (mode) => void
+  onModeRestart,             // optional — run after a mode change instead of
+                             // onRestart (e.g. when that starts play at once)
   difficultyModes = ['Easy', 'Medium', 'Hard', 'Custom'],
   customSchema = null,       // { key: { label, min, max, step, default } }
   customValues = {},         // { key: value }
@@ -312,22 +316,32 @@ export default function GameShell({
   // Auto-persist best. If the caller doesn't pass `best`, we track it
   // internally so the game-over overlay can still say "New high score".
   const [internalBest, setInternalBest] = useState(() => readBest(resolvedSlug))
-  const displayBest = best ?? internalBest
+  // Never below the score on screen — many games save their best at game over only.
+  const displayBest = trackBest && typeof best === 'number' ? Math.max(best, Number(score) || 0) : best ?? internalBest
 
   // Bump best when score exceeds it. Runs on every score change; cheap.
+  // Saved even when the caller keeps its own `best`, because the hub reads
+  // this key — comparing against the caller's value skipped the save
+  // whenever the game had already bumped it in the same render.
   useEffect(() => {
-    if (typeof score !== 'number' || !Number.isFinite(score)) return
-    if (score > displayBest) {
-      setInternalBest(score)
-      writeBest(resolvedSlug, score)
+    if (!trackBest) {
+      // Older builds saved these too (e.g. the slowest Sudoku) — drop them.
+      try { localStorage.removeItem(bestKey(resolvedSlug)); localStorage.removeItem(legacyBestKey(resolvedSlug)) } catch { /* private mode */ }
+      return
     }
-  }, [score, displayBest, resolvedSlug])
+    const top = Math.max(Number(score) || 0, Number(best) || 0)
+    if (top > internalBest) {
+      setInternalBest(top)
+      writeBest(resolvedSlug, top)
+    }
+  }, [score, best, internalBest, resolvedSlug, trackBest])
 
   // Record "last played" recency for the hub's Continue-playing row.
   // Pure chrome — never read back by the shell itself.
+  const comingSoon = status === 'soon'
   useEffect(() => {
-    touchRecent(resolvedSlug)
-  }, [resolvedSlug])
+    if (!comingSoon) touchRecent(resolvedSlug)
+  }, [resolvedSlug, comingSoon])
 
   // Capture whether the current game-over screen is a NEW high — sampled
   // once when status flips to `over` so we don't flicker as best updates.
@@ -338,83 +352,77 @@ export default function GameShell({
       // score has already been folded into best via the effect above.
       // A "new high" is one where the game-over score EQUALS best AND
       // best was raised in this game (score > 0).
-      setIsNewHigh(score > 0 && score >= displayBest)
+      setIsNewHigh(trackBest && score > 0 && score >= displayBest)
     }
     if (status !== 'over') setIsNewHigh(false)
     prevStatus.current = status
-  }, [status, score, displayBest])
+  }, [status, score, displayBest, trackBest])
 
-  // Space toggles pause; R restarts. Skip when focus is in an input so
-  // Wordle etc. don't lose their keystrokes to the shell.
+  const [rulesOpen, setRulesOpen] = useState(false)
+  const showGameOverOverlay = status === 'over' || status === 'won'
+  // A game with its own end screen keeps it. The generic card used to sit on top
+  // and block its buttons ("Next level", "Keep going", "Pick another track").
+  const ownEnd = ownEndScreen || Boolean(overlay)
+
+  // pauseKey toggles pause; R restarts. Skip when focus is in an input so
+  // Wordle etc. don't lose their keystrokes to the shell. The handlers sit
+  // in a ref so the listener never re-subscribes: a game handler that
+  // re-rendered on the same keypress used to swallow the shell's shortcut.
+  const keysRef = useRef({})
+  const keyNames = status === 'playing' || status === 'ready' ? controls.map((c) => c.key).join(' ') : ''
+  keysRef.current = { keyNames, onPause: showGameOverOverlay ? undefined : onPause, onRestart, pauseKey, restartKey, rulesOpen, onModeRestart: onModeRestart || onRestart }
   useEffect(() => {
     const onKey = (e) => {
+      const { keyNames, onPause, onRestart, pauseKey, restartKey, rulesOpen } = keysRef.current
+      if (e.ctrlKey || e.metaKey || e.altKey || rulesOpen) return
       const t = e.target
       const tag = t?.tagName
       if (tag === 'INPUT' || tag === 'TEXTAREA' || t?.isContentEditable) return
-      if (e.code === 'Space' && onPause) {
+      // Keys the game lists as controls play the game, they don't scroll the page.
+      if ((/^Arrow/.test(e.code) && /[←→↑↓]|arrow/i.test(keyNames)) || (e.code === 'Space' && /space/i.test(keyNames))) e.preventDefault()
+      if (e.repeat) return
+      if (e.code === (pauseKey === 'P' ? 'KeyP' : 'Space') && onPause) {
         e.preventDefault()
         onPause()
-      } else if ((e.key === 'r' || e.key === 'R') && onRestart) {
+      } else if ((e.key === 'r' || e.key === 'R') && restartKey && onRestart) {
         onRestart()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onPause, onRestart])
+  }, [])
 
   const accent = CATEGORY_ACCENTS[category] || CATEGORY_ACCENTS.Arcade
-  const showPausedOverlay   = status === 'paused'
-  const showGameOverOverlay = status === 'over' || status === 'won'
+  const showPausedOverlay   = status === 'paused' && pausedCover
 
-  const [rulesOpen, setRulesOpen] = useState(false)
   const hasRules = Array.isArray(rules) && rules.length > 0
   const hasDifficulty = typeof difficulty === 'string' && typeof onDifficultyChange === 'function'
 
   // Three "Up next" picks for the game-over overlay — same category
   // first, then registry order. Presentation only.
   const nextPicks = useMemo(() => {
-    const same   = GAMES.filter((g) => g.category === category && g.slug !== resolvedSlug)
-    const others = GAMES.filter((g) => g.category !== category && g.slug !== resolvedSlug)
+    const same   = PLAYABLE_GAMES.filter((g) => g.category === category && g.slug !== resolvedSlug)
+    const others = PLAYABLE_GAMES.filter((g) => g.category !== category && g.slug !== resolvedSlug)
     return [...same, ...others].slice(0, 3)
   }, [category, resolvedSlug])
 
-  // Persist difficulty + custom values per slug. Migrates any legacy
-  // `arcade.<slug>.difficulty` / `arcade.<slug>.custom` entry forward
-  // to the `codex.*` namespace transparently on first mount.
-  const bootRef = useRef(false)
+  // Restart after a difficulty change — but only once the game has
+  // re-rendered AND run its own effects with the new mode. Calling
+  // onRestart straight away used the previous render's closure, so every
+  // pick started a game with the difficulty chosen before it.
+  const [modeRestart, setModeRestart] = useState(0)
+  const changeDifficulty = (m) => {
+    onDifficultyChange(m)
+    setModeRestart((n) => n + 1)
+  }
   useEffect(() => {
-    if (bootRef.current || !resolvedSlug) return
-    bootRef.current = true
-    if (hasDifficulty) {
-      const stored = readJSONWithMigration(
-        DIFFICULTY_KEY(resolvedSlug),
-        LEGACY_DIFFICULTY_KEY(resolvedSlug),
-        null
-      )
-      if (stored && stored !== difficulty && difficultyModes.includes(stored)) {
-        onDifficultyChange(stored)
-      }
-      if (onCustomChange && customSchema) {
-        const storedCustom = readJSONWithMigration(
-          CUSTOM_KEY(resolvedSlug),
-          LEGACY_CUSTOM_KEY(resolvedSlug),
-          null
-        )
-        if (storedCustom && typeof storedCustom === 'object') {
-          // merge only known keys — schema is source of truth so
-          // stale keys from an older customSchema get dropped
-          const filtered = {}
-          for (const k of Object.keys(customSchema)) {
-            if (k in storedCustom) filtered[k] = storedCustom[k]
-            else filtered[k] = customValues[k] ?? customSchema[k].default
-          }
-          onCustomChange(filtered)
-        }
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resolvedSlug])
+    if (!modeRestart) return
+    const id = setTimeout(() => keysRef.current.onModeRestart?.(), 0)
+    return () => clearTimeout(id)
+  }, [modeRestart])
 
+  // Persist difficulty + custom values per slug. Games read them back
+  // through savedMode.js when they mount.
   useEffect(() => {
     if (!resolvedSlug || !hasDifficulty) return
     writeJSON(DIFFICULTY_KEY(resolvedSlug), difficulty)
@@ -485,7 +493,7 @@ export default function GameShell({
               onPause; that hides this button entirely so nothing on the
               top bar looks mid-freeze on a fresh game. When the game IS
               currently paused, the button flips to a Play glyph. */}
-          {onPause && (
+          {onPause && !showGameOverOverlay && (
             <IconBtn
               onClick={onPause}
               tone={status === 'paused' ? 'primary' : 'default'}
@@ -512,8 +520,8 @@ export default function GameShell({
         {/* Left rail (desktop) / horizontal HUD strip (mobile) */}
         <aside className="lg:w-60 shrink-0">
           <div className="glass-surface rounded-2xl px-3 py-3 flex lg:flex-col flex-row flex-wrap items-start lg:items-stretch gap-2 lg:gap-2">
-            <Stat label="Score" value={scoreStr} big accent="amber" />
-            <Stat label="Best"  value={bestStr}       accent="rose" />
+            {!comingSoon && <Stat label={scoreLabel} value={scoreStr} big accent="amber" />}
+            {!comingSoon && <Stat label={bestLabel} value={bestStr}       accent="rose" />}
             {typeof level === 'number' && <Stat label="Level" value={level} accent="fuchsia" />}
             {extraStats}
             <div className="lg:mt-1 self-center lg:self-start">
@@ -528,7 +536,7 @@ export default function GameShell({
               <DifficultySelect
                 modes={difficultyModes}
                 value={difficulty}
-                onChange={(m) => { onDifficultyChange(m); onRestart?.() }}
+                onChange={changeDifficulty}
                 customSchema={customSchema}
                 customValues={customValues}
                 onCustomChange={onCustomChange}
@@ -543,18 +551,14 @@ export default function GameShell({
         </aside>
 
         {/* Center — the game itself.
-            Deliberately NOT `flex-1 min-h-[50vh]`. Games whose canvas is
-            smaller than the viewport (Sudoku, Morris, board games) were
-            leaving a huge dead black band under the play area because
-            the container was stretching to fill remaining space. Now the
-            main column sizes to its natural content and the shell's
-            bottom bar rides up under the board — no phantom black.
-            Width-wise, canvases render full-width on mobile and at their
-            largest crisp fit on desktop: `w-full h-auto` display scaling
-            preserves each game's aspect ratio (replaced-element max-h
-            rules shrink width proportionally, never distort), and
-            backing stores stay untouched so pointer mapping is safe. */}
-        <main className="relative flex flex-col min-w-0">
+            `lg:flex-1` gives the board the whole column beside the stat
+            rail. Without it the column shrank to its content, and games
+            with no fixed-width child (Whack, Reaction, Rhythm Tap) were
+            0px wide. On mobile the layout is a column, so no flex-1 there:
+            it would stretch the board area and leave a black band.
+            Canvases size themselves with `fitBoard`, which keeps their
+            proportions. */}
+        <main className="relative lg:flex-1 flex flex-col min-w-0">
           <div className="relative flex items-center justify-center">
             <div className="relative w-full rounded-2xl overflow-hidden bg-bg border border-line shadow-elevated">
               {children}
@@ -568,7 +572,7 @@ export default function GameShell({
                       Paused
                     </div>
                     <div className="text-ink-2 text-sm inline-flex items-center gap-1.5">
-                      <Key>Space</Key>
+                      <Key>{pauseKey}</Key>
                       to resume
                     </div>
                   </div>
@@ -576,7 +580,7 @@ export default function GameShell({
               )}
 
               {/* Game over / won overlay — glass card + replay + next picks */}
-              {showGameOverOverlay && (
+              {showGameOverOverlay && !ownEnd && (
                 <div className={`absolute inset-0 z-10 bg-bg/60 backdrop-blur-sm flex overflow-y-auto p-4 ${reducedMotion ? '' : 'transition-opacity duration-200'}`}>
                   <div className="glass-surface rounded-2xl m-auto w-full max-w-sm px-6 py-6 text-center">
                     <div className={`font-poppins font-black text-3xl sm:text-4xl mb-3 ${status === 'won' ? '' : 'text-grad'}`}
@@ -585,9 +589,9 @@ export default function GameShell({
                       {status === 'won' ? 'You won!' : 'Game Over'}
                     </div>
                     <div className="text-ink-2 mb-2">
-                      Score <span className="font-bold text-ink-1 tabular-nums">{scoreStr}</span>
+                      {scoreLabel} <span className="font-bold text-ink-1 tabular-nums">{scoreStr}</span>
                       <span className="text-ink-3 mx-2">·</span>
-                      Best <span className="font-bold text-ink-1 tabular-nums">{bestStr}</span>
+                      {bestLabel} <span className="font-bold text-ink-1 tabular-nums">{bestStr}</span>
                     </div>
                     {isNewHigh ? (
                       <div className="text-accent text-sm font-semibold mb-4">
@@ -607,37 +611,16 @@ export default function GameShell({
                       </button>
                     )}
 
-                    {nextPicks.length > 0 && (
-                      <div className="mt-6 pt-4 border-t border-line text-left">
-                        <div className="text-[10px] font-mono uppercase tracking-widest text-ink-3 mb-2">
-                          Up next
-                        </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          {nextPicks.map((g) => (
-                            <Link
-                              key={g.slug}
-                              to={`/codex/${g.slug}`}
-                              className="group/next rounded-lg border border-line bg-surface-1 overflow-hidden hover:border-line-strong transition-colors"
-                            >
-                              <MediaPoster
-                                slug={`codex-${g.slug}`}
-                                title={g.title}
-                                alt={`${g.title} gameplay`}
-                                className="aspect-[8/5]"
-                              />
-                              <span className="block px-2 py-2 text-[11px] font-medium leading-tight text-ink-2 group-hover/next:text-ink-1 break-words">
-                                {g.title}
-                              </span>
-                            </Link>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                    {nextPicks.length > 0 && <div className="mt-6 pt-4 border-t border-line text-left"><UpNext games={nextPicks} /></div>}
                   </div>
                 </div>
               )}
             </div>
           </div>
+
+          {showGameOverOverlay && ownEnd && nextPicks.length > 0 && (
+            <div className="mt-4 w-full max-w-sm mx-auto"><UpNext games={nextPicks} /></div>
+          )}
 
           {/* Mobile touch controls — always visible below the viewport on
               <lg screens (never behind hover), above the bottom bar */}
@@ -667,7 +650,7 @@ export default function GameShell({
           {controls.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
               {controls.map((c, i) => (
-                <span key={i} className="inline-flex items-center gap-1.5 text-xs text-ink-2 whitespace-nowrap">
+                <span key={i} className="inline-flex items-center gap-1.5 text-xs text-ink-2 sm:whitespace-nowrap">
                   <Key>{c.key}</Key>
                   <span>{c.label}</span>
                 </span>

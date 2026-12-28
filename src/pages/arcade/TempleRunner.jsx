@@ -17,6 +17,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './temple-runner/rules'
 
@@ -32,6 +34,7 @@ const mulberry32 = (a) => () => {
 const LOGICAL_W = 480
 const LOGICAL_H = 700
 const HORIZON_Y = 220
+const GROUND_Y = LOGICAL_H - 88 // where the runner's feet are (z = 0)
 const LANE_X = [-0.35, 0, 0.35]
 
 const readBest = () => { try { return parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0 } catch { return 0 } }
@@ -42,11 +45,13 @@ const readUpg = () => {
 const writeUpg = (v) => { try { localStorage.setItem(UPG_KEY, JSON.stringify(v)) } catch {} }
 
 const project = (laneOffX, z) => {
-  const scale = 1 / (1 + z * 0.02)
+  const scale = 1 / (1 + z * 0.08)
   const x = LOGICAL_W / 2 + laneOffX * (LOGICAL_W * 0.55) * scale
-  const y = HORIZON_Y + (LOGICAL_H - HORIZON_Y) * (1 - scale) + 20 * scale
+  const y = HORIZON_Y + (GROUND_Y - HORIZON_Y) * scale
   return { x, y, scale }
 }
+
+const laneX = (lane) => project(LANE_X[lane], 0).x
 
 const genMissions = (rand) => {
   const pool = [
@@ -87,13 +92,8 @@ export default function TempleRunner() {
   const [gameOver, setGameOver] = useState(null)
   const [missions, setMissions] = useState([])
   const [upgrades, setUpgrades] = useState(readUpg())
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    baseSpeed: CUSTOM_SCHEMA.baseSpeed.default,
-    turnRate: CUSTOM_SCHEMA.turnRate.default,
-    obstacleInterval: CUSTOM_SCHEMA.obstacleInterval.default,
-    sprintBonus: CUSTOM_SCHEMA.sprintBonus.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('temple-runner'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('temple-runner', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
@@ -135,6 +135,8 @@ export default function TempleRunner() {
       slideCount: 0,
       jumpCount: 0,
       monkeyProx: 0.2,
+      sprint: false,   // Shift is held
+      stamina: 1,
       shake: 0,
       alive: true,
       splat: null,
@@ -178,7 +180,7 @@ export default function TempleRunner() {
     const s = stateRef.current
     if (!s || !s.alive) return
     if (s.jumpH <= 0.01 && s.slide <= 0) {
-      s.jumpVy = -560
+      s.jumpVy = -7
       s.jumpH = 0.001
       s.jumpCount += 1
       sfx.jump()
@@ -205,12 +207,13 @@ export default function TempleRunner() {
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); startIfReady(); changeLane(1) }
       else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') { e.preventDefault(); startIfReady(); doJump() }
       else if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); startIfReady(); doSlide() }
-      else if (e.code === 'KeyP') setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)
-      else if (e.code === 'KeyR') reset()
+      else if (e.key === 'Shift' && !e.repeat && stateRef.current) stateRef.current.sprint = true
     }
+    const onKeyUp = (e) => { if (e.key === 'Shift' && stateRef.current) stateRef.current.sprint = false }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [changeLane, doJump, doSlide, reset, startIfReady])
+    window.addEventListener('keyup', onKeyUp)
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', onKeyUp) }
+  }, [changeLane, doJump, doSlide, startIfReady])
 
   useEffect(() => {
     const c = canvasRef.current
@@ -246,7 +249,7 @@ export default function TempleRunner() {
     let last = performance.now()
 
     const step = (t) => {
-      const dt = Math.min(0.033, (t - last) / 1000); last = t
+      const dt = Math.max(0, Math.min(0.033, (t - last) / 1000)); last = t // the first frame can predate `last`
       const s = stateRef.current
       if (!s) { rafRef.current = requestAnimationFrame(step); return }
       if (status === 'playing') update(s, dt)
@@ -262,7 +265,7 @@ export default function TempleRunner() {
 
     // Jump physics
     if (s.jumpH > 0 || s.jumpVy !== 0) {
-      s.jumpVy += 1400 * dt
+      s.jumpVy += 17.5 * dt
       s.jumpH -= s.jumpVy * dt
       if (s.jumpH < 0) { s.jumpH = 0; s.jumpVy = 0 }
     }
@@ -273,7 +276,10 @@ export default function TempleRunner() {
     if (s.runTime > 0.09) { s.runTime = 0; s.runFrame = (s.runFrame + 1) % 3 }
 
     // Distance
-    const speedMult = 1 + (upgrades.speedBonus || 0)
+    const sprinting = s.sprint && s.stamina > 0
+    s.stamina = sprinting ? Math.max(0, s.stamina - dt * 0.5) : Math.min(1, s.stamina + dt * 0.15)
+    if (s.stamina === 0) s.sprint = false // let go and press again
+    const speedMult = (1 + (upgrades.speedBonus || 0)) * (sprinting ? cfgRef.current.sprintBonus : 1)
     const speed = s.speed * speedMult
     s.distance += speed * dt
     // Move things toward player in z
@@ -316,6 +322,7 @@ export default function TempleRunner() {
       onDeath(s, 'faceplant')
       break
     }
+    if (!s.alive) return // the score saved at the crash is the final one
 
     // Coins
     for (const c of s.coins) {
@@ -323,8 +330,9 @@ export default function TempleRunner() {
       if (c.lane === s.lane && c.z > -0.5 && c.z < 0.7 && Math.abs(s.jumpH - c.h) < 0.6) {
         c.taken = true
         s.coinCount += 1
+        s.monkeyProx -= 0.01
         setCoins(s.coinCount)
-        s.floaters.push({ x: LOGICAL_W / 2 + LANE_X[c.lane] * 200, y: LOGICAL_H * 0.6, t: 0, text: '+1' })
+        s.floaters.push({ x: laneX(c.lane), y: LOGICAL_H * 0.6, t: 0, text: '+1' })
         sfx.coin()
       }
     }
@@ -334,15 +342,18 @@ export default function TempleRunner() {
       if (g.lane === s.lane && g.z > -0.5 && g.z < 0.7) {
         g.taken = true
         s.gemCount += 1
+        s.monkeyProx -= 0.1
         setGems(s.gemCount)
-        s.floaters.push({ x: LOGICAL_W / 2 + LANE_X[g.lane] * 200, y: LOGICAL_H * 0.5, t: 0, text: '💎 +25' })
+        s.floaters.push({ x: laneX(g.lane), y: LOGICAL_H * 0.5, t: 0, text: '💎 +25' })
         s.distance += 25   // bonus metres
         sfx.win()
       }
     }
 
-    // Monkey proximity — climbs slowly, kicked down by turns / gems
-    s.monkeyProx = Math.min(1, s.monkeyProx + dt * 0.06)
+    // Monkey proximity — climbs slowly; turns, coins, gems and sprinting push
+    // it back. Tied to the turn rate: at a flat 0.06 it always caught you
+    // within half a minute, because turns couldn't come often enough.
+    s.monkeyProx = Math.max(0, Math.min(1, s.monkeyProx + dt * (sprinting ? -0.1 : 0.04 * cfgRef.current.turnRate)))
     setMonkey(s.monkeyProx)
     if (s.monkeyProx >= 0.999) onDeath(s, 'caught')
 
@@ -381,7 +392,7 @@ export default function TempleRunner() {
 
     // Trail
     if (s.jumpH <= 0.05 && s.slide <= 0 && Math.random() < 0.6) {
-      s.trail.push({ x: LOGICAL_W / 2 + LANE_X[s.lane] * 200 * 0.9, y: LOGICAL_H - 110, vx: (Math.random() - 0.5) * 40, vy: 30 + Math.random() * 40, t: 0 })
+      s.trail.push({ x: laneX(s.lane), y: LOGICAL_H - 110, vx: (Math.random() - 0.5) * 40, vy: 30 + Math.random() * 40, t: 0 })
     }
     for (const q of s.trail) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt }
     s.trail = s.trail.filter((q) => q.t < 0.6)
@@ -399,7 +410,7 @@ export default function TempleRunner() {
     s.alive = false
     s.shake = 4
     sfx.death()
-    s.splat = Array.from({ length: 20 }, () => ({ x: LOGICAL_W / 2 + LANE_X[s.lane] * 200, y: LOGICAL_H - 130, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 260, r: 3 + Math.random() * 3, c: ['#eab308', '#dc2626', '#fff'][(Math.random() * 3) | 0], t: 0 }))
+    s.splat = Array.from({ length: 20 }, () => ({ x: laneX(s.lane), y: LOGICAL_H - 130, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 260, r: 3 + Math.random() * 3, c: ['#eab308', '#dc2626', '#fff'][(Math.random() * 3) | 0], t: 0 }))
     const final = s.score
     setStatus('over')
     setGameOver({ score: final, coins: s.coinCount, gems: s.gemCount, cause })
@@ -429,7 +440,7 @@ export default function TempleRunner() {
           </ul>
           {(upgrades.gems || 0) > 0 && (
             <div className="text-[10px] text-fuchsia-300 mt-3">
-              Permanent: +{Math.round(((upgrades.speedBonus || 0) * 100))}% speed · {upgrades.gems || 0} runs completed
+              Permanent: +{Math.round(((upgrades.speedBonus || 0) * 100))}% speed · {upgrades.gems || 0} missions completed
             </div>
           )}
         </div>
@@ -452,6 +463,7 @@ export default function TempleRunner() {
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
+      pauseKey="P"
       onPause={() => setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
       rules={RULES}
@@ -484,6 +496,7 @@ export default function TempleRunner() {
         { key: '← / →', label: 'Turn / lane' },
         { key: '↑', label: 'Jump' },
         { key: '↓', label: 'Slide' },
+        { key: 'Shift', label: 'Sprint' },
         { key: 'Swipe', label: 'All (mobile)' },
         { key: 'P', label: 'Pause' },
         { key: 'R', label: 'Restart' },
@@ -509,8 +522,7 @@ export default function TempleRunner() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full block max-h-[80vh]"
-        style={{ aspectRatio: '3 / 4', touchAction: 'none' }}
+        style={{ ...fitBoard(3, 4), touchAction: 'none' }}
       />
     </GameShell>
   )
@@ -587,10 +599,10 @@ function draw(ctx, canvas, s, status, reduced) {
   // Path (stone-tiled)
   ctx.fillStyle = '#a8a29e'
   ctx.beginPath()
-  ctx.moveTo(LOGICAL_W / 2 - 40, HORIZON_Y)
-  ctx.lineTo(LOGICAL_W / 2 + 40, HORIZON_Y)
-  ctx.lineTo(LOGICAL_W * 0.9, LOGICAL_H + 40)
-  ctx.lineTo(LOGICAL_W * 0.1, LOGICAL_H + 40)
+  ctx.moveTo(LOGICAL_W / 2 - 6, HORIZON_Y)
+  ctx.lineTo(LOGICAL_W / 2 + 6, HORIZON_Y)
+  ctx.lineTo(LOGICAL_W * 0.92, LOGICAL_H + 40)
+  ctx.lineTo(LOGICAL_W * 0.08, LOGICAL_H + 40)
   ctx.closePath()
   ctx.fill()
 
@@ -599,9 +611,9 @@ function draw(ctx, canvas, s, status, reduced) {
   ctx.setLineDash([14, 22])
   ctx.lineDashOffset = -((s.distance * 0.4) % 36)
   ctx.lineWidth = 2
-  for (const off of [-0.18, 0.18]) {
+  for (const off of [-0.108, 0.108]) {
     ctx.beginPath()
-    ctx.moveTo(LOGICAL_W / 2 + off * 40, HORIZON_Y + 4)
+    ctx.moveTo(LOGICAL_W / 2 + off * 6, HORIZON_Y + 4)
     ctx.lineTo(LOGICAL_W / 2 + off * LOGICAL_W * 1.2, LOGICAL_H + 20)
     ctx.stroke()
   }
@@ -615,7 +627,15 @@ function draw(ctx, canvas, s, status, reduced) {
     ctx.textAlign = 'center'
     ctx.fillText(s.turnDir < 0 ? '⟵' : '⟶', LOGICAL_W / 2, HORIZON_Y - 10)
     ctx.font = '12px system-ui, sans-serif'
-    ctx.fillText(`Turn in ${Math.max(0, Math.floor(s.turnAheadZ))}m`, LOGICAL_W / 2, HORIZON_Y - 40)
+    ctx.fillText(s.turnAheadZ < 6 ? 'Turn now!' : `Turn in ${Math.floor(s.turnAheadZ)}m`, LOGICAL_W / 2, HORIZON_Y - 40)
+  }
+
+  // Stamina, while a sprint has used some
+  if (s.stamina < 1) {
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'
+    ctx.fillRect(LOGICAL_W / 2 - 51, LOGICAL_H - 31, 102, 10)
+    ctx.fillStyle = '#22d3ee'
+    ctx.fillRect(LOGICAL_W / 2 - 50, LOGICAL_H - 30, 100 * s.stamina, 8)
   }
 
   // Vine hangs top (visual)
@@ -777,12 +797,12 @@ function drawGem(ctx, g) {
 
 function drawRunner(ctx, s) {
   const laneOff = LANE_X[0] + (LANE_X[2] - LANE_X[0]) * (s.laneT / 2)
-  const laneX = LOGICAL_W / 2 + laneOff * 200
+  const { x } = project(laneOff, 0)
   const groundY = LOGICAL_H - 110
   const y = groundY - s.jumpH * 80
 
   ctx.save()
-  ctx.translate(laneX, y)
+  ctx.translate(x, y)
   // shadow
   ctx.globalAlpha = Math.max(0.15, 0.4 - s.jumpH * 0.2)
   ctx.fillStyle = '#000'

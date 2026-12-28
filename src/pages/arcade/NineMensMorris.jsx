@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -34,19 +35,19 @@ const RULES = [
   { heading: 'Phase 3 — Flying', body: 'The instant you have exactly 3 pieces left (in Custom mode this can be disabled), your remaining pieces can "fly" to ANY empty node — not just adjacent ones. This gives the losing side a last-chance comeback.' },
   { heading: 'Mills', body: 'Three of YOUR pieces in a straight line along one of the 16 pre-defined mill lines forms a "mill". Forming a mill (either by placing OR sliding into it) lets you remove one of the opponent\'s pieces. You cannot remove a piece that is already part of an opponent mill — unless ALL their pieces are in mills, in which case any is fair game.' },
   { heading: 'AI strategy', body: 'Alpha-beta minimax with a phase-aware heuristic: material differential, mills formed, two-in-a-row potentials, mobility (movable pieces) and blocked opponent count.' },
-  { heading: 'Difficulty', body: 'Easy uses AI depth 3 with lower mill weight and flying disabled. Hard uses depth 6, doubled mill weight, and allows mill-repeat (re-open + re-close the same mill for a second capture). Custom exposes AI depth, mill weight, mill-repeat rule and flying phase toggle.' },
+  { heading: 'Difficulty', body: 'Easy uses AI depth 3 with a lower mill weight. Hard uses depth 6 and a heavier mill weight. Custom exposes AI depth, mill weight, the flying phase and mill-repeat: turn it off and closing a mill you opened on your previous move earns no capture.' },
 ]
 
 const DIFFICULTIES = {
-  Easy:   { aiDepth: 3, phaseEval: 0.6, millRepeat: false, flyingEnabled: true  },
-  Medium: { aiDepth: 4, phaseEval: 1.0, millRepeat: false, flyingEnabled: true  },
+  Easy:   { aiDepth: 3, phaseEval: 0.6, millRepeat: true,  flyingEnabled: true  },
+  Medium: { aiDepth: 4, phaseEval: 1.0, millRepeat: true,  flyingEnabled: true  },
   Hard:   { aiDepth: 6, phaseEval: 1.6, millRepeat: true,  flyingEnabled: true  },
 }
 
 const CUSTOM_SCHEMA = {
   aiDepth:       { label: 'AI depth',                min: 2, max: 7, step: 1,   default: 4 },
   phaseEval:     { label: 'Mill weight ×',           min: 0.2, max: 2.5, step: 0.1, default: 1.0 },
-  millRepeat:    { label: 'Mill-repeat (0/1)',       min: 0, max: 1, step: 1,   default: 0 },
+  millRepeat:    { label: 'Mill-repeat (0/1)',       min: 0, max: 1, step: 1,   default: 1 },
   flyingEnabled: { label: 'Flying phase (0/1)',      min: 0, max: 1, step: 1,   default: 1 },
 }
 
@@ -126,14 +127,18 @@ const MILLS = [
 const MILLS_AT_NODE = Array.from({ length: 24 }, () => [])
 MILLS.forEach((m, mi) => m.forEach((n) => MILLS_AT_NODE[n].push(mi)))
 
-function initialState() {
+function initialState(cfg) {
   return {
+    flying: Boolean(cfg.flyingEnabled ?? true),
+    millRepeat: Boolean(cfg.millRepeat),
+    millWeight: cfg.phaseEval ?? 1,
+    opened: { human: [], ai: [] },      // mills each side broke with its last move
     board: new Uint8Array(24),
     turn: HUMAN,                        // side to move (or place)
     placed: { human: 0, ai: 0 },        // pieces already placed
     onBoard: { human: 0, ai: 0 },       // pieces still on the board
     phase: 'placing',                   // 'placing' | 'moving' | 'flying'
-    mustRemove: null,                   // 'human' | 'ai' | null (whose piece the ACTIVE side removes)
+    mustRemove: null,                   // HUMAN | AI | null (whose piece the ACTIVE side removes)
     lastMove: null,                     // node placed / moved to
     winner: null,                       // 'human' | 'ai' | null
   }
@@ -175,7 +180,7 @@ function legalActions(state, player) {
   const actions = []
   const placedCount = player === HUMAN ? placed.human : placed.ai
   const onBoardCount = player === HUMAN ? onBoard.human : onBoard.ai
-  const inFlyingPhase = phase !== 'placing' && onBoardCount === 3
+  const inFlyingPhase = state.flying && phase !== 'placing' && onBoardCount === 3
 
   if (phase === 'placing' && placedCount < 9) {
     for (let i = 0; i < 24; i++) if (board[i] === EMPTY) actions.push({ type: 'place', to: i })
@@ -213,16 +218,23 @@ function applyAction(state, action, player) {
   // Update flying-phase flag opportunistically. We only enter flying
   // after all pieces are placed and one side drops to 3.
   if (nextPhase !== 'placing') {
-    if (onBoard.human === 3 || onBoard.ai === 3) {
+    if (state.flying && (onBoard.human === 3 || onBoard.ai === 3)) {
       nextPhase = 'flying'
     } else if (nextPhase === 'flying' && onBoard.human > 3 && onBoard.ai > 3) {
       nextPhase = 'moving'
     }
   }
 
-  const mill = completesMill(board, action.to, player)
+  const side = player === HUMAN ? 'human' : 'ai'
+  const reclosed = state.millRepeat ? [] : state.opened[side]
+  const mill = MILLS_AT_NODE[action.to].some((mi) => !reclosed.includes(mi) && isMillFormed(board, mi, player))
+  const opened = action.type === 'move'
+    ? MILLS_AT_NODE[action.from].filter((mi) => isMillFormed(state.board, mi, player))
+    : []
   return {
+    ...state,
     board,
+    opened: { ...state.opened, [side]: opened },
     turn: mill ? state.turn : opponent,
     placed,
     onBoard,
@@ -248,7 +260,7 @@ function applyRemoval(state, node, player) {
     else if (onBoard.ai < 3) winner = 'human'
   }
   let phase = state.phase
-  if (phase !== 'placing' && (onBoard.human === 3 || onBoard.ai === 3)) phase = 'flying'
+  if (state.flying && phase !== 'placing' && (onBoard.human === 3 || onBoard.ai === 3)) phase = 'flying'
   return {
     ...state,
     board,
@@ -284,9 +296,11 @@ function evaluate(state) {
 
   const stillToPlace = (side) => Math.max(0, 9 - (side === HUMAN ? placed.human : placed.ai))
 
-  const material = (onBoard.ai - onBoard.human) * 12
+  // A capture must outweigh the mobility a side gains by flying, or the AI
+  // refuses to take you from 4 pieces to 3 and shuffles forever.
+  const material = (onBoard.ai - onBoard.human) * 80
              + (stillToPlace(AI) - stillToPlace(HUMAN)) * 8
-  const mills = (aiMills - humanMills) * 25
+  const mills = (aiMills - humanMills) * 25 * state.millWeight
   const twos = (aiTwo - humanTwo) * 6
   const mobility = phase === 'placing' ? 0 : (aiMob - humanMob) * 2
   return material + mills + twos + mobility
@@ -389,15 +403,13 @@ const CELL = 60           // px per grid cell (7×7 grid)
 const NODE_R = 12         // node radius
 
 export default function NineMensMorris() {
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('nine-mens-morris'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('nine-mens-morris', CUSTOM_SCHEMA))
   const shellCfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
   )
-  const [state, setState] = useState(() => initialState())
+  const [state, setState] = useState(() => initialState(shellCfg))
   const [selected, setSelected] = useState(-1)
   const [depth, setDepth] = useState(4)
   useEffect(() => {
@@ -412,28 +424,25 @@ export default function NineMensMorris() {
     [state]
   )
   const legalTargets = useMemo(() => {
-    if (state.mustRemove === 'human' && state.turn === HUMAN) return new Set()
-    if (state.mustRemove === 'ai') return new Set(removableNodes(state.board, AI))
+    if (state.mustRemove === AI) return new Set(removableNodes(state.board, AI))
     if (state.turn !== HUMAN || aiThinking || state.winner) return new Set()
     if (state.phase === 'placing') return new Set(humanActions.map((a) => a.to))
     if (selected < 0) return new Set()
     return new Set(humanActions.filter((a) => a.from === selected).map((a) => a.to))
   }, [humanActions, selected, state, aiThinking])
 
-  const status = state.winner
-    ? (state.winner === 'human' ? 'won' : 'over')
-    : (aiThinking ? 'paused' : 'playing')
+  const status = state.winner ? (state.winner === 'human' ? 'won' : 'over') : 'playing'
 
   const resetGame = useCallback(() => {
-    setState(initialState()); setSelected(-1)
-  }, [])
+    setState(initialState(shellCfg)); setSelected(-1); setAiThinking(false)
+  }, [shellCfg])
 
   const handleNodeClick = useCallback((node) => {
     if (state.winner || aiThinking) return
     if (state.turn !== HUMAN) return
 
     // Removal step (human just formed a mill).
-    if (state.mustRemove === 'ai') {
+    if (state.mustRemove === AI) {
       const rem = removableNodes(state.board, AI)
       if (!rem.includes(node)) return
       if (soundOn) sfxRef.current.hit()
@@ -465,7 +474,7 @@ export default function NineMensMorris() {
   // AI turn.
   useEffect(() => {
     if (state.winner) return
-    if (state.turn !== AI && state.mustRemove !== 'human') return
+    if (state.turn !== AI) return
     setAiThinking(true)
     const t = setTimeout(() => {
       const act = pickAiMove(state, depth)
@@ -520,7 +529,7 @@ export default function NineMensMorris() {
       : 'Moving'
 
   const promptText = state.mustRemove
-    ? state.mustRemove === 'ai'
+    ? state.mustRemove === AI
       ? 'Mill! Remove an AI piece (not in a mill).'
       : 'AI removing your piece…'
     : aiThinking
@@ -531,7 +540,7 @@ export default function NineMensMorris() {
           : 'Select a piece, then destination'
         : 'AI turn'
 
-  const difficultyLabel = depth <= 3 ? 'Easy' : depth <= 4 ? 'Medium' : depth <= 5 ? 'Hard' : 'Master'
+  const difficultyLabel = depth <= 3 ? 'Easy' : depth <= 5 ? 'Medium' : 'Hard'
 
   return (
     <GameShell
@@ -539,6 +548,9 @@ export default function NineMensMorris() {
       category="Board"
       score={humanOnBoard}
       best={aiOnBoard}
+      scoreLabel="Your pieces"
+      bestLabel="AI pieces"
+      trackBest={false}
       level={depth}
       status={status}
       soundOn={soundOn}
@@ -583,14 +595,14 @@ export default function NineMensMorris() {
               <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {[3, 4, 5, 6].map((d) => (
+              {[3, 4, 6].map((d) => (
                 <Button
                   key={d}
                   variant={depth === d ? 'primary' : 'ghost'}
                   size="small"
                   onClick={() => setDepth(d)}
                 >
-                  {d === 3 ? 'Easy' : d === 4 ? 'Medium' : d === 5 ? 'Hard' : 'Master'}
+                  {d === 3 ? 'Easy' : d === 4 ? 'Medium' : 'Hard'}
                 </Button>
               ))}
             </div>

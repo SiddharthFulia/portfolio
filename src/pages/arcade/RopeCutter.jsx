@@ -13,28 +13,30 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fixedSteps } from '../../components/arcade/fixedSteps'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
-  { heading: 'Goal', body: 'Get the candy into the monster\'s mouth by cutting ropes at the right moment. Collect the three stars on each level for bonus points and full completion.' },
-  { heading: 'Controls', body: 'Swipe across a rope with the mouse (or finger on touch) to cut it. The cut only registers if the swipe actually crosses the rope\'s current midpoint. Space pauses. Cutting is unlimited — you can cut every rope on the level if you want.' },
+  { heading: 'Goal', body: 'Get the candy into the monster\'s mouth by cutting ropes at the right moment. Collect stars on the way for bonus points.' },
+  { heading: 'Controls', body: 'Swipe across a rope with the mouse (or finger on touch) to cut it. The cut only registers if the swipe actually crosses the rope. Space pauses. Cutting is unlimited — you can cut every rope on the level if you want.' },
   { heading: 'Rope physics', body: 'Ropes are simulated as verlet chains of particles with distance constraints (solved 6 iterations per frame for stability). Anchors have infinite mass — they don\'t move. Cut a segment and the two halves fall independently under gravity.' },
-  { heading: 'Bubbles & stars', body: 'Bubbles rise. When candy touches a bubble it locks in and floats up with it. Tap the bubble to pop it and drop the candy. Stars are three collectibles per level — passing the candy through them awards 1 star each; 3-star completions give a big bonus.' },
-  { heading: 'Monster', body: 'The monster waits at the bottom (or wherever the level places it). Candy landing within its mouth radius (roughly 30 px) is eaten — level complete. Miss the monster and the level fails.' },
-  { heading: 'Scoring', body: 'Base clear: 500 pts. Each star collected: 200 pts. Speed bonus (clear within 8 seconds): 500 pts. All 15 levels form a single tournament run.' },
-  { heading: 'Difficulty', body: 'Easy uses longer ropes (more forgiving swings), a wider monster mouth, and denser star spawns. Hard uses shorter ropes, narrower mouth and higher candy weight. Custom exposes rope segment count, candy weight, monster mouth width and star spawn density.' },
+  { heading: 'Bubbles & stars', body: 'Bubbles rise. When candy touches a bubble it locks in and floats up with it. Tap the bubble to pop it and drop the candy. Stars are three collectibles per level — passing the candy through them awards 1 star each. Stars are optional; not every level gives up all three.' },
+  { heading: 'Monster', body: 'The monster waits at the bottom (or wherever the level places it). Candy landing within its mouth radius (45, 30 or 22 px on Easy, Medium and Hard) is eaten — level complete. Miss the monster and the level fails.' },
+  { heading: 'Scoring', body: 'Level clear: 1000 pts. Each star collected: 500 pts, and 500 more if you then clear the level. All 15 levels form a single tournament run.' },
+  { heading: 'Difficulty', body: 'Easy uses longer ropes, a lighter candy and a wider monster mouth. Hard uses shorter ropes, a heavier candy and a narrower mouth. Custom exposes rope length, candy weight and monster mouth width.' },
 ]
 
 const DIFFICULTIES = {
-  Easy:   { ropeSegMul: 1.4, candyWeight: 0.8, mouthWidth: 45, starSpawnMul: 1.4 },
-  Medium: { ropeSegMul: 1.0, candyWeight: 1.0, mouthWidth: 30, starSpawnMul: 1.0 },
-  Hard:   { ropeSegMul: 0.7, candyWeight: 1.4, mouthWidth: 22, starSpawnMul: 0.6 },
+  Easy:   { ropeSegMul: 1.4, candyWeight: 0.8, mouthWidth: 45 },
+  Medium: { ropeSegMul: 1.0, candyWeight: 1.0, mouthWidth: 30 },
+  Hard:   { ropeSegMul: 0.7, candyWeight: 1.4, mouthWidth: 22 },
 }
 
 const CUSTOM_SCHEMA = {
   ropeSegMul:    { label: 'Rope segments ×',    min: 0.5, max: 2,   step: 0.1, default: 1.0 },
   candyWeight:   { label: 'Candy weight ×',     min: 0.5, max: 2,   step: 0.1, default: 1.0 },
   mouthWidth:    { label: 'Monster mouth (px)', min: 15,  max: 60,  step: 1,   default: 30 },
-  starSpawnMul:  { label: 'Star spawn density ×', min: 0.3, max: 2, step: 0.1, default: 1.0 },
 }
 
 const W = 600
@@ -56,6 +58,10 @@ const mkConstraint = (a, b, restOverride = null) => ({
 // ── Levels ──────────────────────────────────────────────────────────────────
 // Each level: { ropes: [{ anchor: [x,y], length: n, spacing: 20, angle: deg }],
 //               monster: [x,y], stars: [[x,y], ...], bubbles: [[x,y,r], ...] }
+// Where the monster sits on each level. The ropes hang at pseudo-random
+// places, so a fixed centre spot left some levels out of the candy's reach.
+const MONSTER_X = [300, 240, 300, 170, 300, 300, 410, 340, 275, 300, 210, 345, 175, 300, 330]
+
 const LEVELS = Array.from({ length: 15 }, (_, i) => {
   const seed = i * 7 + 3
   const rand = (n) => ((Math.sin(seed + n) + 1) / 2)
@@ -71,7 +77,7 @@ const LEVELS = Array.from({ length: 15 }, (_, i) => {
     })
   }
   // Monster position
-  const monster = [W / 2, H - 60]
+  const monster = [MONSTER_X[i], H - 60]
   // Stars: 3 per level in random-ish positions
   const stars = []
   for (let s = 0; s < 3; s++) {
@@ -100,10 +106,8 @@ const distSegPoint = (x1, y1, x2, y2, px, py) => {
 }
 
 export default function RopeCutter() {
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('rope-cutter'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('rope-cutter', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
@@ -155,6 +159,14 @@ export default function RopeCutter() {
   useEffect(() => {
     try { const b = +(localStorage.getItem('rope-best') || 0); if (b) setBest(b) } catch {}
   }, [])
+  useEffect(() => {
+    if (score <= best) return
+    setBest(score)
+    try { localStorage.setItem('rope-best', String(score)) } catch {}
+  }, [score, best])
+
+  const nextTimer = useRef(0)
+  useEffect(() => () => clearTimeout(nextTimer.current), [])
 
   const loadLevel = useCallback((idx) => {
     const s = stateRef.current
@@ -163,6 +175,7 @@ export default function RopeCutter() {
     s.constraints = []
     // Create candy first — shared by all ropes
     const candy = mkParticle(W / 2, H / 2)
+    candy.inv = 1 / (cfgRef.current.candyWeight || 1)
     s.candy = candy
     s.particles.push(candy)
     // Build each rope, tail attached to candy
@@ -171,9 +184,10 @@ export default function RopeCutter() {
       s.particles.push(anchor)
       let prev = anchor
       const chain = []
-      for (let i = 1; i <= r.length; i++) {
-        const px = r.anchor[0] + (candy.x - r.anchor[0]) * (i / r.length)
-        const py = r.anchor[1] + (candy.y - r.anchor[1]) * (i / r.length)
+      const n = Math.max(3, Math.round(r.length * (cfgRef.current.ropeSegMul || 1)))
+      for (let i = 1; i <= n; i++) {
+        const px = r.anchor[0] + (candy.x - r.anchor[0]) * (i / n)
+        const py = r.anchor[1] + (candy.y - r.anchor[1]) * (i / n)
         const p = mkParticle(px, py)
         s.particles.push(p)
         chain.push(p)
@@ -190,13 +204,15 @@ export default function RopeCutter() {
     s.holed = false
     s.won = false
     s.monsterMouthOpen = 0
+    clearTimeout(nextTimer.current)
     setLevel(idx)
     setStars(0)
+    setStatus('playing')
   }, [])
 
   const reset = useCallback(() => {
     setScore(0)
-    setStatus('playing')
+    setPaused(false)
     loadLevel(0)
   }, [loadLevel])
 
@@ -213,11 +229,24 @@ export default function RopeCutter() {
       const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top
       return [cx / rect.width * W, cy / rect.height * H]
     }
+    // Tapping a bubble or swiping through it pops it.
+    const popBubblesAt = (x, y) => {
+      s.bubbles.forEach(b => {
+        if (!b.active) return
+        if (Math.hypot(b.x - x, b.y - y) < b.r) {
+          b.active = false
+          b.holding = false
+          addFx(b.x, b.y, 15, '#67e8f9')
+          beep(880, 0.1, 'triangle', 0.05)
+        }
+      })
+    }
     const down = (e) => {
       e.preventDefault()
       const [x, y] = getPt(e)
       s.swipe = { x, y, prevX: x, prevY: y }
       s.cutTrail = [{ x, y, life: 15 }]
+      popBubblesAt(x, y)
     }
     const move = (e) => {
       if (!s.swipe) return
@@ -241,16 +270,7 @@ export default function RopeCutter() {
           beep(600 + Math.random() * 200, 0.05, 'triangle', 0.05)
         }
       })
-      // Pop bubbles the swipe passes through
-      s.bubbles.forEach(b => {
-        if (!b.active) return
-        if (Math.hypot(b.x - x, b.y - y) < b.r) {
-          b.active = false
-          b.holding = false
-          addFx(b.x, b.y, 15, '#67e8f9')
-          beep(880, 0.1, 'triangle', 0.05)
-        }
-      })
+      popBubblesAt(x, y)
     }
     const up = () => { s.swipe = null }
     const segIntersect = (s1, s2) => {
@@ -331,7 +351,7 @@ export default function RopeCutter() {
           candy.py = candy.y
           candy.x = b.x
           candy.y = b.y
-          if (b.y < 30) b.active = false
+          if (b.y < 30) { b.active = false; b.holding = false }
         }
       })
 
@@ -342,8 +362,8 @@ export default function RopeCutter() {
           const dx = c.b.x - c.a.x, dy = c.b.y - c.a.y
           const d = Math.hypot(dx, dy) || 0.001
           const diff = (d - c.rest) / d
-          const invA = c.a.pinned ? 0 : 1
-          const invB = c.b.pinned ? 0 : 1
+          const invA = c.a.inv
+          const invB = c.b.inv
           const total = invA + invB
           if (total === 0) return
           const kx = dx * 0.5 * diff
@@ -384,13 +404,9 @@ export default function RopeCutter() {
         if (!s.reduced) s.shake = 8
         beep(400, 0.3, 'sawtooth', 0.08)
         setScore(sc => sc + 1000 + s.starsCollected * 500)
-        setTimeout(() => {
+        nextTimer.current = setTimeout(() => {
           if (level + 1 >= LEVELS.length) {
             setStatus('won')
-            setScore(sc => {
-              if (sc > best) { setBest(sc); try { localStorage.setItem('rope-best', String(sc)) } catch {} }
-              return sc
-            })
           } else {
             loadLevel(level + 1)
           }
@@ -592,8 +608,9 @@ export default function RopeCutter() {
       ctx.restore()
     }
 
-    const loop = () => {
-      if (!paused && status === 'playing') step()
+    const steps = fixedSteps()
+    const loop = (now) => {
+      for (let n = steps(now); n > 0; n--) if (!paused && status === 'playing') step()
       draw()
       raf = requestAnimationFrame(loop)
     }
@@ -647,8 +664,7 @@ export default function RopeCutter() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full max-h-[80vh] object-contain block mx-auto"
-        style={{ imageRendering: 'crisp-edges', aspectRatio: `${W}/${H}`, touchAction: 'none' }}
+        style={{ ...fitBoard(W, H), imageRendering: 'crisp-edges', touchAction: 'none' }}
       />
     </GameShell>
   )

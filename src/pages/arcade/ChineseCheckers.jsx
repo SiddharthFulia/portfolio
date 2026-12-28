@@ -24,6 +24,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -33,19 +34,18 @@ const RULES = [
   { heading: 'Movement', body: 'Two move types:\n• Step: slide one piece to an adjacent empty node.\n• Jump: hop over an adjacent piece (either colour) to the empty node directly beyond, in a straight line. Jumps chain — after landing, you may keep jumping until you decide to stop or no more jumps are legal.\nA turn is a single step OR a single jump chain — not both.' },
   { heading: 'No back-out rule', body: 'Once a piece has fully entered the target triangle, it cannot leave. This prevents "shuttling" pieces to block the opponent forever.' },
   { heading: 'AI strategy', body: 'Greedy BFS — for each piece the AI enumerates every reachable node in a single move (adjacent + all jump-chain destinations). Each move is scored by distance-closer-to-target + bonus for jumps + penalty for backing out of goal. Higher lookahead ply searches the opponent\'s best response.' },
-  { heading: 'Difficulty', body: 'Easy uses 1-ply greedy (fast, sometimes short-sighted). Medium uses 2-ply. Hard uses 3-ply with a "max-chain" jump preference. Custom exposes player count, AI lookahead ply, jump-chain style and colour mode.' },
+  { heading: 'Difficulty', body: 'Easy uses 1-ply greedy (fast, sometimes short-sighted). Medium uses 2-ply. Hard weighs twice as many candidate moves and prefers long jump chains. Custom exposes AI lookahead, jump-chain style and a hex colour mode that tints the nodes in four tones: jumps always land on the same tone they started from.' },
 ]
 
 const DIFFICULTIES = {
-  Easy:   { playerCount: 2, aiLookahead: 1, chainStyle: 'max', hexColorMode: false },
-  Medium: { playerCount: 2, aiLookahead: 2, chainStyle: 'max', hexColorMode: false },
-  Hard:   { playerCount: 2, aiLookahead: 3, chainStyle: 'max', hexColorMode: true  },
+  Easy:   { aiLookahead: 1, chainStyle: 0, hexColorMode: false },
+  Medium: { aiLookahead: 2, chainStyle: 0, hexColorMode: false },
+  Hard:   { aiLookahead: 3, chainStyle: 1, hexColorMode: true  },
 }
 
 const CUSTOM_SCHEMA = {
-  playerCount:  { label: 'Players (2/3/6)',        min: 2, max: 6, step: 1, default: 2 },
   aiLookahead:  { label: 'AI lookahead ply',       min: 1, max: 3, step: 1, default: 2 },
-  chainStyle:   { label: 'Chain style (0=min,1=max)', min: 0, max: 1, step: 1, default: 1 },
+  chainStyle:   { label: 'Prefer long chains (0/1)', min: 0, max: 1, step: 1, default: 1 },
   hexColorMode: { label: 'Hex colour mode (0/1)',  min: 0, max: 1, step: 1, default: 0 },
 }
 
@@ -183,7 +183,9 @@ function reachableFrom(board, from) {
       queue.push({ node: landId, path: newPath })
     }
   }
-  return results
+  // No back-out: a piece inside its target triangle stays there.
+  const goal = board[from] === HUMAN ? BOARD.topTriangle : BOARD.bottomTriangle
+  return goal.includes(from) ? results.filter((r) => goal.includes(r.to)) : results
 }
 
 function applyMove(state, from, to, path) {
@@ -227,7 +229,7 @@ const HUMAN_GOAL_CENTROID = (() => {
 })()
 
 // Score a single move from the AI's perspective — higher = better.
-function scoreMove(board, from, move, side) {
+function scoreMove(board, from, move, side, longChains) {
   const centroid = side === AI ? AI_GOAL_CENTROID : HUMAN_GOAL_CENTROID
   const fromNode = BOARD.nodes[from]
   const toNode   = BOARD.nodes[move.to]
@@ -236,7 +238,7 @@ function scoreMove(board, from, move, side) {
   const progress = beforeDist - afterDist
   let score = progress * 10
   // Bonus for jumps (they cover more ground).
-  if (move.isJump) score += 3
+  if (move.isJump) score += longChains ? 3 * (move.path.length - 1) : 3
   // Penalty for moving BACK toward own home.
   if (progress < 0) score -= 5
   // Penalty for pulling a piece OUT of the goal triangle once it's inside.
@@ -250,13 +252,13 @@ function scoreMove(board, from, move, side) {
 // Pick a move for `side` using greedy BFS scoring. Higher `depth` uses
 // a shallow 2-ply look-ahead — after each candidate, we simulate the
 // opponent's best greedy response and adjust.
-function pickAiMove(state, side, depth) {
+function pickAiMove(state, side, depth, longChains) {
   const candidates = []
   for (let i = 0; i < state.board.length; i++) {
     if (state.board[i] !== side) continue
     const moves = reachableFrom(state.board, i)
     for (const m of moves) {
-      const s = scoreMove(state.board, i, m, side)
+      const s = scoreMove(state.board, i, m, side, longChains)
       candidates.push({ from: i, move: m, score: s })
     }
   }
@@ -272,7 +274,7 @@ function pickAiMove(state, side, depth) {
 
   // Depth-2: for the top K candidates, simulate opponent response and
   // score net progress.
-  const K = depth >= 3 ? 12 : 6
+  const K = 6 * (depth - 1)
   const top = candidates.slice(0, K)
   const opponent = side === AI ? HUMAN : AI
   let best = { score: -Infinity, cand: top[0] }
@@ -300,13 +302,13 @@ function pickAiMove(state, side, depth) {
 }
 
 // ── Rendering ────────────────────────────────────────────────
-const CENTER = { x: 200, y: 200 }
+// Hops move two nodes at a time, so a piece can only ever jump between nodes
+// of the same tint.
+const HEX_TINTS = ['rgba(251,191,36,0.4)', 'rgba(52,211,153,0.4)', 'rgba(167,139,250,0.45)', 'rgba(148,163,184,0.45)']
 
 export default function ChineseCheckers() {
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('chinese-checkers'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('chinese-checkers', CUSTOM_SCHEMA))
   const shellCfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
@@ -332,12 +334,10 @@ export default function ChineseCheckers() {
     return m
   }, [reachable])
 
-  const status = state.winner
-    ? (state.winner === 'human' ? 'won' : 'over')
-    : (aiThinking ? 'paused' : 'playing')
+  const status = state.winner ? (state.winner === 'human' || !vsAI ? 'won' : 'over') : 'playing'
 
   const resetGame = useCallback(() => {
-    setState(initialState())
+    setState(initialState()); setAiThinking(false)
   }, [])
 
   const handleNodeClick = useCallback((node) => {
@@ -364,14 +364,14 @@ export default function ChineseCheckers() {
     if (state.turn !== AI) return
     setAiThinking(true)
     const t = setTimeout(() => {
-      const pick = pickAiMove(state, AI, depth)
+      const pick = pickAiMove(state, AI, depth, Boolean(shellCfg.chainStyle))
       if (!pick) { setAiThinking(false); return }
       if (soundOn) sfxRef.current[pick.move.isJump ? 'hit' : 'pop']()
       setState((s) => applyMove(s, pick.from, pick.move.to, pick.move.path))
       setAiThinking(false)
     }, 120)
     return () => clearTimeout(t)
-  }, [state, depth, vsAI, soundOn])
+  }, [state, depth, vsAI, soundOn, shellCfg.chainStyle])
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
@@ -380,7 +380,7 @@ export default function ChineseCheckers() {
       <div className="text-center">
         <div className="text-3xl sm:text-5xl font-black mb-2"
           style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          {state.winner === 'human' ? 'You Win!' : 'AI Wins'}
+          {vsAI ? (state.winner === 'human' ? 'You Win!' : 'AI Wins') : (state.winner === 'human' ? 'Blue Wins!' : 'Red Wins!')}
         </div>
       </div>
     </div>
@@ -398,6 +398,9 @@ export default function ChineseCheckers() {
       category="Board"
       score={humanProgress}
       best={aiProgress}
+      scoreLabel={vsAI ? 'You home' : 'Blue home'}
+      bestLabel={vsAI ? 'AI home' : 'Red home'}
+      trackBest={false}
       level={depth}
       status={status}
       soundOn={soundOn}
@@ -533,7 +536,7 @@ export default function ChineseCheckers() {
                   r="6.5"
                   fill={inHome
                     ? (BOARD.topTriangle.includes(i) ? 'rgba(244, 63, 94, 0.15)' : 'rgba(59, 130, 246, 0.15)')
-                    : 'rgba(0,0,0,0.35)'}
+                    : shellCfg.hexColorMode ? HEX_TINTS[((n.x & 1) << 1) | (n.y & 1)] : 'rgba(0,0,0,0.35)'}
                   stroke="rgba(255,230,200,0.25)"
                   strokeWidth="1"
                 />
@@ -564,6 +567,7 @@ export default function ChineseCheckers() {
                     fill="none"
                     stroke={reachableMap.get(i)?.isJump ? '#a78bfa' : '#34d399'}
                     strokeWidth="1.5"
+                    initial={{ opacity: 0.4, r: 8 }}
                     animate={{ opacity: [0.4, 1, 0.4], r: [8, 11, 8] }}
                     transition={{ duration: 1.2, repeat: Infinity }}
                   />

@@ -13,6 +13,8 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -21,12 +23,12 @@ const RULES = [
   { heading: 'Road (rows 8–12)', body: 'Five lanes of cars and trucks. Getting clipped kills you. Trucks are 2-wide and slower, cars are 1-wide and faster. Alternating lanes travel left and right.' },
   { heading: 'River (rows 2–6)', body: 'Water is death — you must ride logs or turtles across. Turtles blink for a moment, then dive: step off before they disappear or you drown.' },
   { heading: 'Scoring', body: 'Each row advanced = 10 pts. Reaching a home slot = 50 pts + timer bonus (10 × seconds left). Filling all 5 homes = 1000 pt round bonus.' },
-  { heading: 'Timer & lives', body: 'Each attempt is on a countdown timer. Running it out costs a life. You start with 3 lives; zero ends the game. Reaching a home resets the timer for the next attempt.' },
+  { heading: 'Timer & lives', body: 'Each attempt is on a countdown timer. Running it out costs a life. You start with 3 lives (4 on Easy); zero ends the game. Reaching a home resets the timer for the next attempt.' },
   { heading: 'Difficulty', body: 'Easy slows traffic and river, gives 90 s per hop and 4 lives. Hard speeds traffic 60%, shortens timer to 40 s, and packs the river tighter. Custom exposes car density, car speed, river speed and timer length.' },
 ]
 
 const DIFFICULTIES = {
-  Easy:   { carSpeed: 0.7, carDensity: 0.7, riverSpeed: 0.8, timer: 90 },
+  Easy:   { carSpeed: 0.7, carDensity: 0.7, riverSpeed: 0.8, timer: 90, lives: 4 },
   Medium: { carSpeed: 1.0, carDensity: 1.0, riverSpeed: 1.0, timer: 60 },
   Hard:   { carSpeed: 1.6, carDensity: 1.4, riverSpeed: 1.4, timer: 40 },
 }
@@ -59,20 +61,18 @@ export default function Frogger() {
   const sfx = useRef(getSfx()).current
 
   const [score, setScore] = useState(0)
-  const [lives, setLives] = useState(3)
   const [level, setLevel] = useState(1)
   const [status, setStatus] = useState('playing')
   const [soundOn, setSoundOn] = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('frogger'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('frogger', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium,
     [difficulty, customValues],
   )
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
+  const [lives, setLives] = useState(() => cfg.lives || 3)
 
   const stateRef = useRef({
     frog: { x: (COLS - 1) / 2 * CELL + CELL / 2, y: (ROWS - 2) * CELL + CELL / 2, dir: 0, jumpT: 0, onCarrier: null, ridingVx: 0 },
@@ -137,7 +137,7 @@ export default function Frogger() {
   }, [])
 
   const reset = useCallback(() => {
-    setScore(0); setLives(3); setLevel(1); setStatus('playing')
+    setScore(0); setLives(cfgRef.current.lives || 3); setLevel(1); setStatus('playing')
     stateRef.current.homes = HOME_SLOT_X.map(() => false)
     buildLanes(1)
     resetFrog()
@@ -599,7 +599,7 @@ export default function Frogger() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[82vh] block bg-bg" />
+      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H, 78)} />
     </GameShell>
   )
 }

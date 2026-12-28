@@ -18,6 +18,8 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -116,10 +118,8 @@ export default function Breakout() {
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
   const [soundOn, setSoundOn] = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('breakout'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('breakout', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium,
     [difficulty, customValues],
@@ -148,11 +148,11 @@ export default function Breakout() {
 
   const buildLevel = useCallback((lvIdx) => {
     const layout = LEVELS[lvIdx % LEVELS.length]
-    const rows = Math.max(3, Math.min(BRICK_ROWS, Math.round(cfgRef.current.brickRows || BRICK_ROWS)))
+    const rows = Math.max(3, Math.min(10, Math.round(cfgRef.current.brickRows || BRICK_ROWS)))
     const bricks = []
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < BRICK_COLS; c++) {
-        const hp = layout[r][c]
+        const hp = layout[r % BRICK_ROWS][c] // rows past the sixth repeat the layout
         if (!hp) continue
         bricks.push({
           x: BRICK_LEFT + c * (BRICK_W + BRICK_GAP),
@@ -185,7 +185,11 @@ export default function Breakout() {
     s.flashT = 0
   }, [buildLevel, resetBallPaddle])
 
+  const clearTimer = useRef(0)
+  useEffect(() => () => clearTimeout(clearTimer.current), [])
+
   const reset = useCallback(() => {
+    clearTimeout(clearTimer.current); clearTimer.current = 0
     setScore(0); setLevel(1); setLives(3); setStatus('ready')
     startLevel(0)
   }, [startLevel])
@@ -198,6 +202,8 @@ export default function Breakout() {
     const kd = (e) => {
       if (e.key === 'ArrowLeft'  || e.key === 'a' || e.key === 'A') s.keys.left  = true
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') s.keys.right = true
+      // Keys take over from a resting mouse, which kept pulling the paddle back.
+      if (s.keys.left || s.keys.right) s.pointerX = null
       // Enter / ↑ / W handle launch + laser fire. Space is left to the shell for pause.
       if (e.code === 'Enter' || e.code === 'ArrowUp' || e.code === 'KeyW') { s.keys.fire = true; e.preventDefault() }
     }
@@ -220,7 +226,8 @@ export default function Breakout() {
       const clientX = e.touches ? e.touches[0].clientX : e.clientX
       stateRef.current.pointerX = (clientX - rect.left) / rect.width * W
     }
-    const tap = () => {
+    const tap = (e) => {
+      move(e) // a finger that lands without sliding steers too
       const s = stateRef.current
       s.keys.fire = true
       setTimeout(() => { s.keys.fire = false }, 120)
@@ -413,13 +420,10 @@ export default function Breakout() {
         }
 
         s.balls = s.balls.filter((b) => b.y < H + 40)
-        if (s.balls.length === 0) {
-          setLives((v) => {
-            const nl = v - 1
-            if (nl <= 0) { setStatus('over'); sfx.death() }
-            else { resetBallPaddle(s); sfx.death() }
-            return nl
-          })
+        if (s.balls.length === 0 && !clearTimer.current) {
+          resetBallPaddle(s); sfx.death()
+          setLives(lives - 1)
+          if (lives <= 1) setStatus('over')
         }
 
         s.powers.forEach((p) => { p.y += p.vy * dt; p.rot += 0.1 * dt })
@@ -464,16 +468,15 @@ export default function Breakout() {
         s.flashT *= Math.pow(0.92, dt)
 
         const remaining = s.bricks.some((b) => b.alive)
-        if (!remaining && s.started) {
+        // One timer per cleared level: this runs on every frame until it fires.
+        if (!remaining && s.started && !clearTimer.current) {
           s.flashT = 1
           sfx.win()
-          setTimeout(() => {
-            setLevel((l) => {
-              const next = l + 1
-              if (next > LEVELS.length) { setStatus('won'); return l }
-              startLevel(next - 1)
-              return next
-            })
+          clearTimer.current = setTimeout(() => {
+            clearTimer.current = 0
+            if (level >= LEVELS.length) { setStatus('won'); return }
+            startLevel(level)
+            setLevel(level + 1)
           }, 700)
         }
       }
@@ -659,7 +662,7 @@ export default function Breakout() {
       ]}
       subtitle="Twenty layouts, six power-ups. Catch capsules to unlock lasers, split the ball, or widen the paddle."
     >
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[78vh] block bg-bg" />
+      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H, 78)} />
     </GameShell>
   )
 }

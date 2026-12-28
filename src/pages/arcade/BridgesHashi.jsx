@@ -21,9 +21,8 @@ export default function BridgesHashi() {
     <GameShell
       title="Bridges (Hashi)"
       category="Puzzle"
-      status="idle"
+      status="soon"
       rules={RULES}
-      onRestart={() => {}}
     >
       <PuzzleStub
         title="Bridges (Hashi)"

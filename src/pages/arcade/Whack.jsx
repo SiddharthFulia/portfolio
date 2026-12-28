@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const BEST_KEY = 'sid-arcade-whack-best'
@@ -25,7 +26,7 @@ const BEST_KEY = 'sid-arcade-whack-best'
 const RULES = [
   { heading: 'Goal', body: 'Tap moles the instant they pop up. You have 60 seconds. The round ends when the timer runs out; score is the total mole count.' },
   { heading: 'Controls', body: 'Tap or click each mole. Empty taps count as a whiff — they break your combo. On mobile every mole is a full-sized touch target with `touch-action: manipulation` for zero click delay.' },
-  { heading: 'Scoring', body: 'Regular mole hit = 10 × combo multiplier.\nGolden mole hit = 100 × combo (rare, ~every 15 spawns).\nMissing the mole (it retreats without a tap) or whiffing (tapping empty ground) resets combo to 0.' },
+  { heading: 'Scoring', body: 'Regular mole hit = 100, golden mole hit = 300 (rare), plus 20 for every hit already in your combo.\nTapping an empty hole resets the combo to 0. A mole that gets away costs you nothing.' },
   { heading: 'Difficulty ramp', body: 'Level ticks up every 10 hits. Each level shortens the spawn interval and the visible window. From level 6 onward the grid grows from 3×3 to 5×5.' },
   { heading: 'Feel', body: 'Every hit spawns a burst of particles and a "+10" popup. Golden hits add a subtle screen shake (skipped if prefers-reduced-motion). Empty-tap "whiffs" have their own dry SFX so you know what went wrong.' },
   { heading: 'Difficulty', body: 'Easy = long pop-ups (2 s), slow spawns (1.2 s), 20% golden rate, 90-second timer. Hard = 400 ms pop-ups, spawns every 350 ms, 3% golden rate, 45 s timer. Custom exposes pop duration, spawn frequency, golden rate, and game duration.' },
@@ -143,13 +144,8 @@ export default function Whack() {
   const [hits, setHits] = useState(0)
   const [misses, setMisses] = useState(0)
   const [status, setStatus] = useState('ready')   // ready | playing | paused | over
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    popDuration: CUSTOM_SCHEMA.popDuration.default,
-    popFreq: CUSTOM_SCHEMA.popFreq.default,
-    goldenRate: CUSTOM_SCHEMA.goldenRate.default,
-    gameLen: CUSTOM_SCHEMA.gameLen.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('whack'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('whack', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
@@ -278,35 +274,35 @@ export default function Whack() {
 
   const restart = () => { clearTimers(); start() }
 
+  const backToReady = () => {
+    clearTimers()
+    setScore(0); setCombo(0); setHits(0); setMisses(0); setLevel(1); setTimeLeft(GAME_LENGTH)
+    setActive(Array(25).fill(null))
+    setStatus('ready')
+  }
+
   const onCellDown = (i, e) => {
     e.preventDefault()
     if (status !== 'playing') return
-    setActive((prev) => {
-      const m = prev[i]
-      if (!m || m.hit) {
-        // Empty whiff — break combo.
-        setMisses((x) => x + 1)
-        setCombo(0)
-        sfx.beep({ freq: 180, type: 'sine', dur: 0.06, gain: 0.03 })
-        return prev
-      }
-      const now = performance.now()
-      const base = m.golden ? 300 : 100
-      const bonus = Math.floor(combo * 20)
-      const pts = base + bonus
-      setScore((s) => s + pts)
-      setHits((h) => h + 1)
-      setCombo((c) => { const nc = c + 1; setMaxCombo((mm) => Math.max(mm, nc)); return nc })
-      if (m.golden) {
-        sfx.coin()
-        if (!reduced.current) setShake(1)
-      } else {
-        sfx.pop()
-      }
-      const next = [...prev]
-      next[i] = { ...m, hit: true, hitAt: now }
-      return next
-    })
+    const m = active[i]
+    if (!m || m.hit) {
+      // Empty whiff — break combo.
+      setMisses((x) => x + 1)
+      setCombo(0)
+      sfx.beep({ freq: 180, type: 'sine', dur: 0.06, gain: 0.03 })
+      return
+    }
+    setScore((s) => s + (m.golden ? 300 : 100) + combo * 20)
+    setHits((h) => h + 1)
+    setCombo(combo + 1)
+    setMaxCombo((mm) => Math.max(mm, combo + 1))
+    if (m.golden) {
+      sfx.coin()
+      if (!reduced.current) setShake(1)
+    } else {
+      sfx.pop()
+    }
+    setActive((prev) => prev.map((x, j) => (j === i ? { ...m, hit: true, hitAt: performance.now() } : x)))
   }
 
   useEffect(() => {
@@ -344,7 +340,7 @@ export default function Whack() {
           Tap moles as they pop up. Golden moles wear tiny hats and pay triple. Miss = combo resets.
         </p>
         <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-lg">
-          Start (60s)
+          Start ({cfg.gameLen}s)
         </button>
       </div>
     </div>
@@ -382,6 +378,8 @@ export default function Whack() {
       onSoundToggle={() => setSoundOn((v) => !v)}
       onPause={togglePause}
       onRestart={restart}
+      onModeRestart={backToReady}
+      pauseKey="P"
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}

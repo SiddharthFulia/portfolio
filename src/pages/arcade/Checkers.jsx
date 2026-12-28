@@ -20,12 +20,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import GameShell from '../../components/arcade/GameShell'
+import { useCellSize } from '../../components/arcade/useCellSize'
+import useGameKeys from '../../components/arcade/useGameKeys'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'Capture all of your opponent\'s pieces, or leave them with no legal moves. English draughts is a race for territory and material.' },
-  { heading: 'Setup', body: 'Each side starts with 12 pieces on the dark squares of the three back rows. Human plays the light pieces at the bottom; AI plays the dark pieces at the top. Only dark squares are used.' },
+  { heading: 'Setup', body: 'Each side starts with 12 pieces on the dark squares of the three back rows. You play the red pieces at the bottom; the AI plays the dark pieces at the top. Only dark squares are used.' },
   { heading: 'Movement', body: 'Regular pieces ("men") move one square diagonally forward. Kings move one square diagonally in either direction. You cannot land on an occupied square (unless jumping).' },
   { heading: 'Captures & forced-jump rule', body: 'Jumping an opponent piece is done by hopping over it to the empty diagonal square beyond. When any jump is available, you MUST take it — non-capturing moves are hidden while captures exist. After landing, if the same piece can jump again, the chain continues until no more jumps are possible.' },
   { heading: 'King promotion', body: 'A man that lands on the opponent\'s back rank is instantly crowned a King (double-thickness disc). Kings move and jump in both diagonal directions.' },
@@ -86,7 +89,8 @@ function dirsFor(v) {
 
 // All legal moves for `side`. Each move: { from, path, captures, becomesKing }.
 // If ANY capture exists for the side, only captures are returned (forced-capture rule).
-function legalMoves(board, side) {
+// `rules.forcedCapture` / `rules.multiJump` (Custom mode) relax that.
+function legalMoves(board, side, rules) {
   const captures = []
   const quiet = []
   for (let r = 0; r < N; r++) {
@@ -94,12 +98,12 @@ function legalMoves(board, side) {
       const v = board[idx(r, c)]
       if (v === EMPTY) continue
       if (owner(v) !== side) continue
-      const chains = findCaptureChains(board, r, c, v, [], new Set())
+      const chains = findCaptureChains(board, r, c, v, [], new Set(), rules.multiJump)
       if (chains.length > 0) {
         for (const ch of chains) {
           captures.push({ from: idx(r, c), path: ch.path, captures: ch.caps, becomesKing: ch.becomesKing })
         }
-        continue
+        if (rules.forcedCapture) continue
       }
       for (const [dr, dc] of dirsFor(v)) {
         const nr = r + dr, nc = c + dc
@@ -110,11 +114,12 @@ function legalMoves(board, side) {
       }
     }
   }
-  return captures.length > 0 ? captures : quiet
+  if (rules.forcedCapture) return captures.length > 0 ? captures : quiet
+  return [...captures, ...quiet]
 }
 
 // Recursive capture-chain finder.
-function findCaptureChains(board, r, c, piece, pathSoFar, capsSoFar) {
+function findCaptureChains(board, r, c, piece, pathSoFar, capsSoFar, multiJump) {
   const results = []
   const dirs = dirsFor(piece)
   let extended = false
@@ -135,11 +140,11 @@ function findCaptureChains(board, r, c, piece, pathSoFar, capsSoFar) {
     let becameKing = false
     if (piece === HUMAN_MAN && lr === 0) { nextPiece = HUMAN_KING; becameKing = true }
     if (piece === AI_MAN    && lr === N - 1) { nextPiece = AI_KING; becameKing = true }
-    if (becameKing) {
-      results.push({ path: newPath, caps: [...newCaps], becomesKing: true })
+    if (becameKing || !multiJump) {
+      results.push({ path: newPath, caps: [...newCaps], becomesKing: becameKing })
       continue
     }
-    const sub = findCaptureChains(board, lr, lc, nextPiece, newPath, newCaps)
+    const sub = findCaptureChains(board, lr, lc, nextPiece, newPath, newCaps, multiJump)
     if (sub.length === 0) {
       results.push({ path: newPath, caps: [...newCaps], becomesKing: false })
     } else {
@@ -177,7 +182,8 @@ function countPieces(board) {
 }
 
 // Eval from AI perspective.
-function evaluate(board) {
+function evaluate(board, rules) {
+  const king = rules.kingValue * 100
   let score = 0
   for (let r = 0; r < N; r++) {
     for (let c = 0; c < N; c++) {
@@ -185,25 +191,25 @@ function evaluate(board) {
       if (v === EMPTY) continue
       const centre = 4 - Math.abs(3.5 - c) - Math.abs(3.5 - r) * 0.5
       if (v === AI_MAN)         score += 100 + r * 3 + centre
-      else if (v === AI_KING)   score += 300 + centre
+      else if (v === AI_KING)   score += king + centre
       else if (v === HUMAN_MAN) score -= 100 + (N - 1 - r) * 3 + centre
-      else if (v === HUMAN_KING) score -= 300 + centre
+      else if (v === HUMAN_KING) score -= king + centre
     }
   }
   return score
 }
 
-function search(board, depth, alpha, beta, side) {
-  const moves = legalMoves(board, side)
+function search(board, depth, alpha, beta, side, rules) {
+  const moves = legalMoves(board, side, rules)
   if (moves.length === 0) {
     return { score: side === 'ai' ? -100000 - depth : 100000 + depth, move: null }
   }
-  if (depth === 0) return { score: evaluate(board), move: null }
+  if (depth === 0) return { score: evaluate(board, rules), move: null }
   moves.sort((a, b) => b.captures.length - a.captures.length)
   let best = { score: side === 'ai' ? -Infinity : Infinity, move: moves[0] }
   for (const m of moves) {
     const next = applyMove(board, m)
-    const child = search(next, depth - 1, alpha, beta, side === 'ai' ? 'human' : 'ai')
+    const child = search(next, depth - 1, alpha, beta, side === 'ai' ? 'human' : 'ai', rules)
     if (side === 'ai') {
       if (child.score > best.score) best = { score: child.score, move: m }
       if (best.score > alpha) alpha = best.score
@@ -216,8 +222,8 @@ function search(board, depth, alpha, beta, side) {
   return best
 }
 
-function pickAiMove(board, depth) {
-  const r = search(board, depth, -Infinity, Infinity, 'ai')
+function pickAiMove(board, depth, rules) {
+  const r = search(board, depth, -Infinity, Infinity, 'ai', rules)
   return r.move
 }
 
@@ -249,14 +255,17 @@ const Crown = ({ size, color }) => (
 )
 
 export default function Checkers() {
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('checkers'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('checkers', CUSTOM_SCHEMA))
   const shellCfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
   )
+  const rules = useMemo(() => ({
+    kingValue: shellCfg.kingValue ?? 3,
+    forcedCapture: Boolean(shellCfg.forcedCapture ?? true),
+    multiJump: Boolean(shellCfg.multiJump ?? true),
+  }), [shellCfg])
   const [board, setBoard] = useState(() => initialBoard())
   const [turn, setTurn] = useState('human')
   const [selected, setSelected] = useState(-1)
@@ -277,32 +286,31 @@ export default function Checkers() {
   const aiCount = aMen + aKing
 
   const humanMoves = useMemo(
-    () => turn === 'human' ? legalMoves(board, 'human') : [],
-    [board, turn]
+    () => turn === 'human' ? legalMoves(board, 'human', rules) : [],
+    [board, turn, rules]
   )
   const movesFromSelected = useMemo(
     () => humanMoves.filter((m) => m.from === selected),
     [humanMoves, selected]
   )
 
-  const status = gameOver
-    ? (gameOver === 'human' ? 'won' : gameOver === 'ai' ? 'over' : 'paused')
-    : (aiThinking ? 'paused' : 'playing')
+  const status = gameOver ? (gameOver === 'human' ? 'won' : 'over') : 'playing'
 
   const resetGame = useCallback(() => {
     setBoard(initialBoard()); setTurn('human'); setSelected(-1)
-    setGameOver(null); setHistory([])
+    setGameOver(null); setHistory([]); setAiThinking(false)
   }, [])
 
   const undo = useCallback(() => {
-    setHistory((h) => {
-      if (h.length === 0) return h
-      const last = h[h.length - 1]
-      setBoard(last.board); setTurn(last.turn)
-      setGameOver(null); setSelected(-1)
-      return h.slice(0, -1)
-    })
-  }, [])
+    // Back to your own last turn — stopping on the AI's would just replay it.
+    let i = history.length - 1
+    while (i >= 0 && history[i].turn !== 'human') i--
+    if (i < 0) return
+    setBoard(history[i].board); setTurn('human')
+    setGameOver(null); setSelected(-1); setAiThinking(false)
+    setHistory(history.slice(0, i))
+  }, [history])
+  useGameKeys((k) => { if (k === 'u') undo() })
 
   const doMove = useCallback((move, side) => {
     const next = applyMove(board, move)
@@ -332,17 +340,17 @@ export default function Checkers() {
 
   useEffect(() => {
     if (gameOver || turn !== 'ai') return
-    const aiMoves = legalMoves(board, 'ai')
+    const aiMoves = legalMoves(board, 'ai', rules)
     if (aiMoves.length === 0) { setGameOver('human'); return }
     setAiThinking(true)
     const t = setTimeout(() => {
-      const move = pickAiMove(board, depth)
+      const move = pickAiMove(board, depth, rules)
       if (!move) { setGameOver('human'); setAiThinking(false); return }
       doMove(move, 'ai')
       setAiThinking(false)
     }, 60)
     return () => clearTimeout(t)
-  }, [turn, board, depth, gameOver, doMove])
+  }, [turn, board, depth, gameOver, doMove, rules])
 
   useEffect(() => {
     if (gameOver) return
@@ -353,7 +361,7 @@ export default function Checkers() {
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
-  const cellSize = 56
+  const cellSize = useCellSize(56, N, 54)
   const destSet = useMemo(
     () => new Set(movesFromSelected.map((m) => m.path[m.path.length - 1])),
     [movesFromSelected]
@@ -370,7 +378,7 @@ export default function Checkers() {
     </div>
   ) : null
 
-  const difficultyLabel = depth <= 4 ? 'Easy' : depth <= 6 ? 'Hard' : 'Master'
+  const difficultyLabel = depth <= 4 ? 'Easy' : depth <= 6 ? 'Medium' : 'Hard'
 
   return (
     <GameShell
@@ -378,12 +386,14 @@ export default function Checkers() {
       category="Board"
       score={humanCount}
       best={aiCount}
+      scoreLabel="Your pieces"
+      bestLabel="AI pieces"
+      trackBest={false}
       level={depth}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((s) => !s)}
       onRestart={resetGame}
-      onPause={undo}
       overlay={overlay}
       extraStats={
         <div className="flex items-center gap-4">
@@ -401,7 +411,7 @@ export default function Checkers() {
       }
       controls={[
         { key: 'Click',  label: 'Select piece, then destination' },
-        { key: 'Pause',  label: 'Undo (last pair of plies)' },
+        { key: 'U',      label: 'Undo your last move' },
         { key: 'R',      label: 'Restart' },
       ]}
       rules={RULES}
@@ -426,7 +436,7 @@ export default function Checkers() {
                   size="small"
                   onClick={() => setDepth(d)}
                 >
-                  {d === 4 ? 'Easy' : d === 6 ? 'Hard' : 'Master'}
+                  {d === 4 ? 'Easy' : d === 6 ? 'Medium' : 'Hard'}
                 </Button>
               ))}
             </div>
@@ -465,6 +475,7 @@ export default function Checkers() {
           style={{
             width: cellSize * N,
             height: cellSize * N,
+            boxSizing: 'content-box', // the rim goes round the squares, not under them
             border: `10px solid ${T.rim}`,
             borderRadius: 8,
             boxShadow: '0 30px 60px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.4)',

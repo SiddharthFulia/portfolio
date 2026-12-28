@@ -9,6 +9,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import useGameKeys from '../../components/arcade/useGameKeys'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './tower-defense/rules'
 
@@ -120,10 +123,16 @@ function scaleEnemy(kind, wave, hpScale = 1) {
 }
 
 export default function TowerDefense() {
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('tower-defense'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('tower-defense', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
+  const cfgRef = useRef(cfg)
+  useEffect(() => { cfgRef.current = cfg }, [cfg])
+
   const canvasRef = useRef(null)
   const sfxRef = useRef(getSfx())
 
-  const [gold, setGold] = useState(180)
+  const [gold, setGold] = useState(() => cfg.startGold)
   const [lives, setLives] = useState(20)
   const [wave, setWave] = useState(0)
   const [best, setBest] = useState(0)
@@ -134,22 +143,12 @@ export default function TowerDefense() {
   const [soundOn, setSoundOn] = useState(true)
   const [inWave, setInWave] = useState(false)
   const [nextWavePreview, setNextWavePreview] = useState(buildWave(1))
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    startGold: CUSTOM_SCHEMA.startGold.default,
-    hpScale: CUSTOM_SCHEMA.hpScale.default,
-    waveInterval: CUSTOM_SCHEMA.waveInterval.default,
-    upgradeMult: CUSTOM_SCHEMA.upgradeMult.default,
-  })
-  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   const stateRef = useRef({
     towers: [], enemies: [], projectiles: [], zaps: [],
     particles: [], damageNums: [], spawnQueue: [],
     waveT: 0, running: true, paused: false, tick: 0,
-    goldFloat: 180, livesFloat: 20,
+    goldFloat: cfg.startGold, livesFloat: 20,
   })
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
@@ -221,7 +220,7 @@ export default function TowerDefense() {
     const t = s.towers[idx]; if (!t) return
     let refund = 0
     for (let i = 0; i <= t.tier; i++) refund += TOWERS[t.type].tiers[i].cost
-    refund = Math.floor(refund * 0.65)
+    refund = Math.floor(refund * 0.65 * Math.min(1, cfgRef.current.upgradeMult))
     s.goldFloat += refund
     s.towers.splice(idx, 1)
     setGold(Math.floor(s.goldFloat))
@@ -610,6 +609,34 @@ export default function TowerDefense() {
     return () => cancelAnimationFrame(raf)
   }, [selectedType, selectedTower, hover, inWave, wave, best, syncHud])
 
+  // Between waves a countdown runs; starting early pays 2 gold per second left.
+  const [countdown, setCountdown] = useState(null)
+  useEffect(() => {
+    if (inWave || wave === 0 || status !== 'ready') return
+    const left = countdown ?? cfg.waveInterval
+    if (countdown === null) { setCountdown(left); return }
+    if (left <= 0) { startWave(); return }
+    const id = setTimeout(() => setCountdown(left - 1), 1000)
+    return () => clearTimeout(id)
+  }, [inWave, wave, status, countdown, cfg.waveInterval, startWave])
+  useEffect(() => { if (inWave || wave === 0) setCountdown(null) }, [inWave, wave])
+
+  const startNow = () => {
+    if (inWave || status === 'over' || stateRef.current.paused) return
+    if (countdown > 0) { stateRef.current.goldFloat += countdown * 2; syncHud() }
+    startWave()
+  }
+
+  useGameKeys((key, e) => {
+    const picks = { 1: 'arrow', 2: 'cannon', 3: 'frost', 4: 'lightning' }
+    if (picks[key]) setSelectedType(picks[key])
+    if (key === 'u' && selectedTower != null) upgradeTower(selectedTower)
+    if (key === 's' && selectedTower != null) sellTower(selectedTower)
+    if (key === ' ') { e.preventDefault(); startNow() }
+  })
+
+  const costOf = (tier) => Math.round(tier.cost * cfg.upgradeMult)
+
   const onPause = () => {
     const s = stateRef.current
     s.paused = !s.paused
@@ -648,6 +675,7 @@ export default function TowerDefense() {
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
       onRestart={onRestart}
+      pauseKey="P"
       onPause={onPause}
       rules={RULES}
       difficulty={difficulty}
@@ -670,7 +698,7 @@ export default function TowerDefense() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {TOWER_KEYS.map((k) => {
                 const t = TOWERS[k]
-                const cost = t.tiers[0].cost
+                const cost = costOf(t.tiers[0])
                 const active = k === selectedType
                 return (
                   <button
@@ -703,11 +731,11 @@ export default function TowerDefense() {
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    disabled={towerAtSelected.tier >= 2 || gold < (TOWERS[towerAtSelected.type].tiers[towerAtSelected.tier + 1]?.cost || Infinity)}
+                    disabled={towerAtSelected.tier >= 2 || gold < costOf(TOWERS[towerAtSelected.type].tiers[towerAtSelected.tier + 1])}
                     onClick={() => upgradeTower(selectedTower)}
                     className="flex-1 px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold disabled:opacity-40 hover:bg-emerald-500/30"
                   >
-                    Upgrade{towerAtSelected.tier < 2 ? ` (${TOWERS[towerAtSelected.type].tiers[towerAtSelected.tier + 1].cost}g)` : ' Max'}
+                    Upgrade{towerAtSelected.tier < 2 ? ` (${costOf(TOWERS[towerAtSelected.type].tiers[towerAtSelected.tier + 1])}g)` : ' Max'}
                   </button>
                   <button
                     type="button"
@@ -728,11 +756,11 @@ export default function TowerDefense() {
               </div>
               <button
                 type="button"
-                onClick={startWave}
+                onClick={startNow}
                 disabled={inWave || status === 'over'}
                 className="mt-2 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-rose-500 text-ink-1 text-sm font-semibold disabled:opacity-40"
               >
-                {inWave ? 'Wave in progress' : 'Start next wave'}
+                {inWave ? 'Wave in progress' : countdown > 0 ? `Start now (+${countdown * 2}g) · auto in ${countdown}s` : 'Start next wave'}
               </button>
             </div>
           </div>
@@ -761,21 +789,7 @@ export default function TowerDefense() {
         onClick={onCanvasClick}
         onMouseMove={onCanvasMove}
         onMouseLeave={() => setHover(null)}
-        onTouchStart={(e) => {
-          const t = e.touches[0]; if (!t) return
-          onCanvasClick({ clientX: t.clientX, clientY: t.clientY })
-        }}
-        onKeyDown={(e) => {
-          if (e.key === '1') setSelectedType('arrow')
-          if (e.key === '2') setSelectedType('cannon')
-          if (e.key === '3') setSelectedType('frost')
-          if (e.key === '4') setSelectedType('lightning')
-          if (e.key === 'u' && selectedTower != null) upgradeTower(selectedTower)
-          if (e.key === 's' && selectedTower != null) sellTower(selectedTower)
-          if (e.key === ' ') startWave()
-        }}
-        tabIndex={0}
-        style={{ width: '100%', maxHeight: '80vh', imageRendering: 'pixelated', cursor: 'crosshair', display: 'block' }}
+        style={{ ...fitBoard(CANVAS_W, CANVAS_H), imageRendering: 'pixelated', cursor: 'crosshair' }}
       />
     </GameShell>
   )

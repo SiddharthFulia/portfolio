@@ -12,6 +12,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { useCellSize } from '../../components/arcade/useCellSize'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -167,23 +169,20 @@ function hasTarget(grid, target = 2048) {
 }
 
 export default function Twenty48() {
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('twenty48'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('twenty48', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium,
     [difficulty, customValues],
   )
-  const [size, setSize] = useState(() => {
-    try { return Number(localStorage.getItem('arcade.2048.size')) || 4 } catch { return 4 }
-  })
-  // Difficulty overrides the grid size on change.
-  useEffect(() => { if (cfg.size && cfg.size !== size) setSize(cfg.size) }, [cfg.size])
-  const [grid, setGrid] = useState(() => spawnRandom(spawnRandom(emptyGrid(4))))
+  // Board size always comes from the grid itself. Holding it in its own state
+  // rendered a 5×5 board over a 4×4 grid for one frame and crashed the page.
+  const [grid, setGrid] = useState(() => spawnRandom(spawnRandom(emptyGrid(cfg.size || 4))))
+  const size = grid.length
   const [score, setScore] = useState(0)
-  const [best4, setBest4] = useState(() => Number(localStorage.getItem('arcade.2048.best.4') || 0))
-  const [best5, setBest5] = useState(() => Number(localStorage.getItem('arcade.2048.best.5') || 0))
+  const [bests, setBests] = useState(() => Object.fromEntries(
+    [3, 4, 5, 6].map((n) => [n, Number(localStorage.getItem(`arcade.2048.best.${n}`) || 0)])
+  ))
   const [history, setHistory] = useState([])
   const [status, setStatus] = useState('playing')
   const [reached2048, setReached2048] = useState(false)
@@ -192,18 +191,20 @@ export default function Twenty48() {
   const [popup, setPopup] = useState(null)
   const sfxRef = useRef(getSfx())
 
-  const best = size === 4 ? best4 : best5
+  const best = bests[size] || 0
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
-  useEffect(() => {
-    try { localStorage.setItem('arcade.2048.size', String(size)) } catch {}
-    setGrid(spawnRandom(spawnRandom(emptyGrid(size))))
+  const newGame = useCallback((n) => {
+    setGrid(spawnRandom(spawnRandom(emptyGrid(n))))
     setScore(0)
     setHistory([])
     setStatus('playing')
     setReached2048(false)
-  }, [size])
+  }, [])
+
+  // Custom "Grid size" slider
+  useEffect(() => { if (cfg.size !== size) newGame(cfg.size) }, [cfg.size]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const move = useCallback((dir) => {
     if (status === 'over' || paused) return
@@ -221,21 +222,29 @@ export default function Twenty48() {
     } else {
       sfxRef.current.chirp()
     }
-    if (size === 4 && newScore > best4) { setBest4(newScore); try { localStorage.setItem('arcade.2048.best.4', String(newScore)) } catch {} }
-    if (size === 5 && newScore > best5) { setBest5(newScore); try { localStorage.setItem('arcade.2048.best.5', String(newScore)) } catch {} }
+    if (newScore > best) {
+      setBests((b) => ({ ...b, [size]: newScore }))
+      try { localStorage.setItem(`arcade.2048.best.${size}`, String(newScore)) } catch {}
+    }
     if (!reached2048 && hasTarget(after, cfg.target || 2048)) {
       setReached2048(true)
       setStatus('won')
       sfxRef.current.win()
-      setTimeout(() => setStatus('playing'), 3200)
     }
-    setTimeout(() => {
-      if (isGameOver(after)) {
-        setStatus('over')
-        sfxRef.current.death()
-      }
-    }, 200)
-  }, [grid, score, status, paused, size, best4, best5, reached2048, cfg])
+  }, [grid, score, status, paused, size, best, reached2048, cfg])
+
+  // The win banner clears itself; a locked grid ends the run after the slide.
+  // As effects they are cancelled by a restart, which used to end the new game.
+  useEffect(() => {
+    if (status !== 'won') return
+    const t = setTimeout(() => setStatus('playing'), 3200)
+    return () => clearTimeout(t)
+  }, [status])
+  useEffect(() => {
+    if (status !== 'playing' || !isGameOver(grid)) return
+    const t = setTimeout(() => { setStatus('over'); sfxRef.current.death() }, 200)
+    return () => clearTimeout(t)
+  }, [grid, status])
 
   const undo = useCallback(() => {
     if (!history.length || paused) return
@@ -247,13 +256,7 @@ export default function Twenty48() {
     sfxRef.current.chirp()
   }, [history, paused])
 
-  const reset = useCallback(() => {
-    setGrid(spawnRandom(spawnRandom(emptyGrid(size))))
-    setScore(0)
-    setHistory([])
-    setStatus('playing')
-    setReached2048(false)
-  }, [size])
+  const reset = useCallback(() => newGame(size), [newGame, size])
 
   useEffect(() => {
     if (!popup) return
@@ -293,8 +296,8 @@ export default function Twenty48() {
     touchRef.current = null
   }
 
-  const CELL = size === 4 ? 88 : 70
   const GAP  = 10
+  const CELL = useCellSize(size <= 4 ? 88 : size === 5 ? 70 : 58, size, 60 + (size + 1) * GAP)
   const boardPx = size * CELL + (size + 1) * GAP
 
   const tiles = useMemo(() => {
@@ -347,15 +350,17 @@ export default function Twenty48() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
+      onModeRestart={() => newGame(cfg.size)}
+      ownEndScreen
     >
       <div className="flex flex-col items-center gap-4 p-3 sm:p-6">
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setSize(4)}
+            onClick={() => newGame(4)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===4 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
           >4×4 Classic</button>
           <button
-            onClick={() => setSize(5)}
+            onClick={() => newGame(5)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===5 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
           >5×5 Endless</button>
           <button
@@ -407,7 +412,7 @@ export default function Twenty48() {
                   top:  GAP + t.y * (CELL + GAP),
                   background: style.bg,
                   color: style.fg,
-                  fontSize: fontFor(t.value) * (size === 5 ? 0.8 : 1),
+                  fontSize: fontFor(t.value) * CELL / 88,
                   boxShadow: `0 4px 20px -6px ${style.shadow}, inset 0 1px 0 rgba(255,255,255,0.15)`,
                   animation: t.merged
                     ? 'ta-merge 260ms ease-out'
@@ -433,7 +438,7 @@ export default function Twenty48() {
           {status === 'won' && (
             <div className="absolute inset-0 rounded-2xl flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-sm">
               <div className="text-4xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
-                2048 unlocked
+                {cfg.target} unlocked
               </div>
               <div className="text-ink-1/70 text-sm">Keep going for higher tiles</div>
             </div>
@@ -458,7 +463,7 @@ export default function Twenty48() {
 
         <div className="text-center max-w-md">
           <div className="text-ink-1/50 text-xs">
-            Slide the whole board with arrow keys or swipe. Equal tiles combine. Reach {size === 4 ? '2048' : '4096'} to trigger the win pop — keep going for higher stacks.
+            Slide the whole board with arrow keys or swipe. Equal tiles combine. Reach {cfg.target} to trigger the win pop — keep going for higher stacks.
           </div>
           {!anyMovesLeft && status !== 'over' && (
             <div className="text-rose-300 text-xs mt-2">No moves left — press R to reset.</div>

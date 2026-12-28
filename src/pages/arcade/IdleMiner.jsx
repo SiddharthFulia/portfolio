@@ -31,28 +31,30 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'This is a classic idle-clicker. Click to earn gold, spend gold on upgrades, spend upgrades on generating more gold per second. Prestige when growth stalls to unlock a permanent multiplier and start again faster.' },
   { heading: 'Controls', body: 'Left-click / tap the mineshaft — swing pickaxe, earn gold instantly. Auto-clickers do this for you in the background. Upgrade panel on the right shows what you can afford; click to buy.' },
-  { heading: 'Upgrade tiers', body: 'Wooden Pickaxe (15g) — 0.1 gold/sec.\nStone (100g) — 1/sec.\nIron (1.1K) — 8/sec.\nGold (12K) — 47/sec.\nDiamond (130K) — 260/sec.\n... up to Planetary Core (14T) — 65M/sec. Every purchase multiplies the tier\'s next cost by 1.15.' },
-  { heading: 'Prestige', body: 'When growth slows, hit Prestige. Everything resets: gold, upgrades, autoclickers. In exchange you get a permanent multiplier based on total gold ever earned (sqrt scale, so exponentially better on huge accounts).' },
-  { heading: 'Offline earnings', body: 'The game keeps ticking while you\'re away. On return, offline gold is credited based on the elapsed time × your last per-second rate. Capped at 12 hours to prevent overflow abuse.' },
+  { heading: 'Upgrade tiers', body: 'Wooden Pickaxe (15g) — 0.1 gold/sec.\nStone (100g) — 1/sec.\nIron (1.1K) — 8/sec.\nGold (12K) — 47/sec.\nDiamond (130K) — 260/sec.\n... up to Planetary Core (14T) — 65M/sec. Every purchase multiplies the tier\'s next cost (×1.15 on Medium).' },
+  { heading: 'Prestige', body: 'When growth slows, hit Prestige. Everything resets: gold, upgrades, autoclickers. In exchange you get a permanent multiplier based on total gold ever earned: +1× at the prestige threshold (100M on Easy, 1B on Medium, 10B on Hard), +2× at four times that, +3× at nine times, and so on.' },
+  { heading: 'Offline earnings', body: 'The game keeps ticking while you\'re away. On return, offline gold is credited based on the elapsed time × your last per-second rate. Capped at 12 hours on Medium (24 on Easy, 6 on Hard).' },
   { heading: 'Achievements', body: '9 milestones from "First Swing" to "Completionist (own every tier)". A toast pops on unlock. The side panel greys out anything not yet earned so you can see what\'s available to chase.' },
   { heading: 'Difficulty', body: 'Easy = 500 starting gold, 1.10× cost growth (way easier), fast prestige threshold, 24 h offline cap. Hard = 0 starting gold, 1.20× cost growth (way steeper), high prestige threshold, 6 h offline cap. Custom exposes all four.' },
 ]
 
+// prestigeThreshold is a power of ten, like the Custom slider.
 const DIFFICULTIES = {
-  Easy:   { startGold: 500, costMult: 1.10, prestigeThreshold: 1e8,  offlineCap: 24 },
-  Medium: { startGold: 0,   costMult: 1.15, prestigeThreshold: 1e10, offlineCap: 12 },
-  Hard:   { startGold: 0,   costMult: 1.20, prestigeThreshold: 1e12, offlineCap: 6 },
+  Easy:   { startGold: 500, costMult: 1.10, prestigeThreshold: 8,  offlineCap: 24 },
+  Medium: { startGold: 0,   costMult: 1.15, prestigeThreshold: 9,  offlineCap: 12 },
+  Hard:   { startGold: 0,   costMult: 1.20, prestigeThreshold: 10, offlineCap: 6 },
 }
 
 const CUSTOM_SCHEMA = {
   startGold:         { label: 'Starting gold',       min: 0,    max: 5000,   step: 100, default: 0 },
   costMult:          { label: 'Cost growth (1.10-1.20)', min: 1.05, max: 1.30, step: 0.01, default: 1.15 },
-  prestigeThreshold: { label: 'Prestige @ (log10)',  min: 6,    max: 15,     step: 1,  default: 10 },
+  prestigeThreshold: { label: 'Prestige @ (log10)',  min: 6,    max: 15,     step: 1,  default: 9 },
   offlineCap:        { label: 'Offline cap (hours)', min: 1,    max: 48,     step: 1,  default: 12 },
 }
 
@@ -86,7 +88,6 @@ const ACHIEVEMENTS = [
 ]
 
 const STORAGE_KEY = 'sid-idle-miner-v1'
-const OFFLINE_CAP_MS = 12 * 3600 * 1000
 
 // Format big numbers as e.g. 1.23K, 15.7M, 4.2B, 12.5T.
 function fmt(n) {
@@ -97,6 +98,9 @@ function fmt(n) {
   while (n >= 1000 && u < units.length - 1) { n /= 1000; u++ }
   return `${n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0)}${units[u]}`
 }
+
+// Rates start at 0.1/s, which fmt() would round down to 0.
+const fmtRate = (n) => (n < 10 && n % 1 ? n.toFixed(1) : fmt(n))
 
 function costOf(tier, owned, mult = 1.15) {
   return Math.ceil(tier.baseCost * Math.pow(mult, owned))
@@ -117,16 +121,22 @@ function loadState() {
 }
 
 export default function IdleMiner() {
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('idle-miner'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('idle-miner', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
+  const cfgRef = useRef(cfg)
+  useEffect(() => { cfgRef.current = cfg }, [cfg])
+
   const now = Date.now()
   const initial = useMemo(() => {
     const saved = loadState()
     if (!saved) return {
-      gold: 0, totalEarned: 0, totalClicks: 0, totalBought: 0,
+      gold: cfg.startGold, totalEarned: 0, totalClicks: 0, totalBought: 0,
       owned: {}, prestigeMult: 1, prestiges: 0, unlocked: {}, lastTs: now,
     }
     // Compute offline earnings.
     const cps = cpsForOwned(saved.owned || {}) * (saved.prestigeMult || 1)
-    const delta = Math.min(OFFLINE_CAP_MS, Math.max(0, now - (saved.lastTs || now)))
+    const delta = Math.min(cfg.offlineCap * 3600 * 1000, Math.max(0, now - (saved.lastTs || now)))
     const offline = (cps * delta) / 1000
     return {
       gold: (saved.gold || 0) + offline,
@@ -156,16 +166,6 @@ export default function IdleMiner() {
   const [floaters, setFloaters]   = useState([])         // +gold popups
   const [toast, setToast]         = useState(null)       // achievement unlock
   const [offlineMsg, setOffline]  = useState(initial.offlineEarnings > 1 ? initial.offlineEarnings : 0)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    startGold: CUSTOM_SCHEMA.startGold.default,
-    costMult: CUSTOM_SCHEMA.costMult.default,
-    prestigeThreshold: CUSTOM_SCHEMA.prestigeThreshold.default,
-    offlineCap: CUSTOM_SCHEMA.offlineCap.default,
-  })
-  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   const sfx = useMemo(() => getSfx(), [])
   useEffect(() => sfx.setEnabled(soundOn), [soundOn, sfx])
@@ -238,8 +238,8 @@ export default function IdleMiner() {
     sfx.hit()
     // Add a floater at click point.
     const rect = e.currentTarget.getBoundingClientRect()
-    const cx = (e.clientX ?? (e.touches?.[0]?.clientX)) - rect.left
-    const cy = (e.clientY ?? (e.touches?.[0]?.clientY)) - rect.top
+    const cx = e.clientX - rect.left
+    const cy = e.clientY - rect.top
     setFloaters(f => {
       const next = [...f, { id: Math.random(), x: cx || 100, y: cy || 100, amt: goldPerClick, ts: Date.now() }]
       return next.slice(-20)   // cap floaters
@@ -256,10 +256,14 @@ export default function IdleMiner() {
     sfx.coin()
   }, [gold, owned, sfx])
 
+  // Total earned is lifetime, so what earlier prestiges already paid out has to
+  // come off — otherwise the button could be pressed again right away, forever.
+  const threshold = 10 ** cfg.prestigeThreshold
+  const nextPrestigeAt = Math.max(1, prestigeMult) ** 2 * threshold
   const prestigeGain = useMemo(() => {
     // 1 point per 10^12 gold earned (rounded down), min 0.
-    return Math.floor(Math.sqrt(totalEarned / 1e9))
-  }, [totalEarned])
+    return Math.max(0, Math.floor(Math.sqrt(totalEarned / threshold)) - (prestigeMult - 1))
+  }, [totalEarned, threshold, prestigeMult])
 
   const doPrestige = () => {
     if (prestigeGain < 1) return
@@ -277,7 +281,7 @@ export default function IdleMiner() {
   const resetAll = () => {
     if (!confirm('Wipe everything (gold, upgrades, prestige, achievements)?')) return
     localStorage.removeItem(STORAGE_KEY)
-    setGold(0); setEarned(0); setClicks(0); setBought(0)
+    setGold(cfgRef.current.startGold); setEarned(0); setClicks(0); setBought(0)
     setOwned({}); setMult(1); setPrestiges(0); setUnlocked({})
   }
 
@@ -286,12 +290,19 @@ export default function IdleMiner() {
       title="Idle Miner"
       category="Sim"
       score={Math.floor(totalEarned)}
-      best={Math.floor(cps)}
+      best={fmtRate(cps)}
+      scoreLabel="Total mined"
+      bestLabel="Gold / s"
+      trackBest={false}
       level={prestigeMult}
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
       onRestart={resetAll}
+      onModeRestart={() => {
+        // Switching mode keeps the mine; only an untouched one gets the new starting gold.
+        if (!totalClicks && !totalBought && !prestiges) setGold(cfgRef.current.startGold)
+      }}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -314,13 +325,8 @@ export default function IdleMiner() {
         <div className="flex-1 relative min-w-0">
           <div
             className="relative rounded-xl overflow-hidden border border-line bg-gradient-to-b from-[#231610] via-[#140b08] to-[#08050a] select-none cursor-pointer"
-            onMouseDown={clickMine}
-            onTouchStart={(e) => { e.preventDefault(); clickMine({
-              currentTarget: e.currentTarget,
-              clientX: e.touches[0].clientX,
-              clientY: e.touches[0].clientY,
-            }) }}
-            style={{ minHeight: '480px', aspectRatio: '4 / 5', touchAction: 'manipulation' }}
+            onPointerDown={clickMine}
+            style={{ width: '100%', minHeight: '480px', aspectRatio: '4 / 5', touchAction: 'manipulation' }}
           >
             <MineshaftScene swing={swing} />
             {/* Floaters */}
@@ -342,7 +348,7 @@ export default function IdleMiner() {
             })}
             {/* Bottom stat overlay */}
             <div className="absolute bottom-0 left-0 right-0 p-3 bg-black/40 backdrop-blur-sm border-t border-line text-xs flex flex-wrap gap-x-4 gap-y-1">
-              <span className="text-ink-1/60">Rate: <span className="text-emerald-300 font-mono">{fmt(cps)}/s</span></span>
+              <span className="text-ink-1/60">Rate: <span className="text-emerald-300 font-mono">{fmtRate(cps)}/s</span></span>
               <span className="text-ink-1/60">/click: <span className="text-amber-300 font-mono">{fmt(goldPerClick)}</span></span>
               <span className="text-ink-1/60">Prestige: <span className="text-fuchsia-300 font-mono">×{prestigeMult}</span></span>
               <span className="ml-auto text-ink-1/60">Total: <span className="text-ink-1 font-mono">{fmt(totalEarned)}</span></span>
@@ -363,12 +369,12 @@ export default function IdleMiner() {
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="flex items-center justify-between mb-2">
               <div className="text-[11px] uppercase tracking-widest text-ink-1/40">Upgrades</div>
-              <div className="text-[11px] text-ink-1/50">Cost ×1.15 per owned</div>
+              <div className="text-[11px] text-ink-1/50">Cost ×{cfg.costMult.toFixed(2)} per owned</div>
             </div>
             <div className="space-y-1.5 max-h-96 overflow-y-auto pr-1">
               {TIERS.map((t, idx) => {
                 const have = owned[t.id] || 0
-                const cost = costOf(t, have)
+                const cost = costOf(t, have, cfg.costMult)
                 const canAfford = gold >= cost
                 const unlocked_ = idx === 0 || (owned[TIERS[idx - 1]?.id] || 0) >= 1 || have > 0
                 if (!unlocked_) return null
@@ -387,7 +393,7 @@ export default function IdleMiner() {
                         <span className="text-[11px] text-ink-1/50 shrink-0 ml-2">×{have}</span>
                       </div>
                       <div className="flex justify-between text-[11px]">
-                        <span className="text-emerald-300">+{fmt(t.cps)}/s</span>
+                        <span className="text-emerald-300">+{fmtRate(t.cps)}/s</span>
                         <span className={canAfford ? 'text-amber-300' : 'text-ink-1/40'}>{fmt(cost)}g</span>
                       </div>
                     </div>
@@ -411,7 +417,7 @@ export default function IdleMiner() {
             >
               Prestige +{prestigeGain}×
             </button>
-            <p className="mt-2 text-[11px] text-ink-1/50">Reset gold + upgrades. Keep the permanent multiplier.</p>
+            <p className="mt-2 text-[11px] text-ink-1/50">Reset gold + upgrades. Keep the permanent multiplier.{prestigeGain < 1 && ` Unlocks at ${fmt(nextPrestigeAt)} total mined.`}</p>
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">

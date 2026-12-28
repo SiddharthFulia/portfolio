@@ -19,9 +19,8 @@ export default function LightsOut() {
     <GameShell
       title="Lights Out"
       category="Puzzle"
-      status="idle"
+      status="soon"
       rules={RULES}
-      onRestart={() => {}}
     >
       <PuzzleStub
         title="Lights Out"

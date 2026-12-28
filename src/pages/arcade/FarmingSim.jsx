@@ -37,10 +37,11 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
-  { heading: 'Goal', body: 'Grow crops, harvest them, sell them, buy more seeds. There\'s no fixed win state — best score is peak gold total. The clock ticks whether you\'re playing or not (with a save cap on offline time).' },
+  { heading: 'Goal', body: 'Grow crops, harvest them, sell them, buy more seeds. There\'s no fixed win state — best score is peak gold total. The clock only runs while the page is open.' },
   { heading: 'Controls', body: 'Click a tool from the tool bar. Click a tile to apply it.\n⛏️ Hoe — tills grass into soil.\n💧 Watering — waters a tilled tile.\n🌱 Plant — sows selected seed on a watered tile.\n🧺 Harvest — picks a ripe crop into inventory.\n🗑️ Clear — returns any tile to grass.' },
   { heading: 'Crops', body: 'Seven crops with their own season / cost / growth time / sell price:\nTomato (spring/summer) — 8 → 22 in 12 h.\nCorn (summer) — 12 → 36 in 18 h.\nWheat (spring/autumn) — 5 → 14 in 8 h.\nPumpkin (autumn) — 20 → 80 in 30 h.\nBlueberry (summer/autumn) — 14 → 40 in 20 h.\nCarrot (spring) — 6 → 18 in 10 h.\nSunflower (summer) — 10 → 30 in 14 h.' },
   { heading: 'Seasons', body: 'Spring → Summer → Autumn → Winter, each 5 in-game days. Winter is fallow (growth multiplier 0). Different crops only accept plants in their allowed seasons.' },
@@ -101,8 +102,7 @@ const TOOLS = [
 ]
 
 const STORAGE_KEY = 'sid-farming-sim-v1'
-const HOUR_MS = 1000              // 1 real second = 1 in-game hour
-const DAY_HOURS = 24
+const DAY_HOURS = 24              // real time per day = cfg.dayLength seconds
 
 const makeGrass = () => ({ kind: 'grass' })
 
@@ -139,21 +139,17 @@ function dayInSeason(hour) {
 }
 
 export default function FarmingSim() {
-  const boot = useMemo(() => loadState() || initialState(), [])
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('farming-sim'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('farming-sim', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
+  const cfgRef = useRef(cfg)
+  useEffect(() => { cfgRef.current = cfg }, [cfg])
+
+  const boot = useMemo(() => loadState() || initialState(cfg.startFunds), []) // eslint-disable-line react-hooks/exhaustive-deps
   const [tiles, setTiles]        = useState(boot.tiles)
   const [inventory, setInventory]= useState(boot.inventory || {})
   const [seeds, setSeeds]        = useState(boot.seeds || {})
   const [gold, setGold]          = useState(boot.gold ?? 50)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    startFunds: CUSTOM_SCHEMA.startFunds.default,
-    dayLength: CUSTOM_SCHEMA.dayLength.default,
-    weatherVariance: CUSTOM_SCHEMA.weatherVariance.default,
-    cropCount: CUSTOM_SCHEMA.cropCount.default,
-  })
-  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg }, [cfg])
   const [hour, setHour]          = useState(boot.hour || 0)
   const [weather, setWeather]    = useState(boot.weather || 'sun')
   const [tool, setTool]          = useState('hoe')
@@ -164,42 +160,51 @@ export default function FarmingSim() {
   const sfx = useMemo(() => getSfx(), [])
   useEffect(() => sfx.setEnabled(soundOn), [soundOn, sfx])
 
+  const hourRef = useRef(hour)
+  hourRef.current = hour
   const season = seasonOf(hour)
   const seasonDay = dayInSeason(hour)
   const weatherObj = WEATHERS.find(w => w.id === weather) || WEATHERS[0]
 
-  // Persist.
-  const saveThrottleRef = useRef(0)
-  useEffect(() => {
-    const now = Date.now()
-    if (now - saveThrottleRef.current < 500) return
-    saveThrottleRef.current = now
+  // Persist, at most twice a second. The last change is always written, also
+  // when the tab is closed or the page left right after it.
+  const saveRef = useRef({ timer: 0, farm: null })
+  const flushSave = useCallback(() => {
+    const s = saveRef.current
+    clearTimeout(s.timer)
+    s.timer = 0
+    if (!s.farm) return
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        tiles, inventory, seeds, gold, hour, weather, lastTs: now,
-      }))
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...s.farm, lastTs: Date.now() }))
     } catch { /* quota — ignore */ }
-  }, [tiles, inventory, seeds, gold, hour, weather])
+    s.farm = null
+  }, [])
+  useEffect(() => {
+    const s = saveRef.current
+    s.farm = { tiles, inventory, seeds, gold, hour, weather }
+    if (!s.timer) s.timer = setTimeout(flushSave, 500)
+  }, [tiles, inventory, seeds, gold, hour, weather, flushSave])
+  useEffect(() => {
+    window.addEventListener('pagehide', flushSave)
+    return () => { window.removeEventListener('pagehide', flushSave); flushSave() }
+  }, [flushSave])
 
   // ── Time tick ──
   useEffect(() => {
     let last = performance.now()
     const step = () => {
       const t = performance.now()
-      if (t - last >= HOUR_MS) {
+      if (t - last >= (cfgRef.current.dayLength * 1000) / DAY_HOURS) {
         last = t
-        setHour(h => {
-          const next = h + 1
-          // Advance crops.
-          setTiles(prevTiles => advanceCrops(prevTiles, next, weatherObj, season))
-          // Roll weather at each new day.
-          if (next % DAY_HOURS === 0) {
-            const roll = Math.random()
-            const newW = roll < 0.55 ? 'sun' : roll < 0.85 ? 'cloud' : 'rain'
-            setWeather(newW)
-          }
-          return next
-        })
+        const next = hourRef.current + 1
+        setHour(next)
+        setTiles(prevTiles => advanceCrops(prevTiles, next, weatherObj, season))
+        // Roll weather at each new day.
+        if (next % DAY_HOURS === 0) {
+          const roll = Math.random()
+          const change = Math.min(0.9, 0.45 * cfgRef.current.weatherVariance)   // chance of anything but sun
+          setWeather(roll >= change ? 'sun' : roll < change / 3 ? 'rain' : 'cloud')
+        }
       }
       raf = requestAnimationFrame(step)
     }
@@ -302,12 +307,17 @@ export default function FarmingSim() {
       title="Farming Sim"
       category="Sim"
       score={gold}
-      best={invTotal.value}
+      scoreLabel="Gold"
+      bestLabel="Peak gold"
       level={Math.floor(hour / DAY_HOURS) + 1}
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
       onRestart={resetAll}
+      onModeRestart={() => {
+        // Switching mode keeps the farm; only an untouched one gets the new starting gold.
+        if (tiles.every((t) => t.kind === 'grass') && !invTotal.count && seeds.tomato === 5 && seeds.wheat === 5) setGold(cfgRef.current.startFunds)
+      }}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -377,7 +387,7 @@ export default function FarmingSim() {
               <span className="text-xs text-amber-300 font-mono">💰 {gold}g</span>
             </div>
             <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
-              {CROP_IDS.map((id) => {
+              {CROP_IDS.filter((id, i) => i < cfg.cropCount || seeds[id] > 0).map((id) => {
                 const c = CROPS[id]
                 const own = seeds[id] || 0
                 const inSeason = c.seasons.includes(season.id)
@@ -527,7 +537,7 @@ function advanceCrops(tiles, hour, weather, season) {
       let wet = Math.max(0, (t.wetness || 0) - 0.03)      // slow dry
       if (weather.waters) wet = 1                          // rain restocks
       const canGrow = wet > 0 && season.grow > 0
-      const dt = canGrow ? (1 / crop.time) * season.grow * weather.growMult : 0
+      const dt = canGrow ? (3 / crop.time)    /* three stages in crop.time hours */ * season.grow * weather.growMult : 0
       let progress = (t.progress || 0) + dt
       let stage = t.stage
       while (progress >= 1 && stage < 3) { progress -= 1; stage++ }

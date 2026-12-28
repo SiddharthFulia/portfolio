@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { ANSWERS, VALID_GUESSES, VALID_GUESS_COUNT } from './wordleWords'
 
@@ -137,10 +138,8 @@ function pickAnswer() {
 const MARK_TO_EMOJI = { g: '🟩', y: '🟨', x: '⬛' }
 
 export default function Wordle() {
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('wordle'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('wordle', CUSTOM_SCHEMA))
   const shellCfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
@@ -173,6 +172,8 @@ export default function Wordle() {
   const [copied, setCopied] = useState(false)
   const [flippingRow, setFlippingRow] = useState(-1)
   const sfxRef = useRef(getSfx())
+  const flipTimer = useRef(0)
+  useEffect(() => () => clearTimeout(flipTimer.current), [])
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => {
@@ -190,7 +191,7 @@ export default function Wordle() {
   }, [])
 
   const submit = useCallback(() => {
-    if (status !== 'playing' || paused) return
+    if (status !== 'playing' || paused || flippingRow >= 0) return
     if (current.length !== COLS) {
       showFlash('Not enough letters')
       sfxRef.current.hit()
@@ -216,7 +217,7 @@ export default function Wordle() {
     setFlippingRow(newHistory.length - 1)
     // Delay outcome so tile flips finish.
     const flipDur = COLS * 320 + 200
-    setTimeout(() => {
+    flipTimer.current = setTimeout(() => {
       setFlippingRow(-1)
       if (mark === 'ggggg') {
         setStatus('won')
@@ -238,7 +239,7 @@ export default function Wordle() {
         sfxRef.current.pop()
       }
     }, flipDur)
-  }, [status, paused, current, hardMode, hardReq, history, answer, showFlash, streak, best, shellCfg, ROWS])
+  }, [status, paused, current, hardMode, hardReq, history, answer, showFlash, streak, best, shellCfg, ROWS, flippingRow])
 
   const type = useCallback((ch) => {
     if (status !== 'playing' || paused) return
@@ -256,6 +257,7 @@ export default function Wordle() {
   }, [status, paused, flippingRow])
 
   const reset = useCallback(() => {
+    clearTimeout(flipTimer.current) // a row still flipping must not end the new game
     setAnswer(pickAnswer())
     setHistory([])
     setCurrent('')
@@ -267,6 +269,8 @@ export default function Wordle() {
 
   const giveUp = useCallback(() => {
     if (status !== 'playing') return
+    clearTimeout(flipTimer.current)
+    setFlippingRow(-1)
     setStatus('over')
     sfxRef.current.death()
     setStreak(0)
@@ -297,12 +301,16 @@ export default function Wordle() {
     try {
       if (navigator.share) {
         await navigator.share({ text: shareText, title: 'Wordle Result' })
-      } else {
-        await navigator.clipboard.writeText(shareText)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1400)
+        return
       }
-    } catch (_) { /* ignore */ }
+    } catch (err) {
+      if (err.name === 'AbortError') return // the user closed the share sheet
+    }
+    try {
+      await navigator.clipboard.writeText(shareText)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1400)
+    } catch (_) { /* clipboard blocked */ }
   }
 
   return (
@@ -311,14 +319,14 @@ export default function Wordle() {
       category="Puzzle"
       score={streak}
       best={best}
+      scoreLabel="Streak"
+      bestLabel="Best streak"
+      restartKey={false}
+      ownEndScreen
       level={hardMode ? 2 : 1}
       status={status === 'won' ? 'won' : status === 'over' ? 'over' : (paused ? 'paused' : 'playing')}
       extraStats={
         <>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Streak</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{streak}</span>
-          </div>
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Attempts</span>
             <span className="text-sm font-semibold text-cyan-300">{history.length}/{ROWS}</span>
@@ -512,8 +520,7 @@ function Tile({ letter, mark, flipping, delay, typing }) {
         style={{
           width: '100%', height: '100%',
           transformStyle: 'preserve-3d',
-          transition: flipping ? 'transform 320ms ease-in-out' : undefined,
-          transitionDelay: `${delay}ms`,
+          transition: flipping ? `transform 320ms ease-in-out ${delay}ms` : undefined,
           transform: flipping ? 'rotateX(180deg)' : 'rotateX(0deg)',
           position: 'relative',
         }}

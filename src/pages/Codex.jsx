@@ -1,4 +1,4 @@
-// Codex — hub page for the 50-game expansion.
+// Codex — hub page for the hand-built games.
 //
 // (Formerly "Arcade" — renamed 2026-09 because the name should reflect
 // "games coded in an amazing way", NOT a generic gaming-site vibe.
@@ -17,7 +17,7 @@
 //   4. Search + jump chips — chips ANCHOR-SCROLL to category sections,
 //                          they never hide content. Search is the only
 //                          user-driven filter.
-//   5. Category sections — ALL ~50 games stacked by category, each card
+//   5. Category sections — ALL games stacked by category, each card
 //                          a gameplay poster (MediaPoster `codex-<slug>`)
 //                          with difficulty bars, est. time + personal best.
 //
@@ -27,7 +27,7 @@
 
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { GAMES, CATEGORIES } from '../components/arcade/gameRegistry'
+import { GAMES, PLAYABLE_GAMES, CATEGORIES } from '../components/arcade/gameRegistry'
 import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
@@ -66,7 +66,7 @@ const CAT_BLURBS = {
 /* ── localStorage reads (READ-ONLY — GameShell owns the keys) ── */
 function readBestScores() {
   const m = {}
-  for (const g of GAMES) {
+  for (const g of PLAYABLE_GAMES) {
     try {
       let raw = localStorage.getItem(`codex.${g.slug}.best`)
       if (raw === null || raw === '') raw = localStorage.getItem(`arcade.${g.slug}.best`)
@@ -126,7 +126,7 @@ function GameCard({ game, best }) {
         <MediaPoster
           slug={`codex-${game.slug}`}
           title={game.title}
-          alt={`${game.title} gameplay`}
+          alt={game.comingSoon ? `${game.title} — coming soon` : `${game.title} gameplay`}
           className="aspect-[8/5]"
           play="hover"
         />
@@ -141,6 +141,11 @@ function GameCard({ game, best }) {
         <p className="text-caption sm:text-sm text-ink-2 leading-relaxed break-words mb-3">
           {game.desc}
         </p>
+        {game.comingSoon ? (
+          <p className="mt-auto pt-3 border-t border-line text-[11px] font-mono text-ink-3">
+            Coming soon · rules preview only
+          </p>
+        ) : (
         <div className="mt-auto flex items-center gap-3 pt-3 border-t border-line">
           <DifficultyMeter level={game.difficulty} />
           <span className="text-[11px] font-mono text-ink-3 whitespace-nowrap">~{game.estMinutes} min</span>
@@ -156,6 +161,7 @@ function GameCard({ game, best }) {
             )}
           </span>
         </div>
+        )}
       </div>
     </GlassCard>
   )
@@ -243,7 +249,7 @@ export default function Codex() {
   const featured = useMemo(() => {
     const now = new Date()
     const day = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000)
-    return GAMES[day % GAMES.length]
+    return PLAYABLE_GAMES[day % PLAYABLE_GAMES.length]
   }, [])
 
   // "Continue playing": recency list written by GameShell; fall back to
@@ -252,11 +258,11 @@ export default function Codex() {
     const seen = new Set()
     const out = []
     for (const slug of recentSlugs) {
-      const g = GAMES.find((x) => x.slug === slug)
+      const g = PLAYABLE_GAMES.find((x) => x.slug === slug)
       if (g && !seen.has(slug)) { seen.add(slug); out.push(g) }
       if (out.length >= 6) return out
     }
-    for (const g of GAMES) {
+    for (const g of PLAYABLE_GAMES) {
       if (out.length >= 6) break
       if (bestBySlug[g.slug] && !seen.has(g.slug)) { seen.add(g.slug); out.push(g) }
     }
@@ -264,7 +270,7 @@ export default function Codex() {
   }, [recentSlugs, bestBySlug])
 
   const q = query.trim().toLowerCase()
-  const matches = (g) => !q || g.title.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q)
+  const matches = (g) => !q || [g.title, g.desc, g.category].some((t) => t.toLowerCase().includes(q))
 
   // Stacked category sections — every game always rendered when the
   // search box is empty. Search is the only thing that narrows the list.
@@ -272,13 +278,15 @@ export default function Codex() {
     () =>
       CATEGORIES.map((cat) => ({
         cat,
-        games: GAMES.filter((g) => g.category === cat && matches(g)),
-        total: GAMES.filter((g) => g.category === cat).length,
+        games: PLAYABLE_GAMES.filter((g) => g.category === cat && matches(g)),
+        soon: GAMES.filter((g) => g.comingSoon && g.category === cat && matches(g)),
+        total: PLAYABLE_GAMES.filter((g) => g.category === cat).length,
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [q]
   )
   const shownCount = sections.reduce((n, s) => n + s.games.length, 0)
+  const soonCount = sections.reduce((n, s) => n + s.soon.length, 0)
 
   return (
     <section className="relative min-h-screen bg-bg text-ink-1 pt-28 pb-20 px-4 sm:px-6 lg:px-10 overflow-x-clip">
@@ -292,7 +300,7 @@ export default function Codex() {
           <SplitHeading
             as="h1"
             className="mt-4 text-h1 font-semibold tracking-tight text-ink-1"
-            text={`${GAMES.length} games, *engineered from scratch*`}
+            text={`${PLAYABLE_GAMES.length} games, *engineered from scratch*`}
             delay={0.1}
           />
           <Reveal delay={0.2}>
@@ -303,7 +311,7 @@ export default function Codex() {
               scores.
             </p>
             <p className="mt-3 text-caption font-mono text-ink-3">
-              {GAMES.length} games · {CATEGORIES.length} categories · scores saved in your browser
+              {PLAYABLE_GAMES.length} games · {CATEGORIES.length} categories · scores saved in your browser
             </p>
           </Reveal>
         </header>
@@ -340,17 +348,17 @@ export default function Codex() {
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Search ${GAMES.length} games…`}
+                placeholder={`Search ${PLAYABLE_GAMES.length} games…`}
                 className="w-full min-h-[44px] pl-10 pr-4 rounded-full bg-surface-1 border border-line focus:border-accent/60 focus:bg-surface-2 outline-none text-sm text-ink-1 placeholder:text-ink-3 transition-colors"
               />
             </div>
             <div className="text-xs text-ink-3 font-mono whitespace-nowrap tabular-nums">
-              {shownCount} / {GAMES.length} showing
+              {shownCount} / {PLAYABLE_GAMES.length} showing{soonCount > 0 && ` · ${soonCount} coming soon`}
             </div>
           </div>
 
           <div className="mb-12 flex flex-wrap gap-2">
-            {sections.map(({ cat, total }) => (
+            {sections.filter((s) => s.games.length + s.soon.length > 0).map(({ cat, total }) => (
               <a
                 key={cat}
                 href={`#codex-${cat.toLowerCase()}`}
@@ -365,13 +373,13 @@ export default function Codex() {
         </Reveal>
 
         {/* ── Category sections — ALL games, stacked ── */}
-        {shownCount === 0 ? (
+        {shownCount + soonCount === 0 ? (
           <div className="text-center py-16 rounded-card border border-line bg-surface-1 text-ink-2">
             No games match “{query.trim()}”.
           </div>
         ) : (
           <div className="space-y-14">
-            {sections.filter((s) => s.games.length > 0).map(({ cat, games, total }) => (
+            {sections.filter((s) => s.games.length + s.soon.length > 0).map(({ cat, games, soon, total }) => (
               <section key={cat} id={`codex-${cat.toLowerCase()}`} className="cv-auto-lg scroll-mt-28" aria-label={`${cat} games`}>
                 <Reveal className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-semibold tracking-tight text-ink-1">
@@ -379,12 +387,12 @@ export default function Codex() {
                     {cat}
                   </h2>
                   <span className="text-caption font-mono tabular-nums text-ink-3">
-                    {q ? `${games.length} / ${total}` : `${total} ${total === 1 ? 'game' : 'games'}`}
+                    {q ? `${games.length} / ${total}` : `${total} ${total === 1 ? 'game' : 'games'}`}{soon.length > 0 && ` · ${soon.length} coming soon`}
                   </span>
                   <span className="text-caption text-ink-3 basis-full sm:basis-auto">{CAT_BLURBS[cat]}</span>
                 </Reveal>
                 <div className="grid grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-                  {games.map((g, i) => (
+                  {[...games, ...soon].map((g, i) => (
                     <Reveal key={g.slug} delay={Math.min(i % 4, 3) * 0.05} className="h-full">
                       <GameCard game={g} best={bestBySlug[g.slug]} />
                     </Reveal>
@@ -398,7 +406,7 @@ export default function Codex() {
         {/* ── Footer note ───────────────────── */}
         <div className="mt-16 text-center text-caption text-ink-3">
           <p>
-            {GAMES.length} games · {CATEGORIES.length} categories · every score persisted locally.
+            {PLAYABLE_GAMES.length} games · {CATEGORIES.length} categories · every score persisted locally.
           </p>
         </div>
       </div>

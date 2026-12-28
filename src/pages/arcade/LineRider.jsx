@@ -15,10 +15,13 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fixedSteps } from '../../components/arcade/fixedSteps'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
   { heading: 'Goal', body: 'Build a track by drawing lines with your mouse. When you switch to Play mode, the sledder starts at your marked spot and rides the lines under gravity. Score = furthest horizontal distance reached before falling off the visible world.' },
-  { heading: 'Controls', body: 'Draw tool: hold and drag to lay down a track line. Erase tool: click any line to remove it. Move mode: click and drag empty space to pan. Play button starts the sledder; Reset pauses and returns to edit. Space toggles play/pause once the sledder is rolling.' },
+  { heading: 'Controls', body: 'The first button under the board switches between three tools. Drawing: hold and drag to lay down a track line. Erasing: click any line to remove it. Panning: drag to move the view. Play starts the sledder; Stop or Restart returns to the editor. Space toggles play/pause once the sledder is rolling.' },
   { heading: 'Sledder physics', body: 'Two-particle body (front foot + back foot) linked by a rigid rod, plus a head particle attached above the midpoint. Verlet integration keeps stacks stable. Collisions with your lines push the sledder out along the surface normal with 0.4 restitution, plus 0.995 sliding friction on the tangent.' },
   { heading: 'Track tips', body: 'Downhill slopes build speed. Long flat drops let the sledder settle before impacting. Loop-the-loops work if you build enough entry speed. Very sharp angles can bounce the sledder chaotically — smoother curves preserve momentum.' },
   { heading: 'Persistence', body: 'Your track auto-saves to localStorage under "linerider-track". Refreshing keeps it. Clear the storage entry (or press Clear Track) to start fresh.' },
@@ -60,10 +63,8 @@ const segClosest = (x1, y1, x2, y2, px, py) => {
 }
 
 export default function LineRider() {
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('line-rider'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('line-rider', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
@@ -73,7 +74,8 @@ export default function LineRider() {
 
   const canvasRef = useRef(null)
   const stateRef = useRef({
-    tool: 'draw', // 'draw' | 'erase'
+    tool: 'draw', // 'draw' | 'erase' | 'pan'
+    panFrom: null,
     tracks: [], // { pts: [{x,y},...], color: '#...' }
     currentStroke: null,
     isDrawing: false,
@@ -96,6 +98,12 @@ export default function LineRider() {
   const [distance, setDistance] = useState(0)
   const [best, setBest] = useState(0)
   const [numLines, setNumLines] = useState(0)
+  const [saved, setSaved] = useState(false)
+  useEffect(() => {
+    if (!saved) return
+    const id = setTimeout(() => setSaved(false), 1500)
+    return () => clearTimeout(id)
+  }, [saved])
 
   const audioRef = useRef(null)
   const beep = useCallback((f, d, t = 'sine', v = 0.04) => {
@@ -170,13 +178,22 @@ export default function LineRider() {
     setStatus('playing')
   }, [])
 
+  const saveBest = useCallback((d) => setBest((prev) => {
+    if (d <= prev) return prev
+    try { localStorage.setItem('linerider-best', String(d)) } catch {}
+    return d
+  }), [])
+
   const stopPlay = useCallback(() => {
     const s = stateRef.current
+    if (s.mode === 'play') saveBest(Math.floor(s.distance))
     s.sledder = null
     s.mode = 'edit'
+    s.camera = { x: 0, y: 0, tx: 0, ty: 0 }
     setMode('edit')
+    setPaused(false)
     setStatus('ready')
-  }, [])
+  }, [saveBest])
 
   const reset = useCallback(() => {
     stopPlay()
@@ -200,17 +217,25 @@ export default function LineRider() {
       if (s.tool === 'draw') {
         s.currentStroke = { pts: [{ x, y }] }
         s.isDrawing = true
+      } else if (s.tool === 'pan') {
+        s.panFrom = [x, y]
       } else if (s.tool === 'erase') {
-        // Delete lines near this point
-        s.tracks = s.tracks.filter(tr => {
-          for (const p of tr.pts) if (Math.hypot(p.x - x, p.y - y) < 20) return false
-          return true
-        })
+        // Delete the lines that pass near this point
+        s.tracks = s.tracks.filter(tr => !tr.pts.some((p, i) => {
+          const q = tr.pts[i + 1]
+          return q && segClosest(p.x, p.y, q.x, q.y, x, y).distance < 14
+        }))
         setNumLines(s.tracks.reduce((acc, tr) => acc + Math.max(0, tr.pts.length - 1), 0))
         saveTrack()
       }
     }
     const move = (e) => {
+      if (s.panFrom) {
+        e.preventDefault()
+        const [x, y] = getPt(e) // the grabbed point stays under the pointer
+        s.camera.x += s.panFrom[0] - x; s.camera.y += s.panFrom[1] - y
+        return
+      }
       if (!s.isDrawing) return
       e.preventDefault()
       const [x, y] = getPt(e)
@@ -220,6 +245,7 @@ export default function LineRider() {
       }
     }
     const up = () => {
+      s.panFrom = null
       if (!s.isDrawing) return
       s.isDrawing = false
       if (s.currentStroke && s.currentStroke.pts.length > 1) {
@@ -301,6 +327,7 @@ export default function LineRider() {
               if (Math.abs(vdotn) > 4 && !s.reduced) {
                 s.shake = Math.min(s.shake + 3, 8)
                 addFx(px, py, 3, '#fef3c7')
+                beep(160 + Math.min(200, -vdotn * 15), 0.06, 'triangle')
               }
             }
           }
@@ -365,12 +392,9 @@ export default function LineRider() {
       // Death: falls too far down or head slams too hard
       if (fby > 2000) {
         sd.alive = false
+        beep(110, 0.4, 'sawtooth', 0.05)
         setStatus('over')
-        setBest(prev => {
-          const nb = Math.max(prev, Math.floor(s.distance))
-          try { localStorage.setItem('linerider-best', String(nb)) } catch {}
-          return nb
-        })
+        saveBest(Math.floor(s.distance))
       }
 
       // Fx
@@ -527,22 +551,23 @@ export default function LineRider() {
       // HUD
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, 26)
       ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px monospace'
-      const modeText = s.mode === 'edit' ? 'EDIT · ' + (s.tool === 'draw' ? 'DRAW' : 'ERASE') : 'RIDING'
+      const modeText = s.mode === 'edit' ? 'EDIT · ' + s.tool.toUpperCase() : 'RIDING'
       ctx.fillText(`${modeText}  ·  LINES ${s.tracks.reduce((a,t)=>a+t.pts.length-1,0)}  ·  DISTANCE ${Math.floor(s.distance)}px  ·  BEST ${best}`, 10, 18)
     }
 
-    const loop = () => {
-      if (!paused && status === 'playing') step()
+    const steps = fixedSteps()
+    const loop = (now) => {
+      for (let n = steps(now); n > 0; n--) if (!paused && status === 'playing') step()
       draw()
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [paused, status, best])
+  }, [paused, status, best, saveBest, beep])
 
   const toggleTool = () => {
     const s = stateRef.current
-    const next = s.tool === 'draw' ? 'erase' : 'draw'
+    const next = { draw: 'erase', erase: 'pan', pan: 'draw' }[s.tool]
     s.tool = next
     setTool(next)
   }
@@ -557,7 +582,7 @@ export default function LineRider() {
       status={paused ? 'paused' : status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
-      onPause={() => setPaused(p => !p)}
+      onPause={() => { if (status === 'playing') setPaused(p => !p) }}
       onRestart={reset}
       extraStats={
         <div className="flex flex-col items-start">
@@ -581,7 +606,7 @@ export default function LineRider() {
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
           <button type="button" onClick={toggleTool} disabled={mode !== 'edit'}
             className={`px-3 py-1.5 rounded-lg border ${tool === 'draw' ? 'bg-amber-500 text-black border-amber-300' : 'bg-white/5 border-white/20 text-ink-1'} disabled:opacity-40`}>
-            {tool === 'draw' ? 'Drawing' : 'Erasing'}
+            {{ draw: 'Drawing', erase: 'Erasing', pan: 'Panning' }[tool]}
           </button>
           {mode === 'edit' ? (
             <button type="button" onClick={startPlay}
@@ -594,8 +619,8 @@ export default function LineRider() {
             className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">Clear</button>
           <button type="button" onClick={seedTrack} disabled={mode !== 'edit'}
             className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">Seed demo track</button>
-          <button type="button" onClick={saveTrack} disabled={mode !== 'edit'}
-            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">Save</button>
+          <button type="button" onClick={() => { saveTrack(); setSaved(true) }} disabled={mode !== 'edit'}
+            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">{saved ? 'Saved' : 'Save'}</button>
         </div>
       }
       overlay={status === 'over' ? (
@@ -608,8 +633,7 @@ export default function LineRider() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full max-h-[80vh] object-contain block mx-auto"
-        style={{ imageRendering: 'crisp-edges', aspectRatio: `${W}/${H}`, touchAction: 'none', cursor: mode === 'edit' ? (tool === 'draw' ? 'crosshair' : 'not-allowed') : 'default' }}
+        style={{ ...fitBoard(W, H), imageRendering: 'crisp-edges', touchAction: 'none', cursor: mode === 'edit' ? { draw: 'crosshair', erase: 'not-allowed', pan: 'grab' }[tool] : 'default' }}
       />
     </GameShell>
   )

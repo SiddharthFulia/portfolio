@@ -19,9 +19,8 @@ export default function Hitori() {
     <GameShell
       title="Hitori"
       category="Puzzle"
-      status="idle"
+      status="soon"
       rules={RULES}
-      onRestart={() => {}}
     >
       <PuzzleStub
         title="Hitori"

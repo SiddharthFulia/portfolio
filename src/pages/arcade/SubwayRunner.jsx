@@ -12,6 +12,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './subway-runner/rules'
 
@@ -26,6 +28,7 @@ const mulberry32 = (a) => () => {
 const LOGICAL_W = 480
 const LOGICAL_H = 700
 const HORIZON_Y = 240
+const GROUND_Y = LOGICAL_H - 82     // where the runner's feet are (z = 0)
 const LANE_X = [-0.35, 0, 0.35]     // lane offset relative to centre at z=0
 
 const readBest = () => { try { return parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0 } catch { return 0 } }
@@ -34,11 +37,13 @@ const writeBest = (v) => { try { localStorage.setItem(BEST_KEY, String(v)) } cat
 // Project world position (lane offset + z distance) into screen coords.
 // z=0 is at the player, z→large is at the horizon.
 const project = (laneOffX, z) => {
-  const scale = 1 / (1 + z * 0.02)
-  const x = LOGICAL_W / 2 + laneOffX * (LOGICAL_W * 0.55) * scale
-  const y = HORIZON_Y + (LOGICAL_H - HORIZON_Y) * (1 - scale) + 20 * scale
+  const scale = 1 / (1 + z * 0.08)
+  const x = LOGICAL_W / 2 + laneOffX * (LOGICAL_W * 0.94) * scale
+  const y = HORIZON_Y + (GROUND_Y - HORIZON_Y) * scale
   return { x, y, scale }
 }
+
+const laneX = (lane) => project(LANE_X[lane], 0).x
 
 const ENV_CYCLE = [
   { name: 'subway', sky: ['#312e81', '#7c3aed'], ground: ['#1e293b', '#0f172a'], accent: '#22d3ee' },
@@ -59,13 +64,8 @@ export default function SubwayRunner() {
   const [soundOn, setSoundOn] = useState(true)
   const [gameOver, setGameOver] = useState(null)
   const [powerup, setPowerup] = useState(null)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    baseSpeed: CUSTOM_SCHEMA.baseSpeed.default,
-    spawnInterval: CUSTOM_SCHEMA.spawnInterval.default,
-    coinDensity: CUSTOM_SCHEMA.coinDensity.default,
-    powerupChance: CUSTOM_SCHEMA.powerupChance.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('subway-runner'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('subway-runner', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
@@ -87,7 +87,7 @@ export default function SubwayRunner() {
       rand, seed,
       lane: 1,           // 0/1/2
       laneT: 1,          // smooth interpolated lane (for animation)
-      jump: 0,           // 0..1 (0 grounded, >0 in air)
+      jumpH: 0,          // height in runner-sized units (drawn × 80 px)
       jumpVy: 0,
       slide: 0,          // seconds remaining
       obstacles: [],     // { lane, z, type }
@@ -136,9 +136,9 @@ export default function SubwayRunner() {
   const doJump = useCallback(() => {
     const s = stateRef.current
     if (!s || !s.alive) return
-    if (s.jump <= 0.01 && s.slide <= 0) {
-      s.jump = 0.001
-      s.jumpVy = -520
+    if (s.jumpH <= 0.01 && s.slide <= 0) {
+      s.jumpH = 0.001
+      s.jumpVy = -6.5
       sfx.jump()
     }
   }, [sfx])
@@ -146,7 +146,7 @@ export default function SubwayRunner() {
   const doSlide = useCallback(() => {
     const s = stateRef.current
     if (!s || !s.alive) return
-    if (s.jump <= 0.01) {
+    if (s.jumpH <= 0.01) {
       s.slide = 0.6
       sfx.thrust()
     }
@@ -158,12 +158,10 @@ export default function SubwayRunner() {
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); startIfReady(); changeLane(1) }
       else if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') { e.preventDefault(); startIfReady(); doJump() }
       else if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); startIfReady(); doSlide() }
-      else if (e.code === 'KeyP') setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)
-      else if (e.code === 'KeyR') reset()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [changeLane, doJump, doSlide, reset, startIfReady])
+  }, [changeLane, doJump, doSlide, startIfReady])
 
   // Swipe input on canvas
   useEffect(() => {
@@ -204,7 +202,7 @@ export default function SubwayRunner() {
     let last = performance.now()
 
     const step = (t) => {
-      const dt = Math.min(0.033, (t - last) / 1000); last = t
+      const dt = Math.max(0, Math.min(0.033, (t - last) / 1000)); last = t // the first frame can predate `last`
       const s = stateRef.current
       if (!s) { rafRef.current = requestAnimationFrame(step); return }
       if (status === 'playing') update(s, dt)
@@ -220,28 +218,10 @@ export default function SubwayRunner() {
     s.laneT += (s.lane - s.laneT) * Math.min(1, dt * 12)
 
     // Jump physics
-    if (s.jump > 0) {
-      s.jumpVy += 1600 * dt
-      s.jump += s.jumpVy * dt * -0.001   // upward when negative vy
-      if (s.jump >= 0) {
-        // still in the air until height falls to 0
-      }
-    }
-    // Simple ballistic — model s.jump as height 0..1
-    // Instead of the above (which was confusing), rework:
-    // Use s.jumpH (world height), and animate as parabola.
-    // Rewire in one pass:
-    if (!Object.prototype.hasOwnProperty.call(s, 'jumpH')) { s.jumpH = 0; s.jumpVy = 0 }
-    if (s.jump > 0 || s.jumpH > 0 || s.jumpVy !== 0) {
-      s.jumpVy += 1400 * dt
+    if (s.jumpH > 0 || s.jumpVy !== 0) {
+      s.jumpVy += 17.5 * dt
       s.jumpH -= s.jumpVy * dt
-      if (s.jumpH < 0) {
-        s.jumpH = 0
-        s.jumpVy = 0
-        s.jump = 0
-      } else {
-        s.jump = 1
-      }
+      if (s.jumpH < 0) { s.jumpH = 0; s.jumpVy = 0 }
     }
 
     if (s.slide > 0) s.slide = Math.max(0, s.slide - dt)
@@ -276,7 +256,7 @@ export default function SubwayRunner() {
     s.pickups = s.pickups.filter((pu) => pu.z > -3 && !pu.taken)
 
     // Collision at z ~ 0
-    const grounded = s.jumpH <= 0.5
+    const grounded = s.jumpH <= 0.05
     for (const o of s.obstacles) {
       if (o.z > 0.6 || o.z < -0.6 || o.lane !== s.lane) continue
       // Different obstacle heights
@@ -294,6 +274,7 @@ export default function SubwayRunner() {
       onDeath(s)
       break
     }
+    if (!s.alive) return // the score saved at the crash is the final one
 
     // Coins
     for (const c of s.coins) {
@@ -306,7 +287,7 @@ export default function SubwayRunner() {
         c.taken = true
         s.coinCount += 1
         setCoins(s.coinCount)
-        s.floaters.push({ x: LOGICAL_W / 2 + LANE_X[c.lane] * 200, y: LOGICAL_H * 0.6, t: 0, text: '+1' })
+        s.floaters.push({ x: laneX(c.lane), y: LOGICAL_H * 0.6, t: 0, text: '+1' })
         sfx.coin()
       }
     }
@@ -346,7 +327,7 @@ export default function SubwayRunner() {
 
     // Trail dust
     if (grounded && s.slide <= 0 && Math.random() < 0.6) {
-      s.trail.push({ x: LOGICAL_W / 2 + LANE_X[s.lane] * 200 * 0.9 + (Math.random() - 0.5) * 20, y: LOGICAL_H - 100, vx: (Math.random() - 0.5) * 40, vy: 30 + Math.random() * 40, t: 0, c: 'rgba(200,200,220,0.6)' })
+      s.trail.push({ x: laneX(s.lane) + (Math.random() - 0.5) * 20, y: LOGICAL_H - 100, vx: (Math.random() - 0.5) * 40, vy: 30 + Math.random() * 40, t: 0, c: 'rgba(200,200,220,0.6)' })
     }
     for (const q of s.trail) { q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt }
     s.trail = s.trail.filter((q) => q.t < 0.6)
@@ -360,7 +341,7 @@ export default function SubwayRunner() {
     s.alive = false
     s.shake = 4
     sfx.death()
-    s.splat = Array.from({ length: 22 }, () => ({ x: LOGICAL_W / 2 + LANE_X[s.lane] * 200, y: LOGICAL_H - 130, vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 300, r: 3 + Math.random() * 3, c: ['#ef4444', '#fbbf24', '#fff'][(Math.random() * 3) | 0], t: 0 }))
+    s.splat = Array.from({ length: 22 }, () => ({ x: laneX(s.lane), y: LOGICAL_H - 130, vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 300, r: 3 + Math.random() * 3, c: ['#ef4444', '#fbbf24', '#fff'][(Math.random() * 3) | 0], t: 0 }))
     const final = s.score
     setStatus('over')
     setGameOver({ score: final, coins: s.coinCount })
@@ -392,6 +373,7 @@ export default function SubwayRunner() {
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
+      pauseKey="P"
       onPause={() => setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
       rules={RULES}
@@ -426,8 +408,7 @@ export default function SubwayRunner() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full block max-h-[80vh]"
-        style={{ aspectRatio: '3 / 4', touchAction: 'none' }}
+        style={{ ...fitBoard(3, 4), touchAction: 'none' }}
       />
     </GameShell>
   )
@@ -597,7 +578,7 @@ function draw(ctx, canvas, s, status, reduced) {
 }
 
 function drawSideProps(ctx, s, env) {
-  const offset = (s.distance * 0.6) % 60
+  const offset = (s.distance * 0.2) % 60 // same pace as the obstacles
   for (let i = 0; i < 12; i++) {
     const zBase = i * 6 - offset * 0.1
     const z = zBase
@@ -684,12 +665,12 @@ function drawPickup(ctx, pu) {
 
 function drawRunner(ctx, s) {
   const laneOff = LANE_X[0] + (LANE_X[2] - LANE_X[0]) * (s.laneT / 2)
-  const laneX = LOGICAL_W / 2 + laneOff * 200
+  const { x } = project(laneOff, 0)
   const groundY = LOGICAL_H - 100
   const y = groundY - s.jumpH * 80
 
   ctx.save()
-  ctx.translate(laneX, y)
+  ctx.translate(x, y)
 
   // Shadow
   ctx.globalAlpha = Math.max(0.15, 0.4 - s.jumpH * 0.2)
@@ -706,7 +687,7 @@ function drawRunner(ctx, s) {
 
   const sliding = s.slide > 0
   if (sliding) drawRunnerSliding(ctx)
-  else if (s.jump > 0) drawRunnerJumping(ctx)
+  else if (s.jumpH > 0.1) drawRunnerJumping(ctx)
   else drawRunnerRunning(ctx, s.runFrame)
 
   ctx.restore()

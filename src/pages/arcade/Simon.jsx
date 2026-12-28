@@ -20,6 +20,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const BEST_KEY = 'sid-arcade-simon-best'
@@ -31,19 +32,18 @@ const RULES = [
   { heading: 'Tempo', body: 'Level 1 plays notes at 620 ms each. Every level tightens the note duration until floor of 220 ms at level 12+. Gap between notes is 40 % of the note length.' },
   { heading: 'Modes', body: 'The classic mode uses 4 pads (red / green / blue / yellow). Hard mode adds violet and cyan for a 6-pad layout — sequences become much harder to memorise as the ear has to track more colours.' },
   { heading: 'Streak', body: 'Streak = consecutive perfect rounds without a mistake. It resets to 0 on game over and is shown in the HUD alongside sequence length.' },
-  { heading: 'Difficulty', body: 'Easy = 4 pads, sequences begin at length 1, slow playback, forgiving error window. Hard = 6 pads, sequences begin at length 3, faster playback. Custom exposes sequence start length, playback speed, error tolerance, and pad count.' },
+  { heading: 'Difficulty', body: 'Easy = 4 pads, sequences begin at length 1, slow playback. Hard = 6 pads, sequences begin at length 3, faster playback. Custom exposes sequence start length, playback speed, and pad count.' },
 ]
 
 const DIFFICULTIES = {
-  Easy:   { startLen: 1, playbackMult: 1.5, errorTolerance: 300, padCount: 4 },
-  Medium: { startLen: 1, playbackMult: 1.0, errorTolerance: 120, padCount: 4 },
-  Hard:   { startLen: 3, playbackMult: 0.7, errorTolerance: 60,  padCount: 6 },
+  Easy:   { startLen: 1, playbackMult: 1.5, padCount: 4 },
+  Medium: { startLen: 1, playbackMult: 1.0, padCount: 4 },
+  Hard:   { startLen: 3, playbackMult: 0.7, padCount: 6 },
 }
 
 const CUSTOM_SCHEMA = {
   startLen:       { label: 'Start length',    min: 1,   max: 6,   step: 1,  default: 1 },
   playbackMult:   { label: 'Playback speed',  min: 0.4, max: 2.0, step: 0.1, default: 1.0 },
-  errorTolerance: { label: 'Error tolerance', min: 0,   max: 500, step: 20, default: 120 },
   padCount:       { label: 'Pad count',       min: 4,   max: 6,   step: 2,  default: 4 },
 }
 
@@ -76,18 +76,13 @@ export default function Simon() {
   const [soundOn, setSoundOn] = useState(true)
   useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
-  const [mode, setMode] = useState('easy')  // easy | hard (legacy pad switch)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    startLen: CUSTOM_SCHEMA.startLen.default,
-    playbackMult: CUSTOM_SCHEMA.playbackMult.default,
-    errorTolerance: CUSTOM_SCHEMA.errorTolerance.default,
-    padCount: CUSTOM_SCHEMA.padCount.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('simon'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('simon', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
+  const [mode, setMode] = useState(() => (cfg.padCount >= 6 ? 'hard' : 'easy'))  // easy | hard (legacy pad switch)
   useEffect(() => { cfgRef.current = cfg; setMode(cfg.padCount >= 6 ? 'hard' : 'easy') }, [cfg])
-  const pads = (cfg.padCount >= 6 || mode !== 'easy') ? PADS_6 : PADS_4
+  const pads = mode === 'easy' ? PADS_4 : PADS_6
   const [level, setLevel] = useState(1)
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(() => Number(localStorage.getItem(BEST_KEY) || 0))
@@ -99,7 +94,7 @@ export default function Simon() {
   const [wrongPad, setWrongPad] = useState(null)
   const seq = useRef([])
   const inputIdx = useRef(0)
-  const cancelPlay = useRef(null)
+  const runId = useRef(0) // bumped by start / leave; timers of an older run do nothing
 
   // AudioContext oscillator — sustained tone with envelope.
   const audioCtx = useRef(null)
@@ -130,44 +125,49 @@ export default function Simon() {
 
   const flash = (padId, ms) => new Promise((res) => {
     setActivePad(padId)
-    const t = setTimeout(() => { setActivePad(null); res() }, ms)
-    cancelPlay.current = () => { clearTimeout(t); res() }
+    setTimeout(() => { setActivePad(null); res() }, ms)
   })
 
-  const playSequence = useCallback(async (arr) => {
+  const playSequence = useCallback(async (arr, level) => {
+    const run = runId.current
     setPhase('showing')
     const { dur, gap } = tempoFor(level, cfgRef.current.playbackMult)
     await new Promise((r) => setTimeout(r, 500))
     for (let i = 0; i < arr.length; i++) {
+      if (run !== runId.current) return
       const p = pads.find((x) => x.id === arr[i])
       if (!p) continue
       playTone(p.freq, dur / 1000)
       await flash(p.id, dur)
       await new Promise((r) => setTimeout(r, gap))
     }
+    if (run !== runId.current) return
     setPhase('input')
     inputIdx.current = 0
-  }, [level, pads, playTone])
+  }, [pads, playTone])
 
   const addToSequence = useCallback(() => {
     const nextId = pads[Math.floor(Math.random() * pads.length)].id
     seq.current = [...seq.current, nextId]
   }, [pads])
 
-  const startRound = useCallback(() => {
+  const startRound = useCallback((level) => {
     addToSequence()
-    playSequence(seq.current)
+    playSequence(seq.current, level)
   }, [addToSequence, playSequence])
 
   const start = () => {
+    const run = ++runId.current
     seq.current = []
     inputIdx.current = 0
+    setPhase('showing')
     setLevel(1); setScore(0); setStreak(0)
     setStatus('playing')
     setTimeout(() => {
+      if (run !== runId.current) return
       const initialLen = Math.max(1, cfgRef.current.startLen)
       for (let i = 0; i < initialLen; i++) addToSequence()
-      playSequence([...seq.current])
+      playSequence([...seq.current], 1)
     }, 200)
   }
 
@@ -183,6 +183,14 @@ export default function Simon() {
       return nb
     })
     setTimeout(() => setWrongPad(null), 1200)
+  }
+
+  const backToReady = () => {
+    runId.current += 1
+    seq.current = []
+    setLevel(1); setScore(0); setStreak(0)
+    setPhase('idle'); setActivePad(null)
+    setStatus('ready')
   }
 
   const onPadTap = (padId) => {
@@ -202,11 +210,13 @@ export default function Simon() {
       setScore((s) => s + seq.current.length * 10)
       setStreak((k) => k + 1)
       sfx.chirp()
-      setTimeout(() => startRound(), 500)
+      setPhase('showing')
+      const run = runId.current
+      setTimeout(() => { if (run === runId.current) startRound(level + 1) }, 500)
     }
   }
 
-  useEffect(() => () => cancelPlay.current?.(), [])
+  useEffect(() => () => { runId.current += 1 }, [])
 
   const extraStats = (
     <>
@@ -278,6 +288,7 @@ export default function Simon() {
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
       onRestart={start}
+      onModeRestart={backToReady}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -287,7 +298,7 @@ export default function Simon() {
       controls={[{ key: 'Tap', label: 'Press pad' }]}
       overlay={overlay}
     >
-      <div className="relative w-full aspect-[4/3] bg-gradient-to-br from-slate-950 via-purple-950/40 to-slate-950 grid place-items-center overflow-hidden">
+      <div className="relative w-full py-16 bg-gradient-to-br from-slate-950 via-purple-950/40 to-slate-950 grid place-items-center overflow-hidden">
         {modeSwitch}
         <div className="absolute inset-0 pointer-events-none opacity-20">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(217,70,239,0.4)_0%,transparent_45%)]" />

@@ -29,6 +29,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fixedSteps } from '../../components/arcade/fixedSteps'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const CANVAS_W = 480
@@ -38,16 +40,16 @@ const FORMATION_ROWS = 5
 
 const RULES = [
   { heading: 'Goal', body: 'Shoot down every enemy in the formation before they wipe you out. Each stage refills the grid with a mix of bosses, fighters and drones.' },
-  { heading: 'Controls', body: '← → / A D — move the fighter left/right along the bottom of the screen.\nSpace / ↑ / W — fire (one bullet on-screen at a time unless dual-fighter is active).\nP pauses; R restarts.' },
+  { heading: 'Controls', body: '← → / A D — move the fighter left/right along the bottom of the screen.\nSpace / ↑ / W — fire (hold back between shots; the dual fighter fires two at once).\nP pauses; R restarts.' },
   { heading: 'Formation', body: 'Enemies enter along cubic bezier paths and settle into a 5×10 grid: row 0 is bosses (worth more, take 2 hits), rows 1-4 are fighters. The grid sways left/right hypnotically.' },
   { heading: 'Dive attacks', body: 'From formation, enemies periodically break out and dive at you along a looping bezier trajectory. Diving enemies also drop bullets. Higher stages send more divers at once.' },
   { heading: 'Tractor beam', body: 'A boss diving directly overhead may unfurl a green tractor beam. Getting caught costs a life but leaves your fighter captive above the boss. Shoot the captor boss to free the fighter — it docks with the survivor for a "dual fighter" wide shot.' },
-  { heading: 'Challenging stages', body: 'Every 4th stage is a bonus round. Enemies fly the formation paths without firing. Each hit scores double and clearing the entire wave grants a big sweep bonus.' },
-  { heading: 'Difficulty', body: 'Easy = slow dives, sparse dual-fighter drops, challenge stage every 3 rounds. Hard = frequent dives, common tractor beams, challenge stage every 8. Custom exposes dive frequency, dual-fighter chance, challenge cadence, and attack complexity.' },
+  { heading: 'Challenging stages', body: 'Every few stages (3, 4 or 8, by difficulty) there is a bonus round. Enemies fly the formation paths without firing. Each hit scores double and clearing the entire wave grants a big sweep bonus.' },
+  { heading: 'Difficulty', body: 'Easy = slow dives, sparse dual-fighter drops, challenge stage every 3 rounds. Hard = frequent dives, common tractor beams, challenge stage every 8. Custom exposes dive frequency, dual-fighter chance, challenge cadence, and attack complexity (how often a wingman joins a dive).' },
 ]
 
 const DIFFICULTIES = {
-  Easy:   { diveChance: 0.003, dualChance: 0.02, challengeEvery: 3, attackComplex: 0.7 },
+  Easy:   { diveChance: 0.003, dualChance: 0.004, challengeEvery: 3, attackComplex: 0.7 },
   Medium: { diveChance: 0.005, dualChance: 0.008, challengeEvery: 4, attackComplex: 1.0 },
   Hard:   { diveChance: 0.008, dualChance: 0.02, challengeEvery: 8, attackComplex: 1.5 },
 }
@@ -153,13 +155,8 @@ export default function Galaga() {
   const [stage, setStage] = useState(1)
   const [lives, setLives] = useState(3)
   const [soundOn, setSoundOn] = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    diveChance: CUSTOM_SCHEMA.diveChance.default,
-    dualChance: CUSTOM_SCHEMA.dualChance.default,
-    challengeEvery: CUSTOM_SCHEMA.challengeEvery.default,
-    attackComplex: CUSTOM_SCHEMA.attackComplex.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('galaga'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('galaga', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
@@ -221,9 +218,8 @@ export default function Galaga() {
   useEffect(() => {
     const down = (e) => {
       keys.current[e.key] = true
-      if (e.key === ' ') fire()
-      if (e.key === 'p' || e.key === 'P') setStatus(p => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)
-      if (['ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault()
+      if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) fire()
+      if (['ArrowLeft','ArrowRight','ArrowUp',' '].includes(e.key)) e.preventDefault()
       if (status === 'ready') setStatus('playing')
     }
     const up = (e) => { keys.current[e.key] = false }
@@ -237,6 +233,7 @@ export default function Galaga() {
   }, [status])
 
   const fire = useCallback(() => {
+    if (status !== 'playing' && status !== 'ready') return
     const s = state.current; if (!s) return
     if (s.cooldown > 0 || !s.player.alive) return
     s.bullets.push({ x: s.player.x, y: s.player.y - 20, vy: -9 })
@@ -251,13 +248,11 @@ export default function Galaga() {
     const ctx = canvas.getContext('2d')
     canvas.width = CANVAS_W; canvas.height = CANVAS_H
 
-    let last = performance.now()
+    const steps = fixedSteps()
     let frame = 0
 
     const loop = (t) => {
-      const dt = Math.min(0.05, (t - last) / 1000); last = t
-      frame++
-      if (status === 'playing') step(dt, frame)
+      for (let n = steps(t); n > 0; n--) { frame++; if (status === 'playing') step(1 / 60, frame) }
       draw(frame)
       rafRef.current = requestAnimationFrame(loop)
     }
@@ -382,6 +377,14 @@ export default function Galaga() {
             e.seg = 0
             e.t = 0
             e.cooldown = 3 + Math.random() * 3
+            const wingman = s.enemies.find((o) => o !== e && o.state === 'formation' && Math.abs(o.slot.col - e.slot.col) <= 1 && Math.abs(o.slot.row - e.slot.row) <= 1)
+            if (wingman && Math.random() < 0.3 * cfgRef.current.attackComplex) {
+              wingman.state = 'attacking'
+              wingman.path = attackPath({ x: wingman.x, y: wingman.y }, s.player.x)
+              wingman.seg = 0
+              wingman.t = 0
+              wingman.cooldown = 3 + Math.random() * 3
+            }
           }
           // Random shot
           if (!s.isChallenging && Math.random() < 0.0015 + s.stage * 0.0003) {
@@ -425,18 +428,23 @@ export default function Galaga() {
       for (const b of s.bullets) {
         for (const e of s.enemies) {
           if (Math.abs(e.x - b.x) < 14 && Math.abs(e.y - b.y) < 14) {
-            const pts = e.boss ? (e.state === 'attacking' ? 400 : 150) : (e.state === 'attacking' ? 100 : 50)
+            if (e.boss && !e.hurt) { // bosses take two hits
+              e.hurt = true
+              b.dead = true
+              if (soundOn) sfx.hit()
+              break
+            }
+            const pts = (e.boss ? (e.state === 'attacking' ? 400 : 150) : (e.state === 'attacking' ? 100 : 50)) * (s.isChallenging ? 2 : 1)
             s.score += pts
             s.popups.push({ x: e.x, y: e.y, text: `+${pts}`, ttl: 30, color: e.boss ? '#ffb8de' : '#37e0ff' })
             e.dead = true
             b.dead = true
             s.challengeHits++
-            if (e.hasCaptive && s.player.captured) {
+            // The captive outlives the respawn that follows its capture.
+            if (e.hasCaptive && s.player.alive) {
               // Free the fighter, dual mode!
-              s.player.captured = false
               s.player.dual = true
               s.player.dualTimer = 20
-              s.player.alive = true
               s.popups.push({ x: s.player.x, y: s.player.y - 30, text: 'DUAL FIGHTER!', ttl: 60, color: '#a3ff9c' })
               if (soundOn) sfx.win()
             }
@@ -633,7 +641,10 @@ export default function Galaga() {
 
   useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
-  const touchHold = (k, v) => { keys.current[k] = v }
+  const touchHold = (k, v) => {
+    keys.current[k] = v
+    if (v && status === 'ready') setStatus('playing')
+  }
 
   return (
     <GameShell
@@ -651,6 +662,7 @@ export default function Galaga() {
       }
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
+      pauseKey="P"
       onPause={() => setStatus(p => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
       rules={RULES}
@@ -672,10 +684,10 @@ export default function Galaga() {
           style={{ imageRendering: 'pixelated', touchAction: 'none' }}
         />
       </div>
-      <div className="sm:hidden grid grid-cols-3 gap-2 p-3 border-t border-line bg-white/5">
-        <button type="button" onTouchStart={() => touchHold('ArrowLeft', true)}  onTouchEnd={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
-        <button type="button" onTouchStart={fire} className="h-12 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowRight', true)} onTouchEnd={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
+      <div className="sm:hidden grid grid-cols-3 gap-2 p-3 border-t border-line bg-white/5 touch-none select-none">
+        <button type="button" onPointerDown={() => touchHold('ArrowLeft', true)}  onPointerUp={() => touchHold('ArrowLeft', false)} onPointerLeave={() => touchHold('ArrowLeft', false)} onPointerCancel={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
+        <button type="button" onPointerDown={fire} className="h-12 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
+        <button type="button" onPointerDown={() => touchHold('ArrowRight', true)} onPointerUp={() => touchHold('ArrowRight', false)} onPointerLeave={() => touchHold('ArrowRight', false)} onPointerCancel={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
       </div>
     </GameShell>
   )

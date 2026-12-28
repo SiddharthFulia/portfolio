@@ -33,13 +33,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { DIFFICULTY_KEY, savedCustom, savedDifficulty, writeJSON } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
-  { heading: 'Goal', body: 'Reveal every non-mine cell without triggering any mine. If you flag every mine correctly OR reveal every safe cell you win — either path is fine.' },
+  { heading: 'Goal', body: 'Reveal every non-mine cell without triggering any mine. Flags are only notes for yourself: the board is won when every safe cell is open.' },
   { heading: 'Controls', body: 'Left-click reveals a cell. Right-click (or long-press on touch) cycles flag → question mark → clear. Clicking both mouse buttons on a numbered revealed cell ("chord click") auto-reveals its neighbours if you have flagged as many mines as its number says.' },
   { heading: 'Numbers', body: 'A revealed empty cell shows how many of its 8 neighbours are mines. 0 auto-cascades — the flood-fill sweeps open until it hits numbered cells. Numbers 1–8 use the classic colour palette: 1 blue, 2 green, 3 red, 4 dark blue, 5 dark red, 6 cyan, 7 black, 8 grey.' },
-  { heading: 'First-click safety', body: 'The very first cell you click (and its 8 neighbours) is guaranteed safe. Mines are placed AFTER the first click. On "no-guess" custom mode, we also verify the board can be solved by pure logic without guessing.' },
+  { heading: 'First-click safety', body: 'The very first cell you click (and its 8 neighbours, or the safe radius you pick in Custom) is guaranteed safe. Mines are placed AFTER the first click. On "no-guess" custom mode, we also verify the board can be solved by pure logic without guessing.' },
   { heading: 'Scoring', body: 'Score is time-based — the faster you clear, the higher you rank. Best time per preset persists locally.' },
   { heading: 'Difficulty', body: 'Easy is 9×9 with only 10 mines. Medium is 16×16 with 40 mines. Hard is expert 30×16 with 99 mines. Custom exposes board size, mine density, first-click safe radius and a no-guess toggle.' },
 ]
@@ -51,6 +52,7 @@ const PRESETS = {
 }
 
 const SHELL_TO_PRESET = { Easy: 'beginner', Medium: 'intermediate', Hard: 'expert' }
+const PRESET_TO_SHELL = { beginner: 'Easy', intermediate: 'Medium', expert: 'Hard' }
 
 const CUSTOM_SCHEMA = {
   boardW:       { label: 'Board width',       min: 6, max: 40, step: 1, default: 16 },
@@ -75,13 +77,16 @@ function neighbors(x, y, w, h) {
 }
 
 // Place mines, everywhere except in the safe zone around (sx, sy).
-function placeMines(w, h, mines, sx, sy) {
+function placeMines(w, h, mines, sx, sy, safeRadius = 1) {
   const total = w * h
-  const safeSet = new Set()
-  safeSet.add(idx(sx, sy, w))
-  for (const [nx, ny] of neighbors(sx, sy, w, h)) safeSet.add(idx(nx, ny, w))
-  const candidates = []
-  for (let i = 0; i < total; i++) if (!safeSet.has(i)) candidates.push(i)
+  // Shrink the safe zone if a small, dense board has no room for it.
+  let candidates = []
+  for (let rad = safeRadius; rad >= 0 && candidates.length < mines; rad--) {
+    candidates = []
+    for (let i = 0; i < total; i++) {
+      if (Math.max(Math.abs((i % w) - sx), Math.abs(Math.floor(i / w) - sy)) > rad) candidates.push(i)
+    }
+  }
   for (let i = candidates.length - 1; i > 0; i--) {
     const j = (Math.random() * (i + 1)) | 0
     ;[candidates[i], candidates[j]] = [candidates[j], candidates[i]]
@@ -169,14 +174,14 @@ function isSolvableTrivially(board, w, h, sx, sy) {
   return true
 }
 
-function generateSolvable(preset, sx, sy, budget = 25) {
-  const { w, h, mines } = preset
+function generateSolvable({ w, h, mines, safeRadius = 1, noGuess = true }, sx, sy) {
+  const budget = noGuess ? 60 : 0
   for (let attempt = 0; attempt < budget; attempt++) {
-    const board = placeMines(w, h, mines, sx, sy)
+    const board = placeMines(w, h, mines, sx, sy, safeRadius)
     if (isSolvableTrivially(board, w, h, sx, sy)) return board
   }
   // Give up and return the last attempt so play still starts.
-  return placeMines(w, h, mines, sx, sy)
+  return placeMines(w, h, mines, sx, sy, safeRadius)
 }
 
 // ── UI ──
@@ -185,26 +190,25 @@ const CELL_LABEL = {
 }
 
 export default function Minesweeper() {
-  const [shellDifficulty, setShellDifficulty] = useState('Easy')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
-  const [preset, setPreset] = useState('beginner')
-  // Sync shell difficulty → legacy preset.
-  useEffect(() => {
-    const p = SHELL_TO_PRESET[shellDifficulty]
-    if (p && p !== preset) setPreset(p)
-  }, [shellDifficulty]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('minesweeper', 'Easy'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('minesweeper', CUSTOM_SCHEMA))
+  const preset = SHELL_TO_PRESET[shellDifficulty] || 'custom'
+  // The buttons over the board pick the same modes as the shell's picker.
+  const pickMode = (mode) => { setShellDifficulty(mode); writeJSON(DIFFICULTY_KEY('minesweeper'), mode) }
   const isCustom = shellDifficulty === 'Custom'
-  const { w, h, mines } = useMemo(() => {
+  const size = useMemo(() => {
     if (isCustom) {
       const bw = Math.max(6, Math.round(customValues.boardW || 16))
       const bh = Math.max(6, Math.round(customValues.boardH || 16))
       const density = (customValues.mineDensity || 16) / 100
-      return { w: bw, h: bh, mines: Math.max(1, Math.round(bw * bh * density)) }
+      return {
+        w: bw, h: bh, mines: Math.max(1, Math.round(bw * bh * density)),
+        safeRadius: customValues.safeRadius, noGuess: Boolean(customValues.noGuess),
+      }
     }
     return PRESETS[preset]
   }, [isCustom, customValues, preset])
+  const { w, h, mines } = size
   const [board, setBoard] = useState(null)         // -1 mine, 0..8 numbers, null before first click
   const [revealed, setRevealed] = useState(() => new Uint8Array(w * h))
   const [flags, setFlags]       = useState(() => new Uint8Array(w * h))   // 0=none,1=flag,2=?
@@ -262,9 +266,10 @@ export default function Minesweeper() {
     if (count === total - mines) {
       setStatus('won')
       sfxRef.current.win()
-      if (!best || seconds < best) {
-        setBest(seconds)
-        try { localStorage.setItem(`arcade.minesweeper.best.${preset}`, String(seconds)) } catch {}
+      const time = Math.max(1, seconds) // 0 means "no best yet"
+      if (!best || time < best) {
+        setBest(time)
+        try { localStorage.setItem(`arcade.minesweeper.best.${preset}`, String(time)) } catch {}
       }
       // Auto-flag remaining mines for a satisfying end state
       const nf = new Uint8Array(flags)
@@ -273,35 +278,34 @@ export default function Minesweeper() {
     }
   }, [w, h, mines, flags, best, seconds, preset])
 
-  const revealCell = useCallback((x, y) => {
+  const revealCells = useCallback((cells) => {
     if (status === 'over' || status === 'won' || paused) return
-    const size = PRESETS[preset]
     let b = board
     let curStatus = status
     // First click → generate
     if (!b) {
       setGenLoading(true)
-      b = generateSolvable(size, x, y)
+      b = generateSolvable(size, ...cells[0])
       setBoard(b)
       setGenLoading(false)
       curStatus = 'playing'
       setStatus('playing')
     }
-    const i = idx(x, y, size.w)
-    if (revealed[i] || flags[i] === 1) return
-    if (b[i] === -1) {
-      // Detonate
-      const nr = new Uint8Array(revealed)
-      nr[i] = 1
+    const open = cells.filter(([x, y]) => { const i = idx(x, y, size.w); return !revealed[i] && flags[i] !== 1 })
+    if (!open.length) return
+    const nr = new Uint8Array(revealed)
+    const hit = open.map(([x, y]) => idx(x, y, size.w)).find((i) => b[i] === -1)
+    if (hit !== undefined) {
+      // Boom
+      nr[hit] = 1
       setRevealed(nr)
       setStatus('over')
-      setTriggered(i)
+      setTriggered(hit)
       sfxRef.current.boom()
       return
     }
-    // Flood fill for zeros
-    const nr = new Uint8Array(revealed)
-    const stack = [[x, y]]
+    // Flood fill
+    const stack = [...open]
     while (stack.length) {
       const [cx, cy] = stack.pop()
       const j = idx(cx, cy, size.w)
@@ -317,35 +321,31 @@ export default function Minesweeper() {
     setRevealed(nr)
     sfxRef.current.chirp()
     if (curStatus === 'playing') checkWin(nr, b)
-  }, [board, revealed, flags, status, paused, preset, checkWin])
+  }, [board, revealed, flags, status, paused, size, checkWin])
+  const revealCell = useCallback((x, y) => revealCells([[x, y]]), [revealCells])
 
   const flagCell = useCallback((x, y) => {
     if (status === 'over' || status === 'won' || paused) return
-    const size = PRESETS[preset]
     const i = idx(x, y, size.w)
     if (revealed[i]) return
     const nf = new Uint8Array(flags)
     nf[i] = (nf[i] + 1) % 3
     setFlags(nf)
     sfxRef.current.pop()
-  }, [revealed, flags, status, paused, preset])
+  }, [revealed, flags, status, paused, size])
 
   // Chord click: if a revealed number cell has == number flagged neighbours,
   // reveal all other neighbours (any hidden mine → boom).
   const chordCell = useCallback((x, y) => {
     if (status === 'over' || status === 'won' || paused || !board) return
-    const size = PRESETS[preset]
     const i = idx(x, y, size.w)
     if (!revealed[i] || board[i] <= 0) return
     const nbs = neighbors(x, y, size.w, size.h)
     let flagCount = 0
     for (const [nx, ny] of nbs) if (flags[idx(nx, ny, size.w)] === 1) flagCount++
     if (flagCount !== board[i]) return
-    for (const [nx, ny] of nbs) {
-      const j = idx(nx, ny, size.w)
-      if (!revealed[j] && flags[j] !== 1) revealCell(nx, ny)
-    }
-  }, [board, revealed, flags, status, paused, preset, revealCell])
+    revealCells(nbs)
+  }, [board, revealed, flags, status, paused, size, revealCells])
 
   // Touch: long-press = flag
   const onCellPointerDown = (x, y, e) => {
@@ -363,6 +363,7 @@ export default function Minesweeper() {
       revealCell(x, y)
     }
   }
+  const onCellPointerCancel = () => { clearTimeout(holdRef.current?.t); holdRef.current = null }
   const onCellMouseDown = (e, x, y) => {
     // Both buttons → chord
     if ((e.buttons & 3) === 3) {
@@ -377,8 +378,12 @@ export default function Minesweeper() {
     <GameShell
       title="Minesweeper"
       category="Puzzle"
-      score={seconds}
-      best={best}
+      score={`${seconds}s`}
+      best={best ? `${best}s` : '—'}
+      scoreLabel="Time"
+      bestLabel="Best time"
+      trackBest={false}
+      ownEndScreen
       level={preset === 'beginner' ? 1 : preset === 'intermediate' ? 2 : 3}
       status={status === 'won' ? 'won' : status === 'over' ? 'over' : (paused ? 'paused' : (status === 'ready' ? 'ready' : 'playing'))}
       extraStats={
@@ -386,10 +391,6 @@ export default function Minesweeper() {
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Mines</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{bombsLeft}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Time</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{seconds}s</span>
           </div>
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Board</span>
@@ -420,7 +421,7 @@ export default function Minesweeper() {
           {Object.entries(PRESETS).map(([k, p]) => (
             <button
               key={k}
-              onClick={() => setPreset(k)}
+              onClick={() => pickMode(PRESET_TO_SHELL[k])}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize transition ${preset===k ? 'bg-rose-500 text-black border-rose-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
             >
               {k} · {p.w}×{p.h}
@@ -451,6 +452,7 @@ export default function Minesweeper() {
             onChord={chordCell}
             onPointerDown={onCellPointerDown}
             onPointerUp={onCellPointerUp}
+            onPointerCancel={onCellPointerCancel}
             onMouseDown={onCellMouseDown}
           />
 
@@ -488,7 +490,7 @@ export default function Minesweeper() {
 }
 
 function MinesweeperGrid({ w, h, board, revealed, flags, triggered, status,
-  onLeftClick, onRightClick, onChord, onPointerDown, onPointerUp, onMouseDown }) {
+  onLeftClick, onRightClick, onChord, onPointerDown, onPointerUp, onPointerCancel, onMouseDown }) {
   // Auto-size for mobile: shrink cell when board is very wide
   const cell = w > 20 ? 22 : w > 12 ? 26 : 30
   return (
@@ -525,6 +527,7 @@ function MinesweeperGrid({ w, h, board, revealed, flags, triggered, status,
             onDoubleClick={() => onChord(x, y)}
             onPointerDown={(e) => onPointerDown(x, y, e)}
             onPointerUp={(e) => onPointerUp(x, y, e)}
+            onPointerCancel={onPointerCancel}
             onMouseDown={(e) => onMouseDown(e, x, y)}
           />
         )
@@ -533,17 +536,18 @@ function MinesweeperGrid({ w, h, board, revealed, flags, triggered, status,
   )
 }
 
-function Cell({ size, revealed, value, flag, showMine, triggered, onLeftClick, onRightClick, onDoubleClick, onPointerDown, onPointerUp, onMouseDown }) {
+function Cell({ size, revealed, value, flag, showMine, triggered, onLeftClick, onRightClick, onDoubleClick, onPointerDown, onPointerUp, onPointerCancel, onMouseDown }) {
   const label = revealed && value > 0 ? CELL_LABEL[value] : ''
   const isBomb = revealed && value === -1 || showMine
   return (
     <button
       className="relative flex items-center justify-center font-black transition-colors focus:outline-none"
       onClick={onLeftClick}
-      onContextMenu={(e) => { e.preventDefault(); onRightClick() }}
+      onContextMenu={(e) => { e.preventDefault(); if (e.nativeEvent.pointerType !== 'touch') onRightClick() }}
       onDoubleClick={onDoubleClick}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
       onMouseDown={onMouseDown}
       style={{
         width: size, height: size,

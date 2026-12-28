@@ -19,9 +19,8 @@ export default function PegSolitaire() {
     <GameShell
       title="Peg Solitaire"
       category="Puzzle"
-      status="idle"
+      status="soon"
       rules={RULES}
-      onRestart={() => {}}
     >
       <PuzzleStub
         title="Peg Solitaire"

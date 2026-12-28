@@ -12,14 +12,17 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fixedSteps } from '../../components/arcade/fixedSteps'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
-  { heading: 'Goal', body: 'Sink your ball in each of the 9 holes using as few strokes as possible. Score is your total strokes minus par — under par is good; over par is bad.' },
-  { heading: 'Controls', body: 'Drag from the ball to aim. Distance dragged = shot power (capped at MAX_POWER). Release to strike. Space skips to the next hole once you\'ve holed out. On mobile: touch and drag from the ball.' },
-  { heading: 'Terrain', body: '• Fairway: rolling friction 0.985 — smooth glide.\n• Sand: rolling friction 0.90 — kills momentum fast, get out ASAP.\n• Water: penalty — ball resets to last shot with +1 stroke.\n• Boulder: static circle obstacle. Bounces at 0.85 restitution.\n• Walls: reflect at 0.85 restitution.' },
-  { heading: 'Wind', body: 'Some holes have a constant wind vector. It adds a small impulse to the ball every frame — you can see the direction indicator in the top corner of a windy hole. Aim into or against wind accordingly.' },
+  { heading: 'Goal', body: 'Sink your ball in each of the 9 holes using as few strokes as possible. Your score is the stroke total over the round, and the lowest round is kept as your best.' },
+  { heading: 'Controls', body: 'Drag from the ball to aim. Distance dragged = shot power (capped at MAX_POWER). Release to strike. The next hole loads by itself once you\'ve holed out. On mobile: touch and drag from the ball.' },
+  { heading: 'Terrain', body: '• Fairway: rolling friction 0.985 — smooth glide.\n• Sand: rolling friction 0.90 — kills momentum fast, get out ASAP.\n• Water: ball goes back to where you hit it from, plus a penalty stroke (none on Easy, 1 on Medium, 2 on Hard).\n• Boulder: static circle obstacle. Bounces at 0.85 restitution.\n• Walls: reflect at 0.85 restitution.' },
+  { heading: 'Wind', body: 'Some holes have a constant wind vector. It pushes the ball while it rolls, harder the faster it goes — you can see the direction indicator in the top corner of a windy hole. Aim into or against wind accordingly.' },
   { heading: 'Par', body: 'Each hole has a stated par (2 to 5). Beat par → birdie (-1), eagle (-2), etc. Exceed par → bogey (+1), double bogey (+2). Final match score is total strokes across all 9 holes.' },
-  { heading: 'Difficulty', body: 'Easy zero wind, forgiving sand, no water penalty (resets you 1 stroke back but ball keeps original momentum). Hard: strong random wind gusts, slippery sand, and full water penalty. Custom exposes wind strength, water penalty, sand friction and hole positioning.' },
+  { heading: 'Difficulty', body: 'Easy has no wind, forgiving sand and no water penalty. Hard doubles the wind, has sand that grabs the ball, a two-stroke water penalty, and moves each hole a little every round. Custom exposes wind strength, water penalty, sand friction and hole positioning.' },
 ]
 
 const DIFFICULTIES = {
@@ -55,7 +58,7 @@ const HOLES = [
     start: [80, H - 100], hole: [W - 80, 100],
     walls: [
       [40, 40, W - 40, 40], [40, H - 40, W - 40, H - 40], [40, 40, 40, H - 40], [W - 40, 40, W - 40, H - 40],
-      [200, 40, 200, 250], [200, 250, 400, 250], [400, 250, 400, H - 40],
+      [200, 40, 200, 250], [200, 250, 325, 250], [400, 250, 400, H - 40],
     ],
     sand: [{ x: 300, y: 300, r: 40 }], water: [], wind: [0, 0],
   },
@@ -70,7 +73,8 @@ const HOLES = [
     name: 'Water Crossing', par: 3,
     start: [80, H / 2], hole: [W - 80, H / 2],
     walls: [[40, 40, W - 40, 40], [40, H - 40, W - 40, H - 40], [40, 40, 40, H - 40], [W - 40, 40, W - 40, H - 40]],
-    sand: [], water: [{ x: 240, y: 40, w: 160, h: H - 80 }], wind: [0, 0],
+    // a dry crossing below the middle: with water edge to edge the hole could not be reached
+    sand: [], water: [{ x: 240, y: 40, w: 160, h: 200 }, { x: 240, y: 310, w: 160, h: H - 350 }], wind: [0, 0],
   },
   {
     name: 'Windy Coast', par: 4,
@@ -135,10 +139,8 @@ const segCircle = (x1, y1, x2, y2, cx, cy, r) => {
 }
 
 export default function Golf() {
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('golf'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('golf', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
@@ -146,6 +148,7 @@ export default function Golf() {
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
   const canvasRef = useRef(null)
+  const nextHoleTimer = useRef(0)
   const stateRef = useRef({
     holeIndex: 0,
     ball: { x: 0, y: 0, vx: 0, vy: 0 },
@@ -185,16 +188,31 @@ export default function Golf() {
     s.ball = { x: h.start[0], y: h.start[1], vx: 0, vy: 0 }
     s.lastShot = { x: h.start[0], y: h.start[1] }
     s.strokes = 0; s.holed = false
+    // Hole jitter: nudge the cup, but only to a spot clear of walls and hazards.
+    s.hole = h.hole
+    const jitter = (cfgRef.current.holeOffset || 0) * 200
+    for (let i = 0; jitter && i < 30; i++) {
+      const x = h.hole[0] + (Math.random() * 2 - 1) * jitter, y = h.hole[1] + (Math.random() * 2 - 1) * jitter
+      const clear = !h.walls.some((wl) => segCircle(...wl, x, y, HOLE_R + 14))
+        && !h.water.some((q) => x > q.x - 20 && x < q.x + q.w + 20 && y > q.y - 20 && y < q.y + q.h + 20)
+        && !h.sand.some((q) => Math.hypot(x - q.x, y - q.y) < q.r + 14)
+        && !(h.boulders || []).some((q) => Math.hypot(x - q.x, y - q.y) < q.r + 24)
+      if (clear) { s.hole = [x, y]; break }
+    }
     setHoleIdx(idx); setStrokes(0)
   }, [])
 
   const reset = useCallback(() => {
+    clearTimeout(nextHoleTimer.current)
     stateRef.current.totalStrokes = 0
     setTotalStrokes(0); setStatus('playing')
     loadHole(0)
   }, [loadHole])
 
-  useEffect(() => { reset() }, [reset])
+  useEffect(() => {
+    reset()
+    return () => clearTimeout(nextHoleTimer.current)
+  }, [reset])
 
   useEffect(() => {
     try { const b = +(localStorage.getItem('golf-best') || 999); if (b < 999) setBest(b) } catch {}
@@ -285,7 +303,10 @@ export default function Golf() {
       const hole = HOLES[s.holeIndex]
       const ball = s.ball
       const wm = cfgRef.current.windMul ?? 1
-      ball.vx += hole.wind[0] * wm; ball.vy += hole.wind[1] * wm
+      // Scaled by speed: a constant push kept the ball drifting forever, and you
+      // can only shoot once it has stopped.
+      const push = Math.min(1, Math.hypot(ball.vx, ball.vy) / 8) * wm
+      ball.vx += hole.wind[0] * push; ball.vy += hole.wind[1] * push
       let inSand = false
       for (const sa of hole.sand) if (Math.hypot(ball.x - sa.x, ball.y - sa.y) < sa.r) { inSand = true; break }
       const fric = inSand ? (cfgRef.current.sandFriction ?? SAND_FRICTION) : FRICTION
@@ -332,22 +353,22 @@ export default function Golf() {
           if (!s.reduced) s.shake = 8
           ball.x = s.lastShot.x; ball.y = s.lastShot.y
           ball.vx = 0; ball.vy = 0
-          s.strokes++; setStrokes(s.strokes)
+          s.strokes += cfgRef.current.waterPenalty ?? 1; setStrokes(s.strokes)
           beep(150, 0.3, 'sine', 0.06)
           break
         }
       }
 
-      const dh = Math.hypot(ball.x - hole.hole[0], ball.y - hole.hole[1])
+      const dh = Math.hypot(ball.x - s.hole[0], ball.y - s.hole[1])
       if (dh < HOLE_R && speed < 6 && !s.holed) {
         s.holed = true
         s.totalStrokes += s.strokes
         setTotalStrokes(s.totalStrokes)
-        addParticles(hole.hole[0], hole.hole[1], 30, '#fbbf24')
+        addParticles(s.hole[0], s.hole[1], 30, '#fbbf24')
         if (!s.reduced) s.shake = 10
         beep(880, 0.2, 'triangle', 0.08)
         setTimeout(() => beep(1200, 0.15, 'triangle', 0.08), 150)
-        setTimeout(() => {
+        nextHoleTimer.current = setTimeout(() => {
           if (s.holeIndex < HOLES.length - 1) loadHole(s.holeIndex + 1)
           else {
             setStatus('won')
@@ -407,17 +428,17 @@ export default function Golf() {
       })
 
       ctx.fillStyle = '#020617'
-      ctx.beginPath(); ctx.arc(hole.hole[0], hole.hole[1], HOLE_R, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(s.hole[0], s.hole[1], HOLE_R, 0, Math.PI * 2); ctx.fill()
       ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke()
       const flagSway = Math.sin(s.flagWave) * 5 + hole.wind[0] * 100
       ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 2
-      ctx.beginPath(); ctx.moveTo(hole.hole[0], hole.hole[1])
-      ctx.lineTo(hole.hole[0] + flagSway * 0.2, hole.hole[1] - 40); ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(s.hole[0], s.hole[1])
+      ctx.lineTo(s.hole[0] + flagSway * 0.2, s.hole[1] - 40); ctx.stroke()
       ctx.fillStyle = '#ef4444'
       ctx.beginPath()
-      ctx.moveTo(hole.hole[0] + flagSway * 0.2, hole.hole[1] - 40)
-      ctx.lineTo(hole.hole[0] + flagSway * 0.2 + 20, hole.hole[1] - 35)
-      ctx.lineTo(hole.hole[0] + flagSway * 0.2, hole.hole[1] - 30)
+      ctx.moveTo(s.hole[0] + flagSway * 0.2, s.hole[1] - 40)
+      ctx.lineTo(s.hole[0] + flagSway * 0.2 + 20, s.hole[1] - 35)
+      ctx.lineTo(s.hole[0] + flagSway * 0.2, s.hole[1] - 30)
       ctx.closePath(); ctx.fill()
 
       if (hole.wind[0] !== 0 || hole.wind[1] !== 0) {
@@ -467,8 +488,9 @@ export default function Golf() {
       ctx.restore()
     }
 
-    const loop = () => {
-      if (!paused && status === 'playing') step()
+    const steps = fixedSteps()
+    const loop = (now) => {
+      for (let n = steps(now); n > 0; n--) if (!paused && status === 'playing') step()
       draw()
       raf = requestAnimationFrame(loop)
     }
@@ -480,8 +502,11 @@ export default function Golf() {
     <GameShell
       title="Mini Golf"
       category="Physics"
-      score={0}
-      best={best === 999 ? 0 : best}
+      score={totalStrokes + (stateRef.current.holed ? 0 : strokes)}
+      best={best === 999 ? '—' : best}
+      scoreLabel="Strokes"
+      bestLabel="Best round"
+      trackBest={false}
       level={holeIdx + 1}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
@@ -495,12 +520,8 @@ export default function Golf() {
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{HOLES[holeIdx].par}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Strokes</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">This hole</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{strokes}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Total</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{totalStrokes}</span>
           </div>
         </>
       }
@@ -526,8 +547,8 @@ export default function Golf() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full max-h-[80vh] object-contain bg-emerald-950 block mx-auto"
-        style={{ imageRendering: 'crisp-edges', aspectRatio: `${W}/${H}`, touchAction: 'none' }}
+        className="bg-emerald-950"
+        style={{ ...fitBoard(W, H), imageRendering: 'crisp-edges', touchAction: 'none' }}
       />
     </GameShell>
   )

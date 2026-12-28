@@ -25,9 +25,8 @@ export default function Slitherlink() {
     <GameShell
       title="Slitherlink"
       category="Puzzle"
-      status="idle"
+      status="soon"
       rules={RULES}
-      onRestart={() => {}}
     >
       <PuzzleStub
         title="Slitherlink"

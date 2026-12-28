@@ -23,12 +23,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'What this is', body: 'Conway\'s Game of Life is a zero-player cellular automaton. You seed a starting configuration, and every generation the cells live, die, or spawn according to fixed rules. This is a sim — there\'s no winning or losing.' },
-  { heading: 'Controls', body: 'Click / drag on the grid to paint cells. Right-click erases. Touch-drag paints on mobile.\nPlay / pause with the button (or space).\n"Step" advances one generation.\n"Clear" wipes the grid.\n"Randomise" fills with random density.' },
+  { heading: 'Controls', body: 'Click / drag on the grid to paint cells. Right-click erases. Touch-drag paints on mobile.\nPlay / pause with the button (or space).\n"Step" advances one generation.\n"Clear" wipes the grid.\n"Random" fills the grid at the preset\'s density; Restart does the same for the chosen preset.' },
   { heading: 'Conway rules', body: 'Any live cell with 2 or 3 neighbours stays alive.\nAny dead cell with exactly 3 neighbours becomes alive.\nAll other cells die (of loneliness or overcrowding).\nThis is the "B3/S23" rule — the classic.' },
   { heading: 'Rule variants', body: 'Highlife (B36/S23) — adds birth on 6 neighbours; supports the replicator pattern.\nSeeds (B2/S) — everything dies each generation; only births matter; explosive.\nBrian\'s Brain — 3-state cellular automaton (dead/alive/refractory); creates travelling waves.' },
   { heading: 'Patterns', body: 'Arm a pattern (Glider, Glider Gun, Pulsar, Pentadecathlon, Acorn, R-pentomino) and click on the grid to stamp it. Great for exploring behaviours you couldn\'t draw by hand.' },
@@ -44,13 +45,22 @@ const DIFFICULTIES = {
 
 const CUSTOM_SCHEMA = {
   initialDensity: { label: 'Initial density', min: 0.05, max: 0.80, step: 0.05, default: 0.30 },
-  ruleVariant:    { label: 'Rule (0-3)',      min: 0,   max: 3,   step: 1,  default: 0 },
+  ruleVariant:    { label: 'Conway / Highlife / Seeds / Brain',      min: 0,   max: 3,   step: 1,  default: 0 },
   gridScale:      { label: 'Grid scale',      min: 0.5, max: 2.0, step: 0.1, default: 1.0 },
   wrapToroidal:   { label: 'Wrap (0/1)',      min: 0,   max: 1,   step: 1,  default: 1 },
 }
 
-const COLS = 80
-const ROWS = 50
+const BASE_COLS = 80               // × the preset's grid scale
+const BASE_ROWS = 50
+
+// birth / survive neighbour counts. `dying`: a dead cell sits out one
+// generation before it can be born again (Brian's Brain).
+const LIFE_RULES = [
+  { name: 'Conway B3/S23',     birth: [3],    survive: [2, 3] },
+  { name: 'Highlife B36/S23',  birth: [3, 6], survive: [2, 3] },
+  { name: 'Seeds B2/S',        birth: [2],    survive: [] },
+  { name: "Brian's Brain B2/S/3", birth: [2], survive: [], dying: true },
+]
 const CELL = 12                    // canvas cell size in CSS pixels
 
 // ── Pattern library ── (dx, dy offsets from the anchor click)
@@ -112,10 +122,40 @@ function decodeGrid(b64, len) {
 }
 
 export default function GameOfLife() {
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('game-of-life'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('game-of-life', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
+  const cfgRef = useRef(cfg)
+  useEffect(() => {
+    cfgRef.current = cfg
+    setWrap(!!cfg.wrapToroidal)
+  }, [cfg])
+
+  // A shared URL carries its own grid size and rule; otherwise the preset decides.
+  const shared = useMemo(() => {
+    const p = new URLSearchParams(window.location.search)
+    if (!p.get('s')) return null
+    return {
+      s: p.get('s').replace(/ /g, '+'),   // older links left the "+" unescaped
+      scale: Math.min(2, Math.max(0.5, Number(p.get('g')) || 1)),
+      rule: Number(p.get('r')) || 0,
+    }
+  }, [])
+  const [scale, setScale] = useState(() => shared ? shared.scale : cfg.gridScale)
+  const [ruleId, setRuleId] = useState(() => shared ? shared.rule : cfg.ruleVariant)
+  const COLS = Math.round(BASE_COLS * scale)
+  const ROWS = Math.round(BASE_ROWS * scale)
+  const lifeRule = LIFE_RULES[ruleId] || LIFE_RULES[0]
+
   const canvasRef = useRef(null)
-  const aliveRef  = useRef(new Uint8Array(COLS * ROWS))
-  const ageRef    = useRef(new Uint16Array(COLS * ROWS))
-  const nextRef   = useRef(new Uint8Array(COLS * ROWS))
+  const aliveRef  = useRef(null)
+  const ageRef    = useRef(null)
+  const nextRef   = useRef(null)
+  if (!aliveRef.current) {
+    aliveRef.current = new Uint8Array(COLS * ROWS)
+    ageRef.current   = new Uint16Array(COLS * ROWS)
+    nextRef.current  = new Uint8Array(COLS * ROWS)
+  }
   const drawingRef = useRef(null)   // 'add' | 'erase' | null
   // Cached mouse-over cell — used only for the ghost preview.
   const hoverRef  = useRef(null)
@@ -125,19 +165,6 @@ export default function GameOfLife() {
   const [population, setPop]  = useState(0)
   const [speed, setSpeed]     = useState(10)   // gens per second
   const [wrap, setWrap]       = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    initialDensity: CUSTOM_SCHEMA.initialDensity.default,
-    ruleVariant: CUSTOM_SCHEMA.ruleVariant.default,
-    gridScale: CUSTOM_SCHEMA.gridScale.default,
-    wrapToroidal: CUSTOM_SCHEMA.wrapToroidal.default,
-  })
-  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  useEffect(() => {
-    cfgRef.current = cfg
-    setWrap(!!cfg.wrapToroidal)
-  }, [cfg])
   const [soundOn, setSoundOn] = useState(true)
   const [armedPattern, setArmed] = useState(null)
   const [copied, setCopied]   = useState(false)
@@ -170,7 +197,10 @@ export default function GameOfLife() {
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
         const i = y * COLS + x
-        if (!alive[i]) continue
+        if (!alive[i]) {
+          if (age[i]) { ctx.fillStyle = 'rgba(56, 189, 248, 0.45)'; ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2) } // resting (Brain)
+          continue
+        }
         const a = age[i]
         let fill = '#fbbf24'                // <9  gens
         if (a > 30)      fill = '#e879f9'    // >30 gens
@@ -193,14 +223,12 @@ export default function GameOfLife() {
         ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2)
       }
     }
-  }, [armedPattern, wrap])
+  }, [armedPattern, wrap, COLS, ROWS])
 
   // ── Load from ?s= on mount ──
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search)
-    const s = p.get('s')
-    if (s) {
-      const g = decodeGrid(s, COLS * ROWS)
+    if (shared) {
+      const g = decodeGrid(shared.s, COLS * ROWS)
       if (g) {
         aliveRef.current = g
         const age = new Uint16Array(COLS * ROWS)
@@ -211,6 +239,8 @@ export default function GameOfLife() {
         setPop(pop)
         paint()
       }
+    } else {
+      randomise()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -238,21 +268,21 @@ export default function GameOfLife() {
         const i = y * COLS + x
         const live = alive[i]
         let nv = 0
-        if (live && (n === 2 || n === 3)) nv = 1
-        else if (!live && n === 3) nv = 1
+        if (live) nv = lifeRule.survive.includes(n) ? 1 : 0
+        else if (!age[i]) nv = lifeRule.birth.includes(n) ? 1 : 0
         next[i] = nv
         if (nv) {
           age[i] = live ? Math.min(age[i] + 1, 65535) : 1
           pop++
         } else {
-          age[i] = 0
+          age[i] = live && lifeRule.dying ? 1 : 0
         }
       }
     }
     alive.set(next)
     setPop(pop)
     setGen(g => g + 1)
-  }, [wrap])
+  }, [wrap, lifeRule, COLS, ROWS])
 
   // ── Loop ──
   useEffect(() => {
@@ -275,24 +305,13 @@ export default function GameOfLife() {
   useEffect(() => { paint() }, [paint])
 
   // ── Space to play/pause ──
-  useEffect(() => {
-    const handler = (e) => {
-      if (e.code === 'Space' && !e.target.closest('input, textarea')) {
-        e.preventDefault()
-        setRunning(r => !r)
-      }
-    }
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [])
 
   // ── Grid input ──
   const cellFromEvent = (e) => {
     const c = canvasRef.current
     if (!c) return null
     const rect = c.getBoundingClientRect()
-    const clientX = e.touches?.[0]?.clientX ?? e.clientX
-    const clientY = e.touches?.[0]?.clientY ?? e.clientY
+    const { clientX, clientY } = e
     const sx = c.width / rect.width
     const sy = c.height / rect.height
     const x = Math.floor(((clientX - rect.left) * sx) / CELL)
@@ -382,14 +401,26 @@ export default function GameOfLife() {
     setGen(0)
     paint()
   }
+  // New preset (or Restart): fresh grid at that size, filled at its density.
+  const reseed = () => {
+    const { gridScale, ruleVariant } = cfgRef.current
+    const n = Math.round(BASE_COLS * gridScale) * Math.round(BASE_ROWS * gridScale)
+    aliveRef.current = new Uint8Array(n)
+    ageRef.current   = new Uint16Array(n)
+    nextRef.current  = new Uint8Array(n)
+    setScale(gridScale)
+    setRuleId(ruleVariant)
+    randomise()
+  }
   const stepOnce = () => {
     if (!running) { step(); paint() }
   }
   const saveState = () => {
-    const s = encodeGrid(aliveRef.current)
-    const url = `${window.location.origin}${window.location.pathname}?s=${s}`
+    // base64 has "+" and "/", which must be escaped to survive a query string
+    const query = `?s=${encodeURIComponent(encodeGrid(aliveRef.current))}&g=${scale}&r=${ruleId}`
+    const url = `${window.location.origin}${window.location.pathname}${query}`
     try {
-      history.replaceState(null, '', `?s=${s}`)
+      history.replaceState(history.state, '', query)
       navigator.clipboard?.writeText(url)
       setCopied(true)
       setTimeout(() => setCopied(false), 1600)
@@ -405,12 +436,16 @@ export default function GameOfLife() {
       category="Sim"
       score={gen}
       best={population}
+      scoreLabel="Generation"
+      bestLabel="Population"
+      trackBest={false}
+      pausedCover={false}
       level={speed}
       status={running ? 'playing' : gen > 0 ? 'paused' : 'ready'}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
       onPause={() => setRunning(r => !r)}
-      onRestart={clearAll}
+      onRestart={reseed}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -433,13 +468,11 @@ export default function GameOfLife() {
               width={COLS * CELL}
               height={ROWS * CELL}
               onContextMenu={(e) => e.preventDefault()}
-              onMouseDown={onPointerDown}
-              onMouseMove={onPointerMove}
-              onMouseUp={onPointerUp}
-              onMouseLeave={onPointerLeave}
-              onTouchStart={onPointerDown}
-              onTouchMove={onPointerMove}
-              onTouchEnd={onPointerUp}
+              onPointerDown={onPointerDown}
+              onPointerMove={onPointerMove}
+              onPointerUp={onPointerUp}
+              onPointerCancel={onPointerUp}
+              onPointerLeave={onPointerLeave}
               style={{
                 width: '100%',
                 height: 'auto',
@@ -533,7 +566,7 @@ export default function GameOfLife() {
 
           <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">About</div>
-            Conway's Game of Life: cells with exactly 3 neighbours are born; 2–3 keeps them alive; other counts kill.
+            Rule in play: <span className="text-amber-300">{lifeRule.name}</span> — B is the neighbour count that brings a cell to life, S the counts that keep it alive.
             Older colonies redden then turn fuchsia as their ages accrue.
           </div>
         </div>

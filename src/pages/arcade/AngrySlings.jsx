@@ -18,14 +18,17 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fixedSteps } from '../../components/arcade/fixedSteps'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
   { heading: 'Goal', body: 'Knock out every pig on the level by flinging birds at their towers. You clear a level when zero pigs remain. Bonus points come from rubble + unused birds.' },
-  { heading: 'Controls', body: 'Drag the bird backward from the slingshot to aim + power up. Release to fling. The trajectory arc previews the shot in flight. Space or click during flight to activate the current bird\'s special (fast birds accelerate; big birds arc more).' },
+  { heading: 'Controls', body: 'Drag the bird backward from the slingshot to aim + power up. Release to fling. The dotted arc previews the shot. Click or tap once while a bird flies for its special: fast birds speed up, big birds drop straight down. Space pauses.' },
   { heading: 'Bird types', body: '• Regular (red circle): balanced impact, 3-4 per level.\n• Fast (yellow triangle): 1.4× launch velocity, smaller, punches through single blocks.\n• Big (green oval): 2.5× mass, slow but devastating on stacks.\nEach level rations bird types — spend the right bird on the right target.' },
   { heading: 'Physics', body: 'Impulse-based 2D rigid-body solver: OBB-vs-OBB collisions for blocks (SAT algorithm), circle-vs-OBB for the bird. Contact impulses handle normal (restitution) and tangential (friction). 6 iterations per frame keep stacks stable.' },
-  { heading: 'Scoring', body: 'Each pig killed: 500 pts. Each block dislodged (falls past a threshold): 10-50 pts depending on block size. Unused birds at level completion: 1000 pts each.' },
-  { heading: 'Difficulty', body: 'Easy grants +2 birds per level with weaker blocks. Hard removes 1 bird per level and strengthens block HP. Custom exposes bird count offset, block strength, slo-mo trigger threshold and gravity.' },
+  { heading: 'Scoring', body: 'Each pig killed: 500 pts. Each hard hit on a block: 50 pts, plus 25 once that block comes to rest. Unused birds at level completion: 1000 pts each.' },
+  { heading: 'Difficulty', body: 'Easy grants +2 birds per level with lighter blocks. Hard removes 1 bird per level and makes the blocks heavier. Custom exposes bird count offset, block strength, slo-mo trigger threshold and gravity.' },
 ]
 
 const DIFFICULTIES = {
@@ -59,93 +62,96 @@ const BIRD_TYPES = {
 
 const mkLevel = (blocks, pigs, birds) => ({ blocks, pigs, birds })
 
+// Every block stands on the ground or on another block: pieces that overlapped
+// or hung in the air made towers fall over, and kill pigs, before the first shot.
 const LEVELS = [
   mkLevel(
     [{ x: 500, y: GROUND_Y - 40, w: 20, h: 80 }, { x: 600, y: GROUND_Y - 40, w: 20, h: 80 }, { x: 550, y: GROUND_Y - 90, w: 120, h: 20 }],
-    [{ x: 550, y: GROUND_Y - 20, r: 15 }],
+    [{ x: 550, y: GROUND_Y - 15, r: 15 }],
     ['regular', 'regular', 'regular']
   ),
   mkLevel(
     [
-      { x: 480, y: GROUND_Y - 30, w: 20, h: 60 }, { x: 520, y: GROUND_Y - 30, w: 20, h: 60 },
-      { x: 560, y: GROUND_Y - 30, w: 20, h: 60 }, { x: 600, y: GROUND_Y - 30, w: 20, h: 60 },
-      { x: 500, y: GROUND_Y - 70, w: 60, h: 15 }, { x: 580, y: GROUND_Y - 70, w: 60, h: 15 },
-      { x: 540, y: GROUND_Y - 100, w: 120, h: 15 },
+      { x: 475, y: GROUND_Y - 30, w: 20, h: 60 }, { x: 525, y: GROUND_Y - 30, w: 20, h: 60 },
+      { x: 565, y: GROUND_Y - 30, w: 20, h: 60 }, { x: 615, y: GROUND_Y - 30, w: 20, h: 60 },
+      { x: 500, y: GROUND_Y - 67.5, w: 70, h: 15 }, { x: 590, y: GROUND_Y - 67.5, w: 70, h: 15 },
+      { x: 545, y: GROUND_Y - 82.5, w: 120, h: 15 },
     ],
-    [{ x: 500, y: GROUND_Y - 20, r: 12 }, { x: 580, y: GROUND_Y - 20, r: 12 }],
+    [{ x: 500, y: GROUND_Y - 12, r: 12 }, { x: 590, y: GROUND_Y - 12, r: 12 }],
     ['regular', 'fast', 'regular']
   ),
   mkLevel(
     [
       { x: 500, y: GROUND_Y - 100, w: 20, h: 200 }, { x: 620, y: GROUND_Y - 100, w: 20, h: 200 },
-      { x: 560, y: GROUND_Y - 210, w: 140, h: 20 }, { x: 560, y: GROUND_Y - 150, w: 20, h: 20 },
+      { x: 560, y: GROUND_Y - 210, w: 140, h: 20 }, { x: 540, y: GROUND_Y - 10, w: 20, h: 20 },
     ],
-    [{ x: 560, y: GROUND_Y - 230, r: 14 }, { x: 500, y: GROUND_Y - 20, r: 12 }],
+    [{ x: 560, y: GROUND_Y - 234, r: 14 }, { x: 580, y: GROUND_Y - 12, r: 12 }],
     ['regular', 'fast', 'big']
   ),
   mkLevel(
     [
-      ...[0, 1, 2, 3, 4].map(i => ({ x: 450 + i * 40, y: GROUND_Y - 20 - i * 30, w: 30, h: 30 })),
+      ...[0, 1, 2, 3, 4].map(i => ({ x: 450 + i * 40, y: GROUND_Y - 15 - i * 15, w: 30, h: 30 + i * 30 })),
       { x: 700, y: GROUND_Y - 50, w: 20, h: 100 }, { x: 700, y: GROUND_Y - 105, w: 60, h: 10 },
     ],
-    [{ x: 700, y: GROUND_Y - 130, r: 14 }],
+    [{ x: 700, y: GROUND_Y - 124, r: 14 }],
     ['fast', 'fast', 'regular', 'regular']
   ),
   mkLevel(
     [
       { x: 480, y: GROUND_Y - 60, w: 20, h: 120 }, { x: 620, y: GROUND_Y - 60, w: 20, h: 120 },
       { x: 550, y: GROUND_Y - 130, w: 160, h: 20 },
-      { x: 500, y: GROUND_Y - 170, w: 20, h: 40 }, { x: 600, y: GROUND_Y - 170, w: 20, h: 40 },
-      { x: 550, y: GROUND_Y - 200, w: 120, h: 15 },
+      { x: 500, y: GROUND_Y - 160, w: 20, h: 40 }, { x: 600, y: GROUND_Y - 160, w: 20, h: 40 },
+      { x: 550, y: GROUND_Y - 187.5, w: 120, h: 15 },
     ],
-    [{ x: 550, y: GROUND_Y - 20, r: 14 }, { x: 550, y: GROUND_Y - 140, r: 12 }, { x: 550, y: GROUND_Y - 220, r: 10 }],
+    [{ x: 550, y: GROUND_Y - 14, r: 14 }, { x: 550, y: GROUND_Y - 152, r: 12 }, { x: 550, y: GROUND_Y - 205, r: 10 }],
     ['big', 'regular', 'regular', 'fast']
   ),
   mkLevel(
     [
       ...[0, 1, 2, 3, 4, 5, 6].map(i => ({ x: 450 + i * 45, y: GROUND_Y - 25, w: 35, h: 50 })),
-      { x: 495, y: GROUND_Y - 75, w: 40, h: 15 }, { x: 585, y: GROUND_Y - 75, w: 40, h: 15 }, { x: 675, y: GROUND_Y - 75, w: 40, h: 15 },
+      { x: 495, y: GROUND_Y - 57.5, w: 40, h: 15 }, { x: 585, y: GROUND_Y - 57.5, w: 40, h: 15 }, { x: 675, y: GROUND_Y - 57.5, w: 40, h: 15 },
     ],
-    [{ x: 495, y: GROUND_Y - 100, r: 12 }, { x: 675, y: GROUND_Y - 100, r: 12 }],
+    [{ x: 495, y: GROUND_Y - 77, r: 12 }, { x: 675, y: GROUND_Y - 77, r: 12 }],
     ['fast', 'regular', 'big']
   ),
   mkLevel(
     [
-      { x: 500, y: GROUND_Y - 100, w: 100, h: 15 }, { x: 700, y: GROUND_Y - 100, w: 100, h: 15 },
-      { x: 500, y: GROUND_Y - 40, w: 15, h: 100 }, { x: 550, y: GROUND_Y - 40, w: 15, h: 100 },
-      { x: 700, y: GROUND_Y - 40, w: 15, h: 100 }, { x: 750, y: GROUND_Y - 40, w: 15, h: 100 },
-      { x: 620, y: GROUND_Y - 40, w: 20, h: 100 },
+      { x: 525, y: GROUND_Y - 107.5, w: 100, h: 15 }, { x: 725, y: GROUND_Y - 107.5, w: 100, h: 15 },
+      { x: 500, y: GROUND_Y - 50, w: 15, h: 100 }, { x: 550, y: GROUND_Y - 50, w: 15, h: 100 },
+      { x: 700, y: GROUND_Y - 50, w: 15, h: 100 }, { x: 750, y: GROUND_Y - 50, w: 15, h: 100 },
+      { x: 620, y: GROUND_Y - 50, w: 20, h: 100 },
     ],
-    [{ x: 525, y: GROUND_Y - 20, r: 12 }, { x: 725, y: GROUND_Y - 20, r: 12 }, { x: 620, y: GROUND_Y - 20, r: 12 }],
+    [{ x: 525, y: GROUND_Y - 12, r: 12 }, { x: 725, y: GROUND_Y - 12, r: 12 }, { x: 620, y: GROUND_Y - 112, r: 12 }],
     ['regular', 'big', 'fast', 'fast']
   ),
   mkLevel(
-    [
-      { x: 550, y: GROUND_Y - 150, w: 25, h: 300 }, { x: 650, y: GROUND_Y - 150, w: 25, h: 300 },
-      { x: 600, y: GROUND_Y - 300, w: 120, h: 15 }, { x: 600, y: GROUND_Y - 220, w: 100, h: 12 }, { x: 600, y: GROUND_Y - 140, w: 100, h: 12 },
-    ],
-    [{ x: 600, y: GROUND_Y - 320, r: 10 }, { x: 600, y: GROUND_Y - 240, r: 10 }, { x: 600, y: GROUND_Y - 160, r: 10 }],
+    // three storeys: two posts and a floor each
+    [0, 1, 2].flatMap(i => [
+      { x: 560, y: GROUND_Y - 45 - i * 102, w: 20, h: 90 }, { x: 640, y: GROUND_Y - 45 - i * 102, w: 20, h: 90 },
+      { x: 600, y: GROUND_Y - 96 - i * 102, w: 120, h: 12 },
+    ]),
+    [{ x: 600, y: GROUND_Y - 316, r: 10 }, { x: 600, y: GROUND_Y - 214, r: 10 }, { x: 600, y: GROUND_Y - 112, r: 10 }],
     ['big', 'big', 'fast', 'regular']
   ),
   mkLevel(
     [
-      ...[0, 1, 2, 3, 4, 5].map(i => ({ x: 550 + i * 12, y: GROUND_Y - 20 - i * 40, w: 60, h: 20, rot: (i * 0.08) })),
-      { x: 700, y: GROUND_Y - 40, w: 20, h: 80 }, { x: 700, y: GROUND_Y - 95, w: 40, h: 10 },
+      ...[0, 1, 2, 3, 4, 5].map(i => ({ x: 550 + i * 8, y: GROUND_Y - 10 - i * 20, w: 60, h: 20 })),
+      { x: 700, y: GROUND_Y - 40, w: 20, h: 80 }, { x: 700, y: GROUND_Y - 85, w: 40, h: 10 },
     ],
-    [{ x: 700, y: GROUND_Y - 110, r: 12 }],
+    [{ x: 700, y: GROUND_Y - 102, r: 12 }],
     ['fast', 'regular', 'regular']
   ),
   mkLevel(
     [
       { x: 500, y: GROUND_Y - 80, w: 25, h: 160 }, { x: 800, y: GROUND_Y - 80, w: 25, h: 160 },
-      { x: 650, y: GROUND_Y - 165, w: 300, h: 15 },
-      { x: 550, y: GROUND_Y - 220, w: 20, h: 100 }, { x: 650, y: GROUND_Y - 220, w: 20, h: 100 }, { x: 750, y: GROUND_Y - 220, w: 20, h: 100 },
-      { x: 600, y: GROUND_Y - 290, w: 120, h: 15 }, { x: 700, y: GROUND_Y - 290, w: 120, h: 15 },
-      { x: 650, y: GROUND_Y - 320, w: 220, h: 15 }, { x: 650, y: GROUND_Y - 355, w: 40, h: 40 },
+      { x: 650, y: GROUND_Y - 167.5, w: 325, h: 15 },
+      { x: 550, y: GROUND_Y - 225, w: 20, h: 100 }, { x: 650, y: GROUND_Y - 225, w: 20, h: 100 }, { x: 750, y: GROUND_Y - 225, w: 20, h: 100 },
+      { x: 600, y: GROUND_Y - 282.5, w: 98, h: 15 }, { x: 700, y: GROUND_Y - 282.5, w: 98, h: 15 },
+      { x: 650, y: GROUND_Y - 297.5, w: 220, h: 15 }, { x: 650, y: GROUND_Y - 325, w: 40, h: 40 },
     ],
     [
-      { x: 550, y: GROUND_Y - 20, r: 12 }, { x: 750, y: GROUND_Y - 20, r: 12 },
-      { x: 650, y: GROUND_Y - 180, r: 14 }, { x: 600, y: GROUND_Y - 305, r: 10 }, { x: 700, y: GROUND_Y - 305, r: 10 },
+      { x: 550, y: GROUND_Y - 12, r: 12 }, { x: 750, y: GROUND_Y - 12, r: 12 },
+      { x: 600, y: GROUND_Y - 189, r: 14 }, { x: 590, y: GROUND_Y - 315, r: 10 }, { x: 710, y: GROUND_Y - 315, r: 10 },
     ],
     ['big', 'big', 'fast', 'fast', 'regular', 'regular']
   ),
@@ -157,7 +163,7 @@ const makeBlock = (x, y, w, h, rot = 0, strengthMul = 1) => {
     x, y, w, h, rot, vx: 0, vy: 0, omega: 0,
     mass, inv: 1 / mass,
     invI: 12 / (mass * (w * w + h * h)),
-    sleep: 0, hit: false, scored: false,
+    sleep: 31, hit: false, scored: false, // at rest until something touches it
   }
 }
 
@@ -218,13 +224,12 @@ export default function AngrySlings() {
     currentBird: null, inFlight: null,
     aiming: false, aimPt: [SLING_X, SLING_Y],
     trail: [], particles: [],
-    shake: 0, reduced: false, slowmo: 0,
+    shake: 0, reduced: false, slowmo: 0, frame: 0,
+    ending: false, timers: [],
   })
 
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('angry-slings'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('angry-slings', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
@@ -258,10 +263,17 @@ export default function AngrySlings() {
   useEffect(() => {
     try { const b = +(localStorage.getItem('slings-best') || 0); if (b) setBest(b) } catch {}
   }, [])
+  useEffect(() => {
+    if (score <= best) return
+    setBest(score)
+    try { localStorage.setItem('slings-best', String(score)) } catch {}
+  }, [score, best])
 
   const loadLevel = useCallback((idx) => {
     const L = LEVELS[idx]
     const s = stateRef.current
+    s.timers.forEach(clearTimeout); s.timers = []
+    s.ending = false; s.slowmo = 0; s.aiming = false
     const bs = cfgRef.current.blockStrength ?? 1
     s.blocks = L.blocks.map(b => makeBlock(b.x, b.y, b.w, b.h, b.rot || 0, bs))
     s.pigs = L.pigs.map(p => ({ ...p, alive: true, wobble: 0 }))
@@ -278,8 +290,12 @@ export default function AngrySlings() {
     setStatus('playing')
   }, [])
 
-  const reset = useCallback(() => { setScore(0); loadLevel(0) }, [loadLevel])
+  const reset = useCallback(() => { setScore(0); setPaused(false); loadLevel(0) }, [loadLevel])
   useEffect(() => { reset() }, [reset])
+  useEffect(() => {
+    const s = stateRef.current
+    return () => s.timers.forEach(clearTimeout)
+  }, [])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -292,7 +308,16 @@ export default function AngrySlings() {
       return [cx / rect.width * W, cy / rect.height * H]
     }
     const down = (e) => {
-      if (s.inFlight || !s.currentBird || status !== 'playing') return
+      const b = s.inFlight
+      if (b && !b.used && b.type !== 'regular' && status === 'playing') {
+        // One special per bird, while it flies.
+        e.preventDefault()
+        b.used = true
+        if (b.type === 'fast') { b.vx *= 1.3; b.vy *= 1.3 } else { b.vx *= 0.3; b.vy = 14 }
+        beep(900, 0.08, 'sawtooth', 0.05)
+        return
+      }
+      if (b || !s.currentBird || status !== 'playing') return
       e.preventDefault()
       const [px, py] = getPt(e)
       if (Math.hypot(px - SLING_X, py - SLING_Y) < 60) {
@@ -361,18 +386,13 @@ export default function AngrySlings() {
       }
     }
 
+    const later = (fn, ms) => { s.timers.push(setTimeout(fn, ms)) }
+
     const checkLevelEnd = () => {
       if (s.pigs.every(p => !p.alive)) {
         const bonus = (s.birds.length + (s.currentBird ? 1 : 0)) * 1000
-        setScore(sc => {
-          const newSc = sc + bonus
-          if (newSc > best) {
-            setBest(newSc)
-            try { localStorage.setItem('slings-best', String(newSc)) } catch {}
-          }
-          return newSc
-        })
-        setTimeout(() => {
+        setScore(sc => sc + bonus)
+        later(() => {
           if (level + 1 >= LEVELS.length) setStatus('won')
           else loadLevel(level + 1)
         }, 1500)
@@ -382,8 +402,13 @@ export default function AngrySlings() {
       }
     }
 
+    // Does anything hold this block up — the ground, or a block just below it?
+    const supported = (b) => Math.max(...corners(b).map(c => c[1])) > GROUND_Y - 3 ||
+      s.blocks.some(o => o !== b && o.y > b.y && satOBB({ ...b, y: b.y + 3 }, o))
+
     const step = () => {
       s.blocks.forEach(b => {
+        if (b.sleep > 30 && !supported(b)) b.sleep = 0
         if (b.sleep > 30) return
         b.vy += (cfgRef.current.gravity ?? GRAVITY)
         b.vx *= 0.995; b.vy *= 0.995
@@ -445,8 +470,10 @@ export default function AngrySlings() {
         s.trail.push([bird.x, bird.y])
         if (s.trail.length > 40) s.trail.shift()
         const removeBird = () => {
+          if (!s.inFlight) return
           s.inFlight = null
-          setTimeout(() => {
+          later(() => {
+            if (s.ending) return
             if (s.birds.length > 0) {
               s.currentBird = s.birds.shift()
               setBirdsLeft(s.birds.length + 1)
@@ -491,7 +518,7 @@ export default function AngrySlings() {
               if (Math.abs(vn) > 3) {
                 setScore(sc => sc + 50)
                 beep(300, 0.06, 'square', 0.06)
-                if (Math.abs(vn) > 8 && !s.reduced) s.slowmo = 8
+                if (Math.abs(vn) > (cfgRef.current.sloMoThreshold ?? 5) && !s.reduced) s.slowmo = 8
               }
             }
           })
@@ -513,10 +540,17 @@ export default function AngrySlings() {
       s.pigs.forEach(p => {
         if (!p.alive) return
         p.wobble += 0.05
+        // Pigs stand on the blocks and the ground, and fall when those go.
+        p.vy = (p.vy || 0) + (cfgRef.current.gravity ?? GRAVITY)
+        p.y += p.vy
+        let drop = 0
+        if (p.y > GROUND_Y - p.r) { drop = p.vy; p.y = GROUND_Y - p.r; p.vy = 0 }
         s.blocks.forEach(b => {
           const col = circleOBB(p.x, p.y, p.r, b)
-          if (col) {
-            const impact = Math.hypot(b.vx, b.vy) + Math.abs(b.omega) * 5
+          if (col && p.alive) {
+            p.x += col.normal[0] * col.depth; p.y += col.normal[1] * col.depth
+            if (col.normal[1] < -0.5 && p.vy > 0) { drop = Math.max(drop, p.vy); p.vy = 0 }
+            const impact = Math.max(Math.hypot(b.vx, b.vy) + Math.abs(b.omega) * 5, drop > 6 ? drop : 0)
             if (impact > 2) {
               p.alive = false
               addParticles(p.x, p.y, 15, '#22c55e')
@@ -528,6 +562,12 @@ export default function AngrySlings() {
           }
         })
       })
+
+      // The level ends with the last pig; birds still waiting pay the bonus.
+      if (!s.ending && s.pigs.length && s.pigs.every(p => !p.alive)) {
+        s.ending = true
+        checkLevelEnd()
+      }
 
       s.blocks.forEach(b => {
         if (b.hit && Math.hypot(b.vx, b.vy) < 0.5 && !b.scored) {
@@ -685,8 +725,10 @@ export default function AngrySlings() {
       ctx.restore()
     }
 
-    const loop = () => {
-      if (!paused && status === 'playing') step()
+    const steps = fixedSteps()
+    const loop = (now) => {
+      // Right after a hard hit the game runs at a third of its speed.
+      for (let n = steps(now); n > 0; n--) if (!paused && status === 'playing' && (s.slowmo <= 0 || ++s.frame % 3 === 0)) step()
       draw()
       raf = requestAnimationFrame(loop)
     }
@@ -746,8 +788,7 @@ export default function AngrySlings() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full max-h-[80vh] object-contain block mx-auto"
-        style={{ imageRendering: 'crisp-edges', aspectRatio: `${W}/${H}`, touchAction: 'none' }}
+        style={{ ...fitBoard(W, H), imageRendering: 'crisp-edges', touchAction: 'none' }}
       />
     </GameShell>
   )

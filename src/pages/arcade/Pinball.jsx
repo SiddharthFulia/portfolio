@@ -17,10 +17,12 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
   { heading: 'Goal', body: 'Score as many points as possible before you lose all your balls. The high-score digits use classic seven-segment red LEDs — beat your previous best to see the "NEW HIGH" flash.' },
-  { heading: 'Controls', body: '← or A actuates the left flipper. → or D actuates the right flipper. Space pauses. Nudge the table with N or a swipe up on the canvas — but nudge too many times in 4 seconds and the machine tilts and locks your flippers for 5 seconds.' },
+  { heading: 'Controls', body: '← or A actuates the left flipper. → or D actuates the right flipper. Hold Space or ↓ to pull the plunger back, release to launch. P pauses. Nudge the table with N — but nudge too many times in 4 seconds and the machine tilts and locks your flippers for 5 seconds.' },
   { heading: 'Table elements', body: '• Bumpers (round): +100 pts and a hard kick.\n• Slingshots (triangles): +25 pts and a fling toward the flippers.\n• Ramps: pass through for a smooth boost and combo count-up.\n• Drop targets: reset when you clear the whole bank.' },
   { heading: 'Multiball', body: 'At 20k, 50k and 100k score you trigger multiball — one, two, then three balls simultaneously on the table. Losing all balls but one closes multiball and returns to single-ball mode.' },
   { heading: 'Tilt', body: 'Small nudges are legal but stack. Three nudges inside a 4-second window lights TILT — your flippers lock up for the next 5 seconds. Very risky trade-off.' },
@@ -84,11 +86,17 @@ const WALLS = [
   [W - 130, 15, W - 60, 30], [W - 60, 30, W - 20, 60],
   [80, 460, 80, 520], [80, 460, 150, 500], [80, 520, 150, 500],
   [W - 80, 460, W - 80, 520], [W - 80, 460, W - 150, 500], [W - 80, 520, W - 150, 500],
-  [20, 560, 130, 640], [W - 20, 560, W - 130, 640],
+  // Inlanes end on the flipper pivots. They used to stop 30px lower, so any
+  // ball down the side slipped under the flipper and drained.
+  [20, 560, 126, 602], [W - 20, 560, W - 126, 602],
   [180, 200, 180, 240], [W - 180, 200, W - 180, 240],
   [50, 200, 80, 160], [80, 160, 130, 140], [130, 140, 180, 150],
   [W - 50, 200, W - 80, 160], [W - 80, 160, W - 130, 140], [W - 130, 140, W - 180, 150],
 ]
+// Where a new ball sits in the launch lane: above the outlane wall, so it
+// can't roll away before the plunger is pulled.
+const REST = { x: W - 40, y: 535 }
+const MAX_PLUNGE = 27 // enough to clear the top arch at full charge
 const BUMPERS = [[W / 2, 130, 22, 100], [W / 2 - 70, 200, 20, 100], [W / 2 + 70, 200, 20, 100]]
 const TARGETS_INIT = [
   { x: W / 2 - 50, y: 280, w: 30, h: 8, points: 250, hit: false, cooldown: 0 },
@@ -96,7 +104,7 @@ const TARGETS_INIT = [
   { x: W / 2 + 20, y: 280, w: 30, h: 8, points: 250, hit: false, cooldown: 0 },
 ]
 
-const FLIPPER_LEN = 80
+const FLIPPER_LEN = 74
 const LEFT_FLIP  = { x: 130, y: 610, len: FLIPPER_LEN, rest: 0.5,  active: -0.7 }
 const RIGHT_FLIP = { x: W-130, y: 610, len: FLIPPER_LEN, rest: Math.PI - 0.5, active: Math.PI + 0.7 }
 
@@ -126,10 +134,8 @@ export default function Pinball() {
     nextMultiball: 20000, multiballLevel: 0,
     reduced: false,
   })
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('pinball'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('pinball', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
@@ -163,7 +169,7 @@ export default function Pinball() {
   }, [soundOn])
 
   const spawnBall = useCallback(() => {
-    stateRef.current.balls.push({ x: W - 40, y: H - 100, vx: 0, vy: 0, spin: 0 })
+    stateRef.current.balls.push({ ...REST, vx: 0, vy: 0, spin: 0 })
     stateRef.current.ballWaiting = true
   }, [])
 
@@ -173,7 +179,8 @@ export default function Pinball() {
     s.tiltNudges = []; s.tilted = 0
     s.nextMultiball = cfgRef.current.multiballScore || 20000; s.multiballLevel = 0
     s.targets = TARGETS_INIT.map(t => ({ ...t }))
-    setScore(0); setBalls(cfgRef.current.ballCount || 3); setStatus('ready')
+    s.ballsLeft = cfgRef.current.ballCount || 3
+    setScore(0); setBalls(s.ballsLeft); setStatus('ready')
     spawnBall()
   }, [spawnBall])
 
@@ -206,26 +213,33 @@ export default function Pinball() {
     const c = canvasRef.current
     if (!c) return
     const s = stateRef.current
+    // Goes by the fingers still down, so one that slides across the middle
+    // before it lifts cannot leave a flipper stuck up.
+    const readTouches = (e) => {
+      const rect = c.getBoundingClientRect()
+      const left = Array.from(e.targetTouches, (t) => t.clientX < rect.left + rect.width / 2)
+      s.keys.left = left.includes(true)
+      s.keys.right = left.includes(false)
+    }
     const touchStart = (e) => {
       e.preventDefault()
-      Array.from(e.changedTouches).forEach(t => {
-        const rect = c.getBoundingClientRect()
-        const x = (t.clientX - rect.left) / rect.width * W
-        if (x < W / 2) s.keys.left = true; else s.keys.right = true
-        if (s.ballWaiting) s.keys.launch = true
-      })
+      readTouches(e)
+      if (s.ballWaiting) s.keys.launch = true
     }
     const touchEnd = (e) => {
-      Array.from(e.changedTouches).forEach(t => {
-        const rect = c.getBoundingClientRect()
-        const x = (t.clientX - rect.left) / rect.width * W
-        if (x < W / 2) s.keys.left = false; else s.keys.right = false
-      })
+      readTouches(e)
       s.keys.launch = false
     }
     c.addEventListener('touchstart', touchStart, { passive: false })
+    c.addEventListener('touchmove', readTouches, { passive: true })
     c.addEventListener('touchend', touchEnd)
-    return () => { c.removeEventListener('touchstart', touchStart); c.removeEventListener('touchend', touchEnd) }
+    c.addEventListener('touchcancel', touchEnd)
+    return () => {
+      c.removeEventListener('touchstart', touchStart)
+      c.removeEventListener('touchmove', readTouches)
+      c.removeEventListener('touchend', touchEnd)
+      c.removeEventListener('touchcancel', touchEnd)
+    }
   }, [])
 
   useEffect(() => {
@@ -316,7 +330,7 @@ export default function Pinball() {
 
       if (s.ballWaiting && s.balls.length > 0) {
         const b = s.balls[0]
-        if (s.keys.launch) s.plungerPower = Math.min(20, s.plungerPower + 0.5)
+        if (s.keys.launch) s.plungerPower = Math.min(MAX_PLUNGE, s.plungerPower + 0.6)
         else if (s.plungerPower > 0) {
           b.vy = -s.plungerPower; b.vx = (Math.random() - 0.5) * 1
           s.plungerPower = 0; s.ballWaiting = false
@@ -326,6 +340,7 @@ export default function Pinball() {
 
       for (let i = s.balls.length - 1; i >= 0; i--) {
         const ball = s.balls[i]
+        if (s.ballWaiting && i === 0) { ball.x = REST.x; ball.y = REST.y + s.plungerPower * 0.8; continue }
         ball.vy += GRAVITY
         ball.vx *= AIR; ball.vy *= AIR
         const speed = len(ball.vx, ball.vy)
@@ -337,12 +352,10 @@ export default function Pinball() {
         if (ball.y > H + 30) {
           s.balls.splice(i, 1)
           if (s.balls.length === 0) {
-            setBalls(bLeft => {
-              const n = bLeft - 1
-              if (n <= 0) setStatus('over')
-              else spawnBall()
-              return n
-            })
+            s.ballsLeft -= 1
+            setBalls(s.ballsLeft)
+            if (s.ballsLeft <= 0) setStatus('over')
+            else spawnBall()
           }
         }
       }
@@ -482,6 +495,7 @@ export default function Pinball() {
       status={paused ? 'paused' : status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
+      pauseKey="P"
       onPause={() => setPaused(p => !p)}
       onRestart={reset}
       extraStats={
@@ -495,6 +509,7 @@ export default function Pinball() {
         { key: '→ / D', label: 'Right flipper' },
         { key: 'Space', label: 'Plunger (hold to charge)' },
         { key: 'N', label: 'Nudge (careful — tilts)' },
+        { key: 'P', label: 'Pause' },
         { key: 'Tap L/R', label: 'Mobile flippers' },
       ]}
       rules={RULES}
@@ -514,8 +529,7 @@ export default function Pinball() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full max-h-[80vh] object-contain block mx-auto"
-        style={{ imageRendering: 'crisp-edges', aspectRatio: `${W}/${H}` }}
+        style={{ ...fitBoard(W, H), imageRendering: 'crisp-edges' }}
       />
     </GameShell>
   )

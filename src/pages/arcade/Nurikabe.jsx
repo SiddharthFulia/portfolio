@@ -19,9 +19,8 @@ export default function Nurikabe() {
     <GameShell
       title="Nurikabe"
       category="Puzzle"
-      status="idle"
+      status="soon"
       rules={RULES}
-      onRestart={() => {}}
     >
       <PuzzleStub
         title="Nurikabe"

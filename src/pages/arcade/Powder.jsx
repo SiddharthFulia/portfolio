@@ -32,6 +32,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -39,7 +40,7 @@ const RULES = [
   { heading: 'What this is', body: 'A falling-sand cellular automaton. Every pixel in a 160×100 grid holds a material; a physics step moves them once per frame according to per-material rules and cross-material interactions.' },
   { heading: 'Controls', body: 'Left-click / drag — paint the currently selected material.\nRight-click / drag — erase.\nMaterial palette in the panel — pick one.\nBrush slider — 1-12 px paint radius.\nSpace pauses; R clears the grid.' },
   { heading: 'Materials', body: 'Sand — falls, piles at rest angle, displaces water.\nWater — falls, spreads sideways.\nFire — rises, decays with age, ignites plants/powder, evaporates water into steam.\nSteam — rises, occasionally condenses back into water.\nPlant — static, grows into adjacent damp cells.\nSalt — falls like sand, dissolves when touching water.\nWall — indestructible.\nPowder — lightweight sand, ignites on contact with fire.' },
-  { heading: 'Interactions', body: 'Fire + water → steam. Steam ceiling → drops back as water. Salt + water → both dissolve. Fire + plant → plant burns. Fire + powder → explosive burn (fast propagation).' },
+  { heading: 'Interactions', body: 'Fire + water → steam. Steam ceiling → drops back as water. Salt + water → the salt dissolves. Fire + plant → plant burns. Fire + powder → explosive burn (fast propagation).' },
   { heading: 'Persistence', body: 'You can save the current canvas as base64 to localStorage — two named slots. Handy for building a complex fire-water-plant scene once and reloading it whenever.' },
   { heading: 'Perf', body: 'The simulation writes to an ImageData buffer at 1 px-per-cell then blits once per frame with putImageData, CSS-scaled 5× for the visible view. That\'s vastly cheaper than 16,000 fillRect calls.' },
   { heading: 'Difficulty', body: 'Sim games don\'t really "get harder" — treat presets as sandbox modes. Easy = big brush, full palette, half-speed. Hard = tiny brush, small palette, 2× sim speed. Custom exposes brush size, gravity strength, palette breadth, and simulation speed.' },
@@ -104,19 +105,15 @@ export default function Powder() {
 
   const [material, setMaterial] = useState(SAND)
   const [brush, setBrush]       = useState(4)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    brushSize: CUSTOM_SCHEMA.brushSize.default,
-    gravity: CUSTOM_SCHEMA.gravity.default,
-    paletteWidth: CUSTOM_SCHEMA.paletteWidth.default,
-    simSpeed: CUSTOM_SCHEMA.simSpeed.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('powder'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('powder', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => {
     cfgRef.current = cfg
     setBrush(cfg.brushSize)
   }, [cfg])
+  const palette = MATERIALS.slice(0, cfg.paletteWidth)
   const [running, setRunning]   = useState(true)
   const [soundOn, setSoundOn]   = useState(true)
   const [flash, setFlash]       = useState('')
@@ -158,6 +155,13 @@ export default function Powder() {
   // ── Simulation ──
   const step = useCallback(() => {
     const g = gridRef.current
+    // Gravity under 1 makes grains hang back at random, over 1 lets them drop
+    // two cells at a time. Returns the landing cell, or -1 when blocked.
+    const { gravity } = cfgRef.current
+    const fall = (x, y) => {
+      if (y >= ROWS - 1 || g[idx(x, y + 1)] !== EMPTY) return -1
+      return y < ROWS - 2 && Math.random() < gravity - 1 && g[idx(x, y + 2)] === EMPTY ? idx(x, y + 2) : idx(x, y + 1)
+    }
     const age = ageRef.current
     tickRef.current++
     const tick = tickRef.current
@@ -254,9 +258,11 @@ export default function Powder() {
 
         // WATER — falls, spreads.
         if (m === WATER) {
+          if (Math.random() > gravity) continue
           if (y < ROWS - 1) {
             const below = idx(x, y + 1)
-            if (g[below] === EMPTY) { g[below] = WATER; g[i] = EMPTY; moved[below] = 1; continue }
+            const land = fall(x, y)
+            if (land >= 0) { g[land] = WATER; g[i] = EMPTY; moved[land] = 1; continue }
             if (g[below] === SALT && Math.random() < 0.05) { g[below] = WATER; g[i] = EMPTY; moved[below] = 1; continue }
             const dl = x > 0 ? idx(x - 1, y + 1) : -1
             const dr = x < COLS - 1 ? idx(x + 1, y + 1) : -1
@@ -279,10 +285,11 @@ export default function Powder() {
 
         // SAND / SALT / POWDER — gravity + diagonal fall.
         if (m === SAND || m === SALT || m === POWDER) {
-          const dropChance = m === POWDER ? 0.75 : 1
+          const dropChance = (m === POWDER ? 0.75 : 1) * Math.min(1, gravity)
           if (y < ROWS - 1 && Math.random() < dropChance) {
             const below = idx(x, y + 1)
-            if (g[below] === EMPTY) { g[below] = m; g[i] = EMPTY; moved[below] = 1; continue }
+            const land = fall(x, y)
+            if (land >= 0) { g[land] = m; g[i] = EMPTY; moved[land] = 1; continue }
             if (g[below] === WATER && MAT_BY_ID[m].density > MAT_BY_ID[WATER].density) {
               g[below] = m; g[i] = WATER; moved[below] = 1; continue
             }
@@ -306,8 +313,11 @@ export default function Powder() {
   // ── Loop ──
   useEffect(() => {
     let last = performance.now()
+    let due = 0
     const loop = (t) => {
-      if (running && t - last >= 32) { step(); last = t }
+      if (running) due = Math.min(4, due + ((t - last) / 32) * cfgRef.current.simSpeed)
+      last = t
+      while (due >= 1) { step(); due-- }
       paint()
       rafRef.current = requestAnimationFrame(loop)
     }
@@ -320,8 +330,7 @@ export default function Powder() {
     const c = canvasRef.current
     if (!c) return null
     const rect = c.getBoundingClientRect()
-    const clientX = e.touches?.[0]?.clientX ?? e.clientX
-    const clientY = e.touches?.[0]?.clientY ?? e.clientY
+    const { clientX, clientY } = e
     const sx = COLS / rect.width
     const sy = ROWS / rect.height
     const x = Math.floor((clientX - rect.left) * sx)
@@ -397,14 +406,22 @@ export default function Powder() {
     <GameShell
       title="Powder Game"
       category="Sim"
-      score={tickRef.current}
-      best={0}
+      score={material === EMPTY ? 'Eraser' : MAT_BY_ID[material].name}
+      best={`${cfg.simSpeed}×`}
+      scoreLabel="Material"
+      bestLabel="Sim speed"
+      trackBest={false}
+      pausedCover={false}
       level={brush}
       status={running ? 'playing' : 'paused'}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
       onPause={() => setRunning(r => !r)}
       onRestart={clearAll}
+      onModeRestart={() => {
+        // Presets apply live — keep the drawing, but not a material the palette no longer has.
+        if (!palette.some((m) => m.id === material) && material !== EMPTY) setMaterial(SAND)
+      }}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -415,6 +432,7 @@ export default function Powder() {
         { key: 'L-click', label: 'Paint material' },
         { key: 'R-click', label: 'Erase' },
         { key: 'Drag',    label: 'Continuous paint' },
+        { key: 'Space',   label: 'Pause (you can keep painting)' },
       ]}
     >
       <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row">
@@ -425,13 +443,11 @@ export default function Powder() {
               width={COLS}
               height={ROWS}
               onContextMenu={(e) => e.preventDefault()}
-              onMouseDown={onDown}
-              onMouseMove={onMove}
-              onMouseUp={onUp}
-              onMouseLeave={onUp}
-              onTouchStart={onDown}
-              onTouchMove={onMove}
-              onTouchEnd={onUp}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={onUp}
+              onPointerLeave={onUp}
               style={{
                 width: '100%',
                 aspectRatio: `${COLS} / ${ROWS}`,
@@ -456,7 +472,7 @@ export default function Powder() {
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Materials</div>
             <div className="grid grid-cols-2 gap-2">
-              {MATERIALS.map((m) => {
+              {palette.map((m) => {
                 const active = material === m.id
                 const [r, g, b] = m.base
                 return (

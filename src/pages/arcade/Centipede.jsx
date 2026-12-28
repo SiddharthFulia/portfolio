@@ -17,6 +17,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fixedSteps } from '../../components/arcade/fixedSteps'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const COLS = 30
@@ -31,7 +33,7 @@ const RULES = [
   { heading: 'Splitting', body: 'Shooting a mid-body segment turns it into a mushroom and splits the chain into two smaller centipedes, each with a new head. This is the core scoring loop — clearing splits fast means shooting heads.' },
   { heading: 'Enemies', body: 'Spider — ricochets through the shooter zone, munches mushrooms.\nFlea — drops straight down leaving mushroom trails; only appears when your zone is thin.\nScorpion — crosses horizontally; every mushroom it touches turns poisoned and forces the centipede to plummet on contact.' },
   { heading: 'Field', body: 'Mushrooms take 4 shots to destroy (they visibly shrink). Full-height mushrooms block movement; the centipede descends whenever it hits one, a screen edge, or a poisoned mushroom.' },
-  { heading: 'Difficulty', body: 'Easy = 8-segment centipede, slow steps, rare spider. Hard = 14 segments, fast steps, aggressive spider. Custom exposes length, step speed, spider frequency, and mushroom respawn rate.' },
+  { heading: 'Difficulty', body: 'Easy = 8-segment centipede, slow steps, rare spider. Hard = 14 segments, fast steps, aggressive spider. Custom exposes length, step speed, spider frequency, and how many mushrooms grow back between waves.' },
 ]
 
 const DIFFICULTIES = {
@@ -80,13 +82,8 @@ export default function Centipede() {
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
   const [soundOn, setSoundOn] = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    centLength: CUSTOM_SCHEMA.centLength.default,
-    moveEvery: CUSTOM_SCHEMA.moveEvery.default,
-    spiderDelay: CUSTOM_SCHEMA.spiderDelay.default,
-    mushroomRespawn: CUSTOM_SCHEMA.mushroomRespawn.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('centipede'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('centipede', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
@@ -127,14 +124,11 @@ export default function Centipede() {
       keys.current[e.key] = true
       if (e.key === ' ') {
         const s = state.current; if (!s) return
-        if (s.cooldown <= 0 && status !== 'over') {
+        if (s.cooldown <= 0 && (status === 'playing' || status === 'ready')) {
           s.bullets.push({ x: s.player.x, y: s.player.y - 0.4, vy: -0.9 })
           s.cooldown = 6
           if (soundOn) sfx.laser()
         }
-      }
-      if (e.key === 'p' || e.key === 'P') {
-        setStatus(prev => prev === 'paused' ? 'playing' : prev === 'playing' ? 'paused' : prev)
       }
       if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key)) e.preventDefault()
       if (status === 'ready') setStatus('playing')
@@ -148,8 +142,12 @@ export default function Centipede() {
     }
   }, [status, soundOn, sfx])
 
-  const touchHold = (k, v) => { keys.current[k] = v }
+  const touchHold = (k, v) => {
+    keys.current[k] = v
+    if (v && status === 'ready') setStatus('playing')
+  }
   const touchFire = () => {
+    if (status !== 'playing' && status !== 'ready') return
     const s = state.current; if (!s) return
     if (s.cooldown <= 0) {
       s.bullets.push({ x: s.player.x, y: s.player.y - 0.4, vy: -0.9 })
@@ -167,9 +165,9 @@ export default function Centipede() {
 
     let f = 0
 
-    const loop = () => {
-      f++
-      if (status === 'playing') step(f)
+    const steps = fixedSteps()
+    const loop = (now) => {
+      for (let n = steps(now); n > 0; n--) { f++; if (status === 'playing') step(f) }
       draw(f)
       rafRef.current = requestAnimationFrame(loop)
     }
@@ -374,6 +372,11 @@ export default function Centipede() {
         s.level += 1
         setLevel(s.level)
         s.centipedes = [newCentipede(s.level, cfgRef.current.centLength)]
+        // Mushrooms grow back between waves.
+        for (let i = Math.round(cfgRef.current.mushroomRespawn * 20); i > 0; i--) {
+          const mx = Math.floor(Math.random() * COLS), my = 1 + Math.floor(Math.random() * (PLAYER_ZONE_TOP - 1))
+          if (s.field[my][mx] === 0) s.field[my][mx] = 4
+        }
         s.startCountdown = 60
         setStatus('playing')
       }
@@ -612,6 +615,7 @@ export default function Centipede() {
       }
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
+      pauseKey="P"
       onPause={() => setStatus(prev => prev === 'paused' ? 'playing' : prev === 'playing' ? 'paused' : prev)}
       onRestart={reset}
       rules={RULES}
@@ -633,13 +637,13 @@ export default function Centipede() {
           style={{ imageRendering: 'pixelated', touchAction: 'none' }}
         />
       </div>
-      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5">
-        <button type="button" onTouchStart={() => touchHold('ArrowLeft', true)}  onTouchEnd={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowUp', true)}    onTouchEnd={() => touchHold('ArrowUp', false)}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowDown', true)}  onTouchEnd={() => touchHold('ArrowDown', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowRight', true)} onTouchEnd={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
+      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5 touch-none select-none">
+        <button type="button" onPointerDown={() => touchHold('ArrowLeft', true)}  onPointerUp={() => touchHold('ArrowLeft', false)} onPointerLeave={() => touchHold('ArrowLeft', false)} onPointerCancel={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
+        <button type="button" onPointerDown={() => touchHold('ArrowUp', true)}    onPointerUp={() => touchHold('ArrowUp', false)} onPointerLeave={() => touchHold('ArrowUp', false)} onPointerCancel={() => touchHold('ArrowUp', false)}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
+        <button type="button" onPointerDown={() => touchHold('ArrowDown', true)}  onPointerUp={() => touchHold('ArrowDown', false)} onPointerLeave={() => touchHold('ArrowDown', false)} onPointerCancel={() => touchHold('ArrowDown', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
+        <button type="button" onPointerDown={() => touchHold('ArrowRight', true)} onPointerUp={() => touchHold('ArrowRight', false)} onPointerLeave={() => touchHold('ArrowRight', false)} onPointerCancel={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
         <div className="col-span-4">
-          <button type="button" onTouchStart={touchFire} className="w-full h-12 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
+          <button type="button" onPointerDown={touchFire} className="w-full h-12 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
         </div>
       </div>
     </GameShell>

@@ -14,6 +14,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const BEST_KEY = 'arcade.doodle.best'
@@ -21,9 +23,9 @@ const BEST_KEY = 'arcade.doodle.best'
 const RULES = [
   { heading: 'Goal', body: 'Climb as high as you can by bouncing on platforms. Score = highest metre reached. Falling off the bottom of the screen ends the run.' },
   { heading: 'Controls', body: '← → or A / D — steer horizontally in mid-air. Jumping is automatic each time the doodle touches a platform from above. Wrap around the edges — leaving the left side puts you on the right. P pauses, R restarts.' },
-  { heading: 'Platforms', body: 'Green — static, always safe.\nBlue — moving, ping-pongs left/right.\nGrey — breakable, one landing then gone.\nYellow — spring, launches you much higher than a normal jump.\nWhite — cloud, disappears the moment you touch it.' },
+  { heading: 'Platforms', body: 'Green — static, always safe.\nBlue — moving, ping-pongs left/right.\nGrey — cracked, breaks under you without a bounce.\nYellow — spring, launches you much higher than a normal jump.\nWhite — cloud, disappears the moment you touch it.' },
   { heading: 'Enemies', body: 'Monsters wander on some platforms. Jumping on the head kills them and pays a small point bonus. Touching them from the side or below is game over.' },
-  { heading: 'Power-ups', body: 'Rocket — huge vertical launch for ~3 s.\nPropeller — moderate ascent for ~4 s.\nJetpack — steady climb for ~5 s. All three make you invulnerable to monsters while active.' },
+  { heading: 'Power-ups', body: 'Rocket — fast launch for about 2 s.\nPropeller — gentle ascent for about 3 s.\nJetpack — the fastest climb, for about 4 s. All three make you invulnerable to monsters while active.' },
   { heading: 'Scaling', body: 'Platforms get sparser and monsters more common as you climb. The gap between platforms grows with height, so mid-air steering becomes essential.' },
   { heading: 'Difficulty', body: 'Easy = tighter platform spacing, rare monsters, softer gravity, bigger jump. Hard = wider spacing, common monsters, heavy gravity, low jump. Custom exposes density, monster rate, gravity, and jump velocity directly.' },
 ]
@@ -74,13 +76,8 @@ export default function DoodleJump() {
   const [soundOn, setSoundOn] = useState(true)
   const [gameOver, setGameOver] = useState(null)
   const [powerup, setPowerup] = useState(null)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    platGap: CUSTOM_SCHEMA.platGap.default,
-    monsterChance: CUSTOM_SCHEMA.monsterChance.default,
-    gravity: CUSTOM_SCHEMA.gravity.default,
-    jump: CUSTOM_SCHEMA.jump.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('doodle-jump'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('doodle-jump', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
@@ -103,11 +100,12 @@ export default function DoodleJump() {
     let y = LOGICAL_H - 130
     for (let i = 0; i < 30; i++) {
       platforms.push(makePlatform(rand, y, 0))
-      y -= 55 + rand() * 30
+      y -= cfgRef.current.platGap + rand() * 30
     }
     stateRef.current = {
       rand, seed,
-      doodle: { x: LOGICAL_W / 2, y: LOGICAL_H - 100, vx: 0, vy: 0, dir: 1, squash: 1, powerup: null, powerT: 0 },
+      // Starts on the way up, so a held arrow can't walk it off the first platform.
+      doodle: { x: LOGICAL_W / 2, y: LOGICAL_H - 100, vx: 0, vy: cfgRef.current.jump, dir: 1, squash: 1, powerup: null, powerT: 0 },
       platforms,
       monsters: [],
       pickups: [],
@@ -116,7 +114,8 @@ export default function DoodleJump() {
       maxHeight: 0,
       score: 0,
       shake: 0,
-      lastPlatY: y,
+      lastPlatY: platforms[platforms.length - 1].y,
+      solidY: platforms[platforms.length - 1].y, // last platform that holds
       splat: null,
       alive: true,
     }
@@ -136,18 +135,16 @@ export default function DoodleJump() {
     const onKey = (e, down) => {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keysRef.current.left = down; e.preventDefault() }
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') { keysRef.current.right = down; e.preventDefault() }
-      else if (down && e.code === 'KeyP') setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)
-      else if (down && e.code === 'KeyR') reset()
-      else if (down && (e.code === 'Space' || e.code === 'ArrowUp')) {
-        setStatus((p) => p === 'ready' ? 'playing' : p)
-      }
+      else if (e.code === 'Space' || e.code === 'ArrowUp') e.preventDefault()
+      else return
+      if (down) setStatus((p) => p === 'ready' ? 'playing' : p)
     }
     const dn = (e) => onKey(e, true)
     const up = (e) => onKey(e, false)
     window.addEventListener('keydown', dn)
     window.addEventListener('keyup', up)
     return () => { window.removeEventListener('keydown', dn); window.removeEventListener('keyup', up) }
-  }, [reset])
+  }, [])
 
   useEffect(() => {
     const c = canvasRef.current
@@ -187,7 +184,7 @@ export default function DoodleJump() {
     let last = performance.now()
 
     const step = (t) => {
-      const dt = Math.min(0.033, (t - last) / 1000); last = t
+      const dt = Math.max(0, Math.min(0.033, (t - last) / 1000)); last = t // the first frame can predate `last`
       const s = stateRef.current
       if (!s) { rafRef.current = requestAnimationFrame(step); return }
       if (status === 'playing') update(s, dt)
@@ -230,13 +227,19 @@ export default function DoodleJump() {
       for (const pu of s.pickups) pu.y += delta
       for (const q of s.particles) q.y += delta
       s.lastPlatY += delta
+      s.solidY += delta
     }
 
     while (s.lastPlatY > -80) {
       const c = cfgRef.current
       const gap = c.platGap + s.rand() * (30 + Math.min(60, s.score * 0.5))
-      s.lastPlatY -= gap
-      s.platforms.push(makePlatform(s.rand, s.lastPlatY, s.score))
+      // Always within one jump of the last platform that holds — otherwise
+      // the climb simply ended where a wide gap came up.
+      const reach = 0.85 * c.jump * c.jump / (2 * c.gravity)
+      s.lastPlatY = Math.max(s.lastPlatY - gap, s.solidY - reach)
+      const plat = makePlatform(s.rand, s.lastPlatY, s.score)
+      s.platforms.push(plat)
+      if (plat.type !== 'breakable') s.solidY = s.lastPlatY
       if (s.rand() < c.monsterChance + Math.min(0.15, s.score * 0.002)) {
         s.monsters.push({ x: 40 + s.rand() * (LOGICAL_W - 80), y: s.lastPlatY - 24, r: 16, dir: s.rand() > 0.5 ? 1 : -1, phase: s.rand() * 6.28, alive: true })
       }
@@ -358,6 +361,7 @@ export default function DoodleJump() {
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
+      pauseKey="P"
       onPause={() => setStatus((p) => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
       rules={RULES}
@@ -383,8 +387,7 @@ export default function DoodleJump() {
     >
       <canvas
         ref={canvasRef}
-        className="w-full block max-h-[80vh]"
-        style={{ aspectRatio: '2 / 3', touchAction: 'none' }}
+        style={{ ...fitBoard(2, 3), touchAction: 'none' }}
       />
     </GameShell>
   )

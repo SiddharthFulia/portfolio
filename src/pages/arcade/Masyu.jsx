@@ -20,9 +20,8 @@ export default function Masyu() {
     <GameShell
       title="Masyu"
       category="Puzzle"
-      status="idle"
+      status="soon"
       rules={RULES}
-      onRestart={() => {}}
     >
       <PuzzleStub
         title="Masyu"

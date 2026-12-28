@@ -14,22 +14,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import GameShell from '../../components/arcade/GameShell'
+import useGameKeys from '../../components/arcade/useGameKeys'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'Be the first to line up four of your discs in a row — horizontally, vertically or diagonally — on the 7-column, 6-row board.' },
   { heading: 'How discs fall', body: 'Tap a column to drop your disc. It lands on the lowest empty slot in that column. You cannot place a disc in a mid-air position — gravity always applies.' },
-  { heading: 'Turn order', body: 'You (red) always move first unless you swap. After each move the AI responds with its own drop. If all 42 cells fill without a four-in-a-row, the game is a draw.' },
+  { heading: 'Turn order', body: 'You (gold) always move first unless you swap. After each move the AI responds with its own drop. If all 42 cells fill without a four-in-a-row, the game is a draw.' },
   { heading: 'Winning lines', body: 'There are 69 possible winning four-in-a-rows on the board. Blocks are as important as attacks — leaving a "double threat" (two winning columns your opponent can\'t block simultaneously) usually decides the game.' },
   { heading: 'AI strategy', body: 'The AI uses negamax with alpha-beta pruning, iterative deepening up to the configured depth. Move ordering prefers centre columns first; a transposition table caches evaluated positions. Higher depth = deeper look-ahead but slower moves.' },
-  { heading: 'Difficulty', body: 'Easy uses AI depth 4 and lets you undo. Hard uses AI depth 8 with no undo and displays a move analysis line. Custom exposes AI depth, per-move timer, undo count and analysis toggle.' },
+  { heading: 'Difficulty', body: 'Easy uses AI depth 4 and lets you undo. Hard uses AI depth 8 with no undo and displays a move analysis line. Custom exposes AI depth, undo count, the analysis toggle and an optional per-move timer — run out of time and a disc drops in a random column.' },
 ]
 
 const DIFFICULTIES = {
-  Easy:   { aiDepth: 4, moveTimer: 30, undoCount: 3, showAnalysis: false },
-  Medium: { aiDepth: 6, moveTimer: 20, undoCount: 1, showAnalysis: false },
-  Hard:   { aiDepth: 8, moveTimer: 10, undoCount: 0, showAnalysis: true  },
+  Easy:   { aiDepth: 4, moveTimer: 0, undoCount: 3, showAnalysis: false },
+  Medium: { aiDepth: 6, moveTimer: 0, undoCount: 1, showAnalysis: false },
+  Hard:   { aiDepth: 8, moveTimer: 0, undoCount: 0, showAnalysis: true  },
 }
 
 const CUSTOM_SCHEMA = {
@@ -170,7 +172,7 @@ function pickAiMove(board, maxDepth) {
     best = res
     if (Math.abs(res.score) > 500_000) break
   }
-  return best.move
+  return best
 }
 
 // Confetti burst on win.
@@ -210,10 +212,8 @@ function Confetti({ active }) {
 }
 
 export default function ConnectFour() {
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('connect-four'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('connect-four', CUSTOM_SCHEMA))
   const shellCfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
@@ -231,17 +231,31 @@ export default function ConnectFour() {
   const [wins, setWins] = useState({ human: 0, ai: 0, draws: 0 })
   const [soundOn, setSoundOn] = useState(true)
   const [lastMove, setLastMove] = useState(-1)
+  const [history, setHistory] = useState([])          // boards before each of your moves
+  const [undosUsed, setUndosUsed] = useState(0)
+  const [analysis, setAnalysis] = useState(null)      // { col, score } of the AI's last search
+  const [timeLeft, setTimeLeft] = useState(0)
   const sfxRef = useRef(getSfx())
   const reduce = useReducedMotion()
 
-  const status = winner
-    ? (winner === HUMAN ? 'won' : winner === AI ? 'over' : 'paused')
-    : (aiThinking ? 'paused' : 'playing')
+  const status = winner ? (winner === HUMAN ? 'won' : 'over') : 'playing'
+  const undosLeft = Math.max(0, (shellCfg.undoCount ?? 0) - undosUsed)
 
   const resetGame = useCallback((swapFirst = false) => {
     setBoard(emptyBoard()); setWinner(0); setWinLine(null)
     setLastMove(-1); setHoverCol(-1); setTurn(swapFirst ? AI : HUMAN)
+    setHistory([]); setUndosUsed(0); setAnalysis(null); setAiThinking(false)
   }, [])
+
+  // Take back your last move (and the AI's reply). Finished rounds are
+  // already on the tally, so they stay finished.
+  const undo = useCallback(() => {
+    if (winner || aiThinking || !history.length || undosLeft <= 0) return
+    setBoard(history[history.length - 1])
+    setHistory((h) => h.slice(0, -1))
+    setUndosUsed((n) => n + 1)
+    setLastMove(-1); setTurn(HUMAN); setAnalysis(null)
+  }, [winner, aiThinking, history, undosLeft])
 
   const drop = useCallback((currentBoard, col, player) => {
     const r = nextRow(currentBoard, col)
@@ -256,6 +270,7 @@ export default function ConnectFour() {
     const res = drop(board, col, HUMAN)
     if (!res) return
     if (soundOn) sfxRef.current.pop()
+    setHistory((h) => [...h, board])
     setBoard(res.board); setLastMove(res.cell)
     const win = checkWin(res.board, HUMAN)
     if (win) {
@@ -274,8 +289,9 @@ export default function ConnectFour() {
     if (winner || turn !== AI) return
     setAiThinking(true)
     const t = setTimeout(() => {
-      const move = pickAiMove(board, depth)
-      const res = drop(board, move, AI)
+      const pick = pickAiMove(board, depth)
+      setAnalysis({ col: pick.move + 1, score: pick.score })
+      const res = drop(board, pick.move, AI)
       if (!res) { setAiThinking(false); return }
       if (soundOn) sfxRef.current.hit()
       setBoard(res.board); setLastMove(res.cell)
@@ -293,6 +309,30 @@ export default function ConnectFour() {
     }, 40)
     return () => clearTimeout(t)
   }, [turn, winner, board, depth, drop, soundOn])
+
+  // Optional per-move clock (Custom mode).
+  const moveTimer = shellCfg.moveTimer || 0
+  const timedDrop = useRef(null)
+  timedDrop.current = () => {
+    const cols = legalCols(board)
+    handleColClick(cols[Math.floor(Math.random() * cols.length)])
+  }
+  useEffect(() => {
+    if (!moveTimer || winner || turn !== HUMAN) return
+    setTimeLeft(moveTimer)
+    const end = performance.now() + moveTimer * 1000
+    const t = setInterval(() => {
+      const left = Math.ceil((end - performance.now()) / 1000)
+      setTimeLeft(Math.max(0, left))
+      if (left <= 0) { clearInterval(t); timedDrop.current() }
+    }, 200)
+    return () => clearInterval(t)
+  }, [moveTimer, winner, turn, board])
+
+  useGameKeys((k) => {
+    if (k === 'u') undo()
+    else if (k >= '1' && k <= '7') handleColClick(Number(k) - 1)
+  })
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
@@ -331,6 +371,9 @@ export default function ConnectFour() {
       category="Board"
       score={wins.human}
       best={wins.ai}
+      scoreLabel="Your wins"
+      bestLabel="AI wins"
+      trackBest={false}
       level={depth}
       status={status}
       soundOn={soundOn}
@@ -349,10 +392,25 @@ export default function ConnectFour() {
               {aiThinking ? 'AI thinking…' : turn === HUMAN ? 'Yours' : 'AI'}
             </span>
           </div>
+          {moveTimer > 0 && (
+            <div className="flex flex-col items-start">
+              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Clock</span>
+              <span className={`text-xl font-bold tabular-nums ${timeLeft <= 3 ? 'text-rose-300' : 'text-cyan-300'}`}>{timeLeft}s</span>
+            </div>
+          )}
+          {Boolean(shellCfg.showAnalysis) && (
+            <div className="flex flex-col items-start">
+              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">AI reads</span>
+              <span className="text-sm font-bold text-violet-300 tabular-nums">
+                {!analysis ? '—' : `col ${analysis.col} · ${analysis.score > 500_000 ? 'winning' : analysis.score < -500_000 ? 'losing' : (analysis.score > 0 ? '+' : '') + analysis.score}`}
+              </span>
+            </div>
+          )}
         </div>
       }
       controls={[
-        { key: 'Click', label: 'Drop a piece in a column' },
+        { key: 'Click / 1-7', label: 'Drop a piece in a column' },
+        { key: 'U',     label: 'Undo (if the difficulty allows it)' },
         { key: 'R',     label: 'Restart' },
       ]}
       rules={RULES}
@@ -370,10 +428,11 @@ export default function ConnectFour() {
               <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
             </div>
             <div className="w-full sm:w-56">
-              <Slider min={4} max={8} value={depth} onChange={setDepth} accent="rose" />
+              <Slider min={2} max={9} value={depth} onChange={setDepth} accent="rose" />
             </div>
             <div className="flex gap-2">
-              <Button variant="ghost" onClick={() => resetGame(true)}>AI starts</Button>
+              <Button variant="ghost" onClick={undo} disabled={Boolean(winner) || aiThinking || !history.length || !undosLeft}>Undo ({undosLeft})</Button>
+            <Button variant="ghost" onClick={() => resetGame(true)}>AI starts</Button>
               <Button variant="primary" onClick={() => resetGame(false)}>New game</Button>
             </div>
           </div>
@@ -454,7 +513,7 @@ export default function ConnectFour() {
           ))}
 
           {/* Pieces — behind the board so holes reveal them */}
-          <g>
+          <g pointerEvents="none">
             <AnimatePresence>
               {boardCells.filter((c) => c.v !== EMPTY).map((c) => (
                 <motion.circle

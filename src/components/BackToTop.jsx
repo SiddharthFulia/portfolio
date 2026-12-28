@@ -10,7 +10,8 @@ const BackToTop = () => {
   const [show, setShow] = useState(false)
 
   useEffect(() => {
-    const onScroll = () => setShow(window.scrollY > 400)
+    // Not on a game page: its bottom bar keeps Restart in this very corner.
+    const onScroll = () => setShow(window.scrollY > 400 && !/^\/codex\/./.test(window.location.pathname))
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])

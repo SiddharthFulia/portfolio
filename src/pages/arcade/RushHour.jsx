@@ -19,9 +19,8 @@ export default function RushHour() {
     <GameShell
       title="Rush Hour"
       category="Puzzle"
-      status="idle"
+      status="soon"
       rules={RULES}
-      onRestart={() => {}}
     >
       <PuzzleStub
         title="Rush Hour"

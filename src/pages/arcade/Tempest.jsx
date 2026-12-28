@@ -23,6 +23,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fixedSteps } from '../../components/arcade/fixedSteps'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RAILS = 16
@@ -34,20 +36,20 @@ const RULES = [
   { heading: 'Superzappers', body: 'Superzappers are your panic button — one is stocked at the start of each level. Every few levels a bonus superzap drops from a killed enemy. Save them for fuseball swarms and spike-choked levels.' },
   { heading: 'Scoring', body: 'Flipper = 150, Tanker = 100 (+bonus splits), Spiker = 50 + 1/segment of spike, Fuseball = 250-500 depending on speed. Extra life at 20,000.' },
   { heading: 'Perspective', body: 'The tunnel is drawn as thin vector lines with a vanishing point at centre-screen. Depth z ∈ [0,1] scales enemies as they crawl up. Bullets travel from rim (z=1) inward.' },
-  { heading: 'Difficulty', body: 'Easy = slow enemies, wide beam, extra superzappers. Hard = fast enemies, thin beam, tight superzap cooldown. Custom exposes enemy speed multiplier, superzap cooldown, beam width, and rail count reference (visual only).' },
+  { heading: 'Difficulty', body: 'Easy = slow enemies, wide beam, extra superzappers. Hard = fast enemies, thin beam, long superzap cooldown. Custom exposes enemy speed multiplier, superzapper stock, superzap cooldown and beam width (a wider beam also catches enemies a little further off).' },
 ]
 
 const DIFFICULTIES = {
-  Easy:   { enemySpeed: 0.6, superzapCd: 0.5, beamWidth: 3.5, railHint: 16 },
-  Medium: { enemySpeed: 1.0, superzapCd: 1.0, beamWidth: 2.0, railHint: 16 },
-  Hard:   { enemySpeed: 1.5, superzapCd: 2.0, beamWidth: 1.2, railHint: 16 },
+  Easy:   { enemySpeed: 0.6, superzapCd: 0.5, beamWidth: 3.5, superzaps: 3 },
+  Medium: { enemySpeed: 1.0, superzapCd: 1.0, beamWidth: 2.0, superzaps: 1 },
+  Hard:   { enemySpeed: 1.5, superzapCd: 2.0, beamWidth: 1.2, superzaps: 1 },
 }
 
 const CUSTOM_SCHEMA = {
   enemySpeed:  { label: 'Enemy speed',    min: 0.4, max: 2.0, step: 0.1, default: 1.0 },
   superzapCd:  { label: 'Zap cooldown',   min: 0.2, max: 3.0, step: 0.1, default: 1.0 },
   beamWidth:   { label: 'Beam width',     min: 1.0, max: 5.0, step: 0.1, default: 2.0 },
-  railHint:    { label: 'Rails (visual)', min: 12,  max: 20,  step: 1,   default: 16 },
+  superzaps:   { label: 'Superzappers',   min: 0,   max: 5,   step: 1,   default: 1 },
 }
 
 const CANVAS_W = 640
@@ -117,6 +119,12 @@ const enemyForLevel = (level) => {
 }
 
 export default function Tempest() {
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('tempest'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('tempest', CUSTOM_SCHEMA))
+  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
+  const cfgRef = useRef(cfg)
+  useEffect(() => { cfgRef.current = cfg }, [cfg])
+
   const canvasRef = useRef(null)
   const rafRef = useRef(0)
 
@@ -125,17 +133,7 @@ export default function Tempest() {
   const [best, setBest] = useState(() => Number(localStorage.getItem('arcade.tempest.best') || 0))
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
-  const [superzaps, setSuperzaps] = useState(1)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    enemySpeed: CUSTOM_SCHEMA.enemySpeed.default,
-    superzapCd: CUSTOM_SCHEMA.superzapCd.default,
-    beamWidth: CUSTOM_SCHEMA.beamWidth.default,
-    railHint: CUSTOM_SCHEMA.railHint.default,
-  })
-  const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
-  const cfgRef = useRef(cfg)
-  useEffect(() => { cfgRef.current = cfg }, [cfg])
+  const [superzaps, setSuperzaps] = useState(() => cfgRef.current.superzaps)
   const [soundOn, setSoundOn] = useState(true)
 
   const state = useRef(null)
@@ -151,7 +149,7 @@ export default function Tempest() {
       score: 0,
       lives: 3,
       level: 1,
-      superzaps: 1,
+      superzaps: cfgRef.current.superzaps,
       spawnTimer: 0,
       killsToWin: 15,
       kills: 0,
@@ -161,7 +159,7 @@ export default function Tempest() {
       cooldown: 0,
       startCountdown: 60,
     }
-    setScore(0); setLevel(1); setLives(3); setSuperzaps(1); setStatus('ready')
+    setScore(0); setLevel(1); setLives(3); setSuperzaps(cfgRef.current.superzaps); setStatus('ready')
   }, [])
 
   useEffect(() => { reset() }, [reset])
@@ -169,10 +167,9 @@ export default function Tempest() {
   useEffect(() => {
     const down = (e) => {
       keys.current[e.key] = true
-      if (e.key === ' ') fire()
-      if (e.key === 'Shift') superzap()
-      if (e.key === 'p' || e.key === 'P') setStatus(p => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)
-      if (['ArrowLeft','ArrowRight',' ','Shift'].includes(e.key)) e.preventDefault()
+      if ([' ', 'ArrowUp', 'w', 'W'].includes(e.key)) fire()
+      if (['Shift', 'z', 'Z'].includes(e.key)) superzap()
+      if (['ArrowLeft','ArrowRight','ArrowUp',' ','Shift'].includes(e.key)) e.preventDefault()
       if (status === 'ready') setStatus('playing')
     }
     const up = (e) => { keys.current[e.key] = false }
@@ -186,6 +183,7 @@ export default function Tempest() {
   }, [status])
 
   const fire = useCallback(() => {
+    if (status !== 'playing' && status !== 'ready') return
     const s = state.current; if (!s) return
     if (s.cooldown > 0) return
     s.bullets.push({ rail: Math.floor(s.playerRail + 0.5) % RAILS, z: 0.98, vz: -0.03 })
@@ -216,13 +214,11 @@ export default function Tempest() {
     const ctx = canvas.getContext('2d')
     canvas.width = CANVAS_W; canvas.height = CANVAS_H
 
-    let last = performance.now()
+    const steps = fixedSteps()
     let frame = 0
 
     const loop = (t) => {
-      const dt = Math.min(0.05, (t - last) / 1000); last = t
-      frame++
-      if (status === 'playing') step(dt, frame)
+      for (let n = steps(t); n > 0; n--) { frame++; if (status === 'playing') step(1 / 60, frame) }
       draw(frame)
       rafRef.current = requestAnimationFrame(loop)
     }
@@ -273,7 +269,7 @@ export default function Tempest() {
       // Bullet vs enemy
       for (const b of s.bullets) {
         for (const e of s.enemies) {
-          if (e.rail === b.rail && Math.abs(e.z - b.z) < 0.05) {
+          if (e.rail === b.rail && Math.abs(e.z - b.z) < 0.025 * cfgRef.current.beamWidth + 0.01) {
             const pts = e.type === 'flipper' ? 150 : e.type === 'tanker' ? 100 : e.type === 'spiker' ? 50 : 250
             s.score += pts
             s.popups.push({ rail: e.rail, z: e.z, text: `+${pts}`, ttl: 30, color: '#ffb8de' })
@@ -498,7 +494,7 @@ export default function Tempest() {
       for (const b of s.bullets) {
         const p = project(b.rail, b.z)
         ctx.fillStyle = '#fff2a8'
-        ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI*2); ctx.fill()
+        ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.5, cfgRef.current.beamWidth), 0, Math.PI*2); ctx.fill()
       }
 
       // Player claw at rim
@@ -567,7 +563,10 @@ export default function Tempest() {
 
   useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
-  const touchHold = (k, v) => { keys.current[k] = v }
+  const touchHold = (k, v) => {
+    keys.current[k] = v
+    if (v && status === 'ready') setStatus('playing')
+  }
 
   return (
     <GameShell
@@ -591,6 +590,7 @@ export default function Tempest() {
       }
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
+      pauseKey="P"
       onPause={() => setStatus(p => p === 'paused' ? 'playing' : p === 'playing' ? 'paused' : p)}
       onRestart={reset}
       rules={RULES}
@@ -612,11 +612,11 @@ export default function Tempest() {
           style={{ touchAction: 'none' }}
         />
       </div>
-      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5">
-        <button type="button" onTouchStart={() => touchHold('ArrowLeft', true)}  onTouchEnd={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
-        <button type="button" onTouchStart={() => touchHold('ArrowRight', true)} onTouchEnd={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
-        <button type="button" onTouchStart={fire}       className="h-12 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
-        <button type="button" onTouchStart={superzap}   className="h-12 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-sm font-semibold active:bg-cyan-500/30">ZAP</button>
+      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5 touch-none select-none">
+        <button type="button" onPointerDown={() => touchHold('ArrowLeft', true)}  onPointerUp={() => touchHold('ArrowLeft', false)} onPointerLeave={() => touchHold('ArrowLeft', false)} onPointerCancel={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
+        <button type="button" onPointerDown={() => touchHold('ArrowRight', true)} onPointerUp={() => touchHold('ArrowRight', false)} onPointerLeave={() => touchHold('ArrowRight', false)} onPointerCancel={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
+        <button type="button" onPointerDown={fire}       className="h-12 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
+        <button type="button" onPointerDown={superzap}   className="h-12 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-sm font-semibold active:bg-cyan-500/30">ZAP</button>
       </div>
     </GameShell>
   )

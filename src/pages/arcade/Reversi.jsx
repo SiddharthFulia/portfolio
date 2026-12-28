@@ -19,6 +19,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import GameShell from '../../components/arcade/GameShell'
+import { useCellSize } from '../../components/arcade/useCellSize'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -27,20 +29,20 @@ const RULES = [
   { heading: 'Starting position', body: 'The board begins with 4 discs in a 2×2 diamond at the centre — two white on the a1→h8 diagonal, two black on the h1→a8 diagonal. Black (you) moves first.' },
   { heading: 'Legal moves', body: 'On your turn, you must place a disc so that it sandwiches at least one straight line (horizontal, vertical or diagonal) of your opponent\'s discs between the new disc and one of your existing discs. Any and all sandwiched discs flip to your colour. If you cannot make a legal move, your turn passes automatically.' },
   { heading: 'Corner strategy', body: 'Corner squares (a1, a8, h1, h8) can never be flipped once taken — they are the most valuable squares on the board (+120 weight). Their neighbours (X-squares and C-squares) are usually bad plays because they give your opponent access to the corner (-40 / -20 weight).' },
-  { heading: 'AI evaluation', body: 'The AI runs alpha-beta minimax up to depth 8. Position score = Rosenbloom / Iago weight table + mobility differential + frontier disc count. In the endgame (≤ 10 empty squares) the AI switches to full-depth perfect play.' },
+  { heading: 'AI evaluation', body: 'The AI runs alpha-beta minimax up to depth 8, for at most about 0.3 s per move. Position score = Rosenbloom / Iago weight table + mobility differential + frontier disc count. In the endgame (≤ 6, 10 or 12 empty squares on Easy, Medium and Hard) the AI searches to the last disc, as far as that time allows.' },
   { heading: 'Game end', body: 'The game ends when neither side has a legal move — usually when the board is full. Count discs. Ties are possible.' },
-  { heading: 'Difficulty', body: 'Easy uses AI depth 2 and low positional weights. Hard uses depth 8, aggressive mobility bonus, and endgame perfect play from 12+ empties. Custom exposes AI depth, endgame threshold, positional weights and mobility bonus.' },
+  { heading: 'Difficulty', body: 'Easy uses AI depth 2 and low positional weights. Hard looks up to 8 moves ahead, with an aggressive mobility bonus and an endgame search from 12 empties. Custom exposes AI depth, endgame threshold, positional weights and mobility bonus.' },
 ]
 
 const DIFFICULTIES = {
   Easy:   { aiDepth: 2, endgameEmpties: 6,  posWeightMul: 0.5, mobilityMul: 0.5 },
   Medium: { aiDepth: 6, endgameEmpties: 10, posWeightMul: 1.0, mobilityMul: 1.0 },
-  Hard:   { aiDepth: 8, endgameEmpties: 14, posWeightMul: 1.5, mobilityMul: 2.0 },
+  Hard:   { aiDepth: 8, endgameEmpties: 12, posWeightMul: 1.5, mobilityMul: 2.0 },
 }
 
 const CUSTOM_SCHEMA = {
   aiDepth:        { label: 'AI depth',              min: 2, max: 9,  step: 1,   default: 6 },
-  endgameEmpties: { label: 'Endgame perfect (≤ N)', min: 4, max: 20, step: 1,   default: 10 },
+  endgameEmpties: { label: 'Endgame perfect (≤ N)', min: 4, max: 12, step: 1,   default: 10 },
   posWeightMul:   { label: 'Position weight ×',     min: 0, max: 3,  step: 0.1, default: 1.0 },
   mobilityMul:    { label: 'Mobility bonus ×',      min: 0, max: 3,  step: 0.1, default: 1.0 },
 }
@@ -127,7 +129,7 @@ function countDiscs(board) {
 }
 
 // Evaluation from WHITE (AI) perspective.
-function evaluate(board) {
+function evaluate(board, weights) {
   let pos = 0
   let whiteFrontier = 0, blackFrontier = 0
   for (let r = 0; r < N; r++) {
@@ -165,7 +167,7 @@ function evaluate(board) {
 
   const frontier = -10 * (whiteFrontier - blackFrontier)
 
-  return pos + cornerScore + Math.round(mobility * 0.6) + frontier
+  return Math.round((pos + cornerScore) * weights.posWeightMul + mobility * 0.6 * weights.mobilityMul) + frontier
 }
 
 function endgameScore(board) {
@@ -175,17 +177,22 @@ function endgameScore(board) {
   return 0
 }
 
+// The search runs on the page's own thread, so a move gets this long at most.
+const THINK_MS = 300
+const OUT_OF_TIME = new Error('out of time')
+let deadline = Infinity
+
 // Classic minimax (not negamax — the eval is asymmetric).
-function search(board, depth, alpha, beta, player) {
+function search(board, depth, alpha, beta, player, weights) {
+  if (performance.now() > deadline) throw OUT_OF_TIME
   const moves = legalMoves(board, player)
-  const oppMoves = legalMoves(board, opp(player))
-  if (moves.length === 0 && oppMoves.length === 0) {
+  if (moves.length === 0 && legalMoves(board, opp(player)).length === 0) {
     return { score: endgameScore(board), move: null }
   }
-  if (depth === 0) return { score: evaluate(board), move: null }
+  if (depth === 0) return { score: evaluate(board, weights), move: null }
   // Forced pass.
   if (moves.length === 0) {
-    const child = search(board, depth - 1, alpha, beta, opp(player))
+    const child = search(board, depth - 1, alpha, beta, opp(player), weights)
     return { score: child.score, move: null }
   }
 
@@ -195,7 +202,7 @@ function search(board, depth, alpha, beta, player) {
   let best = { score: player === WHITE ? -Infinity : Infinity, move: moves[0] }
   for (const m of moves) {
     const next = applyMove(board, m, player)
-    const child = search(next, depth - 1, alpha, beta, opp(player))
+    const child = search(next, depth - 1, alpha, beta, opp(player), weights)
     if (player === WHITE) {
       if (child.score > best.score) best = { score: child.score, move: m }
       if (best.score > alpha) alpha = best.score
@@ -208,16 +215,22 @@ function search(board, depth, alpha, beta, player) {
   return best
 }
 
-function pickAiMove(board, targetDepth) {
+function pickAiMove(board, targetDepth, weights) {
   const { empty } = countDiscs(board)
-  const useEndgame = empty <= 10
-  const searchDepth = useEndgame ? empty : targetDepth
-  let best = null
-  for (let d = 2; d <= searchDepth; d++) {
-    const r = search(board, d, -Infinity, Infinity, WHITE)
-    if (r.move) best = r
+  const useEndgame = empty <= weights.endgameEmpties
+  const searchDepth = Math.max(2, useEndgame ? empty : targetDepth) // the loop below starts at 2
+  let best = legalMoves(board, WHITE)[0] || null
+  deadline = performance.now() + THINK_MS
+  try {
+    // Deeper each round; when time runs out, the last finished round decides.
+    for (let d = 2; d <= searchDepth; d++) {
+      const r = search(board, d, -Infinity, Infinity, WHITE, weights)
+      if (r.move) best = r.move
+    }
+  } catch (e) {
+    if (e !== OUT_OF_TIME) throw e
   }
-  return best ? best.move : null
+  return best
 }
 
 function Disc({ player, r, c, cellSize, justFlipped, isLast }) {
@@ -259,10 +272,8 @@ function Disc({ player, r, c, cellSize, justFlipped, isLast }) {
 }
 
 export default function Reversi() {
-  const [shellDifficulty, setShellDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('reversi'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('reversi', CUSTOM_SCHEMA))
   const shellCfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : DIFFICULTIES[shellDifficulty] || DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
@@ -288,14 +299,12 @@ export default function Reversi() {
     [board, turn]
   )
 
-  const status = gameOver
-    ? (white > black ? 'over' : black > white ? 'won' : 'paused')
-    : (aiThinking ? 'paused' : 'playing')
+  const status = gameOver ? (black > white ? 'won' : 'over') : 'playing'
 
   const resetGame = useCallback(() => {
     setBoard(makeBoard()); setTurn(BLACK)
     setLastFlips(new Set()); setLastMove(-1)
-    setGameOver(false); setPassInfo('')
+    setGameOver(false); setPassInfo(''); setAiThinking(false)
   }, [])
 
   const handleCellClick = useCallback((r, c) => {
@@ -324,7 +333,7 @@ export default function Reversi() {
     }
     setAiThinking(true)
     const t = setTimeout(() => {
-      const move = pickAiMove(board, depth)
+      const move = pickAiMove(board, depth, shellCfg)
       if (!move) { setAiThinking(false); return }
       const next = applyMove(board, move, WHITE)
       if (soundOn) sfxRef.current.hit()
@@ -332,7 +341,7 @@ export default function Reversi() {
       setTurn(BLACK); setAiThinking(false)
     }, 80)
     return () => clearTimeout(t)
-  }, [turn, board, depth, gameOver, soundOn])
+  }, [turn, board, depth, gameOver, soundOn, shellCfg])
 
   useEffect(() => {
     if (gameOver || turn !== BLACK || aiThinking) return
@@ -350,7 +359,7 @@ export default function Reversi() {
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
-  const cellSize = 48
+  const cellSize = useCellSize(48, N, 50)
   const legalSet = useMemo(() => {
     if (aiThinking || gameOver || turn !== BLACK) return new Set()
     return new Set(humanMoves.map((m) => m.i))
@@ -368,7 +377,7 @@ export default function Reversi() {
     </div>
   ) : null
 
-  const difficultyLabel = depth <= 3 ? 'Easy' : depth <= 5 ? 'Medium' : depth <= 6 ? 'Hard' : depth <= 7 ? 'Expert' : 'Master'
+  const difficultyLabel = depth <= 3 ? 'Easy' : depth <= 6 ? 'Medium' : 'Hard'
 
   return (
     <GameShell
@@ -376,6 +385,9 @@ export default function Reversi() {
       category="Board"
       score={black}
       best={white}
+      scoreLabel="You (black)"
+      bestLabel="AI (white)"
+      trackBest={false}
       level={depth}
       status={status}
       soundOn={soundOn}
@@ -415,14 +427,14 @@ export default function Reversi() {
               <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {[2, 4, 6, 8].map((d) => (
+              {[2, 6, 8].map((d) => (
                 <Button
                   key={d}
                   variant={depth === d ? 'primary' : 'ghost'}
                   size="small"
                   onClick={() => setDepth(d)}
                 >
-                  {d === 2 ? 'Easy' : d === 4 ? 'Medium' : d === 6 ? 'Hard' : 'Master'}
+                  {d === 2 ? 'Easy' : d === 6 ? 'Medium' : 'Hard'}
                 </Button>
               ))}
             </div>
@@ -446,6 +458,7 @@ export default function Reversi() {
             width: cellSize * N,
             height: cellSize * N,
             background: 'linear-gradient(135deg, #065f46 0%, #064e3b 50%, #022c22 100%)',
+            boxSizing: 'content-box',
             border: '8px solid #78350f',
             borderRadius: 10,
             boxShadow: '0 30px 60px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.4)',

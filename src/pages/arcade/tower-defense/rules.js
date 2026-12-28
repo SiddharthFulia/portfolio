@@ -9,8 +9,8 @@ export const RULES = [
   { heading: 'Towers', body: 'Arrow (yellow) — fast, single-target, cheap. Best all-rounder for early waves.\nCannon (orange) — slow shell with splash. Handles tight groups.\nFrost (cyan) — low damage but chills a wide radius, slowing everything.\nLightning (violet) — chains between multiple enemies at range.' },
   { heading: 'Economy', body: 'You start with a limited gold budget. Every killed enemy pays a bounty. Wave clear bonus scales with the wave number. Selling a tower refunds most of its cost. Upgrades cost more each tier but scale damage / range / fire rate substantially.' },
   { heading: 'Enemies', body: 'Grunt — baseline red.\nRunner — fast but frail (yellow).\nTank — slow but tanky (grey).\nShielded — 40% damage reduction (violet).\nBoss — every 10th wave, huge HP, huge bounty.' },
-  { heading: 'Waves', body: 'Waves are pre-built with a mix that scales with wave number. Every 10th wave is a boss. Between waves the timer counts down — starting early with Space grants a small bonus.' },
-  { heading: 'Difficulty', body: 'Easy = 300 gold to start, +30% enemy HP scaling per wave slow, long wave interval, cheaper upgrades. Hard = 100 gold, fast HP scaling, short interval, standard costs. Custom exposes starting gold, HP scaling, wave interval, and upgrade cost multiplier.' },
+  { heading: 'Waves', body: 'Waves are pre-built with a mix that scales with wave number. Every 10th wave is a boss. Between waves the timer counts down — starting early with Space grants 2 gold for every second left.' },
+  { heading: 'Difficulty', body: 'Easy = 300 gold to start, slow enemy HP scaling, long wave interval, cheaper upgrades. Hard = 100 gold, fast HP scaling, short interval, dearer towers and upgrades. Custom exposes starting gold, HP scaling, wave interval, and upgrade cost multiplier.' },
 ]
 
 export const DIFFICULTIES = {

@@ -13,6 +13,8 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -58,10 +60,8 @@ export default function MissileCommand() {
   const [level, setLevel] = useState(1)
   const [status, setStatus] = useState('playing')
   const [soundOn, setSoundOn] = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('missile-command'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('missile-command', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium,
     [difficulty, customValues],
@@ -100,6 +100,7 @@ export default function MissileCommand() {
   }, [])
 
   const reset = useCallback(() => {
+    clearTimeout(stateRef.current.nextWaveId)
     setScore(0); setLevel(1); setStatus('playing')
     stateRef.current.cities = cityOffsets.map((x) => ({ x, alive: true, burn: 0 }))
     stateRef.current.silos = SILO_POS.map((x) => ({ x, ammo: cfgRef.current.siloAmmo || 10, alive: true }))
@@ -110,7 +111,11 @@ export default function MissileCommand() {
     startWave(1)
   }, [startWave])
 
-  useEffect(() => { startWave(1) }, [startWave])
+  useEffect(() => {
+    startWave(1)
+    const s = stateRef.current
+    return () => clearTimeout(s.nextWaveId)
+  }, [startWave])
 
   // Pointer input on canvas.
   useEffect(() => {
@@ -247,7 +252,8 @@ export default function MissileCommand() {
             setScore((v) => v + cityBonus + ammoBonus)
             popup(W / 2, H / 2, `+${cityBonus + ammoBonus} BONUS`, '#a3e635')
             sfx.win()
-            setTimeout(() => {
+            clearTimeout(s.nextWaveId)
+            s.nextWaveId = setTimeout(() => {
               setLevel((l) => {
                 const nl = l + 1
                 startWave(nl)
@@ -267,12 +273,16 @@ export default function MissileCommand() {
               const dx = icbm.x - ex.x
               const dy = icbm.y - ex.y
               const d = Math.hypot(dx, dy) || 1
-              if (d < ex.radius * 2.2) {
+              if (d < ex.r * 2.2) {
                 ax += (dx / d) * 0.06
                 ay += (dy / d) * 0.03
               }
             }
-            icbm.vx += ax * dt; icbm.vy += ay * dt
+            icbm.vx += ax * dt
+            // Dodging may slow a bomb down, never turn it round: one that climbed
+            // off the top never landed, and the wave could not end.
+            icbm.vy = Math.max(0.6, icbm.vy + ay * dt)
+            if ((icbm.x < 10 && icbm.vx < 0) || (icbm.x > W - 10 && icbm.vx > 0)) icbm.vx *= -1
           }
           icbm.x += icbm.vx * dt
           icbm.y += icbm.vy * dt
@@ -584,7 +594,7 @@ export default function MissileCommand() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[78vh] block bg-bg cursor-crosshair" />
+      <canvas ref={canvasRef} width={W} height={H} className="bg-bg cursor-crosshair" style={fitBoard(W, H, 78)} />
     </GameShell>
   )
 }

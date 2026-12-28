@@ -20,6 +20,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { useCellSize } from '../../components/arcade/useCellSize'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './tetris/rules'
 
@@ -184,6 +186,7 @@ function makeInitialState(startLevel = 1) {
     score:      0,
     lines:      0,
     level:      Math.max(1, Math.min(20, startLevel)),
+    startLevel: Math.max(1, Math.min(20, startLevel)),
     combo:      -1,
     b2b:        false,
     over:       false,
@@ -202,18 +205,18 @@ export default function Tetris() {
     try { return Number(localStorage.getItem('arcade.tetris.best')) || 0 } catch { return 0 }
   })
   const [pop, setPop] = useState(null)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('tetris'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('tetris', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium,
     [difficulty, customValues],
   )
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
-  const stateRef = useRef(makeInitialState())
+  const stateRef = useRef(null)
+  if (!stateRef.current) stateRef.current = makeInitialState(cfg.startLevel)
   const dropAccRef = useRef(0)
+  const lockAccRef = useRef(0)
   const lastTsRef  = useRef(0)
   const rafRef     = useRef(0)
   const sfxRef     = useRef(getSfx())
@@ -243,7 +246,7 @@ export default function Tetris() {
 
   const rotate = useCallback((dir) => {
     const s = stateRef.current
-    if (s.over || paused) return
+    if (s.over || paused || s.clearingRows.length) return
     const from = s.piece.rot
     const to   = (from + (dir === 1 ? 1 : 3)) % 4
     const key  = `${from}>${to}`
@@ -266,7 +269,7 @@ export default function Tetris() {
 
   const move = useCallback((dx) => {
     const s = stateRef.current
-    if (s.over || paused) return
+    if (s.over || paused || s.clearingRows.length) return
     if (!collides(s.board, s.piece, dx, 0)) {
       s.piece.x += dx
       s.lastAction = 'move'
@@ -340,13 +343,13 @@ export default function Tetris() {
           s.board.unshift(Array(COLS).fill(null))
         }
         s.lines += cleared
-        const nextLevel = 1 + Math.floor(s.lines / 10)
+        const nextLevel = s.startLevel + Math.floor(s.lines / 10)
         if (nextLevel > s.level) sfxRef.current.win()
         s.level = nextLevel
         s.clearingRows = []
         spawn()
         bump()
-      }, 160)
+      }, cfgRef.current.clearDelay ?? 200)
     } else {
       spawn()
       bump()
@@ -355,7 +358,7 @@ export default function Tetris() {
 
   const softDrop = useCallback(() => {
     const s = stateRef.current
-    if (s.over || paused) return
+    if (s.over || paused || s.clearingRows.length) return
     if (!collides(s.board, s.piece, 0, 1)) {
       s.piece.y += 1
       s.lastAction = 'move'
@@ -368,7 +371,7 @@ export default function Tetris() {
 
   const hardDrop = useCallback(() => {
     const s = stateRef.current
-    if (s.over || paused) return
+    if (s.over || paused || s.clearingRows.length) return // piece is already locked
     let d = 0
     while (!collides(s.board, s.piece, 0, d + 1)) d++
     s.piece.y += d
@@ -380,7 +383,7 @@ export default function Tetris() {
 
   const holdSwap = useCallback(() => {
     const s = stateRef.current
-    if (s.over || paused || s.holdUsed) return
+    if (s.over || paused || s.holdUsed || s.clearingRows.length) return
     const cur = s.piece.type
     if (s.hold) {
       s.piece = newPiece(s.hold)
@@ -397,6 +400,8 @@ export default function Tetris() {
 
   const reset = useCallback(() => {
     stateRef.current = makeInitialState(cfgRef.current.startLevel || 1)
+    dropAccRef.current = 0
+    lockAccRef.current = 0
     setStatus('playing')
     setPaused(false)
     setPop(null)
@@ -418,17 +423,22 @@ export default function Tetris() {
       const dt = ts - lastTsRef.current
       lastTsRef.current = ts
       if (!paused && !s.over && !s.clearingRows.length) {
-        dropAccRef.current += dt
-        const g = gravityMs(s.level)
-        while (dropAccRef.current >= g) {
-          dropAccRef.current -= g
-          if (!collides(s.board, s.piece, 0, 1)) {
+        if (collides(s.board, s.piece, 0, 1)) {
+          dropAccRef.current = 0
+          lockAccRef.current += dt
+          if (lockAccRef.current >= (cfgRef.current.lockDelay ?? 500)) {
+            lockAccRef.current = 0
+            doLock()
+          }
+        } else {
+          lockAccRef.current = 0
+          dropAccRef.current += dt
+          const g = gravityMs(s.level)
+          while (dropAccRef.current >= g && !collides(s.board, s.piece, 0, 1)) {
+            dropAccRef.current -= g
             s.piece.y += 1
             s.lastAction = 'move'
             bump()
-          } else {
-            doLock()
-            break
           }
         }
       }
@@ -443,7 +453,6 @@ export default function Tetris() {
       if (['ArrowLeft','ArrowRight','ArrowDown','ArrowUp',' '].includes(e.key)) e.preventDefault()
       const s = stateRef.current
       if (s.over) return
-      if (e.key === 'p' || e.key === 'P') { setPaused((p) => !p); return }
       if (paused) return
       if (e.key === 'ArrowLeft')  move(-1)
       else if (e.key === 'ArrowRight') move(1)
@@ -471,7 +480,7 @@ export default function Tetris() {
     // eslint-disable-next-line
   })
 
-  const cellSize = 28
+  const cellSize = useCellSize(28, COLS, 60)
   const width = COLS * cellSize
   const height = ROWS * cellSize
 
@@ -509,6 +518,9 @@ export default function Tetris() {
     if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy)) {
       move(dx > 0 ? 1 : -1)
       touchRef.current = { ...st, x: t.clientX, y: t.clientY, moved: true }
+    } else if (dy < -40) {
+      hardDrop()
+      touchRef.current = null
     } else if (dy > 40) {
       softDrop()
       touchRef.current = { ...st, x: t.clientX, y: t.clientY, moved: true }
@@ -551,6 +563,7 @@ export default function Tetris() {
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
       onRestart={reset}
+      pauseKey="P"
       onPause={() => setPaused((p) => !p)}
       controls={[
         { key: '← →', label: 'Move' },
@@ -560,7 +573,8 @@ export default function Tetris() {
         { key: 'Space',label: 'Hard drop' },
         { key: 'C',   label: 'Hold' },
         { key: 'P',   label: 'Pause' },
-        { key: 'Swipe',label: 'Mobile move + tap rotate' },
+        { key: 'Swipe',label: 'Move, down, up to drop' },
+        { key: 'Tap', label: 'Rotate, or hold on the Hold box' },
       ]}
       rules={RULES}
       difficulty={difficulty}
@@ -571,15 +585,15 @@ export default function Tetris() {
       onCustomChange={setCustomValues}
     >
       <div
-        className="flex items-start justify-center gap-4 p-3 sm:p-4"
+        className="grid grid-cols-2 justify-items-center sm:flex items-start justify-center gap-4 p-3 sm:p-4"
         style={{ background: 'radial-gradient(120% 90% at 50% -10%, rgba(244,114,182,.10), transparent 60%)' }}
       >
-        <SidePanel title="Hold">
+        <SidePanel title="Hold" onClick={holdSwap}>
           {s.hold ? <PieceIcon type={s.hold} dim={s.holdUsed} /> : <EmptyPiece />}
         </SidePanel>
 
         <div
-          className="relative rounded-lg overflow-hidden select-none"
+          className="relative rounded-lg overflow-hidden select-none touch-none order-last col-span-2 sm:order-none"
           style={{
             width, height,
             background:
@@ -625,25 +639,13 @@ export default function Tetris() {
             </div>
           )}
 
-          {s.over && (
-            <div className="absolute inset-0 backdrop-blur-sm bg-black/60 flex flex-col items-center justify-center gap-4">
-              <div className="text-3xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
-                Stack overflow
-              </div>
-              <div className="text-ink-1/70 text-sm">Score {s.score.toLocaleString()} · Lines {s.lines}</div>
-              <button onClick={reset} className="mt-1 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold">
-                Play again
-              </button>
-            </div>
-          )}
-
           {paused && !s.over && (
             <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center text-ink-1/80 text-lg font-semibold">Paused</div>
           )}
         </div>
 
         <SidePanel title="Next">
-          <div className="flex flex-col gap-2 items-center">
+          <div className="flex sm:flex-col gap-2 items-center overflow-hidden">
             {s.queue.slice(0, Math.max(0, cfg.previewCount ?? 3)).map((t, i) => <PieceIcon key={i} type={t} />)}
           </div>
         </SidePanel>
@@ -717,9 +719,9 @@ function shade(hex, amt) {
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
 }
 
-function SidePanel({ title, children }) {
+function SidePanel({ title, onClick, children }) {
   return (
-    <div className="flex-shrink-0 w-24 sm:w-28 luxe-card-alt rounded-xl bg-white/5 border border-line p-3">
+    <div onClick={onClick} className="flex-shrink-0 w-full h-full sm:h-auto sm:w-28 luxe-card-alt rounded-xl bg-white/5 border border-line p-3">
       <div className="text-[10px] uppercase tracking-widest text-ink-1/40 mb-2">{title}</div>
       {children}
     </div>

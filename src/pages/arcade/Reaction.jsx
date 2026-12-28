@@ -15,6 +15,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const KEY = (mode) => `sid-arcade-reaction-${mode}-best`
@@ -22,10 +23,10 @@ const KEY = (mode) => `sid-arcade-reaction-${mode}-best`
 const RULES = [
   { heading: 'Goal', body: 'Measure your visual reaction time. Sub-200 ms is world-class; typical adults land around 240-290 ms. Best time per sub-mode is persisted separately in localStorage.' },
   { heading: 'Sub-modes', body: 'Single — one red-to-green flip. You get one shot; false starts penalise you.\nSequence — five trials in a row; final score is the average, median is shown.\nStroop — the colour word "RED" may appear in blue ink. Tap the INK colour, not the word. Adds cognitive interference on top of pure reaction time.' },
-  { heading: 'Controls', body: 'Any key or click / tap fires the reaction. In Stroop mode, use the six colour buttons at the bottom. Screen respects any input source (keyboard, mouse, touch).' },
+  { heading: 'Controls', body: 'Click, tap, Space or Enter fires the reaction. In Stroop mode, use the six colour buttons at the bottom. Screen respects any input source (keyboard, mouse, touch).' },
   { heading: 'Timing accuracy', body: 'Every trial uses `performance.now()` which is sub-millisecond precision in modern browsers. There\'s no rounding: displayed times reflect the true latency between the green flip and your input.' },
   { heading: 'False start protection', body: 'If you input BEFORE the green flip, the trial is logged as a false start. You must reset (Space/Enter/tap "Reset") to begin a new trial. This makes the test un-gameable — you can\'t just spam the button.' },
-  { heading: 'Difficulty', body: 'Easy = long fixed wait (2–4 s), 3 trials in sequence, no false-start penalty. Hard = short random wait (0.5–1.5 s), 10 trials in sequence, false starts cost 200 ms. Custom exposes min/max wait, trial count, and false-start penalty.' },
+  { heading: 'Difficulty', body: 'Easy = long fixed wait (2–4 s), 3 trials in sequence, no false-start penalty in the averaged mode. Hard = short random wait (0.5–1.5 s), 10 trials in sequence, false starts cost 200 ms. Custom exposes min/max wait, trial count, and false-start penalty.' },
 ]
 
 const DIFFICULTIES = {
@@ -67,13 +68,8 @@ export default function Reaction() {
   })
 
   const [trials, setTrials] = useState([])   // ms of each completed trial
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState({
-    minWait: CUSTOM_SCHEMA.minWait.default,
-    maxWait: CUSTOM_SCHEMA.maxWait.default,
-    trialCount: CUSTOM_SCHEMA.trialCount.default,
-    falseStartPenalty: CUSTOM_SCHEMA.falseStartPenalty.default,
-  })
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('reaction'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('reaction', CUSTOM_SCHEMA))
   const cfg = difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty]
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
@@ -85,6 +81,7 @@ export default function Reaction() {
   const goAt = useRef(0)
   const waitTimer = useRef(null)
   const trialsRef = useRef([])
+  const penaltyRef = useRef(0) // ms added to the next averaged trial by false starts
   useEffect(() => { trialsRef.current = trials }, [trials])
 
   const clearTimers = () => { if (waitTimer.current) clearTimeout(waitTimer.current); waitTimer.current = null }
@@ -123,6 +120,7 @@ export default function Reaction() {
   const start = () => {
     clearTimers()
     setTrials([])
+    penaltyRef.current = 0
     setStroopAcc({ correct: 0, wrong: 0 })
     setReactionMs(null)
     if (mode === 'stroop') armStroop()
@@ -139,6 +137,14 @@ export default function Reaction() {
     }
     if (state === 'waiting') {
       clearTimers()
+      if (mode === 'sequence') {
+        // The run goes on; the false start is paid for on this trial.
+        penaltyRef.current += cfgRef.current.falseStartPenalty
+        setState('early')
+        sfx.death()
+        waitTimer.current = setTimeout(armSingle, 900)
+        return
+      }
       setState('failed')
       sfx.death()
       return
@@ -159,7 +165,8 @@ export default function Reaction() {
           return prev
         })
       } else if (mode === 'sequence') {
-        const nt = [...trialsRef.current, ms]
+        const nt = [...trialsRef.current, ms + penaltyRef.current]
+        penaltyRef.current = 0
         setTrials(nt)
         if (nt.length >= trialLen) {
           const avg = nt.reduce((a, b) => a + b, 0) / nt.length
@@ -176,7 +183,7 @@ export default function Reaction() {
           })
         } else {
           setState('idle')
-          setTimeout(armSingle, 700)
+          waitTimer.current = setTimeout(armSingle, 700)
         }
       }
     }
@@ -206,7 +213,7 @@ export default function Reaction() {
         })
       } else {
         setState('idle')
-        setTimeout(armStroop, 700)
+        waitTimer.current = setTimeout(armStroop, 700)
       }
     } else {
       sfx.death()
@@ -217,10 +224,23 @@ export default function Reaction() {
 
   useEffect(() => () => clearTimers(), [])
 
+  // Space / Enter react just like a tap on the panel.
+  const panelRef = useRef(onPanelDown)
+  panelRef.current = onPanelDown
+  useEffect(() => {
+    const down = (e) => {
+      if (e.repeat || (e.key !== ' ' && e.key !== 'Enter') || e.target.closest?.('button, input, [role="dialog"]')) return
+      e.preventDefault()
+      panelRef.current()
+    }
+    window.addEventListener('keydown', down)
+    return () => window.removeEventListener('keydown', down)
+  }, [])
+
   const panelBg =
     state === 'waiting' ? 'bg-rose-600' :
     state === 'ready'   ? 'bg-emerald-500' :
-    state === 'failed'  ? 'bg-amber-600' :
+    state === 'failed' || state === 'early' ? 'bg-amber-600' :
     state === 'done'    ? 'bg-cyan-600' :
     'bg-slate-800'
 
@@ -235,9 +255,10 @@ export default function Reaction() {
     if (state === 'waiting') return 'Wait for GREEN…'
     if (state === 'ready')   return 'TAP NOW'
     if (state === 'failed')  return 'Too early!'
+    if (state === 'early')   return cfg.falseStartPenalty ? `Too early! +${cfg.falseStartPenalty} ms` : 'Too early!'
     if (state === 'done')    return fmt(reactionMs)
     return mode === 'sequence'
-      ? (trials.length ? `Trial ${trials.length + 1}/${trialLen}` : 'Tap to start · 5 trials')
+      ? (trials.length ? `Trial ${trials.length + 1}/${trialLen}` : `Tap to start · ${trialLen} trials`)
       : 'Tap to start'
   }
 
@@ -250,7 +271,7 @@ export default function Reaction() {
           onClick={() => { clearTimers(); setMode(m); setState('idle'); setTrials([]); setReactionMs(null) }}
           className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'}`}
         >
-          {m === 'single' ? 'Single' : m === 'sequence' ? '5 avg' : 'Stroop'}
+          {m === 'single' ? 'Single' : m === 'sequence' ? `${trialLen} avg` : 'Stroop'}
         </button>
       ))}
     </div>
@@ -298,6 +319,7 @@ export default function Reaction() {
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
       onRestart={restart}
+      onModeRestart={() => { clearTimers(); setTrials([]); setReactionMs(null); setState('idle') }}
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -306,10 +328,10 @@ export default function Reaction() {
       onCustomChange={setCustomValues}
       controls={[
         { key: 'Tap',   label: 'Panel / colour' },
-        { key: 'Space', label: 'Restart' },
+        { key: 'Space', label: 'Same as a tap' },
       ]}
     >
-      <div className="relative w-full aspect-[4/3] overflow-hidden select-none">
+      <div className="relative w-full aspect-[4/3] min-h-[500px] overflow-hidden select-none">
         {modeSwitch}
 
         {mode !== 'stroop' && (

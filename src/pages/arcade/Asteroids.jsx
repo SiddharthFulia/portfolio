@@ -14,6 +14,8 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -64,10 +66,8 @@ export default function Asteroids() {
   const [level, setLevel] = useState(1)
   const [status, setStatus] = useState('playing')
   const [soundOn, setSoundOn] = useState(true)
-  const [difficulty, setDifficulty] = useState('Medium')
-  const [customValues, setCustomValues] = useState(() => Object.fromEntries(
-    Object.entries(CUSTOM_SCHEMA).map(([k, v]) => [k, v.default])
-  ))
+  const [difficulty, setDifficulty] = useState(() => savedDifficulty('asteroids'))
+  const [customValues, setCustomValues] = useState(() => savedCustom('asteroids', CUSTOM_SCHEMA))
   const cfg = useMemo(
     () => difficulty === 'Custom' ? customValues : DIFFICULTIES[difficulty] || DIFFICULTIES.Medium,
     [difficulty, customValues],
@@ -175,7 +175,7 @@ export default function Asteroids() {
       if (r.size > 1) {
         for (let i = 0; i < 2; i++) {
           const a = Math.random() * Math.PI * 2
-          const spd = 1 + Math.random() * 1.4
+          const spd = (1 + Math.random() * 1.4) * (cfgRef.current.rockSpeed || 1)
           s.rocks.push({
             x: r.x, y: r.y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
             size: r.size - 1, shape: makeRockShape(SIZE_R[r.size - 1]),
@@ -292,8 +292,10 @@ export default function Asteroids() {
             const b = s.bullets[i]
             if (Math.hypot(b.x - s.saucer.x, b.y - s.saucer.y) < 18) {
               s.bullets.splice(i, 1)
-              setScore((v) => v + (s.saucer.small ? 1000 : 200))
-              popup(s.saucer.x, s.saucer.y, s.saucer.small ? '+1000' : '+200', '#f0abfc')
+              // Read before s.saucer is cleared: the updater can run later than this.
+              const pts = s.saucer.small ? 1000 : 200
+              setScore((v) => v + pts)
+              popup(s.saucer.x, s.saucer.y, `+${pts}`, '#f0abfc')
               spawnParticles(s.saucer.x, s.saucer.y, '#f0abfc', 40, 4)
               shake(6); sfx.win()
               s.saucer = null; s.saucerTimer = cfgRef.current.saucerInterval || 1200
@@ -345,13 +347,11 @@ export default function Asteroids() {
         }
 
         if (s.rocks.length === 0) {
-          setLevel((l) => {
-            const nl = l + 1
-            spawnWave(3 + nl)
-            popup(W / 2, H / 2, `WAVE ${nl}`, '#a3e635')
-            sfx.win()
-            return nl
-          })
+          const nl = level + 1
+          spawnWave((cfgRef.current.startRocks || 4) + nl - 1)
+          popup(W / 2, H / 2, `WAVE ${nl}`, '#a3e635')
+          sfx.win()
+          setLevel(nl)
         }
 
         s.particles.forEach((p) => { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.99; p.vy *= 0.99; p.life -= p.decay * dt })
@@ -515,28 +515,27 @@ export default function Asteroids() {
     return () => cancelAnimationFrame(raf)
   }, [status, level, lives, spawnWave, sfx, score])
 
-  const bindTouch = (key, on) => (e) => { e.preventDefault(); stateRef.current.keys[key] = on }
+  // Held for as long as the finger or mouse button is down on it.
+  const hold = (key) => {
+    const set = (on) => () => { stateRef.current.keys[key] = on }
+    return { onPointerDown: set(true), onPointerUp: set(false), onPointerLeave: set(false), onPointerCancel: set(false) }
+  }
   const mobilePad = (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 touch-none select-none">
       <button type="button"
-        onTouchStart={bindTouch('left', true)} onTouchEnd={bindTouch('left', false)}
-        onMouseDown={bindTouch('left', true)} onMouseUp={bindTouch('left', false)} onMouseLeave={bindTouch('left', false)}
+        {...hold('left')}
         className="w-11 h-11 rounded-full bg-white/10 border border-white/30 text-ink-1 text-lg font-bold active:bg-white/20">↺</button>
       <button type="button"
-        onTouchStart={bindTouch('right', true)} onTouchEnd={bindTouch('right', false)}
-        onMouseDown={bindTouch('right', true)} onMouseUp={bindTouch('right', false)} onMouseLeave={bindTouch('right', false)}
+        {...hold('right')}
         className="w-11 h-11 rounded-full bg-white/10 border border-white/30 text-ink-1 text-lg font-bold active:bg-white/20">↻</button>
       <button type="button"
-        onTouchStart={bindTouch('thrust', true)} onTouchEnd={bindTouch('thrust', false)}
-        onMouseDown={bindTouch('thrust', true)} onMouseUp={bindTouch('thrust', false)} onMouseLeave={bindTouch('thrust', false)}
+        {...hold('thrust')}
         className="w-14 h-11 rounded-lg bg-amber-500/30 border border-amber-400 text-ink-1 text-[11px] font-bold active:bg-amber-500/50">THRUST</button>
       <button type="button"
-        onTouchStart={bindTouch('fire', true)} onTouchEnd={bindTouch('fire', false)}
-        onMouseDown={bindTouch('fire', true)} onMouseUp={bindTouch('fire', false)} onMouseLeave={bindTouch('fire', false)}
+        {...hold('fire')}
         className="w-12 h-11 rounded-lg bg-rose-500/30 border border-rose-400 text-ink-1 text-[11px] font-bold active:bg-rose-500/50">FIRE</button>
       <button type="button"
-        onTouchStart={bindTouch('hyper', true)} onTouchEnd={bindTouch('hyper', false)}
-        onMouseDown={bindTouch('hyper', true)} onMouseUp={bindTouch('hyper', false)} onMouseLeave={bindTouch('hyper', false)}
+        {...hold('hyper')}
         className="w-11 h-11 rounded-full bg-fuchsia-500/30 border border-fuchsia-400 text-ink-1 text-[10px] font-bold active:bg-fuchsia-500/50">HYP</button>
     </div>
   )
@@ -568,7 +567,7 @@ export default function Asteroids() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="w-full h-auto max-h-[78vh] block bg-bg" />
+      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H, 78)} />
     </GameShell>
   )
 }
