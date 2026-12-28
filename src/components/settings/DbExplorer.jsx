@@ -148,8 +148,10 @@ export default function DbExplorer() {
   const [orderBy, setOrderBy]   = useState('')
   const [order, setOrder]       = useState('desc')
 
+  const rowsReq = useRef(0)
   const loadRows = async () => {
     if (!selected) return
+    const req = ++rowsReq.current
     setRowsLoading(true)
     const { data, error } = await adminDbTable(selected, {
       limit:  pageSize,
@@ -157,6 +159,7 @@ export default function DbExplorer() {
       orderBy,
       order,
     })
+    if (req !== rowsReq.current) return   // a newer table / page was picked meanwhile
     setRowsLoading(false)
     if (error) {
       notice.error(`Browse failed: ${error}`)
@@ -165,16 +168,24 @@ export default function DbExplorer() {
     }
     setRowsData(data)
   }
-  // Re-load rows whenever the selected table / pagination / order changes.
-  useEffect(() => {
+  // Page + sort belong to one table: reset them in the same update as the
+  // switch, or the next table is asked to sort by the old one's column.
+  const selectTable = (name) => {
+    setSelected(name)
     setPage(1)
     setOrderBy('')
-  }, [selected])
+  }
+  // Re-load rows whenever the selected table / pagination / order changes.
   useEffect(() => { loadRows() }, [selected, page, pageSize, orderBy, order])  // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Query mode (right pane, expandable) ─────────────────────
   const [queryOpen, setQueryOpen] = useState(false)
   const [queryTab,  setQueryTab]  = useState('ask')   // 'ask' | 'sql'
+  // The panel opens under the row browser, usually below the fold.
+  const queryPanelRef = useRef(null)
+  useEffect(() => {
+    if (queryOpen) queryPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [queryOpen])
 
   // Natural-language Q&A state
   const [question, setQuestion] = useState('')
@@ -310,11 +321,11 @@ export default function DbExplorer() {
                   <li key={t.name}>
                     <button
                       type="button"
-                      onClick={() => setSelected(t.name)}
+                      onClick={() => selectTable(t.name)}
                       className={[
                         'w-full text-left px-2 py-1.5 rounded-lg transition border flex items-center justify-between gap-2',
                         active
-                          ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
+                          ? 'bg-amber-500/15 border-amber-400/40 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
                           : 'border-transparent hover:bg-white/5 text-ink-2',
                       ].join(' ')}
                     >
@@ -337,8 +348,8 @@ export default function DbExplorer() {
         <section className="lg:col-span-3 space-y-3">
           <div className="rounded-2xl border border-line bg-ink-1/[0.02] p-3">
             <div className="flex flex-wrap items-center gap-2 mb-2">
-              <DatabaseOutlined className="text-amber-300" />
-              <span className="font-mono text-xs text-gray-200">
+              <DatabaseOutlined className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]" />
+              <span className="font-mono text-xs text-ink-1">
                 {selected || '—'}
               </span>
               {selectedMeta && (
@@ -374,7 +385,7 @@ export default function DbExplorer() {
               // max-h cap + sticky header — keeps the Groq query panel
               // always visible below the fold instead of pushed off-screen
               // when the user picks 200 rows/page on a wide table.
-              <div className="overflow-auto max-h-[55vh] rounded-lg border border-white/5">
+              <div className="overflow-auto max-h-[55vh] rounded-lg border border-line">
                 <table className="w-full text-[11px]">
                   <thead className="bg-ink-1/[0.03] border-b border-line sticky top-0 z-10 backdrop-blur">
                     <tr>
@@ -392,7 +403,7 @@ export default function DbExplorer() {
                                   setOrderBy(colName); setOrder('desc')
                                 }
                               }}
-                              className={active ? 'text-amber-300' : 'hover:text-gray-200'}
+                              className={active ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' : 'hover:text-ink-1'}
                             >
                               {colName}{active ? (order === 'desc' ? ' ↓' : ' ↑') : ''}
                             </button>
@@ -438,7 +449,7 @@ export default function DbExplorer() {
 
           {/* ── Query mode panel ─────────────────────────── */}
           {queryOpen && (
-            <div className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.04] p-3">
+            <div ref={queryPanelRef} className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.04] p-3">
               <Tabs
                 size="small"
                 activeKey={queryTab}
@@ -466,16 +477,17 @@ export default function DbExplorer() {
                             <BulbOutlined /> {askLoading ? 'Asking Groq…' : 'Ask Groq'}
                           </Button>
                           <span className="text-[10px] text-ink-3 font-mono">
-                            llama-3.3-70b-versatile · read-only SELECT only
+                            {selected ? `asks about ${selected} only` : 'pick a table first'} · gpt-oss-120b · read-only SELECT
                           </span>
                         </div>
 
                         {askError && (
-                          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-rose-200 text-xs space-y-1">
+                          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs space-y-1">
                             <div className="font-mono">{askError.message}</div>
+                            {askError.data?.explanation && <div>{askError.data.explanation}</div>}
                             {askError.data?.generatedSql && (
                               <>
-                                <div className="text-[10px] uppercase tracking-wider text-rose-300/80 mt-1">Generated SQL (not executed):</div>
+                                <div className="text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mt-1">Generated SQL (not executed):</div>
                                 <pre className="font-mono text-[11px] whitespace-pre-wrap bg-surface-elevated p-2 rounded">{askError.data.generatedSql}</pre>
                                 <Button
                                   variant="ghost"
@@ -491,13 +503,13 @@ export default function DbExplorer() {
 
                         {askResult && (
                           <div ref={askResultRef} className="space-y-2">
-                            <div className="rounded-lg border border-line bg-black/30 p-2">
+                            <div className="rounded-lg border border-line bg-ink-1/[0.05] p-2">
                               <div className="text-[10px] uppercase tracking-wider text-ink-2 mb-1">Generated SQL</div>
-                              <pre className="font-mono text-[11px] whitespace-pre-wrap text-cyan-200">{askResult.generatedSql}</pre>
+                              <pre className="font-mono text-[11px] whitespace-pre-wrap text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">{askResult.generatedSql}</pre>
                             </div>
                             {askResult.explanation && (
-                              <div className="rounded-lg border border-line bg-black/20 p-2 text-xs text-ink-2">
-                                <BulbOutlined className="text-amber-300 mr-1" />
+                              <div className="rounded-lg border border-line bg-ink-1/[0.05] p-2 text-xs text-ink-2">
+                                <BulbOutlined className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mr-1" />
                                 {askResult.explanation}
                               </div>
                             )}
@@ -534,7 +546,7 @@ export default function DbExplorer() {
                         </div>
 
                         {sqlError && (
-                          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-rose-200 text-xs space-y-1">
+                          <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs space-y-1">
                             <div className="font-mono">{sqlError.message}</div>
                           </div>
                         )}
@@ -591,8 +603,8 @@ function ResultViewer({ result, chart }) {
   if (!result) return null
 
   return (
-    <div className="rounded-lg border border-line bg-black/30">
-      <div className="px-2 py-1.5 border-b border-white/5 flex items-center gap-2 text-[10px] uppercase tracking-wider text-ink-2 font-mono">
+    <div className="rounded-lg border border-line bg-ink-1/[0.05]">
+      <div className="px-2 py-1.5 border-b border-line flex items-center gap-2 text-[10px] uppercase tracking-wider text-ink-2 font-mono">
         <span>{result.rowCount} rows</span>
         {typeof result.durationMs === 'number' && <span>· {result.durationMs} ms</span>}
         {cols.length > 0 && <span>· {cols.length} cols</span>}
@@ -676,7 +688,7 @@ function QueryChart({ chart, rows }) {
   const tooltipProps = {
     contentStyle: {
       background: 'rgba(10, 10, 14, 0.95)',
-      border: '1px solid rgba(255,255,255,0.1)',
+      border: '1px solid rgb(var(--ink-1-c) / 0.1)',
       borderRadius: 8,
       fontSize: 11,
       fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
@@ -685,7 +697,7 @@ function QueryChart({ chart, rows }) {
     itemStyle: { color: '#e5e7eb' },
     cursor: { fill: 'rgba(245,158,11,0.06)', stroke: 'rgba(245,158,11,0.2)' },
   }
-  const gridProps = { stroke: 'rgba(255,255,255,0.06)', strokeDasharray: '3 3', vertical: false }
+  const gridProps = { stroke: 'rgb(var(--ink-1-c) / 0.06)', strokeDasharray: '3 3', vertical: false }
 
   let chartEl = null
   if (type === 'bar') {
@@ -785,7 +797,7 @@ function QueryChart({ chart, rows }) {
     )
   } else {
     return (
-      <div className="px-3 py-6 text-xs text-amber-300/80 text-center font-mono">
+      <div className="px-3 py-6 text-xs text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] text-center font-mono">
         Chart type "{String(type)}" not recognised. Showing table instead.
       </div>
     )
@@ -794,7 +806,7 @@ function QueryChart({ chart, rows }) {
   return (
     <div className="px-2 py-2">
       {title && (
-        <div className="text-[11px] font-mono text-amber-300/90 mb-1 px-1 tracking-wide">
+        <div className="text-[11px] font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mb-1 px-1 tracking-wide">
           {title}
         </div>
       )}

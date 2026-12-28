@@ -31,6 +31,7 @@ import CoreChannelMap from '../components/chernobyl/CoreChannelMap'
 import InstrumentCluster from '../components/chernobyl/InstrumentCluster'
 import ScramButton from '../components/chernobyl/ScramButton'
 import { useAccidentReplay, ReplayPanel, ReplayCaption } from '../components/chernobyl/AccidentReplay'
+import { cssRgb, useSiteTheme } from '../components/redesign/theme'
 import { ChernobylFx, DangerOverlay, AlarmLamp, useGeiger } from '../components/chernobyl/DangerEffects'
 
 // URL-safe numeric serialize (trim trailing zeros) so ?rod=60 stays clean.
@@ -166,74 +167,91 @@ async function fetchScenarios(signal) {
 const SCENARIOS = {
   'nominal':              { label: 'Nominal',             rod: 60, flow: 8000, power: 3200, xenon: 1.0 },
   'xenon-transient':      { label: 'Xenon Transient',     rod: 75, flow: 8000, power: 3000, xenon: 2.8 },
-  'az5-scram':            { label: 'AZ-5 SCRAM',          rod: 95, flow: 3800, power: 200,  xenon: 2.6 },
+  'az5-scram':            { label: 'AZ-5 SCRAM',          rod: 95, flow: 3800, power: 200,  xenon: 2.8 },
   'controlled-shutdown':  { label: 'Controlled Shutdown', rod: 50, flow: 8000, power: 3200, xenon: 1.0 },
   'custom':               { label: 'Custom',              rod: 70, flow: 8000, power: 3200, xenon: 1.0 },
 }
 
 const MELT_LINE = 2800
+const IODINE_EQ = 2226   // backend I-135 inventory at full-power equilibrium
 
-// ─── Client-side lightweight fallback series ───────────────────
-// Populates the charts before the BE responds so the UI never sits
-// empty. Uses a coarse point-kinetics one-group approximation.
-function fallbackSeries({ rod, flow, power, xenon, duration = 60, dt = 0.05 }) {
+// ─── In-browser preview series ─────────────────────────────────
+// Keeps the charts live while sliders move, and stands in when the server
+// is unreachable. Same coefficients as the backend (services/physics/
+// reactor.js) with two shortcuts: one delayed-neutron group, and the
+// prompt-jump approximation instead of 100 µs neutron sub-steps.
+const rodWorth = (x) => 0.10 * (x - 0.5) + 0.02 * (x - 0.5) * Math.abs(x - 0.5)
+const RHO_TRIM = 0.0216   // makes rods 60 % out, full power, equilibrium xenon critical
+
+function fallbackSeries({ rod, flow, power, xenon, duration = 60, dt = 0.05, scenario = 'custom' }) {
   const N = Math.max(64, Math.floor(duration / dt))
-  const series = []
-  let n = Math.max(1, power / 3200)
-  const beta = 0.0065, Lambda = 1e-3, lam = 0.08
-  let C = beta * n / (lam * Lambda)
-  let Xe = xenon * 1e15
-  let I = 1e15
-  let Tf = 600 + power * 0.3
-  let Tc = 285
-  const events = []
+  const beta = 0.0065, Lambda = 1e-4, lam = 0.08
+  const H_FC = 10.7, C_FUEL = 32, C_COOL = 1500, M_DOT_CP = 107, T_IN = 543   // MW/K, MJ/K, K
+  const flowMult = flow / 8000
+  // Timed actions the scripted presets take, mirroring the backend.
+  const scramAt = scenario === 'az5-scram' ? 25 : Infinity
+  const rodsInAt = scenario === 'controlled-shutdown' ? 5 : Infinity
+
+  let n = power / 3200
+  let C = n                          // precursors, normalised so C = n at equilibrium
+  let Tc = T_IN + power / M_DOT_CP   // K
+  let Tf = Tc + power / H_FC
+  let Xe = xenon, I = 1              // relative to full-power equilibrium
+  let r = rod / 100
+  const tipAmp = 6 * beta * Math.min(1, Math.max(0, r - 0.8) / 0.15)
+
+  const series = [], events = []
+  const seen = {}
+  const once = (key, t, severity, text) => { if (!seen[key]) { seen[key] = true; events.push({ t, severity, text }) } }
+
   for (let i = 0; i < N; i++) {
     const t = i * dt
-    // Rod tip effect if rod > 90 during first 3s (mimic AZ-5)
-    const rodEffective = rod
-    const rho_c = -0.005 * (100 - rodEffective) / 100 + (rodEffective > 90 && t < 3 ? 0.004 * (t / 3) : 0)
-    const alpha = Math.min(0.9, Math.max(0, 0.15 + (n * 3200 / Math.max(1000, flow) - 0.4) * 0.6))
-    const rho_v = 0.005 * alpha
-    const rho_d = -1.5e-5 * (Tf - 600)
-    const rho_x = -0.0025 * (Xe / 1e15)
+    if (t >= scramAt) {
+      once('scram', t, 'critical', `AZ-5 SCRAM pressed (rods at ${(r * 100).toFixed(0)} % out).`)
+      r = Math.max(0, r - 0.05 * dt)
+    } else if (t >= rodsInAt) {
+      once('rods', t, 'info', 'Rods driven in for a controlled shutdown.')
+      r = Math.max(0, r - 0.02 * dt)
+    }
+    const tau = t - scramAt
+    const tip = tau >= 0 ? tipAmp * (1 - Math.exp(-tau / 0.5)) * Math.exp(-tau / 4) : 0
+    if (tip > 0.3 * beta) once('tip', t, 'critical', 'Graphite tips insert positive reactivity as the rods enter.')
+
+    const v = Math.max(0, Math.min(1, (Tc - 600) / 40))
+    const alpha = v * v * (3 - 2 * v)
+    const rho_c = rodWorth(r) + RHO_TRIM + tip
+    const rho_v = 4 * beta * alpha
+    const rho_d = -2.5e-5 * (Tf - 600)
+    const rho_x = -0.025 * Xe
     const rho = rho_c + rho_v + rho_d + rho_x
-    const dn = ((rho - beta) / Lambda) * n + lam * C
-    const dC = beta / Lambda * n - lam * C
-    n = Math.max(1e-3, n + dn * dt)
-    C = Math.max(0, C + dC * dt)
-    // Xenon burnup + iodine chain
-    const gammaI = 0.061, gammaX = 0.003, lI = 2.9e-5, lX = 2.1e-5
-    const sigmaXe = 2.65e-22, phi = n * 3e14
-    const dI = gammaI * n * 1e15 * 5e-6 - lI * I
-    const dX = gammaX * n * 1e15 * 5e-6 + lI * I - lX * Xe - sigmaXe * phi * Xe
-    I = Math.max(0, I + dI * dt)
-    Xe = Math.max(0, Xe + dX * dt)
-    Tf = Tf + (n * 3200 / 3200 * 800 - (Tf - Tc) * 0.02) * dt
-    Tc = Tc + ((Tf - Tc) * 0.005 - Math.max(0, (Tc - 285)) * 0.02 * (flow / 8000)) * dt
+
     series.push({
-      t,
-      power: n * 3200,        // MW
-      n,
-      C,
-      I,
-      Xe,
-      Tf,
-      Tc,
-      alpha,
-      flow,
-      rho,
-      rho_c,
-      rho_v,
-      rho_d,
-      rho_x,
+      t, power: n * 3200, n, C, I, Xe,
+      Tf: Tf - 273.15, Tc: Tc - 273.15,
+      alpha, flow, rho, rho_c, rho_v, rho_d, rho_x,
     })
+    if (rho > beta) once('prompt', t, 'critical', `Prompt critical: ρ/β = ${(rho / beta).toFixed(2)}. Power runs away.`)
+    if (alpha > 0.3) once('boil', t, 'warning', `Boiling: void fraction ${(alpha * 100).toFixed(0)} %, positive void feedback engaging.`)
+    if (Tf - 273.15 > MELT_LINE) once('melt', t, 'critical', 'Fuel centreline exceeds 2800 °C. Meltdown.')
+
+    // Prompt jump below β; above it, exponential growth on the prompt timescale.
+    n = rho < 0.9 * beta
+      ? (beta * C) / (beta - rho)
+      : Math.min(300, n * Math.exp(Math.min(5, Math.max(0.1 * beta, rho - beta) / Lambda * dt)))
+    if (n > 100) once('rupture', t, 'critical', 'Over 100× nominal power. Vessel rupture.')
+    C += lam * (n - C) * dt
+    const P = n * 3200
+    Tf += (P - H_FC * (Tf - Tc)) / C_FUEL * dt
+    Tc += (H_FC * (Tf - Tc) - M_DOT_CP * flowMult * (Tc - T_IN)) / C_COOL * dt
+    I  += 2.87e-5 * (n - I) * dt
+    Xe += (2.7e-4 * I + 1.1e-5 * n - (2.11e-5 + 2.6e-4 * n) * Xe) * dt
   }
-  // Emit a couple of illustrative events for the timeline.
-  if (rod > 90) events.push({ t: 2, severity: 'critical', text: 'Graphite tip inserts positive reactivity — prompt critical excursion.' })
-  if (series.some(s => s.Tf > MELT_LINE)) events.push({ t: series.find(s => s.Tf > MELT_LINE).t, severity: 'critical', text: 'Fuel centreline exceeds 2800 °C — meltdown.' })
-  const finalPower = series[series.length - 1].power
-  const verdict = finalPower > 20000 ? 'meltdown' : finalPower > 6000 ? 'runaway' : 'stable'
-  return { series, events, verdict, _fallback: true }
+  const end = series[series.length - 1]
+  const verdict = seen.melt || seen.rupture ? 'meltdown'
+    : seen.prompt ? 'runaway'
+    : end.n < 0.01 ? (end.Xe > 1.2 ? 'shutdown-poisoned' : 'scram-safe')
+    : 'stable'
+  return { series, events, verdict }
 }
 
 // ─── Reactor core canvas — rectangular fuel-channel grid ──────
@@ -577,6 +595,9 @@ function fluxColor(f) {
 }
 
 // ─── Chart drawing helpers (canvas 2D) ─────────────────────────
+// Axis and label ink from the theme's text channel, so it reads on both themes.
+const axisInk = (alpha) => cssRgb('--ink-1-c', alpha)
+
 function prepCanvas(canvas) {
   if (!canvas || !canvas.parentElement) return null
   const parent = canvas.parentElement
@@ -599,24 +620,32 @@ function axes(ctx, w, h, tMin, tMax, vMin, vMax, opts = {}) {
   const padL = opts.padL ?? 46, padR = opts.padR ?? 8, padT = opts.padT ?? 10, padB = opts.padB ?? 22
   const cw = w - padL - padR
   const ch = h - padT - padB
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+  ctx.strokeStyle = axisInk(0.1)
   ctx.lineWidth = 1
   ctx.font = '10px ui-monospace, Menlo, monospace'
   for (let i = 0; i <= 4; i++) {
     const y = padT + (i / 4) * ch
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke()
     const v = vMax - (i / 4) * (vMax - vMin)
-    ctx.fillStyle = 'rgba(255,255,255,0.4)'
+    ctx.fillStyle = axisInk(0.6)
     ctx.fillText(formatNum(v), 2, y + 4)
   }
   for (let i = 0; i <= 4; i++) {
     const x = padL + (i / 4) * cw
     ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke()
     const t = tMin + (i / 4) * (tMax - tMin)
-    ctx.fillStyle = 'rgba(255,255,255,0.4)'
+    ctx.fillStyle = axisInk(0.6)
     ctx.fillText(t.toFixed(1) + 's', x - 12, h - 6)
   }
   return { padL, padR, padT, padB, cw, ch, xOf: (t) => padL + (t - tMin) / (tMax - tMin || 1) * cw, yOf: (v) => padT + (1 - (v - vMin) / (vMax - vMin || 1)) * ch }
+}
+
+// Keep a flat line flat: never zoom an axis in past 2 % of its value.
+function padRange(lo, hi, minSpan = 0) {
+  const span = Math.max(minSpan, Math.max(Math.abs(lo), Math.abs(hi)) * 0.02, 1e-9)
+  if (hi - lo >= span) return [lo, hi]
+  const mid = (lo + hi) / 2
+  return [mid - span / 2, mid + span / 2]
 }
 
 function formatNum(v) {
@@ -641,7 +670,7 @@ function drawLineChart(canvas, data, series, opts = {}) {
     if (v > vMax) vMax = v
   }
   if (!Number.isFinite(vMin) || !Number.isFinite(vMax)) return
-  if (vMin === vMax) { vMin -= 1; vMax += 1 }
+  ;[vMin, vMax] = padRange(vMin, vMax, opts.log ? 0.2 : 0)
   const pad = (vMax - vMin) * 0.08
   vMin -= pad; vMax += pad
   const A = axes(ctx, w, h, tMin, tMax, vMin, vMax)
@@ -674,7 +703,7 @@ function drawLineChart(canvas, data, series, opts = {}) {
   }
 
   if (opts.yLabel) {
-    ctx.fillStyle = 'rgba(255,255,255,0.5)'
+    ctx.fillStyle = axisInk(0.65)
     ctx.font = '10px ui-monospace, Menlo, monospace'
     ctx.fillText(opts.yLabel, 4, 10)
   }
@@ -703,7 +732,7 @@ function drawStackedArea(canvas, data, series, opts = {}) {
   const A = axes(ctx, w, h, tMin, tMax, vMin, vMax)
 
   // Zero line
-  ctx.strokeStyle = 'rgba(255,255,255,0.2)'
+  ctx.strokeStyle = axisInk(0.2)
   ctx.setLineDash([3, 3])
   ctx.beginPath(); ctx.moveTo(A.padL, A.yOf(0)); ctx.lineTo(A.padL + A.cw, A.yOf(0)); ctx.stroke()
   ctx.setLineDash([])
@@ -723,7 +752,7 @@ function drawStackedArea(canvas, data, series, opts = {}) {
     ctx.stroke()
   }
   if (opts.yLabel) {
-    ctx.fillStyle = 'rgba(255,255,255,0.5)'
+    ctx.fillStyle = axisInk(0.65)
     ctx.font = '10px ui-monospace, Menlo, monospace'
     ctx.fillText(opts.yLabel, 4, 10)
   }
@@ -742,13 +771,13 @@ function drawDualAxis(canvas, data, opts = {}) {
     if (rv < rMin) rMin = rv; if (rv > rMax) rMax = rv
   }
   if (!Number.isFinite(lMin)) return
-  if (lMin === lMax) { lMin -= 1; lMax += 1 }
-  if (rMin === rMax) { rMin -= 1; rMax += 1 }
+  ;[lMin, lMax] = padRange(lMin, lMax)
+  ;[rMin, rMax] = padRange(rMin, rMax)
   // include meltdown line
   if (opts.leftHLine != null) lMax = Math.max(lMax, opts.leftHLine * 1.05)
   const padL = 46, padR = 40, padT = 10, padB = 22
   const cw = w - padL - padR, ch = h - padT - padB
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+  ctx.strokeStyle = axisInk(0.1)
   ctx.lineWidth = 1
   ctx.font = '10px ui-monospace, Menlo, monospace'
   for (let i = 0; i <= 4; i++) {
@@ -765,7 +794,7 @@ function drawDualAxis(canvas, data, opts = {}) {
     const x = padL + (i / 4) * cw
     ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke()
     const t = tMin + (i / 4) * (tMax - tMin)
-    ctx.fillStyle = 'rgba(255,255,255,0.4)'
+    ctx.fillStyle = axisInk(0.6)
     ctx.fillText(t.toFixed(1) + 's', x - 12, h - 6)
   }
   const yL = (v) => padT + (1 - (v - lMin) / (lMax - lMin || 1)) * ch
@@ -1079,14 +1108,14 @@ function RadRow({ swatch, title, detail, eq, feynman }) {
 // evaluated data (log yield vs mass number).
 function FissionYieldChart({ height = 140 }) {
   const canvasRef = useRef(null)
+  const theme = useSiteTheme()
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const parent = canvas.parentElement
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const w = parent.clientWidth, h = height
+    // Own width, not the parent's: that includes the panel padding.
+    const w = canvas.clientWidth, h = height
     canvas.width = w * dpr; canvas.height = h * dpr
-    canvas.style.width = w + 'px'; canvas.style.height = h + 'px'
     const ctx = canvas.getContext('2d')
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, w, h)
@@ -1101,18 +1130,18 @@ function FissionYieldChart({ height = 140 }) {
     const yMax = 7
 
     // Axes
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)'
+    ctx.strokeStyle = axisInk(0.1)
     ctx.lineWidth = 1
     for (let i = 0; i <= 4; i++) {
       const y = padT + (i / 4) * ch
       ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke()
-      ctx.fillStyle = 'rgba(255,255,255,0.4)'
+      ctx.fillStyle = axisInk(0.6)
       ctx.font = '9px ui-monospace, Menlo, monospace'
       ctx.fillText((yMax - (i / 4) * yMax).toFixed(0) + '%', 2, y + 3)
     }
     for (let a = 80; a <= 160; a += 20) {
       const x = padL + (a - aMin) / (aMax - aMin) * cw
-      ctx.fillStyle = 'rgba(255,255,255,0.4)'
+      ctx.fillStyle = axisInk(0.6)
       ctx.fillText(`A=${a}`, x - 12, h - 6)
     }
 
@@ -1150,13 +1179,13 @@ function FissionYieldChart({ height = 140 }) {
       const y = padT + (1 - yieldAt(a) / yMax) * ch
       ctx.fillStyle = colour
       ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = 'rgba(255,255,255,0.85)'
+      ctx.fillStyle = axisInk(0.85)
       ctx.font = '9px ui-monospace, Menlo, monospace'
       ctx.fillText(lbl, x - 15, y - 6)
     }
     mark(92, '#22d3ee', 'Kr-92')
     mark(141, '#f472b6', 'Ba-141')
-  }, [height])
+  }, [height, theme])
   return <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height }} />
 }
 
@@ -1250,13 +1279,13 @@ function FuelBurnupCard() {
 export default function Chernobyl() {
   useEffect(() => { document.title = 'Chernobyl RBMK · Sid' }, [])
 
-  // Scenario preset — snaps sliders to preset values.
-  const [scenario, setScenario] = useState('nominal')
-
   // rod position + coolant flow survive reload — the two knobs anyone
   // would want to share via URL to reproduce a scenario.
   const [rod, setRod]           = useQueryState('rod',  60,   { parse: parseNumChernobyl, serialize: serializeNumChernobyl })
   const [flow, setFlow]         = useQueryState('flow', 8000, { parse: parseNumChernobyl, serialize: serializeNumChernobyl })
+  // Scenario preset — snaps sliders to preset values. A shared ?rod= / ?flow=
+  // link opens as Custom, otherwise the nominal snap would overwrite it.
+  const [scenario, setScenario] = useState(() => (rod === 60 && flow === 8000 ? 'nominal' : 'custom'))
   const [powerSet, setPowerSet] = useState(3200)
   const [xenon0, setXenon0]     = useState(1.0)
   const [duration, setDuration] = useState(60)
@@ -1269,8 +1298,16 @@ export default function Chernobyl() {
     setRod(s.rod); setFlow(s.flow); setPowerSet(s.power); setXenon0(s.xenon)
   }, [scenario])
 
+  // Moving a slider by hand leaves the preset: presets are scripted on the
+  // server, Custom is what runs the values shown here.
+  const tune = (current, set) => (v) => {
+    if (!Number.isFinite(v) || v === current) return
+    setScenario('custom')
+    set(v)
+  }
+
   // Series + events + verdict
-  const [data, setData] = useState(() => fallbackSeries({ rod: 60, flow: 8000, power: 3200, xenon: 1.0, duration: 60, dt: 0.05 }))
+  const [data, setData] = useState(() => fallbackSeries({ rod, flow, power: 3200, xenon: 1.0, duration: 60, dt: 0.05 }))
   const [beLoading, setBeLoading] = useState(false)
   const [beError, setBeError]     = useState('')
   const [az5Fired, setAz5Fired]   = useState(false)
@@ -1282,12 +1319,13 @@ export default function Chernobyl() {
     setGridEvents(prev => [ev, ...prev].slice(0, 6))
   }, [])
 
-  // Recompute the local fallback on any slider change so charts move.
+  // Recompute the preview on any control change so the charts move. A server
+  // result stays up until the next change.
   useEffect(() => {
     if (beLoading) return
-    setData(prev => (prev && !prev._fallback ? prev : fallbackSeries({ rod, flow, power: powerSet, xenon: xenon0, duration, dt })))
+    setData(fallbackSeries({ rod, flow, power: powerSet, xenon: xenon0, duration, dt, scenario }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rod, flow, powerSet, xenon0, duration, dt])
+  }, [rod, flow, powerSet, xenon0, duration, dt, scenario])
 
   // Fetch scenario list (informational only).
   useEffect(() => {
@@ -1306,35 +1344,35 @@ export default function Chernobyl() {
       const r = await callSimulate(body)
       if (r && r.series) setData(r)
       else if (r && Array.isArray(r?.data?.series)) setData(r.data)
-      else if (r) setData({ ...fallbackSeries({ rod, flow, power: powerSet, xenon: xenon0, duration, dt }), _partial: true, ...r })
+      else throw new Error('The server returned no data')
     } catch (e) {
-      setBeError(e?.message || 'Server compute failed — showing client-side fallback.')
-      setData(fallbackSeries({ rod, flow, power: powerSet, xenon: xenon0, duration, dt }))
+      setBeError(`${e?.message || 'Server compute failed'} — showing the in-browser preview instead.`)
+      setData(fallbackSeries({ rod, flow, power: powerSet, xenon: xenon0, duration, dt, scenario }))
     } finally {
       setBeLoading(false)
     }
   }, [rod, flow, powerSet, xenon0, duration, dt, scenario])
 
+  // AZ-5 always runs the 1986 script, so the desk snaps to that starting state.
   const fireAz5 = useCallback(async () => {
     setBeError('')
     setAz5Fired(true)
     setBeLoading(true)
+    setScenario('az5-scram')
     try {
-      const r = await callAz5({ rod, flow, power: powerSet, xenon: xenon0, duration, dt })
-      if (r && r.series) setData(r)
-      else if (r && Array.isArray(r?.data?.series)) setData(r.data)
-      else setData({ ...fallbackSeries({ rod: 95, flow, power: powerSet, xenon: xenon0, duration, dt }), _partial: !!r, ...(r || {}) })
+      const r = await callAz5()
+      const out = r?.series ? r : r?.data
+      if (!Array.isArray(out?.series)) throw new Error('The server returned no data')
+      setData(out)
     } catch (e) {
-      setBeError(e?.message || 'AZ-5 endpoint unavailable — showing client-side fallback.')
-      // Local AZ-5 mimic: full rod withdrawal at start, positive tip effect.
-      setScenario('az5-scram')
-      setRod(95)
-      setData(fallbackSeries({ rod: 95, flow, power: powerSet, xenon: xenon0, duration, dt }))
+      setBeError(`${e?.message || 'AZ-5 endpoint unavailable'} — showing the in-browser preview instead.`)
+      const s = SCENARIOS['az5-scram']
+      setData(fallbackSeries({ ...s, duration: 60, dt: 0.05, scenario: 'az5-scram' }))
     } finally {
       setBeLoading(false)
       setTimeout(() => setAz5Fired(false), 800)
     }
-  }, [rod, flow, powerSet, xenon0, duration, dt])
+  }, [])
 
   const reset = () => {
     setScenario('nominal')
@@ -1355,27 +1393,34 @@ export default function Chernobyl() {
         // Accept FE fallback keys, BE-v1 keys (power_MW / T_fuel / rho_control …),
         // and normalize into a single FE-side shape used by every chart + panel.
         power:   q.power   ?? q.power_MW   ?? 0,
-        Tf:      q.Tf      ?? q.T_fuel     ?? 0,
-        Tc:      q.Tc      ?? q.T_coolant  ?? 0,
+        // The server works in kelvin; every readout here is °C.
+        Tf:      q.Tf      ?? (Number.isFinite(q.T_fuel)    ? q.T_fuel - 273.15    : 0),
+        Tc:      q.Tc      ?? (Number.isFinite(q.T_coolant) ? q.T_coolant - 273.15 : 0),
         rod:     q.rod     ?? q.rod_pos    ?? 0,
         rho:     q.rho     ?? q.rho_total  ?? 0,
         rhoRod:  q.rhoRod  ?? q.rho_c      ?? q.rho_control ?? 0,
         rhoVoid: q.rhoVoid ?? q.rho_v      ?? q.rho_void    ?? 0,
         rhoD:    q.rhoD    ?? q.rho_d      ?? q.rho_doppler ?? 0,
         rhoXe:   q.rhoXe   ?? q.rho_x      ?? q.rho_xenon   ?? 0,
-        Xe:      q.Xe      ?? q.xenon      ?? 0,
-        I:       q.I       ?? q.iodine     ?? 0,
+        // Both isotopes relative to full-power equilibrium.
+        Xe:      q.Xe      ?? q.xenon_rel  ?? 0,
+        I:       q.I       ?? (q.iodine ?? 0) / IODINE_EQ,
         alpha:   q.alpha   ?? q.void       ?? 0,
         // Flow arrives as either `flow` (fallback) or `Wcool` / bare BE `flow`.
         Wcool:   q.Wcool   ?? q.flow       ?? 0,
-        // Delayed-neutron precursor sum: fallback writes single-group `C`.
+        // Delayed-neutron precursors: the preview's one group, or the server's six.
         Csum:    q.Csum    ?? q.C          ?? q.precursors  ?? 0,
       }
     })
     return downsample(normalized, 800)
   }, [data])
 
-  const events = data?.events || []
+  // Server events are { level: 'crit' | 'warn' | 'info', msg }.
+  const events = (data?.events || []).map(e => ({
+    ...e,
+    severity: e.severity ?? ({ crit: 'critical', warn: 'warning' }[e.level] || e.level),
+    text: e.text ?? e.msg,
+  }))
   const verdict = data?.verdict || 'stable'
 
   // Current-state readouts (last sample).
@@ -1405,7 +1450,7 @@ export default function Chernobyl() {
 
   // Xe-135 relative to equilibrium (fallback stores Xe on a 1e15 scale).
   const xenonRel = useMemo(() => {
-    const raw = last?.Xe ? last.Xe / 1e15 : xenon0
+    const raw = last ? last.Xe : xenon0
     return Math.max(0, Math.min(4, Number.isFinite(raw) ? raw : xenon0))
   }, [last, xenon0])
 
@@ -1441,7 +1486,8 @@ export default function Chernobyl() {
   const chartVoidRef  = useRef(null)
   const chartCRef     = useRef(null)
 
-  // Paint every chart whenever data changes.
+  // Paint every chart whenever data or the theme changes.
+  const theme = useSiteTheme()
   useEffect(() => {
     const paint = () => {
       drawLineChart(chartPowerRef.current, display,
@@ -1460,7 +1506,7 @@ export default function Chernobyl() {
         [
           { key: 'Xe', color: '#a78bfa' },
           { key: 'I',  color: '#fbbf24' },
-        ], { log: true, yLabel: 'log₁₀ conc.' })
+        ], { yLabel: '× equilibrium' })
       drawLineChart(chartVoidRef.current, display,
         [
           { key: 'alpha', color: '#f472b6' },
@@ -1474,7 +1520,7 @@ export default function Chernobyl() {
     const onResize = () => paint()
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
-  }, [display])
+  }, [display, theme])
 
   return (
     <div className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-28 pb-16 px-3 sm:px-6 overflow-x-clip'
@@ -1557,7 +1603,7 @@ export default function Chernobyl() {
               voidFrac={Math.max(0, Math.min(1, last?.alpha ?? 0))}
             />
             {/* Control desk — dark instrument island in both themes */}
-            <div data-theme='dark' className='glass-surface rounded-card p-4 flex-1 flex items-center'>
+            <div data-theme='dark' className='glass-surface rounded-card p-4 flex-1 flex items-center' style={{ background: 'var(--surface-1)' }}>
               <ScramButton onFire={fireAz5} disabled={beLoading} fired={az5Fired} />
             </div>
           </div>
@@ -1570,7 +1616,7 @@ export default function Chernobyl() {
 
         {/* ── 2 · Reactor core + Controls (mobile stack) ───────── */}
         <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
-          <div className='luxe-glass p-3'>
+          <div className='luxe-glass p-3 min-w-0'>
             <div className='flex items-center justify-between mb-2'>
               <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] flex items-center gap-1'>
                 <FireFilled /> — Core elevation · neutron transport
@@ -1658,7 +1704,7 @@ export default function Chernobyl() {
               </div>
               <div className='flex items-center gap-2'>
                 <div className='flex-1 min-w-0'>
-                  <Slider min={0} max={100} step={1} value={rod} onChange={setRod}
+                  <Slider min={0} max={100} step={1} value={rod} onChange={tune(rod, setRod)}
                     accent='rose'
                     marks={{ 0: '0', 90: { label: <span className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[10px]'>90</span> }, 100: '100' }}
                     tooltip={{ open: false }} />
@@ -1667,11 +1713,11 @@ export default function Chernobyl() {
                   size='small'
                   min={0} max={100} step={1} precision={0}
                   parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
-                  value={rod} onChange={v => Number.isFinite(v) && setRod(v)}
+                  value={rod} onChange={tune(rod, setRod)}
                   className={`w-[92px] shrink-0 font-mono ${rod > 90 ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'}`}
                   onBlur={(e) => {
                     const n = Number(e.target.value)
-                    if (Number.isFinite(n)) setRod(Math.min(100, Math.max(0, n)))
+                    if (Number.isFinite(n)) tune(rod, setRod)(Math.min(100, Math.max(0, n)))
                   }}
                 />
               </div>
@@ -1690,17 +1736,17 @@ export default function Chernobyl() {
               </div>
               <div className='flex items-center gap-2'>
                 <div className='flex-1 min-w-0'>
-                  <Slider min={500} max={12000} step={100} value={flow} onChange={setFlow} accent='cyan' tooltip={{ open: false }} />
+                  <Slider min={500} max={12000} step={100} value={flow} onChange={tune(flow, setFlow)} accent='cyan' tooltip={{ open: false }} />
                 </div>
                 <InputNumber
                   size='small'
                   min={500} max={12000} step={100} precision={0}
                   parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
-                  value={flow} onChange={v => Number.isFinite(v) && setFlow(v)}
+                  value={flow} onChange={tune(flow, setFlow)}
                   className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
                   onBlur={(e) => {
                     const n = Number(e.target.value)
-                    if (Number.isFinite(n)) setFlow(Math.min(12000, Math.max(500, n)))
+                    if (Number.isFinite(n)) tune(flow, setFlow)(Math.min(12000, Math.max(500, n)))
                   }}
                 />
               </div>
@@ -1715,17 +1761,17 @@ export default function Chernobyl() {
               </div>
               <div className='flex items-center gap-2'>
                 <div className='flex-1 min-w-0'>
-                  <Slider min={50} max={4200} step={10} value={powerSet} onChange={setPowerSet} accent='amber' tooltip={{ open: false }} />
+                  <Slider min={50} max={4200} step={10} value={powerSet} onChange={tune(powerSet, setPowerSet)} accent='amber' tooltip={{ open: false }} />
                 </div>
                 <InputNumber
                   size='small'
                   min={50} max={4200} step={10} precision={0}
                   parser={(v) => (v ?? '').replace(/[^-0-9]/g, '')}
-                  value={powerSet} onChange={v => Number.isFinite(v) && setPowerSet(v)}
+                  value={powerSet} onChange={tune(powerSet, setPowerSet)}
                   className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
                   onBlur={(e) => {
                     const n = Number(e.target.value)
-                    if (Number.isFinite(n)) setPowerSet(Math.min(4200, Math.max(50, n)))
+                    if (Number.isFinite(n)) tune(powerSet, setPowerSet)(Math.min(4200, Math.max(50, n)))
                   }}
                 />
               </div>
@@ -1740,16 +1786,16 @@ export default function Chernobyl() {
               </div>
               <div className='flex items-center gap-2'>
                 <div className='flex-1 min-w-0'>
-                  <Slider min={0} max={4} step={0.05} value={xenon0} onChange={setXenon0} accent='fuchsia' tooltip={{ open: false }} />
+                  <Slider min={0} max={4} step={0.05} value={xenon0} onChange={tune(xenon0, setXenon0)} accent='fuchsia' tooltip={{ open: false }} />
                 </div>
                 <InputNumber
                   size='small'
                   min={0} max={4} step={0.05} precision={2}
-                  value={xenon0} onChange={v => Number.isFinite(v) && setXenon0(v)}
+                  value={xenon0} onChange={tune(xenon0, setXenon0)}
                   className='w-[92px] shrink-0 font-mono text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'
                   onBlur={(e) => {
                     const n = Number(e.target.value)
-                    if (Number.isFinite(n)) setXenon0(Math.min(4, Math.max(0, n)))
+                    if (Number.isFinite(n)) tune(xenon0, setXenon0)(Math.min(4, Math.max(0, n)))
                   }}
                 />
               </div>
@@ -2053,6 +2099,8 @@ function VerdictBadge({ verdict }) {
   const map = {
     stable:   { c: 'bg-emerald-500/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-emerald-500/40', label: 'STABLE' },
     runaway:  { c: 'bg-amber-500/15 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] border-amber-500/40',       label: 'RUNAWAY' },
+    'scram-safe':        { c: 'bg-emerald-500/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-emerald-500/40', label: 'SAFE SHUTDOWN' },
+    'shutdown-poisoned': { c: 'bg-amber-500/15 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] border-amber-500/40', label: 'SHUT DOWN · XENON-POISONED' },
     meltdown: { c: 'bg-rose-500/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-rose-500/40',          label: 'MELTDOWN' },
   }
   const m = map[verdict] || map.stable

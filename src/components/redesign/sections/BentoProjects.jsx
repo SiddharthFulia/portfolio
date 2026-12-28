@@ -19,7 +19,7 @@ export const PROJECTS = [
     blurb: "Stockfish 17 in WASM, 10 variants, 3,700 openings, 100k puzzles with per-user Elo, online play with clocks.", stack: ["WASM", "Web Workers", "SQLite"] },
   { title: "Passionfruit", tag: "Production", size: "wide", href: "https://getpassionfruit.com", media: null, poster: "/media/passionfruit.jpg",
     blurb: "100+ APIs, GA4/GSC pipelines across 200+ sites, RabbitMQ at 10K jobs/day.", stack: ["Node", "RabbitMQ", "BigQuery"] },
-  { title: "Cinema", tag: "AI · Local 5090", size: "tall", href: "/cinema", media: "/media/cinema.mp4", poster: "/media/cinema.jpg",
+  { title: "Cinema", tag: "AI · Local 5090", size: "tall", href: "/ai/video?tab=cinema", media: "/media/cinema.mp4", poster: "/media/cinema.jpg",
     blurb: "Prompt → shot list → render queue → stitched film.", stack: ["ComfyUI", "Wan", "FFmpeg"] },
   { title: "GrabPhisher", tag: "Research · Published", size: "sm", href: "https://github.com/", poster: null,
     blurb: "EvolveGCN + Node2vec phishing detection on Ethereum.", stack: ["PyTorch", "GNN"] },

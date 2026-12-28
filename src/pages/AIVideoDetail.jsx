@@ -2,6 +2,8 @@ import { Button } from '../components/ui'
 import { DownloadOutlined, LinkOutlined } from '@ant-design/icons'
 import JobDetailPage from '../components/JobDetailPage'
 import { getJobStatus } from '../api/ai'
+import { notice } from '../lib/notice'
+import saveVideo from '../components/aiVideo/saveVideo'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 const resolveVideoUrl = (url) => (url?.startsWith('http') ? url : `${BE_URL}${url}`)
@@ -18,12 +20,10 @@ function VideoOutput({ job }) {
           <p className="text-ink-3 text-xs italic border-l-2 border-line-strong pl-3 whitespace-pre-line">{job.caption}</p>
         )}
         <div className="flex flex-wrap gap-2 pt-1">
-          <Button onClick={() => {
-            const a = document.createElement('a')
-            a.href = url; a.download = `${job.videoId || 'ai-video'}.mp4`; a.target = '_blank'; a.click()
-          }} icon={<DownloadOutlined />}>Save MP4</Button>
+          <Button size="large" className="!min-h-[44px]" icon={<DownloadOutlined />}
+            onClick={() => saveVideo(url, `${job.videoId || 'ai-video'}.mp4`).catch((e) => notice.error(e.message))}>Save MP4</Button>
           <a href={url} target="_blank" rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent transition-colors break-all">
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent transition-colors break-all">
             <LinkOutlined /><span className="truncate max-w-[300px]">{url}</span>
           </a>
         </div>
@@ -59,7 +59,7 @@ export default function AIVideoDetail() {
     lane="video"
     title="AI Video"
     accentClass="text-ink-1"
-    backTo="/ai-video"
+    backTo="/ai/video"
     getStatus={getJobStatus}
     idKey="videoId"
     renderOutput={(job) => <VideoOutput job={job} />}

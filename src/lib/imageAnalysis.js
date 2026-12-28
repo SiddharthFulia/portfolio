@@ -49,29 +49,6 @@ export function hexToRgb(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
-// WCAG-style contrast pick — used to choose the QR foreground / background
-// pair from the BE-returned palette. Always picks the two swatches with the
-// largest luminance delta so the QR reads reliably at any zoom.
-export function pickContrastPair(colors) {
-  if (!colors || colors.length < 2) return null
-  const lum = (hex) => {
-    const [r, g, b] = hexToRgb(hex).map((v) => v / 255).map((v) =>
-      v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4),
-    )
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-  }
-  let best = { a: colors[0], b: colors[1], ratio: 0 }
-  for (let i = 0; i < colors.length; i++) {
-    for (let j = i + 1; j < colors.length; j++) {
-      const l1 = lum(colors[i].hex)
-      const l2 = lum(colors[j].hex)
-      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)
-      if (ratio > best.ratio) best = { a: colors[i], b: colors[j], ratio }
-    }
-  }
-  return best
-}
-
 // Derive a full editor state (matching QRCompiler's setters) from a
 // BE-returned palette + optional aesthetic hints. Reused by Vision Studio
 // and the Tattoo Studio to preserve the "Use this style" affordance.

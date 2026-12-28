@@ -158,6 +158,12 @@ function createBoard() {
 // posCounts. We don't include halfMove / fullMove counters since FIDE
 // repetition rule ignores them — repeated positions count as draw even
 // with different clocks.
+// Track how often the current position has occurred (threefold repetition).
+function countPosition(state, delta) {
+  const key = positionKey(state)
+  state.posCounts.set(key, Math.max(0, (state.posCounts.get(key) || 0) + delta))
+}
+
 function positionKey(state) {
   // 64-char piece layout. Lowercase for black, uppercase for white.
   // EMPTY squares emit a dot (cheaper than RLE for a memoized key).
@@ -781,8 +787,11 @@ export default function ChessEngine() {
   const [dragSq, setDragSq] = useState(null) // sq120 of piece being dragged (for ghost opacity)
   const dragRef = useRef(null) // ref to floating drag element — position updated via DOM, no re-renders
   const dragDataRef = useRef(null) // {sq120, legalMoves} during drag
+  const freshPressRef = useRef(false) // this press selected the piece, so its click must not deselect it
   const boardRef = useRef(null)
   const stateRef = useRef(gameState)
+  const aiTimerRef = useRef(null)
+  useEffect(() => () => clearTimeout(aiTimerRef.current), [])
 
   useEffect(() => { stateRef.current = gameState }, [gameState])
 
@@ -857,8 +866,7 @@ export default function ChessEngine() {
     if (move.captured !== EMPTY || newState.halfMove === 0) {
       newState.posCounts = new Map()
     }
-    const key = positionKey(newState)
-    newState.posCounts.set(key, (newState.posCounts.get(key) || 0) + 1)
+    countPosition(newState, 1)
     setLastMove({ from: move.from, to: move.to })
     setSelected(null)
     setLegalMoves([])
@@ -883,6 +891,11 @@ export default function ChessEngine() {
     setBestMoves(scored.slice(0, 5))
   }, [])
 
+  // Keep the open panel in step with the board — AI replies, take-backs, resets.
+  useEffect(() => {
+    if (showBestMoves && !gameOver) computeBestMoves(cloneState(gameState))
+  }, [showBestMoves, gameState, gameOver, computeBestMoves])
+
   const runAI = useCallback((state) => {
     if (state.side !== BLACK) return
     setAiThinking(true)
@@ -892,7 +905,7 @@ export default function ChessEngine() {
     setAiInfo(prev => ({ ...prev, score: -quickEval }))
 
     // Use setTimeout to let React render the thinking state
-    setTimeout(() => {
+    aiTimerRef.current = setTimeout(() => {
       const result = searchBestMove(state, aiDepth, (info) => {
         setAiInfo({ ...info })
       })
@@ -905,21 +918,19 @@ export default function ChessEngine() {
         const aiAlg = moveToAlg(result.move, newState)
         makeMove(newState, result.move)
         newState.moveList.push(aiAlg)
+        countPosition(newState, 1)
         setLastMove({ from: result.move.from, to: result.move.to })
         setGameState(newState)
         setAiInfo({ depth: result.depth || aiDepth, nodes: result.nodes, time: result.time, score: result.score })
         setAiThinking(false)
 
         // Check game end after AI move
-        if (!checkGameEnd(newState)) {
-          // Compute best moves for player's next turn
-          computeBestMoves(newState)
-        }
+        checkGameEnd(newState)
       } else {
         setAiThinking(false)
       }
     }, 50)
-  }, [aiDepth, checkGameEnd, computeBestMoves])
+  }, [aiDepth, checkGameEnd])
 
   const handleSquareClick = useCallback((sq120) => {
     if (aiThinking || gameOver) return
@@ -932,6 +943,10 @@ export default function ChessEngine() {
     if (selected !== null) {
       // Deselect if clicking same square
       if (sq120 === selected) {
+        if (freshPressRef.current) {
+          freshPressRef.current = false
+          return
+        }
         setSelected(null)
         setLegalMoves([])
         return
@@ -988,6 +1003,7 @@ export default function ChessEngine() {
   }, [promoSquare, executeMove, checkGameEnd, runAI])
 
   const newGame = useCallback(() => {
+    clearTimeout(aiTimerRef.current)   // a queued AI reply belongs to the old game
     const s = createBoard()
     setGameState(s)
     setSelected(null)
@@ -1010,6 +1026,9 @@ export default function ChessEngine() {
 
     for (let i = 0; i < undoCount; i++) {
       if (state.history.length === 0) break
+      // Un-count the position being taken back, or replaying the same move
+      // would add up to a false threefold repetition.
+      countPosition(state, -1)
       const undo = state.history[state.history.length - 1]
 
       // Remove from captured: the last move was by (1 - state.side),
@@ -1102,11 +1121,12 @@ export default function ChessEngine() {
         if (!coords) return
         const sq120 = SQ120[coords.row * 8 + coords.col]
         if (state.board[sq120] !== EMPTY && state.colors[sq120] === WHITE) {
+          freshPressRef.current = selected !== sq120
           startDrag(sq120, e)
         }
       }
     }
-  }, [getBoardCoords, aiThinking, gameOver, promoSquare, startDrag])
+  }, [getBoardCoords, aiThinking, gameOver, promoSquare, selected, startDrag])
 
   const handleBoardMouseMove = useCallback((e) => {
     if (drawStart && e.buttons === 2) {
@@ -1639,7 +1659,7 @@ export default function ChessEngine() {
                 onClick={newGame}
                 style={{
                   flex: 1, padding: '7px 0', background: '#1e40af',
-                  border: 'none', borderRadius: '6px', color: 'var(--luxe-fg)',
+                  border: 'none', borderRadius: '6px', color: '#fff',
                   fontWeight: 600, cursor: 'pointer', fontSize: '0.78rem',
                   transition: 'background 0.15s',
                 }}
@@ -1654,7 +1674,8 @@ export default function ChessEngine() {
                 style={{
                   flex: 1, padding: '7px 0',
                   background: aiThinking || gameState.history.length === 0 ? 'var(--luxe-surface)' : '#374151',
-                  border: 'none', borderRadius: '6px', color: 'var(--luxe-fg)',
+                  border: 'none', borderRadius: '6px',
+                  color: aiThinking || gameState.history.length === 0 ? 'var(--luxe-fg)' : '#fff',
                   fontWeight: 600, cursor: aiThinking ? 'not-allowed' : 'pointer',
                   fontSize: '0.78rem', transition: 'background 0.15s',
                   opacity: aiThinking || gameState.history.length === 0 ? 0.4 : 1,
@@ -1761,10 +1782,7 @@ export default function ChessEngine() {
                 Recommended Moves
               </h3>
               <button
-                onClick={() => {
-                  setShowBestMoves(p => !p)
-                  if (!showBestMoves) computeBestMoves(stateRef.current)
-                }}
+                onClick={() => setShowBestMoves(p => !p)}
                 style={{
                   background: showBestMoves ? '#1e40af' : 'var(--luxe-surface)',
                   border: '1px solid rgba(255,255,255,0.08)',

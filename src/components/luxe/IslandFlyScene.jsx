@@ -1,5 +1,5 @@
 // IslandFlyScene — the original Home-page Three.js island scene,
-// extracted so it can live on /3d (Island Fly tab) once the new
+// extracted so it can live on /ai/3d (Island Fly tab) once the new
 // ScrollCinematicHero takes over the homepage. The auto-redirect
 // behaviour (stop on stage 2/3/4 → 3s timer → /about, /projects,
 // /contact) is preserved here so the scene still works as a navigator.
@@ -123,7 +123,7 @@ export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
             <div className="text-sm text-gray-700">
               <span className="font-semibold">Drag left or right</span> to explore
               <br />
-              <span className="text-ink-2 text-xs">Stop at each station to learn more</span>
+              <span className="text-gray-600 text-xs">Stop at each station to learn more</span>
             </div>
           </div>
         </div>

@@ -19,6 +19,8 @@ import { fmtDuration, fmtPts } from './constants'
 
 const CHUNK_SIZE = 4 * 1024 * 1024
 
+const isVideoFile = (f) => f.type?.startsWith('video/') || /\.(mp4|webm|mov|mkv|avi)$/i.test(f.name || '')
+
 const fmtBytes = (n) => {
   if (!n) return '—'
   const mb = n / (1024 * 1024)
@@ -37,6 +39,8 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
   const sockRef = useRef(null)
   const canvasRef = useRef(null)
   const canvasFeedRef = useRef(null)
+  const runRef = useRef(0)           // bumps on cancel / leave so an upload loop stops
+  const lostRef = useRef(false)      // one "connection lost" notice per drop
   const phaseRef = useRef('idle')
   phaseRef.current = phase
 
@@ -53,6 +57,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
   // Leaving the tab mid-session: tell the worker to stop so it finalises
   // the recording instead of streaming into the void.
   useEffect(() => () => {
+    runRef.current++
     if (sessionIdRef.current && ['starting', 'processing'].includes(phaseRef.current)) {
       stopSession(sessionIdRef.current).catch(() => {})
     }
@@ -60,16 +65,18 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
   }, [])
 
   const handleFile = async (f) => {
-    if (!f.type?.startsWith('video/')) {
+    if (!isVideoFile(f)) {
       notice.error('That file is not a video — drop an mp4 / webm / mov.')
       return
     }
+    const run = ++runRef.current
     setFile(f)
     setPhase('uploading')
     setProgress(0)
     setEndInfo(null)
     try {
       const { sessionId } = await createSession({ mode: 'upload', preset, budgetMs, detect })
+      if (run !== runRef.current) return
       if (!sessionId) throw new Error('No session id returned')
       sessionIdRef.current = sessionId
 
@@ -77,6 +84,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
       for (let i = 0; i < total; i++) {
         const slice = f.slice(i * CHUNK_SIZE, Math.min((i + 1) * CHUNK_SIZE, f.size))
         const res = await uploadChunk(sessionId, slice, i, total, f.name)
+        if (run !== runRef.current) return
         setProgress(Math.round(((i + 1) / total) * 100))
         if (res?.assembled) {
           setVideoUrl(res.videoUrl)
@@ -88,6 +96,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
       // confirmed assembly, surface it instead of a silent dead-end.
       throw new Error('Upload finished but the server never assembled the file')
     } catch (e) {
+      if (run !== runRef.current) return
       notice.error(e.message || 'Upload failed')
       setPhase('idle')
       setFile(null)
@@ -106,6 +115,8 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
         role: 'client',
         onEvent: (msg) => {
           if (!msg) return
+          lostRef.current = false
+          if (msg.t === 'log' || msg.t === 'progress') { feed.ingest(msg); return }
           if (msg.t === 'worker_status') { onWorkerStatus(!!msg.online); return }
           if (msg.t === 'ready') { setPhase('processing'); return }
           if (msg.t === 'event') { feed.ingest(msg); return }
@@ -124,7 +135,8 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
         onFrame: (_header, buf) => { canvasFeedRef.current?.drawJpeg(buf) },
         onStatus: (s) => onWorkerStatus(typeof s === 'boolean' ? s : !!s?.online),
         onClose: () => {
-          if (['starting', 'processing', 'saving'].includes(phaseRef.current)) {
+          if (['starting', 'processing', 'saving'].includes(phaseRef.current) && !lostRef.current) {
+            lostRef.current = true
             notice.error('Lost the live connection — the recording still finalises server-side.')
           }
         },
@@ -160,6 +172,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
   }
 
   const resetAll = () => {
+    runRef.current++
     teardownSocket()
     sessionIdRef.current = null
     setFile(null)
@@ -196,7 +209,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
         <span className='text-sm font-mono text-ink-1 truncate max-w-full sm:max-w-[24rem]'>{file?.name}</span>
         <span className='text-[11px] font-mono text-ink-3 tabular-nums'>{fmtBytes(file?.size)}</span>
         {phase === 'done' && (
-          <span className='text-[11px] font-mono text-accent-emerald inline-flex items-center gap-1'>
+          <span className='text-[11px] font-mono text-ink-2 inline-flex items-center gap-1'>
             <CheckCircleOutlined aria-hidden /> processed
           </span>
         )}
@@ -211,6 +224,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
             strokeColor='var(--accent)'
             trailColor='rgb(var(--surface-2-c))'
           />
+          <Button onClick={resetAll} className='mt-3 min-h-[44px]'>Cancel upload</Button>
         </div>
       )}
 
@@ -231,7 +245,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
             <Button onClick={resetAll} icon={<ReloadOutlined />} className='min-h-[44px]'>Pick another video</Button>
           </div>
           {!workerOnline && (
-            <p className='text-[11px] text-accent-rose'>
+            <p className='text-[11px] text-rose-brand'>
               The GPU worker is offline — processing can't start until it reconnects. Your upload is saved; try again in a bit.
             </p>
           )}
@@ -267,9 +281,12 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
 
           <div className='flex flex-wrap items-center gap-3'>
             {phase === 'saving' ? (
-              <span className='inline-flex items-center gap-2 text-sm text-ink-2'>
-                <LuxeLoader variant='generic' size='sm' /> Saving recording…
-              </span>
+              <>
+                <span className='inline-flex items-center gap-2 text-sm text-ink-2'>
+                  <LuxeLoader variant='generic' size='sm' /> Saving recording… it will also show up in Recordings.
+                </span>
+                <Button onClick={resetAll} icon={<ReloadOutlined />} className='min-h-[44px]'>Don&apos;t wait</Button>
+              </>
             ) : (
               <Button variant='danger' onClick={stop} icon={<StopOutlined />} className='min-h-[44px]'>
                 Stop
@@ -281,7 +298,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
 
       {phase === 'done' && endInfo && (
         <div className='glass-surface rounded-card p-5 space-y-3'>
-          <p className='text-[10px] uppercase tracking-wider text-accent-emerald font-mono inline-flex items-center gap-1.5'>
+          <p className='text-[10px] uppercase tracking-wider text-ink-2 font-mono inline-flex items-center gap-1.5'>
             <CheckCircleOutlined aria-hidden /> Recording saved
           </p>
           <div className='flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] font-mono text-ink-2 tabular-nums'>
@@ -295,7 +312,7 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
           )}
           <div className='flex flex-wrap items-center gap-3'>
             {endInfo.dbId && (
-              <Link to={`/sentinel/r/${endInfo.dbId}`}>
+              <Link to={`/ai/vision/sentinel/r/${endInfo.dbId}`}>
                 <Button variant='primary' icon={<PlayCircleOutlined />} className='min-h-[44px]'>Open replay</Button>
               </Link>
             )}

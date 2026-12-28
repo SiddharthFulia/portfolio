@@ -1,7 +1,7 @@
-// /realism/job/:jobId — Detail page for a single realism render.
+// /ai/video/realism/job/:jobId — Detail page for a single realism render.
 // Polls /api/ai-video/status/:id every 3 s, shows the full live log
 // stream + the finished video. Refresh-safe via the same localStorage
-// history table the main /realism page uses.
+// history table the main Realism page uses.
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -14,9 +14,11 @@ import {
   LoadingOutlined,
   CopyOutlined,
 } from "@ant-design/icons";
-import { message } from "antd";
+import { notice } from "../lib/notice";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
+import { Button } from "../components/ui";
+import saveVideo from "../components/aiVideo/saveVideo";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";
@@ -58,7 +60,7 @@ export default function RealismJob() {
   };
 
   // SSE-first watcher (3s poll fallback) — same video-lane events the
-  // worker broadcasts for /ai-video jobs.
+  // worker broadcasts for /ai/video jobs.
   useEffect(() => {
     if (!jobId) return undefined;
     pollRef.current = watchJob(jobId, {
@@ -83,26 +85,28 @@ export default function RealismJob() {
   }, [jobId]);
 
   const videoUrl = row?.videoUrl || row?.video || null;
-  const status   = row?.status   || "queued";
+  const lost     = !row && !!err;   // unknown id, or the server never answered
+  const status   = row?.status   || (lost ? "unavailable" : "queued");
   const isDone   = status === "completed" && !!videoUrl;
-  const isFailed = status === "failed";
+  const isFailed = status === "failed" || lost;
 
   return (
-    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden">
       <AmbientBackdrop hues={["var(--rose)", "var(--cat-ai)"]} />
 
       <div className="relative z-10 max-w-5xl mx-auto">
         <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="eyebrow">~/realism/job</p>
+            <p className="eyebrow">~/ai/video/realism/job</p>
             <h1 className="mt-2 font-poppins font-black text-2xl sm:text-3xl truncate max-w-2xl" title={entry?.title || jobId}>
               {entry?.title || "Untitled render"}
             </h1>
             <p className="mt-1 text-[11px] text-ink-3 font-mono break-all">
               {jobId}
               <button
-                onClick={() => { navigator.clipboard.writeText(jobId).then(() => message.success("Copied")); }}
-                className="ml-2 text-ink-2 hover:text-ink-1"
+                onClick={() => { navigator.clipboard.writeText(jobId).then(() => notice.success("Copied"), () => notice.error("Copy was blocked by the browser")); }}
+                aria-label="Copy job id"
+                className="inline-grid h-11 w-11 place-items-center text-ink-2 hover:text-ink-1"
               >
                 <CopyOutlined />
               </button>
@@ -110,13 +114,13 @@ export default function RealismJob() {
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <button
-              onClick={() => navigate("/realism/library")}
+              onClick={() => navigate("/ai/video/realism/library")}
               className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-lg border border-line-strong bg-surface-1/60 hover:bg-surface-2 text-ink-1 text-xs font-semibold"
             >
               <AppstoreOutlined /> Library
             </button>
             <button
-              onClick={() => navigate("/realism")}
+              onClick={() => navigate("/ai/video/realism")}
               className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-lg bg-accent text-accent-ink hover:opacity-90 text-xs font-semibold"
             >
               New render
@@ -132,16 +136,19 @@ export default function RealismJob() {
         }`}>
           <div className="flex items-center gap-3 flex-wrap">
             <span className="text-2xl">
-              {isDone ? <CheckCircleFilled className="text-accent-emerald" /> :
-               isFailed ? <CloseCircleFilled className="text-accent-rose" /> :
+              {isDone ? <CheckCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]" /> :
+               isFailed ? <CloseCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" /> :
                <LoadingOutlined spin className="text-accent" />}
             </span>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-semibold text-ink-1">
-                {isDone ? "Render complete" : isFailed ? "Render failed" : `Worker · ${status}`}
+                {isDone ? "Render complete" : lost ? "Couldn’t open this render" : isFailed ? "Render failed" : `Worker · ${status}`}
               </p>
-              <p className="text-[11px] text-ink-2 truncate">
-                {row?.progressMessage || row?.message || (isDone ? "Video ready below." : "Streaming live updates…")}
+              <p className="text-xs text-ink-2 break-words">
+                {lost ? "The link may be old, or the job was deleted. Your finished renders are in the library."
+                  : isFailed ? (row?.error || "The worker reported no reason.")
+                  : isDone ? "Video ready below."
+                  : row?.progressMessage || row?.message || "Streaming live updates…"}
               </p>
             </div>
             {entry && (
@@ -152,22 +159,18 @@ export default function RealismJob() {
               </div>
             )}
           </div>
-          {err && <p className="mt-2 text-[11px] text-accent-rose">{err}</p>}
+          {err && <p className="mt-2 text-[11px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">{err}</p>}
         </div>
 
         {/* Video result */}
         {isDone && videoUrl && (
           <div className="mb-5 glass-surface rounded-card overflow-hidden">
-            <video src={videoUrl} controls autoPlay loop className="w-full aspect-video bg-bg" />
+            <video src={videoUrl} controls autoPlay muted loop playsInline className="w-full aspect-video bg-bg" />
             <div className="px-4 py-3 flex items-center gap-3 text-xs">
-              <a
-                href={videoUrl}
-                download
-                target="_blank" rel="noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg bg-accent text-accent-ink hover:opacity-90 font-semibold"
-              >
-                <DownloadOutlined /> Download MP4
-              </a>
+              <Button variant="primary" size="large" icon={<DownloadOutlined />}
+                onClick={() => saveVideo(videoUrl, `${jobId}.mp4`).catch((e) => notice.error(e.message))}>
+                Download MP4
+              </Button>
               <a
                 href={videoUrl} target="_blank" rel="noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-lg border border-line-strong hover:bg-surface-2 text-ink-1"
@@ -186,13 +189,13 @@ export default function RealismJob() {
             <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-ink-2">Live · worker · {logs.length} lines</p>
             <button
               onClick={fetchOnce}
-              className="ml-auto text-[10px] font-mono uppercase tracking-[0.18em] text-ink-3 hover:text-ink-1 min-h-[32px]"
+              className="ml-auto text-[10px] font-mono uppercase tracking-[0.18em] text-ink-3 hover:text-ink-1 min-h-[44px]"
             >
               <ReloadOutlined /> refresh
             </button>
           </div>
           {logs.length === 0 ? (
-            <p className="text-[11px] text-ink-3 font-mono">waiting for first log line…</p>
+            <p className="text-[11px] text-ink-3 font-mono">{isDone || isFailed ? "No log lines were kept for this job." : "waiting for first log line…"}</p>
           ) : (
             <div className="space-y-1 max-h-[480px] overflow-y-auto pr-1 text-[11px] font-mono leading-snug" data-lenis-prevent>
               {logs.map((line, i) => {
@@ -200,7 +203,7 @@ export default function RealismJob() {
                 const ts  = typeof line === "object" && line?.ts ? new Date(line.ts) : null;
                 const isErr = /error|failed|exception/i.test(msg);
                 return (
-                  <div key={i} className={`flex gap-2 ${isErr ? "text-accent-rose" : "text-ink-2"}`}>
+                  <div key={i} className={`flex gap-2 ${isErr ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-2"}`}>
                     {ts && (
                       <span className="text-ink-3 shrink-0">
                         {ts.toLocaleTimeString([], { hour12: false }).slice(3)}

@@ -11,8 +11,8 @@ import {
 import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
 
 // Shared detail page for any single job/asset in the studio stack. URL pattern:
-//   /<lane>/:id   →  /ai-video/<videoId>, /image-enhancer/<imageId>,
-//                    /lipsync/<jobId>, /audio/<jobId>, /cinema/<projectId>
+//   <tool>/:id    →  /ai/video/<videoId>, /ai/image/<imageId>, /ai/audio/<jobId>,
+//                    /ai/video/lipsync/<jobId>, /ai/video/cinema/<projectId>
 //
 // Each lane wraps this component with the right `getStatus` API caller +
 // `renderOutput` lane-specific output card. Polling, log feed, pause/resume,
@@ -20,14 +20,14 @@ import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
 //
 // Why a dedicated page (and not just a modal):
 //   • survives a hard refresh — the URL is enough to re-attach
-//   • shareable links — paste /ai-video/<id> to a friend to show progress
+//   • shareable links — paste /ai/video/<id> to a friend to show progress
 //   • avoids the "stop watching → lost track of job" trap
 //
 // Props:
 //   lane         — 'ai-video' | 'image-enhancer' | 'lipsync' | 'audio' | 'cinema'
 //   title        — Section heading ("AI Video", "Lip Sync Studio", ...)
 //   accentClass  — Tailwind text gradient for the heading
-//   backTo       — Library route to return to ("/ai-video", "/lipsync", ...)
+//   backTo       — Library route to return to ("/ai/video", "/ai/video/lipsync", ...)
 //   getStatus    — async (id) => { data, error }; returns the job row
 //   renderOutput — (job) => JSX; lane-specific completed/output card
 //   renderError? — optional (job) => JSX for failed jobs (default: generic)
@@ -39,8 +39,8 @@ import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
 const TONE_COLORS = {
   queued:     'border-line bg-surface-2/80 text-ink-2',
   processing: 'border-accent/40 bg-accent/10 text-accent',
-  completed:  'border-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald',
-  failed:     'border-accent-rose/40 bg-accent-rose/10 text-accent-rose',
+  completed:  'border-accent-emerald/40 bg-accent-emerald/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]',
+  failed:     'border-accent-rose/40 bg-accent-rose/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]',
 }
 
 const STATUS_ICON = {
@@ -118,6 +118,7 @@ export default function JobDetailPage({
       fetchStatus: async () => {
         if (pausedRef.current) return PAUSED
         const { data, error: err } = await getStatus(id)
+        if (err && /not found/i.test(err)) return null // no point retrying a wrong or deleted id
         if (err) throw new Error(err)
         return data
       },
@@ -153,6 +154,7 @@ export default function JobDetailPage({
 
   const allLogs = Array.isArray(job?.logs) ? job.logs : []
   const status = job?.status || (error ? 'failed' : 'queued')
+  const missing = !job && error === 'Job not found'
   const tone = TONE_COLORS[status] || TONE_COLORS.queued
 
   // Progress math
@@ -168,10 +170,8 @@ export default function JobDetailPage({
     : completedAt ? 100 : null
 
   return (
-    /* pt-28 (was pt-20) — the global Navbar is `fixed` and ~80px tall.
-       Old padding put the Back button right under the navbar, clipping
-       it on phones + producing a "where's the button" moment on desktop. */
-    <div className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-3 sm:px-6">
+    /* page-top clears the fixed navbar (or the AI section's sub-nav). */
+    <div className="relative min-h-screen bg-bg text-ink-1 page-top pb-16 px-3 sm:px-6">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="max-w-4xl mx-auto">
         {/* Header */}
@@ -187,7 +187,7 @@ export default function JobDetailPage({
               {title}
             </h1>
             <span className={`px-3 py-1 rounded-full border text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 ${tone}`}>
-              {STATUS_ICON[status]} {status}
+              {STATUS_ICON[status]} {missing ? 'not found' : status}
             </span>
           </div>
           <p className="text-[10px] font-mono text-ink-3 break-all">{id}</p>
@@ -213,12 +213,15 @@ export default function JobDetailPage({
 
         {/* Output / Error / In-flight body */}
         <section className="mb-5">
-          {status === 'completed' && renderOutput && renderOutput(job)}
+          {/* hideLogs lanes show their logs (and plan) inside renderOutput, so not only when done */}
+          {(status === 'completed' || (hideLogs && job)) && renderOutput && renderOutput(job)}
           {status === 'failed' && (
             renderError ? renderError(job) : (
               <div className="rounded-card border border-accent-rose/40 bg-accent-rose/10 p-4">
-                <p className="text-sm font-semibold text-accent-rose mb-1">Generation failed</p>
-                <p className="text-ink-2 text-xs leading-relaxed">{job?.error || error || 'Unknown error'}</p>
+                <p className="text-sm font-semibold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-1">{missing ? 'Job not found' : 'Generation failed'}</p>
+                <p className="text-ink-2 text-xs leading-relaxed">
+                  {missing ? 'It may have been deleted, or the link is wrong.' : job?.error || error || 'Unknown error'}
+                </p>
               </div>
             )
           )}
@@ -229,8 +232,9 @@ export default function JobDetailPage({
                 {status === 'processing' ? 'Generating…' : 'Queued…'}
               </p>
               <p className="text-[11px] text-ink-3 max-w-sm text-center px-4 leading-relaxed">
-                This page survives refreshes — close the tab and come back any time.
-                The worker keeps rendering even if you leave.
+                {error
+                  ? `Live updates stopped: ${error}. Reload the page to check again.`
+                  : 'This page survives refreshes — close the tab and come back any time. The worker keeps rendering even if you leave.'}
               </p>
             </div>
           )}
@@ -255,18 +259,18 @@ export default function JobDetailPage({
             <div className="flex items-center gap-1.5">
               {(status === 'queued' || status === 'processing') && (
                 <button type="button" onClick={() => setPaused(p => !p)}
-                  className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 min-h-[32px] rounded-full border border-line hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
+                  className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 min-h-[32px] max-md:min-h-[44px] rounded-full border border-line hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
                   {paused ? <><CaretRightOutlined className="text-[9px]" /> Resume</>
                           : <><PauseOutlined className="text-[9px]" /> Pause</>}
                 </button>
               )}
               <button type="button" onClick={refresh}
-                className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 min-h-[32px] rounded-full border border-line hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
+                className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 min-h-[32px] max-md:min-h-[44px] rounded-full border border-line hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
                 <ReloadOutlined className="text-[9px]" /> Refresh
               </button>
               {allLogs.length > 0 && (
                 <button type="button" onClick={() => setLogsOpen(true)}
-                  className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 min-h-[32px] rounded-full border border-accent/40 hover:border-accent bg-accent/10 hover:bg-accent/20 text-accent transition-colors">
+                  className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 min-h-[32px] max-md:min-h-[44px] rounded-full border border-accent/40 hover:border-accent bg-accent/10 hover:bg-accent/20 text-accent transition-colors">
                   <ExpandAltOutlined className="text-[9px]" /> Expand
                 </button>
               )}
@@ -319,7 +323,7 @@ export default function JobDetailPage({
               Worker activity · <span className="font-mono text-accent break-all">{id}</span>
             </h3>
             <button onClick={() => setLogsOpen(false)}
-              className="text-ink-2 hover:text-ink-1 text-xs px-2 py-1 min-h-[32px] rounded">✕</button>
+              className="text-ink-2 hover:text-ink-1 text-xs px-2 py-1 min-h-[44px] min-w-[44px] rounded" aria-label="Close">✕</button>
           </div>
           <div className="max-h-[65vh] overflow-y-auto p-5 bg-surface-2" data-lenis-prevent>
             {allLogs.length === 0 ? (

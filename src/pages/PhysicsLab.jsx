@@ -48,6 +48,7 @@ const serializeNum = (v) => {
 
 const DEG = Math.PI / 180
 const H = 0.004            // RK4 timestep (s)
+const STEP_N = 25          // RK4 steps per press of Step (0.1 s, so the clock visibly ticks)
 const FAN_EPS = 0.001      // rad between neighbouring fan members
 const LYAP_EPS = 1e-6      // shadow-trajectory separation for live λ
 
@@ -290,6 +291,9 @@ export default function PhysicsLab() {
 
   useEffect(() => { reseed() }, [count, ic1Deg, ic2Deg, ico1, ico2, reseed])
 
+  // Rod lengths change the geometry, so repaint even while paused.
+  useEffect(() => { clearRef.current = true }, [L1, L2])
+
   // ── Preset apply + dirty detection ──
   const applyingPresetRef = useRef(false)
   const applyPreset = (key) => {
@@ -369,7 +373,7 @@ export default function PhysicsLab() {
           n = Math.min(64, Math.floor(accRef.current / H))
           accRef.current -= n * H
         } else if (stepOnceRef.current) {
-          n = 1
+          n = STEP_N
           stepOnceRef.current = false
         }
       }
@@ -863,7 +867,7 @@ export default function PhysicsLab() {
                   {beLoading ? <><LoadingOutlined /> Computing…</> : 'Run on server'}
                 </Button>
                 <p className='text-[11px] text-ink-3 basis-full sm:basis-auto'>
-                  dt = 1 ms on the BE — far finer than the live view; current ICs + params are sent as-is.
+                  dt = 1–5 ms on the BE. Current angles, lengths, masses and g are sent as-is; damping (ζ) is a live-view effect and isn't applied here.
                 </p>
               </div>
 

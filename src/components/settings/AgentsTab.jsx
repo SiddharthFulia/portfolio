@@ -30,17 +30,19 @@ import {
 import ReactMarkdown from 'react-markdown'
 import { Button } from '../ui'
 import { notice } from '../../lib/notice'
+import { parseTable, splitBlocks, splitRow } from '../swarm/lib/blocks'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 const STORAGE_KEY = 'sid-oracle-thread-v1'
 const MODEL_KEY   = 'sid-oracle-model-v1'
 
-// The 3 Groq models we expose. Value strings mirror the /api/groq shape
-// the BE already accepts, so the agent route can forward them through.
+// The 3 Groq models we expose. Values must be in the Oracle's ALLOWED_MODELS
+// on the BE (services/agents/systemOracle.js); anything else silently runs
+// on the default.
 const MODELS = [
   { value: 'openai/gpt-oss-120b',   label: 'GPT-OSS 120B', hint: 'Most powerful · default' },
   { value: 'openai/gpt-oss-20b',    label: 'GPT-OSS 20B',  hint: 'Balanced' },
-  { value: 'llama-3.1-8b-instant',  label: '8B instant',   hint: 'Fastest' },
+  { value: 'qwen/qwen3.8-27b',      label: 'Qwen 27B',     hint: 'Different take' },
 ]
 
 const SUGGESTED = [
@@ -79,7 +81,7 @@ function CodeBlock({ className, children }) {
   }
   return (
     <div className="my-2 rounded-lg border border-line overflow-hidden bg-bg">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-surface-2/80 border-b border-gray-700">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-surface-2/80 border-b border-line">
         <span className="text-[10px] text-ink-3 font-mono">{lang || 'code'}</span>
         <button
           type="button"
@@ -87,7 +89,7 @@ function CodeBlock({ className, children }) {
           data-success={copied ? 'true' : undefined}
           className={`rounded px-1.5 py-0.5 transition-colors ${
             copied
-              ? 'text-emerald-300 bg-emerald-500/10 border border-emerald-400/40'
+              ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] bg-emerald-500/10 border border-emerald-400/40'
               : 'text-ink-3 border border-transparent hover:text-ink-1 hover:bg-ink-1/[0.04]'
           }`}
           aria-label="Copy code"
@@ -100,12 +102,18 @@ function CodeBlock({ className, children }) {
   )
 }
 const InlineCode = ({ children }) => (
-  <code className="px-1.5 py-0.5 bg-surface-2 text-cyan-300 text-xs rounded font-mono">{children}</code>
+  <code className="px-1.5 py-0.5 bg-surface-2 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] text-xs rounded font-mono">{children}</code>
 )
-const OracleMarkdown = ({ content }) => (
+const MarkdownText = ({ content }) => (
   <ReactMarkdown components={{
-    code: ({ inline, className, children }) =>
-      inline ? <InlineCode>{children}</InlineCode> : <CodeBlock className={className}>{children}</CodeBlock>,
+    // react-markdown 10 has no `inline` prop. A fenced block always ends in a
+    // newline and inline code never holds one; CodeBlock brings its own <pre>.
+    pre: ({ children }) => <>{children}</>,
+    code: ({ className, children }) => (
+      /\n/.test(String(children))
+        ? <CodeBlock className={className}>{children}</CodeBlock>
+        : <InlineCode>{children}</InlineCode>
+    ),
     p:  ({ children }) => <p  className="mb-2 last:mb-0">{children}</p>,
     ul: ({ children }) => <ul className="list-disc pl-4 mb-2 space-y-1">{children}</ul>,
     ol: ({ children }) => <ol className="list-decimal pl-4 mb-2 space-y-1">{children}</ol>,
@@ -116,13 +124,32 @@ const OracleMarkdown = ({ content }) => (
     strong: ({ children }) => <strong className="font-bold text-ink-1">{children}</strong>,
     em:     ({ children }) => <em     className="italic text-ink-2">{children}</em>,
     blockquote: ({ children }) => <blockquote className="border-l-2 border-amber-500 pl-3 my-2 text-ink-2 italic">{children}</blockquote>,
-    a:  ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-cyan-400 hover:underline">{children}</a>,
-    table: ({ children }) => <div className="overflow-x-auto my-2"><table className="min-w-full text-xs border border-gray-700">{children}</table></div>,
-    th: ({ children }) => <th className="px-2 py-1 bg-surface-2 border border-gray-700 text-left font-semibold">{children}</th>,
-    td: ({ children }) => <td className="px-2 py-1 border border-gray-700">{children}</td>,
-    hr: () => <hr className="my-3 border-gray-700" />,
+    a:  ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] hover:underline">{children}</a>,
+    hr: () => <hr className="my-3 border-line" />,
   }}>{content}</ReactMarkdown>
 )
+
+// react-markdown doesn't read tables by itself, so the agent chat's splitter finds them.
+function MarkdownTable({ text }) {
+  const { head, rows } = parseTable(text)
+  return (
+    <div className="overflow-x-auto my-2">
+      <table className="min-w-full text-xs border border-line">
+        <thead><tr>{head.map((h, i) => <th key={i} className="px-2 py-1 bg-surface-2 border border-line text-left font-semibold"><MarkdownText content={h} /></th>)}</tr></thead>
+        <tbody>{rows.map((row, r) => {
+          const cells = splitRow(row)
+          return <tr key={r}>{head.map((_, i) => <td key={i} className="px-2 py-1 border border-line align-top"><MarkdownText content={cells[i] || ''} /></td>)}</tr>
+        })}</tbody>
+      </table>
+    </div>
+  )
+}
+
+const OracleMarkdown = ({ content }) => splitBlocks(content || '').blocks.map((b) => (
+  b.kind === 'table' ? <MarkdownTable key={b.key} text={b.text} />
+    : b.kind === 'code' ? <CodeBlock key={b.key} className={b.lang ? `language-${b.lang}` : undefined}>{b.text}</CodeBlock>
+      : <MarkdownText key={b.key} content={b.text} />
+))
 
 // ─── Single bubble ──────────────────────────────────────────────────
 function Bubble({ msg, streaming }) {
@@ -137,10 +164,10 @@ function Bubble({ msg, streaming }) {
       )}
       <div className={`max-w-[88%] sm:max-w-[78%] min-w-0 break-words px-3 sm:px-4 py-2.5 overflow-hidden ${
         isUser
-          ? 'rounded-lg bg-amber-500/12 border border-amber-500/30 text-gray-100'
+          ? 'rounded-lg bg-amber-500/12 border border-amber-500/30 text-ink-1'
           : msg._failed
-            ? 'rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-200'
-            : 'luxe-card text-gray-100'
+            ? 'rounded-lg bg-rose-500/10 border border-rose-500/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+            : 'luxe-card text-ink-1'
       }`}>
         {isUser ? (
           <p className="whitespace-pre-wrap text-sm leading-relaxed">{msg.content}</p>
@@ -156,27 +183,27 @@ function Bubble({ msg, streaming }) {
             )}
         {/* Assistant footer — model + tokens + which tables/queues the
             Oracle looked at. Only shown when the reply is done streaming. */}
-        {!isUser && msg.content && !streaming && (meta.model || meta.tokens || (meta.tables && meta.tables.length) || (meta.queues && meta.queues.length) || (meta.processes && meta.processes.length)) && (
+        {!isUser && msg.content && !streaming && (meta.model || meta.tokens) && (
           <div className="mt-2 pt-2 border-t border-line flex flex-wrap items-center gap-1.5 text-[10px] text-ink-3 font-mono">
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-300 uppercase tracking-wider">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] uppercase tracking-wider">
               <RobotOutlined /> Oracle
             </span>
             {meta.model && <span className="truncate max-w-[180px]">{meta.model}</span>}
             {meta.tokens ? <span>· {meta.tokens} tok</span> : null}
             {meta.elapsedMs ? <span>· {(meta.elapsedMs / 1000).toFixed(1)}s</span> : null}
-            {meta.tables?.length ? (
-              <Tooltip title={meta.tables.join(', ')}>
-                <span className="inline-flex items-center gap-1 text-cyan-300"><DatabaseOutlined />{meta.tables.length} tables</span>
+            {meta.tables ? (
+              <Tooltip title={`${meta.tables} tables in the snapshot`}>
+                <span className="inline-flex items-center gap-1 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]"><DatabaseOutlined />{meta.tables}</span>
               </Tooltip>
             ) : null}
-            {meta.queues?.length ? (
-              <Tooltip title={meta.queues.join(', ')}>
-                <span className="inline-flex items-center gap-1 text-fuchsia-300"><ClusterOutlined />{meta.queues.length} queues</span>
+            {meta.queues ? (
+              <Tooltip title={`${meta.queues} queues in the snapshot`}>
+                <span className="inline-flex items-center gap-1 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]"><ClusterOutlined />{meta.queues}</span>
               </Tooltip>
             ) : null}
-            {meta.processes?.length ? (
-              <Tooltip title={meta.processes.join(', ')}>
-                <span className="inline-flex items-center gap-1 text-emerald-300"><ThunderboltOutlined />{meta.processes.length} procs</span>
+            {meta.crons ? (
+              <Tooltip title={`${meta.crons} cron jobs in the snapshot`}>
+                <span className="inline-flex items-center gap-1 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]"><ClockCircleOutlined />{meta.crons}</span>
               </Tooltip>
             ) : null}
           </div>
@@ -258,12 +285,12 @@ export default function AgentsTab() {
       })
       if (!res.ok) {
         let msg = `Snapshot failed: ${res.status}`
-        try { const b = await res.json(); if (b?.message) msg = b.message } catch {}
+        try { const b = await res.json(); msg = b?.message || b?.error || msg } catch {}
         setCtxError(msg)
         return
       }
       const body = await res.json()
-      setContext(body?.data || body)
+      setContext(body?.context || body?.data || body)
     } catch (e) {
       setCtxError(e?.message || 'Snapshot failed')
     } finally {
@@ -282,8 +309,8 @@ export default function AgentsTab() {
   // Send a message. Handles:
   //   • optimistic user bubble
   //   • empty assistant bubble that fills as tokens arrive
-  //   • SSE frames of `data: <json>\n\n` with types
-  //     'token' | 'context-summary' | 'error' | 'done'
+  //   • SSE frames of `event: <type>\ndata: <json>\n\n` with types
+  //     'meta' | 'token' | 'context-summary' | 'error' | 'done'
   //   • trailing plain-text fallback if the BE isn't SSE (early builds
   //     may return a normal JSON response). We handle both shapes so
   //     the FE doesn't crash while the BE endpoint gets shipped.
@@ -328,7 +355,7 @@ export default function AgentsTab() {
 
       if (!res.ok || !res.body) {
         let msg = `Oracle unreachable: ${res.status}`
-        try { const b = await res.json(); if (b?.message) msg = b.message } catch {}
+        try { const b = await res.json(); msg = b?.message || b?.error || msg } catch {}
         throw new Error(msg)
       }
 
@@ -353,9 +380,9 @@ export default function AgentsTab() {
           const frame = buf.slice(0, idx)
           buf = buf.slice(idx + 2)
 
-          // Each frame is a set of `field: value` lines. We only care
-          // about `data:` lines, everything else (event:, id:, retry:)
-          // is ignored to keep the parser tiny.
+          // Each frame is a set of `field: value` lines. The type is on
+          // the `event:` line, the JSON on `data:`; id: and retry: are unused.
+          const event = /^event:\s*(\S+)/m.exec(frame)?.[1]
           const dataLines = frame.split('\n').filter(l => l.startsWith('data:'))
           if (!dataLines.length) continue
 
@@ -368,7 +395,7 @@ export default function AgentsTab() {
             // Non-JSON data line — treat as a plain token.
             payload = { type: 'token', delta: raw }
           }
-          const type = payload.type || (payload.delta ? 'token' : payload.summary ? 'context-summary' : 'unknown')
+          const type = event || payload.type || (payload.delta ? 'token' : payload.summary ? 'context-summary' : 'unknown')
 
           if (type === 'token' || payload.delta) {
             const delta = payload.delta || payload.text || ''
@@ -418,18 +445,23 @@ export default function AgentsTab() {
           ...m,
           meta: {
             model:     summary?.model || model,
-            tokens:    summary?.tokens || tokensOut || undefined,
-            tables:    summary?.tables    || [],
-            queues:    summary?.queues    || [],
-            processes: summary?.processes || summary?.pm2 || [],
-            crons:     summary?.crons     || [],
+            tokens:    summary?.tokensUsed || summary?.tokens || tokensOut || undefined,
+            // Counts of what the snapshot held.
+            tables:    summary?.tables || 0,
+            queues:    summary?.queues || 0,
+            crons:     summary?.crons  || 0,
             elapsedMs,
           },
         } : m
       ))
     } catch (e) {
       const aborted = e?.name === 'AbortError'
-      if (!aborted) {
+      if (aborted) {
+        // Stopped before the first token: don't leave a bubble "thinking" forever.
+        setMessages(prev => prev.map(m =>
+          m.id === asstMid && !m.content ? { ...m, content: '_Stopped._' } : m
+        ))
+      } else {
         setError(e?.message || 'Oracle failed')
         notice.error(`Oracle: ${e?.message || 'failed'}`)
         setMessages(prev => prev.map(m =>
@@ -462,18 +494,14 @@ export default function AgentsTab() {
     try { sessionStorage.removeItem(STORAGE_KEY) } catch {}
   }
 
-  // Human-friendly summary of the loaded context — total counts pulled
-  // out of whatever shape the BE returns. We tolerate missing keys so
-  // the display doesn't NaN out if the BE ships a partial snapshot.
+  // Counts for the panel header, from the BE snapshot's own `count` fields.
   const ctxSummary = useMemo(() => {
     if (!context) return null
     return {
-      tables:    Array.isArray(context.tables)   ? context.tables.length   : (context.tableCount   ?? '—'),
-      queues:    Array.isArray(context.queues)   ? context.queues.length   : (context.queueCount   ?? '—'),
-      processes: Array.isArray(context.processes || context.pm2) ? (context.processes || context.pm2).length : (context.processCount ?? '—'),
-      crons:     Array.isArray(context.crons)    ? context.crons.length    : (context.cronCount    ?? '—'),
-      memoryMb:  context.memoryMb  || context.memory?.rssMb  || context.memory?.usedMb || null,
-      uptimeSec: context.uptimeSec || context.uptime || null,
+      tables:    context.tables?.count       ?? '—',
+      queues:    context.queues?.count       ?? '—',
+      processes: context.pm2Processes?.count ?? '—',
+      crons:     context.crons?.count        ?? '—',
     }
   }, [context])
 
@@ -484,11 +512,11 @@ export default function AgentsTab() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2 mb-1">
-              <RobotOutlined className="text-amber-300" />
-              <h2 className="text-base sm:text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-300">
+              <RobotOutlined className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]" />
+              <h2 className="text-base sm:text-lg font-bold text-grad">
                 System Oracle
               </h2>
-              <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-300">
+              <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">
                 Groq-backed
               </span>
             </div>
@@ -532,7 +560,7 @@ export default function AgentsTab() {
           key: 'ctx',
           label: (
             <span className="text-sm font-bold inline-flex items-center gap-2">
-              <DatabaseOutlined className="text-cyan-300" />
+              <DatabaseOutlined className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]" />
               What the Oracle knows right now
               {ctxSummary && (
                 <span className="text-[10px] font-normal text-ink-3 font-mono">
@@ -558,7 +586,7 @@ export default function AgentsTab() {
                 </Button>
               </div>
               {ctxError && (
-                <p className="text-xs font-mono text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">
+                <p className="text-xs font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">
                   {ctxError}
                 </p>
               )}
@@ -575,7 +603,7 @@ export default function AgentsTab() {
                     <StatPill icon={<ClockCircleOutlined />} accent="amber" label="Cron jobs" value={ctxSummary?.crons} />
                   </div>
                   <details className="rounded-lg border border-line bg-bg/60">
-                    <summary className="px-3 py-2 text-xs font-mono cursor-pointer text-ink-2 hover:text-gray-200 select-none">
+                    <summary className="px-3 py-2 text-xs font-mono cursor-pointer text-ink-2 hover:text-ink-1 select-none">
                       Full snapshot (JSON)
                     </summary>
                     <pre className="p-3 text-[10.5px] leading-relaxed text-ink-2 overflow-x-auto max-h-80">
@@ -601,7 +629,7 @@ export default function AgentsTab() {
           {messages.length === 0 && (
             <div className="text-center py-10 space-y-2">
               <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/20 to-fuchsia-500/20 border border-amber-500/30 mb-2">
-                <RobotOutlined className="text-amber-300 text-2xl" />
+                <RobotOutlined className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] text-2xl" />
               </div>
               <p className="text-sm text-ink-2 font-bold">The Oracle is listening.</p>
               <p className="text-xs text-ink-3 max-w-md mx-auto">
@@ -620,7 +648,7 @@ export default function AgentsTab() {
 
         {error && (
           <div className="px-3 sm:px-4 py-2 border-t border-rose-500/30 bg-rose-500/10">
-            <p className="text-xs font-mono text-rose-300">{error}</p>
+            <p className="text-xs font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">{error}</p>
           </div>
         )}
 
@@ -632,7 +660,7 @@ export default function AgentsTab() {
               key={q}
               onClick={() => send(q)}
               disabled={streaming}
-              className="text-[11px] px-2.5 py-1 rounded-full border border-gray-700 hover:border-amber-500/50 hover:bg-amber-500/10 hover:text-amber-200 text-ink-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
+              className="text-[11px] px-2.5 py-1 rounded-full border border-line hover:border-amber-500/50 hover:bg-amber-500/10 hover:text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] text-ink-2 transition disabled:opacity-40 disabled:cursor-not-allowed"
               title="Ask the Oracle"
             >
               {q}
@@ -655,7 +683,7 @@ export default function AgentsTab() {
               className="!bg-bg/80"
             />
             <p className="text-[10px] text-ink-3 mt-1 font-mono">
-              Model: <span className="text-amber-300">{model}</span> · Thread persisted in sessionStorage
+              Model: <span className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">{model}</span> · Thread persisted in sessionStorage
             </p>
           </div>
           {streaming ? (
@@ -681,10 +709,10 @@ export default function AgentsTab() {
 // ─── Small stat pill for the context inspector ─────────────────────
 function StatPill({ icon, label, value, accent = 'cyan' }) {
   const accents = {
-    cyan:    'border-cyan-500/40 bg-cyan-500/10 text-cyan-300',
-    fuchsia: 'border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300',
-    emerald: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
-    amber:   'border-amber-500/40 bg-amber-500/10 text-amber-300',
+    cyan:    'border-cyan-500/40 bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]',
+    fuchsia: 'border-fuchsia-500/40 bg-fuchsia-500/10 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]',
+    emerald: 'border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]',
+    amber:   'border-amber-500/40 bg-amber-500/10 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]',
   }
   return (
     <div className={`rounded-lg border ${accents[accent] || accents.cyan} px-3 py-2 flex items-center gap-2`}>

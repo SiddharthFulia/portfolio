@@ -20,6 +20,7 @@
 //      update — keeps the two tabs in lockstep).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Chess } from 'chess.js'
 import { Modal } from 'antd'
@@ -62,9 +63,6 @@ export default function ChessLive() {
   const { matchId } = useParams()
   const navigate = useNavigate()
 
-  // chess.js mirror of the canonical BE state. We rebuild it from the
-  // returned FEN after every poll/move so it always matches the server.
-  const chessRef = useRef(new Chess())
   const [match, setMatch] = useState(null)         // public view from BE
   const [session, setSession] = useState(() => readSession(matchId))
   const [error, setError] = useState(null)
@@ -100,16 +98,32 @@ export default function ChessLive() {
     if (stored && stored !== session) setSession(stored)
   }, [matchId, session])
 
-  // Sync chess.js to whatever FEN the BE last returned.
-  useEffect(() => {
-    if (!match?.fen) return
+  // chess.js mirror of the canonical BE state, rebuilt from the returned SAN
+  // list so the last move can be highlighted. The FEN is the fallback.
+  const { chess, lastMove } = useMemo(() => {
+    const game = new Chess()
     try {
-      chessRef.current = new Chess(match.fen)
+      for (const san of (match?.pgn || '').split(/\s+/).filter(Boolean)) game.move(san)
+      const last = game.history({ verbose: true }).pop()
+      return { chess: game, lastMove: last ? [last.from, last.to] : null }
     } catch {
-      // Should not happen — BE owns the FEN — but don't crash the page.
-      chessRef.current = new Chess()
+      return { chess: new Chess(match.fen), lastMove: null }
     }
-  }, [match?.fen])
+  }, [match?.pgn, match?.fen])
+
+  // Every BE response goes through here: match state + a fresh clock anchor.
+  const applyMatch = useCallback((data) => {
+    setMatch(data)
+    if (!data) return
+    const white = data.whiteMs ?? data.baseMs ?? null
+    const black = data.blackMs ?? data.baseMs ?? null
+    clockAnchorRef.current = {
+      ts: Date.now(), white, black,
+      side: data.sideToMove === 'w' ? 'white' : 'black',
+    }
+    setWhiteMsLocal(white)
+    setBlackMsLocal(black)
+  }, [])
 
   // Pull match state once on mount + on every poll tick. The BE uses
   // ?session=… to bump our lastSeenAt so the auto-abort timer (60s of
@@ -132,20 +146,9 @@ export default function ChessLive() {
     setError(null)
     setNotFoundAttempts(0)
     setGivenUp(false)
-    setMatch(data)
-    // Anchor the clock to whatever the BE just returned.
-    if (data) {
-      clockAnchorRef.current = {
-        ts: Date.now(),
-        white: data.whiteMs ?? data.baseMs ?? null,
-        black: data.blackMs ?? data.baseMs ?? null,
-        side: data.sideToMove === 'w' ? 'white' : 'black',
-      }
-      setWhiteMsLocal(data.whiteMs ?? data.baseMs ?? null)
-      setBlackMsLocal(data.blackMs ?? data.baseMs ?? null)
-    }
+    applyMatch(data)
     return data
-  }, [matchId, session])
+  }, [matchId, session, applyMatch])
 
   // Initial load.
   useEffect(() => { fetchState() }, [fetchState])
@@ -301,11 +304,10 @@ export default function ChessLive() {
       return
     }
     setError(null)
-    setMatch(data)
-  }, [session, matchId, fetchState])
+    applyMatch(data)
+  }, [session, matchId, fetchState, applyMatch])
 
   const onUserMove = useCallback((from, to) => {
-    const chess = chessRef.current
     const piece = chess.get(from)
     const toRank = to[1]
     const isPromotion = piece && piece.type === 'p' &&
@@ -315,7 +317,7 @@ export default function ChessLive() {
       return
     }
     sendMove(`${from}${to}`)
-  }, [sendMove])
+  }, [sendMove, chess])
 
   const completePromotion = (pieceChar) => {
     const p = pendingPromotion
@@ -330,8 +332,8 @@ export default function ChessLive() {
       setError(err)
       return
     }
-    setMatch(data)
-  }, [matchId, session])
+    applyMatch(data)
+  }, [matchId, session, applyMatch])
 
   const onResign = useCallback(() => {
     if (!session) return
@@ -372,8 +374,8 @@ export default function ChessLive() {
       setError(err)
       return
     }
-    setMatch(data)
-  }, [session, matchId, takebackBusy])
+    applyMatch(data)
+  }, [session, matchId, takebackBusy, applyMatch])
 
   const onAcceptTakeback = useCallback(async () => {
     if (!session || takebackBusy) return
@@ -384,8 +386,8 @@ export default function ChessLive() {
       setError(err)
       return
     }
-    setMatch(data)
-  }, [session, matchId, takebackBusy])
+    applyMatch(data)
+  }, [session, matchId, takebackBusy, applyMatch])
 
   const onDeclineTakeback = useCallback(async () => {
     if (!session || takebackBusy) return
@@ -396,8 +398,8 @@ export default function ChessLive() {
       setError(err)
       return
     }
-    setMatch(data)
-  }, [session, matchId, takebackBusy])
+    applyMatch(data)
+  }, [session, matchId, takebackBusy, applyMatch])
 
   // The requester can also cancel their own pending request by
   // declining — keep the surface simple: one button toggles between
@@ -437,11 +439,11 @@ export default function ChessLive() {
       <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 flex items-center justify-center">
         <div className="glass-surface rounded-2xl p-6 max-w-md w-full text-center space-y-2">
           <div className="text-sm text-ink-2">
-            {notFoundAttempts > 0 ? 'Waiting for match to start…' : 'Loading match…'}
+            {notFoundAttempts > 0 ? 'Looking for this match…' : 'Loading match…'}
           </div>
           {notFoundAttempts > 0 && (
             <p className="text-[11px] text-ink-3 font-mono">
-              The link is valid — retrying ({notFoundAttempts}/{NOTFOUND_RETRY_MAX}).
+              Nothing at this link yet. Checking again ({notFoundAttempts}/{NOTFOUND_RETRY_MAX}).
             </p>
           )}
         </div>
@@ -655,8 +657,9 @@ export default function ChessLive() {
         <div className="glass-surface rounded-2xl p-2 sm:p-3">
           <div className="mx-auto w-full" style={{ maxWidth: 'min(100%, max(300px, calc(100vh - 260px)))' }}>
             <ChessBoard
-              chess={chessRef.current}
+              chess={chess}
               fen={fen}
+              lastMove={lastMove}
               orientation={orientation}
               movableColor={movableColor}
               onMove={onUserMove}
@@ -671,11 +674,11 @@ export default function ChessLive() {
             {match?.moveCount || 0} {match?.moveCount === 1 ? 'move' : 'moves'} played
           </span>
           <div className="flex items-center gap-1.5 flex-wrap">
-            {/* Takeback — only meaningful once at least one move is on
+            {/* Takeback — only meaningful once we have a move of our own on
                 the board and it's an active game we belong to. Hidden
                 while the opponent has an outstanding request (the
                 inline approval panel below replaces it). */}
-            {isActive && session && (match?.moveCount || 0) >= 1 && !opponentIsRequester && (
+            {isActive && session && (match?.moveCount || 0) >= (mySide === 'black' ? 2 : 1) && !opponentIsRequester && (
               iAmRequester ? (
                 <button onClick={onCancelOwnTakeback} disabled={takebackBusy}
                   className="text-xs font-semibold px-3 py-2 rounded-lg border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 inline-flex items-center gap-1.5">
@@ -774,8 +777,8 @@ function PromotionPicker({ color, pieceSet, onPick, onCancel }) {
     { piece: 'n', label: 'Knight' },
   ]
   const colorLetter = color === 'w' ? 'w' : 'b'
-  return (
-    <div className="fixed inset-0 z-[60] bg-bg/70 backdrop-blur-sm flex items-center justify-center p-4"
+  return createPortal(
+    <div className="fixed inset-0 z-[80] bg-bg/70 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onCancel}>
       <div onClick={e => e.stopPropagation()}
         className="glass-surface rounded-2xl p-6 max-w-md w-full">
@@ -806,6 +809,7 @@ function PromotionPicker({ color, pieceSet, onPick, onCancel }) {
           ))}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

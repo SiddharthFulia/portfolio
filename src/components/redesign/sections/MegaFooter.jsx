@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ROUTES, CATEGORIES, byCategory, featuredRoutes, toolRoutes } from "../../../data/routes";
+import { AI_HOME, isAIPath } from "../../../data/aiStudios";
 import { useTheme } from "../../../hooks/useTheme";
 import GlassCard from "../ui/GlassCard";
 import Marquee from "../ui/Marquee";
@@ -31,8 +32,10 @@ const basePath = (p) => p.split("?")[0];
 
 /* Pick 3 routes "near" the current page: same category first, topped up with
    featured pages. A small pathname-derived offset rotates the picks so
-   different pages in a category suggest different neighbours. */
+   different pages in a category suggest different neighbours. AI pages
+   already have their siblings in the sub-nav, so they point elsewhere. */
 function relatedRoutes(pathname) {
+  if (isAIPath(pathname)) return featuredRoutes.filter((r) => r.cat !== "ai").slice(0, 3);
   const current = ROUTES.filter((r) => r.cat).find((r) => basePath(r.path) === pathname || pathname.startsWith(basePath(r.path) + "/"));
   const pool = current
     ? ROUTES.filter((r) => r.cat === current.cat && r.path !== current.path)
@@ -134,7 +137,7 @@ export default function MegaFooter() {
         </div>
       </div>
 
-      {/* ── Sitemap — every route, five category columns + index ── */}
+      {/* ── Sitemap — five category columns + index ── */}
       <div className="border-t border-line">
         <nav aria-label="Site map" className="mx-auto grid max-w-container grid-cols-2 gap-x-6 gap-y-10 px-6 py-14 md:grid-cols-3 xl:grid-cols-6">
           {byCategory.map((cat) => (
@@ -159,6 +162,7 @@ export default function MegaFooter() {
             <ul className="space-y-1">
               <li><Link to="/about" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">About</Link></li>
               <li><Link to="/projects" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Projects</Link></li>
+              <li><Link to={AI_HOME} className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">AI</Link></li>
               <li><a href="/resume.pdf" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Resume</a></li>
               <li><a href="https://github.com/SiddharthFulia" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">GitHub</a></li>
               <li><a href="https://www.linkedin.com/in/siddharthfulia" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">LinkedIn</a></li>

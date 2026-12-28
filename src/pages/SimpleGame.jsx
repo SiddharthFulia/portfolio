@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { Collapse, Segmented } from 'antd'
 import {
   PlayCircleFilled, PauseCircleFilled, StepForwardOutlined, ReloadOutlined,
+  UpOutlined, DownOutlined, LeftOutlined, RightOutlined,
 } from '@ant-design/icons'
 import { Button, Slider } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -48,6 +49,7 @@ function initialState() {
   return {
     body:   [...INITIAL_BODY],
     dir:    { x: 1, y: 0 },
+    moved:  { x: 1, y: 0 },   // direction of the last completed tick
     food:   { x: 15, y: 10 },
     score:  0,
     dead:   false,
@@ -72,6 +74,7 @@ function stepOnce(state) {
     next: {
       ...state,
       body:  newBody,
+      moved: state.dir,
       food:  ateFood ? randomFood(newBody) : state.food,
       score: ateFood ? state.score + 1 : state.score,
       hl:    ateFood ? 'grow' : 'shrink',
@@ -81,10 +84,12 @@ function stepOnce(state) {
   }
 }
 
+const GAMES = [{ label: 'Snake', value: 'snake' }]
+
 export default function SimpleGame() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const gameId = id || 'snake'
+  const gameId = GAMES.some(g => g.value === id) ? id : 'snake'
 
   useEffect(() => { document.title = 'Simple Games · Sid' }, [])
 
@@ -108,7 +113,7 @@ export default function SimpleGame() {
         <Segmented
           value={gameId}
           onChange={(v) => navigate(`/simple-game${v === 'snake' ? '' : `/${v}`}`)}
-          options={[{ label: 'Snake', value: 'snake' }]}
+          options={GAMES}
           className='mb-4'
         />
 
@@ -150,19 +155,27 @@ function SnakeGame() {
     return () => { if (timerRef.current) clearInterval(timerRef.current); timerRef.current = null }
   }, [running, tickMs])
 
+  // Compared with the direction last moved, not last pressed: two quick turns
+  // inside one tick would otherwise add up to a 180.
+  const steer = useCallback((d) => {
+    setState(prev => (
+      prev.moved.x + d.x === 0 && prev.moved.y + d.y === 0 ? prev : { ...prev, dir: d }
+    ))
+  }, [])
+
   useEffect(() => {
     const onKey = (e) => {
-      const d = DIRS[e.key]
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      // The speed slider and any text field keep their own arrow keys.
+      if (e.target.closest?.('input, textarea, [role="slider"], [role="dialog"]')) return
+      const d = DIRS[e.key.length === 1 ? e.key.toLowerCase() : e.key]
       if (!d) return
-      setState(prev => {
-        const cur = prev.dir
-        if (cur.x + d.x === 0 && cur.y + d.y === 0) return prev // no 180
-        return { ...prev, dir: d }
-      })
+      e.preventDefault()   // arrows would scroll the page
+      steer(d)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [steer])
 
   const activeLine = HL_TO_LINE[state.hl] || null
 
@@ -180,6 +193,7 @@ function SnakeGame() {
           score={state.score}
           dead={state.dead}
         />
+        <DPad onSteer={steer} />
         <div className='text-center text-[10px] text-ink-3 uppercase tracking-widest'>
           arrows / WASD steer · snake can't reverse into itself
         </div>
@@ -289,6 +303,21 @@ function Controls({ running, onPlayPause, onStep, onReset, tickMs, onTick, score
   )
 }
 
+// On-screen steering for touch devices, which have no arrow keys.
+function DPad({ onSteer }) {
+  const key = (icon, label, dir, cell) => (
+    <Button aria-label={`Steer ${label}`} icon={icon} onClick={() => onSteer(DIRS[dir])} className={`!w-14 !min-h-[48px] ${cell}`} />
+  )
+  return (
+    <div className='hidden [@media(hover:none)]:grid grid-cols-3 gap-2 w-max mx-auto'>
+      {key(<UpOutlined />, 'up', 'ArrowUp', 'col-start-2')}
+      {key(<LeftOutlined />, 'left', 'ArrowLeft', 'col-start-1 row-start-2')}
+      {key(<DownOutlined />, 'down', 'ArrowDown', 'col-start-2 row-start-2')}
+      {key(<RightOutlined />, 'right', 'ArrowRight', 'col-start-3 row-start-2')}
+    </div>
+  )
+}
+
 function CodePanel({ activeLine }) {
   return (
     <div className='glass-surface rounded-card overflow-hidden'>
@@ -320,6 +349,9 @@ function CodePanel({ activeLine }) {
 }
 
 function Explainer({ activeLine }) {
+  // Follows the running line; a click opens any other line until the next tick.
+  const [openKey, setOpenKey] = useState(null)
+  useEffect(() => { setOpenKey(activeLine != null ? String(activeLine) : null) }, [activeLine])
   const items = useMemo(() => CODE_LINES.map(l => ({
     key: String(l.n),
     label: (
@@ -337,8 +369,10 @@ function Explainer({ activeLine }) {
         <p className='eyebrow font-mono'>How each line works</p>
       </div>
       <Collapse
+        accordion
         items={items}
-        activeKey={activeLine != null ? [String(activeLine)] : []}
+        activeKey={openKey}
+        onChange={(k) => setOpenKey((Array.isArray(k) ? k[0] : k) ?? null)}
         bordered={false}
         ghost
         className='!bg-transparent'

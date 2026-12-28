@@ -1,13 +1,13 @@
 // Endpoint detail view — the "View 2" of the APIs tab.
 //
 // Shows path + method + category, redacted upstream (hostname only),
-// auth / rate limit / cache TTL, params list, 24h p50 + p95 latency,
-// 24h volume, recent errors list, and a "Test" button that fires a
+// auth / rate limit / cache TTL, params list, 24h average + max latency,
+// 24h volume, error count, and a "Test" button that fires a
 // sample request with the example params baked into the catalog entry
 // and renders the response inline.
 
 import { useState, useMemo } from 'react'
-import { Tag, Tooltip, Empty } from 'antd'
+import { Tag, Empty, Modal } from 'antd'
 import {
   ArrowLeftOutlined, SafetyOutlined, ClockCircleOutlined,
   ThunderboltOutlined, LinkOutlined, PlayCircleOutlined,
@@ -15,6 +15,7 @@ import {
 } from '@ant-design/icons'
 import { Button } from '../../ui'
 import LineChart from './charts/LineChart'
+import { hourLabel } from './ApisOverview'
 import { notice } from '../../../lib/notice'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
@@ -39,29 +40,21 @@ function fmtTtl(secs) {
   if (s < 3600) return `${Math.round(s / 60)} min`
   return `${Math.round(s / 3600)} h`
 }
-function fmtTime(iso) {
-  if (!iso) return '—'
-  try {
-    const d = new Date(iso)
-    if (Number.isNaN(d.getTime())) return String(iso)
-    return `${d.toLocaleDateString()} ${d.toTimeString().slice(0, 8)}`
-  } catch { return String(iso) }
-}
 
 // A single stat pill used along the top of the detail header.
 function InfoPill({ icon, label, value, tint = 'gray' }) {
   const tintMap = {
     gray:    'bg-ink-1/[0.04] text-ink-2 border-line',
-    amber:   'bg-amber-500/10 text-amber-300 border-amber-400/30',
-    cyan:    'bg-cyan-500/10 text-cyan-300 border-cyan-400/30',
-    emerald: 'bg-emerald-500/10 text-emerald-300 border-emerald-400/30',
-    rose:    'bg-rose-500/10 text-rose-300 border-rose-400/30',
+    amber:   'bg-amber-500/10 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] border-amber-400/30',
+    cyan:    'bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-cyan-400/30',
+    emerald: 'bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-emerald-400/30',
+    rose:    'bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-rose-400/30',
   }[tint]
   return (
     <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-[10px] ${tintMap}`}>
       {icon}
       <span className="text-ink-3 uppercase tracking-wider font-bold">{label}</span>
-      <span className="text-gray-100">{value}</span>
+      <span className="text-ink-1">{value}</span>
     </div>
   )
 }
@@ -71,7 +64,7 @@ function Panel({ title, subtitle, children, right }) {
     <div className="rounded-2xl border border-line bg-ink-1/[0.02] p-3">
       <div className="flex items-baseline justify-between gap-2 mb-2">
         <div>
-          <div className="text-xs font-bold text-gray-200">{title}</div>
+          <div className="text-xs font-bold text-ink-1">{title}</div>
           {subtitle && <div className="text-[10px] text-ink-3 font-mono mt-0.5">{subtitle}</div>}
         </div>
         {right}
@@ -81,7 +74,7 @@ function Panel({ title, subtitle, children, right }) {
   )
 }
 
-export default function ApiDetailPane({ endpoint, onBack }) {
+export default function ApiDetailPane({ endpoint, hours = [], onBack }) {
   const [testing, setTesting]     = useState(false)
   const [testResult, setTestResult] = useState(null)
   const [testError, setTestError] = useState(null)
@@ -95,38 +88,45 @@ export default function ApiDetailPane({ endpoint, onBack }) {
   }
 
   const params = endpoint.params || []
-  const examples = endpoint.examples || {}
-  const recentErrors = endpoint.recentErrors || []
+  const calls  = endpoint.calls24h || 0
+  const errors = endpoint.errors24h || 0
 
-  // Combine p50 + p95 into one series for the latency chart when both are
-  // present. Falls back to whichever is provided.
-  const latencyData = useMemo(() => {
-    const h = endpoint.hourly || []
-    const p50 = endpoint.hourlyP50 || []
-    const p95 = endpoint.hourlyP95 || []
-    const len = Math.max(h.length, p50.length, p95.length)
-    if (len === 0) return []
-    return Array.from({ length: len }, (_, i) => ({
-      label: `${String(i).padStart(2, '0')}:00`,
-      p50: p50[i] ?? null,
-      p95: p95[i] ?? null,
-    }))
-  }, [endpoint])
+  const latencyData = useMemo(() => hours.map((iso, i) => ({
+    label: hourLabel(iso),
+    avg: endpoint.hourlyAvg[i] ?? null,
+    max: endpoint.hourlyMax[i] ?? null,
+  })), [endpoint, hours])
 
-  const volumeData = useMemo(() => {
-    const h = endpoint.hourly || []
-    return h.map((v, i) => ({ label: `${String(i).padStart(2, '0')}:00`, calls: v || 0 }))
-  }, [endpoint])
+  const volumeData = useMemo(() => hours.map((iso, i) => ({
+    label: hourLabel(iso), calls: endpoint.hourly[i] || 0,
+  })), [endpoint, hours])
 
-  // Test button — build a URL from examples, fire GET or POST, render JSON.
+  // The catalog's example URL already has its path and query filled in;
+  // body params are built from their examples.
+  const method = (endpoint.method || 'GET').toUpperCase()
+  const testUrl = endpoint.exampleUrl || endpoint.path
+  const canTest = !/\/:/.test(testUrl)
+
+  // Anything but a GET can write or delete real data, so ask first.
+  const onTest = () => {
+    if (method === 'GET') { runTest(); return }
+    Modal.confirm({
+      title: `Send a real ${method}?`,
+      content: `This runs ${method} ${testUrl} on the live backend with the example values. It may change or delete data.`,
+      okText: 'Send it',
+      okButtonProps: { danger: true },
+      autoFocusButton: 'cancel',
+      centered: true,
+      onOk: () => { runTest() },
+    })
+  }
+
   const runTest = async () => {
     setTesting(true)
     setTestResult(null)
     setTestError(null)
     try {
-      const path = endpoint.path
-      let url = `${BE_URL}${path}`
-      const method = (endpoint.method || 'GET').toUpperCase()
+      const url = `${BE_URL}${testUrl}`
       const opts = {
         method,
         headers: { 'Content-Type': 'application/json' },
@@ -136,16 +136,9 @@ export default function ApiDetailPane({ endpoint, onBack }) {
         const t = localStorage.getItem('sid-vault-token')
         if (t) opts.headers.Authorization = `Bearer ${t}`
       } catch {}
-      if (method === 'GET') {
-        // Serialize examples as query string.
-        const qs = new URLSearchParams()
-        Object.entries(examples).forEach(([k, v]) => {
-          if (v != null) qs.set(k, String(v))
-        })
-        const query = qs.toString()
-        if (query) url += (path.includes('?') ? '&' : '?') + query
-      } else {
-        opts.body = JSON.stringify(examples)
+      if (method !== 'GET') {
+        const body = params.filter(p => p.source === 'body' && p.example != null)
+        opts.body = JSON.stringify(Object.fromEntries(body.map(p => [p.name, p.example])))
       }
       const res = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) })
       const contentType = res.headers.get('content-type') || ''
@@ -179,8 +172,9 @@ export default function ApiDetailPane({ endpoint, onBack }) {
             <Button
               variant="primary"
               size="small"
-              onClick={runTest}
-              disabled={testing}
+              onClick={onTest}
+              disabled={testing || !canTest}
+              title={canTest ? `${method} ${testUrl}` : 'This path needs an id the catalog has no example for'}
             >
               <PlayCircleOutlined /> {testing ? 'Testing…' : 'Send test request'}
             </Button>
@@ -190,7 +184,7 @@ export default function ApiDetailPane({ endpoint, onBack }) {
           <Tag color={endpoint.method === 'POST' ? 'gold' : endpoint.method === 'DELETE' ? 'red' : 'blue'} className="!m-0 !text-[10px] !font-mono">
             {endpoint.method || 'GET'}
           </Tag>
-          <span className="font-mono text-sm text-gray-100 break-all">
+          <span className="font-mono text-sm text-ink-1 break-all">
             {displayPath(endpoint.path)}
           </span>
           {endpoint.category && (
@@ -241,21 +235,21 @@ export default function ApiDetailPane({ endpoint, onBack }) {
           ) : (
             <div className="space-y-2 max-h-[280px] overflow-auto">
               {params.map((p, i) => (
-                <div key={p.name || i} className="rounded-lg border border-line bg-black/30 p-2">
+                <div key={p.name || i} className="rounded-lg border border-line bg-ink-1/[0.05] p-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-mono text-[11px] text-amber-300">{p.name}</span>
+                    <span className="font-mono text-[11px] text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">{p.name}</span>
                     <Tag color="default" className="!text-[9px] !font-mono !m-0 !px-1.5">{p.type || 'string'}</Tag>
                     {p.required && (
                       <Tag color="red" className="!text-[9px] !font-mono !m-0 !px-1.5">required</Tag>
                     )}
                   </div>
-                  {p.description && (
-                    <p className="text-[10px] text-ink-3 font-mono mt-1">{p.description}</p>
+                  {p.helper && (
+                    <p className="text-[10px] text-ink-3 font-mono mt-1">{p.helper}</p>
                   )}
-                  {(p.example != null || examples[p.name] != null) && (
+                  {p.example != null && (
                     <div className="text-[10px] text-ink-2 font-mono mt-1">
                       <span className="text-ink-3">example:</span>{' '}
-                      <span className="text-cyan-300">{String(p.example ?? examples[p.name])}</span>
+                      <span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">{typeof p.example === 'object' ? JSON.stringify(p.example) : String(p.example)}</span>
                     </div>
                   )}
                 </div>
@@ -266,14 +260,14 @@ export default function ApiDetailPane({ endpoint, onBack }) {
 
         <Panel
           title="Latency · last 24h"
-          subtitle="p50 + p95 response time (ms)."
+          subtitle="Average + slowest response (ms)."
         >
           <LineChart
             data={latencyData}
             xKey="label"
             series={[
-              { key: 'p50', name: 'p50', color: '#f59e0b' },
-              { key: 'p95', name: 'p95', color: '#f43f5e' },
+              { key: 'avg', name: 'average', color: '#f59e0b' },
+              { key: 'max', name: 'slowest', color: '#f43f5e' },
             ]}
             height={200}
           />
@@ -295,48 +289,19 @@ export default function ApiDetailPane({ endpoint, onBack }) {
 
       {/* ── Recent errors ─────────────────────────────────── */}
       <Panel
-        title="Recent errors"
-        subtitle="Last 20 failed responses."
+        title="Errors · last 24h"
+        subtitle="Responses with a 4xx or 5xx status."
         right={
-          recentErrors.length > 0
-            ? <Tag color="red" className="!text-[10px] !font-mono !m-0">{recentErrors.length}</Tag>
-            : <Tag color="green" className="!text-[10px] !font-mono !m-0">clean</Tag>
+          <Tag color={errors ? 'red' : 'green'} className="!text-[10px] !font-mono !m-0">{errors || 'clean'}</Tag>
         }
       >
-        {recentErrors.length === 0 ? (
-          <div className="text-[11px] text-ink-3 py-4 text-center font-mono">No recent errors.</div>
-        ) : (
-          <div className="max-h-[260px] overflow-auto rounded-lg border border-white/5">
-            <table className="w-full text-[11px]">
-              <thead className="bg-ink-1/[0.03] border-b border-line sticky top-0">
-                <tr>
-                  <th className="text-left px-2 py-1.5 font-mono text-[10px] text-ink-2 uppercase tracking-wider font-bold">When</th>
-                  <th className="text-left px-2 py-1.5 font-mono text-[10px] text-ink-2 uppercase tracking-wider font-bold">Status</th>
-                  <th className="text-left px-2 py-1.5 font-mono text-[10px] text-ink-2 uppercase tracking-wider font-bold">Message</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentErrors.slice(0, 20).map((e, i) => (
-                  <tr key={i} className="border-b border-ink-1/[0.04] last:border-0 hover:bg-ink-1/[0.02]">
-                    <td className="px-2 py-1 font-mono text-[10px] text-ink-2">
-                      {fmtTime(e.timestamp || e.at)}
-                    </td>
-                    <td className="px-2 py-1 font-mono text-[10px]">
-                      <Tag color={e.status >= 500 ? 'red' : e.status >= 400 ? 'orange' : 'default'} className="!text-[9px] !font-mono !m-0 !px-1.5">
-                        {e.status || '—'}
-                      </Tag>
-                    </td>
-                    <td className="px-2 py-1 font-mono text-[10px] text-ink-2 max-w-[420px] truncate">
-                      <Tooltip title={e.message || e.error}>
-                        {e.message || e.error || '—'}
-                      </Tooltip>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <div className="text-[11px] text-ink-3 py-4 text-center font-mono">
+          {!calls
+            ? 'No calls in the last 24 hours.'
+            : errors
+              ? `${errors} of ${calls} calls failed (${endpoint.errorRate.toFixed(1)}%). Only counts are stored; see the server log for each one.`
+              : `All ${calls} calls succeeded.`}
+        </div>
       </Panel>
 
       {/* ── Test result ───────────────────────────────────── */}
@@ -353,11 +318,11 @@ export default function ApiDetailPane({ endpoint, onBack }) {
           }
         >
           {testError ? (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-rose-200 text-xs font-mono">
+            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs font-mono">
               <WarningOutlined className="mr-1" /> {testError}
             </div>
           ) : (
-            <pre className="font-mono text-[10px] leading-relaxed bg-black/40 border border-line p-2 rounded-lg max-h-[320px] overflow-auto whitespace-pre-wrap break-all text-gray-200">
+            <pre className="font-mono text-[10px] leading-relaxed bg-ink-1/[0.05] border border-line p-2 rounded-lg max-h-[320px] overflow-auto whitespace-pre-wrap break-all text-ink-1">
               {(() => {
                 try { return JSON.stringify(testResult.body, null, 2) }
                 catch { return String(testResult.body) }

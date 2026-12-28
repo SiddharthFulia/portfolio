@@ -1,0 +1,121 @@
+/* AI section (/ai/*) — layout variables, sub-nav, hub.
+   Loaded with the section shell (src/pages/ai/AISection.jsx). */
+
+/* ── Layout variables ────────────────────────────────────────────────
+   --ai-top is the exact height taken by the fixed navbar plus the section
+   sub-nav. The sub-nav box is sized FROM it, so it is right by construction
+   (no measuring, no layout shift). A page that wants the rest of the
+   viewport uses  height: calc(100dvh - var(--ai-top)).
+   Below lg the tools sit on a second row, and only when there are any. */
+.ai-section {
+  --ai-row: 44px;
+  --ai-top: calc(var(--nav-bottom) + 8px + var(--ai-row) + 5px);
+  --page-top: 1.75rem;
+}
+@media (max-width: 1023.98px) {
+  .ai-section[data-tools] { --ai-top: calc(var(--nav-bottom) + 8px + 2 * var(--ai-row) + 5px); }
+}
+@media (min-width: 640px) {
+  .ai-section { --page-top: 2.5rem; }
+}
+.ai-subnav {
+  box-sizing: border-box;
+  height: var(--ai-top);
+  padding-top: calc(var(--nav-bottom) + 8px);
+  border-bottom: 1px solid var(--line);
+  /* its own view-transition group: while pages crossfade, the sub-nav stays
+     live, so the active pill keeps sliding instead of ghosting */
+  view-transition-name: ai-subnav;
+}
+
+/* ── Scrollable link rows ──────────────────────────────────────────── */
+.ai-rail {
+  display: flex;
+  align-items: stretch;
+  height: var(--ai-row);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.ai-rail::-webkit-scrollbar { display: none; }
+.ai-rail[data-fade~="start"] { mask-image: linear-gradient(to right, transparent, #000 28px); -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); }
+.ai-rail[data-fade~="end"] { mask-image: linear-gradient(to left, transparent, #000 28px); -webkit-mask-image: linear-gradient(to left, transparent, #000 28px); }
+.ai-rail[data-fade="start end"] {
+  mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+}
+.ai-rail a:focus-visible { outline-offset: -3px; border-radius: 999px; }
+
+/* Tools of the newly opened studio ease in. */
+.ai-tools-in { animation: ai-tools-in 260ms var(--ease-out) both; }
+@keyframes ai-tools-in {
+  from { opacity: 0; transform: translate3d(8px, 0, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── Hub ────────────────────────────────────────────────────────────── */
+.ai-card {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgb(var(--surface-1-c));
+  transition: border-color 200ms;
+}
+/* The studio hue, washed over the card's top on hover (opacity only). */
+.ai-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--h) 13%, transparent), transparent 72%);
+  opacity: 0.45;
+  transition: opacity 400ms var(--ease-out);
+}
+@media (hover: hover) {
+  .ai-card:hover { border-color: var(--line-strong); }
+  .ai-card:hover::before { opacity: 1; }
+}
+
+.ai-composer { transition: border-color 200ms; }
+.ai-composer:focus-within { border-color: rgb(var(--accent-c) / 0.7); }
+.ai-composer textarea:focus-visible { outline: none; }
+.ai-composer .ai-send.ant-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
+
+.ai-arrow { transition: transform 260ms var(--ease-out), opacity 200ms; }
+@media (hover: hover) {
+  li .ai-arrow { opacity: 0; transform: translate3d(-6px, 0, 0); }
+  .group\/tool:hover .ai-arrow,
+  .group\/tool:focus-visible .ai-arrow { opacity: 1; transform: none; }
+  a.ai-card:hover .ai-arrow { transform: translate3d(4px, 0, 0); }
+}
+
+/* Drawings (components/ai/StudioArt.jsx) answer to the card's hover. */
+.ai-art-lit { opacity: 0; transition: opacity 320ms var(--ease-out); }
+.ai-art-bar { transform-box: fill-box; transform-origin: center; transition: transform 420ms var(--ease-out); }
+.ai-art-turn { transform-box: view-box; transform-origin: center; transition: transform 1200ms var(--ease-out); }
+.ai-art-frame { transform-box: view-box; transform-origin: center; transition: transform 500ms var(--ease-out); }
+@media (hover: hover) {
+  .ai-card:hover .ai-art-lit { opacity: 1; }
+  .ai-card:hover .ai-art-bar:nth-child(odd) { transform: scaleY(0.62); }
+  .ai-card:hover .ai-art-bar:nth-child(even) { transform: scaleY(1.25); }
+  .ai-card:hover .ai-art-turn { transform: rotate(24deg); }
+  .ai-card:hover .ai-art-frame { transform: scale(0.93); }
+}
+
+.ai-rise { animation: ai-rise 520ms var(--ease-out) both; }
+.ai-rise:nth-child(2) { animation-delay: 50ms; }
+.ai-rise:nth-child(3) { animation-delay: 100ms; }
+.ai-rise:nth-child(4) { animation-delay: 150ms; }
+@keyframes ai-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-tools-in, .ai-rise { animation: none; }
+  .ai-card *, .ai-card::before { transition: none !important; }
+}
+html[data-tier="low"] .ai-tools-in,
+html[data-tier="low"] .ai-rise { animation: none; }

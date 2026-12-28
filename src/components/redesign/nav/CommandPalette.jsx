@@ -3,27 +3,24 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ROUTES, CATEGORIES } from "../../../data/routes";
+import { ROUTES, CATEGORIES, searchText } from "../../../data/routes";
 import MediaPoster from "../media/MediaPoster";
 
 const EVT = "open-command-palette";
 export const openPalette = () => window.dispatchEvent(new Event(EVT));
 
-// Route path → media manifest slug ("/" → "home", "/ai-video?tab=cinema" → "ai-video-cinema")
-const slugFor = (path) => {
-  if (path === "/") return "home";
-  return path
-    .replace(/^\//, "")
-    .replace(/[?&][^=&?]+=/g, "-") // drop query-param names: "?tab=cinema" → "-cinema"
-    .replace(/[?=&/]+/g, "-");
-};
+// Media manifest slug: named on the route when the capture predates its URL,
+// otherwise the path itself ("/explore/dogs" → "explore-dogs").
+const slugFor = (r) => r.media ?? (r.path.replace(/^\//, "").replace(/\//g, "-") || "home");
 
 const score = (q, r) => {
-  const hay = `${r.title} ${r.blurb} ${r.path}`.toLowerCase();
   if (!q) return 1;
-  if (r.title.toLowerCase().startsWith(q)) return 3;
-  if (hay.includes(q)) return 2;
-  // loose subsequence match: "aiv" -> "AI Video"
+  const title = r.title.toLowerCase();
+  if (title.startsWith(q)) return 4;
+  if (title.includes(q)) return 3;
+  if (searchText(r).includes(q)) return 2;
+  // loose subsequence match: "aiv" -> "/ai/video"
+  const hay = `${title} ${r.path}`;
   let i = 0;
   for (const ch of hay) if (ch === q[i]) i++;
   return i === q.length ? 1 : 0;
@@ -91,14 +88,14 @@ export default function CommandPalette() {
             <ul className="max-h-[50vh] overflow-y-auto p-2">
               {results.length === 0 && <li className="px-4 py-8 text-center text-ink-3">Nothing matches “{q}”.</li>}
               {results.map((r, i) => (
-                <li key={r.path}>
+                <li key={`${r.path}-${r.title}`}>
                   <button
                     onMouseEnter={() => setActive(i)}
                     onClick={() => go(r)}
                     className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${i === active ? "bg-ink-1/[0.06]" : ""}`}
                   >
                     <MediaPoster
-                      slug={slugFor(r.path)}
+                      slug={slugFor(r)}
                       title={r.title}
                       className="hidden h-10 w-16 shrink-0 rounded-lg border border-line sm:block"
                     />

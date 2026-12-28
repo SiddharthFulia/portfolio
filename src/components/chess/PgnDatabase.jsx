@@ -10,6 +10,7 @@
 
 import { useState } from 'react'
 import { Modal, Input, message } from 'antd'
+import { Chess } from 'chess.js'
 import { chessBulkSaveGames } from '../../api/ai'
 
 // Split a PGN blob into individual games. Standard PGN: each game starts
@@ -70,12 +71,13 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
     try { text = await file.text() }
     catch (e) { setError(`Couldn't read file: ${e.message}`); return }
     const parts = splitPgn(text)
-    if (parts.length === 0) {
-      setError('No games found in file (no [Event …] headers)')
+    if (parts.length === 0 && !text.trim()) {
+      setError('That file is empty')
       return
     }
-    if (parts.length === 1) {
-      onLoad(parts[0])
+    // One game — or bare move text without an [Event] tag.
+    if (parts.length <= 1) {
+      onLoad(parts[0] || text)
       return
     }
     setGames(parts)
@@ -112,13 +114,15 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
           t.date,
         ].filter(Boolean)
         const name = namePieces.join(' · ').slice(0, 80)
+        // Final position + ply count for the library row. A game chess.js
+        // can't parse is still saved, with the starting position.
+        const chess = new Chess()
+        try { chess.loadPgn(pgn) } catch { /* keep the raw PGN */ }
         return {
           name,
           pgn,
-          // Final FEN isn't trivially derivable from raw PGN without chess.js;
-          // BE accepts any string and we leave the starting FEN. Loading from
-          // the saved games panel re-parses the PGN to find the real position.
-          fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+          fen: chess.fen(),
+          moveCount: chess.history().length,
           mode: 'analyze',
           result: t.result || '*',
         }
@@ -141,12 +145,15 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
     <>
       <div className="glass-surface rounded-2xl p-3 space-y-2">
         <label className="text-[10px] uppercase tracking-wider text-ink-3 block">Upload PGN file</label>
-        <label className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border-2 border-dashed border-line-strong hover:border-accent/60 hover:bg-accent/5 transition-colors cursor-pointer text-xs text-ink-2 hover:text-accent">
+        <label
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => { e.preventDefault(); handleFile(e.dataTransfer.files?.[0]) }}
+          className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border-2 border-dashed border-line-strong hover:border-accent/60 hover:bg-accent/5 transition-colors cursor-pointer text-xs text-ink-2 hover:text-accent">
           <span className="text-base">📁</span>
           <span>Drop or pick a <span className="font-mono">.pgn</span> file</span>
           <input type="file" accept=".pgn,.txt,text/plain,application/x-chess-pgn"
             className="hidden"
-            onChange={(e) => handleFile(e.target.files?.[0])} />
+            onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = '' }} />
         </label>
         {error && (
           <p className="text-[10px] text-accent-rose font-mono">{error}</p>

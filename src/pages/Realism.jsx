@@ -1,4 +1,4 @@
-// /realism — Sandbox / experimental page for Seedance-grade realism.
+// /ai/video/realism — Sandbox / experimental page for Seedance-grade realism.
 //
 // The point of this page is to teach the user (and us) WHY most
 // open-source AI video looks plastic and how to fix it:
@@ -18,7 +18,7 @@
 //      with the enriched prompt + (optional) hero image URL. We do
 //      not touch /api/ai-video logic — we just supply better inputs.
 //   6. Result video plays inline + drops into the existing AI Video
-//      library on /ai-video.
+//      library on /ai/video.
 //
 // Future passes can add:
 //   - Server-side post-process polish (LUT + grain + chromatic
@@ -29,7 +29,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { message } from "antd";
+import { notice } from "../lib/notice";
 import {
   ExperimentOutlined,
   ThunderboltOutlined,
@@ -43,10 +43,13 @@ import {
   AppstoreOutlined,
   RocketOutlined,
   CheckCircleFilled,
+  DownloadOutlined,
 } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
+import { Button } from "../components/ui";
+import saveVideo from "../components/aiVideo/saveVideo";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -85,6 +88,7 @@ export default function Realism() {
   const { isUnlocked } = useVault();
 
   const [presets, setPresets] = useState(null);
+  const [presetsFailed, setPresetsFailed] = useState(false);
   const [base, setBase]       = useState("");
   const [lens, setLens]         = useState("35mm-anamorphic");
   const [lighting, setLighting] = useState("golden-hour");
@@ -107,10 +111,12 @@ export default function Realism() {
   const [status, setStatus]     = useState(null);   // {state, videoUrl, progressMessage}
   const [logs, setLogs]         = useState([]);
   const pollRef = useRef(null);
+  const resultRef = useRef(null);
 
   // localStorage key for the realism job history. Reading job IDs
   // from here is what powers the Realism library page.
   const HISTORY_KEY = "sid-realism-jobs";
+  const CLOSED_KEY = "sid-realism-closed"; // "Start over" on this job: don't bring it back
   const pushHistory = (entry) => {
     try {
       const prev = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
@@ -119,11 +125,16 @@ export default function Realism() {
     } catch {}
   };
 
-  useEffect(() => {
+  const loadPresets = () => {
+    setPresetsFailed(false);
     fetch(`${BE_URL}/api/realism/presets`)
-      .then((r) => r.json())
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((b) => setPresets(b?.data || null))
-      .catch(() => {});
+      .catch(() => setPresetsFailed(true));
+  };
+
+  useEffect(() => {
+    loadPresets();
 
     // Resume in-flight job from the most recent history entry.
     // If the user refreshed while the worker was still rendering,
@@ -131,19 +142,21 @@ export default function Realism() {
     try {
       const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
       const top = history[0];
-      if (top?.jobId) {
+      if (top?.jobId && top.jobId !== localStorage.getItem(CLOSED_KEY)) {
         // Probe status once. If the row says completed/failed we just
         // hydrate the UI without polling. If still running, kick off
         // the poll loop fresh.
         fetch(`${BE_URL}/api/ai-video/status/${top.jobId}`, { headers: vaultHeaders() })
-          .then((r) => r.json())
+          .then((r) => (r.ok ? r.json() : null))
           .then((body) => {
-            const row = body?.data || body;
-            if (!row) return;
+            const row = body?.data;
+            if (!row) return; // gone from the server — nothing to resume
             setJobId(top.jobId);
             if (Array.isArray(row.logs)) setLogs(row.logs);
             if (row.status === "completed" && (row.videoUrl || row.video)) {
-              setStatus({ state: "completed", videoUrl: row.videoUrl || row.video, progressMessage: "Done." });
+              const url = row.videoUrl || row.video;
+              if (top.saved) setStatus({ state: "completed", videoUrl: url, progressMessage: "Saved to library." });
+              else saveToLibrary(top.jobId, url); // it finished while this tab was closed
             } else if (row.status === "failed") {
               setStatus({ state: "failed", progressMessage: row.error || "Worker reported failure" });
             } else {
@@ -162,20 +175,23 @@ export default function Realism() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const onPickHero = (e) => {
-    const f = e.target.files?.[0];
-    e.target.value = "";
+  const takeHero = (f) => {
     if (!f) return;
-    if (!f.type?.startsWith("image/")) { message.error("Pick an image"); return; }
+    if (!f.type?.startsWith("image/")) { notice.error("Pick an image"); return; }
     if (heroUrlRef.current) URL.revokeObjectURL(heroUrlRef.current);
     const url = URL.createObjectURL(f);
     heroUrlRef.current = url;
     setHeroFile(f);
     setHeroPreview(url);
   };
+  const onPickHero = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    takeHero(f);
+  };
 
   const onEnrich = async () => {
-    if (!base.trim()) { message.warning("Type a base prompt first"); return; }
+    if (!base.trim()) { notice.warning("Type a base prompt first"); return; }
     setEnriching(true);
     try {
       const res = await fetch(`${BE_URL}/api/realism/enrich-prompt`, {
@@ -187,7 +203,7 @@ export default function Realism() {
       if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
       setEnrichResult(body?.data || body);
     } catch (err) {
-      message.error(err.message || "Enrich failed");
+      notice.error(err.message || "Enrich failed");
     } finally {
       setEnriching(false);
     }
@@ -224,12 +240,14 @@ export default function Realism() {
     const finalPrompt = (variant === "raw")
       ? base.trim()
       : (enrichResult?.enriched?.trim() || base.trim());
-    if (!finalPrompt) { message.warning("Type a prompt first"); return; }
+    if (!finalPrompt) { notice.warning("Type a prompt first"); return; }
     if (!isUnlocked && !heroFile) {
       // not a hard block — many AI Video generations are open lane
     }
     setSubmitting(true);
     setStatus({ state: "queued", progressMessage: "Preparing…" });
+    // the button sits far below the result panel
+    requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
     try {
       let imageUrl = "";
       if (heroFile) {
@@ -276,10 +294,35 @@ export default function Realism() {
       beginPoll(newJobId);
     } catch (err) {
       setStatus({ state: "failed", progressMessage: err.message });
-      message.error(err.message || "Generate failed");
+      notice.error(err.message || "Generate failed");
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // Mirror to BE local storage so the Realism library reads from
+  // disk, not Cloudinary. Tag with vault if user is unlocked.
+  const saveToLibrary = (id, url) => {
+    const show = (progressMessage) => setStatus({ state: "completed", videoUrl: url, progressMessage });
+    show("Done. Saving to your library…");
+    let meta = {};
+    try { meta = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]").find((p) => p.jobId === id) || {}; } catch {}
+    fetch(`${BE_URL}/api/realism/save-from-url`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...vaultHeaders() },
+      body: JSON.stringify({
+        url,
+        title:      meta.title || "Untitled realism render",
+        model:      meta.model || "",
+        resolution: meta.resolution || "",
+        steps:      meta.steps || null,
+        jobId:      id,
+      }),
+    }).then((r) => r.json()).then((body) => {
+      if (!body?.status) return show(`Not saved to the library: ${body?.message || "server error"}. Download it to keep it.`);
+      pushHistory({ ...meta, jobId: id, saved: true });
+      show("Saved to library.");
+    }).catch(() => show("Not saved to the library — can't reach the server. Download it to keep it."));
   };
 
   const beginPoll = (id) => {
@@ -289,6 +332,7 @@ export default function Realism() {
       fetchStatus: async () => {
         const res = await fetch(`${BE_URL}/api/ai-video/status/${id}`, { headers: vaultHeaders() });
         const body = await res.json();
+        if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
         return body?.data || body;
       },
       pollMs: 3000,
@@ -304,26 +348,7 @@ export default function Realism() {
         if (row?.status === "completed" && (row.videoUrl || row.video)) {
           pollRef.current = null;
           const finalUrl = row.videoUrl || row.video;
-          setStatus({ state: "completed", videoUrl: finalUrl, progressMessage: "Done. Saving to local library…" });
-          // Mirror to BE local storage so the Realism library reads from
-          // disk, not Cloudinary. Tag with vault if user is unlocked.
-          const meta = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]").find((p) => p.jobId === id) || {};
-          fetch(`${BE_URL}/api/realism/save-from-url`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", ...vaultHeaders() },
-            body: JSON.stringify({
-              url:        finalUrl,
-              title:      meta.title || "Untitled realism render",
-              model:      meta.model || "",
-              resolution: meta.resolution || "",
-              steps:      meta.steps || null,
-              jobId:      id,
-            }),
-          }).then((r) => r.json()).then((body) => {
-            if (body?.status) {
-              setStatus({ state: "completed", videoUrl: finalUrl, progressMessage: "Saved to library." });
-            }
-          }).catch(() => {});
+          saveToLibrary(id, finalUrl);
         } else if (row?.status === "failed") {
           pollRef.current = null;
           setStatus({ state: "failed", progressMessage: row.error || "Worker reported failure" });
@@ -348,19 +373,20 @@ export default function Realism() {
     heroUrlRef.current = null;
     setBase(""); setEnrichResult(null);
     setHeroFile(null); setHeroPreview("");
-    setJobId(null); setStatus(null);
+    try { if (jobId) localStorage.setItem(CLOSED_KEY, jobId); } catch {}
+    setJobId(null); setStatus(null); setLogs([]);
   };
 
   return (
-    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-3 mb-2 flex-wrap">
-              <p className="eyebrow">~/realism · sandbox</p>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-accent-rose">
+              <p className="eyebrow">~/ai/video/realism · sandbox</p>
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">
                 <span className="w-1 h-1 rounded-full bg-accent-rose motion-safe:animate-pulse" />
                 Experimental · doesn’t touch AI Video
               </span>
@@ -377,15 +403,15 @@ export default function Realism() {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => navigate("/realism/library")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-rose hover:opacity-90 text-ink-1 text-sm font-semibold transition-colors"
+              onClick={() => navigate("/ai/video/realism/library")}
+              className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl bg-accent-rose hover:opacity-90 text-gray-950 text-sm font-semibold transition-colors"
             >
               <AppstoreOutlined /> Realism library
             </button>
             <button
-              onClick={() => navigate("/ai-video")}
+              onClick={() => navigate("/ai/video")}
               title="Production AI Video library"
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 text-xs transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-xl border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 text-xs transition-colors"
             >
               AI Video
             </button>
@@ -398,7 +424,7 @@ export default function Realism() {
             {/* Base prompt */}
             <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
               <div className="flex items-center gap-2 mb-3">
-                <ExperimentOutlined className="text-accent-rose" />
+                <ExperimentOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                 <p className="text-sm font-semibold text-ink-1">Base prompt</p>
                 <span className="ml-auto text-[11px] text-ink-3">Plain English. We layer the cinematic stack for you.</span>
               </div>
@@ -413,7 +439,7 @@ export default function Realism() {
                 <button
                   onClick={onEnrich}
                   disabled={enriching || !base.trim()}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-ink-1 text-sm font-bold transition-colors"
+                  className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-lg bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-gray-950 text-sm font-bold transition-colors"
                 >
                   {enriching ? <ReloadOutlined spin /> : <ThunderboltOutlined />}
                   {enriching ? "Enriching…" : "Enrich for realism"}
@@ -431,11 +457,11 @@ export default function Realism() {
             {enrichResult && (
               <div className="rounded-2xl ring-1 ring-accent-rose/30 bg-gradient-to-br from-accent-rose/5 to-accent/5 p-5">
                 <div className="flex items-center gap-2 mb-2">
-                  <CheckCircleFilled className="text-accent-rose" />
+                  <CheckCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                   <p className="text-sm font-semibold text-ink-1">Cinematic rewrite</p>
                   <button
-                    onClick={() => navigator.clipboard.writeText(enrichResult.enriched).then(() => message.success("Copied"))}
-                    className="ml-auto text-[11px] text-ink-2 hover:text-ink-1"
+                    onClick={() => navigator.clipboard.writeText(enrichResult.enriched).then(() => notice.success("Copied"), () => notice.error("Copy was blocked by the browser"))}
+                    className="ml-auto min-h-[44px] px-2 text-[11px] text-ink-2 hover:text-ink-1"
                   >
                     Copy
                   </button>
@@ -445,7 +471,7 @@ export default function Realism() {
                 </p>
                 {enrichResult.negative && (
                   <div className="mt-3 pt-3 border-t border-line">
-                    <p className="text-[10px] uppercase tracking-[0.22em] font-mono text-accent-rose/80 mb-1">Negative</p>
+                    <p className="text-[10px] uppercase tracking-[0.22em] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-1">Negative</p>
                     <p className="text-[11px] text-ink-2">{enrichResult.negative}</p>
                   </div>
                 )}
@@ -464,20 +490,27 @@ export default function Realism() {
 
             {/* Result */}
             {status && (
-              <div className="rounded-2xl ring-1 ring-line bg-bg overflow-hidden">
+              <div ref={resultRef} className="rounded-2xl ring-1 ring-line bg-bg overflow-hidden">
                 {status.state === "completed" && status.videoUrl ? (
-                  <video src={status.videoUrl} controls autoPlay loop className="w-full aspect-video bg-bg" />
+                  <>
+                    <video src={status.videoUrl} controls autoPlay muted loop playsInline className="w-full aspect-video bg-bg" />
+                    <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+                      <p className="flex-1 min-w-[160px] text-xs text-ink-2">{status.progressMessage}</p>
+                      <Button size="large" icon={<DownloadOutlined />} onClick={() => saveVideo(status.videoUrl, `${jobId || "realism"}.mp4`).catch((e) => notice.error(e.message))}>Save MP4</Button>
+                      {jobId && <Button size="large" onClick={() => navigate(`/ai/video/realism/job/${jobId}`)}>Job page</Button>}
+                    </div>
+                  </>
                 ) : (
                   <div className="aspect-video bg-bg grid place-items-center text-center px-4">
                     <div>
-                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-accent-rose text-[11px] mb-3 font-mono uppercase tracking-[0.2em]">
-                        {status.state === "failed" ? "failed" : "processing"}
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[11px] mb-3 font-mono uppercase tracking-[0.2em]">
+                        {status.state}
                       </div>
                       <p className="text-sm text-ink-2">{status.progressMessage}</p>
                       {status.state !== "failed" && jobId && (
                         <button
-                          onClick={() => navigate(`/realism/job/${jobId}`)}
-                          className="mt-2 text-[10px] text-accent-rose hover:text-accent-rose underline"
+                          onClick={() => navigate(`/ai/video/realism/job/${jobId}`)}
+                          className="mt-2 min-h-[44px] text-[11px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] underline"
                         >
                           Open full job page ·   {jobId.slice(0, 12)}…
                         </button>
@@ -498,7 +531,7 @@ export default function Realism() {
                   </p>
                   {jobId && (
                     <button
-                      onClick={() => navigate(`/realism/job/${jobId}`)}
+                      onClick={() => navigate(`/ai/video/realism/job/${jobId}`)}
                       className="ml-auto text-[10px] font-mono uppercase tracking-[0.18em] text-ink-3 hover:text-ink-1"
                     >
                       open full →
@@ -511,7 +544,7 @@ export default function Realism() {
                     const ts  = typeof line === "object" && line?.ts ? new Date(line.ts) : null;
                     const isErr = /error|failed|exception/i.test(msg);
                     return (
-                      <div key={i} className={`flex gap-2 ${isErr ? "text-accent-rose" : "text-ink-2"}`}>
+                      <div key={i} className={`flex gap-2 ${isErr ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-2"}`}>
                         {ts && (
                           <span className="text-ink-3 shrink-0">
                             {ts.toLocaleTimeString([], { hour12: false }).slice(3)}
@@ -530,34 +563,34 @@ export default function Realism() {
           <div className="lg:col-span-2 space-y-5">
             <PresetCard
               icon={<CameraOutlined />} title="Lens"
-              entries={presets?.lens || []} value={lens} onPick={setLens}
+              rows={5} entries={presets?.lens || []} failed={presetsFailed} onRetry={loadPresets} value={lens} onPick={setLens}
             />
             <PresetCard
               icon={<BulbOutlined />} title="Lighting"
-              entries={presets?.lighting || []} value={lighting} onPick={setLighting}
+              rows={6} entries={presets?.lighting || []} failed={presetsFailed} onRetry={loadPresets} value={lighting} onPick={setLighting}
             />
             <PresetCard
               icon={<HighlightOutlined />} title="Grain"
-              entries={presets?.grain || []} value={grain} onPick={setGrain}
+              entries={presets?.grain || []} failed={presetsFailed} onRetry={loadPresets} value={grain} onPick={setGrain}
             />
             <PresetCard
               icon={<BgColorsOutlined />} title="Color grade"
-              entries={presets?.tone || []} value={tone} onPick={setTone}
+              entries={presets?.tone || []} failed={presetsFailed} onRetry={loadPresets} value={tone} onPick={setTone}
             />
             <PresetCard
               icon={<PlayCircleOutlined />} title="Motion"
-              entries={presets?.motion || []} value={motion} onPick={setMotion}
+              entries={presets?.motion || []} failed={presetsFailed} onRetry={loadPresets} value={motion} onPick={setMotion}
             />
 
             {/* Hero frame */}
             <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
               <div className="flex items-center gap-2 mb-3">
-                <CloudUploadOutlined className="text-accent-rose" />
+                <CloudUploadOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                 <p className="text-sm font-semibold text-ink-1">Hero frame · I2V anchor</p>
                 {heroFile && (
                   <button
                     onClick={() => { setHeroFile(null); setHeroPreview(""); if (heroUrlRef.current) URL.revokeObjectURL(heroUrlRef.current); heroUrlRef.current = null; }}
-                    className="ml-auto text-[11px] text-ink-2 hover:text-ink-1"
+                    className="ml-auto min-h-[44px] px-2 text-[11px] text-ink-2 hover:text-ink-1"
                   >Remove</button>
                 )}
               </div>
@@ -571,9 +604,11 @@ export default function Realism() {
               ) : (
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-full px-3 py-6 rounded-lg ring-1 ring-dashed ring-line-strong hover:ring-accent-rose/40 text-[11px] text-ink-2 hover:text-ink-1 text-center"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => { e.preventDefault(); takeHero(e.dataTransfer.files?.[0]); }}
+                  className="w-full px-3 py-6 rounded-lg border border-dashed border-line-strong hover:border-accent-rose/60 text-xs text-ink-2 hover:text-ink-1 text-center"
                 >
-                  Drop a hero image · PNG / JPG
+                  Drop a hero image, or click to pick · PNG / JPG
                 </button>
               )}
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onPickHero} />
@@ -582,7 +617,7 @@ export default function Realism() {
             {/* Model */}
             <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
               <div className="flex items-center gap-2 mb-3">
-                <RocketOutlined className="text-accent-rose" />
+                <RocketOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                 <p className="text-sm font-semibold text-ink-1">Animator</p>
               </div>
               <div className="space-y-1.5">
@@ -596,7 +631,7 @@ export default function Realism() {
                         active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"
                       }`}
                     >
-                      <p className={`text-xs font-semibold ${active ? "text-accent-rose" : "text-ink-1"}`}>{m.label}</p>
+                      <p className={`text-xs font-semibold ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-1"}`}>{m.label}</p>
                       <p className="text-[10px] text-ink-3">{m.note} · {fmtTime(m.duration)}</p>
                     </button>
                   );
@@ -607,7 +642,7 @@ export default function Realism() {
             {/* Resolution */}
             <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
               <div className="flex items-center gap-2 mb-3">
-                <ExperimentOutlined className="text-accent-rose" />
+                <ExperimentOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                 <p className="text-sm font-semibold text-ink-1">Resolution</p>
               </div>
               <div className="grid grid-cols-3 gap-2">
@@ -620,7 +655,7 @@ export default function Realism() {
                   return (
                     <button key={r.key} onClick={() => setResolution(r.key)}
                       className={`px-3 py-2 rounded-lg text-center transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
-                      <p className={`text-xs font-mono ${active ? "text-accent-rose" : "text-ink-1"}`}>{r.label}</p>
+                      <p className={`text-xs font-mono ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-1"}`}>{r.label}</p>
                       <p className="text-[10px] text-ink-3">{r.note}</p>
                     </button>
                   );
@@ -631,7 +666,7 @@ export default function Realism() {
             {/* Iterations (steps) */}
             <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
               <div className="flex items-center gap-2 mb-2">
-                <ThunderboltOutlined className="text-accent-rose" />
+                <ThunderboltOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                 <p className="text-sm font-semibold text-ink-1">Iterations</p>
                 <span className="ml-auto text-[11px] text-ink-2 font-mono">{steps} steps</span>
               </div>
@@ -656,7 +691,7 @@ export default function Realism() {
                 rewrite. Only one button (raw) when there's no
                 enrichment yet. */}
             <div className="rounded-2xl ring-1 ring-accent-rose/30 bg-gradient-to-br from-accent-rose/10 to-accent/5 p-5">
-              <p className="text-[10px] uppercase tracking-[0.18em] font-mono text-accent-rose mb-2">Generate</p>
+              <p className="text-[10px] uppercase tracking-[0.18em] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-2">Generate</p>
               <p className="text-xs text-ink-2 mb-4">
                 Submits to the same /api/ai-video/generate worker the main AI Video
                 page uses. {enrichResult?.enriched
@@ -669,7 +704,7 @@ export default function Realism() {
                 <button
                   onClick={() => onSubmit("enriched")}
                   disabled={submitting}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-ink-1 font-bold text-sm transition-colors"
+                  className="w-full inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-gray-950 font-bold text-sm transition-colors"
                 >
                   {submitting ? <ReloadOutlined spin /> : <RocketOutlined />}
                   Generate · enriched rewrite
@@ -682,8 +717,8 @@ export default function Realism() {
                 disabled={submitting || !base.trim()}
                 className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm transition-colors disabled:bg-surface-2 disabled:text-ink-3
                   ${enrichResult?.enriched
-                    ? "mt-2 border border-accent-rose/40 bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose"
-                    : "bg-accent-rose hover:opacity-90 text-ink-1"
+                    ? "mt-2 border border-accent-rose/40 bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]"
+                    : "bg-accent-rose hover:opacity-90 text-gray-950"
                   }`}
               >
                 {submitting ? <ReloadOutlined spin /> : <RocketOutlined />}
@@ -692,7 +727,7 @@ export default function Realism() {
 
               <button
                 onClick={reset}
-                className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-line-strong text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04] text-xs"
+                className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] rounded-xl border border-line-strong text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04] text-xs"
               >
                 Start over
               </button>
@@ -704,16 +739,21 @@ export default function Realism() {
   );
 }
 
-function PresetCard({ icon, title, entries, value, onPick }) {
+function PresetCard({ rows = 4, icon, title, entries, value, onPick, failed, onRetry }) {
   return (
     <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-4">
       <div className="flex items-center gap-2 mb-2">
-        <span className="text-accent-rose">{icon}</span>
+        <span className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">{icon}</span>
         <p className="text-xs font-semibold text-ink-1">{title}</p>
       </div>
-      <div className="space-y-1">
+      {/* room for every option, so the column doesn't jump when they arrive */}
+      <div className="space-y-1" style={{ minHeight: rows * 51.5 }}>
         {entries.length === 0 ? (
-          <p className="text-[11px] text-ink-3">Loading…</p>
+          failed ? (
+            <Button size="large" onClick={onRetry} icon={<ReloadOutlined />}>Couldn’t load — retry</Button>
+          ) : (
+            <p className="text-[11px] text-ink-3">Loading…</p>
+          )
         ) : entries.map((e) => {
           const active = value === e.key;
           return (
@@ -724,7 +764,7 @@ function PresetCard({ icon, title, entries, value, onPick }) {
                 active ? "ring-accent-rose bg-accent-rose/15" : "ring-transparent hover:bg-ink-1/[0.04]"
               }`}
             >
-              <p className={`text-[11px] font-mono ${active ? "text-accent-rose" : "text-ink-2"}`}>{e.key}</p>
+              <p className={`text-[11px] font-mono ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-2"}`}>{e.key}</p>
               <p className="text-[10px] text-ink-3 truncate">{e.label}</p>
             </button>
           );

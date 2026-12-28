@@ -187,29 +187,14 @@ export function fetchPokemonDetail(params = {}, options = {}) {
 }
 
 // ── Artworks ──
-export function fetchArtworks(params = {}, options = {}) {
-  return cachedGet(ENDPOINTS.ARTWORKS, params, options);
-}
 
 // ── Weather ──
-export function fetchWeather(params = {}, options = {}) {
-  return cachedGet(ENDPOINTS.WEATHER, params, { ...options, skipCache: true });
-}
-export function fetchForecast(params = {}, options = {}) {
-  return cachedGet(ENDPOINTS.FORECAST, params, options);
-}
 
 // ── Sunrise/Sunset ──
-export function fetchSunrise(params = {}, options = {}) {
-  return cachedGet(ENDPOINTS.SUNRISE, params, options);
-}
 
 // ── Rick and Morty ──
 export function fetchRickMorty(params = {}, options = {}) {
   return cachedGet(ENDPOINTS.RICKMORTY, params, options);
-}
-export function fetchRickMortyDetail(params = {}, options = {}) {
-  return cachedGet(ENDPOINTS.RICKMORTY_DETAIL, params, options);
 }
 
 // ── Dogs ──
@@ -232,9 +217,6 @@ export function fetchQuotes(params = {}, options = {}) {
 export function fetchCountries(params = {}, options = {}) {
   return cachedGet(ENDPOINTS.COUNTRIES, params, options);
 }
-export function fetchCountry(params = {}, options = {}) {
-  return cachedGet(ENDPOINTS.COUNTRY, params, options);
-}
 
 // ── Memes ──
 export function fetchMemes(params = {}, options = {}) {
@@ -247,9 +229,6 @@ export function fetchLaunches(params = {}, options = {}) {
 }
 
 // ── Foodish ──
-export function fetchFoodish(params = {}, options = {}) {
-  return cachedGet(ENDPOINTS.FOODISH, params, { ...options, skipCache: true });
-}
 
 // ── Magic: The Gathering ──
 export function fetchMTG(params = {}, options = {}) {

@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Input, Button, Select, Switch, Tabs, Modal, Upload, Alert } from 'antd'
 
 import { notice } from '../lib/notice'
-import { sseSupported, watchJob, watchJobEvents } from '../lib/jobWatcher'
+import { pollBeside, sseSupported, watchJob, watchJobEvents } from '../lib/jobWatcher'
 // Cinema lives inside this page as a tab. Lazy-loaded so the Cinema
 // bundle only ships when the user actually opens the tab.
 const Cinema = lazy(() => import('./Cinema'))
@@ -28,6 +28,8 @@ import VideoCombiner from '../components/aiVideo/VideoCombiner'
 import { ThinkingOrb } from 'thinking-orbs'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import EmptyState from '../components/redesign/studio/EmptyState'
+import saveVideo from '../components/aiVideo/saveVideo'
+import { TOUCH } from '../components/aiVideo/touch'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -83,6 +85,7 @@ const PROVIDERS = [
 const modelOpt = (value, name, tagline, disabled = false) => ({
   value,
   disabled,
+  search: `${name} ${tagline}`,
   label: (
     <div className="leading-tight py-0.5">
       <div className="text-sm">{name}</div>
@@ -179,6 +182,8 @@ const MODELS_BY_PROVIDER = {
   ],
 }
 
+const LOCAL_MODELS = MODELS_BY_PROVIDER.local.map(m => m.value)
+
 const PROMPT_PRESETS = [
   'a cat dancing',
   'a panda eating bamboo',
@@ -220,8 +225,8 @@ const thumbFromVideo = (videoUrl, opts = {}) => {
 const Tag = ({ children, tone = 'gray' }) => {
   const tones = {
     gray: 'bg-[color:var(--luxe-surface-hi)] text-ink-2 border-line-strong',
-    sky: 'bg-sky-900/40 text-sky-300 border-sky-700/60',
-    emerald: 'bg-accent-emerald/40 text-accent-emerald border-accent-emerald/60',
+    sky: 'bg-sky-900/40 text-[color-mix(in_srgb,theme(colors.sky.400)_55%,rgb(var(--ink-1-c)))] border-sky-700/60',
+    emerald: 'bg-accent-emerald/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-accent-emerald/60',
   }
   return (
     <span className={`px-2 py-0.5 text-[10px] uppercase tracking-wider rounded-md border ${tones[tone] || tones.gray}`}>
@@ -288,13 +293,13 @@ const fmtTs = (ts) => {
 // Tone-from-text — same rules used in the inline feed and the modal so the
 // expanded view shows the exact same colour coding the user saw in-card.
 const logTone = (text) => {
-  if (text.startsWith('✗')) return 'text-accent-rose'
-  if (text.startsWith('🎬')) return 'text-accent-emerald'
-  if (text.startsWith('✓')) return 'text-accent-emerald/80'
+  if (text.startsWith('✗')) return 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+  if (text.startsWith('🎬')) return 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+  if (text.startsWith('✓')) return 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
   if (text.startsWith('⚡')) return 'text-accent'
-  if (text.startsWith('⏱')) return 'text-accent-cyan'
+  if (text.startsWith('⏱')) return 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
   if (text.startsWith('→') || text.startsWith('↑')) return 'text-accent'
-  if (text.startsWith('sampler')) return 'text-sky-300'
+  if (text.startsWith('sampler')) return 'text-[color-mix(in_srgb,theme(colors.sky.400)_55%,rgb(var(--ink-1-c)))]'
   return 'text-ink-2'
 }
 
@@ -379,7 +384,7 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
             </p>
           )}
 
-          {jobId && <p className="text-gray-700 text-[10px] font-mono break-all pt-1">{jobId}</p>}
+          {jobId && <p className="text-ink-3 text-[10px] font-mono break-all pt-1">{jobId}</p>}
 
           {/* Live log feed — fills the otherwise-empty bottom of the spinner card
               with a tall, scrollable, terminal-style activity stream. Click anywhere
@@ -390,7 +395,7 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
             <div className="mt-4 w-full">
               {onTogglePause && (
                 <div className="flex items-center justify-between mb-2 px-1">
-                  <span className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider ${paused ? 'text-accent' : 'text-accent-emerald'}`}>
+                  <span className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider ${paused ? 'text-accent' : 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${paused ? 'bg-accent' : 'bg-accent-emerald motion-safe:animate-pulse'}`} />
                     {paused ? 'paused' : 'live'} · {allLogs.length} {allLogs.length === 1 ? 'event' : 'events'}
                   </span>
@@ -402,7 +407,7 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
                         e.stopPropagation()
                         setLogsView(v => v === 'flat' ? 'plan' : 'flat')
                       }}
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent hover:text-accent transition-colors"
+                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/10 hover:bg-accent/20 text-accent hover:text-accent transition-colors"
                       title={logsView === 'flat' ? 'Switch to Plan view' : 'Switch to Logs view'}
                     >
                       {logsView === 'flat' ? 'Plan' : 'Logs'}
@@ -414,7 +419,7 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
                     </button>
                     {allLogs.length > 0 && logsView === 'flat' && (
                       <button type="button" onClick={(e) => { e.stopPropagation(); setLogsOpen(true) }}
-                        className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent-cyan/40 hover:border-accent-cyan bg-accent-cyan/10 hover:bg-accent-cyan/20 text-accent-cyan hover:text-accent-cyan transition-colors">
+                        className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent-cyan/40 hover:border-accent-cyan bg-accent-cyan/10 hover:bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
                         <ExpandAltOutlined className="text-[9px]" /> Expand
                       </button>
                     )}
@@ -435,7 +440,7 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
               )}
               {logsView === 'flat' && allLogs.length > 0 && (
                 <button type="button" onClick={() => setLogsOpen(true)}
-                  className="block w-full text-left rounded-lg bg-bg/60 border border-line/80 hover:border-accent-cyan/40 transition-colors overflow-hidden group">
+                  className="block w-full text-left rounded-lg bg-bg/60 border border-line hover:border-accent-cyan/40 transition-colors overflow-hidden group">
                   {/* Bumped max-h so 22 lines breathe. Old 72/80 (288/320px)
                       cut off mid-message on long ComfyUI status lines. */}
                   <div className="max-h-[28rem] sm:max-h-[34rem] overflow-y-auto p-3">
@@ -448,7 +453,7 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
                       ))}
                     </ul>
                     {allLogs.length > 40 && (
-                      <p className="text-[10px] text-ink-3 mt-2 text-center group-hover:text-accent-cyan transition-colors">
+                      <p className="text-[10px] text-ink-3 mt-2 text-center group-hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
                         + {allLogs.length - 40} earlier events — click to view all
                       </p>
                     )}
@@ -471,11 +476,11 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
             }}
             closeIcon={null}
             centered>
-            <div className="flex items-center justify-between px-5 py-3 border-b border-line/80 bg-accent-cyan/8">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-line bg-accent-cyan/8">
               <div className="flex items-center gap-2">
                 <span className={`w-2 h-2 rounded-full ${paused ? 'bg-accent' : 'bg-accent-emerald motion-safe:animate-pulse'}`} />
                 <h3 className="text-sm font-semibold text-ink-1 tracking-wide">
-                  Worker activity · <span className="font-mono text-accent-cyan">{jobId}</span>
+                  Worker activity · <span className="font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">{jobId}</span>
                 </h3>
               </div>
               <div className="flex items-center gap-2">
@@ -530,12 +535,12 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   // so a refresh keeps the user on the same "5090 Optimized · Balanced ·
   // 9:16 · 720p" combo they picked, instead of snapping back to the
   // hardcoded defaults. Default values are omitted from the URL by the
-  // hook so /ai-video stays clean when nothing's customised.
+  // hook so /ai/video stays clean when nothing's customised.
   const [provider, setProvider]         = useQueryState('provider',   'zsky',       { allowed: ['zsky', 'local', 'optimized'] })
-  const [model, setModel]               = useQueryState('model',      'ltx-video')
+  const [model, setModel]               = useQueryState('model',      'ltx-video',  { allowed: LOCAL_MODELS })
   const [duration, setDuration]         = useQueryState('duration',   5,            { parse: Number })
-  const [resolution, setResolution]     = useQueryState('resolution', '720p',       { allowed: ['480p', '720p', '1080p'] })
-  const [aspectRatio, setAspectRatio]   = useQueryState('aspect',     '9:16',       { allowed: ['9:16', '16:9', '1:1', '21:9'] })
+  const [resolution, setResolution]     = useQueryState('resolution', '720p',       { allowed: ['720p', '1080p'] })
+  const [aspectRatio, setAspectRatio]   = useQueryState('aspect',     '9:16',       { allowed: ['9:16', '16:9', '1:1'] })
   const [style, setStyle]               = useQueryState('style',      'cinematic')
   const [audio, setAudio]               = useQueryState('audio',      true,         { parse: (s) => s === '1', serialize: (v) => v ? '1' : '0' })
   const [steps, setSteps]               = useQueryState('steps',      30,           { parse: Number })
@@ -548,16 +553,6 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   const [sourceIsVault, setSourceIsVault] = useState(false)
   const [optimizedMode, setOptimizedMode] = useQueryState('mode', 'balanced', { allowed: ['preview', 'balanced', 'quality'] })
 
-  // Legacy URL helper — kept for the existing prefill effect at the top
-  // of the component. New per-field selections use useQueryState above
-  // which writes to the URL automatically; no need for the manual call
-  // on each setter anymore.
-  const setUrlParam = (key, value) => {
-    const next = new URLSearchParams(window.location.search)
-    if (value != null && value !== '' && value !== false) next.set(key, String(value))
-    else next.delete(key)
-    navigate({ search: next.toString() ? `?${next.toString()}` : '' }, { replace: true })
-  }
   const [withMusic, setWithMusic] = useQueryState('music', false, { parse: (s) => s === '1', serialize: (v) => v ? '1' : '0' })
   const [musicPrompt, setMusicPrompt] = useState('')
   // Image Studio library picker modal — opens from the "🖼 From Library"
@@ -620,7 +615,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
       notice.info(qVault
         ? 'Imported from Image Studio (Vault) — output will save to Vault.'
         : 'Imported from Image Studio — image pre-filled.')
-    } else if (qPrompt || qProvider) {
+    } else if (qPrompt) {
       notice.success('Prompt loaded — review and hit Generate Video')
     }
     // Strip one-shot hand-off flags (fromDeepfake / fromImage) so a refresh
@@ -692,20 +687,13 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
     return () => { if (pollTimer.current) { pollTimer.current(); pollTimer.current = null } }
   }, [])
 
-  // Reset model to the first usable option when provider changes
-  useEffect(() => {
-    const list = MODELS_BY_PROVIDER[provider] || []
-    const firstUsable = list.find(m => !m.disabled) || list[0]
-    if (firstUsable) setModel(firstUsable.value)
-  }, [provider])
-
-  // Auto-update step count to the model's recommended default when model changes.
-  // (User can still override via the Steps dropdown afterwards.)
-  useEffect(() => {
-    if (provider !== 'local') return
-    const def = MODEL_DEFAULT_STEPS[model]
-    if (def) setSteps(def)
-  }, [model, provider])
+  // Picking a model also picks its recommended step count (still editable in
+  // the Steps dropdown). Done on click, not in an effect, so a shared link
+  // keeps the model and steps it carries.
+  const pickModel = (v) => {
+    setModel(v)
+    if (MODEL_DEFAULT_STEPS[v]) setSteps(MODEL_DEFAULT_STEPS[v])
+  }
 
   const startPolling = (jobId) => {
     if (pollTimer.current) { pollTimer.current(); pollTimer.current = null }
@@ -764,7 +752,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
     setLoading(true); setError(null); setVideo(null); setJob(null)
     const { data, error: err } = await generateVideo(prompt.trim() || `(${model} animating image)`, {
       provider,
-      model,
+      model: provider === 'local' ? model : MODELS_BY_PROVIDER[provider]?.[0].value || 'ltx-video',
       duration,
       resolution,
       aspectRatio,
@@ -809,7 +797,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   }
 
   // Re-attach to the inflight job after a Stop-watching. Or hop over to the
-  // dedicated detail page for the full history view — `/ai-video/:videoId`
+  // dedicated detail page for the full history view — `/ai/video/:videoId`
   // renders status + complete log feed + back link.
   const resumeWatching = () => {
     const jobId = job?.jobId || job?.videoId
@@ -820,21 +808,21 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   const openJobDetail = () => {
     const jobId = job?.jobId || job?.videoId
     if (!jobId) return
-    navigate(`/ai-video/${encodeURIComponent(jobId)}`)
+    navigate(`/ai/video/${encodeURIComponent(jobId)}`)
   }
 
   const copyCaption = () => {
     if (!video?.caption) return
-    navigator.clipboard.writeText(video.caption)
-    setCopied(true); setTimeout(() => setCopied(false), 1800)
+    navigator.clipboard?.writeText(video.caption).then(
+      () => { setCopied(true); setTimeout(() => setCopied(false), 1800) },
+      () => notice.error('Copy was blocked by the browser'),
+    )
   }
 
   const downloadVideo = () => {
     if (!video?.videoUrl) return
-    const a = document.createElement('a')
-    a.href = resolveVideoUrl(video.videoUrl)
-    a.download = `${video.videoId || 'ai-video'}.mp4`
-    a.target = '_blank'; a.click()
+    saveVideo(resolveVideoUrl(video.videoUrl), `${video.videoId || 'ai-video'}.mp4`)
+      .catch((e) => notice.error(e.message))
   }
 
   const isPolicy = error && /safety filter|flagged|rephrasing|prompt was/i.test(error)
@@ -857,13 +845,13 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                   disabled={!!p.disabled}
                   className={`luxe-card luxe-card-hover relative p-4 text-left overflow-hidden ${
                     p.disabled
-                      ? 'opacity-50 cursor-not-allowed grayscale'
+                      ? 'opacity-75 cursor-not-allowed grayscale'
                       : active
                         ? `ring-2 ${p.border.replace('border-', 'ring-').replace('/60', '/70')}`
                         : ''
                   }`}>
                   {active && (
-                    <div className="absolute top-1.5 right-1.5 w-5 h-5 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
+                    <div className="absolute bottom-1.5 right-1.5 w-5 h-5 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
                       <CheckOutlined className="text-[9px] font-bold" />
                     </div>
                   )}
@@ -877,7 +865,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                         <span title="Worker offline" className="w-1.5 h-1.5 rounded-full bg-gray-600" />
                       )}
                     </div>
-                    <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-lg bg-accent/12 border border-accent/40 text-accent whitespace-nowrap">
+                    <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-lg bg-accent/10 border border-accent/40 text-accent whitespace-nowrap">
                       {p.badge}
                     </span>
                   </div>
@@ -890,11 +878,11 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           {provider === 'local' && (
             <div className="mt-3">
               <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Model</label>
-              <Select size="middle" value={model} onChange={setModel} style={{ width: '100%' }}
+              <Select size="middle" value={model} onChange={pickModel} style={{ width: '100%' }}
                 popupMatchSelectWidth={false}
-                showSearch allowClear
+                showSearch={{ optionFilterProp: 'search' }}
+                aria-label="Model"
                 placeholder="Search model…"
-                filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
                 options={MODELS_BY_PROVIDER.local} />
               <p className="text-[10px] text-ink-3 mt-1">
                 7 models live: LTX, Wan 2.1, Wan 2.1 I2V, Wan 2.2, Hunyuan, Mochi, SVD-XT.
@@ -914,7 +902,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                     <button key={m.id} onClick={() => setOptimizedMode(m.id)} type="button"
                       className={`p-2.5 rounded-lg border text-left transition-colors ${
                         active
-                          ? 'border-accent-cyan/70 bg-accent-cyan/12'
+                          ? 'border-accent-cyan/70 bg-accent-cyan/10'
                           : 'border-line bg-surface-1/40 hover:border-line-strong hover:bg-surface-1'
                       }`}>
                       <div className="flex items-baseline justify-between mb-0.5">
@@ -949,7 +937,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                   <span className="text-xs font-semibold text-ink-2">Add background music</span>
                   <span className="text-[10px] text-ink-3">+10-30s · MusicGen on 5090</span>
                 </span>
-                <Switch size="small" checked={withMusic} onChange={setWithMusic} />
+                <Switch size="small" aria-label="Add background music" checked={withMusic} onChange={setWithMusic} />
               </label>
               {withMusic && (
                 <div className="mt-2 space-y-1">
@@ -983,12 +971,12 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button type="button" onClick={() => setHelperOpen(true)}
                     title="AI prompt helper + sample prompts"
-                    className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent transition-colors">
+                    className="flex min-h-[44px] sm:min-h-0 items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg border border-accent/40 hover:border-accent bg-accent/10 hover:bg-accent/20 text-accent transition-colors">
                     <BulbOutlined className="text-[10px]" /> Help me write
                   </button>
                   {prompt && (
                     <button type="button" onClick={() => setPrompt('')}
-                      className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors">
+                      className="min-h-[44px] min-w-[44px] sm:min-h-0 text-[11px] text-ink-3 hover:text-ink-2 transition-colors">
                       clear
                     </button>
                   )}
@@ -1033,7 +1021,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
               <div className="mt-3">
                 <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">
                   Source image
-                  <span className={`normal-case ml-1 ${required ? 'text-accent-rose' : 'text-gray-700'}`}>
+                  <span className={`normal-case ml-1 ${required ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}`}>
                     — {required ? 'required' : 'optional, animates a still photo'}
                   </span>
                 </label>
@@ -1061,7 +1049,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                       onError={(e) => { e.currentTarget.style.display = 'none' }} />
                     <span className="text-[10px] text-ink-3 break-all">{imageUrl.slice(0, 80)}{imageUrl.length > 80 ? '…' : ''}</span>
                     {sourceIsVault && (
-                      <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-lg border border-accent/50 bg-accent/12 text-accent inline-flex items-center gap-1">
+                      <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-lg border border-accent/50 bg-accent/10 text-accent inline-flex items-center gap-1">
                         <LockOutlined /> Vault · output → Vault
                       </span>
                     )}
@@ -1140,6 +1128,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                   popupMatchSelectWidth={false}
                   options={[
                     { value: 20, label: '20 — fast' },
+                    { value: 25, label: '25 — SVD default' },
                     { value: 30, label: '30 — default' },
                     { value: 40, label: '40 — sharper' },
                     { value: 50, label: '50 — slow, max quality' },
@@ -1149,17 +1138,17 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
             {CAPABILITIES[provider]?.audio && (
               <div className="col-span-2 sm:col-span-1">
                 <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Audio</label>
-                <div className="h-[36px] flex items-center px-3 rounded-md bg-surface-1/60 border border-line">
-                  <Switch checked={audio} onChange={setAudio} size="small" />
+                <div className="h-[36px] max-md:h-[44px] flex items-center px-3 rounded-md bg-surface-1/60 border border-line">
+                  <Switch aria-label="Audio" checked={audio} onChange={setAudio} size="small" />
                   <span className="ml-2 text-xs text-ink-2">{audio ? 'on' : 'off'}</span>
                 </div>
               </div>
             )}
           </div>
 
-          <label className="flex items-center justify-between p-3 rounded-lg bg-surface-1/60 border border-line cursor-pointer mt-3">
+          <label className="flex min-h-[44px] items-center justify-between p-3 rounded-lg bg-surface-1/60 border border-line cursor-pointer mt-3">
             <span className="text-xs text-ink-2">Auto-write Reel caption (Groq)</span>
-            <Switch checked={withCaption} onChange={setWithCaption} size="small" />
+            <Switch aria-label="Auto-write Reel caption" checked={withCaption} onChange={setWithCaption} size="small" />
           </label>
         </div>
 
@@ -1228,17 +1217,21 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                     : undefined
                 }
               />
-              <div className="grid grid-cols-2 gap-2">
-                <Button onClick={cancel} icon={<PauseOutlined />}>
-                  Stop watching
-                </Button>
-                <Button onClick={openJobDetail} icon={<ExpandAltOutlined />}>
-                  Open detail page
-                </Button>
-              </div>
-              <p className="text-[10px] text-ink-3 text-center">
-                Job continues in the background even after you stop watching.
-              </p>
+              {(job?.jobId || job?.videoId) && (
+                <>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button onClick={cancel} icon={<PauseOutlined />}>
+                      Stop watching
+                    </Button>
+                    <Button onClick={openJobDetail} icon={<ExpandAltOutlined />}>
+                      Open detail page
+                    </Button>
+                  </div>
+                  <p className="text-[10px] text-ink-3 text-center">
+                    Job continues in the background even after you stop watching.
+                  </p>
+                </>
+              )}
             </div>
           )}
 
@@ -1247,7 +1240,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
               the user wants to close this tab and check progress later. */}
           {!loading && job && !video && !error && (
             <div className="rounded-2xl border border-accent-cyan/30 bg-accent-cyan/5 p-4 space-y-2">
-              <p className="text-sm text-accent-cyan font-semibold">
+              <p className="text-sm text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-semibold">
                 Job <span className="font-mono">{job.jobId || job.videoId}</span> still running
               </p>
               <p className="text-xs text-ink-2 leading-relaxed">
@@ -1277,7 +1270,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                 </Button>
               </div>
               <a href={resolveVideoUrl(video.videoUrl)} target="_blank" rel="noreferrer"
-                className="flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent-cyan transition-colors break-all">
+                className="flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors break-all">
                 <LinkOutlined /><span className="truncate">{video.videoUrl}</span>
               </a>
             </div>
@@ -1344,7 +1337,7 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
     if (selectMode) { onToggleSelect?.(video.videoId); return }
     // In-flight / failed → standalone detail page with live logs.
     // Completed → existing in-page play modal.
-    if (isActive) { navigate(`/ai-video/${encodeURIComponent(video.videoId)}`); return }
+    if (isActive) { navigate(`/ai/video/${encodeURIComponent(video.videoId)}`); return }
     onClick?.()
   }
 
@@ -1363,13 +1356,13 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
               }`} />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <PlayCircleOutlined className="text-4xl text-gray-700" />
+              <PlayCircleOutlined className="text-4xl text-ink-3" />
             </div>
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/30 opacity-100" />
           {!selectMode && (
             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <PlayCircleOutlined className="text-5xl text-ink-1" />
+              <PlayCircleOutlined className="text-5xl text-white" />
             </div>
           )}
           <div className={`absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider ${provColor} text-accent-ink`}>
@@ -1399,8 +1392,8 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
       {!selectMode && (
         <button
           onClick={(e) => { e.stopPropagation(); onDelete?.(video) }}
-          title="Delete video"
-          className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-lg bg-bg/60 hover:bg-accent-rose text-ink-2 hover:text-ink-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+          title="Delete video" aria-label="Delete video"
+          className="absolute top-2 right-2 w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent-rose text-ink-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity z-10">
           <DeleteOutlined className="text-xs" />
         </button>
       )}
@@ -1416,9 +1409,9 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
 // jobs (queued/processing). Completed-only view = no polling at all.
 const JOB_STATUS_META = {
   queued:     { tone: 'amber',   ring: 'border-accent/60',   chip: 'bg-accent/15 text-accent border-accent/40',   label: 'Queued' },
-  processing: { tone: 'cyan',    ring: 'border-accent-cyan/70',    chip: 'bg-accent-cyan/15 text-accent-cyan border-accent-cyan/40',     label: 'Processing' },
-  completed:  { tone: 'emerald', ring: 'border-accent-emerald/50', chip: 'bg-accent-emerald/15 text-accent-emerald border-accent-emerald/40', label: 'Completed' },
-  failed:     { tone: 'rose',    ring: 'border-accent-rose/60',    chip: 'bg-accent-rose/15 text-accent-rose border-accent-rose/40',     label: 'Failed' },
+  processing: { tone: 'cyan',    ring: 'border-accent-cyan/70',    chip: 'bg-accent-cyan/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40',     label: 'Processing' },
+  completed:  { tone: 'emerald', ring: 'border-accent-emerald/50', chip: 'bg-accent-emerald/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-accent-emerald/40', label: 'Completed' },
+  failed:     { tone: 'rose',    ring: 'border-accent-rose/60',    chip: 'bg-accent-rose/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-accent-rose/40',     label: 'Failed' },
 }
 
 const LANE_COPY = {
@@ -1428,7 +1421,7 @@ const LANE_COPY = {
   zsky:      { label: 'ZSky',           bg: 'bg-sky-500' },
 }
 
-const JobCard = ({ job, onDelete, checked = false, onToggleSelect }) => {
+const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSelect }) => {
   const meta = JOB_STATUS_META[job.status] || JOB_STATUS_META.queued
   const lane = LANE_COPY[job.lane] || { label: job.lane || '?', bg: 'bg-surface-2' }
   const created = job.createdAt ? new Date(job.createdAt) : null
@@ -1441,39 +1434,42 @@ const JobCard = ({ job, onDelete, checked = false, onToggleSelect }) => {
     <div className={`luxe-card luxe-card-hover group relative overflow-hidden ring-1 transition-shadow ${
       checked ? 'ring-accent' : meta.ring.replace('border-', 'ring-')
     }`}>
-      {/* Multi-select checkbox — top-left corner. Click anywhere on
-          the card (outside the existing buttons) ALSO toggles, so
-          the user doesn't have to hit the tiny checkbox. */}
-      {selectable && (
-        <button
-          type="button"
-          onClick={onToggleSelect}
-          aria-label={checked ? 'Deselect job' : 'Select job'}
-          className={`absolute top-2 left-2 z-10 w-6 h-6 rounded-md grid place-items-center border transition-colors ${
-            checked
-              ? 'border-accent bg-accent/30 text-accent'
-              : 'border-line bg-bg/60 text-fg-muted opacity-0 group-hover:opacity-100 focus:opacity-100'
-          }`}>
-          {checked ? '✓' : '☐'}
-        </button>
-      )}
-      <div className="aspect-video bg-bg/40 relative overflow-hidden"
-        onClick={selectable ? onToggleSelect : undefined}
-        style={selectable ? { cursor: 'pointer' } : undefined}>
-        {job.status === 'completed' && job.videoUrl ? (
-          <video src={job.videoUrl} muted loop playsInline
-            onMouseEnter={(e) => e.currentTarget.play().catch(()=>{})}
-            onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0 }}
-            className="w-full h-full object-cover" />
-        ) : (
-          <div className={`w-full h-full flex items-center justify-center ${lane.bg} opacity-25`}>
-            <span className="text-[10px] uppercase tracking-wider font-mono text-accent-ink/80">{meta.label}</span>
-          </div>
+      <div className="aspect-video bg-bg/40 relative overflow-hidden">
+        <Link to={`/ai/video/${encodeURIComponent(job.videoId)}`}
+          aria-label={`Open job: ${job.prompt || job.videoId}`}
+          className="block w-full h-full">
+          {job.status === 'completed' && job.videoUrl ? (
+            <video src={resolveVideoUrl(job.videoUrl)} poster={thumbFromVideo(resolveVideoUrl(job.videoUrl)) || undefined}
+              preload="none" muted loop playsInline
+              onMouseEnter={(e) => e.currentTarget.play().catch(()=>{})}
+              onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0 }}
+              className="w-full h-full object-cover" />
+          ) : (
+            <span className={`block w-full h-full ${lane.bg} opacity-25`} />
+          )}
+        </Link>
+        {/* Once a selection is going, a tap on the picture toggles instead of
+            opening the job, so picking many cards doesn't need the checkbox. */}
+        {selecting && (
+          <button type="button" tabIndex={-1} aria-hidden onClick={onToggleSelect} className="absolute inset-0 w-full h-full" />
         )}
-        <div className={`glass absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${meta.chip}`}>
+        {selectable && (
+          <button
+            type="button"
+            onClick={onToggleSelect}
+            aria-label={checked ? 'Deselect job' : 'Select job'}
+            className={`absolute bottom-2 left-2 z-10 w-11 h-11 sm:w-7 sm:h-7 rounded-md grid place-items-center border transition ${
+              checked
+                ? 'border-accent bg-accent text-accent-ink'
+                : 'border-line-strong bg-bg/70 text-ink-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+            }`}>
+            {checked ? '✓' : '☐'}
+          </button>
+        )}
+        <div className={`glass pointer-events-none absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${meta.chip}`}>
           {meta.label}
         </div>
-        <div className={`absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[9px] font-semibold uppercase tracking-wider ${lane.bg} text-accent-ink`}>
+        <div className={`pointer-events-none absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[9px] font-semibold uppercase tracking-wider ${lane.bg} text-accent-ink`}>
           {lane.label}
         </div>
         {/* Delete / cancel — top-right corner, only renders if a handler
@@ -1487,10 +1483,10 @@ const JobCard = ({ job, onDelete, checked = false, onToggleSelect }) => {
             onClick={(e) => { e.stopPropagation(); onDelete(job) }}
             title={isLive ? 'Cancel this job' : 'Delete this job'}
             aria-label={isLive ? 'Cancel job' : 'Delete job'}
-            className="absolute bottom-2 right-2 w-7 h-7 rounded-md grid place-items-center
-                       border border-accent-rose/40 bg-accent-rose/10 text-accent-rose
-                       hover:bg-accent-rose/25 hover:text-accent-rose transition-colors
-                       opacity-0 group-hover:opacity-100 focus:opacity-100">
+            className="absolute bottom-2 right-2 w-11 h-11 sm:w-8 sm:h-8 rounded-md grid place-items-center
+                       border border-accent-rose/40 bg-bg/80 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]
+                       hover:bg-accent-rose/25 hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] transition-colors
+                       [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
             <DeleteOutlined className="text-xs" />
           </button>
         )}
@@ -1504,7 +1500,7 @@ const JobCard = ({ job, onDelete, checked = false, onToggleSelect }) => {
           <span>{ago}</span>
         </div>
         {job.status === 'failed' && errShort && (
-          <p className="text-[10px] text-accent-rose/80 font-mono line-clamp-2 pt-1 border-t border-accent-rose/20">
+          <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono line-clamp-2 pt-1 border-t border-accent-rose/20">
             {errShort}
           </p>
         )}
@@ -1526,6 +1522,7 @@ const JobsTab = ({ refreshKey }) => {
   const [page, setPage] = useState(1)
   const [data, setData] = useState({ items: [], total: 0, pages: 1, counts: { queued: 0, processing: 0, completed: 0, failed: 0 } })
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [internalReload, setInternalReload] = useState(0)
   // Multi-select state for bulk delete. Set of videoIds; reset on
   // filter / page / refresh change so the user doesn't accidentally
@@ -1535,10 +1532,8 @@ const JobsTab = ({ refreshKey }) => {
   // Consecutive list-refresh failures — one friendly message at 5 instead
   // of failing silently forever; resets on the next successful refresh.
   const listFailsRef = useRef(0)
-  const fetchKeyRef = useRef('')
+  const fetchSeqRef = useRef(0)
 
-  // Reset page on filter change so we don't paginate to ghost pages
-  useEffect(() => { setPage(1) }, [statusFilter, refreshKey])
   // Clear multi-select when the visible page changes so the user
   // can't accidentally delete a row they're no longer looking at.
   useEffect(() => { setSelected(new Set()) }, [statusFilter, page, refreshKey, internalReload])
@@ -1562,7 +1557,7 @@ const JobsTab = ({ refreshKey }) => {
       content: (
         <div className="text-xs space-y-2">
           <p>Removes the row(s) + Cloudinary asset(s) for completed videos. In-flight jobs are cancelled (the GPU may still finish the current one but the row is gone).</p>
-          <p className="text-accent-rose/80">Cannot be undone.</p>
+          <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">Cannot be undone.</p>
         </div>
       ),
       okText: 'Delete', cancelText: 'Back',
@@ -1585,33 +1580,38 @@ const JobsTab = ({ refreshKey }) => {
   // available we also subscribe to each visible active job's event stream
   // and refetch (debounced) on every event — the fast interval relaxes
   // from 4s → 20s and stays only as a safety net.
-  useEffect(() => {
-    let cancelled = false
-    const fetchPage = async () => {
-      const { data: result, error: err } = await listJobs({ status: statusFilter, page, limit: 24 })
-      if (cancelled) return
-      if (err) {
-        listFailsRef.current += 1
-        if (listFailsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
-      } else {
-        listFailsRef.current = 0
-      }
-      if (result) setData(result)
-      setLoading(false)
+  const fetchPage = async () => {
+    const seq = ++fetchSeqRef.current
+    const { data: result, error: err } = await listJobs({ status: statusFilter, page, limit: 24 })
+    if (seq !== fetchSeqRef.current) return   // a newer request (or another filter) took over
+    if (err) {
+      listFailsRef.current += 1
+      if (listFailsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
+    } else {
+      listFailsRef.current = 0
     }
-    const fetchKey = `${statusFilter}:${page}:${refreshKey}:${internalReload}`
-    if (fetchKeyRef.current !== fetchKey) {
-      fetchKeyRef.current = fetchKey
-      setLoading(prev => (data.items.length === 0 ? true : prev))
-      fetchPage()
+    setLoadError(err || '')
+    if (result) {
+      setData(result)
+      // the last row of the last page was deleted
+      if (!result.items.length && page > 1) setPage(Math.max(1, Math.min(page - 1, result.pages || 1)))
     }
+    setLoading(false)
+  }
 
+  useEffect(() => {
+    setLoading(prev => (data.items.length === 0 ? true : prev))
+    fetchPage()
+    return () => { fetchSeqRef.current += 1 }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusFilter, page, refreshKey, internalReload])
+
+  useEffect(() => {
     // Tick if active work is in flight
     const hasActive = (data.counts?.queued || 0) + (data.counts?.processing || 0) > 0
-    if (!hasActive) return () => { cancelled = true }
+    if (!hasActive) return undefined
     let pingId = null
     const ping = () => {
-      if (cancelled) return
       if (pingId) clearTimeout(pingId)
       pingId = setTimeout(fetchPage, 300)
     }
@@ -1621,13 +1621,13 @@ const JobsTab = ({ refreshKey }) => {
           .map(j => watchJobEvents(j.videoId || j.jobId, ping))
           .filter(Boolean)
       : []
-    const iv = setInterval(fetchPage, subs.length ? 20000 : 4000)
+    const stopPoll = pollBeside(subs, fetchPage, 4000, 20000)
     return () => {
-      cancelled = true
-      clearInterval(iv)
+      stopPoll()
       if (pingId) clearTimeout(pingId)
       subs.forEach(stop => stop())
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusFilter, page, refreshKey, internalReload, data.counts?.queued, data.counts?.processing])
 
   // Per-row delete. The BE endpoint (`DELETE /api/ai-video/:videoId`)
@@ -1674,13 +1674,12 @@ const JobsTab = ({ refreshKey }) => {
           const active = statusFilter === f.v
           const meta = JOB_STATUS_META[f.v]
           return (
-            <button key={f.v} onClick={() => setStatusFilter(f.v)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
+            <button key={f.v} type="button" aria-pressed={active} onClick={() => { setStatusFilter(f.v); setPage(1) }}
+              className={`flex min-h-[44px] sm:min-h-[32px] items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
                 active
-                  ? meta ? meta.chip : 'bg-accent-cyan/20 text-accent-cyan border-accent-cyan/40'
+                  ? meta ? meta.chip : 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40'
                   : 'bg-[color:var(--luxe-surface-hi)]/60 hover:bg-[color:var(--luxe-surface-hi)] text-ink-2 border-transparent hover:border-line-strong'
               }`}>
-              {meta && <span>{meta.icon}</span>}
               <span>{f.label}</span>
               {f.n != null && <span className="text-[10px] opacity-70 font-mono">({f.n})</span>}
             </button>
@@ -1695,7 +1694,7 @@ const JobsTab = ({ refreshKey }) => {
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 flex-wrap">
             <button onClick={selectAllOnPage}
-              className="text-[10px] font-semibold px-2 py-1 rounded border border-line hover:border-line-strong text-fg-muted inline-flex items-center gap-1">
+              className="min-h-[44px] sm:min-h-[32px] text-[11px] font-semibold px-3 py-1 rounded-lg border border-line hover:border-line-strong text-ink-2 inline-flex items-center gap-1">
               {selected.size === data.items.length && data.items.length > 0 ? '☐ Clear selection' : '☑ Select all on page'}
             </button>
             <span className="text-[10px] font-mono text-ink-3">
@@ -1704,7 +1703,7 @@ const JobsTab = ({ refreshKey }) => {
           </div>
           {selected.size > 0 && (
             <button onClick={onBulkDelete} disabled={bulkActing}
-              className="text-[11px] font-semibold px-3 py-1.5 rounded border border-accent-rose/40 bg-accent-rose/10 text-accent-rose hover:bg-accent-rose/20 inline-flex items-center gap-1.5 disabled:opacity-40">
+              className="min-h-[44px] sm:min-h-[32px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-rose/20 inline-flex items-center gap-1.5 disabled:opacity-40">
               <DeleteOutlined /> Delete {selected.size} job{selected.size === 1 ? '' : 's'}
             </button>
           )}
@@ -1718,11 +1717,14 @@ const JobsTab = ({ refreshKey }) => {
             <div key={i} className="aspect-[4/3] rounded-2xl bg-surface-1/40 motion-safe:animate-pulse" />
           ))}
         </div>
+      ) : loadError && data.items.length === 0 ? (
+        <EmptyState icon={<VideoCameraOutlined />} title="Couldn't load the jobs" hint={loadError}
+          action={<Button size="large" onClick={() => { setLoading(true); setInternalReload(n => n + 1) }}>Try again</Button>} />
       ) : data.items.length === 0 ? (
         <EmptyState
           icon={<VideoCameraOutlined />}
           title={statusFilter === 'all' ? 'No jobs yet' : `No ${statusFilter} jobs yet`}
-          hint="Queue a generation in the form above — every job shows up here with live status."
+          hint="Start one in the Generate tab. Every job shows up here with live status."
           example={statusFilter === 'all' ? 'Try: "a slow dolly through a neon market at dusk"' : undefined}
         />
       ) : (
@@ -1731,6 +1733,7 @@ const JobsTab = ({ refreshKey }) => {
             <JobCard key={`${j.src}-${j.videoId}-${j.ts}`} job={j}
               onDelete={requestDelete}
               checked={selected.has(j.videoId)}
+              selecting={selected.size > 0}
               onToggleSelect={() => toggleSelect(j.videoId)} />
           ))}
         </div>
@@ -1739,13 +1742,13 @@ const JobsTab = ({ refreshKey }) => {
       {/* Pagination */}
       {data.pages > 1 && (
         <div className="flex items-center justify-center gap-2 pt-2">
-          <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-            className="px-3 py-1.5 text-xs rounded-lg bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 disabled:opacity-30 disabled:cursor-not-allowed">
+          <button type="button" aria-label="Previous page" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+            className="min-h-[44px] min-w-[44px] sm:min-h-[32px] px-3 py-1.5 text-xs rounded-lg bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 disabled:opacity-30 disabled:cursor-not-allowed">
             <LeftOutlined />
           </button>
           <span className="text-xs text-ink-3 font-mono">{page} / {data.pages}</span>
-          <button onClick={() => setPage(p => Math.min(data.pages, p + 1))} disabled={page === data.pages}
-            className="px-3 py-1.5 text-xs rounded-lg bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 disabled:opacity-30 disabled:cursor-not-allowed">
+          <button type="button" aria-label="Next page" onClick={() => setPage(p => Math.min(data.pages, p + 1))} disabled={page >= data.pages}
+            className="min-h-[44px] min-w-[44px] sm:min-h-[32px] px-3 py-1.5 text-xs rounded-lg bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 disabled:opacity-30 disabled:cursor-not-allowed">
             <RightOutlined />
           </button>
         </div>
@@ -1759,8 +1762,8 @@ const LibraryTab = ({ refreshKey }) => {
   const [page, setPage] = useState(1)
   const [data, setData] = useState({ items: [], total: 0, pages: 1, page: 1 })
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [selected, setSelected] = useState(null)
-  const [deleting, setDeleting] = useState(null)
   const [internalReload, setInternalReload] = useState(0)
   // Multi-select state
   const [selectMode, setSelectMode] = useState(false)
@@ -1806,34 +1809,31 @@ const LibraryTab = ({ refreshKey }) => {
       centered: true,
       onOk: async () => {
         setBulkDeleting(true)
-        const results = await Promise.allSettled(ids.map(id => deleteVideo(id)))
-        const failed = results.filter(r => r.status === 'rejected' || r.value?.error)
+        const { data: resp, error } = await videoBulkAction('delete', ids)
         setBulkDeleting(false)
+        if (error) { notice.error(`Delete failed: ${error}`); return }
+        notice.success(`${resp?.affected ?? ids.length} video(s) deleted`)
         setSelectedIds(new Set())
         setSelectMode(false)
         setInternalReload(n => n + 1)
-        if (failed.length > 0) {
-          Modal.error({
-            title: `${failed.length} of ${ids.length} failed to delete`,
-            content: 'The rest were removed. Check console for details.',
-          })
-        }
       },
     })
   }
-
-  useEffect(() => { setPage(1) }, [filter, refreshKey])
 
   useEffect(() => {
     let cancelled = false
     setLoading(prev => (data.items.length === 0 ? true : prev))
     const opts = { page, limit: 12 }
     if (filter !== 'all') opts.provider = filter
-    listVideos(opts).then(({ data }) => {
-      if (!cancelled) {
-        setData(data)
-        setLoading(false)
+    listVideos(opts).then(({ data: next, error: err }) => {
+      if (cancelled) return
+      setLoadError(err || '')
+      if (!err) {
+        setData(next)
+        // the last row of the last page was deleted
+        if (!next.items.length && page > 1) setPage(Math.max(1, Math.min(page - 1, next.pages)))
       }
+      setLoading(false)
     })
     return () => { cancelled = true }
   }, [filter, page, refreshKey, internalReload])
@@ -1852,9 +1852,7 @@ const LibraryTab = ({ refreshKey }) => {
       cancelText: 'Keep',
       centered: true,
       onOk: async () => {
-        setDeleting(video.videoId)
         const { error: err } = await deleteVideo(video.videoId)
-        setDeleting(null)
         if (err) {
           Modal.error({ title: 'Delete failed', content: err })
           return
@@ -1883,9 +1881,9 @@ const LibraryTab = ({ refreshKey }) => {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
           {filters.map(f => (
-            <button key={f.v} onClick={() => setFilter(f.v)}
-              className={`px-3 py-1.5 text-xs rounded-lg transition-colors ${
-                filter === f.v ? 'bg-accent-cyan/20 text-accent-cyan border border-accent-cyan/40'
+            <button key={f.v} type="button" aria-pressed={filter === f.v} onClick={() => { setFilter(f.v); setPage(1) }}
+              className={`min-h-[44px] sm:min-h-[32px] px-3 py-1.5 text-xs rounded-lg transition-colors ${
+                filter === f.v ? 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40'
                                 : 'bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 border border-transparent'
               }`}>
               {f.label}
@@ -1904,7 +1902,7 @@ const LibraryTab = ({ refreshKey }) => {
             </>
           ) : (
             <>
-              <span className="text-[11px] text-accent-cyan">
+              <span className="text-[11px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
                 {selectedIds.size} selected
               </span>
               <Button size="small" onClick={allOnPageSelected ? clearSelection : selectAllOnPage}>
@@ -1939,10 +1937,15 @@ const LibraryTab = ({ refreshKey }) => {
         </div>
       )}
 
-      {!loading && data.items.length === 0 && (
+      {!loading && loadError && (
+        <EmptyState icon={<AppstoreOutlined />} title="Couldn't load your videos" hint={loadError}
+          action={<Button size="large" onClick={() => setInternalReload(n => n + 1)}>Try again</Button>} />
+      )}
+
+      {!loading && !loadError && data.items.length === 0 && (
         <EmptyState
           icon={<AppstoreOutlined />}
-          title={filter !== 'all' ? `No videos yet for ${filter}` : 'No videos yet'}
+          title={filter !== 'all' ? `No videos yet for ${filters.find(f => f.v === filter)?.label}` : 'No videos yet'}
           hint="Generated videos appear here with thumbnails the moment a render finishes."
           example={'Try: "cinematic drone shot over a misty coastline"'}
         />
@@ -1985,12 +1988,20 @@ const LibraryTab = ({ refreshKey }) => {
         </>
       )}
 
-      <Modal open={!!selected} onCancel={() => setSelected(null)} footer={null}
-        centered width={520} destroyOnClose
-        styles={{ body: { padding: 0, background: 'transparent' } }}>
+      <Modal open={!!selected} onCancel={() => setSelected(null)} footer={null} title="Video"
+        centered width={520} destroyOnHidden>
         {selected && (
-          <VideoCard video={selected} label={`via ${selected.provider}`}
-            tone={selected.provider === 'zsky' ? 'cyan' : 'pink'} />
+          <>
+            <VideoCard video={selected} label={`via ${selected.provider}`}
+              tone={selected.provider === 'zsky' ? 'cyan' : 'pink'} />
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <Link to={`/ai/video/${encodeURIComponent(selected.videoId)}`} className="inline-flex min-h-[44px] items-center text-sm text-ink-2 underline underline-offset-4">Job page</Link>
+              <Button size="large" icon={<DownloadOutlined />}
+                onClick={() => saveVideo(resolveVideoUrl(selected.videoUrl), `${selected.videoId}.mp4`).catch((e) => notice.error(e.message))}>
+                Save MP4
+              </Button>
+            </div>
+          </>
         )}
       </Modal>
     </div>
@@ -2030,26 +2041,26 @@ const AIVideo = () => {
     <div className="relative min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="relative overflow-hidden">
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-28 sm:pt-32 pb-8 min-w-0">
+        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 page-top pb-8 min-w-0">
           <div className="eyebrow mb-3 inline-flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-accent motion-safe:animate-pulse" />
-            {activeKey === 'cinema' ? 'Studio · Multi-shot orchestrator · 5090' : 'Studio · Multi-provider · 5090'}
+            {activeKey.startsWith('cinema') ? 'Studio · Multi-shot orchestrator · 5090' : 'Studio · Multi-provider · 5090'}
           </div>
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-tight text-ink-1 mb-2 break-words">
-            {activeKey === 'cinema'
+            {activeKey.startsWith('cinema')
               ? <>Cinema · <span className="serif-accent text-grad">multi-shot</span></>
               : <>Prompt to <span className="serif-accent text-grad">motion</span></>}
           </h1>
           <p className="text-ink-2 text-[15px] sm:text-base max-w-xl leading-relaxed">
-            {activeKey === 'cinema'
-              ? 'One master prompt → Groq plans N shots → render each via the AI Video lane → stitch.'
-              : 'Type a prompt → get a Reel-style video. ZSky for instant results, GPU Worker for queued open-source ComfyUI, or my Studio Max lane for fast text + image-to-video.'
+            {activeKey.startsWith('cinema')
+              ? 'One master prompt becomes a shot list, each shot is rendered, then stitched into one film.'
+              : 'Type a prompt, get a Reel-style video. ZSky answers in about a minute. Studio Turbo and Studio Max render on my own RTX 5090.'
             }
           </p>
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-24 min-w-0">
+      <div className={`max-w-6xl mx-auto px-4 sm:px-6 pb-24 min-w-0 ${TOUCH}`}>
         <Tabs
           activeKey={activeKey}
           onChange={onTabChange}
@@ -2131,9 +2142,10 @@ function LibraryPickerModal({ open, onClose, onPick }) {
       .then(({ data, error }) => {
         if (cancelled) return
         setLoading(false)
-        if (error) { setErr(error); return }
+        if (error) { setErr(error); setItems([]); return }
         setItems(Array.isArray(data?.items) ? data.items : [])
       })
+    return () => { cancelled = true }
   }, [open, tab])
 
   return (
@@ -2162,9 +2174,9 @@ function LibraryPickerModal({ open, onClose, onPick }) {
             <LockOutlined /> Vault images are hidden — unlock the Vault on the Image Studio page first to see your private items here.
           </p>
         )}
-        {err && <Alert type='error' showIcon message={err} className='!mb-1' />}
+        {err && <Alert type='error' showIcon title={err} className='!mb-1' />}
         {loading && <p className='text-xs text-ink-3'>Loading…</p>}
-        {!loading && !items.length && (
+        {!loading && !err && !items.length && (
           <p className='text-xs text-ink-3 py-6 text-center'>No images in this tab yet.</p>
         )}
         <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 max-h-[60vh] overflow-y-auto'>
@@ -2177,11 +2189,12 @@ function LibraryPickerModal({ open, onClose, onPick }) {
                 key={item.imageId || url}
                 type='button'
                 onClick={() => onPick(item)}
+                aria-label={`Use image: ${(item.prompt || 'untitled').slice(0, 60)}`}
                 className='group relative aspect-square rounded-lg overflow-hidden border border-line-strong hover:border-accent transition-colors'
               >
                 <img src={url} alt='' className='w-full h-full object-cover' onError={(e) => { e.currentTarget.style.opacity = 0.2 }} />
                 {isVault && (
-                  <span className='absolute top-1 right-1 text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-lg border border-accent/70 bg-accent/70 text-accent inline-flex items-center gap-1'>
+                  <span className='absolute top-1 right-1 text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-lg bg-accent text-accent-ink inline-flex items-center gap-1'>
                     <LockOutlined /> Vault
                   </span>
                 )}

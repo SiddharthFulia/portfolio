@@ -36,6 +36,14 @@ body:has(.card[data-color="green"]:hover) {
 }
 
 @layer utilities {
+  /* The accent colours are made for the dark theme. As text on paper they need
+     a darker shade; fills and borders keep theirs. Dark islands are left alone. */
+  :where([data-theme="light"]) .text-accent-rose:where(:not([data-theme="dark"], [data-theme="dark"] *)) { color: #be123c; }
+  :where([data-theme="light"]) .text-accent-emerald:where(:not([data-theme="dark"], [data-theme="dark"] *)) { color: #047857; }
+  :where([data-theme="light"]) .text-accent-cyan:where(:not([data-theme="dark"], [data-theme="dark"] *)) { color: #0e7490; }
+  :where([data-theme="light"]) .text-accent-fuchsia:where(:not([data-theme="dark"], [data-theme="dark"] *)) { color: #a21caf; }
+  :where([data-theme="light"]) .text-accent-amber:where(:not([data-theme="dark"], [data-theme="dark"] *)) { color: #a16207; }
+
   .max-container {
     @apply max-w-5xl mx-auto sm:p-16 pb-12 !pt-[100px] sm:!pt-[126px] px-4 sm:px-8 min-h-[calc(100vh-80px)];
   }

@@ -9,7 +9,7 @@
 // The SSE payloads are partial patches of the job row — we treat them only
 // as "something changed" signals; the status GET stays the source of truth.
 //
-// URL construction mirrors src/hooks/useJobStream.js (VITE_BE_URL base).
+// URLs are built from VITE_BE_URL.
 
 const BE = import.meta.env.VITE_BE_URL || '';
 
@@ -66,7 +66,23 @@ export function watchJobEvents(jobId, onPing) {
     if (es.readyState === 2 /* CLOSED */ || !everOpened) stop();
   };
 
+  stop.isLive = () => everOpened && !stopped;
   return stop;
+}
+
+/**
+ * Safety-net polling beside watchJobEvents: every slowMs while a stream is
+ * really open, every fastMs when none is (it never opened, or it gave up).
+ * Returns the cleanup.
+ */
+export function pollBeside(subs, fn, fastMs, slowMs) {
+  let last = Date.now();
+  const id = setInterval(() => {
+    if (subs.some((s) => s?.isLive?.()) && Date.now() - last < slowMs) return;
+    last = Date.now();
+    fn();
+  }, fastMs);
+  return () => clearInterval(id);
 }
 
 /**
@@ -137,6 +153,8 @@ export function watchJob(jobId, {
       }
       // transient — keep going silently like the old pollers
       if (rerun) { rerun = false; refetch(); }
+      // an open stream never re-asks by itself, so the retry has to come from here
+      else if (!intervalId) setTimeout(refetch, pollMs);
       return;
     }
     inFlight = false;

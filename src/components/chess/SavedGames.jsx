@@ -12,7 +12,7 @@
 //   onLoad(row)  — called when user picks a row to restore on the board
 
 import { useEffect, useMemo, useState } from 'react'
-import { Modal } from 'antd'
+import { Modal, message } from 'antd'
 import { chessListGames, chessUpdateGame, chessDeleteGame } from '../../api/ai'
 
 const RESULT_TAG = {
@@ -34,6 +34,7 @@ const fmtAgo = (iso) => {
 export default function SavedGames({ refreshKey, onLoad }) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [editingId, setEditingId] = useState(null)
   const [editName, setEditName] = useState('')
   // collectionName → bool (true = collapsed). Default = collapsed for
@@ -45,8 +46,9 @@ export default function SavedGames({ refreshKey, onLoad }) {
     setLoading(true)
     // Bumped limit — a single bulk PGN upload can be 100+ games and the
     // grouped view is worthless if the API caps at 50.
-    const { data } = await chessListGames({ limit: 200 })
-    setItems(data?.items || [])
+    const { data, error: err } = await chessListGames({ limit: 200 })
+    setError(err)
+    if (!err) setItems(data?.items || [])
     setLoading(false)
   }
   useEffect(() => { refetch() }, [refreshKey])
@@ -83,8 +85,10 @@ export default function SavedGames({ refreshKey, onLoad }) {
   const commitRename = async (row) => {
     const name = editName.trim()
     if (!name || name === row.name) { setEditingId(null); return }
-    await chessUpdateGame(row.id, { name })
-    setEditingId(null); refetch()
+    setEditingId(null)
+    const { error: err } = await chessUpdateGame(row.id, { name })
+    if (err) message.error(`Rename failed: ${err}`)
+    refetch()
   }
   // Two-step confirm so users can't nuke a 50-move masterclass on a
   // mistap. Both modals are antd-styled — the second is the harder one
@@ -124,7 +128,8 @@ export default function SavedGames({ refreshKey, onLoad }) {
       centered: true,
       autoFocusButton: 'cancel',
       onOk: async () => {
-        await chessDeleteGame(row.id)
+        const { error: err } = await chessDeleteGame(row.id)
+        if (err) message.error(`Delete failed: ${err}`)
         refetch()
       },
     })
@@ -172,7 +177,7 @@ export default function SavedGames({ refreshKey, onLoad }) {
           </span>
           <span>{row.moveCount} ply · {fmtAgo(row.updatedAt)}</span>
         </div>
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1.5 mt-1">
+        <div className="sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex items-center gap-1.5 mt-1">
           <button onClick={() => startRename(row)}
             className="text-[9px] font-semibold px-1.5 py-0.5 rounded border border-line-strong hover:border-line-strong text-ink-2 hover:text-ink-1">
             ✎ Rename
@@ -194,6 +199,11 @@ export default function SavedGames({ refreshKey, onLoad }) {
       </div>
       {loading ? (
         <p className="text-[11px] text-ink-3 text-center py-3">Loading…</p>
+      ) : error ? (
+        <div className="text-[11px] text-accent-rose text-center py-3">
+          Couldn't load saved games: {error}{' '}
+          <button onClick={refetch} className="underline">Retry</button>
+        </div>
       ) : items.length === 0 ? (
         <p className="text-[11px] text-ink-3 text-center py-3">
           No saved games yet. Click <span className="text-accent">Save game</span> after a few moves.

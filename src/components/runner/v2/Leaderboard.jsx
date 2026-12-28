@@ -21,10 +21,10 @@ const fmtRelative = (iso) => {
 }
 
 const DIFF_TONE = {
-  easy:    'border-emerald-500/40 bg-emerald-500/10 text-emerald-200',
-  medium:  'border-amber-500/40   bg-amber-500/10   text-amber-200',
-  hard:    'border-rose-500/40    bg-rose-500/10    text-rose-200',
-  classic: 'border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-200',
+  easy:    'border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]',
+  medium:  'border-amber-500/40   bg-amber-500/10   text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]',
+  hard:    'border-rose-500/40    bg-rose-500/10    text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]',
+  classic: 'border-fuchsia-500/40 bg-fuchsia-500/10 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]',
 }
 
 export default function Leaderboard({ onBack }) {
@@ -48,27 +48,27 @@ export default function Leaderboard({ onBack }) {
 
   const columns = [
     { title: '#',        dataIndex: 'rank', key: 'rank', width: 50, render: (_v, _r, idx) => <span className='font-mono text-ink-2'>{idx + 1}.</span> },
-    { title: 'Player',   dataIndex: 'name', key: 'name', render: (v) => <span className='font-semibold text-gray-100'>{v}</span> },
-    { title: 'Score',    dataIndex: 'score', key: 'score', align: 'right', render: (v) => <span className='font-mono tabular-nums text-amber-200'>{Number(v || 0).toLocaleString()}</span> },
+    { title: 'Player',   dataIndex: 'playerName', key: 'playerName', render: (v) => <span className='font-semibold text-ink-1'>{v}</span> },
+    { title: 'Score',    dataIndex: 'score', key: 'score', align: 'right', render: (v) => <span className='font-mono tabular-nums text-accent'>{Number(v || 0).toLocaleString()}</span> },
     { title: 'Distance', dataIndex: 'distance', key: 'distance', align: 'right', responsive: ['sm'], render: (v) => <span className='font-mono tabular-nums text-ink-2'>{Math.floor(Number(v || 0)).toLocaleString()} m</span> },
     { title: 'Diff',     dataIndex: 'difficulty', key: 'difficulty', responsive: ['sm'], render: (v) => (
-      <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-semibold ${DIFF_TONE[v] || 'border-gray-700 bg-surface-1/60 text-ink-2'}`}>{v || '—'}</span>
+      <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border font-semibold ${DIFF_TONE[v] || 'border-line bg-surface-1/60 text-ink-2'}`}>{v || '—'}</span>
     )},
     { title: 'When',     dataIndex: 'createdAt', key: 'createdAt', responsive: ['md'], render: (v) => <span className='text-[11px] font-mono text-ink-3'>{fmtRelative(v)}</span> },
   ]
 
   return (
-    <div className='min-h-screen bg-bg text-gray-100 pt-24 pb-16 px-4 sm:px-6'>
+    <div className='min-h-screen bg-bg text-ink-1 pt-24 pb-16 px-4 sm:px-6'>
       <div className='max-w-3xl mx-auto'>
         <header className='mb-5 flex items-center justify-between gap-2 flex-wrap'>
           <div>
-            <p className='text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80'>Hand Runner</p>
-            <h1 className='mt-1 text-3xl sm:text-4xl font-bold leading-tight pb-1 bg-gradient-to-r from-amber-200 via-rose-300 to-fuchsia-300 bg-clip-text text-transparent'>
+            <p className='text-[10px] font-mono uppercase tracking-[0.3em] text-accent'>Hand Runner</p>
+            <h1 className='mt-1 text-3xl sm:text-4xl font-bold leading-tight pb-1 text-grad'>
               Leaderboard
             </h1>
           </div>
           <button onClick={onBack}
-            className='text-xs font-semibold px-4 py-2 rounded-full border border-line hover:border-gray-600 text-ink-2 min-h-[40px]'>
+            className='text-xs font-semibold px-4 py-2 rounded-full border border-line hover:border-line-strong text-ink-2 min-h-[44px]'>
             ← Back
           </button>
         </header>
@@ -88,7 +88,7 @@ export default function Leaderboard({ onBack }) {
         </div>
 
         {err && (
-          <p className='text-rose-400 text-xs font-mono mb-3'>✗ {err}</p>
+          <p className='text-rose-brand text-xs font-mono mb-3'>✗ {err}</p>
         )}
 
         <Spin spinning={loading}>

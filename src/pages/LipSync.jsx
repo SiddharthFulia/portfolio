@@ -9,6 +9,9 @@ import AudioRecorder from '../components/AudioRecorder'
 import CameraCapture from '../components/CameraCapture'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
+import { Button } from '../components/ui'
+import saveVideo from '../components/aiVideo/saveVideo'
+import { TOUCH } from '../components/aiVideo/touch'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const MODELS = [
@@ -27,24 +30,29 @@ export default function LipSync() {
   // When switching to/from LivePortrait, clear the upload — audio and
   // video file inputs are mutually incompatible. Otherwise the file from
   // before the switch silently submits to the new model and breaks.
+  // LatentSync and MuseTalk both take audio, so moving between those keeps it.
+  const needsVideo = model === 'liveportrait'
   useEffect(() => {
     setAudioFile(null); setAudioDataUrl('')
-  }, [model])
+  }, [needsVideo])
   const [working, setWorking] = useState(false)
   const [job, setJob] = useState(null)
   const [error, setError] = useState(null)
   const pollTimer = useRef(null)
   const [libraryRefresh, setLibraryRefresh] = useState(0)
 
-  useEffect(() => { document.title = 'Lip Sync Studio · Sid' }, [])
   useEffect(() => () => { if (pollTimer.current) pollTimer.current() }, [])
 
+  // both files travel as base64 in one 50 MB request
+  const tooBig = (f) => f.size > 18 * 1024 * 1024 && (notice.error(`${f.name} is too large. Keep each file under 18 MB.`), true)
   const handleAudio = async (f) => {
+    if (tooBig(f)) return false
     try { const d = await fileToDataUrl(f); setAudioFile(f); setAudioDataUrl(d); setError(null) }
     catch { notice.error('Could not read audio') }
     return false
   }
   const handlePortrait = async (f) => {
+    if (tooBig(f)) return false
     try { const d = await fileToDataUrl(f); setPortraitFile(f); setPortraitDataUrl(d); setError(null) }
     catch { notice.error('Could not read image') }
     return false
@@ -119,7 +127,7 @@ export default function LipSync() {
   }
 
   return (
-    <section className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <section className={`relative min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden ${TOUCH}`}>
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div aria-hidden className="ambient-orb ambient-orb-cool -top-32 left-1/2 -translate-x-1/2" />
       <div aria-hidden className="ambient-orb -bottom-40 -right-32" />
@@ -157,7 +165,7 @@ export default function LipSync() {
                 <div className="flex items-center justify-between gap-2 pt-1">
                   <span className="text-[10px] text-ink-3 font-mono truncate">{audioFile?.name || 'recorded audio'}</span>
                   <button onClick={() => { setAudioFile(null); setAudioDataUrl('') }}
-                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] transition-colors">
+                    className="inline-flex min-h-[44px] items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] transition-colors">
                     <SyncOutlined className="text-[9px]" /> Replace
                   </button>
                 </div>
@@ -205,7 +213,7 @@ export default function LipSync() {
               <div className="relative">
                 <img src={portraitDataUrl} alt="portrait" className="w-full max-h-72 object-contain rounded-lg" />
                 <button onClick={() => { setPortraitFile(null); setPortraitDataUrl('') }}
-                  className="absolute top-2 right-2 inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg bg-bg/70 hover:bg-accent-rose text-ink-2 hover:text-ink-1 border border-line transition-colors">
+                  className="absolute top-2 right-2 inline-flex min-h-[44px] items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg bg-bg/80 hover:bg-accent-rose text-ink-2 hover:text-ink-1 border border-line transition-colors">
                   <SyncOutlined className="text-[9px]" /> Replace
                 </button>
               </div>
@@ -246,19 +254,23 @@ export default function LipSync() {
           {job?.outputUrl ? (
             <>
               <video src={job.outputUrl} controls className="w-full max-h-96 rounded-lg" />
-              <div className="mt-3 flex items-center justify-between">
-                <span className="text-[10px] text-ink-3 font-mono">{job.jobId}</span>
-                <a href={job.outputUrl} download
-                  className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent-emerald/20 hover:bg-accent-emerald/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-accent-emerald/40">
-                  <DownloadOutlined /> Download
-                </a>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <Link to={`/ai/video/lipsync/${encodeURIComponent(job.jobId)}`} className="inline-flex min-h-[44px] items-center break-all text-xs text-ink-2 underline-offset-4 hover:underline">Job page</Link>
+                <Button variant="success" size="large" icon={<DownloadOutlined />}
+                  onClick={() => saveVideo(job.outputUrl, `${job.jobId}.mp4`).catch((e) => notice.error(e.message))}>
+                  Download
+                </Button>
               </div>
             </>
           ) : working ? (
             <div className="py-6 flex flex-col items-center gap-2">
               <div className="w-8 h-8 rounded-full border-2 border-accent-emerald/30 border-t-accent-emerald motion-safe:animate-spin" />
               <p className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-sm font-semibold">{job?.status === 'processing' ? 'Generating lip-sync…' : 'Queued'}</p>
-              {job?.jobId && <p className="text-[9px] text-ink-3 font-mono">{job.jobId}</p>}
+              {job?.jobId && (
+                <Link to={`/ai/video/lipsync/${encodeURIComponent(job.jobId)}`} className="inline-flex min-h-[44px] items-center text-xs text-ink-2 underline underline-offset-4">
+                  Open the job page, it keeps going if you leave
+                </Link>
+              )}
               {Array.isArray(job?.logs) && job.logs.length > 0 && (
                 <ul className="mt-3 w-full max-h-40 overflow-y-auto bg-bg/40 rounded-lg p-2 space-y-0.5">
                   {job.logs.slice(-10).map((l, i) => (
@@ -271,11 +283,11 @@ export default function LipSync() {
             <Alert
               type="error"
               showIcon
-              message="Lip sync failed"
+              title="Lip sync failed"
               description={error}
               action={
-                <button onClick={generate}
-                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-emerald/40 bg-accent-emerald/12 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-emerald/20 inline-flex items-center gap-1">
+                <button onClick={generate} disabled={!audioDataUrl || !portraitDataUrl}
+                  className="min-h-[44px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-emerald/40 bg-accent-emerald/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-emerald/20 inline-flex items-center gap-1">
                   <ReloadOutlined /> Retry
                 </button>
               }
@@ -294,7 +306,7 @@ export default function LipSync() {
           )}
           <button onClick={generate}
             disabled={working || !audioDataUrl || !portraitDataUrl}
-            className={`tap-44 luxe-btn luxe-btn-primary min-h-[48px] ${
+            className={`tap-44 luxe-btn luxe-btn-primary !min-h-[48px] ${
               working || !audioDataUrl || !portraitDataUrl
                 ? 'opacity-50 cursor-not-allowed'
                 : ''
@@ -333,7 +345,7 @@ function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
   // detail page so the user can watch logs / read the failure / share the
   // URL while it's still rendering.
   const isActive = item.status !== 'completed'
-  const href = isActive ? `/lipsync/${encodeURIComponent(item.jobId)}` : (url || '#')
+  const href = isActive ? `/ai/video/lipsync/${encodeURIComponent(item.jobId)}` : (url || '#')
   const Linker = isActive ? Link : 'a'
   const linkerProps = isActive
     ? { to: href }
@@ -344,7 +356,7 @@ function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
         ? 'border-accent-emerald ring-2 ring-accent-emerald/40'
         : 'border-line hover:border-accent-emerald/50'
     }`}>
-      <Linker {...linkerProps} onClick={handleClick}
+      <Linker {...linkerProps} onClick={handleClick} aria-label={selectMode ? 'Toggle selection' : url ? 'Open video' : 'Open job page'}
         className={`block w-full h-full ${selectMode ? 'cursor-pointer' : ''}`}>
         {url ? (
           <video src={url} muted playsInline preload="metadata"
@@ -370,8 +382,8 @@ function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       )}
       {!selectMode && onDelete && (
         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete() }}
-          title="Delete"
-          className="absolute bottom-1.5 right-1.5 w-7 h-7 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent-rose text-ink-2 hover:text-ink-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          title="Delete" aria-label="Delete"
+          className="absolute bottom-1.5 right-1.5 w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent-rose text-ink-2 hover:text-ink-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity">
           <DeleteOutlined className="text-xs" />
         </button>
       )}

@@ -122,16 +122,16 @@ function randomSeed() { return Math.floor(Math.random() * 2 ** 31) }
 // ── small UI atoms ───────────────────────────────────────────────────
 function Chip({ active, onClick, children, disabled, tint = 'amber' }) {
   const tintMap = {
-    amber:   'border-amber-400/60   bg-amber-500/10   ring-amber-400/40   text-amber-200',
-    violet:  'border-violet-400/60  bg-violet-500/10  ring-violet-400/40  text-violet-200',
-    cyan:    'border-cyan-400/60    bg-cyan-500/10    ring-cyan-400/40    text-cyan-200',
-    fuchsia: 'border-fuchsia-400/60 bg-fuchsia-500/10 ring-fuchsia-400/40 text-fuchsia-200',
-    rose:    'border-rose-400/60    bg-rose-500/10    ring-rose-400/40    text-rose-200',
+    amber:   'border-amber-400/60   bg-amber-500/10   ring-amber-400/40   text-accent',
+    violet:  'border-violet-400/60  bg-violet-500/10  ring-violet-400/40  text-ink-1',
+    cyan:    'border-cyan-400/60    bg-cyan-500/10    ring-cyan-400/40    text-ink-1',
+    fuchsia: 'border-fuchsia-400/60 bg-fuchsia-500/10 ring-fuchsia-400/40 text-ink-1',
+    rose:    'border-rose-400/60    bg-rose-500/10    ring-rose-400/40    text-ink-1',
   }
   return (
     <button
       type="button" onClick={onClick} disabled={disabled}
-      className={`px-2.5 py-1.5 rounded-md text-[11px] font-semibold border transition-[background-color,border-color,color,box-shadow] ${
+      className={`max-sm:min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] font-semibold border transition-[background-color,border-color,color,box-shadow] ${
         active
           ? `${tintMap[tint]} ring-1`
           : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'
@@ -147,7 +147,7 @@ function Slider({ label, value, min, max, step = 1, onChange, accent = 'amber-40
     <div className="mt-3">
       <div className="flex items-center justify-between mb-1">
         <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2">{label}</label>
-        <span className={`text-xs font-mono text-${accent}`}>{value}{suffix}</span>
+        <span className="text-xs font-mono text-ink-1">{value}{suffix}</span>
       </div>
       <input
         type="range" min={min} max={max} step={step} value={value}
@@ -162,9 +162,9 @@ function Slider({ label, value, min, max, step = 1, onChange, accent = 'amber-40
 function Section({ title, eyebrow, children, collapsible = false, defaultOpen = true, tint = 'amber' }) {
   const [open, setOpen] = useState(defaultOpen)
   const eyebrowTint = {
-    amber: 'text-amber-300/90', violet: 'text-violet-300/90', cyan: 'text-cyan-300/90',
-    fuchsia: 'text-fuchsia-300/90', rose: 'text-rose-300/90',
-  }[tint] || 'text-amber-300/90'
+    amber: 'text-accent', violet: 'text-ink-2', cyan: 'text-ink-2',
+    fuchsia: 'text-ink-2', rose: 'text-rose-brand',
+  }[tint] || 'text-accent'
   return (
     <div className="luxe-card p-4">
       <button
@@ -190,7 +190,7 @@ function CanvasOverlay({ kind, progressMessage, elapsedMs, error }) {
     return (
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="flex flex-col items-center gap-3 text-center px-6">
-          <span className="luxe-card px-3 py-1 text-[11px] text-amber-300/90 border border-amber-500/30">
+          <span className="luxe-card px-3 py-1 text-[11px] text-accent border border-amber-500/30">
             5090 only
           </span>
           <p className="text-sm text-ink-2 max-w-xs">
@@ -222,8 +222,8 @@ function CanvasOverlay({ kind, progressMessage, elapsedMs, error }) {
     return (
       <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center">
         <div className="luxe-card border border-rose-500/40 p-4 max-w-sm text-center">
-          <p className="text-rose-300 text-sm font-medium mb-1">Generation failed</p>
-          <p className="text-[12px] text-ink-2">{error}</p>
+          <p className="text-rose-brand text-sm font-medium mb-1">Generation failed</p>
+          <p className="text-[12px] text-ink-2 break-words">{error}</p>
         </div>
       </div>
     )
@@ -305,6 +305,13 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
   useEffect(() => () => { if (pollRef.current) { pollRef.current(); pollRef.current = null } }, [])
 
   const isWorking = submitting || status === 'queued' || status === 'processing'
+
+  // Keep the timer running between status events
+  useEffect(() => {
+    if (!isWorking) return
+    const t = setInterval(() => setElapsedMs(Date.now() - startedAtRef.current), 1000)
+    return () => clearInterval(t)
+  }, [isWorking])
 
   const stopPolling = () => {
     if (pollRef.current) { pollRef.current(); pollRef.current = null }
@@ -526,7 +533,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     {CAMERA_VIEWS.map(v => (
                       <button key={v.id}
                         onClick={() => viewerRef.current?.setCameraView(v.id)}
-                        className="text-[10px] font-semibold uppercase tracking-wider text-ink-2 hover:text-amber-300 px-1.5 py-0.5 rounded transition-colors">
+                        className="max-sm:min-h-[44px] text-[10px] font-semibold uppercase tracking-wider text-ink-2 hover:text-accent px-1.5 py-0.5 rounded transition-colors">
                         {v.label}
                       </button>
                     ))}
@@ -534,7 +541,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   <div className="luxe-card px-2 py-1.5 flex items-center gap-2">
                     <button onClick={() => setAutoRotate(r => !r)}
                       title="Auto-rotate"
-                      className={`text-[12px] ${autoRotate ? 'text-amber-300' : 'text-ink-2 hover:text-ink-1'}`}>
+                      className={`text-[12px] ${autoRotate ? 'text-accent' : 'text-ink-2 hover:text-ink-1'}`}>
                       {autoRotate ? '⏸' : '↻'}
                     </button>
                     <button onClick={() => viewerRef.current?.resetCamera()}
@@ -553,7 +560,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
               )}
 
               {/* ── Status pill (bottom-left) ── */}
-              <div className="absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-ink-2 pointer-events-none">
+              <div className="!absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-ink-2 pointer-events-none">
                 <span className="flex items-center gap-2">
                   <span className={`w-1.5 h-1.5 rounded-full ${isWorking ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
                   {isWorking
@@ -564,7 +571,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
 
               {/* ── Stats pill (bottom-right) ── */}
               {glbUrl && stats && (
-                <div className="absolute bottom-3 right-3 luxe-card px-3 py-1.5 text-[10px] text-ink-2 font-mono pointer-events-none">
+                <div className="!absolute bottom-3 right-3 luxe-card px-3 py-1.5 text-[10px] text-ink-2 font-mono pointer-events-none">
                   {stats.vertices.toLocaleString()} v · {stats.triangles.toLocaleString()} t · {stats.meshes} mesh
                 </div>
               )}
@@ -575,7 +582,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
           {glbUrl && (
             <div className="luxe-card p-3 space-y-3">
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300/80 mb-1.5">Material</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-accent mb-1.5">Material</p>
                 <div className="flex flex-wrap gap-1.5">
                   {MATERIAL_MODES.map(m => (
                     <Chip key={m.id}
@@ -590,7 +597,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
               </div>
 
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-violet-300/80 mb-1.5">Environment</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5">Environment</p>
                 <div className="flex flex-wrap gap-1.5">
                   {ENV_PRESETS.map(e => (
                     <Chip key={e.id} active={envPreset === e.id} onClick={() => setEnvPreset(e.id)} tint="violet">
@@ -601,7 +608,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
               </div>
 
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300/80 mb-1.5">Background</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5">Background</p>
                 <div className="flex flex-wrap gap-1.5 items-center">
                   {BACKGROUND_PRESETS.map(b => (
                     <button key={b.id}
@@ -662,7 +669,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
 
               <div className="mt-4 pt-3 border-t border-line/60">
                 <div className="flex items-center justify-between mb-1.5 gap-3 flex-wrap">
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300/80">Export</p>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-2">Export</p>
                   <label className="inline-flex items-center gap-1.5 text-[10px] text-ink-2 cursor-pointer">
                     <input type="checkbox"
                       checked={exportUntextured}
@@ -675,12 +682,12 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     <button key={f.id}
                       onClick={() => exportAs(f.id)}
                       title={f.hint}
-                      className="px-2.5 py-1.5 rounded-md text-[11px] font-semibold border border-emerald-400/30 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 transition-[background-color]">
+                      className="max-sm:min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] font-semibold border border-emerald-400/30 bg-emerald-500/10 text-ink-1 hover:bg-emerald-500/20 transition-[background-color]">
                       Download .{f.label}
                     </button>
                   ))}
                   <button onClick={screenshot}
-                    className="px-2.5 py-1.5 rounded-md text-[11px] font-semibold border border-cyan-400/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 transition-[background-color]">
+                    className="max-sm:min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] font-semibold border border-cyan-400/30 bg-cyan-500/10 text-ink-1 hover:bg-cyan-500/20 transition-[background-color]">
                     Screenshot PNG
                   </button>
                 </div>
@@ -701,12 +708,12 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
             {/* Prompt */}
             <div className="luxe-card p-4">
               <div className="flex items-center justify-between gap-2 mb-2 flex-wrap">
-                <p className="luxe-eyebrow text-amber-300/90">Real mesh on the 5090</p>
+                <p className="luxe-eyebrow text-accent">Real mesh on the 5090</p>
                 <button type="button"
                   onClick={() => setHelperOpen(true)}
                   disabled={isWorking}
                   title="Open the Groq-powered prompt helper (knows the 3D-mesh writing style)"
-                  className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 disabled:opacity-50">
+                  className="max-sm:min-h-[44px] inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-accent hover:bg-amber-500/20 disabled:opacity-50">
                   <BulbOutlined /> Help me write
                 </button>
               </div>
@@ -741,11 +748,11 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                         }`}>
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-ink-1">{m.name}</span>
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-300 shrink-0">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-accent shrink-0">
                             {m.tag}
                           </span>
                         </div>
-                        <div className="text-[11.5px] text-gray-200 mt-1 leading-snug">
+                        <div className="text-[11.5px] text-ink-1 mt-1 leading-snug">
                           {m.blurb}
                         </div>
                         <div className="text-[10px] font-mono text-ink-3 mt-1">{m.eta}</div>
@@ -763,7 +770,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   text-to-3D. */}
               {MODELS.find(m => m.id === model)?.quality && (
                 <div className="mt-4 pt-3 border-t border-line/60">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300 mb-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-accent mb-1.5">
                     Reference image · optional
                   </p>
                   <p className="text-[10px] text-ink-3 mb-2">
@@ -778,7 +785,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       disabled={isWorking}
                       className="luxe-input text-xs flex-1 font-mono"
                     />
-                    <label className={`px-3 py-2 rounded-md text-[11px] font-semibold border border-amber-400/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 cursor-pointer whitespace-nowrap ${
+                    <label className={`px-3 py-2 rounded-md text-[11px] font-semibold border border-amber-400/40 bg-amber-500/10 text-accent hover:bg-amber-500/20 cursor-pointer whitespace-nowrap ${
                       isWorking || imageUploading ? 'opacity-50 cursor-not-allowed' : ''
                     }`}>
                       {imageUploading ? 'Uploading…' : 'Upload'}
@@ -794,7 +801,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       <button type="button"
                         onClick={() => setReferenceImageUrl('')}
                         disabled={isWorking}
-                        className="px-2 py-2 rounded-md text-[11px] text-ink-2 hover:text-rose-300 border border-transparent">
+                        className="max-sm:min-h-[44px] px-2 py-2 rounded-md text-[11px] text-ink-2 hover:text-rose-brand border border-transparent">
                         Clear
                       </button>
                     )}
@@ -824,7 +831,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   without melting the GPU for 10 minutes" presets. */}
               {MODELS.find(m => m.id === model)?.quality && (
                 <div className="mt-4 pt-3 border-t border-line/60 space-y-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">
                     Mesh & texture quality
                   </p>
 
@@ -833,7 +840,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2">
                         Mesh quality
                       </label>
-                      <span className="text-xs font-mono text-amber-300">{meshQuality}</span>
+                      <span className="text-xs font-mono text-accent">{meshQuality}</span>
                     </div>
                     <input type="range" min={0} max={100} step={1}
                       value={meshQuality}
@@ -850,7 +857,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2">
                         Texture quality
                       </label>
-                      <span className="text-xs font-mono text-amber-300">{textureQuality}</span>
+                      <span className="text-xs font-mono text-accent">{textureQuality}</span>
                     </div>
                     <input type="range" min={0} max={100} step={1}
                       value={textureQuality}
@@ -873,7 +880,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                           disabled={isWorking}
                           className={`text-center p-1.5 rounded-md border text-[11px] font-semibold font-mono transition-colors ${
                             textureResolution === res
-                              ? 'border-amber-400/60 bg-amber-500/12 text-amber-200'
+                              ? 'border-amber-400/60 bg-amber-500/12 text-accent'
                               : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'
                           }`}>
                           {res}px
@@ -893,7 +900,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                           disabled={isWorking}
                           className={`text-center p-1.5 rounded-md border text-[10.5px] font-semibold transition-colors ${
                             polygonTarget === p.value
-                              ? 'border-amber-400/60 bg-amber-500/12 text-amber-200'
+                              ? 'border-amber-400/60 bg-amber-500/12 text-accent'
                               : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'
                           }`}>
                           {p.label}
@@ -920,7 +927,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                         disabled={isWorking}
                         className={`text-center p-1.5 rounded-md border text-[10.5px] font-semibold transition-[background-color,border-color,color,box-shadow] ${
                           activeQuality === q.id
-                            ? 'border-amber-400/60 bg-amber-500/10 text-amber-200 ring-1 ring-amber-400/40'
+                            ? 'border-amber-400/60 bg-amber-500/10 text-accent ring-1 ring-amber-400/40'
                             : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'
                         }`}
                         title={q.hint}>
@@ -980,7 +987,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       onClick={() => setSeed(randomSeed())}
                       disabled={isWorking}
                       title="Random seed"
-                      className="px-2 py-1.5 rounded-md text-[11px] border border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700">
+                      className="max-sm:min-h-[44px] px-2 py-1.5 rounded-md text-[11px] border border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700">
                       🎲
                     </button>
                   </div>
@@ -1032,11 +1039,11 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                       <button
                         onClick={() => restoreFromHistory(h)}
                         disabled={isWorking}
-                        className="w-full text-left text-xs text-ink-2 hover:text-ink-1 truncate px-2 py-1.5 rounded-md hover:bg-ink-1/[0.04] transition-colors disabled:opacity-50">
-                        <span className="text-amber-300/80 mr-1.5">●</span>
+                        className="max-sm:min-h-[44px] w-full text-left text-xs text-ink-2 hover:text-ink-1 truncate px-2 py-1.5 rounded-md hover:bg-ink-1/[0.04] transition-colors disabled:opacity-50">
+                        <span className="text-accent mr-1.5">●</span>
                         {h.prompt}
                         {h.model === 'tripo' && (
-                          <span className="ml-1.5 text-[9px] text-fuchsia-400">tripo</span>
+                          <span className="ml-1.5 text-[9px] text-ink-2">tripo</span>
                         )}
                       </button>
                     </li>

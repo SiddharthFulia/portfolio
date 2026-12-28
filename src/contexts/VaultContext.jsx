@@ -111,12 +111,12 @@ export function VaultProvider({ children }) {
   // on false. NO toast / banner / alert before this — totally silent
   // until the user actually does something that needs the vault.
   const requireUnlock = useCallback(() => {
-    if (token) return Promise.resolve(true);
+    if (readToken()) return Promise.resolve(true); // storage, not state: request.js may just have dropped it
     return new Promise((resolve) => {
       setPendingResolvers((prev) => [...prev, resolve]);
       setLoginModalOpen(true);
     });
-  }, [token]);
+  }, []);
 
   // Expose to the module-level bridge so non-React modules
   // (api/request.js, fetch wrappers) can ask for vault unlock too.

@@ -1,10 +1,8 @@
-// Shared AI tool components — extracted from the old standalone AIStudio
-// page so Image Studio and Audio Studio can embed them as tabs without
-// duplicating code. Each export is the same component AIStudio used.
+// Shared AI tool components, embedded by the Image, Audio and Summarizer pages.
 
 import { useState, useRef, useEffect } from 'react'
 import { Input, Select } from 'antd'
-import { Button } from './ui'
+import { Button, Slider } from './ui'
 import {
   PictureOutlined, SoundOutlined, FileTextOutlined, EyeOutlined,
   DownloadOutlined, CopyOutlined, CheckOutlined,
@@ -12,6 +10,8 @@ import {
 import { generateImage, geminiVision, summarizeText, textToSpeech } from '../api/ai'
 import ReactMarkdown from 'react-markdown'
 import CameraCapture from './CameraCapture'
+import { notice } from '../lib/notice'
+import { aiError } from '../lib/aiError'
 
 const P = 'animate-pulse bg-surface-2 rounded-xl'
 
@@ -24,6 +24,8 @@ const PROVIDERS = [
   { id: 'cloudflare',  label: '⚡ Instant',  desc: 'Sub-second · best for quick iterations' },
   { id: 'huggingface', label: '🎨 Quality',  desc: 'Slightly slower · richer detail' },
 ]
+
+const BUSY = /429|rate.?limit|quota|too many/i
 
 export function FastImageGen() {
   const [prompt, setPrompt] = useState('')
@@ -38,6 +40,7 @@ export function FastImageGen() {
     const { data, error: err } = await generateImage(prompt.trim(), { provider })
     if (err) setError(err)
     else if (data?.image) setImage(data.image)
+    else setError('The model sent no image back. Try again or reword the prompt.')
     setLoading(false)
   }
 
@@ -79,18 +82,18 @@ export function FastImageGen() {
       <div className="flex flex-wrap gap-2">
         {['A majestic dragon in space', 'Cute robot reading a book', 'Abstract colorful fluid art', 'Cyberpunk Tokyo street', 'Watercolor mountain landscape'].map(s => (
           <button key={s} onClick={() => setPrompt(s)}
-            className="px-3 py-1.5 bg-surface-2 hover:bg-surface-1 text-ink-2 text-xs rounded-lg transition-colors">{s}</button>
+            className="max-sm:min-h-[44px] px-3 py-1.5 bg-surface-2 hover:bg-surface-1 text-ink-2 text-xs rounded-lg transition-colors">{s}</button>
         ))}
       </div>
 
       {error && (
         <div className="p-4 bg-surface-2/60 border border-line-strong rounded-xl">
           <p className="text-accent text-sm font-medium">
-            {error.includes('429') || error.includes('rate') || error.includes('limit') || error.includes('quota') ? 'High demand right now' : 'Generation failed'}
+            {BUSY.test(error) ? 'High demand right now' : 'Generation failed'}
           </p>
           <p className="text-ink-3 text-xs mt-0.5">
             {error.includes('loading') ? 'The AI model is warming up. Please try again in 30 seconds.' :
-             error.includes('429') || error.includes('rate') || error.includes('quota') ? 'Too many requests. Please wait a moment and try again.' : error}
+             BUSY.test(error) ? 'Too many requests. Please wait a moment and try again.' : aiError(error)}
           </p>
         </div>
       )}
@@ -197,7 +200,7 @@ export function VisionAI() {
               </p>
             </div>
           )}
-          {error && !isOffline && <div className="p-4 bg-red-900/20 border border-red-800/40 rounded-xl text-red-400 text-sm">{error}</div>}
+          {error && !isOffline && <div className="p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{error}</div>}
           {result && (
             <div className="p-4 bg-surface-1 border border-line-strong rounded-xl max-h-80 overflow-y-auto">
               <div className="text-sm text-ink-1 leading-relaxed">
@@ -255,8 +258,12 @@ export function FastTTS() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Leaving the page must not leave the voice talking
+  useEffect(() => () => window.speechSynthesis?.cancel(), [])
+
   const speakBrowser = () => {
-    if (!text.trim() || !window.speechSynthesis) return
+    if (!text.trim()) return
+    if (!window.speechSynthesis) { notice.error('This browser has no built-in voice. Use Cloud Voice instead.'); return }
     window.speechSynthesis.cancel()
     const u = new SpeechSynthesisUtterance(text.trim())
     const voice = voices.find(v => v.name === selectedVoice)
@@ -274,8 +281,11 @@ export function FastTTS() {
     const { data, error: err } = await textToSpeech(text.trim(), { voice: cloudVoice })
     if (err) setError(err)
     else if (data?.audio) setAudio(data.audio)
+    else setError('No audio came back')
     setLoading(false)
   }
+
+  const switchMode = (m) => { stop(); setMode(m) }
 
   const stop = () => { window.speechSynthesis?.cancel(); setSpeaking(false) }
 
@@ -283,9 +293,9 @@ export function FastTTS() {
     <div className="space-y-5">
       <div className="flex gap-2">
         <Button size="small" variant={mode === 'browser' ? 'primary' : 'secondary'}
-          onClick={() => setMode('browser')}>🌐 Browser Voice</Button>
+          onClick={() => switchMode('browser')}>🌐 Browser Voice</Button>
         <Button size="small" variant={mode === 'cloud' ? 'primary' : 'secondary'}
-          onClick={() => setMode('cloud')}>☁ Cloud Voice</Button>
+          onClick={() => switchMode('cloud')}>☁ Cloud Voice</Button>
       </div>
 
       <Input.TextArea value={text} onChange={e => setText(e.target.value)}
@@ -305,13 +315,11 @@ export function FastTTS() {
             </div>
             <div>
               <label className="text-xs text-ink-2 mb-1 block">Speed: {rate}×</label>
-              <input type="range" min="0.5" max="2" step="0.1" value={rate} onChange={e => setRate(parseFloat(e.target.value))}
-                className="w-full h-1.5 bg-ink-1/15 rounded-lg appearance-none cursor-pointer accent-fuchsia-500" />
+              <Slider accent="fuchsia" min={0.5} max={2} step={0.1} value={rate} onChange={setRate} />
             </div>
             <div>
               <label className="text-xs text-ink-2 mb-1 block">Pitch: {pitch}</label>
-              <input type="range" min="0.5" max="2" step="0.1" value={pitch} onChange={e => setPitch(parseFloat(e.target.value))}
-                className="w-full h-1.5 bg-ink-1/15 rounded-lg appearance-none cursor-pointer accent-fuchsia-500" />
+              <Slider accent="fuchsia" min={0.5} max={2} step={0.1} value={pitch} onChange={setPitch} />
             </div>
           </div>
           <div className="flex gap-2">
@@ -331,7 +339,8 @@ export function FastTTS() {
           {error && (
             <div className="p-4 bg-surface-2/60 border border-line-strong rounded-xl">
               <p className="text-accent text-sm font-medium">Cloud TTS unavailable</p>
-              <p className="text-ink-3 text-xs mt-1">Google Cloud TTS needs billing. Use Browser Voice instead — instant, no setup.</p>
+              <p className="text-ink-3 text-xs mt-1 break-words">{error}</p>
+              <p className="text-ink-3 text-xs mt-1">Browser Voice always works: instant, no setup.</p>
               <Button size="small" className="mt-2" onClick={() => setMode('browser')}>Switch to Browser Voice</Button>
             </div>
           )}
@@ -354,6 +363,7 @@ export function FastTTS() {
 export function Summarizer() {
   const [text, setText] = useState('')
   const [summary, setSummary] = useState('')
+  const [cutAt, setCutAt] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [copied, setCopied] = useState(false)
@@ -363,11 +373,16 @@ export function Summarizer() {
     setLoading(true); setError(null); setSummary('')
     const { data, error: err } = await summarizeText(text.trim())
     if (err) setError(err)
-    else if (data?.summary) setSummary(data.summary)
+    else if (data?.summary) { setSummary(data.summary); setCutAt(data.truncated ? data.readChars : 0) }
+    else setError('The model sent no summary back. Try again.')
     setLoading(false)
   }
 
-  const copy = () => { navigator.clipboard.writeText(summary); setCopied(true); setTimeout(() => setCopied(false), 2000) }
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(summary) }
+    catch { notice.error('Could not copy — select the text and copy it by hand'); return }
+    setCopied(true); setTimeout(() => setCopied(false), 2000)
+  }
 
   return (
     <div className="space-y-5">
@@ -378,7 +393,7 @@ export function Summarizer() {
         icon={<FileTextOutlined />}>
         {loading ? 'Summarizing…' : 'Summarize'}
       </Button>
-      {error && <div className="p-4 bg-red-900/20 border border-red-800/40 rounded-xl text-red-400 text-sm">{error}</div>}
+      {error && <div className="p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{aiError(error)}</div>}
       {summary && (
         <div className="p-4 bg-surface-1 border border-line-strong rounded-xl">
           <div className="flex items-center justify-between mb-2">
@@ -387,7 +402,8 @@ export function Summarizer() {
               {copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
-          <p className="text-ink-1 text-sm leading-relaxed">{summary}</p>
+          <p className="text-ink-1 text-sm leading-relaxed whitespace-pre-wrap break-words">{summary}</p>
+          {cutAt > 0 && <p className="text-ink-3 text-xs mt-3">This covers only the first {cutAt.toLocaleString()} characters of your text.</p>}
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-// /sentinel — live video decode + detection on the home RTX 5090.
+// /ai/vision/sentinel — live video decode + detection on the home RTX 5090.
 //
 // Three lanes: Upload (public — chunked video upload, GPU annotates it
 // back live), Live camera (Vault — WebCodecs upstream, boxes overlay the
@@ -41,7 +41,6 @@ export default function Sentinel() {
 
   const feed = useSentinelFeed()
 
-  useEffect(() => { document.title = 'Sentinel · Sid' }, [])
 
   // REST poll is the baseline; worker_status WS events (pushed up from
   // whichever tab holds an open socket) override it instantly.
@@ -85,11 +84,11 @@ export default function Sentinel() {
   const showsSession = tab === 'upload' || tab === 'live'
 
   return (
-    <section className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden'>
+    <section className='relative min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden'>
       <AmbientBackdrop hues={['var(--cat-ai)', 'var(--accent)']} />
       <div className='relative max-w-5xl mx-auto space-y-6'>
         <header>
-          <p className='eyebrow font-mono'>~/sentinel</p>
+          <p className='eyebrow font-mono'>~/ai/vision/sentinel</p>
           <div className='mt-2 flex flex-wrap items-center gap-x-4 gap-y-2'>
             <h1 className='text-h1 font-extrabold tracking-tight bg-gradient-to-r from-amber-300 via-rose-400 to-fuchsia-400 bg-clip-text text-transparent'>
               Sentinel

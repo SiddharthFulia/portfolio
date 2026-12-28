@@ -18,7 +18,7 @@ export default function PageBoot({ variant, delay = 300 }) {
     <div className='min-h-screen w-full bg-bg' aria-hidden>
       {/* .boot-in keeps this invisible for 300ms (tokens.css) — warm-cache
           loads resolve inside that window and never flash the skeleton */}
-      <div className='mx-auto w-full max-w-container px-4 pt-32 pb-16 boot-in'>
+      <div className='mx-auto w-full max-w-container px-4 page-top pb-16 boot-in'>
         <div className='animate-pulse'>
           <div className='h-3 w-28 rounded-full bg-surface-2' />
           <div className='mt-4 h-9 w-72 max-w-full rounded-lg bg-surface-2' />

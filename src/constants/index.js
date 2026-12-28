@@ -1,12 +1,10 @@
 import { passionfruit, iitpatna } from "../assets/images";
 import {
-    contact,
     css,
     express,
     git,
     github,
     javascript,
-    linkedin,
     mongodb,
     nextjs,
     nodejs,
@@ -30,7 +28,6 @@ import {
     estate,
     threads,
     car,
-    arrow,
 } from "../assets/icons";
 
 export const skills = [
@@ -175,24 +172,6 @@ export const experiences = [
             "Constructed TNG & TTNG to capture dynamic temporal features and evolving graph topology.",
             "Research accepted and published at an international conference.",
         ],
-    },
-];
-
-export const socialLinks = [
-    {
-        name: 'Contact',
-        iconUrl: contact,
-        link: '/contact',
-    },
-    {
-        name: 'GitHub',
-        iconUrl: github,
-        link: 'https://github.com/SiddharthFulia',
-    },
-    {
-        name: 'LinkedIn',
-        iconUrl: linkedin,
-        link: 'https://www.linkedin.com/in/siddharth-fulia/',
     },
 ];
 

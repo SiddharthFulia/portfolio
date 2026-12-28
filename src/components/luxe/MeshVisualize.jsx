@@ -227,7 +227,7 @@ export default function MeshVisualize() {
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold rounded-md border border-amber-400/50 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 disabled:opacity-50">
+            className="max-sm:min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold rounded-md border border-amber-400/50 bg-amber-500/10 text-accent hover:bg-amber-500/20 disabled:opacity-50">
             <UploadOutlined /> Choose file
           </button>
           <div className="mt-2 flex gap-1.5">
@@ -241,7 +241,7 @@ export default function MeshVisualize() {
             />
             <button
               onClick={handlePaste}
-              className="px-2.5 py-1.5 rounded-md text-[11px] border border-line hover:border-gray-700 text-ink-2 inline-flex items-center gap-1">
+              className="max-sm:min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] border border-line hover:border-gray-700 text-ink-2 inline-flex items-center gap-1">
               <LinkOutlined /> Load
             </button>
           </div>
@@ -250,7 +250,7 @@ export default function MeshVisualize() {
               <span className="truncate">{sourceLabel}</span>
               <button
                 onClick={clear}
-                className="text-ink-3 hover:text-rose-300 inline-flex items-center gap-1">
+                className="text-ink-3 hover:text-rose-brand inline-flex items-center gap-1">
                 <ClearOutlined /> Clear
               </button>
             </div>
@@ -261,14 +261,14 @@ export default function MeshVisualize() {
         {glbUrl && (
           <div className="luxe-card p-4 space-y-3">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300 mb-1.5">Material</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-accent mb-1.5">Material</p>
               <div className="flex flex-wrap gap-1">
                 {['original', 'matte', 'metal', 'glass', 'wireframe', 'normals'].map(mode => (
                   <button key={mode}
                     onClick={() => setMaterialMode(mode)}
-                    className={`px-2 py-1 rounded text-[10px] font-semibold border ${
+                    className={`max-sm:min-h-[44px] px-2 py-1 rounded text-[10px] font-semibold border ${
                       materialMode === mode
-                        ? 'border-amber-400/60 bg-amber-500/12 text-amber-200'
+                        ? 'border-amber-400/60 bg-amber-500/12 text-accent'
                         : 'border-line text-ink-2 hover:border-gray-700'
                     }`}>
                     {mode}
@@ -277,14 +277,14 @@ export default function MeshVisualize() {
               </div>
             </div>
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300 mb-1.5">Environment</p>
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-accent mb-1.5">Environment</p>
               <div className="flex flex-wrap gap-1">
                 {['city', 'studio', 'sunset', 'night', 'forest', 'none'].map(preset => (
                   <button key={preset}
                     onClick={() => setEnvPreset(preset)}
-                    className={`px-2 py-1 rounded text-[10px] font-semibold border ${
+                    className={`max-sm:min-h-[44px] px-2 py-1 rounded text-[10px] font-semibold border ${
                       envPreset === preset
-                        ? 'border-amber-400/60 bg-amber-500/12 text-amber-200'
+                        ? 'border-amber-400/60 bg-amber-500/12 text-accent'
                         : 'border-line text-ink-2 hover:border-gray-700'
                     }`}>
                     {preset}
@@ -302,7 +302,7 @@ export default function MeshVisualize() {
                 writing for a raw-geometry / 3D-print friendly handoff. */}
             <div className="pt-2 border-t border-line">
               <div className="flex items-center justify-between mb-1.5 gap-3 flex-wrap">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Export as</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-accent">Export as</p>
                 <label className="inline-flex items-center gap-1.5 text-[10px] text-ink-2 cursor-pointer">
                   <input type="checkbox"
                     checked={exportUntextured}
@@ -314,13 +314,13 @@ export default function MeshVisualize() {
                 {['glb', 'obj', 'stl', 'ply'].map(fmt => (
                   <button key={fmt}
                     onClick={() => exportAs(fmt)}
-                    className="text-[10px] font-semibold px-2 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20">
+                    className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-ink-1 hover:bg-emerald-500/20">
                     .{fmt}
                   </button>
                 ))}
                 <button
                   onClick={screenshot}
-                  className="text-[10px] font-semibold px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20">
+                  className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-accent hover:bg-amber-500/20">
                   PNG
                 </button>
               </div>

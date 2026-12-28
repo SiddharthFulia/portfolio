@@ -142,11 +142,15 @@ export async function sampleOrbital(n, l, m, nSamples) {
   }
 }
 
+// The liquid-drop formula goes negative for the lightest nuclei. A single
+// nucleon has nothing to bind, and Z > A isn't a nucleus at all.
+const binding = (M, Z, A) => (A < 2 || Z < 1 || Z > A ? 0 : Math.max(0, M._bindingEnergy(Z, A)))
+
 /** Total binding energy B (MeV) from Bethe-Weizsäcker in WASM. */
 export async function semiEmpiricalMass(Z, A) {
   const M = await loadAtomsWasm()
   const t0 = performance.now()
-  const v = M._bindingEnergy(Z, A)
+  const v = binding(M, Z, A)
   _emit({ name: 'bindingEnergy', args: [Z, A], result: v, ms: performance.now() - t0 })
   return v
 }
@@ -186,8 +190,8 @@ const B_He4 = 28.296  // MeV, IAEA AME2020 canonical value
 /** β⁻ Q value (MeV). Uses WASM binding energies. */
 export async function betaMinusQ(Z, A) {
   const M = await loadAtomsWasm()
-  const B0 = M._bindingEnergy(Z, A)
-  const Bd = M._bindingEnergy(Z + 1, A)
+  const B0 = binding(M, Z, A)
+  const Bd = binding(M, Z + 1, A)
   return Bd - B0 - 0.782
 }
 
@@ -195,8 +199,8 @@ export async function betaMinusQ(Z, A) {
 export async function betaPlusQ(Z, A) {
   if (Z <= 1) return -1
   const M = await loadAtomsWasm()
-  const B0 = M._bindingEnergy(Z, A)
-  const Bd = M._bindingEnergy(Z - 1, A)
+  const B0 = binding(M, Z, A)
+  const Bd = binding(M, Z - 1, A)
   return Bd - B0 - 1.022
 }
 
@@ -231,11 +235,11 @@ export async function stabilityClass(Z, A) {
  */
 export async function isotopeTelemetry(Z, A) {
   const M = await loadAtomsWasm()
-  const B      = M._bindingEnergy(Z, A)
+  const B      = binding(M, Z, A)
   const Qalpha = M._alphaDecayQ(Z, A)
-  const Bp1    = M._bindingEnergy(Z + 1, A)
-  const Bm1    = Z > 1 ? M._bindingEnergy(Z - 1, A) : 0
-  const Qbeta  = Bp1 - B - 0.782
+  const Bp1    = binding(M, Z + 1, A)
+  const Bm1    = Z > 1 ? binding(M, Z - 1, A) : 0
+  const Qbeta  = A > Z ? (Bp1 - B - 0.782) : -1   // no neutron, no β⁻
   const Qpos   = Z > 1 ? (Bm1 - B - 1.022) : -1
   // δ pairing — not exported directly; reconstruct from B via a quick
   // model call. The C++ side offers `_pairingDelta(Z, A)` if desired;

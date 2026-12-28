@@ -1,8 +1,8 @@
 // AI Multi-Modal Generation — DEMO / showcase component.
 //
 // Presentational-only demo. The three "Generate" buttons each
-// route out to the existing real pages (/image-enhancer, /ai-video,
-// /ai-video?tab=cinema). The history items, loader, settings, etc. are all
+// route out to the existing real pages (/ai/image, /ai/video,
+// /ai/video?tab=cinema). The history items, loader, settings, etc. are all
 // presentational. A future iteration can wire actual gen by replacing the
 // `routeToRealLane()` call in `handleSubmit` with the real API call.
 //
@@ -23,11 +23,11 @@ import { Select, Slider, Switch, Popover } from 'antd'
 
 // Map demo mode → real generation lane on this portfolio.
 const ROUTE_MAP = {
-  image:  '/image-enhancer',
-  video:  '/ai-video',
+  image:  '/ai/image',
+  video:  '/ai/video',
   // We don't have a real 3D-avatar pipeline yet — point at the Cinema tab
   // inside AI Video as a stand-in. Swap this once an avatar lane lands.
-  avatar: '/ai-video?tab=cinema',
+  avatar: '/ai/video?tab=cinema',
 }
 
 const PLACEHOLDER_IMG = 'https://cdn.pixabay.com/photo/2023/08/03/09/57/ai-generated-8166705_1280.png'

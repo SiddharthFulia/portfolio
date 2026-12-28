@@ -53,10 +53,12 @@ export default function useInput({
         if (e.code === 'Escape' || e.code === 'KeyP') cbRef.current.onPause?.()
         return
       }
+      // The footer sits below the game, so arrows and Space would scroll to it.
+      if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault()
       switch (e.code) {
         case 'ArrowLeft':  case 'KeyA':                       cbRef.current.onLeft?.();  break
         case 'ArrowRight': case 'KeyD':                       cbRef.current.onRight?.(); break
-        case 'ArrowUp':    case 'KeyW':    case 'Space':      cbRef.current.onJump?.();  e.preventDefault(); break
+        case 'ArrowUp':    case 'KeyW':    case 'Space':      cbRef.current.onJump?.();  break
         case 'ArrowDown':  case 'KeyS':                       cbRef.current.onRoll?.();  break
         case 'Escape':     case 'KeyP':                       cbRef.current.onPause?.(); break
         default: break
@@ -144,18 +146,15 @@ export default function useInput({
     //
     //   y < 0.32     → 'up'     → onJump
     //   y > 0.72     → 'down'   → onRoll
-    //   x < 0.32     → 'left'   → onLeft   (user's real-world left)
-    //   x > 0.68     → 'right'  → onRight  (user's real-world right)
+    //   x > 0.68     → 'left'   → onLeft   (user's real-world left)
+    //   x < 0.32     → 'right'  → onRight  (user's real-world right)
     //   otherwise    → 'center' → idle (acts as a reset between triggers)
     //
-    // MediaPipe coords are NOT pre-mirrored. The selfie-view we render
-    // for the preview only flips the on-screen pixels, not the landmark
-    // x. So user's physical-left hand has small x in MP coords → onLeft,
-    // user's physical-right hand has large x → onRight. Feels natural
-    // because the user moves THEIR hand left/right, not the on-screen
-    // mirror image.
-    const X_LEFT_MAX  = 0.32
-    const X_RIGHT_MIN = 0.68
+    // MediaPipe reads the raw camera frame, which is not mirrored: the user's
+    // left hand is on the right of the frame, so it has a LARGE x. (The preview
+    // is flipped with CSS only.)
+    const X_LEFT_MIN  = 0.68
+    const X_RIGHT_MAX = 0.32
     const Y_UP_MAX    = 0.32
     const Y_DOWN_MIN  = 0.72
 
@@ -169,8 +168,8 @@ export default function useInput({
       // both fire).
       if (wrist.y < Y_UP_MAX)    return 'up'
       if (wrist.y > Y_DOWN_MIN)  return 'down'
-      if (wrist.x < X_LEFT_MAX)  return 'left'
-      if (wrist.x > X_RIGHT_MIN) return 'right'
+      if (wrist.x > X_LEFT_MIN)  return 'left'
+      if (wrist.x < X_RIGHT_MAX) return 'right'
       return 'center'
     }
 

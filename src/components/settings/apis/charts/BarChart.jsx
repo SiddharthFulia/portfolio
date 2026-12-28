@@ -25,11 +25,11 @@ export default function BarChart({
   return (
     <ResponsiveContainer width="100%" height={height}>
       <RBarChart data={data} layout="vertical" margin={{ top: 4, right: 16, left: 4, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="2 4" stroke="rgba(255,255,255,0.06)" horizontal={false} />
+        <CartesianGrid strokeDasharray="2 4" stroke="rgb(var(--ink-1-c) / 0.06)" horizontal={false} />
         <XAxis
           type="number"
           tick={{ fill: '#6b7280', fontSize: 10, fontFamily: 'monospace' }}
-          axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
+          axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.08)' }}
           tickLine={false}
         />
         <YAxis
@@ -37,13 +37,13 @@ export default function BarChart({
           dataKey={yKey}
           width={140}
           tick={{ fill: '#9ca3af', fontSize: 10, fontFamily: 'monospace' }}
-          axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
+          axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.08)' }}
           tickLine={false}
         />
         <Tooltip
           contentStyle={{
             background: 'rgba(10,10,14,0.95)',
-            border: '1px solid rgba(255,255,255,0.1)',
+            border: '1px solid rgb(var(--ink-1-c) / 0.1)',
             borderRadius: 8,
             fontSize: 11,
             fontFamily: 'monospace',

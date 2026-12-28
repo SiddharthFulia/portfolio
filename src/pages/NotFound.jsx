@@ -5,7 +5,7 @@
 // SplitHeading) so even the error surface feels designed.
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ROUTES, CATEGORIES, toolRoutes } from '../data/routes'
+import { ROUTES, CATEGORIES, searchText, toolRoutes } from '../data/routes'
 import Button from '../components/ui/Button'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -23,9 +23,7 @@ export default function NotFound() {
   const results = useMemo(() => {
     const query = q.trim().toLowerCase()
     if (!query) return ROUTES
-    return ROUTES.filter((r) =>
-      `${r.title} ${r.blurb} ${r.path}`.toLowerCase().includes(query)
-    )
+    return ROUTES.filter((r) => searchText(r).includes(query))
   }, [q])
 
   const surprise = () => {
@@ -34,7 +32,7 @@ export default function NotFound() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-bg text-ink-1 pt-28 sm:pt-36 pb-20 px-4 sm:px-6">
+    <div className="relative min-h-screen overflow-hidden bg-bg text-ink-1 page-top sm:[--page-top-base:9rem] pb-20 px-4 sm:px-6">
       <AmbientBackdrop hues={['var(--accent)', 'var(--rose)', 'var(--fuchsia)']} />
 
       <div className="mx-auto max-w-container">

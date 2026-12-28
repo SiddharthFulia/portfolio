@@ -6,13 +6,15 @@ import sakura from "../assets/sakura.mp3";
 import { useVault } from "../contexts/VaultContext";
 import { useTheme } from "../hooks/useTheme";
 import { openPalette } from "./redesign/nav/CommandPalette";
+import { AI_HOME, AI_STUDIOS, matchAI } from "../data/aiStudios";
 
 // New SF crimson logo lives under public/ — referenced by absolute
 // path so Vite serves it directly and we avoid bundling a 2 MB PNG.
 const LOGO_SRC = "/logo-sf.png";
 
 const Navbar = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const openStudio = matchAI(pathname, search).studio?.path;
 
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
@@ -84,34 +86,19 @@ const Navbar = () => {
   const primaryLinks = [
     { to: '/about', label: 'About' },
     { to: '/projects', label: 'Projects' },
+    { to: AI_HOME, label: 'AI' },
     { to: '/contact', label: 'Contact' },
   ];
 
-  // Mega-menu groups — every tool lives here now. Sections mirror the
-  // home-page card grid so users see the same layout in both places.
+  // Mega-menu groups — every section of the site. AI is its six studios.
   // `hue` is a category CSS var from tokens.css — resolves in both themes.
   const moreGroups = [
     {
       title: 'AI Studios',
       hue: 'var(--cat-ai)',
-      items: [
-        { to: '/ai',             label: 'Oracle',     desc: 'Multimodal chat · Groq cloud + local 5090' },
-        { to: '/ai-video',       label: 'Reel',       desc: 'Text/image → video · ZSky / LTX / Wan / Hunyuan' },
-        { to: '/cinema',         label: 'Cinema',     desc: 'Multi-shot AI director · planner + queue' },
-        { to: '/image-enhancer', label: 'Chroma',     desc: 'Image generate · enhance · upscale · vision' },
-        { to: '/audio',          label: 'Tempo',      desc: 'Music · TTS · STT · voice clone' },
-        { to: '/lipsync',        label: 'Mimic',      desc: 'Audio + video → lip-synced talking heads' },
-        { to: '/3d',             label: 'Volume',     desc: 'Text → 3D mesh · Studio Pro · library' },
-        { to: '/splat',          label: 'Splat',      desc: 'Walk through any Gaussian splat scene' },
-        { to: '/room',           label: 'Chamber',    desc: 'Room video → analysis → redesigned render' },
-        { to: '/edit',           label: 'Splice',     desc: 'Drop · trim · crop · music · save' },
-        { to: '/edit/advanced',  label: 'Montage',    desc: 'Multi-track timeline · keyframes · color · effects' },
-        { to: '/edit/library',   label: 'Archive',    desc: 'Saved exported videos · library + bulk delete' },
-        { to: '/realism',        label: 'Realism',    desc: 'Cinematic prompt enrichment + I2V pipeline' },
-        { to: '/showreel',       label: 'Showreel',   desc: 'Cinematic chapter reel of the AI stack' },
-        { to: '/vision',         label: 'Vision',     desc: 'Face mesh · YOLO objects · OCR in-browser' },
-        { to: '/sentinel',       label: 'Sentinel',   desc: 'Live video decode + crowd / fire / custom on a local RTX 5090' },
-      ],
+      // Six studios; the tools inside them live in the section's own sub-nav.
+      items: AI_STUDIOS.map((s) => ({ to: s.path, label: s.name, desc: s.blurb, active: s.path === openStudio })),
+      more: { to: AI_HOME, label: 'Open AI' },
     },
     {
       title: 'Engineered',
@@ -145,13 +132,12 @@ const Navbar = () => {
       title: 'Toolbox',
       hue: 'var(--cat-tool)',
       items: [
-        { to: '/codex',      label: 'Codex',            desc: '50 hand-coded games · rulebooks · difficulty modes · real AI' },
+        { to: '/codex',      label: 'Codex',            desc: '45 hand-coded games · rulebooks · difficulty modes · real AI' },
         { to: '/osint',      label: 'OSINT Powerhouse', desc: '150+ intel APIs · live earthquakes / fires / ISS / breaches' },
         { to: '/lab',        label: 'Lab',              desc: '30 interactive demos · motion · shaders · games · data viz' },
         { to: '/algorithms', label: 'Algorithms',       desc: '30 interactive visualisers · sort · graphs · DP · trees' },
         { to: '/science',    label: 'Explore Space',    desc: '11 NASA modules · APOD · Mars · Asteroids' },
         { to: '/explore',    label: 'Web Playground',   desc: '9 APIs · Pokémon · Memes · Countries · Quotes' },
-        { to: '/summarizer', label: 'Summarizer',       desc: 'Paste long text · get a tight summary' },
         { to: '/yt-dl',      label: 'YouTube DL',       desc: 'Paste a YouTube link · get MP3 or MP4' },
       ],
     },
@@ -172,17 +158,18 @@ const Navbar = () => {
 
   return (
     <motion.header
+      layoutScroll layoutRoot // fixed: keeps the nav pill in place when the page is scrolled
       initial={false}
       animate={{ y: hidden ? -110 : 0 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="vt-navbar fixed inset-x-0 top-3 sm:top-4 z-50 flex justify-center px-3 sm:px-4"
+      className="fixed inset-x-0 top-3 sm:top-4 z-50 flex justify-center px-3 sm:px-4"
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <nav
         aria-label="Main"
-        className="glass-surface flex w-full max-w-container items-center justify-between gap-2 rounded-full px-2.5 sm:px-3 py-1.5"
+        className="vt-navbar glass-surface flex w-full max-w-container items-center justify-between gap-2 rounded-full px-2.5 sm:px-3 py-1.5"
       >
-      <NavLink to='/' className="shrink-0 group flex items-center gap-2">
+      <NavLink to='/' aria-label="Siddharth Fulia, home" className="shrink-0 group flex items-center gap-2">
         <img
           src={LOGO_SRC}
           alt='Siddharth Fulia logo'
@@ -257,7 +244,7 @@ const Navbar = () => {
                   so the whole surface is visible on one glance. */}
               <div
                 data-workshop-dropdown
-                className="glass-surface fixed top-[72px] left-1/2 -translate-x-1/2 mt-0 rounded-card z-50 overflow-hidden w-[min(1280px,96vw)]">
+                className="glass-surface !bg-surface-1 fixed top-[72px] left-1/2 -translate-x-1/2 mt-0 rounded-card z-50 overflow-hidden w-[min(1280px,96vw)]">
                 <VaultDropdownEntry onAction={() => setMoreOpen(false)} />
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-x divide-line">
                 {moreGroups.map((g) => (
@@ -277,7 +264,7 @@ const Navbar = () => {
                           <NavLink to={it.to} onClick={() => setMoreOpen(false)}
                             className={({ isActive }) =>
                               `group flex flex-col px-2.5 py-1.5 rounded-md transition-[background-color,box-shadow] ${
-                                isActive
+                                isActive || it.active
                                   ? 'bg-ink-1/[0.06] ring-1 ring-accent/40'
                                   : 'hover:bg-ink-1/[0.04]'
                               }`}>
@@ -302,6 +289,15 @@ const Navbar = () => {
                           </NavLink>
                         </li>
                       ))}
+                      {g.more && (
+                        <li>
+                          <NavLink end to={g.more.to} onClick={() => setMoreOpen(false)}
+                            className="group mt-1.5 inline-flex min-h-[36px] items-center gap-1.5 px-2.5 text-[13px] font-semibold text-accent">
+                            {g.more.label}
+                            <span aria-hidden className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+                          </NavLink>
+                        </li>
+                      )}
                     </ul>
                   </div>
                 ))}
@@ -357,7 +353,7 @@ const Navbar = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="glass-surface fixed top-[72px] left-3 right-3 z-50 py-4 px-5 flex flex-col gap-1 rounded-3xl
+            className="glass-surface !bg-surface-1 fixed top-[72px] left-3 right-3 z-50 py-4 px-5 flex flex-col gap-1 rounded-3xl
               max-h-[calc(100dvh-88px)] overflow-y-auto overscroll-contain">
 
           {/* Vault control — same as the desktop dropdown entry */}
@@ -368,7 +364,7 @@ const Navbar = () => {
           {/* Main pages — the only "always visible" links now */}
           <div className="eyebrow !text-[10px] font-semibold px-2 pt-3 pb-1">Pages</div>
           {primaryLinks.map(l => (
-            <NavLink key={l.to} to={l.to} className={({ isActive }) =>
+            <NavLink key={l.to} to={l.to} onClick={() => setMenuOpen(false)} className={({ isActive }) =>
               `min-h-[44px] flex items-center py-2.5 px-2 text-sm font-medium rounded-lg ${isActive ? 'text-accent bg-accent/10' : 'text-ink-2'}`}>
               {l.label}
             </NavLink>
@@ -382,8 +378,8 @@ const Navbar = () => {
                 {g.title}
               </div>
               {g.items.map(it => (
-                <NavLink key={it.to} to={it.to} className={({ isActive }) =>
-                  `flex flex-col min-h-[44px] justify-center py-2.5 px-2 rounded-lg ${isActive
+                <NavLink key={it.to} to={it.to} onClick={() => setMenuOpen(false)} className={({ isActive }) =>
+                  `flex flex-col min-h-[44px] justify-center py-2.5 px-2 rounded-lg ${isActive || it.active
                     ? 'text-accent bg-accent/10'
                     : 'text-ink-2'
                   }`}>

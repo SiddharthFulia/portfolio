@@ -34,7 +34,7 @@ const STACK = [
 
 // Real counts, matching what the destination pages actually show.
 const STATS = [
-  { to: 50, label: "hand-coded games in Codex" },
+  { to: 45, label: "hand-coded games in Codex" },
   { to: 30, label: "interactive lab demos" },
   { to: 30, label: "algorithm visualisers" },
   { to: 11, label: "live NASA modules" },
@@ -59,7 +59,7 @@ const FLAGSHIPS = [
     title: "AI Video Studio",
     tag: "AI · Local RTX 5090",
     size: "wide",
-    href: "/ai-video",
+    href: "/ai/video",
     slug: "ai-video",
     blurb: "Text and image to video — LTX, Wan and Hunyuan lanes behind one render queue.",
     stack: ["ComfyUI", "FFmpeg", "RabbitMQ"],
@@ -68,7 +68,7 @@ const FLAGSHIPS = [
     title: "Cinema",
     tag: "AI Director",
     size: "tall",
-    href: "/cinema",
+    href: "/ai/video?tab=cinema",
     slug: "ai-video-tab-cinema",
     blurb: "Multi-shot AI cinema: prompt → shot planner → render queue → stitched film.",
     stack: ["Wan", "ComfyUI", "FFmpeg"],
@@ -84,18 +84,18 @@ const FLAGSHIPS = [
   },
   {
     title: "Codex",
-    tag: "50 games",
+    tag: "45 games",
     size: "wide",
     href: "/codex",
     slug: "codex",
-    blurb: "50 hand-coded browser games with rulebooks, difficulty modes and real AI opponents.",
+    blurb: "45 hand-coded browser games with rulebooks, difficulty modes and real AI opponents.",
     stack: ["React", "Canvas", "Minimax"],
   },
   {
     title: "Room Designer",
     tag: "AI Pipeline",
     size: "sm",
-    href: "/room",
+    href: "/ai/3d/room",
     slug: "room",
     blurb: "Room video → analysis → furniture → rendered MP4.",
     stack: ["YOLO", "Groq"],

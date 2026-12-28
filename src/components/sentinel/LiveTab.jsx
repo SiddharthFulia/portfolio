@@ -44,6 +44,8 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
   const overlayCanvasRef = useRef(null)
   const annotatedCanvasRef = useRef(null)
   const canvasFeedRef = useRef(null)
+  const lostRef = useRef(false)      // one "connection lost" notice per drop
+  const aliveRef = useRef(true)
   const phaseRef = useRef('permission')
   phaseRef.current = phase
 
@@ -63,11 +65,15 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
     canvasFeedRef.current = null
   }, [])
 
-  useEffect(() => () => {
-    if (sessionIdRef.current && ['starting', 'live'].includes(phaseRef.current)) {
-      stopSession(sessionIdRef.current).catch(() => {})
+  useEffect(() => {
+    aliveRef.current = true
+    return () => {
+      aliveRef.current = false
+      if (sessionIdRef.current && ['starting', 'live'].includes(phaseRef.current)) {
+        stopSession(sessionIdRef.current).catch(() => {})
+      }
+      releaseHardware()
     }
-    releaseHardware()
   }, [releaseHardware])
 
   // Boxes arrive in source-frame coordinates — rescale to the rendered
@@ -130,10 +136,13 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
     feed.reset()
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } })
+      // Left the tab while the permission prompt was open: switch the camera off.
+      if (!aliveRef.current) { stream.getTracks().forEach(t => t.stop()); return }
       streamRef.current = stream
 
       const { sessionId } = await createSession({ mode: 'live', preset, budgetMs, detect })
       if (!sessionId) throw new Error('No session id returned')
+      if (!aliveRef.current) return
       sessionIdRef.current = sessionId
 
       camSockRef.current = createSentinelSocket({
@@ -141,7 +150,10 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
         role: 'camera',
         vaultJwt: token,
         onClose: () => {
-          if (phaseRef.current === 'live') notice.error('Camera uplink dropped — reconnecting…')
+          if (phaseRef.current === 'live' && !lostRef.current) {
+            lostRef.current = true
+            notice.error('Camera uplink dropped — reconnecting…')
+          }
         },
       })
 
@@ -150,6 +162,8 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
         role: 'client',
         onEvent: (msg) => {
           if (!msg) return
+          lostRef.current = false
+          if (msg.t === 'log' || msg.t === 'progress') { feed.ingest(msg); return }
           if (msg.t === 'worker_status') { onWorkerStatus(!!msg.online); return }
           if (msg.t === 'ready') {
             encoderRef.current?.start()
@@ -177,7 +191,10 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
         onFrame: (_header, buf) => { canvasFeedRef.current?.drawJpeg(buf) },
         onStatus: (s) => onWorkerStatus(typeof s === 'boolean' ? s : !!s?.online),
         onClose: () => {
-          if (phaseRef.current === 'live') notice.error('Lost the event stream — reconnecting…')
+          if (phaseRef.current === 'live' && !lostRef.current) {
+            lostRef.current = true
+            notice.error('Lost the event stream — reconnecting…')
+          }
         },
       })
 
@@ -201,6 +218,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
     } catch (e) {
       const friendly = e?.name === 'NotAllowedError'
         ? 'Camera permission denied — allow it in the browser prompt to go live.'
+        : e?.name === 'NotFoundError' ? 'No camera found on this device.'
         : (e.message || 'Could not start the live session')
       notice.error(friendly)
       releaseHardware()
@@ -227,6 +245,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
       await stopSession(sessionIdRef.current)
     } catch (e) {
       notice.error(e.message || 'Stop failed')
+      resetAll()   // the camera is already off, so there is nothing to go back to
     }
   }
 
@@ -277,7 +296,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
           Start camera
         </Button>
         {!workerOnline && (
-          <p className='text-[11px] text-accent-rose mt-3'>
+          <p className='text-[11px] text-rose-brand mt-3'>
             The GPU worker is offline — live sessions need it connected. Check back shortly.
           </p>
         )}
@@ -288,7 +307,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
   if (phase === 'done' && endInfo) {
     return (
       <div className='glass-surface rounded-card p-5 space-y-3'>
-        <p className='text-[10px] uppercase tracking-wider text-accent-emerald font-mono inline-flex items-center gap-1.5'>
+        <p className='text-[10px] uppercase tracking-wider text-ink-2 font-mono inline-flex items-center gap-1.5'>
           <CheckCircleOutlined aria-hidden /> Recording saved
         </p>
         <div className='flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] font-mono text-ink-2 tabular-nums'>
@@ -299,7 +318,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
         </div>
         <div className='flex flex-wrap items-center gap-3'>
           {endInfo.dbId && (
-            <Link to={`/sentinel/r/${endInfo.dbId}`}>
+            <Link to={`/ai/vision/sentinel/r/${endInfo.dbId}`}>
               <Button variant='primary' icon={<PlayCircleOutlined />} className='min-h-[44px]'>Open replay</Button>
             </Link>
           )}
@@ -336,9 +355,12 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
 
       <div className='flex flex-wrap items-center gap-3'>
         {phase === 'saving' ? (
-          <span className='inline-flex items-center gap-2 text-sm text-ink-2'>
-            <LuxeLoader variant='generic' size='sm' /> Saving recording…
-          </span>
+          <>
+            <span className='inline-flex items-center gap-2 text-sm text-ink-2'>
+              <LuxeLoader variant='generic' size='sm' /> Saving recording… it will also show up in Recordings.
+            </span>
+            <Button onClick={resetAll} icon={<ReloadOutlined />} className='min-h-[44px]'>Don&apos;t wait</Button>
+          </>
         ) : (
           <Button variant='danger' onClick={stopAll} icon={<StopOutlined />} className='min-h-[44px]'>
             Stop camera

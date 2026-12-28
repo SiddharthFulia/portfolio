@@ -78,7 +78,7 @@ export default function LiveGamesLobby({ defaultOpen = true }) {
             </div>
           )}
           {!loading && !err && items.length === 0 && (
-            <p className="text-xs text-ink-3 italic">No live games right now. Click "🎯 Challenge" below to start one.</p>
+            <p className="text-xs text-ink-3 italic">No live games right now. Start one with the Challenge button on the Play tab.</p>
           )}
           {items.map(m => (
             <div key={m.id}

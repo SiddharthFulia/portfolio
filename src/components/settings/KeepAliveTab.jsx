@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ThunderboltOutlined, ReloadOutlined, CheckCircleFilled, CloseCircleFilled, GlobalOutlined } from '@ant-design/icons'
 import { notice } from '../../lib/notice'
 import { adminKeepAliveTrigger, adminKeepAliveStatus, adminCityGraphsCronTrigger, adminCityGraphsList } from '../../api/ai'
+import { get } from '../../api/request'
 
 const POLL_MS = 2000
 
@@ -88,14 +89,14 @@ export default function KeepAliveTab() {
       <div className="rounded-lg border border-line bg-bg/60 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <ThunderboltOutlined className="text-amber-300" />
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-amber-300">
+            <ThunderboltOutlined className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]" />
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">
               Keep-alive queue
             </h2>
             <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full border ${
               consumerLive
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+                : 'border-rose-500/40 bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
             }`}>
               consumer {consumerLive ? 'live' : 'down'}
             </span>
@@ -114,7 +115,7 @@ export default function KeepAliveTab() {
           <button
             onClick={fire}
             disabled={firing}
-            className="text-xs font-semibold px-4 py-2 rounded-full border border-amber-500/50 bg-gradient-to-r from-amber-500/20 to-rose-500/20 hover:from-amber-500/30 hover:to-rose-500/30 text-amber-200 inline-flex items-center gap-1.5 disabled:opacity-50"
+            className="text-xs font-semibold px-4 py-2 rounded-full border border-amber-500/50 bg-gradient-to-r from-amber-500/20 to-rose-500/20 hover:from-amber-500/30 hover:to-rose-500/30 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <ThunderboltOutlined />
             {firing ? 'Publishing…' : 'Fire keep-alive'}
@@ -123,7 +124,7 @@ export default function KeepAliveTab() {
       </div>
 
       {err && (
-        <p className="text-rose-400 text-xs font-mono">{err}</p>
+        <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs font-mono">{err}</p>
       )}
 
       {/* City graphs sweep — manual trigger for the monthly cron */}
@@ -144,7 +145,7 @@ export default function KeepAliveTab() {
             <p className="text-xs text-ink-3 py-8 text-center">Loading…</p>
           ) : history.length === 0 ? (
             <p className="text-xs text-ink-3 py-8 text-center">
-              No runs yet — hit <span className="font-mono text-amber-300">Fire keep-alive</span> to publish one.
+              No runs yet — hit <span className="font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">Fire keep-alive</span> to publish one.
             </p>
           ) : (
             <ul className="space-y-2">
@@ -156,12 +157,12 @@ export default function KeepAliveTab() {
                   <div className="flex items-start justify-between gap-3 mb-2 flex-wrap">
                     <div className="flex items-center gap-2 min-w-0">
                       {h.ok
-                        ? <CheckCircleFilled className="text-emerald-400" />
-                        : <CloseCircleFilled className="text-rose-400" />}
+                        ? <CheckCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]" />
+                        : <CloseCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />}
                       <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full border ${
                         h.reason === 'manual'
-                          ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                          : 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300'
+                          ? 'border-amber-500/40 bg-amber-500/10 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
+                          : 'border-cyan-500/40 bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
                       }`}>
                         {h.reason || 'unknown'}
                       </span>
@@ -179,10 +180,10 @@ export default function KeepAliveTab() {
                     <table className="w-full text-[11px] font-mono">
                       <tbody>
                         {h.probes.map((p) => (
-                          <tr key={p.path} className="border-t border-gray-900 first:border-0">
+                          <tr key={p.path} className="border-t border-line first:border-0">
                             <td className="py-1 text-ink-2 truncate">{p.path}</td>
                             <td className="py-1 text-right w-16">
-                              <span className={p.ok ? 'text-emerald-300' : 'text-rose-300'}>
+                              <span className={p.ok ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'}>
                                 {p.status || 'err'}
                               </span>
                             </td>
@@ -196,7 +197,7 @@ export default function KeepAliveTab() {
                   )}
 
                   {h.probes?.some(p => !p.ok) && (
-                    <p className="text-[10px] text-rose-300/80 mt-1.5 font-mono">
+                    <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mt-1.5 font-mono">
                       {h.probes.filter(p => !p.ok).map(p => p.error || `HTTP ${p.status}`).join(' · ')}
                     </p>
                   )}
@@ -211,11 +212,12 @@ export default function KeepAliveTab() {
 }
 
 // ── City-graphs monthly cron ──────────────────────────────────────
-// Fires the same routine the 1st-of-month cron runs — full 10-city
-// Overpass sweep, refreshing graphs + places. 90-300s server-side
-// (mirror fallback on 5xx/truncation), so the button stays disabled
-// with a live elapsed-seconds counter while it's in flight. Overlap
-// on the BE returns 409, so double-click is safe.
+// Fires the same routine the 1st-of-month cron runs: every catalogue city
+// in turn, refreshing graphs + places. That takes tens of minutes, so the
+// server runs it in the background and this card polls its progress (also
+// after a reload, or when the cron itself is running). Overlap on the BE
+// returns 409, so double-click is safe.
+const SWEEP_POLL_MS = 5000
 
 function fmtBytes(kb) {
   if (kb == null || !Number.isFinite(kb)) return '—'
@@ -236,9 +238,9 @@ function fmtWhen(ts) {
 function CityGraphsCronCard() {
   const [cities, setCities] = useState([])
   const [loading, setLoading] = useState(true)
-  const [firing, setFiring] = useState(false)
-  const [startedAt, setStartedAt] = useState(null)
-  const [now, setNow] = useState(Date.now())
+  const [starting, setStarting] = useState(false)
+  const [sweep, setSweep] = useState(null)   // { running, total, ok, failed, startedAt }
+  const running = !!sweep?.running
   const inFlight = useRef(false)
 
   const load = async () => {
@@ -254,29 +256,36 @@ function CityGraphsCronCard() {
     }
   }
 
-  useEffect(() => { load() }, [])
+  const wasRunning = useRef(false)
+  const loadSweep = async () => {
+    let next
+    try { next = await get('/api/admin/city-graphs/cron/status', {}, { timeout: 10000 }) } catch { return }
+    setSweep(next)
+    if (wasRunning.current && !next.running) {
+      const ok = next.ok?.length ?? 0
+      const failed = next.failed?.length ?? 0
+      if (failed > 0) notice.warning(`Sweep done: ${ok} ok, ${failed} failed`)
+      else notice.success(`Sweep done: ${ok} cities refreshed`)
+      load()
+    }
+    wasRunning.current = !!next.running
+  }
+
+  useEffect(() => { load(); loadSweep() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!firing) return
-    const t = setInterval(() => setNow(Date.now()), 1000)
+    if (!running) return
+    const t = setInterval(loadSweep, SWEEP_POLL_MS)
     return () => clearInterval(t)
-  }, [firing])
+  }, [running])   // eslint-disable-line react-hooks/exhaustive-deps
 
   const fire = async () => {
-    setFiring(true)
-    setStartedAt(Date.now())
-    setNow(Date.now())
-    const { data, error } = await adminCityGraphsCronTrigger()
-    setFiring(false)
-    if (error) {
-      notice.error(`City-graphs sweep failed: ${error}`)
-      return
-    }
-    const ok = data?.ok?.length ?? 0
-    const failed = data?.failed?.length ?? 0
-    if (failed > 0) notice.warning(`Sweep done — ${ok} ok, ${failed} failed`)
-    else notice.success(`Sweep done — ${ok} cities refreshed`)
-    load()
+    setStarting(true)
+    const { error } = await adminCityGraphsCronTrigger()
+    setStarting(false)
+    if (error) notice.error(`City-graphs sweep failed: ${error}`)
+    else notice.success('Sweep started. It keeps running if you leave this page.')
+    loadSweep()
   }
 
   const total = cities.length
@@ -286,27 +295,27 @@ function CityGraphsCronCard() {
     return age > 30 * 86400000
   }).length
   const emptyCount = cities.filter((c) => !c.node_count).length
-  const elapsedSec = firing && startedAt ? Math.round((now - startedAt) / 1000) : null
+  const done = (sweep?.ok?.length ?? 0) + (sweep?.failed?.length ?? 0)
 
   return (
     <div className="rounded-lg border border-line bg-bg/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1">
-            <GlobalOutlined className="text-cyan-300" />
-            <h2 className="text-sm font-bold uppercase tracking-wider text-cyan-300">
+            <GlobalOutlined className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]" />
+            <h2 className="text-sm font-bold uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
               City-graphs sweep
             </h2>
             <span className={`text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded-full border ${
               staleCount === 0
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+                : 'border-amber-500/40 bg-amber-500/10 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
             }`}>
               {staleCount === 0 ? 'all fresh' : `${staleCount} stale`}
             </span>
           </div>
           <p className="text-xs text-ink-2">
-            Full 10-city Overpass sweep — refreshes graphs + place labels. Cron runs <span className="font-mono text-ink-2">03:15 UTC on the 1st</span> (~<span className="font-mono text-ink-2">08:45 IST</span>). Multi-mirror fallback handles Overpass 5xx.
+            Overpass sweep of {total ? `all ${total}` : 'all'} catalogue cities, one at a time (tens of minutes). Refreshes graphs + place labels. Cron runs <span className="font-mono text-ink-2">03:15 UTC on the 1st</span> (~<span className="font-mono text-ink-2">08:45 IST</span>). Multi-mirror fallback handles Overpass 5xx.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -318,11 +327,11 @@ function CityGraphsCronCard() {
           </button>
           <button
             onClick={fire}
-            disabled={firing}
-            className="text-xs font-semibold px-4 py-2 rounded-full border border-cyan-500/50 bg-gradient-to-r from-cyan-500/20 to-sky-500/20 hover:from-cyan-500/30 hover:to-sky-500/30 text-cyan-200 inline-flex items-center gap-1.5 disabled:opacity-50"
+            disabled={starting || running}
+            className="text-xs font-semibold px-4 py-2 rounded-full border border-cyan-500/50 bg-gradient-to-r from-cyan-500/20 to-sky-500/20 hover:from-cyan-500/30 hover:to-sky-500/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] inline-flex items-center gap-1.5 disabled:opacity-50"
           >
             <ThunderboltOutlined />
-            {firing ? (elapsedSec != null ? `Sweeping… ${elapsedSec}s` : 'Sweeping…') : 'Run sweep now'}
+            {running ? `Sweeping… ${done}/${sweep.total}` : starting ? 'Starting…' : 'Run sweep now'}
           </button>
         </div>
       </div>
@@ -331,7 +340,7 @@ function CityGraphsCronCard() {
         <p className="text-xs text-ink-3 py-4 text-center">Loading city cache…</p>
       ) : total === 0 ? (
         <p className="text-xs text-ink-3 py-4 text-center">
-          No cities cached yet — hit <span className="font-mono text-cyan-300">Run sweep now</span>.
+          No cities cached yet — hit <span className="font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">Run sweep now</span>.
         </p>
       ) : (
         <div className="overflow-x-auto rounded-md border border-line">
@@ -351,7 +360,7 @@ function CityGraphsCronCard() {
                 const days = age ? Math.round((Date.now() - new Date(age).getTime()) / 86400000) : Infinity
                 const stale = days > 30
                 return (
-                  <tr key={c.slug} className="border-t border-gray-900">
+                  <tr key={c.slug} className="border-t border-line">
                     <td className="px-3 py-1.5 text-ink-2 capitalize">
                       {c.name || c.slug}
                     </td>
@@ -364,7 +373,7 @@ function CityGraphsCronCard() {
                     <td className="px-3 py-1.5 text-right text-ink-3 tabular-nums">
                       {fmtBytes(c.kb ?? (c.bytes ? c.bytes / 1024 : null))}
                     </td>
-                    <td className={`px-3 py-1.5 text-right tabular-nums ${stale ? 'text-amber-300' : 'text-ink-3'}`}>
+                    <td className={`px-3 py-1.5 text-right tabular-nums ${stale ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}`}>
                       {fmtWhen(age)}
                     </td>
                   </tr>
@@ -376,8 +385,8 @@ function CityGraphsCronCard() {
       )}
 
       {emptyCount > 0 && (
-        <p className="text-[10px] text-amber-300/80 mt-2 font-mono">
-          {emptyCount} city{emptyCount === 1 ? '' : 'ies'} in the catalog {emptyCount === 1 ? 'is' : 'are'} empty — sweep will populate.
+        <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mt-2 font-mono">
+          {emptyCount} {emptyCount === 1 ? 'city' : 'cities'} in the catalog {emptyCount === 1 ? 'is' : 'are'} empty — sweep will populate.
         </p>
       )}
     </div>

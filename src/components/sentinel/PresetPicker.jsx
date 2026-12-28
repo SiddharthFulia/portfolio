@@ -83,7 +83,7 @@ export default function PresetPicker({
           {(custom?.everything || custom?.labels?.length > 0) && (
             <>
               <span className='mx-1.5' aria-hidden>·</span>
-              custom = <span className='text-violet-300 ml-1'>
+              custom = <span className='text-violet-500 ml-1'>
                 {custom.everything ? 'everything' : `${custom.labels.length} label${custom.labels.length === 1 ? '' : 's'}`}
               </span>
             </>
@@ -235,11 +235,11 @@ function CustomObjects({ preset, custom = { labels: [], everything: false }, onC
       <div className='flex items-baseline justify-between gap-2'>
         <span className='text-[11px] uppercase tracking-wider text-ink-2 inline-flex items-center gap-2'>
           Custom objects
-          <span className='normal-case text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded-lg bg-violet-500/12 border border-violet-400/40 text-violet-300'>
+          <span className='normal-case text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded-lg bg-violet-500/12 border border-violet-400/40 text-violet-500'>
             open vocab
           </span>
         </span>
-        <span className={`tabular-nums ${atCap ? 'text-violet-300' : 'text-ink-2'}`}>
+        <span className={`tabular-nums ${atCap ? 'text-violet-500' : 'text-ink-2'}`}>
           {labels.length} / {CUSTOM_MAX_LABELS}
         </span>
       </div>
@@ -248,7 +248,7 @@ function CustomObjects({ preset, custom = { labels: [], everything: false }, onC
         Type anything — YOLOE detects it by name. Runs on Balanced / Best only (Auto counts while it sits there), every 2nd analysed frame.
       </p>
       {preset === 'fast' && (everything || labels.length > 0) && (
-        <p className='text-[10px] text-amber-400/90'>
+        <p className='text-[10px] text-accent'>
           The Fast preset skips custom objects — switch to Balanced, Best or Auto for them to run.
         </p>
       )}
@@ -260,7 +260,7 @@ function CustomObjects({ preset, custom = { labels: [], everything: false }, onC
         onChange={(v) => onCustom({ ...custom, everything: v })}
       />
       {everything && (
-        <p className='text-[10px] text-violet-300/80'>
+        <p className='text-[10px] text-violet-500'>
           Everything mode scans YOLOE's full built-in vocabulary — typed labels and packs below are ignored.
         </p>
       )}
@@ -275,7 +275,7 @@ function CustomObjects({ preset, custom = { labels: [], everything: false }, onC
               size='small'
               onClick={() => removeLabel(l)}
               aria-label={`Remove ${l}`}
-              className='!h-auto !min-h-[32px] !px-2.5 !py-1 !rounded-full !text-[11px] !bg-violet-500/12 !border-violet-400/40 !text-violet-300 hover:!bg-violet-500/25 hover:!border-violet-300/70'>
+              className='!h-auto !min-h-[32px] !px-2.5 !py-1 !rounded-full !text-[11px] !bg-violet-500/12 !border-violet-400/40 !text-violet-500 hover:!bg-violet-500/25 hover:!border-violet-300/70'>
               {l}
               <span aria-hidden className='ml-1.5 opacity-70'>×</span>
             </Button>
@@ -307,7 +307,7 @@ function CustomObjects({ preset, custom = { labels: [], everything: false }, onC
                   onClick={() => togglePack(pack)}
                   aria-pressed={active}
                   className={`min-h-[44px] !rounded-full !text-[11px] ${
-                    active ? '!bg-violet-500/15 !border-violet-400/50 !text-violet-300 hover:!bg-violet-500/25' : ''
+                    active ? '!bg-violet-500/15 !border-violet-400/50 !text-violet-500 hover:!bg-violet-500/25' : ''
                   }`}>
                   {pack.label}
                   <span className='ml-1 opacity-60 tabular-nums'>

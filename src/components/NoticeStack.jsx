@@ -45,7 +45,7 @@ export default function NoticeStack() {
         <div key={n.id} className="pointer-events-auto">
           <Alert
             type={n.type}
-            message={<span className="font-medium leading-snug break-words">{n.text}</span>}
+            title={<span className="font-medium leading-snug break-words">{n.text}</span>}
             showIcon
             closable
             closeIcon={<CloseOutlined />}

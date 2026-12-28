@@ -545,6 +545,17 @@ export default function Atoms() {
     let color = P.photon, label = 'γ', energyMeV = 0
     let dZ = 0, dA = 0, wavy = false
 
+    // The daughter has to be a real nucleus that this table knows.
+    const [shiftZ, shiftA] = { alpha: [-2, -4], 'beta-': [1, 0], 'beta+': [-1, 0] }[kind] || [0, 0]
+    const why = Z + shiftZ < 1 || A + shiftA < 1 ? 'too few protons to lose'
+      : A + shiftA < Z + shiftZ ? 'no neutron to convert'
+      : !BY_Z.has(Z + shiftZ) ? 'the daughter is beyond this table' : null
+    if (why) {
+      const name = { alpha: 'α', 'beta-': 'β⁻', 'beta+': 'β⁺' }[kind]
+      pushEvent({ kind, severity: 'warning', text: `${el?.symbol}-${A} can't emit ${name}: ${why}.` })
+      return
+    }
+
     if (kind === 'alpha') {
       color = P.alpha; label = `α · ⁴He²⁺`
       dZ = -2; dA = -4
@@ -1201,9 +1212,9 @@ export default function Atoms() {
               <TelRow k={<><Sym tex='B/A' help={HELP.BperA} /> · binding · MeV</>} v={telemetry.BperA.toFixed(3)} tone='emerald' />
               <TelRow k={<><Sym tex='B' help='Total nuclear binding energy from Bethe-Weizsäcker.' /> · total · MeV</>} v={telemetry.B.toFixed(1)} tone='cyan' />
               <TelRow k={<><Sym tex='\delta' help='Pairing term δ(A,Z) — positive for even-even, negative for odd-odd, zero for odd-A.' /> · pairing</>} v={telemetry.delta.toFixed(3)} tone='pink' />
-              <TelRow k={<><Sym tex='Q_\alpha' help={HELP.Qalpha} /> · alpha · MeV</>} v={telemetry.Qalpha.toFixed(3)} tone='violet' />
-              <TelRow k={<><Sym tex='Q_{\beta^-}' help={HELP.QbetaM} /> · β⁻ · MeV</>} v={telemetry.Qbeta.toFixed(3)} tone='cyan' />
-              <TelRow k={<><Sym tex='Q_{\beta^+}' help={HELP.QbetaP} /> · β⁺ · MeV</>} v={telemetry.Qpos.toFixed(3)} tone='pink' />
+              <TelRow k={<><Sym tex='Q_\alpha' help={HELP.Qalpha} /> · alpha · MeV</>} v={fmtQ(telemetry.Qalpha)} tone='violet' />
+              <TelRow k={<><Sym tex='Q_{\beta^-}' help={HELP.QbetaM} /> · β⁻ · MeV</>} v={fmtQ(telemetry.Qbeta)} tone='cyan' />
+              <TelRow k={<><Sym tex='Q_{\beta^+}' help={HELP.QbetaP} /> · β⁺ · MeV</>} v={fmtQ(telemetry.Qpos)} tone='pink' />
               <TelRow k={<>Bohr radius r_1 · pm</>} v={bohrGround.r1pm.toFixed(2)} tone='cyan' help={HELP.a0} />
               <TelRow k={<>E_1 · eV</>} v={bohrGround.E1eV.toFixed(1)} tone='amber' help='Ground-state binding of a single electron in a hydrogen-like ion of nuclear charge Z.' />
               <TelRow
@@ -1394,6 +1405,9 @@ function stabilityColor(s) {
   if (s === 'beta-plus')  return 'pink'
   return 'amber'
 }
+
+// −1 is the kernel's marker for "energetically forbidden".
+const fmtQ = (q) => (q === -1 ? 'forbidden' : q.toFixed(3))
 
 function recommendedMode(t) {
   if (t.stability === 'stable') return 'stable — nothing to emit (try γ for excited-state relaxation)'

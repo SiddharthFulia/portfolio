@@ -1,4 +1,5 @@
-import { useState, lazy, Suspense } from 'react'
+import { lazy, Suspense } from 'react'
+import useQueryState from '../hooks/useQueryState'
 import ThinkOrb from '../components/loaders/ThinkOrb'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
@@ -77,7 +78,7 @@ const Skeleton = () => (
 )
 
 const FaceDetection = () => {
-  const [mode, setMode] = useState('face')
+  const [mode, setMode] = useQueryState('tool', 'face', { allowed: TOOLS.map(t => t.id) })
   const active = TOOLS.find(t => t.id === mode) || TOOLS[0]
 
   return (
@@ -86,11 +87,11 @@ const FaceDetection = () => {
 
       {/* Hero */}
       <div className="relative z-10">
-        <div className="relative max-w-6xl mx-auto px-5 sm:px-6 pt-28 sm:pt-32 pb-6">
-          <p className="eyebrow font-mono">~/vision</p>
+        <div className="relative max-w-6xl mx-auto px-5 sm:px-6 page-top pb-6">
+          <p className="eyebrow font-mono">~/ai/vision</p>
           <SplitHeading as="h1" className="mt-2 text-h1 font-extrabold tracking-tight" text="Point a camera, *get answers*" />
           <p className="mt-3 text-ink-2 text-sm sm:text-base max-w-xl">
-            Real-time face analysis, AI image editing, object detection & OCR — MediaPipe and Tesseract in your browser, YOLOv8 on the server.
+            Real-time face analysis, AI image editing, object detection & OCR — Tesseract in your browser, MediaPipe and YOLOv8 on my server.
           </p>
           <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-mono text-ink-3">
             <span className="px-2.5 py-1 rounded-full border border-line bg-surface-2/60">5 tools</span>

@@ -1,9 +1,51 @@
 import { Button } from '../components/ui'
-import { DownloadOutlined, LinkOutlined, CustomerServiceOutlined, SoundOutlined, AudioOutlined } from '@ant-design/icons'
+import { DownloadOutlined, LinkOutlined, CopyOutlined, CustomerServiceOutlined, SoundOutlined, AudioOutlined } from '@ant-design/icons'
 import JobDetailPage from '../components/JobDetailPage'
 import { getAudioStatus } from '../api/ai'
+import { saveFile } from '../lib/saveFile'
+import { notice } from '../lib/notice'
+
+const extOf = (url) => url.split('?')[0].match(/\.(\w{2,4})$/)?.[1] || 'wav'
+
+// Speech → text and stem jobs finish without an outputUrl: their result is
+// the transcript, or one file per stem.
+function TextOutput({ title, text }) {
+  const copy = () => navigator.clipboard.writeText(text)
+    .then(() => notice.success('Copied'), () => notice.error('Could not copy — select the text and copy it by hand'))
+  return (
+    <div className="glass-surface rounded-card p-4 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-ink-2">{title}</span>
+        <Button onClick={copy} icon={<CopyOutlined />}>Copy</Button>
+      </div>
+      <p className="max-h-96 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-ink-1">{text}</p>
+    </div>
+  )
+}
+
+function StemsOutput({ job }) {
+  const { lyrics, ...files } = job.stems
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {Object.entries(files).map(([name, url]) => typeof url === 'string' && (
+          <div key={name} className="glass-surface min-w-0 rounded-card p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold capitalize text-ink-2">{name}</span>
+              <Button onClick={() => saveFile(url, `${job.jobId}-${name}.${extOf(url)}`)} icon={<DownloadOutlined />}>Save</Button>
+            </div>
+            <audio src={url} controls className="w-full" />
+          </div>
+        ))}
+      </div>
+      {lyrics && <TextOutput title="Lyrics" text={lyrics} />}
+    </div>
+  )
+}
 
 function AudioOutput({ job }) {
+  if (typeof job?.transcript === 'string') return <TextOutput title="Transcript" text={job.transcript || '(no speech found)'} />
+  if (job?.stems && typeof job.stems === 'object') return <StemsOutput job={job} />
   if (!job?.outputUrl) return null
   const kindIcon = job.kind === 'music'
     ? <CustomerServiceOutlined />
@@ -22,12 +64,8 @@ function AudioOutput({ job }) {
       <audio src={job.outputUrl} controls className="w-full" />
       {job.prompt && <p className="text-ink-2 text-sm leading-relaxed">{job.prompt}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
-        <Button onClick={() => {
-          const a = document.createElement('a')
-          a.href = job.outputUrl
-          a.download = `${job.jobId || 'audio'}.${job.kind === 'music' ? 'mp3' : 'wav'}`
-          a.target = '_blank'; a.click()
-        }} icon={<DownloadOutlined />}>Download</Button>
+        <Button onClick={() => saveFile(job.outputUrl, `${job.jobId || 'audio'}.${extOf(job.outputUrl)}`)}
+          icon={<DownloadOutlined />}>Download</Button>
         <a href={job.outputUrl} target="_blank" rel="noreferrer"
           className="inline-flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent transition-colors break-all">
           <LinkOutlined /><span className="truncate max-w-[300px]">{job.outputUrl}</span>
@@ -42,7 +80,7 @@ export default function AudioDetail() {
     lane="audio"
     title="Audio Studio"
     accentClass="text-ink-1"
-    backTo="/audio"
+    backTo="/ai/audio"
     getStatus={getAudioStatus}
     idKey="jobId"
     renderOutput={(job) => <AudioOutput job={job} />}

@@ -15,6 +15,7 @@
 //   game.isGameOver()  → boolean (combines isEnd + variantOutcome)
 //   game.moves({square, verbose:true}) → [{ from, to, promotion? }, ...]
 //   game.move({from, to, promotion}) → { from, to, promotion, color, san } | null
+//   game.move({drop, to})            → Crazyhouse drop ('P@e4')
 //   game.get(sq)       → { type, color } | null     (for promotion detection)
 //   game.board()       → 8×8 array (used by parent reset logic — leave empty stub)
 //
@@ -27,8 +28,8 @@ import {
   Atomic, Antichess, KingOfTheHill, ThreeCheck,
   Crazyhouse, Horde, RacingKings, defaultPosition,
 } from 'chessops/variant'
-import { parseFen, makeFen, INITIAL_FEN } from 'chessops/fen'
-import { parseUci, makeUci, parseSquare, makeSquare, opposite } from 'chessops/util'
+import { parseFen, makeFen } from 'chessops/fen'
+import { parseUci, parseSquare } from 'chessops/util'
 import { chessgroundDests } from 'chessops/compat'
 import { makeSan } from 'chessops/san'
 
@@ -47,18 +48,10 @@ const MODE_TO_RULES = {
   racingKings: 'racingkings',
 }
 
-// chess.js piece role char ↔ chessops role string.
+// chessops role string → chess.js piece char.
 const ROLE_TO_CHAR = {
   pawn: 'p', knight: 'n', bishop: 'b', rook: 'r', queen: 'q', king: 'k',
 }
-const CHAR_TO_ROLE = {
-  p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king',
-}
-
-export const VARIANT_MODES = [
-  'standard', 'chess960', 'koth', 'threeCheck',
-  'atomic', 'antichess', 'horde', 'crazyhouse', 'racingKings', 'offline',
-]
 
 // Modes that are "standard chess shape" → Stockfish can play them. Stockfish
 // understands KoTH/3-Check moves (the win condition is enforced FE-side),
@@ -67,6 +60,13 @@ export const VARIANT_MODES = [
 export const ENGINE_SUPPORTED_MODES = new Set([
   'standard', 'chess960', 'koth', 'threeCheck',
 ])
+
+// 'e2e4' / 'e7e8q' / 'P@e4' → the argument game.move() takes.
+export function uciToMove(uci) {
+  return uci[1] === '@'
+    ? { drop: uci[0].toLowerCase(), to: uci.slice(2) }
+    : { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }
+}
 
 // Build a VariantGame from a starting position (or supplied FEN for 960).
 // Returns null if the FEN is malformed for the rules.
@@ -164,15 +164,17 @@ function wrap(pos, mode, historyUci) {
     },
     // ── mutating: apply a move (chess.js .move({from,to,promotion})) ──
     move: (m) => {
-      if (!m || !m.from || !m.to) return null
-      const uci = m.from + m.to + (m.promotion || '')
+      if (!m || !m.to || !(m.from || m.drop)) return null
+      const uci = m.drop
+        ? `${m.drop.toUpperCase()}@${m.to}`
+        : m.from + m.to + (m.promotion || '')
       const parsed = parseUci(uci)
       if (!parsed) return null
       // Validate the move is legal under chessops rules. Antichess forces
       // captures; Atomic disallows certain captures (own-king blast);
       // chessops returns false from isLegal() in those cases.
       if (!pos.isLegal(parsed)) return null
-      const movingPiece = pos.board.get(parsed.from)
+      const movingPiece = m.drop ? null : pos.board.get(parsed.from)
       const color = movingPiece ? movingPiece.color : pos.turn
       // Compute SAN BEFORE play() — chessops makeSan needs the pre-move
       // position to disambiguate ("Nbd2" vs "Nfd2"), detect check (+) and
@@ -206,6 +208,24 @@ function wrap(pos, mode, historyUci) {
         promotion: uci.length === 5 ? uci[4] : undefined,
       }
     },
+    // ── Crazyhouse reserves ─────────────────────────────────────────
+    // { white: { p: 2, n: 1, … }, black: { … } } — null outside Crazyhouse.
+    pockets: () => {
+      if (!pos.pockets) return null
+      const side = (color) => Object.fromEntries(
+        Object.entries(CHAR_TO_ROLE)
+          .filter(([char]) => char !== 'k')
+          .map(([char, role]) => [char, pos.pockets[color][role]]),
+      )
+      return { white: side('white'), black: side('black') }
+    },
+    // Squares the side to move may drop this piece on (respects check).
+    dropDests: (char) => {
+      const role = CHAR_TO_ROLE[char]
+      const squares = []
+      for (let sq = 0; sq < 64; sq++) if (pos.isLegal({ role, to: sq })) squares.push(makeSquare(sq))
+      return squares
+    },
     // ── variant-specific telemetry ──────────────────────────────────
     mode,
     threeCheckCounts: () => {
@@ -226,5 +246,3 @@ function wrap(pos, mode, historyUci) {
   return game
 }
 
-// Standard chess starting FEN (re-export for callers).
-export const INITIAL_FEN_STR = INITIAL_FEN

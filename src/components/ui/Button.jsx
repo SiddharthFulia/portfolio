@@ -34,6 +34,7 @@
 // All other antd Button props pass through (loading, icon, size, block,
 // shape, href, target, …).
 
+import { forwardRef } from 'react'
 import { Button as AntButton } from 'antd'
 
 // The string baked into Antd's `type` + `danger` props, plus the
@@ -107,7 +108,8 @@ const VARIANTS = {
   },
 }
 
-export default function Button({
+// Passes its ref on: tooltips, menus and popovers need the real element.
+const Button = forwardRef(function Button({
   variant = 'secondary',
   className = '',
   htmlType,                                       // explicit override allowed
@@ -116,7 +118,7 @@ export default function Button({
   pending = false,                                // amber pulse for 200ms (fire / submit)
   children,
   ...rest
-}) {
+}, ref) {
   const v = VARIANTS[variant] || VARIANTS.secondary
   // Caller-supplied `type` wins over the variant default — covers the
   // rare case where someone wants `variant="primary"` chrome but a
@@ -137,6 +139,7 @@ export default function Button({
   //   <Button success={flash}>Copy</Button>
   return (
     <AntButton
+      ref={ref}
       type={antType}
       danger={v.danger}
       ghost={v.ghost}
@@ -149,8 +152,10 @@ export default function Button({
       {children}
     </AntButton>
   )
-}
+})
 
 // Re-export antd's Button.Group under a stable name so consumers who
 // want a button group don't have to dip into antd directly.
 Button.Group = AntButton.Group
+
+export default Button

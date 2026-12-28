@@ -1,10 +1,10 @@
 // StudioHeader — the shared pass-2 page header for every AI studio lane.
-// Pattern (applies to /ai, /ai-video, /audio, /lipsync, /realism, …):
-//   mono eyebrow path ("~/ai-video") · SplitHeading with ONE *accent*
+// Pattern (applies to every tool page under /ai/*):
+//   mono eyebrow path ("~/ai/video") · SplitHeading with ONE *accent*
 //   phrase · one-line intro · optional live counts (jobs, models).
 //
 //   <StudioHeader
-//     path="~/ai-video"
+//     path="~/ai/video"
 //     title="Direct *motion* from a sentence"
 //     intro="Text-to-video and image-to-video…"
 //     counts={[{ label: 'jobs in library', value: 42 }]}

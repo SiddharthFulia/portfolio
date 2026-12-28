@@ -1,0 +1,307 @@
+// The AI section, in one place. The hub (/ai), the section sub-nav, the navbar
+// menu, page titles, the legacy redirects and the AI rows in routes.js are all
+// derived from this file — add or rename a tool here and nowhere else.
+//
+// Plain data on purpose (no JSX, no icons): scripts/*.mjs import it from Node.
+//
+// studio: { id, name, path, hue, blurb, tools }
+// tool:   { id, name, path, blurb, match, tabs?, unlisted?, media?, keywords? }
+//   path      canonical URL (may carry a query string)
+//   match     path prefixes that belong to the tool; the longest match wins, so
+//             detail pages (/ai/video/<id>) resolve to their tool on their own
+//   tabs      ?tab= values that select the tool on its pathname (Cinema is a tab)
+//   unlisted  reachable from inside another tool (its `parent`), searchable in
+//             ⌘K and on the 404 page, but without a sub-nav entry
+//   media     slug of the captured poster in public/media/manifest.json
+//   keywords  extra search terms, including the names people used before
+
+export const AI_HOME = "/ai";
+
+export const AI_STUDIOS = [
+  {
+    id: "chat",
+    name: "Chat",
+    path: "/ai/chat",
+    hue: "var(--cat-ai)",
+    blurb: "A team of agents that researches, writes, codes and remembers.",
+    tools: [
+      {
+        id: "oracle",
+        name: "Oracle",
+        path: "/ai/chat",
+        match: ["/ai/chat"],
+        blurb: "Ask for anything. The agents split the work and answer together.",
+        media: "ai",
+        keywords: "ai chat agents agent team assistant research write code memory",
+      },
+      {
+        id: "summarizer",
+        name: "Summarizer",
+        path: "/ai/summarize",
+        match: ["/ai/summarize"],
+        blurb: "Paste a long text, get the short version.",
+        media: "summarizer",
+        keywords: "summary summarize tldr text",
+      },
+    ],
+  },
+  {
+    id: "video",
+    name: "Video",
+    path: "/ai/video",
+    hue: "var(--rose)",
+    blurb: "Turn words and photos into video, then cut it together.",
+    tools: [
+      {
+        id: "reel",
+        name: "Reel",
+        path: "/ai/video",
+        match: ["/ai/video"],
+        blurb: "Make a clip from a prompt or a photo.",
+        media: "ai-video",
+        keywords: "ai video text to video image to video generate clip ltx wan hunyuan zsky 5090",
+      },
+      {
+        id: "cinema",
+        name: "Cinema",
+        path: "/ai/video?tab=cinema",
+        match: ["/ai/video/cinema"],
+        tabs: ["cinema", "cinema-library"],
+        blurb: "Plan and render a film, shot by shot.",
+        media: "ai-video-tab-cinema",
+        keywords: "multi-shot director planner film movie",
+        featured: true,
+      },
+      {
+        id: "realism",
+        name: "Realism",
+        path: "/ai/video/realism",
+        match: ["/ai/video/realism"],
+        blurb: "Rewrites your prompt so the clip looks filmed.",
+        media: "realism",
+        keywords: "cinematic prompt enrichment image to video seedance",
+      },
+      {
+        id: "mimic",
+        name: "Mimic",
+        path: "/ai/video/lipsync",
+        match: ["/ai/video/lipsync"],
+        blurb: "Make a portrait speak from an audio clip.",
+        media: "lipsync",
+        keywords: "lip sync lipsync talking head latentsync musetalk liveportrait",
+      },
+      {
+        id: "splice",
+        name: "Splice",
+        path: "/ai/video/edit",
+        match: ["/ai/video/edit"],
+        blurb: "Trim, crop, join clips and add music.",
+        media: "edit",
+        keywords: "video editor edit cut trim ffmpeg",
+      },
+      {
+        id: "montage",
+        name: "Montage",
+        path: "/ai/video/edit/advanced",
+        match: ["/ai/video/edit/advanced"],
+        parent: "splice",
+        unlisted: true,
+        blurb: "Multi-track timeline with keyframes, colour and effects.",
+        media: "edit",
+        keywords: "advanced video editor timeline openreel",
+      },
+      {
+        id: "archive",
+        name: "Archive",
+        path: "/ai/video/edit/library",
+        match: ["/ai/video/edit/library"],
+        parent: "splice",
+        unlisted: true,
+        blurb: "Every video you exported from the editor.",
+        media: "edit",
+        keywords: "edited videos library exports saved",
+      },
+      {
+        id: "showreel",
+        name: "Showreel",
+        path: "/ai/video/showreel",
+        match: ["/ai/video/showreel"],
+        blurb: "Scroll through what the video tools can do.",
+        media: "showreel",
+        keywords: "cinematic chapters demo",
+      },
+    ],
+  },
+  {
+    id: "image",
+    name: "Image",
+    path: "/ai/image",
+    hue: "var(--cat-tool)",
+    blurb: "Make a picture, clean up an old one, or upscale it.",
+    tools: [
+      {
+        id: "chroma",
+        name: "Chroma",
+        path: "/ai/image",
+        match: ["/ai/image"],
+        blurb: "Make a picture, clean up an old one, or upscale it.",
+        media: "image-enhancer",
+        keywords: "image studio enhancer enhance generate upscale photo restore",
+      },
+    ],
+  },
+  {
+    id: "audio",
+    name: "Audio",
+    path: "/ai/audio",
+    hue: "var(--cat-sim)",
+    blurb: "Music, voices and sound effects from text, and text from speech.",
+    tools: [
+      {
+        id: "tempo",
+        name: "Tempo",
+        path: "/ai/audio",
+        match: ["/ai/audio"],
+        blurb: "Music, voices and sound effects from text, and text from speech.",
+        media: "audio",
+        keywords: "audio studio tts stt text to speech transcribe music voice clone stem split sfx",
+      },
+    ],
+  },
+  {
+    id: "3d",
+    name: "3D",
+    path: "/ai/3d",
+    hue: "var(--cat-eng)",
+    blurb: "Build models, walk through scans, rethink a room.",
+    tools: [
+      {
+        id: "volume",
+        name: "Volume",
+        path: "/ai/3d",
+        match: ["/ai/3d"],
+        blurb: "Turn a sentence into a 3D model.",
+        media: "3d",
+        keywords: "text to 3d mesh model dragon shap-e",
+      },
+      {
+        id: "splat",
+        name: "Splat",
+        path: "/ai/3d/splat",
+        match: ["/ai/3d/splat"],
+        blurb: "Walk through a real place captured in 3D.",
+        media: "splat",
+        keywords: "gaussian splats viewer supersplat ply",
+      },
+      {
+        id: "chamber",
+        name: "Chamber",
+        path: "/ai/3d/room",
+        match: ["/ai/3d/room"],
+        blurb: "Film your room, get it redesigned.",
+        media: "room",
+        keywords: "room designer design interior furniture",
+      },
+    ],
+  },
+  {
+    id: "vision",
+    name: "Vision",
+    path: "/ai/vision",
+    hue: "var(--cat-game)",
+    blurb: "Point it at a photo or a live feed and it tells you what is there.",
+    tools: [
+      {
+        id: "vision",
+        name: "Vision",
+        path: "/ai/vision",
+        match: ["/ai/vision"],
+        blurb: "Find faces, objects and text in a photo.",
+        media: "vision",
+        keywords: "face detection mesh yolo objects ocr mediapipe",
+      },
+      {
+        id: "sentinel",
+        name: "Sentinel",
+        path: "/ai/vision/sentinel",
+        match: ["/ai/vision/sentinel"],
+        blurb: "Watch live video for crowds, fire or anything you name.",
+        keywords: "live detection camera stream crowd fire yoloe 5090",
+      },
+    ],
+  },
+];
+
+/** Every tool, flat, each carrying its studio. */
+export const AI_TOOLS = AI_STUDIOS.flatMap((studio) => studio.tools.map((tool) => ({ ...tool, studio })));
+
+/** The tools a studio shows in navigation. */
+export const listedTools = (studio) => studio.tools.filter((t) => !t.unlisted);
+
+const under = (pathname, prefix) => pathname === prefix || pathname.startsWith(prefix + "/");
+const splitPath = (path) => { const [pathname, query = ""] = path.split("?"); return { pathname, query }; };
+const trimSlash = (p) => (p.length > 1 ? p.replace(/\/+$/, "") : p);
+
+/**
+ * Which studio / tool owns a URL.
+ * `page` is the exact tool (Montage), `tool` is the one the nav highlights
+ * (Splice), `exact` says the URL is that nav entry itself rather than
+ * something below it.
+ */
+export function matchAI(rawPath, search = "") {
+  const pathname = trimSlash(rawPath);
+  const tab = new URLSearchParams(search).get("tab");
+  let page = null;
+  let best = -1;
+  for (const t of AI_TOOLS) {
+    for (const prefix of t.match) {
+      if (prefix.length > best && under(pathname, prefix)) { page = t; best = prefix.length; }
+    }
+  }
+  if (page && tab) {
+    const byTab = AI_TOOLS.find((t) => t.tabs?.includes(tab) && splitPath(t.path).pathname === pathname);
+    if (byTab) page = byTab;
+  }
+  if (!page) return { studio: null, tool: null, page: null, exact: false };
+  const tool = page.parent ? AI_TOOLS.find((t) => t.id === page.parent) : page;
+  return { studio: page.studio, tool, page, exact: splitPath(page.path).pathname === pathname && tool === page };
+}
+
+export const isAIPath = (pathname) => under(pathname, AI_HOME);
+export const isChatPath = (pathname) => under(pathname, "/ai/chat");
+
+/** Browser-tab title for any /ai URL. */
+export function aiTitle(pathname, search) {
+  const { page, studio } = matchAI(pathname, search);
+  if (!page) return "AI · Sid";
+  if (page.name === studio.name) return `${page.name} AI · Sid`;
+  return `${page.name} · AI ${studio.name} · Sid`;
+}
+
+/**
+ * Old URL prefix → new one. Everything after the prefix (ids, sub-pages),
+ * the query string, the hash and location.state survive the move.
+ */
+export const LEGACY_AI_PATHS = [
+  ["/ai-video", "/ai/video"],
+  ["/video", "/ai/video"],
+  ["/cinema", "/ai/video/cinema"],
+  ["/realism", "/ai/video/realism"],
+  ["/lipsync", "/ai/video/lipsync"],
+  ["/edit", "/ai/video/edit"],
+  ["/showreel", "/ai/video/showreel"],
+  ["/image-enhancer", "/ai/image"],
+  ["/enhance", "/ai/image"],
+  ["/audio", "/ai/audio"],
+  ["/audio-studio", "/ai/audio"],
+  ["/3d", "/ai/3d"],
+  ["/dragon", "/ai/3d"],
+  ["/splat", "/ai/3d/splat"],
+  ["/splats", "/ai/3d/splat"],
+  ["/room", "/ai/3d/room"],
+  ["/vision", "/ai/vision"],
+  ["/face", "/ai/vision"],
+  ["/sentinel", "/ai/vision/sentinel"],
+  ["/summarizer", "/ai/summarize"],
+  ["/ai-studio", "/ai"],
+];

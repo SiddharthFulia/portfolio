@@ -21,11 +21,11 @@ function fmtS(s) {
 
 export default function LiveStats({ feed, chosenPreset }) {
   const { last, series, names, alerts, lastAlertAt, progress, logs } = feed
-  const logEnd = useRef(null)
+  const logBox = useRef(null)
   useEffect(() => {
-    if (!logs?.length) return
-    logEnd.current?.scrollIntoView({ block: 'end', behavior: 'instant' })
-  }, [logs?.length])
+    // Scroll the box itself: scrollIntoView would drag the whole page along.
+    if (logBox.current) logBox.current.scrollTop = logBox.current.scrollHeight
+  }, [logs])
 
   // The banner expires on a clock, not on an event — tick while fresh so
   // it disappears 5s after the last alert even if no new events arrive.
@@ -60,12 +60,12 @@ export default function LiveStats({ feed, chosenPreset }) {
         <div
           role='alert'
           className='sticky top-20 z-20 rounded-card border border-red-500/60 bg-red-500/15 px-4 py-3 flex items-center gap-3 motion-safe:animate-pulse'>
-          <FireOutlined aria-hidden className='text-xl text-red-400' />
+          <FireOutlined aria-hidden className='text-xl text-red-500' />
           <div className='min-w-0'>
-            <p className='text-sm font-bold text-red-300'>
+            <p className='text-sm font-bold text-ink-1'>
               {alerts[0]?.type === 'smoke' ? 'Smoke detected' : 'Fire detected'}
             </p>
-            <p className='text-[11px] text-red-300/80 tabular-nums'>
+            <p className='text-[11px] text-ink-2 tabular-nums'>
               confidence {Math.round((alerts[0]?.conf || 0) * 100)}% · at {fmtPts(alerts[0]?.pts)}
             </p>
           </div>
@@ -117,7 +117,7 @@ export default function LiveStats({ feed, chosenPreset }) {
           </p>
           <div className='flex flex-wrap gap-1.5'>
             {names.map(n => (
-              <span key={n} className='px-2.5 py-1 rounded-full border border-accent-rose/40 bg-accent-rose/10 text-xs font-semibold text-accent-rose'>
+              <span key={n} className='px-2.5 py-1 rounded-full border border-accent-rose/40 bg-accent-rose/10 text-xs font-semibold text-rose-brand'>
                 {n}
               </span>
             ))}
@@ -132,7 +132,7 @@ export default function LiveStats({ feed, chosenPreset }) {
           </p>
           <div className='flex flex-wrap gap-1.5'>
             {customGroups.map(({ label, n }) => (
-              <span key={label} className='px-2.5 py-1 rounded-full border border-violet-400/40 bg-violet-500/10 text-xs font-semibold text-violet-300 tabular-nums'>
+              <span key={label} className='px-2.5 py-1 rounded-full border border-violet-400/40 bg-violet-500/10 text-xs font-semibold text-violet-500 tabular-nums'>
                 {label}{n > 1 ? ` ×${n}` : ''}
               </span>
             ))}
@@ -151,7 +151,7 @@ export default function LiveStats({ feed, chosenPreset }) {
                 <span className='font-mono text-ink-3 tabular-nums w-10 shrink-0'>{fmtPts(a.pts)}</span>
                 <span className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider ${
                   a.type === 'fire'
-                    ? 'bg-red-500/15 text-red-400 border border-red-500/40'
+                    ? 'bg-red-500/15 text-red-500 border border-red-500/40'
                     : 'bg-ink-1/10 text-ink-2 border border-line-strong'
                 }`}>
                   {a.type}
@@ -216,24 +216,23 @@ export default function LiveStats({ feed, chosenPreset }) {
           <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-2 inline-flex items-center gap-1.5'>
             <DashboardOutlined aria-hidden /> Worker log · {logs.length}
           </p>
-          <div className='max-h-48 overflow-y-auto rounded border border-line bg-black/40 p-2 font-mono text-[11px] leading-snug'>
+          <div ref={logBox} className='max-h-48 overflow-y-auto rounded border border-line bg-surface-2/60 p-2 font-mono text-[11px] leading-snug'>
             {logs.map((l, i) => (
               <div key={`${l.ts}-${i}`} className='flex gap-2'>
                 <span className='shrink-0 text-ink-3 tabular-nums'>
                   {new Date(l.ts * 1000).toLocaleTimeString('en-GB', { hour12: false })}
                 </span>
                 <span className={`shrink-0 uppercase tracking-wider text-[10px] self-center ${
-                  l.level === 'error' ? 'text-red-400'
-                  : l.level === 'warning' ? 'text-amber-400'
+                  l.level === 'error' ? 'text-red-500'
+                  : l.level === 'warning' ? 'text-accent'
                   : 'text-ink-3'
                 }`}>
                   {l.level.slice(0, 4)}
                 </span>
-                <span className='shrink-0 text-accent-rose'>{l.name}</span>
+                <span className='shrink-0 text-rose-brand'>{l.name}</span>
                 <span className='text-ink-1 break-all'>{l.msg}</span>
               </div>
             ))}
-            <div ref={logEnd} />
           </div>
         </div>
       )}

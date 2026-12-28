@@ -27,7 +27,7 @@ import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import {
   generateVideo, getJobStatus, uploadSourceImage,
   combineCreate, combineStatus, combineFileUrl,
-  patchCinemaRender,
+  patchCinemaRender, cancelCinemaRender,
 } from '../../api/ai'
 
 const POLL_MS                 = 2500
@@ -37,12 +37,12 @@ const FRAME_EXTRACT_TIMEOUT_MS = 30_000
 // Phases for the top-level renderer status pill.
 const PHASES = {
   idle:       { label: 'Idle',                tone: 'text-fg-muted' },
-  rendering:  { label: 'Rendering shot',      tone: 'text-amber-300' },
-  extracting: { label: 'Extracting frame',    tone: 'text-cyan-300' },
-  uploading:  { label: 'Uploading frame',     tone: 'text-cyan-300' },
-  combining:  { label: 'Combining',           tone: 'text-amber-300' },
-  done:       { label: 'Done',                tone: 'text-emerald-300' },
-  failed:     { label: 'Failed',              tone: 'text-rose-300' },
+  rendering:  { label: 'Rendering shot',      tone: 'text-accent' },
+  extracting: { label: 'Extracting frame',    tone: 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' },
+  uploading:  { label: 'Uploading frame',     tone: 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' },
+  combining:  { label: 'Combining',           tone: 'text-accent' },
+  done:       { label: 'Done',                tone: 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' },
+  failed:     { label: 'Failed',              tone: 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' },
   cancelled:  { label: 'Cancelled',           tone: 'text-fg-muted' },
 }
 
@@ -143,7 +143,7 @@ async function pollJobUntilTerminal(jobId, onTick, isCancelledRef) {
 }
 
 // CinemaRenderer — now takes optional `renderId` + `initialRender` props.
-// When set (the standalone /cinema/render/:renderId page passes them),
+// When set (the standalone /ai/video/cinema/render/:renderId page passes them),
 // the component:
 //   • hydrates initial state from the BE render row (so refresh resumes
 //     where the previous tab stopped — currentShotIndex, shotJobIds,
@@ -344,6 +344,21 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
     }
   }, [combineRow?.status])
 
+  // The server runs the stitch, so follow its progress here.
+  useEffect(() => {
+    if (!combineJobId || (phase !== 'combining' && phase !== 'done')) return undefined
+    let cancelled = false
+    let timer = null
+    const tick = async () => {
+      const { data } = await combineStatus(combineJobId)
+      if (cancelled) return
+      if (data) setCombineRow(data)
+      if (!['completed', 'failed'].includes(data?.status)) timer = setTimeout(tick, COMBINE_POLL_MS)
+    }
+    tick()
+    return () => { cancelled = true; clearTimeout(timer) }
+  }, [combineJobId, phase])
+
   const toggleShot = (idx) => {
     setExpandedShots(prev => {
       const next = new Set(prev)
@@ -404,6 +419,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
       if (resumeError) notice.error(`Resume PATCH failed: ${resumeError}`)
 
       if (hasAnyCompleted) {
+        setPhase('rendering')
         // Real BE chain resume. Parse the response so we can surface
         // failures to the user instead of swallowing them.
         try {
@@ -474,8 +490,8 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
           duration:    projectDuration,
           aspectRatio: projectAspect,
           resolution:  projectResolution,
-          imageUrl:    '',                    // shot 1 is text-to-video
-          withMusic:   false,
+          imageUrl:    project?.heroImageUrl || '',   // the hero frame anchors shot 1; without one it is text-to-video
+          withMusic:   !!project?.shotMusic?.[0],
           generateCaption: false,
           silentWake:  true,
         },
@@ -505,7 +521,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
       content: (
         <div className="text-sm space-y-2">
           <p>
-            This kicks off <span className="font-semibold text-amber-300">shot 1</span>. The BE then
+            This kicks off <span className="font-semibold text-accent">shot 1</span>. The BE then
             extracts the last frame of each completed shot, uploads it, and queues the next shot
             automatically — closing the tab is safe.
           </p>
@@ -755,7 +771,13 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
 
   function cancelPipeline() {
     isCancelledRef.current = true
-    persist({ status: 'cancelled', phase: 'cancelled' })
+    setPhase('cancelled')
+    if (!renderId) return
+    // the cancel endpoint also drops the shots still waiting in the queue
+    cancelCinemaRender(renderId).then(({ error }) => {
+      if (error) { notice.error(`Cancel failed: ${error}`); setPhase(initialRender?.phase || 'rendering') }
+      else notice.success('Cancelled. The shot on the GPU finishes, no new ones start.')
+    })
   }
 
   if (!shotPrompts.length) return null
@@ -768,7 +790,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
       {/* Header — title + global status + start/cancel */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80">Inline render</p>
+          <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Render</p>
           <h3 className="mt-1 text-lg font-bold text-fg-primary tabular-nums">
             {shotPrompts.length} shots · {projectDuration}s each · {projectAspect} · {projectResolution}
           </h3>
@@ -806,8 +828,8 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
         </div>
       </div>
 
-      {pipelineError && (
-        <p className="mb-3 text-xs font-mono text-rose-300 break-words">{pipelineError}</p>
+      {pipelineError && !isRunning && phase !== 'done' && (
+        <p className="mb-3 text-xs font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] break-words">{pipelineError}</p>
       )}
 
       {/* Per-shot rows — accordion. Header (shot # / status / prompt /
@@ -830,34 +852,34 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
             : shotRow.status === 'processing' ? 'processing'
             : shotRow.status
           const headerStatusTone =
-            shotRow.status === 'completed' ? 'text-emerald-300'
-            : shotRow.status === 'failed' ? 'text-rose-300'
-            : shotRow.status === 'processing' ? 'text-cyan-300 animate-pulse'
-            : shotRow.status === 'queued' || shotRow.status === 'pending' ? 'text-amber-300'
+            shotRow.status === 'completed' ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+            : shotRow.status === 'failed' ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+            : shotRow.status === 'processing' ? 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] animate-pulse'
+            : shotRow.status === 'queued' || shotRow.status === 'pending' ? 'text-accent'
             : 'text-fg-muted'
           return (
             <li key={shotIndex} className="luxe-card p-3">
-              <button
-                type="button"
-                onClick={() => toggleShot(shotIndex)}
-                className="w-full text-left flex items-start justify-between gap-3 flex-wrap"
-                aria-expanded={expanded}>
-                <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => toggleShot(shotIndex)}
+                  className="min-w-0 flex-1 basis-60 text-left"
+                  aria-expanded={expanded}>
                   <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                    <span className="text-[11px] font-mono text-amber-400 font-bold tabular-nums">
+                    <span className="text-[11px] font-mono text-accent font-bold tabular-nums">
                       SHOT {String(shotIndex + 1).padStart(2, '0')}
                     </span>
                     <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                      shotRow.status === 'completed' ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
-                      : shotRow.status === 'failed' ? 'bg-rose-500/15 text-rose-300 border border-rose-500/40'
-                      : shotRow.status === 'processing' ? 'bg-cyan-500/15 text-cyan-200 border border-cyan-500/40'
-                      : shotRow.status === 'queued' || shotRow.status === 'pending' ? 'bg-amber-500/15 text-amber-300 border border-amber-500/40'
+                      shotRow.status === 'completed' ? 'bg-emerald-500/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-emerald-500/40'
+                      : shotRow.status === 'failed' ? 'bg-rose-500/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-rose-500/40'
+                      : shotRow.status === 'processing' ? 'bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-cyan-500/40'
+                      : shotRow.status === 'queued' || shotRow.status === 'pending' ? 'bg-amber-500/15 text-accent border border-amber-500/40'
                       : 'bg-gray-500/15 text-ink-2 border border-gray-500/40'
                     }`}>
                       {displayStatus}
                     </span>
                     {shotRow.sourceImageUrl && (
-                      <span className="text-[10px] font-mono text-cyan-300/80">
+                      <span className="text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
                         ← from shot {shotIndex} tail frame
                       </span>
                     )}
@@ -867,8 +889,8 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                         Mobile users were missing the click target. */}
                     <span className={`ml-auto inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-md border transition-colors ${
                       expanded
-                        ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
-                        : 'border-line bg-surface-elevated text-fg-secondary hover:border-amber-400/50 hover:text-amber-200'
+                        ? 'border-cyan-400/60 bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
+                        : 'border-line bg-surface-elevated text-fg-secondary hover:border-amber-400/50 hover:text-accent'
                     }`}>
                       {expanded ? <>▾ Collapse logs</> : <>▸ Show live logs</>}
                     </span>
@@ -880,17 +902,17 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                       log tree already shows sampler step / VAE decode
                       progress more clearly than a percent bar. */}
                   {shotRow.error && (
-                    <p className="mt-2 text-[10px] font-mono text-rose-400 break-words">{shotRow.error}</p>
+                    <p className="mt-2 text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] break-words">{shotRow.error}</p>
                   )}
-                </div>
+                </button>
                 {shotRow.videoUrl && (
                   <video
-                    src={shotRow.videoUrl} muted playsInline preload="metadata" controls
-                    className="w-40 aspect-video rounded-md border border-line"
-                    onClick={(e) => e.stopPropagation()}
+                    src={shotRow.videoUrl.startsWith('http') ? shotRow.videoUrl : `${import.meta.env.VITE_BE_URL || ''}${shotRow.videoUrl}`}
+                    muted playsInline preload="metadata" controls
+                    className="w-full sm:w-40 aspect-video rounded-md border border-line"
                   />
                 )}
-              </button>
+              </div>
 
               {/* Log tree mounts only when expanded — saves polling
                   cycles on completed shots that the user isn't looking
@@ -916,7 +938,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
         <div className="mt-4 pt-4 border-t border-line">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80">Final combine</p>
+              <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Final combine</p>
               <h4 className="mt-1 text-sm font-semibold text-fg-primary tabular-nums">
                 {combineRow?.status === 'completed' ? 'Stitched mp4 ready' : `ffmpeg-concat #${combineJobId}`}
               </h4>
@@ -940,11 +962,11 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                       ? finalDownloadHref
                       : `${import.meta.env.VITE_BE_URL || ''}${finalDownloadHref || ''}`)
               }
-                className="text-xs font-semibold px-3 py-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 inline-flex items-center gap-1.5">
+                className="min-h-[44px] text-xs font-semibold px-3 py-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-emerald-500/20 inline-flex items-center gap-1.5">
                 <DownloadOutlined /> Download final mp4
               </a>
             ) : (
-              <span className="text-[11px] font-mono text-amber-300 uppercase tracking-wider">
+              <span className="text-[11px] font-mono text-accent uppercase tracking-wider">
                 {combineRow?.status || 'queued'} · {combineRow?.progress || 0}%
               </span>
             )}
@@ -952,7 +974,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
           {(combineRow?.status === 'queued' || combineRow?.status === 'processing') && (
             <Progress
               percent={combineRow?.progress || 0} size="small" showInfo={false}
-              strokeColor="#fbbf24" trailColor="#1f2937"
+              strokeColor="#fbbf24" railColor="rgb(var(--ink-1-c) / 0.12)"
               className="!mt-2"
             />
           )}
@@ -965,7 +987,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                 type="button"
                 onClick={() => setCombineExpanded(o => !o)}
                 aria-expanded={combineExpanded}
-                className="text-[10px] font-mono text-ink-2 hover:text-gray-200 inline-flex items-center gap-1">
+                className="min-h-[44px] text-[11px] font-mono text-ink-2 hover:text-ink-1 inline-flex items-center gap-1">
                 {combineExpanded ? '▾ collapse combine logs' : '▸ combine logs'}
               </button>
               {combineExpanded && (

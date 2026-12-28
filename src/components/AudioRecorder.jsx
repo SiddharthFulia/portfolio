@@ -25,21 +25,28 @@ export default function AudioRecorder({
   const startedAtRef = useRef(0)
   const tickRef = useRef(null)
   const streamRef = useRef(null)
+  const aliveRef = useRef(true)
 
   // Stop any open stream when this component unmounts mid-record (route
   // change, parent unmounting, etc.) — otherwise the mic-active indicator
   // in the browser stays on indefinitely.
-  useEffect(() => () => {
-    if (tickRef.current) clearInterval(tickRef.current)
-    if (recorderRef.current && recorderRef.current.state !== 'inactive') {
-      try { recorderRef.current.stop() } catch {}
+  useEffect(() => {
+    aliveRef.current = true
+    return () => {
+      aliveRef.current = false
+      if (tickRef.current) clearInterval(tickRef.current)
+      if (recorderRef.current && recorderRef.current.state !== 'inactive') {
+        try { recorderRef.current.stop() } catch {}
+      }
+      streamRef.current?.getTracks().forEach(t => t.stop())
     }
-    streamRef.current?.getTracks().forEach(t => t.stop())
   }, [])
 
   const start = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      // Permission can arrive after the page was left
+      if (!aliveRef.current) { stream.getTracks().forEach(t => t.stop()); return }
       streamRef.current = stream
       // Prefer audio/webm with opus codec where available — universally
       // decodable by Whisper and tiny on the wire. Fall back to whatever
@@ -97,14 +104,14 @@ export default function AudioRecorder({
   if (state === 'recording') {
     return (
       <div className={`flex items-center gap-3 ${compact ? '' : 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30'}`}>
-        <button onClick={stop}
-          className="relative w-10 h-10 rounded-full bg-rose-500 hover:bg-rose-600 flex items-center justify-center text-ink-1 shadow-lg shadow-rose-500/40 transition-colors">
+        <button onClick={stop} aria-label="Stop recording"
+          className="relative w-10 h-10 rounded-full bg-rose-500 hover:bg-rose-600 flex items-center justify-center text-white shadow-lg shadow-rose-500/40 transition-colors">
           <StopOutlined className="text-base" />
           <span className="absolute inset-0 rounded-full border-2 border-rose-400/70 animate-ping" />
         </button>
         <div className="flex-1 min-w-0">
-          <div className="text-xs text-rose-200 font-semibold uppercase tracking-wider">Recording…</div>
-          <div className="text-[10px] text-rose-300/80 font-mono">{elapsed}s / {maxSeconds}s max</div>
+          <div className="text-xs text-accent-rose font-semibold uppercase tracking-wider">Recording…</div>
+          <div className="text-[10px] text-ink-2 font-mono">{elapsed}s / {maxSeconds}s max</div>
         </div>
       </div>
     )
@@ -116,11 +123,11 @@ export default function AudioRecorder({
         <audio src={dataUrl} controls className="w-full" />
         <div className="flex items-center gap-2">
           <button onClick={accept}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 transition-colors">
+            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-accent-emerald border border-emerald-500/40 transition-colors">
             <CheckOutlined /> Use this
           </button>
           <button onClick={reset}
-            className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-gray-700 text-ink-2 border border-gray-700 transition-colors">
+            className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong transition-colors">
             <CloseOutlined /> Re-record
           </button>
         </div>

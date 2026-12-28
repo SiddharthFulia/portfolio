@@ -13,6 +13,9 @@
 //   • Lite single-threaded is still far stronger than any non-GM human,
 //     loads in well under a second on a typical connection, and Just Works.
 //
+// Also the fallback for standard chess when the server's Stockfish binary
+// is missing or unreachable (see Chess.jsx).
+//
 // UCI exchange model — Stockfish takes commands as strings via worker
 // postMessage('uci'), and emits lines via worker.onmessage as plain
 // strings. We listen for 'uci', 'readyok', 'bestmove …' to drive a
@@ -37,9 +40,10 @@ function bootWorker() {
   // Same-origin worker — file is in /public so it serves from the root.
   // We don't use { type: 'module' } because Stockfish.js is a classic
   // script that uses importScripts/global wasm loading, not ES modules.
-  _worker = new Worker('/stockfish/stockfish.js')
+  const w = new Worker('/stockfish/stockfish.js')
+  _worker = w
 
-  _ready = new Promise((resolve) => {
+  _ready = new Promise((resolve, reject) => {
     let uciok = false
     let readyok = false
     const onBootMsg = (e) => {
@@ -47,44 +51,69 @@ function bootWorker() {
       if (line === 'uciok') uciok = true
       if (line === 'readyok') readyok = true
       if (uciok && readyok) {
-        _worker.removeEventListener('message', onBootMsg)
+        w.removeEventListener('message', onBootMsg)
         resolve()
       }
     }
-    _worker.addEventListener('message', onBootMsg)
+    w.addEventListener('message', onBootMsg)
+    // A failed script / wasm download would otherwise leave _ready pending
+    // forever. Drop the worker so the next call boots a fresh one.
+    w.addEventListener('error', () => {
+      w.terminate()
+      _worker = null
+      reject(new Error('Browser engine failed to load'))
+    }, { once: true })
     // Handshake — 'uci' triggers an 'id …' burst ending with 'uciok'.
     // 'isready' triggers 'readyok' once the engine is initialised.
-    _worker.postMessage('uci')
-    _worker.postMessage('isready')
+    w.postMessage('uci')
+    w.postMessage('isready')
   })
 
   return _worker
 }
 
-// Public API — returns a Promise<{ bestmove, ponder?, info? }> shaped
-// like the BE chessVariantPlay response so VariantsHub stays close to
-// its original shape.
-//
-//   fen     — full FEN string of the position to search.
-//   depth   — optional integer search depth.
-//   movetime — optional ms time budget. Default 1500.
-//   options — UCI options to setoption before each search. Keys are
-//             the UCI option names (e.g. 'UCI_Chess960', 'Skill Level').
-//             Pass UCI_Chess960: true for Fischer-random.
-export function getBestMove(fen, { depth, movetime = 1500, options = {} } = {}) {
+// Parse one 'info …' line. Returns null for lines without a score + pv
+// (currmove spam, 'info string …').
+function parseInfo(line) {
+  const num = (re) => { const m = line.match(re); return m ? parseInt(m[1], 10) : null }
+  const score = line.match(/\bscore (cp|mate) (-?\d+)/)
+  const pv = line.match(/ pv (.+)$/)
+  if (!score || !pv) return null
+  return {
+    rank: num(/\bmultipv (\d+)/) || 1,
+    score: { type: score[1], value: parseInt(score[2], 10) },
+    pv: pv[1].trim().split(/\s+/),
+    depth: num(/\bdepth (\d+)/),
+    seldepth: num(/\bseldepth (\d+)/),
+    nodes: num(/\bnodes (\d+)/),
+    nps: num(/\bnps (\d+)/),
+    hashfull: num(/\bhashfull (\d+)/),
+  }
+}
+
+// Every search sets the full option list: UCI options are sticky, so a 960
+// or strength-limited game would otherwise leak into the next analysis.
+const DEFAULT_OPTIONS = {
+  UCI_Chess960: false,
+  UCI_LimitStrength: false,
+  MultiPV: 1,
+}
+
+// Queue one search. Resolves to { bestmove, variations, depth, nodes, … } —
+// the same shape as the BE's /chess/play + /chess/analyze responses, with
+// scores normalised to white's perspective.
+//   signal — aborting skips a queued search / stops a running one, so stale
+//            positions don't hold up the current one.
+function search(fen, { depth, movetime, options = {}, signal }) {
   return new Promise((resolve, reject) => {
     if (!fen) { reject(new Error('fen is required')); return }
     const run = async () => {
+      if (signal?.aborted) { reject(new Error('aborted')); nextInQueue(); return }
       _busy = true
       try {
         const w = bootWorker()
         await _ready
-        // Per-call setoption — these are sticky on the engine until
-        // overridden, but we re-set every time so toggling between
-        // 960 and standard mid-session works cleanly.
-        for (const [k, v] of Object.entries(options)) {
-          // UCI bool options take 'true' / 'false'; integers take their
-          // value. Numbers and strings both stringify cleanly here.
+        for (const [k, v] of Object.entries({ ...DEFAULT_OPTIONS, ...options })) {
           w.postMessage(`setoption name ${k} value ${v}`)
         }
         // Tell the engine the new position. ucinewgame clears its tables
@@ -92,44 +121,41 @@ export function getBestMove(fen, { depth, movetime = 1500, options = {} } = {}) 
         // to a prior standard-game search.
         w.postMessage('ucinewgame')
         w.postMessage(`position fen ${fen}`)
-        // Track latest info lines so callers can show score/depth telemetry.
-        let lastInfo = null
+        const sign = fen.split(/\s+/)[1] === 'b' ? -1 : 1
+        const startedAt = performance.now()
+        const lines = new Map()   // multipv rank → latest info
+        const stop = () => w.postMessage('stop')
         const onMsg = (e) => {
           const line = typeof e.data === 'string' ? e.data : ''
           if (line.startsWith('info ')) {
-            // Pluck depth + score for telemetry. Cheap enough; we don't
-            // pre-emptively reject malformed lines.
-            const dMatch = line.match(/\bdepth (\d+)/)
-            const cpMatch = line.match(/\bcp (-?\d+)/)
-            const mateMatch = line.match(/\bmate (-?\d+)/)
-            lastInfo = {
-              depth: dMatch ? parseInt(dMatch[1], 10) : null,
-              cp: cpMatch ? parseInt(cpMatch[1], 10) : null,
-              mate: mateMatch ? parseInt(mateMatch[1], 10) : null,
-            }
+            const info = parseInfo(line)
+            if (info) lines.set(info.rank, info)
           } else if (line.startsWith('bestmove ')) {
             w.removeEventListener('message', onMsg)
-            // 'bestmove <uci> ponder <uci>' — keep only the move; ponder is
-            // optional and we don't currently use it.
-            const parts = line.split(/\s+/)
-            const bestmove = parts[1] && parts[1] !== '(none)' ? parts[1] : null
+            signal?.removeEventListener('abort', stop)
             _busy = false
-            if (!bestmove) {
+            // 'bestmove <uci> ponder <uci>' — keep only the move.
+            const bestmove = line.split(/\s+/)[1]
+            if (!bestmove || bestmove === '(none)') {
               reject(new Error('Engine returned no move (terminal position)'))
             } else {
-              resolve({ bestmove, info: lastInfo })
+              const variations = [...lines.values()]
+                .sort((a, b) => a.rank - b.rank)
+                .map(v => ({ ...v, score: { ...v.score, value: v.score.value * sign } }))
+              const { depth: d, seldepth, nodes, nps, hashfull, score } = variations[0] || {}
+              resolve({
+                source: 'local', bestmove, variations,
+                score: score || null, depth: d, seldepth, nodes, nps, hashfull,
+                elapsedMs: Math.round(performance.now() - startedAt),
+              })
             }
             nextInQueue()
           }
         }
         w.addEventListener('message', onMsg)
-        // Go — prefer movetime so the UX is predictable. If a depth was
-        // also passed, the engine respects whichever limit hits first.
-        if (depth) {
-          w.postMessage(`go depth ${depth} movetime ${movetime}`)
-        } else {
-          w.postMessage(`go movetime ${movetime}`)
-        }
+        signal?.addEventListener('abort', stop, { once: true })
+        // Whichever limit hits first ends the search.
+        w.postMessage(`go${depth ? ` depth ${depth}` : ''} movetime ${movetime}`)
       } catch (err) {
         _busy = false
         reject(err)
@@ -141,13 +167,20 @@ export function getBestMove(fen, { depth, movetime = 1500, options = {} } = {}) 
   })
 }
 
-// Optional helper — bumps Stockfish's Skill Level (0..20) for an easier
-// or stronger opponent. Stockfish's UCI_Elo is technically separate, but
-// in the lite build the simpler Skill Level mapping works fine and is
-// supported everywhere. Caller may pass numeric levels straight through.
-export function skillLevelFromElo(elo) {
-  if (!elo || elo < 800) return 3
-  if (elo >= 2500) return 20
-  // Map 800..2500 → 3..20 linearly. Rough but matches typical chess UIs.
-  return Math.round(3 + ((elo - 800) / (2500 - 800)) * (20 - 3))
+// Rating-capped move — mirrors the BE's play(): Stockfish limits its own
+// strength through UCI_Elo (1320..3190).
+//   chess960 — pass true for Fischer-random positions.
+export function localPlay(fen, { elo = 1500, movetime = 600, chess960 = false, signal } = {}) {
+  return search(fen, {
+    movetime, signal,
+    options: { UCI_LimitStrength: true, UCI_Elo: elo, UCI_Chess960: chess960 },
+  })
+}
+
+// Full-strength top-N analysis — mirrors the BE's analyze().
+export function localAnalyze(fen, { multiPv = 3, depth = 14, movetime = 700, chess960 = false, signal } = {}) {
+  return search(fen, {
+    depth, movetime, signal,
+    options: { MultiPV: multiPv, UCI_Chess960: chess960 },
+  })
 }

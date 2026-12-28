@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import { Button, Input, Tabs } from 'antd'
+import { Input, Tabs } from 'antd'
+import { Button } from '../ui'
 import { CameraOutlined, UploadOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
 import { generateImage, geminiVision } from '../../api/ai'
 import { analyzeFace } from '../../api/face'
@@ -43,6 +44,7 @@ const FaceLab = () => {
   const [selectedStyle, setSelectedStyle] = useState('anime')
   const [selectedFilter, setSelectedFilter] = useState('none')
   const [faceData, setFaceData] = useState(null)
+  const [faceError, setFaceError] = useState('')
   const [description, setDescription] = useState(null)
   const [describing, setDescribing] = useState(false)
   const [imageProvider, setImageProvider] = useState('cloudflare')
@@ -54,11 +56,12 @@ const FaceLab = () => {
   const [cameraOn, setCameraOn] = useState(false)
 
   const startCamera = async () => {
+    setError(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false })
       streamRef.current = stream
       setCameraOn(true)
-    } catch { setError('Camera access denied') }
+    } catch { setError('Camera access denied. Allow it for this site in your browser, or upload a photo instead.') }
   }
 
   // Attach stream to video element after it mounts (cameraOn flips true)
@@ -87,7 +90,9 @@ const FaceLab = () => {
 
   const handleUpload = (e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''   // so the same file can be picked again
     if (!file) return
+    setError(null)
     const reader = new FileReader()
     reader.onload = () => {
       // Compress image to max 640px to avoid 400 errors from large images
@@ -104,6 +109,7 @@ const FaceLab = () => {
         canvas.getContext('2d').drawImage(img, 0, 0, w, h)
         setImage(canvas.toDataURL('image/jpeg', 0.9))
       }
+      img.onerror = () => setError('That file is not an image this browser can open.')
       img.src = reader.result
     }
     reader.readAsDataURL(file)
@@ -142,14 +148,18 @@ const FaceLab = () => {
     const { data, error: err } = await generateImage(prompt, { provider: imageProvider })
     if (err) setError(err)
     else if (data?.image) setResult(data.image)
+    else setError('The model sent no image back. Try again.')
     setLoading(false)
   }
 
   // Detect face for filters
   const detectForFilters = async () => {
     if (!image) return
-    const { data } = await analyzeFace(image)
-    if (data) setFaceData(data)
+    setFaceError('')
+    const { data, error: err } = await analyzeFace(image)
+    if (err) setFaceError('The face service is offline, so filters cannot find your face right now.')
+    else if (!data?.faces?.length) setFaceError('No face found in this photo. Try one where the face is larger and looks at the camera.')
+    else setFaceData(data)
   }
 
   // Draw filter on canvas
@@ -262,7 +272,7 @@ const FaceLab = () => {
                   style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
               </div>
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">
-                <Button type="primary" onClick={capturePhoto} icon={<CameraOutlined />}>Capture</Button>
+                <Button variant="primary" onClick={capturePhoto} icon={<CameraOutlined />}>Capture</Button>
                 <Button onClick={stopCamera}>Cancel</Button>
               </div>
             </div>
@@ -285,21 +295,21 @@ const FaceLab = () => {
               ) : (
                 <img src={image} alt="Your photo" className="w-full max-h-80 object-contain" />
               )}
-              <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-ink-2">Original</div>
+              <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-white">Original</div>
             </div>
 
             {result && (
               <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
                 <img src={result} alt="AI Generated" className="w-full max-h-80 object-contain" />
-                <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-ink-2">AI Generated</div>
-                <Button size="small" icon={<DownloadOutlined />} className="absolute top-2 right-2"
+                <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-white">AI Generated</div>
+                <Button size="small" icon={<DownloadOutlined />} className="!absolute top-2 right-2"
                   onClick={() => download(result, `face-${selectedStyle}.png`)}>Save</Button>
               </div>
             )}
           </div>
 
           <div className="flex gap-2">
-            <Button size="small" onClick={() => { setImage(null); setResult(null); setFaceData(null); setDescription(null); setSelectedFilter('none') }}>
+            <Button size="small" onClick={() => { setImage(null); setResult(null); setFaceData(null); setDescription(null); setError(null); setSelectedFilter('none') }}>
               New Photo
             </Button>
             {selectedFilter !== 'none' && faceData && (
@@ -342,7 +352,7 @@ const FaceLab = () => {
                   <div className="flex flex-wrap gap-2">
                     {STYLES.map(s => (
                       <button key={s.id} onClick={() => setSelectedStyle(s.id)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                        className={`px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold transition-colors ${
                           selectedStyle === s.id ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-ink-2 hover:bg-surface-1'
                         }`}>{s.label}</button>
                     ))}
@@ -367,7 +377,7 @@ const FaceLab = () => {
                   </div>
                 </div>
 
-                <Button type="primary" onClick={generateStyled} loading={loading} disabled={!image || describing}>
+                <Button variant="primary" onClick={generateStyled} loading={loading} disabled={!image || describing}>
                   {loading ? 'Generating...' : `Generate ${STYLES.find(s => s.id === selectedStyle)?.label}`}
                 </Button>
 
@@ -381,13 +391,18 @@ const FaceLab = () => {
               <div className="space-y-4">
                 <div className="flex flex-wrap gap-2">
                   {FILTERS.map(f => (
-                    <button key={f.id} onClick={() => setSelectedFilter(f.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                        selectedFilter === f.id ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-ink-2 hover:bg-surface-1'
+                    <button key={f.id} onClick={() => setSelectedFilter(f.id)} disabled={!faceData && f.id !== 'none'}
+                      className={`px-3 py-1.5 min-h-[44px] sm:min-h-[36px] rounded-lg text-xs font-semibold transition-colors ${
+                        selectedFilter === f.id ? 'bg-accent text-accent-ink' : 'bg-surface-2 text-ink-2 hover:bg-surface-1 disabled:opacity-40 disabled:cursor-not-allowed'
                       }`}>{f.label}</button>
                   ))}
                 </div>
-                {!faceData && <p className="text-ink-3 text-xs">Detecting face...</p>}
+                {!faceData && (faceError ? (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p role="status" className="text-ink-2 text-xs">{faceError}</p>
+                    <Button size="small" onClick={detectForFilters}>Try again</Button>
+                  </div>
+                ) : <p className="text-ink-3 text-xs">Detecting face...</p>)}
               </div>
             )
           },

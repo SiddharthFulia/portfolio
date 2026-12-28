@@ -39,16 +39,19 @@ function fmtMs(n) {
   return `${Math.round(Number(n))} ms`
 }
 
+// Hour buckets arrive as ISO strings; show them in the viewer's own time.
+export const hourLabel = (iso) => `${String(new Date(iso).getHours()).padStart(2, '0')}:00`
+
 // A stat card. Tint colours the accent stripe + number. Every card gets
 // a "helper" line under the value so the number never sits alone.
 function StatCard({ icon, label, value, helper, tint = 'amber' }) {
   const tintMap = {
-    amber:   { border: 'border-amber-400/30',   glow: 'bg-amber-500/[0.03]',   num: 'text-amber-200',  chip: 'bg-amber-500/15 text-amber-300' },
-    cyan:    { border: 'border-cyan-400/30',    glow: 'bg-cyan-500/[0.03]',    num: 'text-cyan-200',   chip: 'bg-cyan-500/15 text-cyan-300' },
-    rose:    { border: 'border-rose-400/30',    glow: 'bg-rose-500/[0.03]',    num: 'text-rose-200',   chip: 'bg-rose-500/15 text-rose-300' },
-    fuchsia: { border: 'border-fuchsia-400/30', glow: 'bg-fuchsia-500/[0.03]', num: 'text-fuchsia-200',chip: 'bg-fuchsia-500/15 text-fuchsia-300' },
-    emerald: { border: 'border-emerald-400/30', glow: 'bg-emerald-500/[0.03]', num: 'text-emerald-200',chip: 'bg-emerald-500/15 text-emerald-300' },
-    violet:  { border: 'border-violet-400/30',  glow: 'bg-violet-500/[0.03]',  num: 'text-violet-200', chip: 'bg-violet-500/15 text-violet-300' },
+    amber:   { border: 'border-amber-400/30',   glow: 'bg-amber-500/[0.03]',   num: 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]',  chip: 'bg-amber-500/15 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' },
+    cyan:    { border: 'border-cyan-400/30',    glow: 'bg-cyan-500/[0.03]',    num: 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]',   chip: 'bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' },
+    rose:    { border: 'border-rose-400/30',    glow: 'bg-rose-500/[0.03]',    num: 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]',   chip: 'bg-rose-500/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' },
+    fuchsia: { border: 'border-fuchsia-400/30', glow: 'bg-fuchsia-500/[0.03]', num: 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]',chip: 'bg-fuchsia-500/15 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]' },
+    emerald: { border: 'border-emerald-400/30', glow: 'bg-emerald-500/[0.03]', num: 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]',chip: 'bg-emerald-500/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' },
+    violet:  { border: 'border-violet-400/30',  glow: 'bg-violet-500/[0.03]',  num: 'text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]', chip: 'bg-violet-500/15 text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]' },
   }[tint] || {}
   return (
     <div className={`rounded-2xl border ${tintMap.border} ${tintMap.glow} p-3`}>
@@ -71,7 +74,7 @@ function Panel({ title, subtitle, children, className = '', right }) {
     <div className={`rounded-2xl border border-line bg-ink-1/[0.02] p-3 ${className}`}>
       <div className="flex items-baseline justify-between gap-2 mb-2">
         <div>
-          <div className="text-xs font-bold text-gray-200">{title}</div>
+          <div className="text-xs font-bold text-ink-1">{title}</div>
           {subtitle && <div className="text-[10px] text-ink-3 font-mono mt-0.5">{subtitle}</div>}
         </div>
         {right}
@@ -82,43 +85,33 @@ function Panel({ title, subtitle, children, className = '', right }) {
 }
 
 export default function ApisOverview({ rows = [], usage = null }) {
-  // ── Derive stats from usage.summary if present, else compute from rows.
+  // Metrics are counted per path, and several rows can share one (GET and
+  // POST, or the 32 OSINT tools), so totals and charts use each path once.
+  const paths = useMemo(() => [...new Map(rows.map(r => [r.path, r])).values()], [rows])
+
   const stats = useMemo(() => {
-    if (usage?.summary) return usage.summary
-    // Fallback — sum whatever fields the rows carry.
-    const calls24 = rows.reduce((s, r) => s + (r.calls24h || 0), 0)
-    const calls7  = rows.reduce((s, r) => s + (r.calls7d || 0), 0)
-    const errs    = rows.reduce((s, r) => s + ((r.errorRate || 0) * (r.calls24h || 0) / 100), 0)
-    const latSum  = rows.reduce((s, r) => s + ((r.avgMs || 0) * (r.calls24h || 0)), 0)
-    const cacheHits = rows.reduce((s, r) => s + ((r.cacheHit || 0) * (r.calls24h || 0) / 100), 0)
+    const sum = (f) => paths.reduce((s, r) => s + f(r), 0)
+    const calls24 = sum(r => r.calls24h || 0)
+    const perCall = (f) => (calls24 ? sum(r => (f(r) || 0) * (r.calls24h || 0)) / calls24 : null)
     return {
       totalEndpoints: rows.length,
       calls24h: calls24,
-      calls7d: calls7,
-      avgLatencyMs: calls24 ? latSum / calls24 : null,
-      errorRatePct: calls24 ? (errs / calls24) * 100 : null,
-      cacheHitPct: calls24 ? (cacheHits / calls24) * 100 : null,
+      calls7d: sum(r => r.calls7d || 0),
+      avgLatencyMs: perCall(r => r.avgMs),
+      errorRatePct: perCall(r => r.errorRate),
+      cacheHitPct: perCall(r => r.cacheHit),
     }
-  }, [rows, usage])
+  }, [rows, paths])
 
-  // 24h volume — usage.hourlyVolume: [{ label: '00:00', calls: 123 }] or
-  // fallback: sum across per-endpoint .hourly arrays.
-  const hourlyData = useMemo(() => {
-    if (Array.isArray(usage?.hourlyVolume) && usage.hourlyVolume.length) return usage.hourlyVolume
-    // Fallback: line up rows[].hourly (24 buckets each) and sum column-wise.
-    const buckets = new Array(24).fill(0)
-    for (const r of rows) {
-      const h = r.hourly || []
-      for (let i = 0; i < Math.min(24, h.length); i++) buckets[i] += h[i] || 0
-    }
-    return buckets.map((v, i) => ({ label: `${String(i).padStart(2, '0')}:00`, calls: v }))
-  }, [usage, rows])
+  // 24h volume: per-endpoint series share one axis (usage.hours).
+  const hourlyData = useMemo(() => (usage?.hours || []).map((iso, i) => ({
+    label: hourLabel(iso),
+    calls: paths.reduce((s, r) => s + (r.hourly[i] || 0), 0),
+  })), [usage, paths])
 
-  // Category pie — usage.byCategory: [{ name, value }] or fallback bucket by row.
   const categoryData = useMemo(() => {
-    if (Array.isArray(usage?.byCategory) && usage.byCategory.length) return usage.byCategory
     const map = new Map()
-    for (const r of rows) {
+    for (const r of paths) {
       const cat = r.category || 'Other'
       const v = r.calls24h || 0
       map.set(cat, (map.get(cat) || 0) + v)
@@ -127,32 +120,32 @@ export default function ApisOverview({ rows = [], usage = null }) {
       .map(([name, value]) => ({ name, value }))
       .filter(d => d.value > 0)
       .sort((a, b) => b.value - a.value)
-  }, [usage, rows])
+  }, [paths])
 
   // Top-N helpers. Rows come pre-fused so we can just sort.
   const topHot = useMemo(() =>
-    [...rows]
+    [...paths]
       .filter(r => (r.calls24h || 0) > 0)
       .sort((a, b) => (b.calls24h || 0) - (a.calls24h || 0))
       .slice(0, 10)
       .map(r => ({ label: displayPath(r.path), value: r.calls24h || 0 }))
-  , [rows])
+  , [paths])
 
   const topSlow = useMemo(() =>
-    [...rows]
+    [...paths]
       .filter(r => (r.avgMs || 0) > 0 && (r.calls24h || 0) > 0)
       .sort((a, b) => (b.avgMs || 0) - (a.avgMs || 0))
       .slice(0, 5)
       .map(r => ({ label: displayPath(r.path), value: Math.round(r.avgMs || 0) }))
-  , [rows])
+  , [paths])
 
   const topErr = useMemo(() =>
-    [...rows]
+    [...paths]
       .filter(r => (r.errorRate || 0) > 0 && (r.calls24h || 0) > 0)
       .sort((a, b) => (b.errorRate || 0) - (a.errorRate || 0))
       .slice(0, 5)
       .map(r => ({ label: displayPath(r.path), value: Number((r.errorRate || 0).toFixed(2)) }))
-  , [rows])
+  , [paths])
 
   return (
     <div className="space-y-4">

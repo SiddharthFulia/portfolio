@@ -33,44 +33,46 @@ const CATEGORY_ORDER = [
   'YTDL', 'Mesh', 'Audio', 'Video', 'Room', 'Cinema',
 ]
 
+// Backend category id → chip label. Anything not listed gets its id spaced
+// out and capitalised (gpuWorker → "Gpu Worker").
+const CATEGORY_LABEL = {
+  osint: 'OSINT', nasa: 'NASA', ai: 'AI', aiVideo: 'Video', qrSaves: 'QR', ytdl: 'YTDL', gpuWorker: 'GPU Worker',
+}
+const categoryLabel = (id) => CATEGORY_LABEL[id]
+  || String(id || 'Other').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase())
+
 // ── Merge catalog + usage into flat rows ──────────────────────────────
 // Catalog entries carry the endpoint shape; usage entries carry metrics.
-// Key by `${METHOD} ${path}`. Anything usage returns without a matching
-// catalog entry is dropped (we can't render it without a category).
+// The metrics table counts per path, not per method, so a path with both a
+// GET and a POST shows the same numbers on both rows.
+const pct = (ratio) => (ratio == null ? null : ratio * 100)
+
 function mergeRows(catalog, usage) {
-  const endpoints = catalog?.endpoints || catalog?.data || catalog || []
-  const metrics = usage?.endpoints || usage?.metrics || []
-  const metricMap = new Map()
-  for (const m of metrics) {
-    const key = `${(m.method || 'GET').toUpperCase()} ${m.path}`
-    metricMap.set(key, m)
-  }
-  return endpoints.map(ep => {
-    const method = (ep.method || 'GET').toUpperCase()
-    const key = `${method} ${ep.path}`
-    const m = metricMap.get(key) || {}
+  const metricMap = new Map((usage?.endpoints || []).map(m => [m.endpoint, m]))
+  return (catalog?.entries || []).map(ep => {
+    const m = metricMap.get(ep.endpoint) || {}
     return {
       // catalog fields
-      path:        ep.path,
-      method,
-      category:    ep.category || 'Other',
-      upstream:    ep.upstream || ep.upstreamUrl || '',
-      auth:        ep.auth || ep.authRequired || null,
-      rateLimit:   ep.rateLimit || null,
-      cacheTtl:    ep.cacheTtl ?? ep.cacheTtlSec ?? null,
-      params:      ep.params || ep.parameters || [],
-      examples:    ep.examples || ep.exampleParams || {},
+      path:        ep.endpoint,
+      method:      (ep.method || 'GET').toUpperCase(),
+      category:    categoryLabel(ep.category),
+      upstream:    ep.upstream || '',
+      auth:        ep.auth_required === true ? 'required' : ep.auth_required || null,
+      rateLimit:   ep.rate_limit || null,
+      cacheTtl:    ep.cache_ttl_sec ?? null,
+      params:      ep.params || [],
+      exampleUrl:  ep.example_url || '',
       description: ep.description || '',
       // metric fields (all optional)
-      calls24h:    m.calls24h ?? m.calls ?? null,
-      calls7d:     m.calls7d ?? null,
-      avgMs:       m.avgMs ?? m.avgLatencyMs ?? null,
-      errorRate:   m.errorRate ?? m.errorRatePct ?? null,
-      cacheHit:    m.cacheHit ?? m.cacheHitPct ?? null,
-      hourly:      m.hourly || m.hourlyVolume || [],
-      hourlyP50:   m.hourlyP50 || [],
-      hourlyP95:   m.hourlyP95 || [],
-      recentErrors: m.recentErrors || m.errors || [],
+      calls24h:    m.calls_24h ?? null,
+      calls7d:     m.calls_7d ?? null,
+      errors24h:   m.errors_24h ?? null,
+      avgMs:       m.avg_latency_ms ?? null,
+      errorRate:   pct(m.error_rate),
+      cacheHit:    pct(m.cache_hit_rate),
+      hourly:      m.hourly?.calls || [],
+      hourlyAvg:   m.hourly?.avg_ms || [],
+      hourlyMax:   m.hourly?.max_ms || [],
     }
   })
 }
@@ -87,10 +89,10 @@ function WaitingForBackend({ status, message, onRetry }) {
     : 'The BE is momentarily unreachable. This is expected during the Oracle upgrade window.'
   return (
     <div className="rounded-2xl border border-amber-400/30 bg-amber-500/[0.04] p-8 text-center">
-      <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-500/15 text-amber-300 mb-3">
+      <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-amber-500/15 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mb-3">
         <WarningOutlined style={{ fontSize: 22 }} />
       </div>
-      <div className="text-sm font-bold text-amber-200 mb-1">{title}</div>
+      <div className="text-sm font-bold text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mb-1">{title}</div>
       <div className="text-xs text-ink-2 max-w-md mx-auto mb-4 font-mono leading-relaxed">
         {helper}
         {message && (
@@ -140,6 +142,13 @@ export default function ApisTab() {
     if (!catalog) return []
     try { return mergeRows(catalog, usage) } catch { return [] }
   }, [catalog, usage])
+
+  // Chips for the categories the catalog really has, in the preferred order.
+  const categories = useMemo(() => {
+    const have = new Set(allRows.map(r => r.category))
+    const known = CATEGORY_ORDER.filter(c => c === 'All' || have.has(c))
+    return [...known, ...[...have].filter(c => !CATEGORY_ORDER.includes(c)).sort()]
+  }, [allRows])
 
   const rows = useMemo(() => {
     if (category === 'All') return allRows
@@ -206,7 +215,7 @@ export default function ApisTab() {
       {/* ── Category filter chips ────────────────────────────── */}
       {!catalogMissing && (
         <div className="flex flex-wrap gap-1.5">
-          {CATEGORY_ORDER.map(c => {
+          {categories.map(c => {
             const active = category === c
             const count = c === 'All'
               ? allRows.length
@@ -219,12 +228,12 @@ export default function ApisTab() {
                 className={[
                   'px-2.5 py-1 rounded-full border font-mono text-[10px] transition-colors flex items-center gap-1.5 font-bold',
                   active
-                    ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
-                    : 'bg-ink-1/[0.02] border-line text-ink-2 hover:text-gray-200 hover:border-white/20',
+                    ? 'bg-amber-500/15 border-amber-400/40 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
+                    : 'bg-ink-1/[0.02] border-line text-ink-2 hover:text-ink-1 hover:border-line-strong',
                 ].join(' ')}
               >
                 {c}
-                <span className={active ? 'text-amber-300/70' : 'text-ink-3'}>
+                <span className={active ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}>
                   {count}
                 </span>
               </button>
@@ -236,7 +245,7 @@ export default function ApisTab() {
       {/* ── Body ─────────────────────────────────────────────── */}
       {loading && !catalog ? (
         <div className="rounded-2xl border border-line bg-ink-1/[0.02] p-8 text-center">
-          <ReloadOutlined spin className="text-amber-300 text-2xl mb-2" />
+          <ReloadOutlined spin className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] text-2xl mb-2" />
           <div className="text-xs text-ink-2 font-mono">Loading API catalog…</div>
         </div>
       ) : catalogMissing ? (
@@ -247,7 +256,7 @@ export default function ApisTab() {
         />
       ) : view === 'detail' && selected ? (
         <>
-          <ApiDetailPane endpoint={selected} onBack={handleBack} />
+          <ApiDetailPane key={`${selected.method} ${selected.path} ${selected.exampleUrl}`} endpoint={selected} hours={usage?.hours} onBack={handleBack} />
           <div className="pt-2">
             <div className="text-[11px] font-bold text-ink-2 mb-2 uppercase tracking-wider">
               All endpoints
@@ -277,8 +286,8 @@ export default function ApisTab() {
 
       {/* ── Soft metrics warning ─────────────────────────────── */}
       {!loading && catalog && useStatus !== 200 && (
-        <div className="rounded-xl border border-amber-400/20 bg-amber-500/[0.03] p-2.5 text-[10px] text-amber-200/80 font-mono flex items-center gap-2">
-          <WarningOutlined className="text-amber-300" />
+        <div className="rounded-xl border border-amber-400/20 bg-amber-500/[0.03] p-2.5 text-[10px] text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] font-mono flex items-center gap-2">
+          <WarningOutlined className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]" />
           <span>
             Aggregated metrics endpoint isn't live yet. Catalog is shown without call counts + latency.
           </span>

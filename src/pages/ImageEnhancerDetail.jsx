@@ -2,6 +2,7 @@ import { Button } from '../components/ui'
 import { DownloadOutlined, LinkOutlined } from '@ant-design/icons'
 import JobDetailPage from '../components/JobDetailPage'
 import { getImageStatus } from '../api/ai'
+import { saveFile } from '../lib/saveFile'
 
 function ImageOutput({ job }) {
   if (!job?.outputUrl) return null
@@ -16,10 +17,8 @@ function ImageOutput({ job }) {
           </div>
         )}
         <div className="flex flex-wrap gap-2 pt-1">
-          <Button onClick={() => {
-            const a = document.createElement('a')
-            a.href = job.outputUrl; a.download = `${job.imageId || 'enhanced'}.png`; a.target = '_blank'; a.click()
-          }} icon={<DownloadOutlined />}>Save PNG</Button>
+          <Button onClick={() => saveFile(job.outputUrl, `${job.imageId || 'enhanced'}.png`)}
+            icon={<DownloadOutlined />}>Save PNG</Button>
           <a href={job.outputUrl} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent transition-colors break-all">
             <LinkOutlined /><span className="truncate max-w-[300px]">{job.outputUrl}</span>
@@ -47,7 +46,7 @@ export default function ImageEnhancerDetail() {
     lane="image"
     title="Image Studio"
     accentClass="text-ink-1"
-    backTo="/image-enhancer"
+    backTo="/ai/image"
     getStatus={getImageStatus}
     idKey="imageId"
     renderOutput={(job) => <ImageOutput job={job} />}

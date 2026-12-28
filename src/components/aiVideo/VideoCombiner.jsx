@@ -1,4 +1,4 @@
-// VideoCombiner — multi-mp4 concatenation tab on /ai-video.
+// VideoCombiner — multi-mp4 concatenation tab on /ai/video.
 //
 // Two sub-tabs:
 //   • Build   — pick 2-12 clips, see a pre-flight estimate, fire the
@@ -97,8 +97,8 @@ function PageSizeStrip({ pageSize, setPageSize }) {
         onChange={setDraft} onPressEnter={apply}
         style={{ width: 80 }}
       />
-      <button onClick={apply}
-        className='text-[10px] px-2 py-1 rounded border border-line hover:border-line-strong text-fg-muted inline-flex items-center'>
+      <button onClick={apply} aria-label='Apply page size'
+        className='text-[10px] px-2 py-1 justify-center rounded border border-line hover:border-line-strong text-fg-muted inline-flex items-center'>
         <CheckOutlined />
       </button>
     </span>
@@ -109,12 +109,12 @@ function PageSizeStrip({ pageSize, setPageSize }) {
 function StatusTag({ status }) {
   const map = {
     queued:     { color: 'default',    label: 'Queued' },
-    processing: { color: 'processing', label: 'Working' },
-    completed:  { color: 'success',    label: 'Ready' },
-    failed:     { color: 'error',      label: 'Failed' },
+    processing: { color: 'processing', label: 'Working', text: '!text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' },
+    completed:  { color: 'success',    label: 'Ready', text: '!text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' },
+    failed:     { color: 'error',      label: 'Failed', text: '!text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' },
   }
   const m = map[status] || { color: 'default', label: status || 'Unknown' }
-  return <Tag color={m.color} className='!text-[10px] !uppercase !tracking-wider !m-0'>{m.label}</Tag>
+  return <Tag color={m.color} className={`!text-[10px] !uppercase !tracking-wider !m-0 ${m.text || ''}`}>{m.label}</Tag>
 }
 
 // ── one combine row card (used by both right-rail and Library tab) ──
@@ -124,14 +124,14 @@ function CombineCard({ job, logs, onDelete }) {
       <div className='flex items-center justify-between mb-1'>
         <span className='text-[10px] uppercase tracking-wider text-fg-muted font-mono'>
           #{job.id} · {job.strategy || job.status}
-          {job.vault ? <span className='ml-1.5 text-amber-300 inline-flex items-center gap-0.5'><LockOutlined /> Vault</span> : null}
+          {job.vault ? <span className='ml-1.5 text-accent inline-flex items-center gap-0.5'><LockOutlined /> Vault</span> : null}
         </span>
         <StatusTag status={job.status} />
       </div>
       <p className='text-xs text-fg-secondary font-mono truncate'>{job.title || `Combine #${job.id}`}</p>
       {(job.status === 'queued' || job.status === 'processing') && (
         <Progress percent={job.progress || 0} size='small' showInfo={false}
-          strokeColor='#fbbf24' trailColor='#1f2937'
+          strokeColor='#fbbf24' railColor='rgb(var(--ink-1-c) / 0.12)'
           className='!mb-0 !mt-2' />
       )}
       {logs?.length > 0 && (job.status === 'queued' || job.status === 'processing') && (
@@ -144,7 +144,7 @@ function CombineCard({ job, logs, onDelete }) {
         </div>
       )}
       {job.error && (
-        <p className='mt-2 text-[10px] font-mono text-rose-400 break-words'>{job.error}</p>
+        <p className='mt-2 text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] break-words'>{job.error}</p>
       )}
       <div className='flex items-center justify-between gap-2 mt-2'>
         <span className='text-[10px] font-mono text-fg-muted'>
@@ -153,12 +153,12 @@ function CombineCard({ job, logs, onDelete }) {
         <div className='flex items-center gap-1'>
           {job.status === 'completed' && (
             <a href={combineFileUrl(job.id)}
-              className='text-[10px] font-semibold px-2 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 inline-flex items-center gap-1'>
+              className='max-md:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-emerald-500/20 inline-flex items-center gap-1'>
               <DownloadOutlined /> Save
             </a>
           )}
-          <button onClick={() => onDelete(job)}
-            className='text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'>
+          <button onClick={() => onDelete(job)} aria-label={`Remove combine ${job.id}`}
+            className='text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/20'>
             <DeleteOutlined />
           </button>
         </div>
@@ -171,7 +171,7 @@ function CombineCard({ job, logs, onDelete }) {
 // Build tab — the existing flow (picker + selection rail + live jobs).
 // ─────────────────────────────────────────────────────────────────────
 function BuildTab({
-  trackedIds, setTrackedIds, history, logsByJob, onDelete, refreshHistory,
+  trackedIds, onQueued, history, logsByJob, onDelete, refreshHistory,
 }) {
   // ── library picker pagination ──
   const [libItems, setLibItems]         = useState([])
@@ -179,6 +179,9 @@ function BuildTab({
   const [libPage, setLibPage]           = useState(1)
   const [libPageSize, setLibPageSize]   = useState(DEFAULT_PAGE_SIZE)
   const [libLoading, setLibLoading]     = useState(false)
+  const [libError, setLibError]         = useState('')
+
+  const [libReload, setLibReload]       = useState(0)
 
   // ── selection (ordered) ──
   const [picked, setPicked] = useState([])
@@ -200,23 +203,18 @@ function BuildTab({
   useEffect(() => {
     let cancelled = false
     setLibLoading(true)
-    listVideos({ page: libPage, limit: libPageSize }).then(({ data }) => {
+    listVideos({ page: libPage, limit: libPageSize }).then(({ data, error }) => {
       if (cancelled) return
       setLibLoading(false)
+      setLibError(error || '')
+      if (error) return
       setLibItems(data?.items || [])
       setLibTotal(data?.total || 0)
     })
     return () => { cancelled = true }
-  }, [libPage, libPageSize])
+  }, [libPage, libPageSize, libReload])
 
-  const refreshLib = () => {
-    setLibLoading(true)
-    listVideos({ page: libPage, limit: libPageSize }).then(({ data }) => {
-      setLibLoading(false)
-      setLibItems(data?.items || [])
-      setLibTotal(data?.total || 0)
-    })
-  }
+  const refreshLib = () => setLibReload(n => n + 1)
 
   // ── selection ops ──
   const toggleSelect = (item) => {
@@ -249,6 +247,7 @@ function BuildTab({
   const addManual = () => {
     const u = manualUrl.trim()
     if (!u) return
+    if (!/^https?:\/\/\S+\.\S+/i.test(u)) { notice.warning('Paste a full link that starts with https://'); return }
     setPicked([...picked, { url: u, title: u.split('/').pop()?.slice(0, 60) || 'pasted clip' }])
     setManualUrl('')
   }
@@ -289,13 +288,14 @@ function BuildTab({
   // ── chain-combine picker — load the combine library once on expand.
   const loadCombined = useCallback(async () => {
     setCombinedLoading(true)
-    const { data } = await combineList({ status: 'completed', page: 1, pageSize: 100 })
+    const { data, error } = await combineList({ status: 'completed', page: 1, pageSize: 100 })
     setCombinedLoading(false)
+    if (error) { notice.error(`Couldn't load combines: ${error}`); return }
     setCombinedItems(Array.isArray(data?.items) ? data.items : [])
   }, [])
   useEffect(() => {
-    if (showCombined && combinedItems.length === 0) loadCombined()
-  }, [showCombined, combinedItems.length, loadCombined])
+    if (showCombined) loadCombined()
+  }, [showCombined, loadCombined])
   const addCombined = (row) => {
     if (picked.find(p => p.combineId === row.id)) {
       notice.info(`Combine #${row.id} is already in your selection`)
@@ -324,7 +324,7 @@ function BuildTab({
     const { data, error } = await combineCreate({ sources, title: title.trim() || null })
     setSubmitting(false)
     if (error) { notice.error(error); return }
-    setTrackedIds(prev => [...prev.filter(id => id !== data.jobId), data.jobId])
+    onQueued(data.jobId)
     notice.info(`Combine #${data.jobId} queued — ffmpeg working`)
     setPicked([]); setTitle('')
     refreshHistory()
@@ -372,8 +372,11 @@ function BuildTab({
             </div>
           </div>
 
-          {libLoading && <p className='text-xs text-fg-muted'>Loading…</p>}
-          {!libLoading && !libItems.length && (
+          {libLoading && !libItems.length && <p className='text-xs text-fg-muted'>Loading…</p>}
+          {!libLoading && libError && (
+            <p className='mb-3 text-xs text-ink-1'>Couldn’t load your videos: {libError}. Use Refresh to try again.</p>
+          )}
+          {!libLoading && !libError && !libItems.length && (
             <p className='text-xs text-fg-muted py-6 text-center'>No videos in the library yet — generate some on the Generate tab first.</p>
           )}
 
@@ -394,6 +397,10 @@ function BuildTab({
                   key={item.videoId}
                   type='button'
                   onClick={() => toggleSelect(item)}
+                  aria-pressed={isPicked}
+                  // the <video> lets clicks through, so the tile drives the preview
+                  onMouseEnter={(e) => { e.currentTarget.querySelector('video')?.play().catch(() => {}) }}
+                  onMouseLeave={(e) => { const v = e.currentTarget.querySelector('video'); if (v) { v.pause(); v.currentTime = 0 } }}
                   className={`group relative aspect-video rounded-lg overflow-hidden border transition-colors bg-black/40
                     ${isPicked ? 'border-amber-400 ring-2 ring-amber-400/40' : 'border-line hover:border-line-strong'}`}
                 >
@@ -406,8 +413,6 @@ function BuildTab({
                       loop
                       playsInline
                       preload='metadata'
-                      onMouseEnter={(e) => { e.currentTarget.play?.().catch(() => {}) }}
-                      onMouseLeave={(e) => { e.currentTarget.pause?.(); try { e.currentTarget.currentTime = 0 } catch {} }}
                     />
                   ) : (
                     <div className='w-full h-full flex items-center justify-center text-[10px] uppercase tracking-wider text-fg-muted'>
@@ -419,7 +424,7 @@ function BuildTab({
                       <CheckOutlined /> {picked.findIndex(p => p.videoId === item.videoId) + 1}
                     </span>
                   )}
-                  <span className='absolute inset-x-0 bottom-0 z-10 px-2 py-1 text-[10px] bg-gradient-to-t from-black/90 to-transparent text-fg-secondary truncate'>
+                  <span className='absolute inset-x-0 bottom-0 z-10 px-2 py-1 text-[10px] bg-gradient-to-t from-black/90 to-transparent text-white truncate'>
                     {(item.prompt || item.videoId).slice(0, 40)}
                   </span>
                 </button>
@@ -447,7 +452,7 @@ function BuildTab({
 
         {/* Paste-a-URL alternative */}
         <div className='luxe-card p-4 sm:p-5'>
-          <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary mb-2'>Or paste an URL</h3>
+          <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary mb-2'>Or paste a URL</h3>
           <div className='flex gap-2'>
             <Input
               placeholder='https://…/video.mp4'
@@ -456,7 +461,7 @@ function BuildTab({
               onPressEnter={addManual}
             />
             <button onClick={addManual}
-              className='text-xs font-semibold px-4 py-2 rounded-lg border border-line hover:border-line-strong text-fg-secondary tap-44'>
+              className='text-xs font-semibold px-4 py-2 rounded-lg border border-line hover:border-line-strong text-fg-secondary tap-44 whitespace-nowrap'>
               + Add
             </button>
           </div>
@@ -482,12 +487,12 @@ function BuildTab({
             />
             {uploadPct === null ? (
               <p className='text-xs text-fg-muted'>
-                Drag an mp4 here or <span className='text-amber-300'>click to pick</span> — up to 500 MB.
+                Drag an mp4 here or <span className='text-accent'>click to pick</span> — up to 500 MB.
               </p>
             ) : (
               <div className='space-y-1.5'>
                 <p className='text-[11px] font-mono text-fg-secondary truncate'>{uploadName || 'Uploading…'}</p>
-                <Progress percent={uploadPct} size='small' strokeColor='#fbbf24' trailColor='#1f2937' />
+                <Progress percent={uploadPct} size='small' strokeColor='#fbbf24' railColor='rgb(var(--ink-1-c) / 0.12)' />
               </div>
             )}
           </div>
@@ -506,7 +511,7 @@ function BuildTab({
           </div>
           {showCombined && (
             <>
-              {combinedLoading && <p className='text-xs text-fg-muted'>Loading…</p>}
+              {combinedLoading && !combinedItems.length && <p className='text-xs text-fg-muted'>Loading…</p>}
               {!combinedLoading && combinedItems.length === 0 && (
                 <p className='text-xs text-fg-muted py-2'>No completed combines yet.</p>
               )}
@@ -519,7 +524,7 @@ function BuildTab({
                       <p className='text-[10px] font-mono text-fg-muted'>#{row.id} · {fmtBytes(row.fileSize)}</p>
                     </div>
                     <button onClick={() => addCombined(row)}
-                      className='text-[10px] font-semibold px-2 py-1 rounded border border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 shrink-0'>
+                      className='text-[10px] font-semibold px-2 py-1 rounded border border-amber-500/40 bg-amber-500/10 text-accent hover:bg-amber-500/20 shrink-0'>
                       + Add
                     </button>
                   </li>
@@ -537,17 +542,17 @@ function BuildTab({
             Selected · {picked.length}
           </h3>
           {!picked.length && (
-            <p className='text-xs text-fg-muted py-4 text-center'>Pick 2+ videos from the library →</p>
+            <p className='text-xs text-fg-muted py-4 text-center'>Pick 2 or more videos from the library</p>
           )}
           <ul className='space-y-1.5'>
             {picked.map((p, idx) => {
               // Stable key across all source kinds. Falls back to idx if
               // nothing identifying is set (shouldn't happen).
-              const key = p.videoId || p.uploadId || (p.combineId ? `cmb-${p.combineId}` : null) || p.url || `slot-${idx}`
+              const key = p.videoId || p.uploadId || (p.combineId ? `cmb-${p.combineId}` : null) || `${p.url}-${idx}`
               const kindBadge =
-                p.uploadId  ? <span className='text-[9px] text-amber-300 font-mono'>UPLOAD</span>
-                : p.combineId ? <span className='text-[9px] text-fuchsia-300 font-mono'>COMBINE #{p.combineId}</span>
-                : p.url     ? <span className='text-[9px] text-cyan-300 font-mono'>URL</span>
+                p.uploadId  ? <span className='text-[9px] text-accent font-mono'>UPLOAD</span>
+                : p.combineId ? <span className='text-[9px] text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] font-mono'>COMBINE #{p.combineId}</span>
+                : p.url     ? <span className='text-[9px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-mono'>URL</span>
                 : null
               return (
               <li key={key}
@@ -558,11 +563,11 @@ function BuildTab({
                   {p.title}
                 </span>
                 <div className='flex items-center gap-0.5 shrink-0'>
-                  <button onClick={() => move(idx, -1)} disabled={idx === 0}
+                  <button aria-label={`Move ${p.title} up`} onClick={() => move(idx, -1)} disabled={idx === 0}
                     className='tap-44 text-fg-muted hover:text-fg-primary disabled:opacity-30'>↑</button>
-                  <button onClick={() => move(idx, +1)} disabled={idx === picked.length - 1}
+                  <button aria-label={`Move ${p.title} down`} onClick={() => move(idx, +1)} disabled={idx === picked.length - 1}
                     className='tap-44 text-fg-muted hover:text-fg-primary disabled:opacity-30'>↓</button>
-                  <button onClick={() => removeAt(idx)} className='tap-44 text-rose-300/70 hover:text-rose-200'>
+                  <button aria-label={`Remove ${p.title}`} onClick={() => removeAt(idx)} className='tap-44 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>
                     <DeleteOutlined />
                   </button>
                 </div>
@@ -590,7 +595,7 @@ function BuildTab({
                   </div>
                   <div className='flex items-center justify-between text-fg-secondary'>
                     <span>ETA (fast path)</span>
-                    <span className='text-emerald-300'>{fmtSeconds(estimate.optimisticSecs)}</span>
+                    <span className='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>{fmtSeconds(estimate.optimisticSecs)}</span>
                   </div>
                   <div className='flex items-center justify-between text-fg-muted'>
                     <span>ETA (re-encode)</span>
@@ -607,10 +612,9 @@ function BuildTab({
               <button
                 onClick={onSubmit}
                 disabled={submitting || picked.length < 2}
-                className='w-full text-sm font-bold px-5 py-2.5 rounded-lg border border-amber-500/50 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 disabled:opacity-50 min-h-[44px] inline-flex items-center justify-center gap-1.5'>
+                className='w-full text-sm font-bold px-5 py-2.5 rounded-lg border border-amber-500/50 bg-amber-500/15 text-accent hover:bg-amber-500/25 disabled:opacity-50 min-h-[44px] inline-flex items-center justify-center gap-1.5'>
                 {submitting ? 'Queuing…' : <><VideoCameraOutlined /> Combine {picked.length} videos</>}
               </button>
-              <p className='text-[10px] text-emerald-400 text-center inline-flex items-center justify-center gap-1 w-full'><LockOutlined /> Auto-deletes when you save the file</p>
             </div>
           )}
         </div>
@@ -646,11 +650,14 @@ function LibraryTab({ onDelete, refreshKey }) {
   const [visibility, setVisibility] = useQueryState('clVis',  'public',           { allowed: ['public', 'vault'] })
   const [status, setStatus]     = useQueryState('clStatus',   '',                 { allowed: ['', 'queued', 'processing', 'completed', 'failed'] })
   const [loading, setLoading]   = useState(false)
+  const [error, setError]       = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { data } = await combineList({ visibility, status: status || undefined, page, pageSize })
+    const { data, error: err } = await combineList({ visibility, status: status || undefined, page, pageSize })
     setLoading(false)
+    setError(err || '')
+    if (err) return
     setItems(Array.isArray(data?.items) ? data.items : [])
     setTotal(Number(data?.total || 0))
   }, [visibility, status, page, pageSize])
@@ -677,7 +684,7 @@ function LibraryTab({ onDelete, refreshKey }) {
                   onClick={() => { setVisibility(v); setPage(1) }}
                   className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg border transition-colors inline-flex items-center gap-1 ${
                     visibility === v
-                      ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
+                      ? 'border-amber-400/60 bg-amber-500/15 text-accent'
                       : 'border-line text-fg-muted hover:border-line-strong'
                   }`}>
                   {v === 'vault' ? <><LockOutlined /> Vault</> : <><GlobalOutlined /> Public</>}
@@ -685,13 +692,13 @@ function LibraryTab({ onDelete, refreshKey }) {
               ))}
             </div>
             {/* Status filter */}
-            <div className='flex items-center gap-1'>
+            <div className='flex flex-wrap items-center gap-1'>
               {['', 'queued', 'processing', 'completed', 'failed'].map(s => (
                 <button key={s || 'all'}
                   onClick={() => { setStatus(s); setPage(1) }}
                   className={`text-[10px] px-2 py-1 rounded-lg border transition-colors ${
                     status === s
-                      ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
+                      ? 'border-amber-400/60 bg-amber-500/15 text-accent'
                       : 'border-line text-fg-muted hover:border-line-strong'
                   }`}>
                   {s || 'all'}
@@ -706,7 +713,10 @@ function LibraryTab({ onDelete, refreshKey }) {
         </div>
 
         {loading && !items.length && <p className='text-xs text-fg-muted'>Loading…</p>}
-        {!loading && !items.length && (
+        {!loading && error && (
+          <p className='mb-3 text-xs text-ink-1'>Couldn’t load the combines: {error}. Use Refresh to try again.</p>
+        )}
+        {!loading && !error && !items.length && (
           <p className='text-xs text-fg-muted py-10 text-center'>
             No combines{status ? ` with status “${status}”` : ''}{visibility === 'vault' ? ' in the Vault' : ''} yet.
           </p>
@@ -747,8 +757,9 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
   const [trackedIds, setTrackedIds] = useState(loadTracked)
   const [history, setHistory] = useState([])
   const [logsByJob, setLogsByJob] = useState({})
+  const logSinceRef = useRef({})   // job id → ts of its newest line
   const [libraryRefreshKey, setLibraryRefreshKey] = useState(0)
-  const notifiedRef = useRef(new Set())
+  const liveRef = useRef(new Set())   // jobs seen running here, so "ready" is said once
 
   // Parent (AIVideo Tabs) bumps `refreshKey` on every tab change so the
   // library + tracked-history view both reload their counts. Mirrors
@@ -763,28 +774,34 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
   // tab pulls its own paginated view independently — this fetch is only
   // here to drive the right-rail completion toasts.
   const refreshHistory = useCallback(async () => {
-    const { data } = await combineList({ page: 1, pageSize: 50 })
+    const { data, error } = await combineList({ page: 1, pageSize: 50 })
+    if (error) return   // keep what is on screen, the next tick retries
     const items = Array.isArray(data?.items) ? data.items : []
     setHistory(items)
     for (const j of items) {
       if (!trackedIds.includes(j.id)) continue
-      if (notifiedRef.current.has(j.id)) continue
-      if (j.status === 'completed') {
-        notice.success(`#${j.id} ready — click Download to save`)
-        notifiedRef.current.add(j.id)
-      } else if (j.status === 'failed') {
-        notifiedRef.current.add(j.id)
+      if (j.status === 'queued' || j.status === 'processing') liveRef.current.add(j.id)
+      else if (liveRef.current.delete(j.id)) {
+        if (j.status === 'completed') notice.success(`#${j.id} is ready, press Save to download it`)
+        else notice.error(`#${j.id} failed: ${j.error || 'unknown error'}`)
       }
     }
   }, [trackedIds])
 
   useEffect(() => {
-    refreshHistory()
-    const anyInFlight = history.some(j => trackedIds.includes(j.id) && (j.status === 'queued' || j.status === 'processing'))
-    const id = setInterval(refreshHistory, anyInFlight ? 1200 : 4000)
+    if (trackedIds.length) refreshHistory()
+  }, [trackedIds.join(',')])   // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Poll only while a job started here is running (or not listed yet).
+  const waiting = trackedIds.some(id => {
+    const j = history.find(h => h.id === id)
+    return j ? j.status === 'queued' || j.status === 'processing' : liveRef.current.has(id)
+  })
+  useEffect(() => {
+    if (!waiting) return undefined
+    const id = setInterval(refreshHistory, 1500)
     return () => clearInterval(id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trackedIds.join(','), history.map(h => `${h.id}:${h.status}:${h.progress}`).join(',')])
+  }, [waiting, refreshHistory])
 
   // Log tail for in-flight tracked jobs.
   useEffect(() => {
@@ -793,13 +810,14 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
     let cancelled = false
     const tickLogs = async () => {
       for (const j of live) {
-        const since = (logsByJob[j.id] || []).slice(-1)[0]?.ts || 0
+        const since = logSinceRef.current[j.id] || 0
         try {
           const base = import.meta.env.VITE_BE_URL || ''
           const r = await fetch(`${base}/api/job-logs/combine/${j.id}?since=${since}&limit=50`)
           const body = await r.json()
           const newLines = body?.data?.logs || []
-          if (newLines.length && !cancelled) {
+          if (newLines.length && !cancelled && since === (logSinceRef.current[j.id] || 0)) {
+            logSinceRef.current[j.id] = newLines[newLines.length - 1].ts
             setLogsByJob(prev => ({ ...prev, [j.id]: [...(prev[j.id] || []), ...newLines].slice(-200) }))
           }
         } catch {}
@@ -827,7 +845,6 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
         if (error) { notice.error(error); return }
         notice.success('Removed')
         setTrackedIds(prev => prev.filter(x => x !== job.id))
-        notifiedRef.current.delete(job.id)
         setLogsByJob(prev => { const c = { ...prev }; delete c[job.id]; return c })
         refreshHistory()
         setLibraryRefreshKey(k => k + 1)
@@ -839,12 +856,11 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
     <div className='space-y-6'>
       <div>
         <p className='eyebrow-mono'>Tools · combine</p>
-        <h2 className='text-amber-300 text-h2 mt-2 font-bold'>Combine videos</h2>
+        <h2 className='text-accent text-h2 mt-2 font-bold'>Combine videos</h2>
         <p className='mt-2 text-fg-secondary max-w-2xl text-sm'>
           Stitch any 2–12 clips into one mp4. Pick from your library or paste URLs.
-          Server-side ffmpeg with progress + live log tail. File auto-deletes from
-          the server the moment you save it. Vault-tagged sources promote the
-          combined output to the Vault too.
+          Runs on the server with live progress. If any source is in the Vault,
+          the result goes there too.
         </p>
       </div>
 
@@ -858,7 +874,10 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
             children: (
               <BuildTab
                 trackedIds={trackedIds}
-                setTrackedIds={setTrackedIds}
+                onQueued={(id) => {
+                  liveRef.current.add(id)
+                  setTrackedIds(prev => [...prev.filter(x => x !== id), id])
+                }}
                 history={history}
                 logsByJob={logsByJob}
                 onDelete={onDelete}

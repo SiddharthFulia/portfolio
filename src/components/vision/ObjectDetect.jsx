@@ -44,6 +44,7 @@ const ObjectDetect = () => {
   const [threshold, setThreshold] = useState(0.5)
   const [paused, setPaused] = useState(false)
   const [cameraError, setCameraError] = useState(null)
+  const [failed, setFailed] = useState(false)
   const [videoDims, setVideoDims] = useState({ w: 0, h: 0 })
 
   useEffect(() => { checkFaceHealth().then(setServiceOnline) }, [])
@@ -79,7 +80,7 @@ const ObjectDetect = () => {
         if (cancelled) { stream.getTracks().forEach(t => t.stop()); return }
         streamRef.current = stream
         if (videoRef.current) videoRef.current.srcObject = stream
-      } catch (err) { setCameraError(err.message) }
+      } catch (err) { setCameraError(err.message); setStarted(false) }   // false, so Try again restarts
     }
     start()
     return () => { cancelled = true; streamRef.current?.getTracks().forEach(t => t.stop()) }
@@ -105,7 +106,8 @@ const ObjectDetect = () => {
       pendingRef.current = true
       const t0 = performance.now()
 
-      detectObjects(base64, threshold).then(({ data }) => {
+      detectObjects(base64, threshold).then(({ data, error }) => {
+        setFailed(!!error)
         setProcessMs(Math.round(performance.now() - t0))
         fpsRef.current.frames++
         const now = Date.now()
@@ -181,7 +183,7 @@ const ObjectDetect = () => {
   return (
     <div className='flex flex-wrap justify-center gap-6 max-w-[900px] mx-auto'>
       <div className='w-full max-w-[640px] flex-none'>
-        <div className='relative rounded-card overflow-hidden border border-line-strong bg-surface-1' style={{ aspectRatio: '4/3' }}>
+        <div className={`relative rounded-card overflow-hidden border border-line-strong bg-surface-1 ${!started || cameraError ? 'min-h-[30rem]' : ''}`} style={{ aspectRatio: '4/3' }}>
           <video ref={videoRef} autoPlay playsInline muted onLoadedMetadata={() => { const v = videoRef.current; if (v) setVideoDims({ w: v.videoWidth, h: v.videoHeight }) }}
             className='w-full h-full object-cover' style={{ transform: 'scaleX(-1)' }} />
           <canvas ref={overlayRef} className='absolute inset-0 w-full h-full pointer-events-none' />
@@ -241,7 +243,7 @@ const ObjectDetect = () => {
       <div className='flex-1 basis-[240px] max-w-[300px] flex flex-col gap-3'>
         <GlassCard title={`Detected (${predictions.length})`}>
           {predictions.length === 0 ? (
-            <p className='text-ink-3 text-xs'>Point camera at objects...</p>
+            <p className='text-ink-3 text-xs'>{failed ? 'The detection service stopped answering. Retrying…' : 'Point camera at objects...'}</p>
           ) : (
             <div className='space-y-2 max-h-80 overflow-y-auto'>
               {predictions.map((p, i) => (

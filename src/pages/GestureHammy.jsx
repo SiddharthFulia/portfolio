@@ -30,7 +30,7 @@ const MEMES = {
   hug:          'plushie.jpg',
   sad:          'look down side .jpg',
 }
-const memeUrl = (g) => `/gesture-hammy/${encodeURIComponent(MEMES[g] || MEMES.default)}`
+const memeUrl = (g) => `/gesture-hammy/${encodeURI(MEMES[g] || MEMES.default)}`
 
 const STABLE_FRAMES_REQUIRED = 5
 
@@ -177,9 +177,11 @@ const detectHug = (handsLms, headCenter) => {
   return avgY - headCenter.y > HUG_BELOW_FACE_DIST
 }
 
-// Face transform-matrix -> yaw/pitch. tasks-vision returns row-major flat 16.
-const headYawDeg = (m) => Math.asin(Math.max(-1, Math.min(1, m[2]))) * 180 / Math.PI
-const headPitchDeg = (m) => Math.asin(Math.max(-1, Math.min(1, -m[6]))) * 180 / Math.PI
+// Face transform-matrix -> yaw/pitch. tasks-vision returns a flat 16 in
+// column-major order (row r, column c is m[c * 4 + r]), unlike the numpy
+// matrix in main.py. Reading it row-major flips the sign of the pitch.
+const headYawDeg = (m) => Math.asin(Math.max(-1, Math.min(1, m[8]))) * 180 / Math.PI
+const headPitchDeg = (m) => Math.asin(Math.max(-1, Math.min(1, -m[9]))) * 180 / Math.PI
 
 const classifyGesture = (handRes, faceRes, poseRes) => {
   const hands = handRes?.landmarks || []
@@ -292,18 +294,18 @@ export default function GestureHammy() {
     setLoading(true)
     try {
       const fileset = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM)
-      stateRef.current.handLM = await HandLandmarker.createFromOptions(fileset, {
+      stateRef.current.handLM ??= await HandLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: HAND_MODEL, delegate: 'GPU' },
         runningMode: 'VIDEO', numHands: 2,
         minHandDetectionConfidence: 0.6, minTrackingConfidence: 0.6,
       })
-      stateRef.current.faceLM = await FaceLandmarker.createFromOptions(fileset, {
+      stateRef.current.faceLM ??= await FaceLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: FACE_MODEL, delegate: 'GPU' },
         runningMode: 'VIDEO', numFaces: 1,
         outputFacialTransformationMatrixes: true,
         minFaceDetectionConfidence: 0.6, minTrackingConfidence: 0.6,
       })
-      stateRef.current.poseLM = await PoseLandmarker.createFromOptions(fileset, {
+      stateRef.current.poseLM ??= await PoseLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: POSE_MODEL, delegate: 'GPU' },
         runningMode: 'VIDEO', numPoses: 1,
         minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5,
@@ -312,6 +314,10 @@ export default function GestureHammy() {
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       })
+      if (!videoRef.current) {   // left the page while the models loaded
+        stream.getTracks().forEach(t => t.stop())
+        return
+      }
       videoRef.current.srcObject = stream
       await videoRef.current.play()
       setLoading(false)
@@ -326,10 +332,19 @@ export default function GestureHammy() {
   const stop = () => {
     setRunning(false)
     const v = videoRef.current
-    if (v?.srcObject) v.srcObject.getTracks().forEach(t => t.stop())
+    if (v?.srcObject) {
+      v.srcObject.getTracks().forEach(t => t.stop())
+      v.srcObject = null   // also what ends the detection loop
+    }
+    Object.assign(stateRef.current, { candidate: 'default', streak: 0 })
+    apply('default')
   }
 
-  useEffect(() => () => stop(), [])
+  useEffect(() => () => {
+    stop()
+    const st = stateRef.current
+    for (const k of ['handLM', 'faceLM', 'poseLM']) { st[k]?.close?.(); st[k] = null }
+  }, [])
 
   const apply = (g) => {
     const st = stateRef.current
@@ -341,8 +356,8 @@ export default function GestureHammy() {
   const loop = () => {
     const st = stateRef.current
     const v = videoRef.current
-    if (!v || !st.handLM || !st.faceLM || !st.poseLM) return
-    if (v.currentTime !== st.lastVideoTime) {
+    if (!v?.srcObject || !st.handLM || !st.faceLM || !st.poseLM) return
+    if (v.readyState >= 2 && v.currentTime !== st.lastVideoTime) {
       st.lastVideoTime = v.currentTime
       const ts = performance.now()
       const hr = st.handLM.detectForVideo(v, ts)
@@ -355,7 +370,7 @@ export default function GestureHammy() {
       else { st.candidate = g; st.streak = 1 }
       if (st.streak >= STABLE_FRAMES_REQUIRED) apply(g)
     }
-    if (videoRef.current?.srcObject) requestAnimationFrame(loop)
+    requestAnimationFrame(loop)
   }
 
   return (
@@ -379,7 +394,9 @@ export default function GestureHammy() {
 
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
           <div className='glass-surface rounded-card p-3 flex flex-col gap-3'>
-            <div className='relative rounded-lg overflow-hidden bg-bg aspect-[4/3]'>
+            {/* A phone-width 4:3 box is shorter than the camera prompt and would
+                cut off its Start button, so keep it tall until the feed is on. */}
+            <div className={`relative rounded-lg overflow-hidden bg-bg aspect-[4/3] ${running ? '' : 'min-h-[28rem]'}`}>
               <video ref={videoRef} playsInline muted className='w-full h-full object-cover [transform:scaleX(-1)]' />
               {!running && (
                 <CameraPermission

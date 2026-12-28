@@ -7,6 +7,8 @@
 //   orientation  — 'white' | 'black'
 //   movableColor — 'white' | 'black' | null (null = view-only)
 //   onMove       — (from, to) => void called after a legal user move
+//   lastMove     — [from, to] squares to highlight (optional)
+//   dropSquares / onSquareClick — Crazyhouse reserve drops (optional)
 
 import { useEffect, useRef } from 'react'
 import { Chessground } from 'chessground'
@@ -56,6 +58,12 @@ export default function ChessBoard({
   // visible pieces. Without this, clicks land on the OLD square positions
   // and the user 'selects rook' when hovering knight.
   layoutKey,
+  // lastMove — [from, to] of the latest ply. chessground only tracks moves
+  // made on the board itself, so engine / opponent replies need this.
+  lastMove,
+  // Crazyhouse drops: legal target squares to dot, and a click callback.
+  dropSquares,
+  onSquareClick,
 }) {
   const elRef = useRef(null)
   const cgRef = useRef(null)
@@ -63,6 +71,8 @@ export default function ChessBoard({
   // doesn't capture a stale closure when the parent re-renders.
   const onMoveRef = useRef(onMove)
   useEffect(() => { onMoveRef.current = onMove }, [onMove])
+  const onSquareClickRef = useRef(onSquareClick)
+  useEffect(() => { onSquareClickRef.current = onSquareClick }, [onSquareClick])
 
   // Init once on mount, destroy on unmount.
   useEffect(() => {
@@ -85,6 +95,7 @@ export default function ChessBoard({
       animation: { enabled: true, duration: 180 },
       highlight: { lastMove: true, check: true },
       drawable: { enabled: true, visible: true },
+      events: { select: (key) => onSquareClickRef.current?.(key) },
     })
     return () => {
       cgRef.current?.destroy?.()
@@ -138,8 +149,10 @@ export default function ChessBoard({
         },
       },
       drawable: { autoShapes },
+      highlight: { custom: new Map((dropSquares || []).map(sq => [sq, 'move-dest'])) },
+      ...(lastMove !== undefined && { lastMove }),
     })
-  }, [fen, orientation, movableColor, chess, candidateMoves])
+  }, [fen, orientation, movableColor, chess, candidateMoves, lastMove, dropSquares])
 
   return <div ref={elRef} className="w-full aspect-square cg-wrap" />
 }

@@ -1,52 +1,12 @@
 import { get, post, del, patch } from './request';
 import { ENDPOINTS } from './endpoints';
 
-export async function checkHealth() {
-  try {
-    const data = await get(ENDPOINTS.HEALTH, {}, { timeout: 3000 });
-    return { online: data?.status || data?.data?.uptime > 0 };
-  } catch {
-    return { online: false };
-  }
-}
-
-export async function sendChat(message, options = {}) {
-  try {
-    const data = await post(ENDPOINTS.CHAT, {
-      message,
-      history: options.history || [],
-      model: options.model || 'llama3.2:1b',
-      context: options.context || 'general',
-    });
-    return { data: data?.data || data, error: null };
-  } catch (err) {
-    return { data: null, error: err.message };
-  }
-}
-
 export async function sendGroq(message, options = {}) {
   try {
     const data = await post(ENDPOINTS.GROQ, {
       message,
       history: options.history || [],
       model: options.model || 'llama-3.3-70b',
-      system: options.system,
-      maxTokens: options.maxTokens || 500,
-      temperature: options.temperature || 0.7,
-    });
-    return { data: data?.data || data, error: null };
-  } catch (err) {
-    return { data: null, error: err.message };
-  }
-}
-
-// BE routes this through Groq when Gemini is disabled (GEMINI_ENABLED=0 on BE).
-export async function sendGemini(message, options = {}) {
-  try {
-    const data = await post(ENDPOINTS.GEMINI, {
-      message,
-      history: options.history || [],
-      model: options.model || 'gemini-flash',
       system: options.system,
       maxTokens: options.maxTokens || 500,
       temperature: options.temperature || 0.7,
@@ -256,14 +216,7 @@ export async function getJobStatus(jobId) {
 
 export async function deleteVideo(videoId) {
   try {
-    const url = `${import.meta.env.VITE_BE_URL || 'http://localhost:4001'}/api/ai-video/${encodeURIComponent(videoId)}`;
-    const res = await fetch(url, { method: 'DELETE' });
-    if (!res.ok) {
-      let msg = `Delete failed: ${res.status}`;
-      try { const b = await res.json(); if (b?.message) msg = b.message; } catch {}
-      throw new Error(msg);
-    }
-    const data = await res.json();
+    const data = await del(`/api/ai-video/${encodeURIComponent(videoId)}`);
     return { data: data?.data || data, error: null };
   } catch (err) {
     return { data: null, error: err.message };
@@ -322,9 +275,9 @@ export async function textToSpeech(text, options = {}) {
   }
 }
 
-export async function summarizeText(text, options = {}) {
+export async function summarizeText(text) {
   try {
-    const data = await post(ENDPOINTS.SUMMARIZE, { text, model: options.model });
+    const data = await post(ENDPOINTS.SUMMARIZE, { text }, { timeout: 60000 });
     return { data: data?.data || data, error: null };
   } catch (err) {
     return { data: null, error: err.message };
@@ -347,12 +300,6 @@ export async function getLipsyncStatus(jobId) {
 export async function listLipsyncJobs({ status = 'completed', visibility = 'public', page = 1, limit = 24 } = {}) {
   try {
     const data = await get(ENDPOINTS.LIPSYNC_LIST, { status, visibility, page, limit }, { timeout: 8000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-export async function deleteLipsync(jobId) {
-  try {
-    const data = await del(`${ENDPOINTS.LIPSYNC}/${jobId}`, { timeout: 8000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -393,12 +340,6 @@ export async function listAudioJobs({ status = 'completed', kind, visibility = '
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function deleteAudio(jobId) {
-  try {
-    const data = await del(`${ENDPOINTS.AUDIO}/${jobId}`, { timeout: 8000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
 export async function audioBulkAction(action, ids) {
   try {
     const data = await post(ENDPOINTS.AUDIO_BULK, { action, ids }, { timeout: 15000 });
@@ -422,12 +363,6 @@ export async function getCinemaStatus(projectId) {
 export async function listCinemaProjects({ status = 'completed', visibility = 'public', page = 1, limit = 24 } = {}) {
   try {
     const data = await get(ENDPOINTS.CINEMA_LIST, { status, visibility, page, limit }, { timeout: 8000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-export async function deleteCinema(projectId) {
-  try {
-    const data = await del(`${ENDPOINTS.CINEMA}/${projectId}`, { timeout: 8000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -599,18 +534,6 @@ export async function listDeepfakeJobs({ status, kind, limit = 24 } = {}) {
 }
 
 // ─── Runner game (hand-gesture endless runner) ────────────────────
-export async function listGamePlayers({ limit = 200 } = {}) {
-  try {
-    const data = await get(ENDPOINTS.GAMES_PLAYERS, { limit }, { timeout: 8000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-export async function createGamePlayer(name) {
-  try {
-    const data = await post(ENDPOINTS.GAMES_PLAYERS, { name }, { timeout: 8000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
 export async function submitGameScore({ playerName, score, distance, difficulty, revived = false } = {}) {
   try {
     const data = await post(ENDPOINTS.GAMES_SCORES,
@@ -683,7 +606,6 @@ export async function chessDeleteGame(id) {
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function chessBulkSaveGames(games, collection) { try { const data = await post(`${ENDPOINTS.CHESS_GAMES}/bulk`, { games, collection }, { timeout: 30000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
-export async function chessListCollections() { try { const data = await get(ENDPOINTS.CHESS_COLLECTIONS, {}, { timeout: 6000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 
 // ─── Opening database (paginated, lazy detail) ─────────────────────
 // List is cheap (eco + name + slug, ~50 per page). Detail returns full
@@ -834,123 +756,6 @@ export async function promptCoach({ idea, family, model } = {}) {
   }
 }
 
-export async function sendAI(message, options = {}) {
-  try {
-    const messages = [{ role: 'user', content: message }];
-    const data = await post(ENDPOINTS.AI, {
-      messages: [...(options.history || []), ...messages],
-      model: options.model || 'llama3.2:3b',
-      system: options.system,
-      maxTokens: options.maxTokens || 200,
-      temperature: options.temperature || 0.7,
-    });
-    return { data: data?.data || data, error: null };
-  } catch (err) {
-    return { data: null, error: err.message };
-  }
-}
-
-// ─── AI Chat conversations (5090 / cloud) ─────────────────────────────
-// Conversation-aware multi-turn chat. Each chat lives at /ai/<chatId>.
-
-export async function listLocalModels() {
-  try {
-    const data = await get(ENDPOINTS.CHAT_LOCAL_MODELS, {}, { timeout: 6000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
-export async function createConversation(payload = {}) {
-  try {
-    const data = await post(ENDPOINTS.CHAT_CONVERSATIONS, payload, { timeout: 8000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
-export async function listConversations({ archived = 0, page = 1, limit = 50 } = {}) {
-  try {
-    const data = await get(ENDPOINTS.CHAT_CONVERSATIONS, { archived, page, limit }, { timeout: 6000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
-export async function getConversation(chatId) {
-  try {
-    const data = await get(`${ENDPOINTS.CHAT_CONVERSATIONS}/${encodeURIComponent(chatId)}`, {}, { timeout: 6000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
-export async function updateConversation(chatId, patchBody) {
-  try {
-    const data = await patch(`${ENDPOINTS.CHAT_CONVERSATIONS}/${encodeURIComponent(chatId)}`, patchBody, { timeout: 6000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
-export async function deleteConversation(chatId) {
-  try {
-    const data = await del(`${ENDPOINTS.CHAT_CONVERSATIONS}/${encodeURIComponent(chatId)}`, { timeout: 6000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
-export async function conversationsBulkAction(action, ids) {
-  try {
-    const data = await post(`${ENDPOINTS.CHAT_CONVERSATIONS}/bulk`, { action, ids }, { timeout: 10000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
-// POST a user message to a conversation. Returns { userMessage, jobId, status, model }.
-export async function sendChatMessage(chatId, payload) {
-  try {
-    const data = await post(`${ENDPOINTS.CHAT_CONVERSATIONS}/${encodeURIComponent(chatId)}/messages`, payload, { timeout: 60000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
-// Poll a single chat-inference job (returns status + reply when done).
-export async function getChatJobStatus(jobId) {
-  try {
-    const data = await get(`${ENDPOINTS.CHAT_STATUS}/${encodeURIComponent(jobId)}`, {}, { timeout: 6000 });
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
-// Compress older messages in a chat into a single system summary so the
-// model stays fast as the thread gets long.
-//
-// Two response shapes:
-//   { mode: 'local',  jobId, model, kept, toCompact }
-//     → FE should poll /chat/status/:jobId and then call
-//       finalizeCompactApi(chatId, { jobId, keepLastN }).
-//   { mode: 'cloud', compacted, kept, summaryMessage }
-//     → Done synchronously (Groq fallback when no 5090 model is online).
-export async function compactConversationApi(chatId, { keepLastN = 4, mode = 'auto' } = {}) {
-  try {
-    const data = await post(
-      `${ENDPOINTS.CHAT_CONVERSATIONS}/${encodeURIComponent(chatId)}/compact`,
-      { keepLastN, mode },
-      { timeout: 60000 }
-    );
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
-// Second half of the local compact flow. Called once the chat_job
-// produced by compactConversationApi reaches status='completed'.
-export async function finalizeCompactApi(chatId, { jobId, keepLastN = 4 } = {}) {
-  try {
-    const data = await post(
-      `${ENDPOINTS.CHAT_CONVERSATIONS}/${encodeURIComponent(chatId)}/compact/finalize`,
-      { jobId, keepLastN },
-      { timeout: 15000 }
-    );
-    return { data: data?.data || data, error: null };
-  } catch (err) { return { data: null, error: err.message }; }
-}
-
 // ─── Live chess matches (online challenge mode) ───────────────────
 export async function chessCreateMatch(body = {}) { try { const data = await post(ENDPOINTS.CHESS_MATCHES, body, { timeout: 8000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
 export async function chessJoinMatch(id, body = {}) { try { const data = await post(`${ENDPOINTS.CHESS_MATCHES}/${id}/join`, body, { timeout: 8000 }); return { data: data?.data || data, error: null } } catch (err) { return { data: null, error: err.message } } }
@@ -1033,27 +838,41 @@ export async function combineUpload(file, { onProgress } = {}) {
   }
 }
 
+// Downloads belong to this browser: the server only shows a job to the key
+// that made it.
+let ytKey;
+function ytdlKey() {
+  if (ytKey) return ytKey;
+  try { ytKey = localStorage.getItem('sid-ytdl-key'); } catch { /* private mode */ }
+  if (!ytKey) {
+    ytKey = Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
+    try { localStorage.setItem('sid-ytdl-key', ytKey); } catch { /* lasts until reload */ }
+  }
+  return ytKey;
+}
+const mine = (timeout) => ({ timeout, headers: { 'X-Client-Key': ytdlKey() } });
+
 export async function ytdlCreate({ url, format, quality, worker = 'cobalt' }) {
   try {
-    const data = await post(ENDPOINTS.YTDL, { url, format, quality, worker }, { timeout: 10000 });
+    const data = await post(ENDPOINTS.YTDL, { url, format, quality, worker }, mine(10000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function ytdlStatus(id) {
   try {
-    const data = await get(`${ENDPOINTS.YTDL_STATUS}/${id}`, {}, { timeout: 6000 });
+    const data = await get(`${ENDPOINTS.YTDL_STATUS}/${id}`, {}, mine(6000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function ytdlList(limit = 30) {
   try {
-    const data = await get(ENDPOINTS.YTDL_LIST, { limit }, { timeout: 8000 });
+    const data = await get(ENDPOINTS.YTDL_LIST, { limit }, mine(8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
 export async function ytdlDelete(id) {
   try {
-    const data = await del(`${ENDPOINTS.YTDL}/${id}`, { timeout: 8000 });
+    const data = await del(`${ENDPOINTS.YTDL}/${id}`, mine(8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -1061,7 +880,7 @@ export async function ytdlDelete(id) {
 // BE writes Content-Disposition: attachment so the file saves.
 export function ytdlFileUrl(id) {
   const base = import.meta.env.VITE_BE_URL || '';
-  return `${base}${ENDPOINTS.YTDL_FILE}/${id}`;
+  return `${base}${ENDPOINTS.YTDL_FILE}/${id}?k=${ytdlKey()}`;
 }
 
 // ─── Vault-gated admin dashboard ──────────────────────────────────

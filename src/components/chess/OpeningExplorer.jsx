@@ -17,7 +17,7 @@
 // supplement. Lazy fetches the first list page only when the user opens
 // the panel; nothing is fired on /chess mount.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Input, Pagination, message } from 'antd'
 import {
   BookOutlined, CloseOutlined, CopyOutlined,
@@ -93,45 +93,39 @@ function OpeningRow({ row, expanded, onToggle, offline = false }) {
   const [mastersRateLimited, setMastersRateLimited] = useState(false)
   const [loadingDetail, setLoadingDetail] = useState(false)
   const [loadingMasters, setLoadingMasters] = useState(false)
-  // Detail fetch dedup — if the user toggles the row twice fast we want
-  // exactly one network call to win. AbortController would do too but
-  // a ref-cached fetched flag is simpler since the data is immutable.
-  const fetched = useRef(false)
 
-  // Lazy-fetch detail on first expand. Detail → FEN → masters chain.
-  // In offline mode we still load the opening detail (it's served by
-  // the BE proxy with cache) but skip the upstream Lichess masters call.
+  // Lazy-fetch detail on first expand. A row collapsed before the response
+  // lands just retries on the next expand.
   useEffect(() => {
-    if (!expanded || fetched.current) return
-    fetched.current = true
+    if (!expanded || detail) return
     let cancelled = false
-    ;(async () => {
-      setLoadingDetail(true); setDetailErr(null)
-      const { data, error } = await chessGetOpening(row.slug)
+    setLoadingDetail(true); setDetailErr(null)
+    chessGetOpening(row.slug).then(({ data, error }) => {
       if (cancelled) return
       setLoadingDetail(false)
-      if (error) { setDetailErr(error); return }
-      setDetail(data)
-      // Now kick off the masters fetch with the computed FEN — unless
-      // the user toggled Offline mode, in which case we skip entirely.
-      if (data?.fen && !offline) {
-        setLoadingMasters(true); setMastersErr(null); setMastersRateLimited(false)
-        const { data: m, error: merr, status } = await lichessMasters(data.fen, { moves: 5 })
-        if (cancelled) return
-        setLoadingMasters(false)
-        if (merr) {
-          // 429 is shown as a friendly inline pill — the BE has already
-          // proxied + cached, so a moment later the same FEN serves out
-          // of cache and the panel populates.
-          if (status === 429) setMastersRateLimited(true)
-          else setMastersErr(merr)
-          return
-        }
-        setMasters(m)
-      }
-    })()
+      if (error) setDetailErr(error)
+      else setDetail(data)
+    })
     return () => { cancelled = true }
-  }, [expanded, row.slug, offline])
+  }, [expanded, row.slug, detail])
+
+  // Then the masters games for the resulting FEN — unless Offline mode is on.
+  useEffect(() => {
+    if (!expanded || offline || masters || !detail?.fen) return
+    let cancelled = false
+    setLoadingMasters(true); setMastersErr(null); setMastersRateLimited(false)
+    lichessMasters(detail.fen, { moves: 5 }).then(({ data, error, status }) => {
+      if (cancelled) return
+      setLoadingMasters(false)
+      // 429 is shown as a friendly inline pill — the BE has already
+      // proxied + cached, so a moment later the same FEN serves out
+      // of cache and the panel populates.
+      if (error && status === 429) setMastersRateLimited(true)
+      else if (error) setMastersErr(error)
+      else setMasters(data)
+    })
+    return () => { cancelled = true }
+  }, [expanded, offline, masters, detail])
 
   const copyPgn = async () => {
     try {

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { Modal, Input } from 'antd'
 import {
@@ -19,6 +20,7 @@ import EvalGraph        from '../components/chess/EvalGraph'
 import MoveList         from '../components/chess/MoveList'
 import Variations       from '../components/chess/Variations'
 import EnginePanel      from '../components/chess/EnginePanel'
+import Pocket           from '../components/chess/Pocket'
 import PieceSetPicker   from '../components/chess/PieceSetPicker'
 import usePieceSet      from '../components/chess/usePieceSet'
 import Clocks           from '../components/chess/Clocks'
@@ -30,15 +32,15 @@ import OpeningExplorer  from '../components/chess/OpeningExplorer'
 import VariantsRulesCard from '../components/chess/VariantsHub'
 import PuzzleTrainer    from '../components/chess/PuzzleTrainer'
 import {
-  chessBestMove, chessAnalyze, chessPlay, chessEngineStatus,
-  chessSaveGame, chessLoadGame, chessCreateMatch,
+  chessAnalyze, chessPlay, chessEngineStatus,
+  chessSaveGame, chessCreateMatch,
   chessIdentifyOpening, chessGetOpening,
 } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
 import { Button } from '../components/ui'
-import { buildVariantGame, ENGINE_SUPPORTED_MODES } from '../lib/variantGame'
+import { buildVariantGame, uciToMove, ENGINE_SUPPORTED_MODES } from '../lib/variantGame'
 import { generate960Fen } from '../lib/chess960'
-import { getBestMove as localBestMove, skillLevelFromElo } from '../lib/stockfishLocal'
+import { localPlay, localAnalyze } from '../lib/stockfishLocal'
 import { InlineThinkOrb } from '../components/loaders/ThinkOrb'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
@@ -59,6 +61,12 @@ const MODES = [
   { id: 'racingKings', label: 'Racing Kings', icon: '🏁', engine: false, rules: 'chessops' },
   { id: 'offline',     label: 'Offline 2P',   icon: '🪑', engine: false, rules: 'chess.js' },
 ]
+// Lichess's names for the PGN [Variant] tag.
+const PGN_VARIANT = {
+  chess960: 'Chess960', koth: 'King of the Hill', threeCheck: 'Three-check',
+  atomic: 'Atomic', antichess: 'Antichess', horde: 'Horde',
+  crazyhouse: 'Crazyhouse', racingKings: 'Racing Kings',
+}
 // 960 uses chessops (chess.js v1 can't parse X-FEN castling like "AHah").
 const USES_CHESSJS = new Set(['standard', 'offline'])
 
@@ -74,6 +82,39 @@ const fmtScore = (s) => {
   return `${s.value >= 0 ? '+' : ''}${(s.value / 100).toFixed(2)}`
 }
 
+const other = (color) => (color === 'white' ? 'black' : 'white')
+
+// Snapshot of the in-flight Play-tab game (variant + startFen + UCI list +
+// engine settings), so a refresh picks up where the player left off.
+const ENGINE_STATE_KEY = 'sid-chess-engine-state'
+function readEngineState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(ENGINE_STATE_KEY))
+    return s?.v === 1 && MODES.some(m => m.id === s.variant) && s.movesUci?.length ? s : null
+  } catch { return null }
+}
+
+// Fresh rules engine for a mode: chess.js for standard / offline, the
+// chessops adapter for everything else. Null if startFen doesn't parse.
+function buildGame(mode, startFen) {
+  if (USES_CHESSJS.has(mode)) return new Chess(startFen || undefined)
+  return buildVariantGame(mode, startFen || (mode === 'chess960' ? generate960Fen() : undefined))
+}
+
+// Replay a UCI move list. Stops at the first illegal move (defensive —
+// saved rows could come from older versions with subtly different rules).
+function replayUci(game, moves) {
+  try {
+    for (const uci of moves) if (!game.move(uciToMove(uci))) return
+  } catch { /* chess.js throws on illegal moves */ }
+}
+
+const uciHistory = (game) => (game.historyUci
+  ? game.historyUci()
+  : game.history({ verbose: true }).map(m => m.from + m.to + (m.promotion || '')))
+
+const NO_EVAL = { score: null, depth: 0 }
+
 export default function ChessPage() {
   const navigate = useNavigate()
   // Chess.js instance — single source of truth for moves IN STANDARD MODES.
@@ -86,10 +127,11 @@ export default function ChessPage() {
   // only persist it on save when it's not the standard initial (960's
   // random back rank, or any custom-FEN load).
   const startFenRef = useRef(null)
-  // Set by loadSavedGame BEFORE setMode() so the mode-change effect can
-  // hydrate from a saved row's startFen + UCI moves instead of generating
-  // a fresh starting position. Consumed once then cleared.
-  const pendingLoadRef = useRef(null)
+  // Which mode the installed game belongs to — lets the mode-change effect
+  // tell "the user picked another variant" from "a load already swapped it".
+  const installedModeRef = useRef(null)
+  // Read once, before any effect can overwrite the stored snapshot.
+  const [resume] = useState(readEngineState)
   // Top-level tab — drives the page sections. Variants are NOT a tab; they
   // live inside Play as a mode chip row, so the user never leaves the board.
   const [topTab, setTopTab] = useQueryState('tab', 'play', {
@@ -115,6 +157,9 @@ export default function ChessPage() {
     allowed: ['play', 'analyze', 'human-vs-human'],
   })
   const [playerColor, setPlayerColor] = useState('white')
+  // Flip only turns the board around; it must not swap sides with the engine.
+  const [flipped, setFlipped] = useState(false)
+  const orientation = flipped ? other(playerColor) : playerColor
   const [engineElo, setEngineElo] = useQueryState('elo', 1500, {
     parse: (s) => parseInt(s, 10),
   })
@@ -153,6 +198,8 @@ export default function ChessPage() {
   // We hold the move until the user picks the piece in the modal so we
   // never auto-queen for them.
   const [pendingPromotion, setPendingPromotion] = useState(null)
+  // Crazyhouse — reserve piece picked up and waiting for a target square.
+  const [dropPiece, setDropPiece] = useState(null)
   // Save-game modal — replaces the browser prompt() with a real form.
   const [saveModalOpen, setSaveModalOpen] = useState(false)
   const [saveName, setSaveName] = useState('')
@@ -199,52 +246,37 @@ export default function ChessPage() {
   // not started (no clock), or paused (no activeSide).
   useEffect(() => {
     if (!timeControl.baseMs) return    // 'none' control — clocks disabled
-    if (chessRef.current.isGameOver() || flagged) return
+    const game = activeGame()
+    if (!game || game.isGameOver() || flagged) return
     if (history.length === 0) return    // game hasn't started yet
-    const tickActive = chessRef.current.turn() === 'w' ? 'white' : 'black'
+    const tickActive = game.turn() === 'w' ? 'white' : 'black'
     const setter = tickActive === 'white' ? setWhiteMs : setBlackMs
     let last = performance.now()
     const id = setInterval(() => {
       const now = performance.now()
       const delta = now - last
       last = now
-      setter(prev => {
-        if (prev == null) return prev
-        const next = prev - delta
-        if (next <= 0) {
-          setFlagged(tickActive)
-          setStatus({ kind: 'error', text: `${tickActive[0].toUpperCase() + tickActive.slice(1)} flagged on time` })
-          return 0
-        }
-        return next
-      })
+      setter(prev => (prev == null ? prev : Math.max(0, prev - delta)))
     }, 100)
     return () => clearInterval(id)
-  }, [history.length, timeControl, flagged, fen])
-
-  // When the user picks a new time control, reset both clocks.
-  useEffect(() => {
-    if (timeControl.baseMs == null) {
-      setWhiteMs(null); setBlackMs(null); setFlagged(null)
-    } else {
-      setWhiteMs(timeControl.baseMs)
-      setBlackMs(timeControl.baseMs)
-      setFlagged(null)
-    }
-  }, [timeControl])
-
-  // After every completed move (history grows), add the Fischer increment
-  // to the side that just moved. The new turn's side starts ticking via
-  // the effect above.
-  useEffect(() => {
-    if (!timeControl.baseMs || timeControl.incMs <= 0) return
-    if (history.length === 0) return
-    // history.length is even AFTER black moves → previous mover was black.
-    const justMoved = history.length % 2 === 0 ? 'black' : 'white'
-    const adder = justMoved === 'white' ? setWhiteMs : setBlackMs
-    adder(prev => (prev == null ? prev : prev + timeControl.incMs))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [history.length])
+  }, [history.length, timeControl, flagged, fen, mode])
+
+  useEffect(() => {
+    const loser = whiteMs === 0 ? 'white' : blackMs === 0 ? 'black' : null
+    if (!loser) return
+    setFlagged(loser)
+    setStatus({ kind: 'error', text: `${loser === 'white' ? 'White' : 'Black'} flagged on time` })
+  }, [whiteMs, blackMs])
+
+  // Full time back on both clocks — new time control, new game, loaded game.
+  const resetClocks = () => {
+    setWhiteMs(timeControl.baseMs)
+    setBlackMs(timeControl.baseMs)
+    setFlagged(null)
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(resetClocks, [timeControl])
 
   useEffect(() => { document.title = 'Chess · Sid' }, [])
 
@@ -255,9 +287,11 @@ export default function ChessPage() {
     setShowEval(engineMode === 'analyze')
   }, [engineMode])
 
-  // Engine health probe on mount — surfaces "binary not installed".
+  // Engine health probe on mount. A server without the Stockfish binary (or
+  // no server at all) isn't fatal — standard chess falls back to the bundled
+  // browser engine.
   useEffect(() => {
-    chessEngineStatus().then(({ data }) => setEngineHealth(data))
+    chessEngineStatus().then(({ data }) => setEngineHealth(data || { status: 'unreachable' }))
   }, [])
 
   // ── Mode swap — rebuild the active game whenever the user picks a
@@ -275,94 +309,73 @@ export default function ChessPage() {
   //     rules (atomic / antichess / horde / crazyhouse / racingKings)
   const forcedPassAndPlay = mode === 'offline' || !engineSupported
 
-  // Replay a UCI move list onto a chessops-backed game. Used when loading
-  // a saved variant row — startFen sets the position, then we re-apply
-  // every move in order so the game's history + position match the saved
-  // state. Stops at the first illegal move (defensive — saved rows could
-  // come from older chessops versions with subtly different rules).
-  const replayUci = (game, moves) => {
-    for (const uci of moves) {
-      const m = { from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }
-      if (!game.move(m)) break
-    }
-  }
-
-  // ── Engine-play refresh resilience ──────────────────────────────
-  // Single key: stores the current in-flight engine game (variant +
-  // startFen + UCI list + engine settings). Snapshot per move; restore
-  // once on mount. Saved/online/puzzles tabs each have their own storage,
-  // so this is play-tab-only.
-  const ENGINE_STATE_KEY = 'sid-chess-engine-state'
-
-  // Build the active game from scratch when mode changes. Standard mode
-  // hands the existing chess.js instance back; other modes spin up a fresh
-  // chessops-backed adapter (or a fresh chess.js for 960 / offline). We do
-  // NOT carry FEN across modes — switching variants means a brand new game.
-  useEffect(() => {
-    // If loadSavedGame queued a hydrate for THIS mode, consume it.
-    const pending = pendingLoadRef.current
-    pendingLoadRef.current = null
-    const hydrate = pending && pending.variant === mode ? pending : null
-
-    if (mode === 'standard') {
-      chessRef.current = new Chess()
-      variantGameRef.current = null
-      startFenRef.current = null  // standard default — no need to persist
-      setFen(chessRef.current.fen())
-    } else if (mode === 'chess960') {
-      const f = (hydrate && hydrate.startFen) || generate960Fen()
-      const g = buildVariantGame('chess960', f)
-      chessRef.current = null
-      variantGameRef.current = g
-      startFenRef.current = f      // random — MUST persist for replay
-      if (hydrate && hydrate.movesUci?.length && g) replayUci(g, hydrate.movesUci)
-      setFen(g ? g.fen() : f)
-    } else if (mode === 'offline') {
-      chessRef.current = new Chess()
-      variantGameRef.current = null
-      startFenRef.current = null
-      setFen(chessRef.current.fen())
-    } else {
-      // chessops-backed variant.
-      const g = buildVariantGame(mode, hydrate?.startFen || undefined)
-      variantGameRef.current = g
-      // Each variant has a deterministic starting position from chessops'
-      // defaultPosition(rules), so we capture it explicitly — replays don't
-      // need to know which chessops version they came from.
-      startFenRef.current = g?.fen() || null
-      if (hydrate && hydrate.movesUci?.length && g) replayUci(g, hydrate.movesUci)
-      setFen(g ? g.fen() : startFenRef.current)
-    }
-    // History snapshot — if we just hydrated from a saved row, surface the
-    // game's OWN history() (now SAN for chessops adapter too) so MoveList
-    // renders glyphs instead of UCI. Otherwise reset to empty for a fresh game.
-    if (hydrate?.movesUci?.length) {
-      const g = variantGameRef.current || chessRef.current
-      setHistory(g ? g.history() : hydrate.movesUci.slice())
-    } else {
-      setHistory([])
-    }
-    setEvalHistory([]); setVariations([])
+  // Put a game on the board and reset everything that described the old one.
+  // startFen is only recorded when it isn't the mode's fixed opening position
+  // (960 shuffles, pasted FENs) — replays need it.
+  const installGame = (gameMode, game, startFen = null) => {
+    if (USES_CHESSJS.has(gameMode)) { chessRef.current = game; variantGameRef.current = null }
+    else { variantGameRef.current = game; chessRef.current = null }
+    installedModeRef.current = gameMode
+    startFenRef.current = startFen
+    const moves = game.history()
+    setFen(game.fen())
+    setHistory(moves)
+    setEvalHistory(moves.map(() => NO_EVAL)); setVariations([])
     setTelemetry(null)
+    setPendingPromotion(null); setDropPiece(null)
+    resetClocks()
     setStatus({ kind: 'idle', text: 'Ready' })
     setBoardKey(k => k + 1)
+  }
+
+  // Start (or replay) a game in a mode. For chessops variants the opening
+  // position is always stored explicitly, so replays don't need to know which
+  // chessops version they came from.
+  const startGame = (gameMode, startFen = null, movesUci = []) => {
+    const game = buildGame(gameMode, startFen) || buildGame(gameMode)
+    const from = USES_CHESSJS.has(gameMode) ? startFen : game.fen()
+    replayUci(game, movesUci)
+    installGame(gameMode, game, from)
+  }
+
+  // Build the active game when the mode changes. We do NOT carry FEN across
+  // modes — switching variants means a brand new game. On first run, resume
+  // the stored game instead, unless the URL asks for a different ?variant=.
+  const seenModeRef = useRef(null)
+  useEffect(() => {
+    const first = seenModeRef.current === null
+    const changed = seenModeRef.current !== mode
+    seenModeRef.current = mode
+    if (first) {
+      const urlVariant = new URLSearchParams(window.location.search).get('variant')
+      if (resume && (!urlVariant || urlVariant === resume.variant)) {
+        startGame(resume.variant, resume.startFen, resume.movesUci)
+        setMode(resume.variant)
+        if (resume.engineMode) setEngineMode(resume.engineMode)
+        if (typeof resume.engineElo === 'number') setEngineElo(resume.engineElo)
+        if (resume.playerColor) setPlayerColor(resume.playerColor)
+        setStatus({ kind: 'idle', text: 'Restored from last session' })
+        return
+      }
+      startGame(mode)
+    } else if (changed && installedModeRef.current !== mode) {
+      startGame(mode)
+    }
     // When entering a forced pass-and-play mode, swap engineMode to HvH so
     // the engine doesn't try to play a turn against rules it can't handle.
-    if (forcedPassAndPlay && engineMode === 'play') {
+    if (forcedPassAndPlay && engineMode !== 'human-vs-human') {
       setEngineMode('human-vs-human')
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
 
-  // Persist engine-play state to localStorage on every move so refresh
-  // restores the in-flight game (variant + startFen + UCI list + engine
-  // settings). Snapshot is per-variant — switching variants overwrites.
+  // Persist the game on every move so refresh restores it. Snapshot is
+  // per-variant — switching variants overwrites.
   useEffect(() => {
     if (topTab !== 'play') return
     try {
-      const uciList = usesChessjs
-        ? (chessRef.current?.history({ verbose: true }) || []).map(m => m.from + m.to + (m.promotion || ''))
-        : (variantGameRef.current?.historyUci?.() || [])
+      const game = activeGame()
+      const uciList = game ? uciHistory(game) : []
       if (uciList.length === 0) {
         // Empty position → drop the saved state so the next refresh shows
         // the URL-driven default, not a stale game.
@@ -382,78 +395,7 @@ export default function ChessPage() {
       localStorage.setItem(ENGINE_STATE_KEY, JSON.stringify(payload))
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [history.length, mode, engineMode, engineElo, playerColor, topTab])
-
-  // On mount, restore an in-flight engine game from localStorage. Falls
-  // through silently if nothing saved or the payload is malformed.
-  useEffect(() => {
-    let raw
-    try { raw = localStorage.getItem(ENGINE_STATE_KEY) } catch { return }
-    if (!raw) return
-    let s
-    try { s = JSON.parse(raw) } catch { return }
-    if (!s || s.v !== 1 || !s.variant || !Array.isArray(s.movesUci) || s.movesUci.length === 0) return
-    // Stash the hydrate then either swap mode (triggers mode-change effect
-    // which consumes the stash) or rebuild in place if mode is already right.
-    pendingLoadRef.current = {
-      variant: s.variant,
-      startFen: s.startFen || null,
-      movesUci: s.movesUci,
-    }
-    if (s.engineMode) setEngineMode(s.engineMode)
-    if (typeof s.engineElo === 'number') setEngineElo(s.engineElo)
-    if (s.playerColor) setPlayerColor(s.playerColor)
-    if (s.variant !== mode) {
-      setMode(s.variant)
-    } else {
-      // Same mode — mode-change effect won't re-fire on setMode(same). Do
-      // the build+replay inline. (Mirrors the mode-change effect logic.)
-      if (s.variant === 'standard' || s.variant === 'offline') {
-        const c = new Chess()
-        replayUci(c, s.movesUci)
-        chessRef.current = c
-        variantGameRef.current = null
-        startFenRef.current = null
-        setFen(c.fen())
-        setHistory(c.history())
-      } else if (s.variant === 'chess960') {
-        const f = s.startFen || generate960Fen()
-        const g = buildVariantGame('chess960', f)
-        if (g) {
-          replayUci(g, s.movesUci)
-          variantGameRef.current = g
-          chessRef.current = null
-          startFenRef.current = f
-          setFen(g.fen())
-          setHistory(g.history())
-        }
-      } else {
-        const g = buildVariantGame(s.variant, s.startFen || undefined)
-        if (g) {
-          replayUci(g, s.movesUci)
-          variantGameRef.current = g
-          chessRef.current = null
-          startFenRef.current = g.fen()
-          setFen(g.fen())
-          setHistory(g.history())
-        }
-      }
-      pendingLoadRef.current = null
-    }
-    setStatus({ kind: 'idle', text: 'Restored from last session' })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Saved games and puzzles are standard-chess-only. If the user lands
-  // on those tabs with a non-standard variant in the URL (e.g. clicking
-  // a saved game while ?variant=chess960 was stuck), snap mode back so
-  // the board renders and replays work.
-  useEffect(() => {
-    if ((topTab === 'saved' || topTab === 'puzzles') && mode !== 'standard') {
-      setMode('standard')
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [topTab])
+  }, [fen, history.length, mode, engineMode, engineElo, playerColor, topTab])
 
   // ── Live opening detection ───────────────────────────────────────
   // After each completed ply the FE asks the BE to name the line. We
@@ -473,7 +415,9 @@ export default function ChessPage() {
   const openingDetailCacheRef = useRef(new Map())
 
   useEffect(() => {
-    if (history.length === 0) {
+    // The book is keyed on moves from the standard start, so variants and
+    // pasted FENs can't be named.
+    if (history.length === 0 || mode !== 'standard' || startFenRef.current) {
       // Fresh board — wipe any prior identification + collapse the panel.
       setOpeningInfo(null)
       setOpeningExpanded(false)
@@ -493,7 +437,7 @@ export default function ChessPage() {
           name,
           slug: data.slug,
           matchedPly: data.matchedPly || 0,
-          outOfBook: false,
+          outOfBook: (data.matchedPly || 0) < history.length,
         })
       } else {
         // No prefix match at any depth → stick on the last name we saw,
@@ -503,6 +447,7 @@ export default function ChessPage() {
       }
     }, 300)
     return () => { cancelled = true; clearTimeout(t) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [history])
 
   // When the user expands the collapsible, lazy-fetch the full opening
@@ -529,66 +474,70 @@ export default function ChessPage() {
   // Accessor — chess.js OR chessops adapter, whichever drives the current
   // mode. ChessBoard treats both identically thanks to the adapter shim.
   const activeGame = () => usesChessjs ? chessRef.current : variantGameRef.current
-  const turnColor = useMemo(
-    () => (activeGame()?.turn() === 'w' ? 'white' : 'black'),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fen, mode],
-  )
+  // Read on every render, not memoised on fen: a variant that starts from the
+  // standard position has the same fen before and after its game is built.
+  const turnColor = activeGame()?.turn() === 'b' ? 'black' : 'white'
   // In analyze + pass-and-play, the user drives BOTH sides — movableColor
   // follows whoever's turn it is. In play-vs-engine, lock to the player's
   // chosen colour so they can't move for the engine.
   const bothSidesMovable = engineMode === 'human-vs-human' || engineMode === 'analyze'
   const isPlayerTurn = bothSidesMovable || turnColor === playerColor
-  const movableColor = bothSidesMovable ? turnColor : (isPlayerTurn ? playerColor : null)
+  const movableColor = flagged ? null
+    : bothSidesMovable ? turnColor : (isPlayerTurn ? playerColor : null)
+
+  // Publish a move that was just played on `game`: position, history, eval
+  // slot, and the Fischer increment for whoever moved.
+  const commitMove = (game, evaluation = NO_EVAL) => {
+    setFen(game.fen())
+    setHistory(game.history())
+    setEvalHistory(prev => [...prev, evaluation])
+    if (timeControl.incMs) {
+      const adder = game.turn() === 'w' ? setBlackMs : setWhiteMs
+      adder(prev => (prev == null ? prev : prev + timeControl.incMs))
+    }
+  }
 
   // Called by ChessBoard when the user finishes a drag/drop legal move.
   // Promotion handling: if the moving side has auto-queen ON, promote to
   // queen silently. Otherwise show the modal picker (Q / R / B / N). Works
   // identically for chess.js modes AND chessops variants.
-  const onUserMove = useCallback((from, to) => {
-    const game = usesChessjs ? chessRef.current : variantGameRef.current
+  const onUserMove = (from, to) => {
+    const game = activeGame()
     if (!game) return
+    setDropPiece(null)
     const piece = game.get(from)
     const toRank = to[1]
     const isPromotion = piece && piece.type === 'p' &&
       ((piece.color === 'w' && toRank === '8') || (piece.color === 'b' && toRank === '1'))
-    if (isPromotion) {
-      const autoQ = piece.color === 'w' ? autoQueenWhite : autoQueenBlack
-      if (!autoQ) {
-        setPendingPromotion({ from, to, color: piece.color })
-        return
-      }
-      try { game.move({ from, to, promotion: 'q' }) } catch { return }
-      setFen(game.fen())
-      setHistory(game.history())
-      setEvalHistory(prev => [...prev, { score: null, depth: 0 }])
+    if (isPromotion && !(piece.color === 'w' ? autoQueenWhite : autoQueenBlack)) {
+      setPendingPromotion({ from, to, color: piece.color })
       return
     }
     try {
-      const move = game.move({ from, to })
-      if (!move) return
+      if (!game.move({ from, to, promotion: isPromotion ? 'q' : undefined })) return
     } catch { return }
-    setFen(game.fen())
-    setHistory(game.history())
-    setEvalHistory(prev => [...prev, { score: null, depth: 0 }])
-  }, [usesChessjs, autoQueenWhite, autoQueenBlack])
+    commitMove(game)
+  }
+
+  // Crazyhouse — second click of a drop: place the held reserve piece.
+  const onSquareClick = (square) => {
+    if (!dropPiece) return
+    const game = activeGame()
+    setDropPiece(null)
+    if (game?.move({ drop: dropPiece, to: square })) commitMove(game)
+  }
 
   // User picked a promotion piece from the modal — apply the held move.
-  const completePromotion = useCallback((pieceChar) => {
+  const completePromotion = (pieceChar) => {
     const p = pendingPromotion
     if (!p) return
-    const game = usesChessjs ? chessRef.current : variantGameRef.current
-    try {
-      game.move({ from: p.from, to: p.to, promotion: pieceChar })
-    } catch {
-      setPendingPromotion(null)
-      return
-    }
-    setFen(game.fen())
-    setHistory(game.history())
-    setEvalHistory(prev => [...prev, { score: null, depth: 0 }])
     setPendingPromotion(null)
-  }, [pendingPromotion, usesChessjs])
+    const game = activeGame()
+    try {
+      if (!game.move({ from: p.from, to: p.to, promotion: pieceChar })) return
+    } catch { return }
+    commitMove(game)
+  }
 
   const cancelPromotion = () => {
     // Restore the board view to current game state — chessground may
@@ -598,181 +547,118 @@ export default function ChessPage() {
     if (game) setFen(game.fen())
   }
 
-  // ── BE Stockfish engine — only for STANDARD mode. Other engine-supported
-  // modes (960 / KoTH / 3-Check) use the local Web-Worker Stockfish below
-  // so we can pass UCI_Chess960 + skip the BE call entirely.
-  useEffect(() => {
-    if (mode !== 'standard') return
-    if (engineMode !== 'play' || isPlayerTurn) return
-    if (chessRef.current.isGameOver()) return
-    let cancelled = false
-    setThinking(true)
-    setStatus({ kind: 'thinking', text: `Engine thinking · ELO ${engineElo}` })
-    chessPlay({ fen, elo: engineElo, thinkMs: 600 }).then(({ data, error: err }) => {
-      if (cancelled) return
-      setThinking(false)
-      if (err || !data?.bestmove) {
-        setStatus({ kind: 'error', text: err || 'Engine returned no move' })
-        return
-      }
-      if (data) setTelemetry(data)
-      const uci = data.bestmove
-      const move = chessRef.current.move({
-        from: uci.slice(0, 2),
-        to:   uci.slice(2, 4),
-        promotion: uci.length === 5 ? uci[4] : undefined,
-      })
-      if (!move) return
-      setFen(chessRef.current.fen())
-      setHistory(chessRef.current.history())
-      setEvalHistory(prev => [...prev, { score: null, depth: 0 }])
-      setStatus({ kind: 'idle', text: 'Your turn' })
-    })
-    return () => { cancelled = true }
-  }, [fen, isPlayerTurn, engineMode, engineElo, mode])
+  // ── Engine ──
+  // Standard chess asks the server's Stockfish first and drops to the bundled
+  // browser build once the server can't answer (binary missing, offline).
+  // Variants always run in the browser: 960 needs UCI_Chess960, and KoTH /
+  // 3-Check are searched under standard rules — the variant win conditions
+  // are enforced FE-side by the chessops adapter.
+  const askEngine = async (server, local) => {
+    if (mode === 'standard' && engineHealth?.status !== 'missing' && engineHealth?.status !== 'unreachable') {
+      const { data, error: err } = await server()
+      if (!err) return { source: 'server', ...data }
+      setEngineHealth(h => ({ ...h, status: 'unreachable' }))
+    }
+    return local()
+  }
+  // Stockfish can't read the remaining-checks field of a 3-Check FEN.
+  const engineFen = mode === 'threeCheck' ? fen.replace(/ \d\+\d /, ' ') : fen
 
-  // ── Local Stockfish (Web Worker) — handles 960 + chessops variants that
-  // chessops can score under standard rules (KoTH / 3-Check). The variant
-  // win conditions are enforced FE-side via the chessops adapter, so as
-  // far as Stockfish is concerned it's just "standard chess from this FEN".
-  // The variant rules layer terminates the game when KoTH / 3-Check trips.
+  // Play the engine's turn.
   useEffect(() => {
-    if (mode === 'standard' || mode === 'offline') return
-    if (!engineSupported) return
-    if (engineMode !== 'play' || isPlayerTurn) return
+    if (!engineSupported || engineMode !== 'play' || isPlayerTurn || flagged) return
     const game = activeGame()
     if (!game || game.isGameOver()) return
-    let cancelled = false
+    const ctl = new AbortController()
     setThinking(true)
-    setStatus({ kind: 'thinking', text: `Stockfish (local) · ELO ${engineElo}` })
-    const options = { 'Skill Level': skillLevelFromElo(engineElo) }
-    if (mode === 'chess960') options.UCI_Chess960 = true
-    localBestMove(fen, { movetime: 1200, options })
-      .then(({ bestmove, info }) => {
-        if (cancelled) return
-        setThinking(false)
-        if (!bestmove) {
-          setStatus({ kind: 'error', text: 'Engine returned no move' })
-          return
-        }
-        const move = game.move({
-          from: bestmove.slice(0, 2),
-          to:   bestmove.slice(2, 4),
-          promotion: bestmove.length === 5 ? bestmove[4] : undefined,
-        })
-        if (!move) {
-          setStatus({ kind: 'error', text: `Engine move illegal in variant: ${bestmove}` })
-          return
-        }
-        setFen(game.fen())
-        setHistory(game.history())
-        setEvalHistory(prev => [...prev, { score: null, depth: 0 }])
-        setTelemetry(info ? { source: 'local', ...info } : null)
-        setStatus({ kind: 'idle', text: 'Your turn' })
-      })
-      .catch(err => {
-        if (cancelled) return
-        setThinking(false)
-        setStatus({ kind: 'error', text: err?.message || 'Local engine error' })
-      })
-    return () => { cancelled = true }
+    setStatus({ kind: 'thinking', text: `Engine thinking · ELO ${engineElo}` })
+    askEngine(
+      () => chessPlay({ fen, elo: engineElo, thinkMs: 600 }),
+      () => localPlay(engineFen, { elo: engineElo, chess960: mode === 'chess960', signal: ctl.signal }),
+    ).then(data => {
+      if (ctl.signal.aborted) return
+      setThinking(false)
+      setTelemetry(data)
+      const move = data.bestmove && game.move(uciToMove(data.bestmove))
+      if (!move) throw new Error(data.bestmove ? `Engine move illegal here: ${data.bestmove}` : 'Engine returned no move')
+      commitMove(game, { score: data.score || null, depth: data.depth || 0 })
+      setStatus({ kind: 'idle', text: 'Your turn' })
+    }).catch(err => {
+      if (ctl.signal.aborted) return
+      setThinking(false)
+      setStatus({ kind: 'error', text: err?.message || 'Engine error' })
+    })
+    return () => { ctl.abort(); setThinking(false) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fen, isPlayerTurn, engineMode, engineElo, mode, engineSupported])
+  }, [fen, isPlayerTurn, engineMode, engineElo, mode, flagged])
 
-  // Auto-analyze in 'analyze' mode (debounced 250ms) — STANDARD ONLY.
-  // The BE engine is plain Stockfish; analysing chessops variants would
-  // produce nonsense scores (SF doesn't know about atomic explosions etc.).
+  // Auto-analyze in 'analyze' mode (debounced 250ms) for every mode Stockfish
+  // understands.
   useEffect(() => {
-    if (mode !== 'standard') return
-    if (engineMode !== 'analyze') return
-    let cancelled = false
+    if (!engineSupported || engineMode !== 'analyze') return
+    const game = activeGame()
+    if (!game || game.isGameOver()) { setVariations([]); setStatus({ kind: 'idle', text: 'Game over' }); return }
+    const ctl = new AbortController()
     const timer = setTimeout(() => {
       setStatus({ kind: 'analyzing', text: `Analyzing · depth ${analyzeDepth}` })
-      chessAnalyze({ fen, multiPv, depth: analyzeDepth, thinkMs: 700 })
-        .then(({ data, error: err }) => {
-          if (cancelled) return
-          if (err) { setStatus({ kind: 'error', text: err }); return }
-          setVariations(data?.variations || [])
-          if (data) setTelemetry(data)
-          const topScore = data?.variations?.[0]?.score || null
-          setEvalHistory(prev => {
-            if (!prev.length) return prev
-            const next = [...prev]
-            next[next.length - 1] = { score: topScore, depth: analyzeDepth }
-            return next
-          })
-          setStatus({ kind: 'idle', text: `Depth ${analyzeDepth} · ${fmtScore(topScore)}` })
-        })
+      askEngine(
+        () => chessAnalyze({ fen, multiPv, depth: analyzeDepth, thinkMs: 700 }),
+        () => localAnalyze(engineFen, { multiPv, depth: analyzeDepth, chess960: mode === 'chess960', signal: ctl.signal }),
+      ).then(data => {
+        if (ctl.signal.aborted) return
+        setVariations(data.variations || [])
+        setTelemetry(data)
+        const topScore = data.variations?.[0]?.score || null
+        const reached = data.variations?.[0]?.depth || analyzeDepth
+        setEvalHistory(prev => (prev.length ? [...prev.slice(0, -1), { score: topScore, depth: reached }] : prev))
+        setStatus({ kind: 'idle', text: `Depth ${reached} · ${fmtScore(topScore)}` })
+      }).catch(err => {
+        if (!ctl.signal.aborted) setStatus({ kind: 'error', text: err?.message || 'Engine error' })
+      })
     }, 250)
-    return () => { cancelled = true; clearTimeout(timer) }
+    return () => { ctl.abort(); clearTimeout(timer) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen, engineMode, analyzeDepth, multiPv, mode])
 
   // ── Controls ──
   // Reset replays the active mode's setup — re-shuffles 960, restarts a
   // chessops variant from defaultPosition, or new() the chess.js game.
-  const resetBoard = () => {
-    if (mode === 'standard' || mode === 'offline') {
-      chessRef.current = new Chess()
-      startFenRef.current = null
-      setFen(chessRef.current.fen())
-    } else if (mode === 'chess960') {
-      const f = generate960Fen()
-      const g = buildVariantGame('chess960', f)
-      chessRef.current = null
-      variantGameRef.current = g
-      startFenRef.current = f
-      setFen(g ? g.fen() : f)
-    } else {
-      const g = buildVariantGame(mode)
-      variantGameRef.current = g
-      startFenRef.current = g?.fen() || null
-      setFen(g.fen())
-    }
-    setHistory([]); setEvalHistory([]); setVariations([])
-    setTelemetry(null)
-    setStatus({ kind: 'idle', text: 'Ready' })
-    setBoardKey(k => k + 1)
-    // Clear refresh-restore snapshot — the empty-history save effect would
-    // do it too, but this is more deterministic during the same tick.
-    try { localStorage.removeItem(ENGINE_STATE_KEY) } catch {}
-  }
+  const resetBoard = () => startGame(mode)
   const undoMove = () => {
-    // chess.js modes (standard / offline) and chessops modes (960 + every
-    // variant) both expose .undo(). For engine play, undo TWICE so the user
-    // lands back on their own turn instead of facing the engine again with
-    // the same position.
+    // Every rules engine exposes .undo(). In engine play keep rolling back
+    // until it's the player's turn, otherwise the engine would just replay.
     const game = activeGame()
-    if (!game) return
-    if (!game.undo()) return
-    if (engineMode === 'play' && !game.isGameOver()) game.undo()
+    if (!game || !game.undo()) return
+    if (engineMode === 'play') {
+      const mine = playerColor === 'white' ? 'w' : 'b'
+      while (game.turn() !== mine && game.undo()) { /* keep rolling back */ }
+    }
     setFen(game.fen())
     setHistory(game.history())
     setEvalHistory(prev => prev.slice(0, game.history().length))
+    setPendingPromotion(null); setDropPiece(null)
+    setStatus({ kind: 'idle', text: 'Move taken back' })
   }
-  const flipBoard = () => {
-    setPlayerColor(playerColor === 'white' ? 'black' : 'white')
-  }
+  const flipBoard = () => setFlipped(f => !f)
   const loadFen = () => {
     const trimmed = fenInput.trim()
     if (!trimmed) return
     try {
-      chessRef.current = new Chess(trimmed)
-      setFen(chessRef.current.fen())
-      setHistory(chessRef.current.history())
-      setEvalHistory([]); setVariations([])
+      const game = new Chess(trimmed)
+      installGame(mode, game, game.fen() === STARTING_FEN ? null : game.fen())
+      setStatus({ kind: 'idle', text: 'FEN loaded' })
       setFenInput('')
     } catch (err) {
-      setStatus({ kind: 'error', text: `Invalid FEN: ${err.message}` })
+      setStatus({ kind: 'error', text: `Invalid FEN: ${err.message.replace(/^Invalid FEN: /, '')}` })
     }
   }
   const copyPgn = async () => {
     try {
       const text = usesChessjs
         ? chessRef.current.pgn()
-        // chessops adapter doesn't expose a real PGN engine; fall back to
-        // the UCI move list with a variant tag header so the user still
-        // has something useful to paste somewhere (e.g. Lichess analysis).
-        : `[Variant "${mode}"]\n[FEN "${variantGameRef.current?.fen?.() || ''}"]\n\n${(variantGameRef.current?.history?.() || []).join(' ')}`
+        // chessops adapter doesn't expose a real PGN engine; build one from
+        // the starting FEN + SAN list so it pastes into e.g. Lichess analysis.
+        : `[Variant "${PGN_VARIANT[mode]}"]\n[SetUp "1"]\n[FEN "${startFenRef.current || ''}"]\n\n${renderPairs(variantGameRef.current?.history() || [])} *`
       await navigator.clipboard.writeText(text)
       setStatus({ kind: 'idle', text: 'PGN copied to clipboard' })
     } catch {
@@ -786,7 +672,9 @@ export default function ChessPage() {
   // by opening the same share URL and clicking 'Join as Black'.
   const onChallenge = async () => {
     setStatus({ kind: 'thinking', text: 'Creating match…' })
-    const { data, error: err } = await chessCreateMatch({ whiteName: 'You' })
+    const { data, error: err } = await chessCreateMatch(timeControl.baseMs
+      ? { timeControlId: timeControl.id, baseMs: timeControl.baseMs, incMs: timeControl.incMs }
+      : {})
     if (err || !data?.matchId) {
       setStatus({ kind: 'error', text: err || 'Could not create match' })
       return
@@ -814,16 +702,16 @@ export default function ChessPage() {
     // reload (the saved-games panel can render either gracefully).
     const game = usesChessjs ? chessRef.current : variantGameRef.current
     if (!game) { setSaveModalOpen(false); return }
-    const isMate = game.isCheckmate?.() || false
-    const result = isMate
-      ? (game.turn() === 'w' ? '0-1' : '1-0')
-      : (game.isDraw?.() ? '1/2-1/2' : '*')
+    // Variants end on their own win conditions, not just checkmate.
+    const winner = flagged ? other(flagged)
+      : game.variantOutcome ? game.variantOutcome()?.winner
+      : game.isCheckmate() ? (game.turn() === 'w' ? 'black' : 'white') : null
+    const result = winner ? (winner === 'white' ? '1-0' : '0-1')
+      : game.isGameOver() ? '1/2-1/2' : '*'
     // UCI list for save (replay-friendly across rules engines). chess.js
     // gives us SAN by default; we ask for verbose so we can stringify each
     // move into UCI. Chessops adapter exposes historyUci() directly.
-    const historyUciList = usesChessjs
-      ? (chessRef.current.history({ verbose: true }) || []).map(m => m.from + m.to + (m.promotion || ''))
-      : (variantGameRef.current?.historyUci?.() || [])
+    const historyUciList = uciHistory(game)
     const moveCount = historyUciList.length
     const pgn = usesChessjs ? chessRef.current.pgn() : `[Variant "${mode}"]\n${historyUciList.join(' ')}`
     const { error: err } = await chessSaveGame({
@@ -847,42 +735,33 @@ export default function ChessPage() {
     else { setStatus({ kind: 'idle', text: `Saved as "${name}"` }); setSavedRefresh(k => k + 1) }
   }
 
-  const loadSavedGame = async (row) => {
-    const savedVariant = row.variant && row.variant !== 'standard' ? row.variant : null
-    // Standard / offline / legacy rows → chess.js PGN replay (the existing path).
-    if (!savedVariant) {
+  const loadSavedGame = (row) => {
+    const variant = MODES.some(m => m.id === row.variant) ? row.variant : 'standard'
+    if (USES_CHESSJS.has(variant)) {
+      // Standard / offline / legacy rows → chess.js PGN replay.
       const chess = new Chess()
       try {
         chess.loadPgn(row.pgn || '')
       } catch (err) {
         setStatus({ kind: 'error', text: `Couldn't load: ${err.message}` })
+        setLibraryOpen(false); setTopTab('play')
         return
       }
-      chessRef.current = chess
-      variantGameRef.current = null
-      startFenRef.current = null
-      setFen(chess.fen())
-      setHistory(chess.history())
-      setEvalHistory([]); setVariations([])
-      setStatus({ kind: 'idle', text: `Loaded "${row.name}"` })
-      setLibraryOpen(false)
-      setMode('standard')
-      setTopTab('play')
-      return
+      installGame(variant, chess, chess.getHeaders().FEN || null)
+    } else {
+      // Variant row → start position + replay of the UCI sequence.
+      startGame(variant, row.startFen || null, (row.movesUci || '').split(/\s+/).filter(Boolean))
     }
-    // Variant row → build chessops game from startFen + replay UCI sequence.
-    // We bypass the mode-change auto-init effect by setting the refs FIRST,
-    // then setMode — the effect will overwrite the refs with defaults, so
-    // we stash the load into pendingLoadRef which the effect honours.
-    pendingLoadRef.current = {
-      variant: savedVariant,
-      startFen: row.startFen || null,
-      movesUci: (row.movesUci || '').split(/\s+/).filter(Boolean),
-    }
+    setMode(variant)
+    // Resume in the mode it was saved from ("standard/play"); imported and
+    // archived live games have no engine side, so open those for analysis.
+    const savedMode = (row.mode || '').split('/')[1]
+    setEngineMode(ENGINE_SUPPORTED_MODES.has(variant) ? (savedMode || 'analyze') : 'human-vs-human')
+    if (row.side === 'white' || row.side === 'black') setPlayerColor(row.side)
+    if (row.engineStrength) setEngineElo(row.engineStrength)
     setLibraryOpen(false)
-    setMode(savedVariant)
     setTopTab('play')
-    setStatus({ kind: 'idle', text: `Loaded "${row.name}" (${savedVariant})` })
+    setStatus({ kind: 'idle', text: `Loaded "${row.name}"` })
   }
   // Apply a PGN string to the board. Used by both the textarea paste
   // ('Load PGN' button) and the file-upload picker. Decoupled from
@@ -896,10 +775,7 @@ export default function ChessPage() {
       setStatus({ kind: 'error', text: `Invalid PGN: ${err.message}` })
       return
     }
-    chessRef.current = chess
-    setFen(chess.fen())
-    setHistory(chess.history())
-    setEvalHistory([]); setVariations([])
+    installGame(mode, chess, chess.getHeaders().FEN || null)
     setStatus({ kind: 'idle', text: `Loaded ${chess.history().length}-ply PGN` })
   }
   const loadPgn = () => {
@@ -908,9 +784,10 @@ export default function ChessPage() {
   }
 
   const activeGameInstance = usesChessjs ? chessRef.current : variantGameRef.current
-  const isGameOver = !!(activeGameInstance && activeGameInstance.isGameOver())
+  const isGameOver = !!flagged || !!(activeGameInstance && activeGameInstance.isGameOver())
   const gameOverReason = (() => {
     const c = activeGameInstance
+    if (flagged) return `${flagged === 'white' ? 'Black' : 'White'} wins on time`
     if (!c || !c.isGameOver()) return null
     if (!usesChessjs && typeof c.variantOutcome === 'function') {
       const outcome = c.variantOutcome()
@@ -928,7 +805,32 @@ export default function ChessPage() {
     return 'Game over'
   })()
 
-  const evalLatest = evalHistory[evalHistory.length - 1]
+  // Analyze scores the position on the board; play mode has the score that
+  // came with the engine's last move.
+  const evalScore = engineMode === 'analyze'
+    ? variations[0]?.score
+    : [...evalHistory].reverse().find(e => e.score)?.score
+
+  const lastUci = activeGameInstance ? uciHistory(activeGameInstance).pop() : null
+  const lastSquares = lastUci
+    ? (lastUci[1] === '@' ? [lastUci.slice(2)] : [lastUci.slice(0, 2), lastUci.slice(2, 4)])
+    : null
+  const pockets = variantGameRef.current && !usesChessjs ? variantGameRef.current.pockets() : null
+  const dropSquares = dropPiece ? activeGameInstance.dropDests(dropPiece) : []
+  const boardProps = {
+    chess: activeGameInstance,
+    fen, orientation, movableColor, layoutKey,
+    onMove: onUserMove,
+    lastMove: lastSquares,
+    dropSquares, onSquareClick,
+    candidateMoves: engineMode === 'analyze' ? variations.slice(0, 3).map(v => v.pv?.[0]).filter(Boolean) : [],
+  }
+  const pocketFor = (color) => pockets && (
+    <Pocket color={color} pieces={pockets[color]} pieceSet={pieceSet}
+      active={!isGameOver && color === turnColor}
+      selected={color === turnColor ? dropPiece : null}
+      onSelect={(piece) => setDropPiece(p => (p === piece ? null : piece))} />
+  )
 
   // ── Fullscreen render: just the board + eval bar + clocks + back button.
   // No sidebar, no header. Footer is hidden via ConditionalFooter at the
@@ -940,14 +842,17 @@ export default function ChessPage() {
     <PromotionPicker
       color={pendingPromotion.color}
       pieceSet={pieceSet}
+      allowKing={mode === 'antichess'}
       onPick={completePromotion}
       onCancel={cancelPromotion}
     />
   )
 
+  // Portalled to <body>: the page wrapper is its own stacking context, so a
+  // z-index inside it can't rise above the navbar or footer.
   if (fullscreen) {
-    return (
-      <div className="fixed inset-0 bg-bg z-50 flex items-center justify-center p-3 sm:p-6">
+    return createPortal(
+      <div className="fixed inset-0 bg-bg z-[70] flex items-center justify-center p-3 sm:p-6">
         {promotionPicker}
         {/* Back button — top-left corner, always visible */}
         <button onClick={() => setFullscreen(false)}
@@ -972,7 +877,7 @@ export default function ChessPage() {
         {/* Board + side rails. max-h ensures it scales to viewport height
             even on tall windows; aspect-square inside keeps it a square. */}
         <div className="flex gap-3 items-center w-full justify-center" style={{ height: 'min(100%, calc(100vh - 60px))' }}>
-          {showEval && <EvalBar score={evalLatest?.score} orientation={playerColor} />}
+          {showEval && engineSupported && <EvalBar score={evalScore} orientation={orientation} />}
           {timeControl.baseMs != null && (
             <div className="w-24 sm:w-28">
               <Clocks
@@ -980,26 +885,18 @@ export default function ChessPage() {
                 activeSide={isGameOver || flagged ? null
                             : history.length === 0 ? null
                             : turnColor}
-                orientation={playerColor}
+                orientation={orientation}
               />
             </div>
           )}
           <div style={{ width: 'min(calc(100vh - 60px), 100%)', maxWidth: '100%' }}>
-            <ChessBoard
-              key={`fs-${mode}-${boardKey}`}
-              chess={activeGameInstance}
-              fen={fen}
-              orientation={playerColor}
-              movableColor={movableColor}
-              onMove={onUserMove}
-              layoutKey={layoutKey}
-              candidateMoves={engineMode === 'analyze' && mode === 'standard'
-                ? variations.slice(0, 3).map(v => v.pv?.[0]).filter(Boolean)
-                : []}
-            />
+            {pocketFor(other(orientation))}
+            <ChessBoard key={`fs-${mode}-${boardKey}`} {...boardProps} />
+            {pocketFor(orientation)}
           </div>
         </div>
-      </div>
+      </div>,
+      document.body,
     )
   }
 
@@ -1059,11 +956,10 @@ export default function ChessPage() {
                 <div className="flex gap-2 sm:gap-3 touch-manipulation -order-1 lg:order-none">
                   {/* EvalBar — disabled in variants where Stockfish would
                       lie (atomic explosions / antichess captures-only /
-                      horde / crazyhouse / racing kings). Stockfish only
-                      understands standard chess. */}
-                  {showEval && mode === 'standard' && (
+                      horde / crazyhouse / racing kings). */}
+                  {showEval && engineSupported && (
                     <div className="hidden sm:block">
-                      <EvalBar score={evalLatest?.score} orientation={playerColor} />
+                      <EvalBar score={evalScore} orientation={orientation} />
                     </div>
                   )}
                   {timeControl.baseMs != null && (
@@ -1073,7 +969,7 @@ export default function ChessPage() {
                         activeSide={isGameOver || flagged ? null
                                     : history.length === 0 ? null
                                     : turnColor}
-                        orientation={playerColor}
+                        orientation={orientation}
                       />
                     </div>
                   )}
@@ -1084,31 +980,21 @@ export default function ChessPage() {
                     className="flex-1 min-w-0 w-full mx-auto"
                     style={{ maxWidth: 'min(100%, max(300px, calc(100vh - 240px)))' }}
                   >
-                    <ChessBoard
-                      key={`board-${mode}-${boardKey}`}
-                      chess={activeGameInstance}
-                      fen={fen}
-                      orientation={playerColor}
-                      movableColor={movableColor}
-                      onMove={onUserMove}
-                      layoutKey={layoutKey}
-                      candidateMoves={engineMode === 'analyze' && mode === 'standard'
-                        ? variations.slice(0, 3).map(v => v.pv?.[0]).filter(Boolean)
-                        : []}
-                    />
+                    {pocketFor(other(orientation))}
+                    <ChessBoard key={`board-${mode}-${boardKey}`} {...boardProps} />
+                    {pocketFor(orientation)}
                   </div>
                 </div>
 
                 <StatusBar
                   status={status} thinking={thinking}
                   isGameOver={isGameOver} gameOverReason={gameOverReason}
-                  onUndo={undoMove} onFlip={flipBoard}
+                  onUndo={undoMove} canUndo={history.length > 0 && !flagged} onFlip={flipBoard}
                   onReset={resetBoard} onCopyPgn={copyPgn}
                   onSave={openSaveModal}
                   onChallenge={mode === 'standard' ? onChallenge : null}
-                  showEval={showEval && mode === 'standard'}
-                  onToggleEval={() => setShowEval(v => !v)}
-                  undoSupported={true}
+                  showEval={showEval}
+                  onToggleEval={engineSupported ? () => setShowEval(v => !v) : null}
                 />
 
                 {/* FEN / PGN import only for standard chess.js modes. */}
@@ -1127,12 +1013,12 @@ export default function ChessPage() {
 
               {/* ── Sidebar ── */}
               <div className="flex flex-col gap-3">
-                {mode === 'standard' && (
+                {engineSupported && (
                   <EnginePanel telemetry={telemetry} status={status} thinking={thinking} />
                 )}
-                {engineMode === 'analyze' && mode === 'standard' && variations.length > 0 && (
+                {engineMode === 'analyze' && variations.length > 0 && (
                   <div className="hidden md:block">
-                    <Variations variations={variations} chess={chessRef.current} />
+                    <Variations variations={variations} chess={activeGameInstance} />
                   </div>
                 )}
                 <div className="glass-surface rounded-2xl p-3">
@@ -1147,7 +1033,7 @@ export default function ChessPage() {
                   <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">Moves</p>
                   <MoveList history={history} evalHistory={evalHistory} />
                 </div>
-                {showEval && mode === 'standard' && evalHistory.some(e => e?.score) && (
+                {showEval && engineSupported && evalHistory.some(e => e?.score) && (
                   <div className="glass-surface rounded-2xl p-3 hidden md:block">
                     <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">Eval over time</p>
                     <EvalGraph history={evalHistory} />
@@ -1263,9 +1149,10 @@ function Header({ engineHealth, onFullscreen }) {
             <span className="px-2 py-0.5 rounded-lg border border-accent-emerald/40 bg-accent-emerald/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">
               Stockfish online
             </span>
-          ) : engineHealth?.status === 'missing' ? (
-            <span className="px-2 py-0.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">
-              Stockfish not installed
+          ) : engineHealth?.status === 'missing' || engineHealth?.status === 'unreachable' ? (
+            <span title="The server's Stockfish isn't available, so the engine runs in your browser instead."
+              className="px-2 py-0.5 rounded-lg border border-accent-cyan/40 bg-accent-cyan/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
+              Stockfish in your browser
             </span>
           ) : (
             <span className="px-2 py-0.5 rounded-lg border border-line-strong bg-surface-1/60 text-ink-2">
@@ -1354,7 +1241,7 @@ const VARIANT_BLURB = {
   threeCheck:  'First side to deliver three checks wins. Mate also ends the game.',
   atomic:      "Captures detonate a 3×3 square (pawns excepted). Explode the opponent's king to win. Rules by chessops.",
   antichess:   'Captures are mandatory. No check, no mate. First to lose all pieces wins. Rules by chessops.',
-  horde:       'White has 36 pawns and no other pieces. Black mates White; White wins by clearing the board. Rules by chessops.',
+  horde:       'White has 36 pawns and no other pieces. White wins by mating Black; Black wins by capturing every pawn. Rules by chessops.',
   crazyhouse:  'Captured pieces switch sides and join your reserve. Drops are a move. Rules by chessops.',
   racingKings: 'No checks allowed. First king to reach the 8th rank wins. Rules by chessops.',
   offline:     'Pass-and-play — two humans on one device. No engine, no network. Standard rules.',
@@ -1389,7 +1276,7 @@ function VariantInfoStrip({ modeId, threeCheckCounts }) {
 // play (atomic, antichess, etc.). We grey-out Play / Analyze in that case and
 // surface a helpful pill explaining why.
 // antd size presets don't cover the compact chip sizing these bars use.
-const CHIP_CLS = '!text-[11px] !font-semibold !h-auto !px-3 !py-2 sm:!px-2.5 sm:!py-1 min-h-[40px] sm:min-h-0 !rounded-lg'
+const CHIP_CLS = '!text-[11px] !font-semibold !h-auto !px-3 !py-2 sm:!px-2.5 sm:!py-1 min-h-[44px] sm:min-h-0 !rounded-lg'
 const TOGGLE_CLS = '!text-[10px] !font-semibold !h-auto !px-2 !py-1 !rounded-lg'
 
 function ModeBar({ engineMode, setEngineMode, playerColor, setPlayerColor, engineElo, setEngineElo, analyzeDepth, setAnalyzeDepth, multiPv, setMultiPv, autoQueenWhite, setAutoQueenWhite, autoQueenBlack, setAutoQueenBlack, forcedPassAndPlay, modeId }) {
@@ -1478,7 +1365,7 @@ function ModeBar({ engineMode, setEngineMode, playerColor, setPlayerColor, engin
 }
 
 // ── Status + action buttons row ──
-function StatusBar({ status, thinking, isGameOver, gameOverReason, onUndo, onFlip, onReset, onCopyPgn, onSave, onChallenge, showEval, onToggleEval, undoSupported = true }) {
+function StatusBar({ status, thinking, isGameOver, gameOverReason, onUndo, canUndo, onFlip, onReset, onCopyPgn, onSave, onChallenge, showEval, onToggleEval }) {
   return (
     <div className="glass-surface rounded-2xl p-3 flex items-center justify-between gap-2 flex-wrap">
       <span className={`text-xs font-mono ${
@@ -1495,8 +1382,8 @@ function StatusBar({ status, thinking, isGameOver, gameOverReason, onUndo, onFli
           40×40 minimum tap target on mobile per Apple HIG / Material. */}
       <div className="flex flex-wrap items-center gap-1.5">
         <Button onClick={onUndo}
-          disabled={!undoSupported}
-          title={undoSupported ? 'Roll one move back (two in engine play)' : 'Take back not supported in this variant'}
+          disabled={!canUndo}
+          title="Roll one move back (two in engine play)"
           variant="ghost" icon={<UndoOutlined />} className={CHIP_CLS}>
           Take back
         </Button>
@@ -1506,14 +1393,17 @@ function StatusBar({ status, thinking, isGameOver, gameOverReason, onUndo, onFli
         {/* Eval visibility toggle — off during play / human-vs-human so
             Stockfish's score doesn't give away the answer; user can
             still peek with one click. Auto-syncs to the mode default
-            (analyze=on, play/HvH=off) on mode change. */}
-        <Button onClick={onToggleEval}
-          title={showEval ? 'Hide engine eval' : 'Show engine eval'}
-          variant={showEval ? 'info' : 'ghost'}
-          icon={showEval ? <EyeOutlined /> : <EyeInvisibleOutlined />}
-          className={CHIP_CLS}>
-          Eval
-        </Button>
+            (analyze=on, play/HvH=off) on mode change. Hidden in variants
+            Stockfish can't score. */}
+        {onToggleEval && (
+          <Button onClick={onToggleEval}
+            title={showEval ? 'Hide engine eval' : 'Show engine eval'}
+            variant={showEval ? 'info' : 'ghost'}
+            icon={showEval ? <EyeOutlined /> : <EyeInvisibleOutlined />}
+            className={CHIP_CLS}>
+            Eval
+          </Button>
+        )}
         <Button onClick={onReset} variant="danger" icon={<ReloadOutlined />} className={CHIP_CLS}>
           New game
         </Button>
@@ -1537,18 +1427,19 @@ function StatusBar({ status, thinking, isGameOver, gameOverReason, onUndo, onFli
 // Centred modal with the 4 promotion pieces (Q R B N) rendered as SVGs
 // from the user's active piece set, so the picker matches the board look.
 // Click any piece to apply; click backdrop or × to cancel.
-function PromotionPicker({ color, pieceSet, onPick, onCancel }) {
+function PromotionPicker({ color, pieceSet, allowKing, onPick, onCancel }) {
   // chess.js uses lowercase piece chars for moves.
   const choices = [
     { piece: 'q', label: 'Queen'  },
     { piece: 'r', label: 'Rook'   },
     { piece: 'b', label: 'Bishop' },
     { piece: 'n', label: 'Knight' },
+    ...(allowKing ? [{ piece: 'k', label: 'King' }] : []),
   ]
   // Filename letter for the SVG (cburnett etc. use uppercase role letters).
   const colorLetter = color === 'w' ? 'w' : 'b'
-  return (
-    <div className="fixed inset-0 z-[60] bg-bg/70 backdrop-blur-sm flex items-center justify-center p-4"
+  return createPortal(
+    <div className="fixed inset-0 z-[80] bg-bg/70 backdrop-blur-sm flex items-center justify-center p-4"
       onClick={onCancel}>
       <div onClick={e => e.stopPropagation()}
         className="glass-surface rounded-2xl p-6 max-w-md w-full">
@@ -1579,7 +1470,8 @@ function PromotionPicker({ color, pieceSet, onPick, onCancel }) {
           ))}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

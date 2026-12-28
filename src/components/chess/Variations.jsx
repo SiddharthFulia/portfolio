@@ -9,6 +9,7 @@
 //                (used as the base for converting PV UCI → SAN)
 
 import { Chess } from 'chess.js'
+import { buildVariantGame } from '../../lib/variantGame'
 
 const fmtScore = (s) => {
   if (!s) return '—'
@@ -23,9 +24,13 @@ const PIECE_GLYPH = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' }
 
 // Convert UCI move list → array of SAN with piece glyph prefixes. Plays
 // each UCI through a fresh chess.js instance seeded from the current FEN
-// so promotions / captures / castles all render correctly.
-function uciPVToSAN(rootFen, uciList) {
-  const sandbox = new Chess(rootFen)
+// so promotions / captures / castles all render correctly. Variant games
+// (which carry a `mode`) replay on their own rules engine — chess.js can't
+// parse a 960 castling field.
+function uciPVToSAN(chess, uciList) {
+  const rootFen = chess.fen()
+  const sandbox = chess.mode ? buildVariantGame(chess.mode, rootFen) : new Chess(rootFen)
+  if (!sandbox) return []
   const out = []
   for (const uci of uciList) {
     try {
@@ -53,7 +58,7 @@ export default function Variations({ variations, chess }) {
       </p>
       <ul className="space-y-1.5">
         {variations.map(v => {
-          const sanPv = chess ? uciPVToSAN(chess.fen(), v.pv) : []
+          const sanPv = chess ? uciPVToSAN(chess, v.pv) : []
           const headColour = sanPv[0]?.color === 'b' ? 'text-ink-2' : 'text-accent'
           return (
             <li key={v.rank} className="space-y-1">

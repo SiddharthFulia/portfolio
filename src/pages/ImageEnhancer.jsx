@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Modal, Upload, Tabs, Input, Select, Switch, Tooltip, Alert } from 'antd'
+import { Modal, Upload, Tabs, Input, Select, Switch, Tooltip, Alert, Pagination } from 'antd'
 import { notice } from '../lib/notice'
 import CameraCapture, { transformImage } from '../components/CameraCapture'
 import {
@@ -19,8 +19,10 @@ import { VaultLoginPanel, getVaultToken, setVaultToken } from '../components/Vau
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
+import { saveFile } from '../lib/saveFile'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import EmptyState from '../components/redesign/studio/EmptyState'
+import { Button } from '../components/ui'
 
 // localStorage key — persists the in-flight enhancement across refreshes
 const INFLIGHT_KEY = 'sid-imgenh-inflight'
@@ -529,7 +531,9 @@ export default function ImageEnhancer() {
   const [expandedPreset, setExpandedPreset] = useState(null)
   // Engine + workflow + family-filter mirrored to URL so refresh keeps
   // the user on the same Atelier / Cloud + workflow + filter combo.
-  const [engine, setEngine] = useQueryState('engine', 'cloud', { allowed: ['cloud', 'atelier'] })
+  // Cloud is off (see the engine toggle below), so Atelier is the default and
+  // the only value a link can ask for. Add 'cloud' back here to re-enable it.
+  const [engine, setEngine] = useQueryState('engine', 'atelier', { allowed: ['atelier'] })
   // Atelier-only state: which workflow + fine-tune knobs
   const [atelierWorkflow, setAtelierWorkflow] = useQueryState('workflow', ATELIER_WORKFLOWS[0].id)
   const [tunings, setTunings] = useState({ steps: 20, denoise: 0.2, cfg: 5.0, width: 1024, height: 1024 })
@@ -575,7 +579,6 @@ export default function ImageEnhancer() {
   const [refreshKey, setRefreshKey] = useState(0)
   const pollTimer = useRef(null)
 
-  useEffect(() => { document.title = 'Image Studio · Sid' }, [])
 
   // When the user picks a different Atelier workflow, hydrate its defaults
   // into the tuning sliders. They can still tweak afterwards.
@@ -592,13 +595,31 @@ export default function ImageEnhancer() {
     if (defs) setTunings(t => ({ ...t, ...defs }))
   }, [customModel])
 
+  // The t2i tab only makes sense with a text→image workflow. Runs for clicks
+  // and for a direct ?tab=t2i link alike.
+  useEffect(() => {
+    if (tab !== 't2i') return
+    const cur = ATELIER_WORKFLOWS.find(w => w.id === atelierWorkflow)
+    if (cur?.family !== 't2i') setAtelierWorkflow(ATELIER_WORKFLOWS.find(w => w.family === 't2i').id)
+  }, [tab, atelierWorkflow])
+
+  // Stop watching the job when the page goes away
+  useEffect(() => () => { if (pollTimer.current) pollTimer.current() }, [])
+
   // Resume an in-flight job after a page refresh
   useEffect(() => {
     let inflight
+    let cancelled = false
     try { inflight = localStorage.getItem(INFLIGHT_KEY) } catch {}
     if (!inflight) return
-    getImageStatus(inflight).then(({ data }) => {
-      if (!data) { try { localStorage.removeItem(INFLIGHT_KEY) } catch {}; return }
+    getImageStatus(inflight).then(({ data, error: err }) => {
+      if (cancelled) return
+      if (!data) {
+        // Forget the job only when the server says it doesn't exist — a
+        // failed request must not lose track of a running one.
+        if (/not found/i.test(err || '')) { try { localStorage.removeItem(INFLIGHT_KEY) } catch {} }
+        return
+      }
       if (['completed', 'failed'].includes(data.status)) {
         try { localStorage.removeItem(INFLIGHT_KEY) } catch {}
         setJob(data)
@@ -607,7 +628,7 @@ export default function ImageEnhancer() {
         setJob(data); setWorking(true); startPolling(inflight)
       }
     })
-    return () => { if (pollTimer.current) pollTimer.current() }
+    return () => { cancelled = true }
   }, [])
 
   const startPolling = (imageId) => {
@@ -722,11 +743,7 @@ export default function ImageEnhancer() {
 
   const downloadResult = () => {
     if (!job?.outputUrl) return
-    const a = document.createElement('a')
-    a.href = job.outputUrl
-    a.download = `enhanced-${job.presetId || job.imageId}-${Date.now()}.png`
-    a.target = '_blank'; a.rel = 'noopener'
-    a.click()
+    saveFile(job.outputUrl, `enhanced-${job.presetId || job.imageId}-${Date.now()}.png`)
   }
 
   const expanded = expandedPreset ? PRESETS.find(p => p.id === expandedPreset) : null
@@ -735,7 +752,7 @@ export default function ImageEnhancer() {
   const status = job?.status
 
   return (
-    <div className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-3 sm:px-6">
+    <div className="relative min-h-screen bg-bg text-ink-1 page-top pb-16 px-3 sm:px-6">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div>
       <div className="max-w-5xl mx-auto min-w-0">
@@ -759,7 +776,7 @@ export default function ImageEnhancer() {
                   NSFW filter and their outputs land in the Vault library. */}
               <button onClick={() => setVaultLoginOpen(true)} type="button"
                 title={isLoggedIn ? 'Vault unlocked · click to lock or sign out' : 'Sign in to unlock the private Vault'}
-                className={`group relative inline-flex items-center gap-1.5 sm:gap-2 pl-2 pr-2.5 sm:pl-2.5 sm:pr-3 py-1 rounded-lg border text-[11px] font-semibold tracking-wide transition-colors overflow-hidden ${
+                className={`max-sm:min-h-[44px] group relative inline-flex items-center gap-1.5 sm:gap-2 pl-2 pr-2.5 sm:pl-2.5 sm:pr-3 py-1 rounded-lg border text-[11px] font-semibold tracking-wide transition-colors overflow-hidden ${
                   isLoggedIn
                     ? 'bg-accent-emerald/12 border-accent-emerald/50 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-emerald/20'
                     : 'bg-surface-1/70 border-line-strong/80 text-ink-2 hover:border-accent-cyan/50 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] hover:bg-surface-1'
@@ -780,11 +797,11 @@ export default function ImageEnhancer() {
             <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-1 border border-line">
               {[
                 // { id: 'cloud',   label: 'Cloud',   icon: <CloudOutlined />,   sub: 'Gemini · 10-15s' },
-                { id: 'atelier', label: 'Atelier', icon: <DesktopOutlined />, sub: '5090 local · 8 workflows' },
+                { id: 'atelier', label: 'Atelier', icon: <DesktopOutlined />, sub: `5090 local · ${ATELIER_WORKFLOWS.length} workflows` },
               ].map(opt => (
                 <button key={opt.id} onClick={() => setEngine(opt.id)}
                   disabled={working}
-                  className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs transition-colors ${
+                  className={`max-sm:min-h-[44px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs transition-colors ${
                     engine === opt.id
                       ? 'bg-accent-cyan/15 text-ink-1 border border-accent-cyan/40'
                       : 'text-ink-2 hover:text-ink-1'
@@ -797,28 +814,17 @@ export default function ImageEnhancer() {
             </div>
           </div>
           <p className="text-[15px] text-ink-2 max-w-2xl leading-relaxed">
-            Polish photos with cinematic prompts. Pick a preset below, click{' '}
-            <span className="text-accent">Expand</span> to read the full prompt,
-            upload an image, and hit <span className="text-accent">Enhance</span>.
-            Cloud uses Gemini 2.5 Flash Image. Local uses the 5090 + ComfyUI.
+            Upscale, polish or edit a photo, or make a new one from text. Pick a
+            workflow, add your image or prompt, and hit{' '}
+            <span className="text-accent">Run</span>. Every job renders on my own
+            RTX 5090 through ComfyUI.
           </p>
         </header>
 
         <Tabs
           activeKey={tab}
           size="large"
-          // When user switches to T2I tab, force engine→atelier and pre-select
-          // a t2i workflow so the form is immediately usable.
-          onChange={(key) => {
-            setTab(key)
-            if (key === 't2i') {
-              if (engine !== 'atelier') setEngine('atelier')
-              const cur = ATELIER_WORKFLOWS.find(w => w.id === atelierWorkflow)
-              if (!cur || cur.family !== 't2i') {
-                setAtelierWorkflow(ATELIER_WORKFLOWS.find(w => w.family === 't2i').id)
-              }
-            }
-          }}
+          onChange={setTab}
           items={[
             {
               key: 'generate',
@@ -875,7 +881,7 @@ export default function ImageEnhancer() {
             {
               // Fast image gen — Cloudflare FLUX-Schnell + HuggingFace
               // fallback. Sub-second response vs the 5090 ComfyUI queue.
-              // Was previously a tab inside /ai-studio (now sunset).
+              // Was previously a tab inside the old /ai-studio page.
               key: 'fastgen',
               label: <span><ThunderboltOutlined /> Fast Gen</span>,
               children: <FastImageGen />,
@@ -1037,19 +1043,19 @@ function NegativePromptField({ value, onChange, family, supported = true }) {
     <div>
       <div className="flex items-center justify-between gap-2 mb-1">
         <button type="button" onClick={() => setOpen(o => !o)}
-          className="text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] flex items-center gap-1">
+          className="max-sm:min-h-[44px] text-[10px] uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] flex items-center gap-1">
           <span className={`inline-block transition-transform ${open ? 'rotate-90' : ''}`}>▸</span>
           Negative prompt {value ? <span className="text-ink-3 normal-case font-normal">· in use</span> : <span className="text-ink-3 normal-case font-normal">· optional</span>}
         </button>
         {open && (
           <div className="flex items-center gap-1.5">
             <button type="button" onClick={() => onChange(baseline)}
-              className="text-[10px] px-2 py-0.5 rounded-lg bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/30">
+              className="max-sm:min-h-[44px] text-[10px] px-2 py-0.5 rounded-lg bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/30">
               Use {family === 'pony' ? 'Pony' : family === 'sdxl-hyper' ? 'Hyper' : 'SDXL'} baseline
             </button>
             {value && (
               <button type="button" onClick={() => onChange('')}
-                className="text-[10px] text-ink-3 hover:text-ink-2">
+                className="max-sm:min-h-[44px] text-[10px] text-ink-3 hover:text-ink-2">
                 clear
               </button>
             )}
@@ -1130,7 +1136,7 @@ function WorkflowCard({ workflow: w, active, onSelect }) {
           : ''
       }`}>
       {active && (
-        <span aria-hidden className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-accent-cyan flex items-center justify-center text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))] z-10">
+        <span aria-hidden className="absolute top-0 right-0 w-5 h-5 rounded-bl-lg bg-accent-cyan flex items-center justify-center text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))] z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </span>
       )}
@@ -1162,7 +1168,7 @@ function PresetCard({ preset: p, active, onSelect, onExpand }) {
           : ''
       }`}>
       {active && (
-        <div className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
+        <div className="absolute top-0 right-0 w-5 h-5 rounded-bl-lg bg-accent flex items-center justify-center text-accent-ink z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </div>
       )}
@@ -1284,17 +1290,17 @@ function GenerateSection({
                   <div className="flex items-center justify-center gap-1.5 flex-wrap pt-1">
                     <button onClick={() => applyTransform('rotate-left')}
                       title="Rotate 90° counter-clockwise"
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-line-strong hover:border-accent-cyan bg-surface-1/60 hover:bg-accent-cyan/10 text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-line-strong hover:border-accent-cyan bg-surface-1/60 hover:bg-accent-cyan/10 text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
                       <ReloadOutlined /> Rotate L
                     </button>
                     <button onClick={() => applyTransform('rotate-right')}
                       title="Rotate 90° clockwise"
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-line-strong hover:border-accent-cyan bg-surface-1/60 hover:bg-accent-cyan/10 text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-line-strong hover:border-accent-cyan bg-surface-1/60 hover:bg-accent-cyan/10 text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
                       <ReloadOutlined /> Rotate R
                     </button>
                     <button onClick={() => applyTransform('mirror')}
                       title="Flip horizontally"
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-line-strong hover:border-accent-cyan bg-surface-1/60 hover:bg-accent-cyan/10 text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-line-strong hover:border-accent-cyan bg-surface-1/60 hover:bg-accent-cyan/10 text-ink-2 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
                       <SyncOutlined /> Mirror
                     </button>
                   </div>
@@ -1346,10 +1352,12 @@ function GenerateSection({
                 <img src={resultUrl} alt="enhanced" className="w-full max-h-72 object-contain rounded-lg" />
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="text-[10px] text-ink-3">
-                    {activePreset?.name} · {job?.engine === 'cloud' ? 'Gemini' : '5090 local'}
+                    {job?.engine === 'cloud'
+                      ? `${activePreset?.name} · Gemini`
+                      : `${ATELIER_WORKFLOWS.find(w => w.id === job?.workflow)?.label || 'Atelier'} · 5090 local`}
                   </span>
                   <div className="flex items-center gap-1.5">
-                    {/* Animate hand-off: ship the result into /ai-video
+                    {/* Animate hand-off: ship the result into /ai/video
                         pre-filled on the 5090 'optimized' lane in
                         balanced mode. Vault flag carries the source's
                         privacy through to the generated video. */}
@@ -1357,13 +1365,13 @@ function GenerateSection({
                       onClick={() => {
                         const isVault = job?.vault === 1 || job?.vault === true
                         const url = encodeURIComponent(resultUrl)
-                        navigate(`/ai-video?image=${url}&fromImage=1&provider=optimized&mode=balanced${isVault ? '&vault=1' : ''}`)
+                        navigate(`/ai/video?image=${url}&fromImage=1&provider=optimized&mode=balanced${isVault ? '&vault=1' : ''}`)
                       }}
-                      className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent/20 hover:bg-accent/30 text-accent border border-accent/40 transition-colors">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent/20 hover:bg-accent/30 text-accent border border-accent/40 transition-colors">
                       <ThunderboltOutlined /> Animate
                     </button>
                     <button onClick={downloadResult}
-                      className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent-emerald/20 hover:bg-accent-emerald/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-accent-emerald/40 transition-colors">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent-emerald/20 hover:bg-accent-emerald/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-accent-emerald/40 transition-colors">
                       <DownloadOutlined /> Download
                     </button>
                   </div>
@@ -1429,7 +1437,7 @@ function GenerateSection({
                         live · {job.logs.length} {job.logs.length === 1 ? 'event' : 'events'}
                       </span>
                       <button type="button" onClick={() => setLogsModalOpen(true)}
-                        className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent-cyan/40 hover:border-accent-cyan bg-accent-cyan/10 hover:bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
+                        className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent-cyan/40 hover:border-accent-cyan bg-accent-cyan/10 hover:bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
                         <ExpandAltOutlined className="text-[9px]" /> Expand
                       </button>
                     </div>
@@ -1472,12 +1480,12 @@ function GenerateSection({
                   </div>
                   <div className="flex items-center gap-2 pt-1">
                     <button onClick={() => enhance('local')}
-                      className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-accent text-accent-ink font-semibold hover:bg-accent transition-colors">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-accent text-accent-ink font-semibold hover:bg-accent transition-colors">
                       <DesktopOutlined /> Try on 5090
                     </button>
                     <button onClick={() => enhance()}
                       title="Retry on Cloud"
-                      className="text-xs px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-2 border border-line-strong">
+                      className="max-sm:min-h-[44px] text-xs px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-2 border border-line-strong">
                       <ReloadOutlined />
                     </button>
                   </div>
@@ -1492,7 +1500,7 @@ function GenerateSection({
                     description={error}
                     action={
                       <button onClick={() => enhance()}
-                        className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent/40 bg-accent/12 text-accent hover:bg-accent/20 inline-flex items-center gap-1">
+                        className="max-sm:min-h-[44px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent/40 bg-accent/12 text-accent hover:bg-accent/20 inline-flex items-center gap-1">
                         <ReloadOutlined /> Retry
                       </button>
                     }
@@ -1530,7 +1538,7 @@ function GenerateSection({
                       const active = familyFilterProp === c.id
                       return (
                         <button key={c.id} onClick={() => setFamilyFilter(c.id)}
-                          className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-colors ${
+                          className={`max-sm:min-h-[44px] text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-colors ${
                             active
                               ? 'bg-accent-cyan text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))]'
                               : 'text-ink-2 hover:text-ink-1 hover:bg-surface-2/60'
@@ -1576,11 +1584,11 @@ function GenerateSection({
                   <div className="flex items-center gap-1.5">
                     <button type="button" onClick={() => setPromptHelperOpen?.(true)}
                       title="Help me write a prompt for this model"
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent transition-colors">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent transition-colors">
                       <BulbOutlined className="text-[10px]" /> Help me write
                     </button>
                     <button type="button" onClick={() => setAtelierPrompt('')}
-                      className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors">
+                      className="max-sm:min-h-[44px] text-[10px] text-ink-3 hover:text-ink-2 transition-colors">
                       clear
                     </button>
                   </div>
@@ -1709,7 +1717,7 @@ function GenerateSection({
                     <Tooltip key={p.label} title={p.hint}>
                       <button type="button"
                         onClick={() => setTunings(t => ({ ...t, denoise: p.v }))}
-                        className={`text-[10px] px-2.5 py-1 rounded-lg border transition-colors ${
+                        className={`max-sm:min-h-[44px] text-[10px] px-2.5 py-1 rounded-lg border transition-colors ${
                           active
                             ? 'bg-accent/20 text-accent border-accent/60'
                             : 'bg-surface-1/60 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
@@ -1791,6 +1799,7 @@ function ImageLibrary({ refreshKey }) {
   const [page, setPage] = useState(1)
   const [data, setData] = useState({ items: [], total: 0, pages: 1, counts: {} })
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
   const [internalReload, setInternalReload] = useState(0)
   // Bulk selection state. selectMode toggles the checkbox overlay on each
   // card; selected is a Set of imageIds. Cleared on tab/filter switch.
@@ -1804,10 +1813,13 @@ function ImageLibrary({ refreshKey }) {
   useEffect(() => {
     let cancelled = false
     setLoading(prev => (data.items.length === 0 ? true : prev))
-    listEnhancedImages({ status: filter, visibility, page, limit: 24 }).then(({ data: result }) => {
+    listEnhancedImages({ status: filter, visibility, page, limit: 24 }).then(({ data: result, error: err }) => {
       if (cancelled) return
       if (result) setData(result)
+      setLoadError(result ? '' : (err || 'Could not load the library'))
       setLoading(false)
+      // Deleting the last item of the last page leaves an empty page behind.
+      if (result?.items?.length === 0 && page > 1) setPage(result.pages || 1)
     })
     return () => { cancelled = true }
   }, [filter, visibility, page, refreshKey, internalReload])
@@ -1917,7 +1929,7 @@ function ImageLibrary({ refreshKey }) {
       <div className="flex items-center gap-2 flex-wrap">
         <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-1/60 border border-line w-fit">
           <button onClick={() => setVisibility('public')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${
+            className={`max-sm:min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${
               visibility === 'public'
                 ? 'bg-accent-cyan/15 text-ink-1 border border-accent-cyan/40'
                 : 'text-ink-2 hover:text-ink-1'
@@ -1928,7 +1940,7 @@ function ImageLibrary({ refreshKey }) {
           </button>
           {loggedIn && (
             <button onClick={() => setVisibility('vault')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${
+              className={`max-sm:min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${
                 visibility === 'vault'
                   ? 'bg-accent-cyan/15 text-ink-1 border border-accent-cyan/40'
                   : 'text-ink-2 hover:text-ink-1'
@@ -1942,7 +1954,7 @@ function ImageLibrary({ refreshKey }) {
 
         {/* Select-mode toggle */}
         <button onClick={() => setSelectMode(s => !s)}
-          className={`px-3 py-1.5 text-xs rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
+          className={`max-sm:min-h-[44px] px-3 py-1.5 text-xs rounded-lg border transition-colors inline-flex items-center gap-1.5 ${
             selectMode
               ? 'bg-accent/20 text-accent border-accent/50'
               : 'bg-surface-1/60 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
@@ -1952,11 +1964,11 @@ function ImageLibrary({ refreshKey }) {
         {selectMode && (
           <>
             <button onClick={selectAllOnPage}
-              className="px-2 py-1.5 text-[10px] rounded-lg bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
+              className="max-sm:min-h-[44px] px-2 py-1.5 text-[10px] rounded-lg bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
               All on page
             </button>
             <button onClick={clearSelection}
-              className="px-2 py-1.5 text-[10px] rounded-lg bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
+              className="max-sm:min-h-[44px] px-2 py-1.5 text-[10px] rounded-lg bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
               Clear
             </button>
           </>
@@ -1968,7 +1980,7 @@ function ImageLibrary({ refreshKey }) {
           const active = filter === f.v
           return (
             <button key={f.v} onClick={() => setFilter(f.v)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
+              className={`max-sm:min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
                 active
                   ? 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40'
                   : 'bg-surface-2/60 hover:bg-surface-2 text-ink-2 border-transparent hover:border-line-strong'
@@ -1986,6 +1998,13 @@ function ImageLibrary({ refreshKey }) {
             <div key={i} className="aspect-square rounded-lg bg-surface-1/40 motion-safe:animate-pulse" />
           ))}
         </div>
+      ) : loadError && data.items.length === 0 ? (
+        <EmptyState
+          icon={<PictureOutlined />}
+          title="Couldn't load the library"
+          hint={loadError}
+          action={<Button onClick={() => setInternalReload(n => n + 1)} icon={<ReloadOutlined />}>Try again</Button>}
+        />
       ) : data.items.length === 0 ? (
         <EmptyState
           icon={<PictureOutlined />}
@@ -2008,6 +2027,11 @@ function ImageLibrary({ refreshKey }) {
         </div>
       )}
 
+      {data.total > 24 && (
+        <Pagination align="center" current={page} pageSize={24} total={data.total}
+          showSizeChanger={false} onChange={setPage} />
+      )}
+
       {/* Sticky bulk toolbar — appears when select-mode is on and at least
           one card is selected. Move/Public actions require vault auth; the
           BE rejects with 401 if missing. */}
@@ -2020,18 +2044,18 @@ function ImageLibrary({ refreshKey }) {
             <div className="flex items-center gap-1.5 flex-wrap">
               {loggedIn && visibility === 'public' && (
                 <button onClick={() => doBulk('move-to-vault')} disabled={bulkBusy}
-                  className="flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-accent-emerald/20 hover:bg-accent-emerald/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-accent-emerald/40 font-semibold disabled:opacity-50">
+                  className="max-sm:min-h-[44px] flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-accent-emerald/20 hover:bg-accent-emerald/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-accent-emerald/40 font-semibold disabled:opacity-50">
                   <LockOutlined /> Move to Vault
                 </button>
               )}
               {loggedIn && visibility === 'vault' && (
                 <button onClick={() => doBulk('make-public')} disabled={bulkBusy}
-                  className="flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-accent-cyan/20 hover:bg-accent-cyan/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40 font-semibold disabled:opacity-50">
+                  className="max-sm:min-h-[44px] flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-accent-cyan/20 hover:bg-accent-cyan/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40 font-semibold disabled:opacity-50">
                   <GlobalOutlined /> Make public
                 </button>
               )}
               <button onClick={() => doBulk('delete')} disabled={bulkBusy}
-                className="flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-accent-rose/20 hover:bg-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/40 font-semibold disabled:opacity-50">
+                className="max-sm:min-h-[44px] flex items-center gap-1 text-[11px] px-3 py-1.5 rounded-lg bg-accent-rose/20 hover:bg-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/40 font-semibold disabled:opacity-50">
                 <DeleteOutlined /> Delete
               </button>
             </div>
@@ -2049,7 +2073,7 @@ function LibraryCard({ image, onDelete, selectMode = false, checked = false, onT
     e.preventDefault(); e.stopPropagation()
     if (!url) return
     const isVault = image.vault === 1 || image.vault === true
-    navigate(`/ai-video?image=${encodeURIComponent(url)}&fromImage=1&provider=optimized&mode=balanced${isVault ? '&vault=1' : ''}`)
+    navigate(`/ai/video?image=${encodeURIComponent(url)}&fromImage=1&provider=optimized&mode=balanced${isVault ? '&vault=1' : ''}`)
   }
   const handleClick = (e) => {
     if (selectMode) { e.preventDefault(); onToggleSelect?.() }
@@ -2060,7 +2084,7 @@ function LibraryCard({ image, onDelete, selectMode = false, checked = false, onT
   const isActive = image.status && image.status !== 'completed'
   const Linker = isActive ? Link : 'a'
   const linkerProps = isActive
-    ? { to: `/image-enhancer/${encodeURIComponent(image.imageId)}` }
+    ? { to: `/ai/image/${encodeURIComponent(image.imageId)}` }
     : { href: url || '#', target: '_blank', rel: 'noopener' }
   return (
     <div className={`group relative aspect-square rounded-lg overflow-hidden border transition-colors bg-surface-1/40 ${
@@ -2076,8 +2100,8 @@ function LibraryCard({ image, onDelete, selectMode = false, checked = false, onT
               selectMode && !checked ? 'opacity-60' : ''
             }`} />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-gray-900 to-gray-950">
-            <span className="text-3xl opacity-50">
+          <div className="w-full h-full flex items-center justify-center bg-surface-2">
+            <span className="text-sm opacity-60">
               {image.status === 'failed' ? 'failed' : image.status === 'processing' ? 'rendering' : 'queued'}
             </span>
           </div>
@@ -2087,7 +2111,7 @@ function LibraryCard({ image, onDelete, selectMode = false, checked = false, onT
       {/* Selection checkbox — overlay when select-mode is on */}
       {selectMode && (
         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggleSelect?.() }}
-          className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-md flex items-center justify-center text-xs font-bold transition-[background-color,color,border-color,box-shadow] z-20 ${
+          className={`absolute top-1.5 right-1.5 w-6 h-6 rounded-md after:absolute after:-inset-2.5 after:content-[''] flex items-center justify-center text-xs font-bold transition-[background-color,color,border-color,box-shadow] z-20 ${
             checked
               ? 'bg-accent-cyan text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))] shadow-md'
               : 'bg-bg/70 text-ink-2 border border-line-strong hover:bg-bg/90 hover:text-ink-1'
@@ -2110,7 +2134,7 @@ function LibraryCard({ image, onDelete, selectMode = false, checked = false, onT
           only shows when logged in; the right button matches the current
           visibility (vault tab → "Make public", public tab → "Move to Vault"). */}
       {!selectMode && (
-        <div className="absolute bottom-1.5 right-1.5 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+        <div className="absolute bottom-1.5 right-1.5 flex items-center gap-1.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-within:opacity-100 transition-opacity">
           {url && (
             <button onClick={animate}
               title="Animate this image (→ AI Video Studio)"
@@ -2231,12 +2255,12 @@ function PromptHelperModal({
             <button
               onClick={() => { setIdea(''); setCoachResult(null); setCoachError('') }}
               title="Clear the idea + last result"
-              className="text-[10px] uppercase tracking-wider text-ink-3 hover:text-accent px-2 py-1 rounded border border-line hover:border-accent/50 inline-flex items-center gap-1">
+              className="max-sm:min-h-[44px] text-[10px] uppercase tracking-wider text-ink-3 hover:text-accent px-2 py-1 rounded border border-line hover:border-accent/50 inline-flex items-center gap-1">
               <ReloadOutlined /> Reset
             </button>
           )}
           <button onClick={onClose}
-            className="text-[10px] uppercase tracking-wider text-ink-3 hover:text-ink-2 px-2 py-1 rounded border border-line hover:border-line-strong">
+            className="max-sm:min-h-[44px] text-[10px] uppercase tracking-wider text-ink-3 hover:text-ink-2 px-2 py-1 rounded border border-line hover:border-line-strong">
             esc
           </button>
         </div>
@@ -2278,7 +2302,7 @@ function PromptHelperModal({
               Press <span className="font-mono text-ink-2">Enter</span> to ask · Shift+Enter for newline
             </p>
             <button onClick={askCoach} disabled={coachLoading || !idea.trim()}
-              className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors ${
+              className={`max-sm:min-h-[44px] flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors ${
                 coachLoading || !idea.trim()
                   ? 'bg-surface-2 text-ink-3 cursor-not-allowed'
                   : 'bg-accent text-accent-ink hover:bg-accent'
@@ -2303,12 +2327,12 @@ function PromptHelperModal({
                   </span>
                   <div className="flex items-center gap-1">
                     <button onClick={() => copy(coachResult.prompt)}
-                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-2 border border-line-strong">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-2 border border-line-strong">
                       <CopyOutlined /> Copy
                     </button>
                     <button onClick={() => onApply(coachResult.prompt, coachResult.negative)}
                       title={coachResult.negative ? 'Apply prompt + negative' : 'Apply prompt'}
-                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-accent/25 hover:bg-accent/35 text-accent border border-accent/50 font-semibold">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-accent/25 hover:bg-accent/35 text-accent border border-accent/50 font-semibold">
                       <CheckOutlined /> Use {coachResult.negative ? 'both' : 'this'}
                     </button>
                   </div>
@@ -2332,12 +2356,12 @@ function PromptHelperModal({
                     </span>
                     <div className="flex items-center gap-1">
                       <button onClick={() => copy(coachResult.negative, 'Negative')}
-                        className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-2 border border-line-strong">
+                        className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-2 border border-line-strong">
                         <CopyOutlined /> Copy
                       </button>
                       {onApplyNegative && (
                         <button onClick={() => { onApplyNegative(coachResult.negative); notice.success('Negative prompt applied') }}
-                          className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-accent-rose/20 hover:bg-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/40 font-semibold">
+                          className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-lg bg-accent-rose/20 hover:bg-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/40 font-semibold">
                           <CheckOutlined /> Apply
                         </button>
                       )}
@@ -2392,20 +2416,20 @@ function PromptHelperModal({
                   <div className="flex items-center gap-1 shrink-0">
                     <Tooltip title="Copy to clipboard">
                       <button onClick={() => copy(s.text)}
-                        className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-surface-2/70 hover:bg-surface-2 text-ink-2 hover:text-ink-1 border border-line-strong/60">
+                        className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-surface-2/70 hover:bg-surface-2 text-ink-2 hover:text-ink-1 border border-line-strong/60">
                         <CopyOutlined />
                       </button>
                     </Tooltip>
                     {currentPrompt?.trim() && (
                       <Tooltip title="Append to current prompt (comma-separated)">
                         <button onClick={() => onAppend(s.text)}
-                          className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-surface-2/70 hover:bg-surface-2 text-ink-2 hover:text-ink-1 border border-line-strong/60">
+                          className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-surface-2/70 hover:bg-surface-2 text-ink-2 hover:text-ink-1 border border-line-strong/60">
                           + add
                         </button>
                       </Tooltip>
                     )}
                     <button onClick={() => onApply(s.text)}
-                      className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-accent-cyan/20 hover:bg-accent-cyan/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40 font-semibold">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg bg-accent-cyan/20 hover:bg-accent-cyan/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40 font-semibold">
                       <CheckOutlined /> Use
                     </button>
                   </div>
@@ -2421,7 +2445,7 @@ function PromptHelperModal({
                     <div className="mt-1 flex items-start gap-2">
                       <p className="text-[10px] text-ink-3 font-mono leading-relaxed flex-1 break-words">{s.neg}</p>
                       <button onClick={() => copy(s.neg, 'Negative')}
-                        className="shrink-0 flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded bg-surface-2 hover:bg-surface-2 text-ink-2">
+                        className="max-sm:min-h-[44px] shrink-0 flex items-center gap-1 text-[9px] px-1.5 py-0.5 rounded bg-surface-2 hover:bg-surface-2 text-ink-2">
                         <CopyOutlined />
                       </button>
                     </div>
@@ -2476,7 +2500,7 @@ function ImageLogModal({ open, onClose, job }) {
             {logs.length} {logs.length === 1 ? 'event' : 'events'}
           </span>
           <button type="button" onClick={onClose}
-            className="text-ink-2 hover:text-ink-1 text-xs px-2 py-1 rounded"
+            className="max-sm:min-h-[44px] text-ink-2 hover:text-ink-1 text-xs px-2 py-1 rounded"
             aria-label="Close">
             ×
           </button>
@@ -2528,11 +2552,11 @@ function ImageEnhancerModal({ expanded, setExpandedPreset, setSelectedPreset }) 
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => { setSelectedPreset(expanded.id); setExpandedPreset(null) }}
-                className="text-[10px] font-semibold px-2 py-1 rounded-lg bg-accent-cyan/20 hover:bg-accent-cyan/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40 transition-colors">
+                className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded-lg bg-accent-cyan/20 hover:bg-accent-cyan/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40 transition-colors">
                 Use this prompt
               </button>
               <button onClick={() => setExpandedPreset(null)}
-                className="text-ink-2 hover:text-ink-1 text-xs px-2 py-1 rounded"
+                className="max-sm:min-h-[44px] text-ink-2 hover:text-ink-1 text-xs px-2 py-1 rounded"
                 aria-label="Close">
                 ×
               </button>

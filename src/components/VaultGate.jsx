@@ -49,8 +49,8 @@ export function VaultLoginPanel({ label = 'Unlock vault', subtitle, onUnlocked }
       }
       setVaultToken(data.data.token)
       onUnlocked?.()
-    } catch (e) {
-      setError(e.message || 'Network error')
+    } catch {
+      setError("Couldn't reach the server. Try again in a moment.")
     } finally {
       setSubmitting(false)
     }
@@ -96,7 +96,7 @@ export function VaultLoginPanel({ label = 'Unlock vault', subtitle, onUnlocked }
         </Button>
         <div className="mt-4 flex items-center justify-center gap-1.5 text-[10px] text-ink-3">
           <span aria-hidden className="w-1 h-1 rounded-full bg-gray-700" />
-          <span>Stays unlocked on this device for 90 days</span>
+          <span>Stays unlocked on this device for 30 days</span>
           <span aria-hidden className="w-1 h-1 rounded-full bg-gray-700" />
         </div>
       </div>

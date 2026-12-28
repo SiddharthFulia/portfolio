@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Modal, Pagination, InputNumber, Progress, Tag } from 'antd'
 import { notice } from '../../lib/notice'
-import { sseSupported, watchJobEvents } from '../../lib/jobWatcher'
+import { sseSupported, watchJobEvents, pollBeside } from '../../lib/jobWatcher'
 import {
   DownloadOutlined, DeleteOutlined, ReloadOutlined,
   CheckOutlined, EyeOutlined,
@@ -21,6 +21,8 @@ import {
 import { listMeshJobs, deleteMeshJob } from '../../api/ai'
 import notify from '../../utils/notify'
 import useQueryState from '../../hooks/useQueryState'
+import { saveFile } from '../../lib/saveFile'
+import { resolveGlbUrl } from './MeshViewerCanvas'
 
 const PAGE_SIZE_OPTIONS = ['10', '20', '30', '50', '100']
 const DEFAULT_PAGE_SIZE = 20
@@ -46,7 +48,7 @@ function PageSizeStrip({ pageSize, setPageSize }) {
         onChange={setDraft} onPressEnter={apply}
         style={{ width: 80 }} />
       <button onClick={apply}
-        className="text-[10px] px-2 py-1 rounded border border-gray-700 hover:border-gray-500 text-ink-2 inline-flex items-center">
+        className="max-sm:min-h-[44px] text-[10px] px-2 py-1 rounded border border-gray-700 hover:border-gray-500 text-ink-2 inline-flex items-center">
         <CheckOutlined />
       </button>
     </span>
@@ -86,12 +88,12 @@ function MeshCard({ row, onView, onDelete }) {
         {/* Body */}
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-300">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-accent">
               {row.model}
             </span>
             <StatusTag status={row.status} />
           </div>
-          <p className="text-xs text-gray-200 leading-snug break-words line-clamp-2">
+          <p className="text-xs text-ink-1 leading-snug break-words line-clamp-2">
             {row.prompt}
           </p>
           {isLive && (
@@ -100,7 +102,7 @@ function MeshCard({ row, onView, onDelete }) {
               className="!mt-2 !mb-0" />
           )}
           {row.error && (
-            <p className="mt-1.5 text-[10px] font-mono text-rose-400 break-words">{row.error}</p>
+            <p className="mt-1.5 text-[10px] font-mono text-rose-brand break-words">{row.error}</p>
           )}
           {/* Param chip row — only render the params that exist on the row */}
           <div className="mt-2 flex flex-wrap items-center gap-1 text-[10px] font-mono">
@@ -131,21 +133,21 @@ function MeshCard({ row, onView, onDelete }) {
             {row.glbUrl && (
               <>
                 <button onClick={() => onView?.(row)}
-                  className="text-[10px] font-semibold px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 inline-flex items-center gap-1">
+                  className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-accent hover:bg-amber-500/20 inline-flex items-center gap-1">
                   <EyeOutlined /> Open in viewer
                 </button>
-                <a href={row.glbUrl} download
-                  className="text-[10px] font-semibold px-2 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20 inline-flex items-center gap-1">
+                <button onClick={() => saveFile(resolveGlbUrl(row.glbUrl), `${row.model}-${row.jobId}.glb`)}
+                  className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-ink-1 hover:bg-emerald-500/20 inline-flex items-center gap-1">
                   <DownloadOutlined /> GLB
-                </a>
+                </button>
               </>
             )}
             <button onClick={() => setOpen(o => !o)}
-              className="text-[10px] font-semibold px-2 py-1 rounded border border-gray-700 hover:border-gray-500 text-ink-2">
+              className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded border border-gray-700 hover:border-gray-500 text-ink-2">
               {open ? 'Hide inputs' : 'Inputs'}
             </button>
-            <button onClick={() => onDelete?.(row)}
-              className="text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 inline-flex items-center gap-1">
+            <button onClick={() => onDelete?.(row)} aria-label="Delete" title="Delete"
+              className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 bg-rose-500/10 text-rose-brand hover:bg-rose-500/20 inline-flex items-center gap-1">
               <DeleteOutlined />
             </button>
           </div>
@@ -194,8 +196,8 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
   const [statusFilter, setStatusFilter] = useQueryState('libStatus', 'all', {
     allowed: ['all', 'queued', 'processing', 'completed', 'failed'],
   })
-  const [loading, setLoading]   = useState(false)
-  const pollTimerRef = useRef(null)
+  const [loading, setLoading]   = useState(true)
+  const [error, setError]       = useState('')
   // Consecutive refresh failures — one friendly message at 5 instead of
   // failing silently forever; resets on the next successful refresh.
   const failsRef = useRef(0)
@@ -204,6 +206,7 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
     setLoading(true)
     const { data, error: err } = await listMeshJobs({ status: statusFilter, page, pageSize })
     setLoading(false)
+    setError(err || '')
     if (err) {
       failsRef.current += 1
       if (failsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
@@ -211,6 +214,8 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
       failsRef.current = 0
       setItems(Array.isArray(data?.items) ? data.items : [])
       setTotal(Number(data?.total || 0))
+      // Deleting the last row of the last page leaves an empty page behind.
+      if (data?.total > 0 && !data.items?.length && page > 1) setPage(Math.ceil(data.total / pageSize))
     }
   }, [statusFilter, page, pageSize])
 
@@ -222,7 +227,6 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
   // stream and refresh (debounced) on every event — so the fast interval
   // can relax from 2s → 15s; it stays only as a safety net.
   useEffect(() => {
-    if (pollTimerRef.current) clearInterval(pollTimerRef.current)
     const live = items.filter(r => r.status === 'queued' || r.status === 'processing')
     const anyLive = live.length > 0
     let pingId = null
@@ -233,9 +237,9 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
     const subs = (anyLive && sseSupported())
       ? live.map(r => watchJobEvents(r.jobId, ping)).filter(Boolean)
       : []
-    pollTimerRef.current = setInterval(load, anyLive ? (subs.length ? 15000 : 2000) : 15000)
+    const stopPolling = pollBeside(subs, load, anyLive ? 2000 : 15000, 15000)
     return () => {
-      if (pollTimerRef.current) clearInterval(pollTimerRef.current)
+      stopPolling()
       if (pingId) clearTimeout(pingId)
       subs.forEach(stop => stop())
     }
@@ -272,23 +276,28 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
           {STATUSES.map(s => (
             <button key={s}
               onClick={() => { setStatusFilter(s); setPage(1) }}
-              className={`text-[10px] px-2 py-1 rounded-md border transition-colors ${
+              className={`max-sm:min-h-[44px] text-[10px] px-2 py-1 rounded-md border transition-colors ${
                 statusFilter === s
-                  ? 'border-amber-400/60 bg-amber-500/12 text-amber-200'
+                  ? 'border-amber-400/60 bg-amber-500/12 text-accent'
                   : 'border-line text-ink-2 hover:border-gray-700'
               }`}>
               {s}
             </button>
           ))}
           <button onClick={load}
-            className="text-[10px] font-semibold px-2 py-1 rounded-md border border-line hover:border-gray-700 text-ink-2 inline-flex items-center gap-1">
+            className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded-md border border-line hover:border-gray-700 text-ink-2 inline-flex items-center gap-1">
             <ReloadOutlined /> Refresh
           </button>
         </div>
       </div>
 
       {loading && !items.length && <p className="text-xs text-ink-3">Loading…</p>}
-      {!loading && !items.length && (
+      {!loading && !items.length && error && (
+        <p role="alert" className="text-xs text-accent-rose py-10 text-center">
+          Couldn't load the library: {error}. Retrying in the background.
+        </p>
+      )}
+      {!loading && !items.length && !error && (
         <p className="text-xs text-ink-3 py-10 text-center">
           No mesh jobs{statusFilter !== 'all' ? ` with status "${statusFilter}"` : ''} yet.
         </p>

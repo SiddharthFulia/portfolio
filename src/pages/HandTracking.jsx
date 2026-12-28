@@ -224,6 +224,7 @@ export default function HandTracking() {
   const [whiteboard, setWhiteboard] = useState(false)  // hide video → canvas-only
   const [facingMode, setFacingMode] = useState('user') // 'user' (front) | 'environment' (back) — relevant on phones
   const [error, setError] = useState(null)
+  const [loadTry, setLoadTry] = useState(0)            // bumped by "Try again" when the model didn't load
   // Coarse touch / narrow viewport detection — Cursor mode doesn't make
   // sense on a touchscreen device, so we hide it there. Pure CSS media
   // queries also stack the layout for us; this gate is just for the
@@ -265,7 +266,7 @@ export default function HandTracking() {
 
   useEffect(() => { document.title = 'Hand Tracking · Sid' }, [])
 
-  // Load MediaPipe HandLandmarker once on mount.
+  // Load MediaPipe HandLandmarker on mount (and again on a retry).
   useEffect(() => {
     let cancelled = false
     ;(async () => {
@@ -287,7 +288,7 @@ export default function HandTracking() {
         landmarkerRef.current = lm
         setReady(true)
       } catch (e) {
-        setError(`Couldn't load MediaPipe: ${e.message}`)
+        if (!cancelled) setError(`Couldn't load MediaPipe: ${e?.message || 'network error'}`)
       }
     })()
     return () => {
@@ -296,7 +297,7 @@ export default function HandTracking() {
       streamRef.current?.getTracks().forEach(t => t.stop())
       landmarkerRef.current?.close?.()
     }
-  }, [])
+  }, [loadTry])
 
   // Resize the canvases when the video frame metadata arrives so the
   // overlay pixels line up 1:1 with the camera feed.
@@ -310,21 +311,22 @@ export default function HandTracking() {
     }
   }
 
-  const start = async () => {
-    if (!ready || running) return
+  // Guards on the live stream, not on `running`: restart() calls this from
+  // a timeout, where `running` is still the value from before stop().
+  const openCamera = async (facing) => {
+    if (!ready || streamRef.current) return
     try {
       // Camera capture target. Bumped to 60fps so a 5090 / modern GPU
       // can actually push 60 — the previous 30fps cap was the real
       // bottleneck on capable hardware, not MediaPipe inference.
-      // We pass `min`+`ideal` so the browser picks the highest mode the
-      // camera supports up to 60. If the camera tops out at 30 the
-      // browser falls back gracefully.
+      // Only `ideal`, no `min`: a camera that can't reach a minimum is
+      // refused outright instead of falling back to what it can do.
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          facingMode,
+          facingMode: facing,
           width:     { ideal: 1280 },
           height:    { ideal: 720 },
-          frameRate: { min: 30, ideal: 60, max: 60 },
+          frameRate: { ideal: 60 },
         },
         audio: false,
       })
@@ -344,9 +346,9 @@ export default function HandTracking() {
       // before play(). The Start button is that gesture; awaiting play()
       // surfaces autoplay rejection cleanly.
       await videoRef.current.play()
-      setRunning(true); setError(null)
-      loop()
+      setRunning(true); setError(null)   // the effect on `running` starts the loop
     } catch (e) {
+      stop()
       setError(`Camera blocked: ${e.message}`)
       notify.error(e.message, { title: 'Camera unavailable' })
     }
@@ -359,6 +361,16 @@ export default function HandTracking() {
     streamRef.current = null
   }
 
+  const start = () => {
+    if (ready) return openCamera(facingMode)
+    setError(null)
+    setLoadTry(n => n + 1)
+  }
+  const restart = (facing = facingMode) => {
+    stop()
+    setTimeout(() => openCamera(facing), 250)
+  }
+
   const clearDrawing = () => {
     const c = canvasRef.current; if (!c) return
     c.getContext('2d').clearRect(0, 0, c.width, c.height)
@@ -368,7 +380,14 @@ export default function HandTracking() {
 
   const saveDrawing = () => {
     const c = canvasRef.current; if (!c) return
-    const url = c.toDataURL('image/png')
+    // The canvas is flipped with CSS to match the selfie view, so flip the
+    // pixels too or the PNG comes out as a mirror image of what was drawn.
+    const out = document.createElement('canvas')
+    out.width = c.width; out.height = c.height
+    const ctx = out.getContext('2d')
+    ctx.translate(out.width, 0); ctx.scale(-1, 1)
+    ctx.drawImage(c, 0, 0)
+    const url = out.toDataURL('image/png')
     const a = document.createElement('a')
     a.href = url; a.download = `hand-drawing-${Date.now()}.png`
     document.body.appendChild(a); a.click(); a.remove()
@@ -552,13 +571,13 @@ export default function HandTracking() {
 
     if (mode === 'cursor' && hands.length > 0 && cursorRef.current) {
       const lm0 = hands[0]
-      // Index fingertip = cursor position, in viewport coords.
-      // Map normalized landmark → viewport via the video's bounding box.
-      const rect = v.getBoundingClientRect()
-      // Mirror X (camera-facing UX feels natural this way)
-      const x = rect.left + (1 - lm0[8].x) * rect.width
-      const y = rect.top + lm0[8].y * rect.height
-      cursorRef.current.style.transform = `translate(${x}px, ${y}px)`
+      // Index fingertip = cursor position, mirrored to feel natural. The
+      // middle 70% of the camera frame covers the whole viewport, so every
+      // button on the page is within reach without leaving the frame.
+      const reach = (n) => Math.min(1, Math.max(0, (n - 0.15) / 0.7))
+      const x = reach(1 - lm0[8].x) * (window.innerWidth - 1)
+      const y = reach(lm0[8].y) * (window.innerHeight - 1)
+      cursorRef.current.style.transform = `translate(calc(${x}px - 50%), calc(${y}px - 50%))`
       if (isPinching(lm0)) {
         cursorRef.current.dataset.state = 'click'
         fireClickAt(x, y)
@@ -714,7 +733,9 @@ export default function HandTracking() {
             on a clean dark canvas, not over their face. The video keeps
             playing in the background (kept off-screen, not paused) so
             MediaPipe still receives frames. */}
-        <div className="relative rounded-lg overflow-hidden border border-line bg-bg"
+        {/* min-h until the feed is on: on phones 4:3 is shorter than the camera
+            prompt and cut off its Start button. */}
+        <div className={`relative rounded-lg overflow-hidden border border-line bg-bg ${running ? '' : 'min-h-[28rem]'}`}
           style={{ aspectRatio: '4 / 3', display: mode === 'laser' ? 'none' : 'block' }}>
           <video ref={videoRef}
             className="absolute inset-0 w-full h-full block object-cover"
@@ -729,11 +750,13 @@ export default function HandTracking() {
           {mode === 'draw' && whiteboard && (
             <div className="absolute inset-0 bg-bg" />
           )}
+          {/* object-cover, like the video: otherwise a 16:9 camera is cropped
+              but its overlay is squeezed, and the skeleton slides off the hand. */}
           <canvas ref={canvasRef}
-            className="absolute inset-0 w-full h-full pointer-events-none"
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none"
             style={{ transform: 'scaleX(-1)' }} />
           <canvas ref={overlayRef}
-            className="absolute inset-0 w-full h-full pointer-events-none" />
+            className="absolute inset-0 w-full h-full object-cover pointer-events-none" />
 
           {/* Status pill */}
           <div className="absolute top-3 left-3 inline-flex items-center gap-2 px-2.5 py-1
@@ -748,11 +771,10 @@ export default function HandTracking() {
               new facing mode is picked up by getUserMedia. */}
           {running && (
             <button
-              onClick={async () => {
+              onClick={() => {
                 const next = facingMode === 'user' ? 'environment' : 'user'
                 setFacingMode(next)
-                stop()
-                setTimeout(() => start(), 250)
+                restart(next)
               }}
               title="Switch camera"
               className="absolute bottom-3 right-3 w-10 h-10 inline-flex items-center justify-center
@@ -788,7 +810,7 @@ export default function HandTracking() {
               hue="var(--cat-game)"
               title="Camera needed for hand tracking"
               note="The 21-point skeleton is computed in your browser with MediaPipe WebAssembly — no frame ever leaves your device."
-              loading={!ready}
+              loading={!ready && !error}
               loadingLabel="Loading MediaPipe…"
               error={error}
               onStart={start}
@@ -1006,7 +1028,7 @@ export default function HandTracking() {
                   Start camera
                 </Button>
               )}
-              <Button icon={<ReloadOutlined />} onClick={() => { stop(); setTimeout(start, 300) }}
+              <Button icon={<ReloadOutlined />} onClick={() => restart()}
                 disabled={!ready}>
                 Restart
               </Button>

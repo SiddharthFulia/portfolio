@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import { createWorker } from 'tesseract.js'
 import { Button } from '../ui'
 import CameraPermission from './CameraPermission'
+import { notice } from '../../lib/notice'
 
 const OCRTool = () => {
   const videoRef = useRef(null)
@@ -29,11 +30,18 @@ const OCRTool = () => {
         if (cancelled) { stream.getTracks().forEach(t => t.stop()); return }
         streamRef.current = stream
         if (videoRef.current) videoRef.current.srcObject = stream
-      } catch (err) { setCameraError(err.message) }
+      } catch (err) { setCameraError(err.message); setStarted(false) }   // false, so Try again restarts
     }
     start()
     return () => { cancelled = true; streamRef.current?.getTracks().forEach(t => t.stop()) }
   }, [started])
+
+  // The preview unmounts while a scan is on screen, so the stream is attached
+  // each time the <video> comes back (Clear), not only when the camera starts.
+  const attachVideo = useCallback((el) => {
+    videoRef.current = el
+    if (el && streamRef.current) el.srcObject = streamRef.current
+  }, [])
 
   const runOCR = useCallback(async (imgSrc) => {
     setLoading(true); setProgress(0); setText('')
@@ -60,13 +68,17 @@ const OCRTool = () => {
 
   const handleUpload = (e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''   // so the same file can be picked again
     if (!file) return
+    if (!file.type.startsWith('image/')) { notice.error('Pick an image file'); return }
     const reader = new FileReader()
     reader.onload = () => { setImage(reader.result); runOCR(reader.result) }
     reader.readAsDataURL(file)
   }
 
-  const copy = () => { navigator.clipboard.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000) }) }
+  const copy = () => navigator.clipboard.writeText(text).then(
+    () => { setCopied(true); setTimeout(() => setCopied(false), 2000) },
+    () => notice.error('Could not copy — select the text and copy it by hand'))
 
   useEffect(() => () => { workerRef.current?.terminate() }, [])
 
@@ -74,11 +86,11 @@ const OCRTool = () => {
     <div className='flex flex-wrap justify-center gap-6 max-w-[900px] mx-auto'>
       {/* Camera / Image */}
       <div className='w-full max-w-[500px] flex-none'>
-        <div className='relative rounded-card overflow-hidden border border-line-strong bg-surface-1' style={{ aspectRatio: '4/3' }}>
+        <div className={`relative rounded-card overflow-hidden border border-line-strong bg-surface-1 ${!image && (!started || cameraError) ? 'min-h-[30rem]' : ''}`} style={{ aspectRatio: '4/3' }}>
           {image ? (
             <img src={image} alt='OCR input' className='w-full h-full object-contain' />
           ) : (
-            <video ref={videoRef} autoPlay playsInline muted className='w-full h-full object-cover' style={{ transform: 'scaleX(-1)' }} />
+            <video ref={attachVideo} autoPlay playsInline muted className='w-full h-full object-cover' />
           )}
           <canvas ref={canvasRef} className='hidden' />
 
@@ -121,8 +133,9 @@ const OCRTool = () => {
           <select
             id='ocr-lang'
             value={lang}
+            disabled={loading}
             onChange={e => { setLang(e.target.value); workerRef.current?.terminate(); workerRef.current = null }}
-            className='min-h-[44px] px-3 rounded-full border border-line-strong bg-surface-1 text-ink-2 text-xs outline-none focus:border-accent'>
+            className='min-h-[44px] px-3 rounded-full border border-line-strong bg-surface-1 text-ink-2 text-xs outline-none focus:border-accent disabled:opacity-50'>
             <option value='eng'>English</option>
             <option value='hin'>Hindi</option>
             <option value='jpn'>Japanese</option>

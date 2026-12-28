@@ -30,6 +30,13 @@ export default function CameraCapture({
     streamRef.current?.getTracks().forEach(t => t.stop())
   }, [])
 
+  // The <video> mounts only after the state flips to 'streaming' (and again on
+  // Re-take), so the stream is attached here rather than in open().
+  const attachVideo = (el) => {
+    videoRef.current = el
+    if (el && el.srcObject !== streamRef.current) el.srcObject = streamRef.current
+  }
+
   const stopStream = () => {
     streamRef.current?.getTracks().forEach(t => t.stop())
     streamRef.current = null
@@ -43,7 +50,6 @@ export default function CameraCapture({
         audio: false,
       })
       streamRef.current = stream
-      if (videoRef.current) videoRef.current.srcObject = stream
       setFacing(which); setState('streaming')
     } catch (e) {
       notice.error(`Could not access camera: ${e.message}`)
@@ -85,7 +91,7 @@ export default function CameraCapture({
     return (
       <div className="rounded-xl border border-line bg-surface-1/40 p-3 space-y-3">
         <div className="relative aspect-video rounded-lg overflow-hidden bg-bg">
-          <video ref={videoRef} autoPlay playsInline muted
+          <video ref={attachVideo} autoPlay playsInline muted
             className="w-full h-full object-cover"
             style={{ transform: facing === 'user' ? 'scaleX(-1)' : 'none' }} />
           <canvas ref={canvasRef} className="hidden" />
@@ -97,12 +103,12 @@ export default function CameraCapture({
         </div>
         <div className="flex items-center gap-2">
           <button onClick={takeShot}
-            className="flex-1 flex items-center justify-center gap-2 text-sm font-semibold px-4 py-2 rounded-lg text-black transition-colors"
+            className="max-sm:min-h-[44px] flex-1 flex items-center justify-center gap-2 text-sm font-semibold px-4 py-2 rounded-lg text-black transition-colors"
             style={{ background: accentColor }}>
             <CameraOutlined /> Snap
           </button>
           <button onClick={reset}
-            className="flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong transition-colors">
+            className="max-sm:min-h-[44px] flex items-center gap-1 text-xs font-semibold px-3 py-2 rounded-lg bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong transition-colors">
             <CloseOutlined /> Cancel
           </button>
         </div>
@@ -116,11 +122,11 @@ export default function CameraCapture({
         <img src={snap} alt="snapshot preview" className="w-full max-h-72 object-contain rounded-lg" />
         <div className="flex items-center gap-2">
           <button onClick={accept}
-            className="flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-emerald-500/40 transition-colors">
+            className="max-sm:min-h-[44px] flex-1 flex items-center justify-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-emerald-500/40 transition-colors">
             <CheckOutlined /> Use this
           </button>
           <button onClick={() => open(facing)}
-            className="flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong transition-colors">
+            className="max-sm:min-h-[44px] flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong transition-colors">
             <CloseOutlined /> Re-take
           </button>
         </div>
@@ -131,7 +137,7 @@ export default function CameraCapture({
   // idle
   return (
     <button onClick={() => open()}
-      className="flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg border border-line-strong hover:border-ink-3/60 bg-surface-1/60 hover:bg-surface-1 text-ink-1 transition-colors">
+      className="max-sm:min-h-[44px] flex items-center gap-2 text-xs font-semibold px-3 py-2 rounded-lg border border-line-strong hover:border-ink-3/60 bg-surface-1/60 hover:bg-surface-1 text-ink-1 transition-colors">
       <CameraOutlined style={{ color: accentColor }} />
       Use camera
     </button>

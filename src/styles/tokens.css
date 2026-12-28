@@ -123,6 +123,19 @@
   --radius: 20px;
 }
 
+/* ── Page top spacing ───────────────────────────────────────────────
+   --nav-bottom: where the fixed navbar pill ends (its offset + height).
+   .page-top: the padding that clears it. A layout that already sits under
+   the navbar (the AI section) sets a small --page-top for the pages inside
+   it; everywhere else the defaults apply. A page can shift its own default
+   with --page-top-base without breaking that. */
+:root { --nav-bottom: calc(70px + env(safe-area-inset-top, 0px)); }
+.page-top { padding-top: var(--page-top, var(--page-top-base, 7rem)); }
+@media (min-width: 640px) {
+  :root { --nav-bottom: calc(74px + env(safe-area-inset-top, 0px)); }
+  .page-top { padding-top: var(--page-top, var(--page-top-base, 8rem)); }
+}
+
 html {
   background: rgb(var(--bg-c));
   color: rgb(var(--ink-1-c));
@@ -338,6 +351,8 @@ html[data-tier="low"] .glass-sheen { display: none; }
    mount-time .page-fade-in is suppressed to avoid a double fade — it
    remains the fallback for unsupported browsers / popstate. */
 .vt-page   { view-transition-name: page; }
+/* On the glass element itself: on a parent it would stop the blur from
+   seeing the page behind it. */
 .vt-navbar { view-transition-name: navbar; }
 ::view-transition-old(root),
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
@@ -347,12 +362,26 @@ html[data-tier="low"] .glass-sheen { display: none; }
 ::view-transition-old(vt-card),
 ::view-transition-new(vt-card),
 ::view-transition-group(vt-card) { animation-duration: 260ms; }
-html.vt-nav .page-fade-in { animation: none; }
+/* Zero duration, not animation:none — removing the class would otherwise
+   start the fade from scratch and blink the finished page out and in. */
+html.vt-nav .page-fade-in { animation-duration: 0s; }
+/* The transition overlay must not swallow the next click. */
+::view-transition { pointer-events: none; }
+
+/* AI section sub-nav (styles/ai.css) is its own group: it stays live while
+   the page under it crossfades, and fades only when entering or leaving. */
+::view-transition-group(ai-subnav) { animation-duration: 0s; }
+::view-transition-old(ai-subnav) { animation: none; opacity: 0; }
+::view-transition-new(ai-subnav) { animation: none; }
+::view-transition-old(ai-subnav):only-child { animation: vt-fade-out 160ms var(--ease-out) both; opacity: 1; }
+::view-transition-new(ai-subnav):only-child { animation: page-fade-in 220ms var(--ease-out) both; }
+@keyframes vt-fade-out { to { opacity: 0; } }
 
 /* Theme toggle wipe: everything joins the root group (names zeroed) and
    useTheme animates a circular clip-path on the new snapshot. */
 html.theme-vt .vt-page,
-html.theme-vt .vt-navbar { view-transition-name: none !important; }
+html.theme-vt .vt-navbar,
+html.theme-vt .ai-subnav { view-transition-name: none !important; }
 html.theme-vt::view-transition-old(root) { z-index: 1; }
 html.theme-vt::view-transition-new(root) { z-index: 2147483646; }
 

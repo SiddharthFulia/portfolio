@@ -43,8 +43,9 @@ export default function useQueryState(key, defaultValue, opts = {}) {
   const update = useCallback((next) => {
     const resolved = typeof next === 'function' ? next(value) : next
     setValue(resolved)
-    setSearchParams((prev) => {
-      const sp = new URLSearchParams(prev)
+    setSearchParams(() => {
+      // the live URL, not `prev`: two setters in one tick both get the same `prev`
+      const sp = new URLSearchParams(window.location.search)
       const serialized = serialize(resolved)
       const isDefault = serialized === serialize(defaultValue)
       if (isDefault || resolved == null || resolved === '') sp.delete(key)

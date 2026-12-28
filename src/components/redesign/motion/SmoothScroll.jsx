@@ -7,12 +7,12 @@
 //     <AnimatedRoutes />
 //   </SmoothScroll>
 //
-// Pages with their own scroll container (/ai chat, /chess board) can opt out by
+// Pages with their own scroll container (/chess board) can opt out by
 // adding  data-lenis-prevent  to that element.
 //
 // APP-LIKE ROUTES stay on NATIVE scroll — games, canvas tools and editors own
-// their wheel/drag input (wheel-zoom on /pathfinding, orbit on /3d, gameplay
-// in /codex/*). Lenis intercepting the wheel there breaks the tool. Those
+// their wheel/drag input (wheel-zoom on /pathfinding, orbit on /ai/3d, gameplay
+// in /codex/*, the chat's own message list). Lenis intercepting the wheel there breaks the tool. Those
 // routes also get  html[data-route-kind="app"]  so tokens.css can drop the
 // film grain overlay (it sits over canvases and muddies them).
 //
@@ -28,9 +28,9 @@ export const useLenis = () => useContext(LenisContext);
 
 const NATIVE_PREFIXES = [
   "/codex", "/arcade", "/runner", "/game", "/pathfinding", "/routes",
-  "/3d", "/dragon", "/splat", "/room", "/physics", "/engineering",
+  "/ai/3d", "/ai/video/edit", "/ai/chat", "/physics", "/engineering",
   "/atoms", "/chernobyl", "/hand", "/hands", "/draw", "/gesture-memes",
-  "/gesture-hammy", "/simple-game", "/edit",
+  "/gesture-hammy", "/simple-game",
 ];
 
 const isAppRoute = (pathname) =>

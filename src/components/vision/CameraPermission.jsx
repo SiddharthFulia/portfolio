@@ -44,9 +44,11 @@ export default function CameraPermission({
   hue = 'var(--accent)',
   className = '',
 }) {
+  // The same screen shows a refused camera and anything else that stopped the start.
+  const denied = /denied|dismissed|not allowed|permission|blocked/i.test(String(error || ''))
   const Illustration = icon === 'face' ? FaceOutline : HandOutline
   return (
-    <div className={`absolute inset-0 z-10 grid place-items-center bg-bg/70 backdrop-blur-sm p-4 ${className}`}>
+    <div className={`absolute inset-0 z-10 grid place-items-center overflow-y-auto bg-bg/70 backdrop-blur-sm p-4 ${className}`}>
       <div className="glass-surface rounded-card max-w-sm w-full p-6 sm:p-8 text-center">
         {error ? (
           <>
@@ -55,16 +57,16 @@ export default function CameraPermission({
                 <path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /><path d="M2 2l20 20" />
               </svg>
             </div>
-            <h3 className="text-ink-1 font-semibold text-lg">Camera blocked</h3>
+            <h3 className="text-ink-1 font-semibold text-lg">{denied ? 'Camera blocked' : "Couldn't start"}</h3>
             <p className="text-ink-3 text-sm mt-2 leading-relaxed">{String(error)}</p>
-            <div className="mt-4 text-left rounded-lg border border-line bg-surface-2 p-3 text-xs text-ink-2 leading-relaxed">
+            {denied && <div className="mt-4 text-left rounded-lg border border-line bg-surface-2 p-3 text-xs text-ink-2 leading-relaxed">
               <p className="font-semibold text-ink-1 mb-1">To re-enable:</p>
               <ol className="list-decimal list-inside space-y-0.5">
                 <li>Click the camera icon in your browser&apos;s address bar</li>
                 <li>Choose &ldquo;Allow&rdquo; for this site</li>
                 <li>Press the button below to try again</li>
               </ol>
-            </div>
+            </div>}
             <Button variant="secondary" onClick={onStart} className="mt-5 min-h-[44px] px-6">
               Try again
             </Button>

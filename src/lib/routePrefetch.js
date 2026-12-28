@@ -14,17 +14,7 @@ const ROUTES = {
   '/chess': () => import('../pages/Chess'),
   '/chess-classic': () => import('../pages/ChessViz'),
   '/science': () => import('../pages/Science'),
-  '/vision': () => import('../pages/FaceDetection'),
-  '/face': () => import('../pages/FaceDetection'),
   '/explore': () => import('../pages/Explore'),
-  '/ai': () => import('../pages/AIChat'),
-  '/ai-video': () => import('../pages/AIVideo'),
-  '/video': () => import('../pages/AIVideo'),
-  '/image-enhancer': () => import('../pages/ImageEnhancer'),
-  '/enhance': () => import('../pages/ImageEnhancer'),
-  '/ai-studio': () => import('../pages/AIStudio'),
-  '/3d': () => import('../pages/Dragon3D'),
-  '/dragon': () => import('../pages/Dragon3D'),
   '/deepfake': () => import('../pages/Deepfake'),
   '/settings': () => import('../pages/Settings'),
   '/runner': () => import('../pages/Runner'),
@@ -41,38 +31,48 @@ const ROUTES = {
   '/osint': () => import('../pages/OsintHub'),
   '/tools': () => import('../pages/OsintHub'),
   '/qr': () => import('../pages/QRCompiler'),
-  '/summarizer': () => import('../pages/SummarizerPage'),
   '/yt-dl': () => import('../pages/YoutubeDl'),
   '/youtube': () => import('../pages/YoutubeDl'),
   '/hand': () => import('../pages/HandTracking'),
   '/hands': () => import('../pages/HandTracking'),
   '/draw': () => import('../pages/HandTracking'),
-  '/lipsync': () => import('../pages/LipSync'),
-  '/audio': () => import('../pages/AudioStudio'),
-  '/audio-studio': () => import('../pages/AudioStudio'),
-  '/splat': () => import('../pages/SplatViewer'),
-  '/showreel': () => import('../pages/Showreel'),
-  '/room': () => import('../pages/RoomDesign'),
-  '/edit': () => import('../pages/VideoEditor'),
-  '/edit/advanced': () => import('../pages/VideoEditorAdvanced'),
-  '/edit/library': () => import('../pages/VideoLibrary'),
-  '/realism': () => import('../pages/Realism'),
-  '/realism/library': () => import('../pages/RealismLibrary'),
   '/codex': () => import('../pages/Codex'),
+  // AI section — the shell (AISection) is in the entry chunk already.
+  '/ai': () => import('../pages/ai/AIHub'),
+  '/ai/chat': () => import('../pages/ai/AgentChat'),
+  '/ai/summarize': () => import('../pages/SummarizerPage'),
+  '/ai/video': () => import('../pages/AIVideo'),
+  '/ai/video?tab=cinema': () => Promise.all([import('../pages/AIVideo'), import('../pages/Cinema')]),
+  '/ai/video/realism': () => import('../pages/Realism'),
+  '/ai/video/realism/library': () => import('../pages/RealismLibrary'),
+  '/ai/video/lipsync': () => import('../pages/LipSync'),
+  '/ai/video/edit': () => import('../pages/VideoEditor'),
+  '/ai/video/edit/advanced': () => import('../pages/VideoEditorAdvanced'),
+  '/ai/video/edit/library': () => import('../pages/VideoLibrary'),
+  '/ai/video/showreel': () => import('../pages/Showreel'),
+  '/ai/image': () => import('../pages/ImageEnhancer'),
+  '/ai/audio': () => import('../pages/AudioStudio'),
+  '/ai/3d': () => import('../pages/Dragon3D'),
+  '/ai/3d/splat': () => import('../pages/SplatViewer'),
+  '/ai/3d/room': () => import('../pages/RoomDesign'),
+  '/ai/vision': () => import('../pages/FaceDetection'),
+  '/ai/vision/sentinel': () => import('../pages/Sentinel'),
 }
 
 const PREFIX_RULES = [
-  ['/ai-video/', () => import('../pages/AIVideoDetail')],
-  ['/image-enhancer/', () => import('../pages/ImageEnhancerDetail')],
-  ['/lipsync/', () => import('../pages/LipsyncDetail')],
-  ['/audio/', () => import('../pages/AudioDetail')],
-  ['/cinema/render/', () => import('../pages/CinemaRenderPage')],
-  ['/cinema/', () => import('../pages/CinemaDetail')],
-  ['/realism/job/', () => import('../pages/RealismJob')],
+  // most specific first — the first matching prefix wins
+  ['/ai/chat/', () => import('../pages/ai/AgentChat')],
+  ['/ai/video/cinema/render/', () => import('../pages/CinemaRenderPage')],
+  ['/ai/video/cinema/', () => import('../pages/CinemaDetail')],
+  ['/ai/video/realism/job/', () => import('../pages/RealismJob')],
+  ['/ai/video/lipsync/', () => import('../pages/LipsyncDetail')],
+  ['/ai/video/', () => import('../pages/AIVideoDetail')],
+  ['/ai/image/', () => import('../pages/ImageEnhancerDetail')],
+  ['/ai/audio/', () => import('../pages/AudioDetail')],
+  ['/ai/vision/sentinel/r/', () => import('../pages/SentinelReplay')],
   ['/qr/s/', () => import('../pages/QRShare')],
   ['/science/', () => import('../pages/ScienceModule')],
   ['/explore/', () => import('../pages/ExploreModule')],
-  ['/ai/', () => import('../pages/AIChat')],
   ['/algorithms/', () => import('../pages/AlgorithmsShell')],
   ['/codex/', () => import('../pages/Codex')],
   ['/chess/', () => import('../pages/ChessLive')],
@@ -81,8 +81,13 @@ const PREFIX_RULES = [
 
 const seen = new Set()
 
-export function prefetchRoute(pathname) {
-  if (!pathname || seen.has(pathname)) return
+// Takes a path or an in-app href; the query only matters for the few
+// entries above that name one.
+export function prefetchRoute(href) {
+  if (!href) return
+  const path = href.split('#')[0]
+  const pathname = ROUTES[path] ? path : path.split('?')[0]
+  if (seen.has(pathname)) return
   seen.add(pathname)
   let importer = ROUTES[pathname]
   if (!importer) {
@@ -106,7 +111,7 @@ export function installRoutePrefetch() {
     if (!a) return
     const href = a.getAttribute('href')
     if (!href || !href.startsWith('/') || href.startsWith('//')) return
-    prefetchRoute(href.split(/[?#]/)[0])
+    prefetchRoute(href)
   }
   document.addEventListener('pointerover', onIntent, { passive: true })
   document.addEventListener('focusin', onIntent, { passive: true })

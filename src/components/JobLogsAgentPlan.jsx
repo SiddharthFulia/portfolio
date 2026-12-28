@@ -61,7 +61,7 @@ const bucketLogs = (logs) => {
  */
 const groupStatus = ({ hasLogs, laterHasLogs, jobStatus, isActiveGroup }) => {
   if (jobStatus === 'failed' && isActiveGroup && hasLogs) return 'failed'
-  if (jobStatus === 'completed') return hasLogs || laterHasLogs ? 'completed' : 'pending'
+  if (jobStatus === 'completed') return 'completed'
   if (laterHasLogs) return 'completed'
   if (hasLogs) return 'in-progress'
   return 'pending'
@@ -92,8 +92,9 @@ export default function JobLogsAgentPlan({
 
     const tick = async () => {
       try {
-        const { data } = await fetchJobLogs(lane, jobId, sinceRef.current, 80)
-        if (!mountedRef.current) return
+        const since = sinceRef.current
+        const { data } = await fetchJobLogs(lane, jobId, since, 80)
+        if (!mountedRef.current || since !== sinceRef.current) return   // an overlapping request already added these
         const incoming = Array.isArray(data?.logs) ? data.logs : []
         if (incoming.length > 0) {
           setLogs((prev) => [...prev, ...incoming])

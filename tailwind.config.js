@@ -19,6 +19,9 @@
  * strong) AND the kit's DEFAULT + ink scalar forms. `rose: { brand }` is an
  * extend-merge over Tailwind's default rose-50..900 scale — both still resolve.
  */
+// Colours that already carry their own transparency, so `border-line/60` works too.
+const mix = (name) => ({ opacityValue = 1 }) => `color-mix(in srgb, var(${name}) calc(${opacityValue} * 100%), transparent)`;
+
 export default {
   content: [
     "./index.html",
@@ -26,6 +29,7 @@ export default {
   ],
   theme: {
     extend: {
+      opacity: { 8: '0.08', 12: '0.12', 22: '0.22' },
       colors: {
         // Legacy aliases — kept so any older component still resolves. New code
         // should prefer the semantic tokens below.
@@ -59,8 +63,8 @@ export default {
         // every border at once. Legacy class names (border-line,
         // border-line-strong) resolve here unchanged.
         line: {
-          DEFAULT: "var(--line)",        // ~rgba(255,255,255,0.08) — hairline
-          strong:  "var(--line-strong)", // ~rgba(255,255,255,0.16) — emphasis
+          DEFAULT: mix("--line"),        // ~rgba(255,255,255,0.08) — hairline
+          strong:  mix("--line-strong"), // ~rgba(255,255,255,0.16) — emphasis
         },
 
         // ─── Semantic: accents ────────────────────────────────────────

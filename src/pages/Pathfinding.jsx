@@ -386,8 +386,9 @@ function* bidirectional(adj, revAdj, src, dst) {
 
 // Bidirectional A* — same shape, but the heap key is f = g + h and the
 // heuristic on each side aims at the opposite endpoint. Termination
-// follows Pohl's condition: stop when the sum of the top-of-heap f
-// values is ≥ the current best meet cost.
+// follows Pohl's condition: every f is a lower bound on a whole src → dst
+// route, so stop once either side's lowest f is ≥ the best meet cost.
+// (Summing the two, as plain bidirectional Dijkstra does, stops too early.)
 function* bidirectionalAstar(adj, revAdj, nodes, src, dst) {
   const nSrc = nodes.get(src), nDst = nodes.get(dst)
   const hF = (id) => haversine(nodes.get(id), nDst)
@@ -422,7 +423,7 @@ function* bidirectionalAstar(adj, revAdj, nodes, src, dst) {
       if (total < best) { best = total; meet = u }
     }
     // Pohl termination on f-values.
-    if (heapF.size && heapB.size && (heapF.a[0].key + heapB.a[0].key) >= best) {
+    if (heapF.size && heapB.size && Math.max(heapF.a[0].key, heapB.a[0].key) >= best) {
       return { found: meet !== null, meet, prevF, prevB, distF: gF, distB: gB, edgesRelaxed }
     }
 
@@ -447,88 +448,69 @@ function* bidirectionalAstar(adj, revAdj, nodes, src, dst) {
   return { found: meet !== null, meet, prevF, prevB, distF: gF, distB: gB, edgesRelaxed }
 }
 
-// IDA* — iterative deepening on the f = g + h cutoff. Depth-limited DFS
-// per iteration; the threshold is raised to the minimum f-value that
-// exceeded the current bound on the previous pass. Optimal, memory-cheap.
+// IDA* — iterative deepening on the f = g + h cutoff. Depth-first search
+// per pass, never following a node whose f is over the bound; the bound
+// then rises and the search starts again from src.
 //
-// We cap the iteration count to keep the generator from running forever
-// on pathological inputs (e.g. disconnected components). The animator
-// counts each visited-node expansion as one step so the UI stays lively.
+// Textbook IDA* raises the bound to the lowest f it had to cut. On a road
+// graph every f is different, so that means thousands of passes. Instead:
+//   1. The bound grows by at least STEP metres per pass.
+//   2. A table of the best g seen at each node cuts any longer way to it.
+//      It carries over between passes: the shorter way was under the old
+//      bound, so this pass is sure to find it again.
+//   3. Once dst is reached, its cost becomes the bound and the pass runs
+//      to the end, so the STEP overshoot can't cost optimality.
 function* idaStar(adj, nodes, src, dst) {
   const nDst = nodes.get(dst)
-  // IDA* on graphs with many distinct f-values (like a road network
-  // with per-metre integer edge weights + fractional haversine) is
-  // pathologically slow — the outer threshold advances by tiny epsilons
-  // and re-explores exponential subtrees each pass.
-  //
-  // Two-step fix (was previously bucketed-only; that alone still
-  // thrashed on real OSM road graphs and returned found:false):
-  //   1. Bucketed IDA* — coarsen g AND h to BUCKET so the f-bound
-  //      jumps by ≥ BUCKET metres per outer pass.
-  //   2. Per-pass best-g pruning — cache the best g seen at every
-  //      node THIS pass; skip revisits that don't improve. This
-  //      collapses the O(b^d) DFS to something closer to O(V·d)
-  //      without losing optimality (slack bounded by BUCKET·d).
-  // On a 1400-node road-like graph IDA* used to hit MAX_ITERS with
-  // no path; now completes in ~110ms with ratio ≈ 1.02 vs Dijkstra.
-  const BUCKET = 500      // metres
-  const h = (id) => Math.ceil(haversine(nodes.get(id), nDst) / BUCKET) * BUCKET
-  const b = (w) => Math.ceil(w / BUCKET) * BUCKET      // bucket a raw edge weight
-  const MAX_ITERS = 2_000_000
-  let expansions = 0
+  const hCache = new Map()
+  const h = (id) => {
+    let v = hCache.get(id)
+    if (v === undefined) { v = haversine(nodes.get(id), nDst); hCache.set(id, v) }
+    return v
+  }
+  const STEP = Math.max(250, h(src) * 0.05)   // metres
   let edgesRelaxed = 0
-
   let threshold = h(src)
-  const outerCap = 80
-  let lastPrev = new Map()
-  const bestG = new Map()   // per-pass: best g reached at each node
+  const bestG = new Map([[src, 0]])
+  const seenIn = new Map()            // last pass that reached the node with bestG
+  const prev = new Map()
 
-  for (let outer = 0; outer < outerCap; outer++) {
+  for (let pass = 1; ; pass++) {
     let nextThreshold = Infinity
-    bestG.clear(); bestG.set(src, 0)
-    const stack = [{ id: src, g: 0, iter: 0 }]
-    const prev = new Map()
-    const onPath = new Set([src])
-    let found = null
+    let best = Infinity               // cost of the best route found this pass
+    const stack = [{ id: src, g: 0 }]
 
     while (stack.length) {
-      const top = stack[stack.length - 1]
-      if (top.iter === 0) {
-        expansions++
-        yield { u: top.id, dist: top.g, edgesRelaxed }
-        if (top.id === dst) { found = true; break }
-        if (expansions > MAX_ITERS) return { found: false, prev, edgesRelaxed }
+      const { id: u, g } = stack.pop()
+      if (g > bestG.get(u) || g + h(u) >= best) continue   // superseded since it was pushed
+      yield { u, dist: g, edgesRelaxed }
+      if (u === dst) { best = g; continue }
+      const next = []
+      for (const { to: v, w } of adj.get(u) || []) {
+        edgesRelaxed++
+        const ng = g + w
+        const seen = bestG.get(v)
+        if (seen !== undefined && (seen < ng || (seen === ng && seenIn.get(v) === pass))) continue
+        const f = ng + h(v)
+        if (f > threshold) {
+          if (f < nextThreshold) nextThreshold = f
+          continue
+        }
+        if (f >= best) continue
+        bestG.set(v, ng)
+        seenIn.set(v, pass)
+        prev.set(v, u)
+        next.push({ id: v, g: ng, f })
       }
-      const edges = adj.get(top.id) || []
-      if (top.iter >= edges.length) {
-        onPath.delete(top.id)
-        stack.pop()
-        continue
-      }
-      const { to: v, w } = edges[top.iter++]
-      edgesRelaxed++
-      if (onPath.has(v)) continue
-      const ng = top.g + b(w)
-      // Prune if we've already reached v with equal-or-better g this pass.
-      const seenG = bestG.get(v)
-      if (seenG !== undefined && seenG <= ng) continue
-      const f = ng + h(v)
-      if (f > threshold) {
-        if (f < nextThreshold) nextThreshold = f
-        continue
-      }
-      bestG.set(v, ng)
-      prev.set(v, top.id)
-      onPath.add(v)
-      stack.push({ id: v, g: ng, iter: 0 })
+      // Lowest f on top of the stack, so the dive heads for the goal.
+      next.sort((x, y) => y.f - x.f)
+      for (const n of next) stack.push(n)
     }
 
-    lastPrev = prev
-    if (found) return { found: true, prev, edgesRelaxed }
-    if (nextThreshold === Infinity) break
-    threshold = nextThreshold
+    if (best < Infinity) return { found: true, prev, edgesRelaxed }
+    if (nextThreshold === Infinity) return { found: false, prev, edgesRelaxed }
+    threshold = Math.max(nextThreshold, threshold + STEP)
   }
-  return { found: false, prev: lastPrev, edgesRelaxed }
 }
 
 // Greedy Best-First — pop by heuristic only, no path cost. Fast but
@@ -595,67 +577,55 @@ function* uniformCost(adj, src, dst) {
 // Fringe Search — a cache-friendlier IDA* variant. We keep two lists:
 // `now` (current threshold) and `later` (nodes that missed by a bit).
 // Between passes we swap and raise the threshold to the minimum f in
-// `later`.
+// `later`, by at least STEP metres so that a road graph, where every f is
+// different, doesn't need a pass per node.
 //
-// Two fixes (was previously broken on real road graphs — returned
-// found:false because MAX_ITERS ran out first):
-//   1. Bucket BOTH g and h so the threshold advances in BUCKET-metre
-//      steps, not floating-point epsilons. Real g is kept unbucketed
-//      for path cost; a parallel bg (bucketed g) drives f-checks.
-//   2. Deque-style head pointer replaces O(n) Array.shift().
-//   3. visited set prevents re-yielding the same node once it clears
-//      the threshold (previously each "now" cycle re-yielded).
+// A node is expanded again whenever a shorter way to it turns up, and the
+// search ends only when nothing under the threshold can beat the route in
+// hand. Both are needed for the result to be the shortest route.
 function* fringe(adj, nodes, src, dst) {
   const nDst = nodes.get(dst)
-  const BUCKET = 200
-  const bh = (id) => Math.ceil(haversine(nodes.get(id), nDst) / BUCKET) * BUCKET
-  const bw = (w) => Math.ceil(w / BUCKET) * BUCKET
-  const g  = new Map([[src, 0]])
-  const bg = new Map([[src, 0]])
+  const h = (id) => haversine(nodes.get(id), nDst)
+  const STEP = 100   // metres
+  const g = new Map([[src, 0]])
   const prev = new Map()
-  const visited = new Set()
-  let threshold = bh(src)
+  const doneG = new Map()   // g each node was last expanded with
+  let threshold = h(src)
   let now = [src]
   let later = []
   let edgesRelaxed = 0
-  const MAX_PASSES = 1000
 
-  for (let outer = 0; outer < MAX_PASSES; outer++) {
+  while (now.length) {
     let nextThreshold = Infinity
-    let head = 0
-    while (head < now.length) {
-      const u = now[head++]
+    for (let head = 0; head < now.length; head++) {
+      const u = now[head]
       const gu = g.get(u)
-      if (gu === undefined) continue
-      const fu = bg.get(u) + bh(u)
+      if (doneG.has(u) && doneG.get(u) <= gu) continue
+      const fu = gu + h(u)
+      if (fu >= (g.get(dst) ?? Infinity) && u !== dst) continue
       if (fu > threshold) {
         if (fu < nextThreshold) nextThreshold = fu
         later.push(u)
         continue
       }
-      if (visited.has(u)) continue
-      visited.add(u)
+      doneG.set(u, gu)
       yield { u, dist: gu, edgesRelaxed }
-      if (u === dst) return { found: true, prev, edgesRelaxed }
-      const edges = adj.get(u) || []
-      const bgu = bg.get(u)
-      for (const { to: v, w } of edges) {
+      if (u === dst) continue
+      for (const { to: v, w } of adj.get(u) || []) {
         edgesRelaxed++
         const ng = gu + w
-        const nbg = bgu + bw(w)
         const cur = g.get(v)
         if (cur === undefined || ng < cur) {
           g.set(v, ng)
-          bg.set(v, nbg)
           prev.set(v, u)
-          if (!visited.has(v)) now.push(v)
+          now.push(v)
         }
       }
     }
-    if (!later.length) break
+    if (doneG.has(dst)) return { found: true, prev, edgesRelaxed }
     now = later
     later = []
-    threshold = nextThreshold === Infinity ? threshold + BUCKET : nextThreshold
+    threshold = Math.max(nextThreshold, threshold + STEP)
   }
   return { found: false, prev, edgesRelaxed }
 }
@@ -735,9 +705,9 @@ function buildContractedGraph(adj) {
 
   // For each junction u, walk each outgoing edge, following degree-2
   // chains until we land on another junction. Emit ONE super-edge
-  // (u → j, sumWeight, waypoints[]).
+  // (u → j, sumWeight, waypoints[]). The waypoints live on the edge: two
+  // streets often join the same pair of junctions, so "u_v" isn't unique.
   const superAdj = new Map()
-  const superWaypoints = new Map()   // key = "u_v" → [waypoints…]
   for (const [u, edges] of adj) {
     if (!isJunction(u)) continue
     for (const { to: firstV, w: firstW } of edges) {
@@ -764,15 +734,14 @@ function buildContractedGraph(adj) {
         guard.add(cur)
       }
       if (!superAdj.has(u)) superAdj.set(u, [])
-      superAdj.get(u).push({ to: cur, w: sum })
-      superWaypoints.set(`${u}_${cur}`, way)
+      superAdj.get(u).push({ to: cur, w: sum, way })
     }
   }
-  return { superAdj, superWaypoints, isJunction }
+  return { superAdj, isJunction }
 }
 
 function* jpsHighway(adj, nodes, src, dst) {
-  const { superAdj, superWaypoints, isJunction } = buildContractedGraph(adj)
+  const { superAdj, isJunction } = buildContractedGraph(adj)
   const goal = nodes.get(dst)
   const h = (id) => haversine(nodes.get(id), goal)
   const g = new Map([[src, 0]])
@@ -814,8 +783,7 @@ function* jpsHighway(adj, nodes, src, dst) {
         way.push(cur)
         guard.add(cur)
       }
-      out.push({ to: cur, w: sum })
-      superWaypoints.set(`${u}_${cur}`, way)
+      out.push({ to: cur, w: sum, way })
     }
     return out
   }
@@ -836,11 +804,11 @@ function* jpsHighway(adj, nodes, src, dst) {
     yield { u, dist: g.get(u), edgesRelaxed }
     if (u === dst) return { found: true, prev, meta, edgesRelaxed }
     const gu = g.get(u)
-    for (const { to: v, w } of outEdges(u)) {
+    for (const { to: v, w, way: fullWay } of outEdges(u)) {
       edgesRelaxed++
       let target = v
       let ew = w
-      const way = superWaypoints.get(`${u}_${v}`)
+      let way = fullWay
       if (v !== dst && way && containsDst(way)) {
         // Rewrite the super-edge to terminate at dst.
         let acc = 0
@@ -858,7 +826,7 @@ function* jpsHighway(adj, nodes, src, dst) {
         if (ok) {
           target = dst
           ew = acc
-          superWaypoints.set(`${u}_${dst}`, truncated)
+          way = truncated
         }
       }
       if (visited.has(target)) continue
@@ -867,8 +835,7 @@ function* jpsHighway(adj, nodes, src, dst) {
       if (cur === undefined || ng < cur) {
         g.set(target, ng)
         prev.set(target, u)
-        const w2 = superWaypoints.get(`${u}_${target}`)
-        if (w2) meta.set(target, w2)
+        meta.set(target, way)
         heap.push({ id: target, key: ng + h(target) })
       }
     }
@@ -1041,6 +1008,15 @@ function nearestNode(nodes, lat, lng) {
     if (d2 < best) { best = d2; bestId = id }
   }
   return bestId
+}
+
+// Same, but null when even the nearest node is far away: a GPS fix or a
+// geocoder hit in another city must not be pinned to this city's edge.
+const OFF_GRAPH_M = 5000
+function nearestNodeInCity(nodes, lat, lng) {
+  const id = nearestNode(nodes, lat, lng)
+  if (id == null || haversine(nodes.get(id), { lat, lng }) > OFF_GRAPH_M) return null
+  return id
 }
 
 // ─── Algorithm metadata + palette ─────────────────────────────
@@ -2384,6 +2360,16 @@ export default function Pathfinding() {
       return { tx, ty, scale: newScale }
     })
   }
+  // React registers onWheel as passive, so preventDefault is ignored there
+  // and the page scrolled away while zooming. Bind it natively instead.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    canvas.addEventListener('wheel', onCanvasWheel, { passive: false })
+    return () => canvas.removeEventListener('wheel', onCanvasWheel)
+    // onCanvasWheel only touches refs and setTransform, so once is enough
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Touch — two-finger pinch (zoom) + single-finger pan.
   function distance(t1, t2) {
@@ -2420,8 +2406,7 @@ export default function Pathfinding() {
       }
     }
   }
-  function onTouchMove(e) {
-    e.preventDefault()
+  function onTouchMove(e) {   // touch-action: none already stops page scroll
     const rect = canvasRef.current.getBoundingClientRect()
     if (e.touches.length === 2 && pinchRef.current.active) {
       const d = distance(e.touches[0], e.touches[1])
@@ -2794,7 +2779,9 @@ export default function Pathfinding() {
       // verdict tag downstream reads this string directly.
       let verdict = r.stopped ? 'stopped' : (r.timedOut ? 'timeout' : 'failed')
       if (r.found) {
-        if (info?.optimal || (ratio !== null && Math.abs(1 - ratio) < 0.001)) verdict = 'optimal'
+        // Judge the route that came back; the algorithm's own promise only
+        // counts when there is no Dijkstra row to measure against.
+        if (ratio !== null ? Math.abs(1 - ratio) < 0.001 : info?.optimal) verdict = 'optimal'
         else if (ratio !== null && ratio >= 0.95) verdict = 'near-optimal'
         else verdict = 'suboptimal'
       }
@@ -2804,11 +2791,12 @@ export default function Pathfinding() {
 
   const sortedRows = useMemo(() => {
     const arr = [...enrichedRows]
+    // Rows with nothing to rank (no route found) stay at the bottom.
+    const val = (r) => (sortKey === 'pathKm' && !r.found ? null : r[sortKey])
     arr.sort((a, b) => {
-      const va = a[sortKey], vb = b[sortKey]
-      const na = va == null ? Infinity : va
-      const nb = vb == null ? Infinity : vb
-      return sortDir === 'asc' ? na - nb : nb - na
+      const va = val(a), vb = val(b)
+      if (va == null || vb == null) return (va == null) - (vb == null)
+      return sortDir === 'asc' ? va - vb : vb - va
     })
     return arr
   }, [enrichedRows, sortKey, sortDir])
@@ -3045,7 +3033,7 @@ export default function Pathfinding() {
 
       const g = graphRef.current
       if (!g) return
-      const id = nearestNode(g.nodes, picked.lat, picked.lng)
+      const id = nearestNodeInCity(g.nodes, picked.lat, picked.lng)
       if (id == null) {
         notify.error('No nearby graph node — try another pick.', { title: 'Off-graph', key: 'pf-ai-offgraph' })
         return
@@ -3098,9 +3086,9 @@ export default function Pathfinding() {
     const apply = (latitude, longitude) => {
       const g = graphRef.current
       if (!g) { setGeoBusy((s) => ({ ...s, [which]: false })); return }
-      const id = nearestNode(g.nodes, latitude, longitude)
+      const id = nearestNodeInCity(g.nodes, latitude, longitude)
       if (id == null) {
-        notify.error("You're outside this city's road graph.", { title: 'Off-graph', key: 'pf-geo-off' })
+        notify.error(`You're outside the ${currentCityLabel || 'loaded'} road graph. Switch to your city first.`, { title: 'Off-graph', key: 'pf-geo-off' })
         setGeoBusy((s) => ({ ...s, [which]: false }))
         return
       }
@@ -3362,7 +3350,11 @@ export default function Pathfinding() {
   // the very first paint after "ready" already carry labels without
   // waiting for the user to pan.
   useEffect(() => {
-    if (!showLabels) { setLabels([]); return }
+    if (!showLabels) {
+      setLabels([])
+      labelsFetchRef.current.key = ''   // else turning them back on is skipped as a repeat
+      return
+    }
     if (status !== 'ready') return
     requestLabels({ immediate: true })
   }, [showLabels, status, citySlug, requestLabels])
@@ -3965,7 +3957,7 @@ export default function Pathfinding() {
               onMouseMove={onCanvasMouseMove}
               onMouseUp={onCanvasMouseUp}
               onMouseLeave={() => (dragRef.current.active = false)}
-              onWheel={onCanvasWheel}
+              data-lenis-prevent
               onTouchStart={onTouchStart}
               onTouchMove={onTouchMove}
               onTouchEnd={onTouchEnd}
@@ -4002,7 +3994,7 @@ export default function Pathfinding() {
             })()}
             {/* Legend — hidden in fullscreen to reclaim real estate. */}
             {!isFullscreen && (
-              <div className='absolute top-2 left-2 flex flex-wrap gap-2 text-[10px] font-mono text-ink-2 px-3 py-1.5 rounded-lg glass-surface'>
+              <div className='absolute top-14 sm:top-2 left-2 flex flex-wrap gap-2 text-[10px] font-mono text-ink-2 px-3 py-1.5 rounded-lg glass-surface'>
                 <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--cat-game)' }} /> Start</span>
                 <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--rose)' }} /> End</span>
                 <span className='flex items-center gap-1'><span className='w-2 h-2 rounded-full' style={{ background: 'var(--cat-eng)' }} /> Visited</span>

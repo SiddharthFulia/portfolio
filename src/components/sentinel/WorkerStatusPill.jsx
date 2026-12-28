@@ -13,14 +13,14 @@ export default function WorkerStatusPill({ online }) {
   }
   if (online) {
     return (
-      <span className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-accent-emerald/40 bg-accent-emerald/10 text-[11px] font-mono text-accent-emerald'>
+      <span className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-accent-emerald/40 bg-accent-emerald/10 text-[11px] font-mono text-ink-1'>
         <span aria-hidden className='w-1.5 h-1.5 rounded-full bg-accent-emerald motion-safe:animate-pulse' />
         GPU online
       </span>
     )
   }
   return (
-    <span className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-accent-rose/40 bg-accent-rose/10 text-[11px] font-mono text-accent-rose'>
+    <span className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-accent-rose/40 bg-accent-rose/10 text-[11px] font-mono text-rose-brand'>
       <span aria-hidden className='w-1.5 h-1.5 rounded-full bg-accent-rose' />
       GPU offline
     </span>

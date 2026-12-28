@@ -1,13 +1,6 @@
 export const ENDPOINTS = {
-  // Health
-  HEALTH: '/api/health',
-  STATS: '/api/stats',
-
   // AI
-  CHAT: '/api/chat',
-  AI: '/api/ai',
   GROQ: '/api/groq',
-  GEMINI: '/api/gemini',
   GEMINI_VISION: '/api/gemini/vision',
   PROMPT_COACH: '/api/ai/prompt-coach',
   GENERATE_IMAGE: '/api/generate-image',
@@ -38,9 +31,6 @@ export const ENDPOINTS = {
   AUDIO_LIST:           '/api/audio/list',
   AUDIO_BULK:           '/api/audio/bulk',
   STT:                  '/api/stt',                // Speech-to-Text (Whisper / HF)
-  CHAT_CONVERSATIONS:   '/api/chat/conversations',
-  CHAT_STATUS:          '/api/chat/status',        // /:jobId
-  CHAT_LOCAL_MODELS:    '/api/chat/local-models',
   CINEMA:               '/api/cinema',
   CINEMA_STATUS:        '/api/cinema/status',
   CINEMA_LIST:          '/api/cinema/list',
@@ -59,8 +49,6 @@ export const ENDPOINTS = {
   DEEPFAKE_STATUS:      '/api/deepfake/status',
   DEEPFAKE_LIST:        '/api/deepfake/list',
   // Runner game — hand-gesture endless runner
-  GAMES_PLAYERS:        '/api/games/players',
-  GAMES_PLAYER:         '/api/games/players',   // /:idOrName appended at call site
   GAMES_SCORES:         '/api/games/scores',
   // Chess (Stockfish via BE)
   CHESS_BEST_MOVE:      '/api/chess/best-move',
@@ -68,7 +56,6 @@ export const ENDPOINTS = {
   CHESS_PLAY:           '/api/chess/play',
   CHESS_STATUS:         '/api/chess/status',
   CHESS_GAMES:          '/api/chess/games',       // /:id appended at call site for one-game ops
-  CHESS_COLLECTIONS:    '/api/chess/collections',
   CHESS_MATCHES:        '/api/chess/matches',     // /:id, /:id/join, /:id/move, /:id/resign appended at call site
   CHESS_OPENINGS:       '/api/chess/openings',    // /:slug appended at call site for detail
   CHESS_OPENINGS_EXPLORER: '/api/chess/openings/explorer', // BE proxy to lichess masters DB
@@ -118,13 +105,11 @@ export const ENDPOINTS = {
   // Manual triggers for scheduled crons — Settings → Keep-alive tab
   ADMIN_CITY_GRAPHS_CRON_TRIGGER: '/api/admin/city-graphs/cron/trigger',
   JOB_LOGS:             '/api/job-logs',   // /:lane/:jobId?since=<ms>&limit=80
-  EXPORT:               '/api/export',     // POST { format, rows|content, title, filename }
 
   // Vision
   FACE_ANALYZE: '/api/face-analyze',
   DETECT_OBJECTS: '/api/detect-objects',
   FACE_HEALTH: '/api/face-health',
-  VISION_DEEP_ANALYZE: '/api/vision/deep-analyze',
 
   // NASA — direct proxied endpoints (api.nasa.gov/*)
   APOD: '/api/nasa/planetary/apod',
@@ -147,21 +132,14 @@ export const ENDPOINTS = {
   TECHTRANSFER: '/api/proxy/techtransfer',
   POKEMON_LIST: '/api/proxy/pokemon',
   POKEMON_DETAIL: '/api/proxy/pokemon-detail',
-  ARTWORKS: '/api/proxy/artworks',
-  WEATHER: '/api/proxy/weather',
-  FORECAST: '/api/proxy/forecast',
-  SUNRISE: '/api/proxy/sunrise',
   RICKMORTY: '/api/proxy/rickmorty',
-  RICKMORTY_DETAIL: '/api/proxy/rickmorty-detail',
   RANDOM_DOG: '/api/proxy/randomdog',
   DOG_BREEDS: '/api/proxy/dogbreeds',
   DOG_BREED: '/api/proxy/dogbreed',
   QUOTES: '/api/proxy/quotes',
   COUNTRIES: '/api/proxy/countries',
-  COUNTRY: '/api/proxy/country',
   MEMES: '/api/proxy/memes',
   LAUNCHES: '/api/proxy/launches',
-  FOODISH: '/api/proxy/foodish',
   MTG: '/api/proxy/mtg',
   GITHUB_USER:          '/api/proxy/github-user',
   GITHUB_REPOS:         '/api/proxy/github-repos',

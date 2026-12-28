@@ -1,4 +1,4 @@
-// SentinelReplay — /sentinel/r/:id
+// SentinelReplay — /ai/vision/sentinel/r/:id
 //
 // Post-session review for one Sentinel recording. Loads the recording row
 // (raw/annotated/events URLs + stats), then plays either:
@@ -65,7 +65,7 @@ const LAYER_DEFS = [
 function Stat({ icon, label, value }) {
   return (
     <div className="flex items-center gap-2 px-3 py-2 rounded-card bg-surface-1/60 border border-line">
-      <span className="text-accent-amber text-sm">{icon}</span>
+      <span className="text-accent text-sm">{icon}</span>
       <div className="leading-tight">
         <div className="text-[10px] uppercase tracking-wider text-ink-3">{label}</div>
         <div className="text-sm font-mono text-ink-1">{value}</div>
@@ -82,6 +82,7 @@ export default function SentinelReplay() {
   const [eventsIndex, setEventsIndex] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
+  const [attempt, setAttempt] = useState(0)
   const [source, setSource] = useState('raw')
   const [layers, setLayers] = useState({ people: true, faces: true, fire: true, custom: true, trails: true })
   const [currentMs, setCurrentMs] = useState(0)
@@ -98,6 +99,8 @@ export default function SentinelReplay() {
 
   useEffect(() => {
     let cancelled = false
+    setLoading(true)
+    setLoadError(null)
     ;(async () => {
       try {
         const data = await get(`${ENDPOINTS.SENTINEL_RECORDINGS}/${id}`)
@@ -117,14 +120,13 @@ export default function SentinelReplay() {
       } catch (e) {
         if (!cancelled) {
           setLoadError(e.message || 'Failed to load recording')
-          notice.error(e.message || 'Failed to load recording')
         }
       } finally {
         if (!cancelled) setLoading(false)
       }
     })()
     return () => { cancelled = true }
-  }, [id])
+  }, [id, attempt])
 
   const overlayActive = source === 'raw' && !!eventsIndex
 
@@ -182,7 +184,7 @@ export default function SentinelReplay() {
         try {
           await del(`${ENDPOINTS.SENTINEL_RECORDINGS}/${id}`)
           notice.success('Recording deleted')
-          navigate('/sentinel')
+          navigate('/ai/vision/sentinel?tab=recordings')
         } catch (e) {
           notice.error(e.message || 'Delete failed')
           setDeleting(false)
@@ -208,12 +210,15 @@ export default function SentinelReplay() {
 
   if (loadError || !rec) {
     return (
-      <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
+      <div className="min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6">
         <div className="max-w-4xl mx-auto space-y-4">
-          <Link to="/sentinel" className="text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1 min-h-[44px]">
-            <ArrowLeftOutlined /> Back to Sentinel
+          <Link to="/ai/vision/sentinel?tab=recordings" className="text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1 min-h-[44px]">
+            <ArrowLeftOutlined /> Back to recordings
           </Link>
-          <Empty description={<span className="text-ink-2">{loadError || 'Recording not found'}</span>} />
+          <h1 className="sr-only">Recording replay</h1>
+          <Empty description={<span className="text-ink-2">{loadError || 'Recording not found'}</span>}>
+            <Button onClick={() => setAttempt((n) => n + 1)} className="min-h-[44px]">Try again</Button>
+          </Empty>
         </div>
       </div>
     )
@@ -222,12 +227,12 @@ export default function SentinelReplay() {
   const videoSrc = source === 'raw' ? (rec.rawUrl || rec.annotatedUrl) : (rec.annotatedUrl || rec.rawUrl)
 
   return (
-    <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
+    <div className="min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6">
       <div className="max-w-5xl mx-auto space-y-4">
 
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <Link to="/sentinel" className="text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1 min-h-[44px]">
-            <ArrowLeftOutlined /> Back to Sentinel
+          <Link to="/ai/vision/sentinel?tab=recordings" className="text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1 min-h-[44px]">
+            <ArrowLeftOutlined /> Back to recordings
           </Link>
           <Button
             variant="danger"
@@ -272,7 +277,7 @@ export default function SentinelReplay() {
                     onClick={() => setLayers((l) => ({ ...l, [key]: !l[key] }))}
                     className={`min-h-[44px] min-w-[64px] ${
                       key === 'custom' && layers[key]
-                        ? '!bg-violet-500/15 !border-violet-400/50 !text-violet-300 hover:!bg-violet-500/25'
+                        ? '!bg-violet-500/15 !border-violet-400/50 !text-violet-500 hover:!bg-violet-500/25'
                         : ''
                     }`}
                   >
@@ -398,7 +403,7 @@ export default function SentinelReplay() {
                       onClick={() => seek(a.pts)}
                       className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2 rounded-card bg-surface-2/60 border border-line hover:border-accent-rose/50 text-left cursor-pointer"
                     >
-                      <span className={`text-xs font-mono font-semibold uppercase ${a.type === 'fire' ? 'text-red-400' : 'text-orange-400'}`}>
+                      <span className={`text-xs font-mono font-semibold uppercase ${a.type === 'fire' ? 'text-red-500' : 'text-accent'}`}>
                         {a.type}
                       </span>
                       <span className="text-xs text-ink-2 font-mono">

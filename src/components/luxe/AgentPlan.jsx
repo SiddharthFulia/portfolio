@@ -136,15 +136,15 @@ export default function AgentPlan({
   const statusBadgeClass = (status) => {
     switch (status) {
       case 'completed':
-        return 'bg-green-500/20 text-green-300 border border-green-500/30'
+        return 'bg-green-500/20 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-green-500/30'
       case 'in-progress':
-        return 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+        return 'bg-blue-500/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-blue-500/30'
       case 'need-help':
-        return 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30'
+        return 'bg-yellow-500/20 text-accent border border-yellow-500/30'
       case 'failed':
-        return 'bg-red-500/20 text-red-300 border border-red-500/30'
+        return 'bg-red-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-red-500/30'
       default:
-        return 'bg-gray-700/60 text-ink-2 border border-gray-700'
+        return 'bg-surface-2 text-ink-2 border border-line'
     }
   }
 
@@ -158,7 +158,7 @@ export default function AgentPlan({
   }
 
   return (
-    <div className={`bg-bg text-gray-100 h-full overflow-auto p-2 ${className}`}>
+    <div className={`bg-bg text-ink-1 h-full overflow-auto p-2 ${className}`}>
       <motion.div
         className="bg-surface-1 border border-line rounded-lg shadow overflow-hidden"
         initial={{ opacity: 0, y: 10 }}
@@ -223,7 +223,7 @@ export default function AgentPlan({
                         <div className="mr-2 flex-1 truncate">
                           <span
                             className={`text-sm ${
-                              isCompleted ? 'text-ink-3 line-through' : 'text-gray-100'
+                              isCompleted ? 'text-ink-3 line-through' : 'text-ink-1'
                             }`}
                           >
                             {task.title}

@@ -1,4 +1,4 @@
-// MeshViewerCanvas — the rich Three.js stage for /3d.
+// MeshViewerCanvas — the rich Three.js stage for /ai/3d.
 //
 // Responsibilities:
 //   - Load the GLB at `url` via drei's useGLTF.
@@ -22,7 +22,7 @@
 // press. The ref pattern lets parents fire one-shot actions cheaply.
 
 import {
-  Suspense, forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState,
+  Component, Suspense, forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState,
 } from 'react'
 import { Canvas, useThree, useFrame } from '@react-three/fiber'
 import { useGLTF, OrbitControls, Environment, Grid, ContactShadows } from '@react-three/drei'
@@ -117,7 +117,7 @@ function makeMaterial(mode) {
 // useGLTF won't follow a relative URL, so we prepend VITE_BE_URL when
 // the path looks like a BE route. Anything else (data: URIs, blob: URLs
 // from Visualize's local file path) passes through unchanged.
-function resolveGlbUrl(url) {
+export function resolveGlbUrl(url) {
   if (!url) return url
   if (/^(https?:|data:|blob:)/i.test(url)) return url
   if (url.startsWith('/')) {
@@ -125,6 +125,15 @@ function resolveGlbUrl(url) {
     return `${beBase}${url}`
   }
   return url
+}
+
+// SceneBoundary — a model or HDRI that can't load must not take the page
+// down. Drops the failed part and tells the parent, the rest keeps rendering.
+class SceneBoundary extends Component {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch(error) { this.props.onError?.(error) }
+  render() { return this.state.failed ? null : this.props.children }
 }
 
 function GltfModel({ url, materialMode, decimation, wireframeOverlay, smoothShading, onLoaded }) {
@@ -178,6 +187,9 @@ function GltfModel({ url, materialMode, decimation, wireframeOverlay, smoothShad
       } else {
         geom = origGeom
       }
+      // Generators and SimplifyModifier often leave normals out — lit
+      // materials would then draw the mesh solid black.
+      if (!geom.attributes?.normal) geom.computeVertexNormals()
       obj.geometry = geom
 
       // Apply material override OR restore original.
@@ -274,11 +286,21 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
   const controlsRef = useRef(null)
   const bridgeRef   = useRef(null)
   const [modelRoot, setModelRoot] = useState(null)
+  // Which url finished ('ready') or could not be loaded ('failed').
+  const [load, setLoad] = useState({ url: '', state: '' })
 
   const handleLoaded = useMemo(() => (info) => {
     setModelRoot(info.root)
+    setLoad({ url: glbUrl, state: 'ready' })
     onStats?.({ vertices: info.vertices, triangles: info.triangles, meshes: info.meshes })
-  }, [onStats])
+  }, [onStats, glbUrl])
+
+  const handleFailed = () => {
+    useGLTF.clear(resolveGlbUrl(glbUrl))   // drei caches the failure; allow a retry
+    setModelRoot(null)
+    setLoad({ url: glbUrl, state: 'failed' })
+  }
+  const loadState = load.url === glbUrl ? load.state : 'loading'
 
   // Imperative API exposed to the parent.
   useImperativeHandle(ref, () => ({
@@ -376,6 +398,7 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
   }), [modelRoot])
 
   return (
+    <>
     <Canvas
       camera={{ position: [0, 0, 3], fov: 45 }}
       dpr={[1, 2]}
@@ -389,14 +412,18 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
         <directionalLight position={[-4, -2, -3]} intensity={0.7 * lightIntensity} color="#a78bfa" />
 
         {glbUrl && (
-          <GltfModel
-            url={glbUrl}
-            materialMode={materialMode}
-            decimation={decimation}
-            wireframeOverlay={wireframeOverlay}
-            smoothShading={smoothShading}
-            onLoaded={handleLoaded}
-          />
+          <SceneBoundary key={glbUrl} onError={handleFailed}>
+            <Suspense fallback={null}>
+              <GltfModel
+                url={glbUrl}
+                materialMode={materialMode}
+                decimation={decimation}
+                wireframeOverlay={wireframeOverlay}
+                smoothShading={smoothShading}
+                onLoaded={handleLoaded}
+              />
+            </Suspense>
+          </SceneBoundary>
         )}
 
         {showShadows && glbUrl && (
@@ -423,12 +450,27 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
           maxDistance={10}
         />
 
-        {envPreset !== 'none' && <Environment preset={envPreset} />}
+        {/* own Suspense: a slow HDRI must not blank the model */}
+        {envPreset !== 'none' && (
+          <SceneBoundary key={envPreset}>
+            <Suspense fallback={null}><Environment preset={envPreset} /></Suspense>
+          </SceneBoundary>
+        )}
 
         <AutoRotateBinder controlsRef={controlsRef} enabled={autoRotate} speed={autoRotateSpeed} />
         <ImperativeBridge controlsRef={controlsRef} bridgeRef={bridgeRef} />
       </Suspense>
     </Canvas>
+    {glbUrl && loadState !== 'ready' && (
+      <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center px-6">
+        <p className="luxe-card max-w-xs px-4 py-3 text-center text-xs leading-relaxed text-ink-2">
+          {loadState === 'failed'
+            ? "Couldn't load this model. The file may be damaged, or its host may block other sites from reading it."
+            : 'Loading model…'}
+        </p>
+      </div>
+    )}
+    </>
   )
 })
 

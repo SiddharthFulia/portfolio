@@ -1,6 +1,6 @@
 // Ported from meowmeowcatcam/app.js. MediaPipe tasks-vision from npm
 // (Vite bundles it); WASM/models pulled from Google CDN at runtime.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { HandLandmarker, FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
 import { Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -24,7 +24,7 @@ const GESTURE_MEMES = {
   handStretchedOut:    ['hand stretched out, palm facing up .jpg'],
   sideEyeCat:          ['side eye cat.jpg'],
 }
-const memeUrl = (name) => `/gesture-memes/${encodeURIComponent(name)}`
+const memeUrl = (name) => `/gesture-memes/${encodeURI(name)}`
 
 const STABLE_FRAMES_REQUIRED = 5
 const DEFAULT_FALLBACK_MS = 600
@@ -86,11 +86,11 @@ export default function GestureMemes() {
     setStarting(true)
     try {
       const fileset = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM)
-      stateRef.current.handLM = await HandLandmarker.createFromOptions(fileset, {
+      stateRef.current.handLM ??= await HandLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: HAND_MODEL, delegate: 'GPU' },
         runningMode: 'VIDEO', numHands: 2,
       })
-      stateRef.current.faceLM = await FaceLandmarker.createFromOptions(fileset, {
+      stateRef.current.faceLM ??= await FaceLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: FACE_MODEL, delegate: 'GPU' },
         runningMode: 'VIDEO', numFaces: 1, outputFacialTransformationMatrixes: true,
       })
@@ -98,6 +98,10 @@ export default function GestureMemes() {
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false,
       })
+      if (!videoRef.current) {   // left the page while the models loaded
+        stream.getTracks().forEach(t => t.stop())
+        return
+      }
       videoRef.current.srcObject = stream
       await videoRef.current.play()
       setRunning(true)
@@ -112,10 +116,19 @@ export default function GestureMemes() {
   const stop = () => {
     setRunning(false)
     const v = videoRef.current
-    if (v?.srcObject) v.srcObject.getTracks().forEach(t => t.stop())
+    if (v?.srcObject) {
+      v.srcObject.getTracks().forEach(t => t.stop())
+      v.srcObject = null   // also what ends the detection loop
+    }
+    Object.assign(stateRef.current, { candidate: 'default', streak: 0 })
+    apply('default')
   }
 
-  useEffect(() => () => stop(), [])
+  useEffect(() => () => {
+    stop()
+    const st = stateRef.current
+    for (const k of ['handLM', 'faceLM']) { st[k]?.close?.(); st[k] = null }
+  }, [])
 
   const updateFace = (r) => {
     const now = performance.now()
@@ -186,9 +199,9 @@ export default function GestureMemes() {
   const loop = () => {
     const st = stateRef.current
     const v = videoRef.current
-    if (!v || !st.handLM) return
+    if (!v?.srcObject || !st.handLM) return
     const now = performance.now()
-    if (v.currentTime !== st.lastVideoTime) {
+    if (v.readyState >= 2 && v.currentTime !== st.lastVideoTime) {
       st.lastVideoTime = v.currentTime
       const ts = performance.now()
       const hr = st.handLM.detectForVideo(v, ts)
@@ -201,13 +214,15 @@ export default function GestureMemes() {
       if (g !== 'default') st.lastNonDefaultAt = now
       if (now - st.lastNonDefaultAt > DEFAULT_FALLBACK_MS && st.current !== 'default') apply('default')
     }
-    if (videoRef.current?.srcObject) requestAnimationFrame(loop)
+    requestAnimationFrame(loop)
   }
 
-  const currentMeme = () => {
+  // Picked once per gesture: the yaw readout re-renders on every frame, and
+  // a fresh random pick each time made the picture flicker.
+  const currentMeme = useMemo(() => {
     const list = GESTURE_MEMES[gesture] || GESTURE_MEMES.default
     return memeUrl(list[Math.floor(Math.random() * list.length)])
-  }
+  }, [gesture])
 
   return (
     <div className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-28 pb-16 px-3 sm:px-6'>
@@ -230,7 +245,9 @@ export default function GestureMemes() {
 
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
           <div className='glass-surface rounded-card p-3 flex flex-col gap-3'>
-            <div className='relative rounded-lg overflow-hidden bg-bg aspect-[4/3]'>
+            {/* A phone-width 4:3 box is shorter than the camera prompt and would
+                cut off its Start button, so keep it tall until the feed is on. */}
+            <div className={`relative rounded-lg overflow-hidden bg-bg aspect-[4/3] ${running ? '' : 'min-h-[28rem]'}`}>
               <video ref={videoRef} playsInline muted className='w-full h-full object-cover [transform:scaleX(-1)]' />
               {!running && (
                 <CameraPermission
@@ -262,7 +279,7 @@ export default function GestureMemes() {
           <div className='glass-surface rounded-card p-3 flex items-center justify-center'>
             <img
               key={gesture}
-              src={currentMeme()}
+              src={currentMeme}
               alt={gesture}
               className='max-w-full max-h-[420px] object-contain rounded-lg'
             />

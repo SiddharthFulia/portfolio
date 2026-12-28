@@ -162,18 +162,22 @@ function SettingsInner() {
     } finally { inFlightDisk.current = false }
   }
   const fetchQueues = async () => {
-    if (inFlightQueues.current) return
-    inFlightQueues.current = true
+    // Guards repeats of the same request only: a new page or filter goes out
+    // at once, and the older answer is dropped.
+    const key = `${queuesPage}|${queuesPageSize}|${queuesQuery}`
+    if (inFlightQueues.current === key) return
+    inFlightQueues.current = key
     try {
       const { data, error } = await adminQueueStats({
         page: queuesPage,
         pageSize: queuesPageSize,
         q: queuesQuery,
       })
+      if (inFlightQueues.current !== key) return
       if (data) setQueues(data)
       reconcile(data, error)
       setQueuesLoading(false)
-    } finally { inFlightQueues.current = false }
+    } finally { if (inFlightQueues.current === key) inFlightQueues.current = false }
   }
   const fetchWorkers = async () => {
     if (inFlightWorkers.current) return
@@ -188,7 +192,9 @@ function SettingsInner() {
 
   // Aggregate "still loading something" — drives the header spinner pill.
   // The cards themselves show per-section skeletons via their own flags.
-  const loading = serverLoading || dbLoading || diskLoading || queuesLoading || workersLoading
+  // Only the open tab's own fetches count: the others haven't been asked for.
+  const loading = tab === 'overview' ? (serverLoading || dbLoading || queuesLoading || workersLoading)
+    : tab === 'storage' && diskLoading
 
   // The fetch fns above are recreated on every render, but the polling
   // loops below need a stable reference. Refs hold the latest version
@@ -227,6 +233,12 @@ function SettingsInner() {
     }
     return () => { cancelled = true }
   }, [pollMs, tab])
+
+  // Queue paging + filter shouldn't wait for the next poll.
+  useEffect(() => {
+    if (tab === 'overview') fetchQueuesRef.current()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queuesPage, queuesPageSize, queuesQuery])
 
   // Persist whichever ms value the user lands on.
   useEffect(() => {
@@ -279,7 +291,7 @@ function SettingsInner() {
             <h1 className="text-2xl sm:text-4xl font-bold leading-tight tracking-tight pb-1 text-ink-1">
               Settings
             </h1>
-            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">
+            <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-cyan-500/40 bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
               Vault · Admin
             </span>
             {loading && (
@@ -321,12 +333,12 @@ function SettingsInner() {
               // unreachable, CORS preflight delayed, browser put
               // the request to sleep. Don't scare the user; the
               // next poll tick recovers on its own.
-              <p className="text-amber-300/80 text-xs mt-2 font-mono inline-flex items-center gap-1.5">
+              <p className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] text-xs mt-2 font-mono inline-flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                 Reconnecting to backend… (will resume on next successful poll)
               </p>
             ) : (
-              <p className="text-rose-400 text-xs mt-2 font-mono">{err}</p>
+              <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs mt-2 font-mono">{err}</p>
             )
           )}
         </header>
@@ -445,7 +457,7 @@ function ChartTooltip({ active, payload, label }) {
       <p className="text-ink-2 mb-1">{fmtLongDay(label)}</p>
       {payload.map((p, i) => (
         <p key={i} className="font-mono" style={{ color: p.color || p.stroke || p.fill }}>
-          {p.name}: <span className="text-gray-100">{Number(p.value || 0).toLocaleString()}</span>
+          {p.name}: <span className="text-ink-1">{Number(p.value || 0).toLocaleString()}</span>
         </p>
       ))}
     </div>
@@ -470,13 +482,15 @@ function VisualizeTab({ pollMs }) {
     // Same overlap-guard as Overview — the activity endpoint runs N table
     // group-by queries and can take a few seconds on Oracle ARM. Mesh
     // stats fire in parallel — cheap aggregate query, never blocks.
-    if (inFlightRef.current) return
-    inFlightRef.current = true
+    // Holds the window being fetched, so switching days isn't swallowed.
+    if (inFlightRef.current === n) return
+    inFlightRef.current = n
     try {
       const [activityRes, meshRes] = await Promise.all([
         adminActivity(n),
         adminMeshStats(),
       ])
+      if (inFlightRef.current !== n) return
       if (activityRes.error) {
         setErr(activityRes.error)
       } else {
@@ -486,7 +500,7 @@ function VisualizeTab({ pollMs }) {
       if (meshRes.data) setMeshStats(meshRes.data)
       setLoading(false)
     } finally {
-      inFlightRef.current = false
+      if (inFlightRef.current === n) inFlightRef.current = false
     }
   }
 
@@ -556,12 +570,12 @@ function VisualizeTab({ pollMs }) {
           // error worth scaring the user. Render an amber pulse hint.
           (typeof err === 'string' && (err.toLowerCase().includes('failed to fetch') || err.toLowerCase().includes('network') || err.toLowerCase().includes('load failed')))
             ? (
-              <span className="text-amber-300/80 text-xs font-mono inline-flex items-center gap-1.5">
+              <span className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] text-xs font-mono inline-flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                 Reconnecting…
               </span>
             )
-            : <span className="text-rose-400 text-xs font-mono">{err}</span>
+            : <span className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs font-mono">{err}</span>
         )}
       </div>
 
@@ -598,16 +612,16 @@ function VisualizeTab({ pollMs }) {
                       )
                     })}
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--ink-1-c) / 0.06)" />
                   <XAxis
                     dataKey="day"
                     tickFormatter={fmtMd}
                     tick={{ fill: '#9ca3af', fontSize: 10 }}
-                    stroke="rgba(255,255,255,0.15)"
+                    stroke="rgb(var(--ink-1-c) / 0.15)"
                   />
                   <YAxis
                     tick={{ fill: '#9ca3af', fontSize: 10 }}
-                    stroke="rgba(255,255,255,0.15)"
+                    stroke="rgb(var(--ink-1-c) / 0.15)"
                     allowDecimals={false}
                   />
                   <Tooltip content={<ChartTooltip />} />
@@ -654,16 +668,16 @@ function VisualizeTab({ pollMs }) {
                   <div style={{ width: '100%', height: 200 }}>
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={s.points} margin={{ top: 6, right: 12, left: -10, bottom: 0 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--ink-1-c) / 0.06)" />
                         <XAxis
                           dataKey="day"
                           tickFormatter={fmtMd}
                           tick={{ fill: '#9ca3af', fontSize: 10 }}
-                          stroke="rgba(255,255,255,0.15)"
+                          stroke="rgb(var(--ink-1-c) / 0.15)"
                         />
                         <YAxis
                           tick={{ fill: '#9ca3af', fontSize: 10 }}
-                          stroke="rgba(255,255,255,0.15)"
+                          stroke="rgb(var(--ink-1-c) / 0.15)"
                           allowDecimals={false}
                           width={28}
                         />
@@ -728,10 +742,10 @@ function MeshDetailsCard({ meshStats }) {
             <div style={{ width: '100%', height: 180 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={byStatusData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid stroke="#1f2937" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: '#1f2937' }} tickLine={false} />
-                  <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: '#1f2937' }} tickLine={false} allowDecimals={false} />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+                  <CartesianGrid stroke="rgb(var(--ink-1-c) / 0.12)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.12)' }} tickLine={false} />
+                  <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.12)' }} tickLine={false} allowDecimals={false} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgb(var(--ink-1-c) / 0.04)' }} />
                   <Bar dataKey="count" radius={[4, 4, 0, 0]}>
                     {byStatusData.map(entry => (
                       <Cell key={entry.name} fill={STATUS_TONE[entry.name] || '#94a3b8'} />
@@ -752,10 +766,10 @@ function MeshDetailsCard({ meshStats }) {
             <div style={{ width: '100%', height: 180 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={byModelData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid stroke="#1f2937" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: '#1f2937' }} tickLine={false} interval={0} />
-                  <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: '#1f2937' }} tickLine={false} allowDecimals={false} />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+                  <CartesianGrid stroke="rgb(var(--ink-1-c) / 0.12)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.12)' }} tickLine={false} interval={0} />
+                  <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.12)' }} tickLine={false} allowDecimals={false} />
+                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgb(var(--ink-1-c) / 0.04)' }} />
                   <Bar dataKey="count" radius={[4, 4, 0, 0]}>
                     {byModelData.map(entry => (
                       <Cell key={entry.name} fill={MODEL_TONE[entry.name] || '#94a3b8'} />
@@ -776,7 +790,7 @@ function MeshDetailsCard({ meshStats }) {
         </div>
         <div>
           <div className="text-[10px] uppercase tracking-wider text-ink-3">Total bytes</div>
-          <div className="text-sm font-mono text-amber-300 mt-0.5">{fmtBytes(blob.totalBytes)}</div>
+          <div className="text-sm font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mt-0.5">{fmtBytes(blob.totalBytes)}</div>
         </div>
         <div>
           <div className="text-[10px] uppercase tracking-wider text-ink-3">Avg / job</div>
@@ -808,9 +822,9 @@ function MeshDetailsCard({ meshStats }) {
               {recent.map(row => (
                 <tr key={row.jobId} className="border-t border-line">
                   <td className="py-1 text-ink-3">{row.jobId.slice(-8)}</td>
-                  <td className="py-1 text-amber-300">{row.model}</td>
+                  <td className="py-1 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">{row.model}</td>
                   <td className="py-1">
-                    <span style={{ color: STATUS_TONE[row.status] || '#94a3b8' }}>
+                    <span style={{ color: `color-mix(in srgb, ${STATUS_TONE[row.status] || '#94a3b8'} 55%, rgb(var(--ink-1-c)))` }}>
                       {row.status}
                     </span>
                   </td>
@@ -884,9 +898,9 @@ function ServerCard({ data, loading }) {
 //      the user thinks in terms of "how many chess games", so we expose
 //      both axes.
 const BUCKET_ACCENT = {
-  sqlite:   ['bg-fuchsia-500/50', 'text-fuchsia-300'],
-  combined: ['bg-amber-500/50',   'text-amber-300'],
-  ytdl:     ['bg-rose-500/50',    'text-rose-300'],
+  sqlite:   ['bg-fuchsia-500/50', 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'],
+  combined: ['bg-amber-500/50',   'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'],
+  ytdl:     ['bg-rose-500/50',    'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'],
   other:    ['bg-ink-3/50',       'text-ink-2'],
 }
 
@@ -916,11 +930,11 @@ function StorageCard({ data, loading }) {
               </div>
               <div>
                 <div className="text-[10px] uppercase tracking-wider text-ink-3">Used</div>
-                <div className="text-sm font-mono text-amber-300 mt-0.5">{fmtBytes(disk.usedBytes)}</div>
+                <div className="text-sm font-mono text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] mt-0.5">{fmtBytes(disk.usedBytes)}</div>
               </div>
               <div>
                 <div className="text-[10px] uppercase tracking-wider text-ink-3">Free</div>
-                <div className="text-sm font-mono text-emerald-300 mt-0.5">{fmtBytes(disk.freeBytes)}</div>
+                <div className="text-sm font-mono text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] mt-0.5">{fmtBytes(disk.freeBytes)}</div>
               </div>
             </div>
             <div className="w-full h-2 rounded-full bg-surface-1 overflow-hidden">
@@ -1055,7 +1069,7 @@ function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChang
             />
             <span className="text-[10px] text-ink-3 font-mono tabular-nums">
               {total.toLocaleString()} queue{total === 1 ? '' : 's'}
-              {data.error && <span className="ml-1 text-amber-400">· {data.error}</span>}
+              {data.error && <span className="ml-1 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">· {data.error}</span>}
             </span>
           </div>
 
@@ -1073,19 +1087,19 @@ function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChang
                 <tr key={q.name} className="border-b border-line last:border-0">
                   <td className="py-1.5 text-ink-2 font-mono">{q.name}</td>
                   <td className="py-1.5 text-right font-mono">
-                    <span className={q.messageCount > 0 ? 'text-amber-300' : 'text-ink-3'}>
+                    <span className={q.messageCount > 0 ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}>
                       {q.messageCount.toLocaleString()}
                     </span>
                   </td>
                   <td className="py-1.5 text-right font-mono">
-                    <span className={q.consumerCount > 0 ? 'text-emerald-300' : 'text-ink-3'}>
+                    <span className={q.consumerCount > 0 ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}>
                       {q.consumerCount}
                     </span>
                   </td>
                   <td className="py-1.5 text-right">
                     {q.messageCount > 0 ? (
                       <button onClick={() => onPurge(q.name)}
-                        className="text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300">
+                        className="text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">
                         Purge
                       </button>
                     ) : (
@@ -1140,7 +1154,7 @@ function WorkersCard({ rows, loading }) {
               <div className="text-right shrink-0">
                 <p className="text-[10px] text-ink-2 font-mono">{fmtDate(w.lastSeenAt)}</p>
                 {w.status && (
-                  <p className="text-[10px] text-emerald-300 uppercase tracking-wider">{w.status}</p>
+                  <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] uppercase tracking-wider">{w.status}</p>
                 )}
               </div>
             </div>
@@ -1154,10 +1168,10 @@ function WorkersCard({ rows, loading }) {
 // ─── Generic card chrome ──────────────────────────────────────
 function Card({ icon, title, accent, children }) {
   const accentMap = {
-    cyan:    'bg-cyan-500/8 text-cyan-300 border-cyan-500/30',
-    fuchsia: 'bg-fuchsia-500/8 text-fuchsia-300 border-fuchsia-500/30',
-    amber:   'bg-amber-500/8 text-amber-300 border-amber-500/30',
-    emerald: 'bg-emerald-500/8 text-emerald-300 border-emerald-500/30',
+    cyan:    'bg-cyan-500/8 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-cyan-500/30',
+    fuchsia: 'bg-fuchsia-500/8 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] border-fuchsia-500/30',
+    amber:   'bg-amber-500/8 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] border-amber-500/30',
+    emerald: 'bg-emerald-500/8 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-emerald-500/30',
   }
   const a = accentMap[accent] || accentMap.cyan
   return (
@@ -1254,7 +1268,9 @@ function CloudinaryTab() {
     setUsage(data || null); setUsageErr(null)
   }
 
+  const listReq = useRef(0)
   const loadResources = async ({ reset = true, cursor } = {}) => {
+    const req = ++listReq.current
     setListLoading(true)
     const { data, error } = await adminCloudinaryResources({
       type: resourceType,
@@ -1262,16 +1278,23 @@ function CloudinaryTab() {
       max: 30,
       next: cursor,
     })
+    if (req !== listReq.current) return   // type or prefix changed meanwhile
     setListLoading(false)
-    if (error) { setListErr(error); return }
+    if (error) {
+      setListErr(error)
+      // Don't leave another type's assets selected for Delete.
+      if (reset) { setItems([]); setNextCursor(null); setSelected(new Set()) }
+      return
+    }
     setListErr(null)
     setNextCursor(data?.nextCursor || null)
     setItems(prev => reset ? (data?.items || []) : [...prev, ...(data?.items || [])])
     if (reset) setSelected(new Set())
   }
 
-  useEffect(() => { loadUsage(); loadResources({ reset: true }) /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [])
-  useEffect(() => { loadResources({ reset: true }) /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [resourceType, prefix])
+  useEffect(() => { loadUsage() }, [])
+  const listPrefix = useDebouncedValue(prefix, 400)
+  useEffect(() => { loadResources({ reset: true }) /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [resourceType, listPrefix])
 
   const toggleSelect = (publicId) => {
     setSelected(prev => {
@@ -1293,7 +1316,7 @@ function CloudinaryTab() {
       content: (
         <div className="text-xs space-y-2">
           <p>Removes the {resourceType}{ids.length === 1 ? '' : 's'} from Cloudinary permanently. The corresponding DB rows on Oracle are NOT touched — only the binary on Cloudinary.</p>
-          <p className="text-rose-300/80">Cannot be undone. Cloudinary has no trash.</p>
+          <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">Cannot be undone. Cloudinary has no trash.</p>
         </div>
       ),
       okText: 'Delete', cancelText: 'Back',
@@ -1319,7 +1342,7 @@ function CloudinaryTab() {
       <div className="luxe-card p-4">
         <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80">Cloudinary free tier</p>
+            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">Cloudinary free tier</p>
             <p className="text-[11px] text-fg-muted mt-0.5">
               {usage?.cached ? `cached ${usage.cacheAgeSec}s ago` : 'live'} · plan {usage?.plan || 'Free'}
             </p>
@@ -1329,11 +1352,11 @@ function CloudinaryTab() {
             <ReloadOutlined /> Refresh
           </button>
         </div>
-        {usageErr && <p className="text-[11px] font-mono text-rose-400 mb-2">{usageErr}</p>}
+        {usageErr && <p className="text-[11px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-2">{usageErr}</p>}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Storage</p>
-            <p className="text-lg font-bold text-amber-200 tabular-nums">
+            <p className="text-lg font-bold text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] tabular-nums">
               {fmtBytesLocal(usage?.storage?.used || 0)}
               {usage?.storage?.limit ? <span className="text-[10px] text-ink-3 ml-1">/ {fmtBytesLocal(usage.storage.limit)}</span> : null}
             </p>
@@ -1345,7 +1368,7 @@ function CloudinaryTab() {
           </div>
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Bandwidth (this month)</p>
-            <p className="text-lg font-bold text-amber-200 tabular-nums">
+            <p className="text-lg font-bold text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] tabular-nums">
               {fmtBytesLocal(usage?.bandwidth?.used || 0)}
               {usage?.bandwidth?.limit ? <span className="text-[10px] text-ink-3 ml-1">/ {fmtBytesLocal(usage.bandwidth.limit)}</span> : null}
             </p>
@@ -1357,14 +1380,14 @@ function CloudinaryTab() {
           </div>
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Credits used</p>
-            <p className="text-lg font-bold text-amber-200 tabular-nums">
+            <p className="text-lg font-bold text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] tabular-nums">
               {typeof usage?.credits?.used === 'number' ? usage.credits.used.toFixed(2) : '—'}
               {usage?.credits?.limit ? <span className="text-[10px] text-ink-3 ml-1">/ {usage.credits.limit}</span> : null}
             </p>
           </div>
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Assets</p>
-            <p className="text-lg font-bold text-amber-200 tabular-nums">
+            <p className="text-lg font-bold text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] tabular-nums">
               {(usage?.objects ?? usage?.resources ?? 0).toLocaleString()}
             </p>
           </div>
@@ -1401,17 +1424,17 @@ function CloudinaryTab() {
               <CheckOutlined /> {selected.size === items.length && items.length > 0 ? 'Clear' : 'Select all'}
             </button>
             <button onClick={onDeleteSelected} disabled={selected.size === 0 || deleting}
-              className="text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 inline-flex items-center gap-1 disabled:opacity-40">
+              className="text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/10 inline-flex items-center gap-1 disabled:opacity-40">
               <DeleteOutlined /> Delete {selected.size > 0 ? `(${Math.min(selected.size, 50)})` : ''}
             </button>
           </div>
         </div>
 
-        {listErr && <p className="text-[11px] font-mono text-rose-400 mb-2">{listErr}</p>}
+        {listErr && <p className="text-[11px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-2">{listErr}</p>}
 
         {listLoading && items.length === 0 ? (
           <p className="text-xs text-ink-3 py-8 text-center">Loading…</p>
-        ) : items.length === 0 ? (
+        ) : items.length === 0 ? listErr ? null : (
           <p className="text-xs text-ink-3 py-8 text-center">No assets under <span className="font-mono">{prefix}</span> ({resourceType}).</p>
         ) : (
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -1444,14 +1467,12 @@ function CloudinaryTab() {
                   {resourceType === 'image' && (
                     <img src={it.url} alt={it.publicId}
                       className="mt-2 w-full aspect-video object-cover rounded border border-line"
-                      loading="lazy"
-                      onClick={(e) => e.stopPropagation()} />
+                      loading="lazy" />
                   )}
                   {resourceType === 'video' && (
                     <video src={it.url}
                       muted playsInline preload="metadata"
-                      className="mt-2 w-full aspect-video object-cover rounded border border-line bg-bg"
-                      onClick={(e) => e.stopPropagation()} />
+                      className="mt-2 w-full aspect-video object-cover rounded border border-line bg-bg" />
                   )}
                 </li>
               )

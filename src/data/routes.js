@@ -1,7 +1,11 @@
-// Single registry for every page. The navbar, the ⌘K command palette and the
+// Single registry for every page. The ⌘K command palette, the 404 search and the
 // home-page Workbench index all read from this, so adding a page = one line here.
-// Paths match 02-PORTFOLIO-PAGES.md. Vault-gated (/deepfake, /settings) and
-// legacy routes (/chess-classic, /creative, /learn) are left out on purpose.
+// Vault-gated (/deepfake, /settings) and legacy routes (/chess-classic,
+// /creative, /learn) are left out on purpose.
+//
+// AI pages are not listed here: they come from ./aiStudios.js. The site shows
+// them as six studios; search still finds every tool by its own name.
+import { AI_HOME, AI_STUDIOS, AI_TOOLS, listedTools } from "./aiStudios.js";
 
 export const CATEGORIES = [
   { id: "ai", label: "AI Studios", hue: "var(--cat-ai)" },
@@ -11,28 +15,12 @@ export const CATEGORIES = [
   { id: "tool", label: "Toolbox", hue: "var(--cat-tool)" },
 ];
 
-export const ROUTES = [
+const PAGES = [
   // Primary (shown in navbar)
   { path: "/about", title: "About", blurb: "Experience, research, competitive programming", primary: true },
   { path: "/projects", title: "Projects", blurb: "Shipped work, research and OSS", primary: true },
   { path: "/lab", title: "Lab", blurb: "30 browser-native demos", primary: true },
   { path: "/contact", title: "Contact", blurb: "Email, socials, form", primary: true },
-
-  // AI Studios
-  { path: "/ai", title: "Oracle", blurb: "Multimodal AI chat — Groq cloud + local 5090", cat: "ai" },
-  { path: "/ai-video", title: "Reel", blurb: "Text and image to video on a local RTX 5090", cat: "ai", featured: true },
-  { path: "/ai-video?tab=cinema", title: "Cinema", blurb: "Multi-shot AI director: prompt → shots → stitched film", cat: "ai", featured: true },
-  { path: "/image-enhancer", title: "Chroma", blurb: "Image generate, enhance and upscale — cloud or local GPU", cat: "ai" },
-  { path: "/audio", title: "Tempo", blurb: "TTS, speech-to-text and music generation", cat: "ai" },
-  { path: "/lipsync", title: "Mimic", blurb: "Audio + video → lip-synced talking heads", cat: "ai" },
-  { path: "/3d", title: "Volume", blurb: "Text to 3D mesh with Shap-E and Point-E", cat: "ai" },
-  { path: "/room", title: "Chamber", blurb: "Room video → analysis → redesigned render", cat: "ai" },
-  { path: "/realism", title: "Realism", blurb: "Prompt enrichment + image-to-video pipeline", cat: "ai" },
-  { path: "/edit", title: "Splice", blurb: "Drop, trim, crop, score and save in one pass", cat: "ai" },
-  { path: "/showreel", title: "Showreel", blurb: "Cinematic chapter reel of the AI stack", cat: "ai" },
-  { path: "/splat", title: "Splat", blurb: "Walk through Gaussian splats in the browser", cat: "ai" },
-  { path: "/vision", title: "Vision", blurb: "Face mesh, YOLOv8 objects and OCR", cat: "ai" },
-  { path: "/sentinel", title: "Sentinel", blurb: "Live video decode + crowd / fire / custom on a local RTX 5090", cat: "ai" },
 
   // Engineered
   { path: "/chess", title: "Stockfish", blurb: "Full chess engine — 10 variants, puzzles, online play", cat: "eng", featured: true },
@@ -53,15 +41,38 @@ export const ROUTES = [
   { path: "/gesture-hammy", title: "Gesture Hammy", blurb: "A hamster that reacts to your hands", cat: "game" },
 
   // Toolbox
-  { path: "/codex", title: "Codex", blurb: "50 hand-built browser games", cat: "tool", featured: true },
+  { path: "/codex", title: "Codex", blurb: "45 hand-built browser games", cat: "tool", featured: true },
   { path: "/osint", title: "OSINT Hub", blurb: "150+ intel APIs behind one interface", cat: "tool" },
   { path: "/lab", title: "Interactive Lab", blurb: "30 browser-native demos", cat: "tool" },
   { path: "/algorithms", title: "Algorithms", blurb: "30 step-through DSA topics with a code runner", cat: "tool" },
-  { path: "/summarizer", title: "Summarizer", blurb: "Paste text, get the short version", cat: "tool" },
   { path: "/yt-dl", title: "YouTube DL", blurb: "yt-dlp behind a clean front end", cat: "tool" },
 ];
 
+// media: poster slug in public/media/manifest.json (paths moved, captures didn't).
+const aiHub = {
+  path: AI_HOME, title: "AI Studios", cat: "ai", media: "ai-hub", featured: true,
+  blurb: "Chat, video, image, audio, 3D and vision, all in one place", keywords: "ai home artificial intelligence",
+};
+
+const aiTools = AI_TOOLS.map((t) => ({
+  path: t.path, title: t.name, blurb: t.blurb, cat: "ai", media: t.media, featured: t.featured,
+  keywords: `${t.studio.name} ${t.keywords ?? ""}`,
+}));
+
+const aiStudios = AI_STUDIOS.map((s) => ({
+  path: s.path, title: s.name, blurb: s.blurb, cat: "ai", media: s.tools[0].media,
+  keywords: listedTools(s).map((t) => `${t.name} ${t.keywords ?? ""}`).join(" "),
+}));
+
+/** Everything a search should find: every page and every single AI tool. */
+export const ROUTES = [...PAGES.filter((r) => !r.cat), aiHub, ...aiTools, ...PAGES.filter((r) => r.cat)];
+
+/** What the site lists: the same pages, with AI as its six studios. */
+export const toolRoutes = [...aiStudios, ...PAGES.filter((r) => r.cat)];
+
+/** Does a route match a free-text query? Shared by the 404 page and the Workbench filter. */
+export const searchText = (r) => `${r.title} ${r.blurb} ${r.path} ${r.keywords ?? ""}`.toLowerCase();
+
 export const primaryRoutes = ROUTES.filter((r) => r.primary);
 export const featuredRoutes = ROUTES.filter((r) => r.featured);
-export const toolRoutes = ROUTES.filter((r) => r.cat);
-export const byCategory = CATEGORIES.map((c) => ({ ...c, items: ROUTES.filter((r) => r.cat === c.id) }));
+export const byCategory = CATEGORIES.map((c) => ({ ...c, items: toolRoutes.filter((r) => r.cat === c.id) }));

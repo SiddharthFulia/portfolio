@@ -16,8 +16,8 @@
 //   manifest.json      { slug: { title, poster: {dark, light}, video } }
 //
 // Targets
-//   - every route in src/data/routes.js (query-string variants deduped to
-//     their own slugs, e.g. /ai-video?tab=cinema → ai-video-tab-cinema)
+//   - every route in src/data/routes.js, saved under its `media` slug when it
+//     has one (so a moved page keeps its files), otherwise a slug of its path
 //   - every science/explore sub-module (posters only)
 //   - every Codex game in src/components/arcade/gameRegistry.js at
 //     /codex/<slug> → codex-<slug>. Posters only by default (GAME_LOOPS=1 to
@@ -38,6 +38,7 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ROUTES } from '../src/data/routes.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
@@ -52,17 +53,8 @@ const FILTER = process.env.FILTER || ''
 const LOOP_SECONDS = 5
 const MAX_VIDEO_BYTES = 1.5 * 1024 * 1024
 
-// ── Target list (parsed out of the source registries so this script has
-//    no import-time dependency on the Vite/JSX toolchain) ──────────────
-function parseRoutes() {
-  const src = readFileSync(path.join(ROOT, 'src', 'data', 'routes.js'), 'utf8')
-  const out = []
-  const re = /\{\s*path:\s*"([^"]+)",\s*title:\s*"([^"]+)"/g
-  let m
-  while ((m = re.exec(src))) out.push({ path: m[1], title: m[2] })
-  return out
-}
-
+// ── Target list. routes.js is plain data and imports as is; the game
+//    registry pulls in JSX, so it is parsed as text instead. ───────────
 function parseGames() {
   const src = readFileSync(path.join(ROOT, 'src', 'components', 'arcade', 'gameRegistry.js'), 'utf8')
   const out = []
@@ -98,8 +90,8 @@ const EXTERNAL = [
 function buildTargets() {
   const seen = new Set()
   const targets = []
-  for (const r of [...parseRoutes(), ...SUB_MODULES]) {
-    const slug = slugify(r.path)
+  for (const r of [...ROUTES, ...SUB_MODULES]) {
+    const slug = r.media || slugify(r.path)
     if (seen.has(slug)) continue
     seen.add(slug)
     targets.push({ slug, url: r.path, title: r.title, kind: 'route' })

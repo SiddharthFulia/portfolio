@@ -19,22 +19,22 @@ export default function LineChart({ data = [], series = [], xKey = 'label', heig
   return (
     <ResponsiveContainer width="100%" height={height}>
       <RLineChart data={data} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
-        <CartesianGrid strokeDasharray="2 4" stroke="rgba(255,255,255,0.06)" />
+        <CartesianGrid strokeDasharray="2 4" stroke="rgb(var(--ink-1-c) / 0.06)" />
         <XAxis
           dataKey={xKey}
           tick={{ fill: '#6b7280', fontSize: 10, fontFamily: 'monospace' }}
-          axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
+          axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.08)' }}
           tickLine={false}
         />
         <YAxis
           tick={{ fill: '#6b7280', fontSize: 10, fontFamily: 'monospace' }}
-          axisLine={{ stroke: 'rgba(255,255,255,0.08)' }}
+          axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.08)' }}
           tickLine={false}
         />
         <Tooltip
           contentStyle={{
             background: 'rgba(10,10,14,0.95)',
-            border: '1px solid rgba(255,255,255,0.1)',
+            border: '1px solid rgb(var(--ink-1-c) / 0.1)',
             borderRadius: 8,
             fontSize: 11,
             fontFamily: 'monospace',

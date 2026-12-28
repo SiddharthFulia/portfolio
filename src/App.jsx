@@ -23,6 +23,8 @@ import { installRoutePrefetch } from './lib/routePrefetch';
 import { installPerfTier } from './lib/perfTier';
 import { installScrollPerf } from './lib/scrollPerf';
 import { installGlassGating } from './lib/glassObserver';
+import { AI_HOME, LEGACY_AI_PATHS, aiTitle, isAIPath, isChatPath } from './data/aiStudios';
+import AISection from './pages/ai/AISection';
 
 // Lazy import wrapper that auto-recovers from Vite/Vercel chunk-hash
 // mismatches. After a deploy, an open tab still has the OLD index.html
@@ -121,12 +123,13 @@ const ScienceModule = lazyWithReload(() => import("./pages/ScienceModule"));
 const FaceDetection = lazyWithReload(() => import("./pages/FaceDetection"));
 const Explore = lazyWithReload(() => import("./pages/Explore"));
 const ExploreModule = lazyWithReload(() => import("./pages/ExploreModule"));
-const AIChat = lazyWithReload(() => import("./pages/AIChat"));
+/* ── AI section — every page under /ai shares the AISection layout ── */
+const AIHub = lazyWithReload(() => import("./pages/ai/AIHub"));
+const AgentChat = lazyWithReload(() => import("./pages/ai/AgentChat"));
 const Sentinel = lazyWithReload(() => import("./pages/Sentinel"));
 const SentinelReplay = lazyWithReload(() => import("./pages/SentinelReplay"));
 const AIVideo = lazyWithReload(() => import("./pages/AIVideo"));
 const ImageEnhancer = lazyWithReload(() => import("./pages/ImageEnhancer"));
-const AIStudio = lazyWithReload(() => import("./pages/AIStudio"));
 const Dragon3D = lazyWithReload(() => import("./pages/Dragon3D"));
 const Deepfake = lazyWithReload(() => import("./pages/Deepfake"));
 const Settings = lazyWithReload(() => import("./pages/Settings"));
@@ -136,13 +139,13 @@ const YoutubeDl = lazyWithReload(() => import("./pages/YoutubeDl"));
 const HandTracking = lazyWithReload(() => import("./pages/HandTracking"));
 const LipSync = lazyWithReload(() => import("./pages/LipSync"));
 const AudioStudio = lazyWithReload(() => import("./pages/AudioStudio"));
-const Cinema = lazyWithReload(() => import("./pages/Cinema"));
 const AIVideoDetail = lazyWithReload(() => import("./pages/AIVideoDetail"));
 const ImageEnhancerDetail = lazyWithReload(() => import("./pages/ImageEnhancerDetail"));
 const LipsyncDetail = lazyWithReload(() => import("./pages/LipsyncDetail"));
 const AudioDetail = lazyWithReload(() => import("./pages/AudioDetail"));
 const CinemaDetail = lazyWithReload(() => import("./pages/CinemaDetail"));
-const CinemaRenderPage = lazyWithReload(() => import("./pages/CinemaRenderPage"));const SplatViewer = lazyWithReload(() => import("./pages/SplatViewer"));
+const CinemaRenderPage = lazyWithReload(() => import("./pages/CinemaRenderPage"));
+const SplatViewer = lazyWithReload(() => import("./pages/SplatViewer"));
 const Showreel = lazyWithReload(() => import("./pages/Showreel"));
 const RoomDesign = lazyWithReload(() => import("./pages/RoomDesign"));
 const VideoEditor         = lazyWithReload(() => import("./pages/VideoEditor"));
@@ -163,7 +166,7 @@ const QRCompiler          = lazyWithReload(() => import("./pages/QRCompiler"));
 const QRShare             = lazyWithReload(() => import("./pages/QRShare"));
 const NotFound            = lazyWithReload(() => import("./pages/NotFound"));
 
-/* ── Codex hub + 50 games ──
+/* ── Codex hub + games ──
  * (Formerly "/arcade" — renamed 2026-09 to reflect a curated, expert-
  * crafted collection rather than a generic arcade site. The hub lives
  * at /codex; each game gets its own /codex/<slug> route. Old /arcade
@@ -365,6 +368,32 @@ const ArcadeSlugRedirect = () => {
   return <Navigate to={`/codex/${slug || ''}`} replace />;
 };
 
+/* ── Legacy AI URLs → their home under /ai ──
+ * Before 2026-12 every AI tool had its own top-level URL (/ai-video,
+ * /cinema, /lipsync…). LEGACY_AI_PATHS maps old prefix → new prefix;
+ * swapping only the prefix on the raw pathname keeps ids, sub-pages and
+ * their encoding intact, and query, hash and location.state ride along. */
+const MovedPrefix = ({ from, to }) => {
+  const { pathname, search, hash, state } = useLocation();
+  return <Navigate to={{ pathname: to + pathname.slice(from.length), search, hash }} state={state} replace />;
+};
+
+/* /ai/video/cinema has no page of its own — Cinema is a tab of the video page. */
+const CinemaTabRedirect = () => {
+  const { search, hash, state } = useLocation();
+  const params = new URLSearchParams(search);
+  if (!params.has('tab')) params.set('tab', 'cinema');
+  return <Navigate to={{ pathname: '/ai/video', search: `?${params}`, hash }} state={state} replace />;
+};
+
+/* /ai/:id used to be a chat. Chat ids start with cv_; anything else is a 404. */
+const LegacyChatRedirect = () => {
+  const { pathname, search, hash, state } = useLocation();
+  const id = pathname.slice(AI_HOME.length + 1);
+  if (!id.startsWith('cv_')) return <NotFound />;
+  return <Navigate to={{ pathname: `/ai/chat/${id}`, search, hash }} state={state} replace />;
+};
+
 /* ── Conditional footer ── */
 const ConditionalFooter = () => {
   const { pathname } = useLocation();
@@ -373,6 +402,8 @@ const ConditionalFooter = () => {
   // stacks another sticky/absolute strip against the shell's sticky
   // footer — spacing gets awkward and the "immersive" feel breaks.
   if (/^\/codex\/[^/]+/.test(pathname) || /^\/arcade\/[^/]+/.test(pathname)) return null;
+  // The chat is an app surface: it fills the viewport, nothing scrolls under it.
+  if (isChatPath(pathname)) return null;
   return <MegaFooter />;
 };
 
@@ -411,17 +442,6 @@ const ROUTE_TITLES = {
   '/chess'         : 'Stockfish · Sid',
   '/chess-classic' : 'Chess (classic) · Sid',
   '/chess-viz'     : 'Chess Viz · Sid',
-  '/3d'            : 'Volume · Sid',
-  '/dragon'        : 'Volume · Sid',
-  '/ai'            : 'Oracle · Sid',
-  '/ai-video'      : 'Reel · Sid',
-  '/image-enhancer': 'Chroma · Sid',
-  '/audio'         : 'Tempo · Sid',
-  '/lipsync'       : 'Mimic · Sid',
-  '/edit'          : 'Splice · Sid',
-  '/room'          : 'Chamber · Sid',
-  '/splat'         : 'Splat · Sid',
-  '/cinema'        : 'Cinema · Sid',
   '/hand'          : 'Hand Tracking · Sid',
   '/runner'        : 'Hand Runner · Sid',
   '/game'          : 'Hand Runner · Sid',
@@ -434,36 +454,26 @@ const ROUTE_TITLES = {
   '/atoms'         : 'Atom · Nuclear Playground · Sid',
   '/gesture-memes' : 'Gesture Memes · Sid',
   '/gesture-hammy' : 'Hammy Hamster · Sid',
-  '/summarizer'    : 'Summarizer · Sid',
   '/yt-dl'         : 'YouTube DL · Sid',
   '/science'       : 'Cosmos · NASA hub · Sid',
   '/explore'       : 'Web Playground · Sid',
   '/deepfake'      : 'Persona Studio · Sid',
   '/persona'       : 'Persona Studio · Sid',
   '/settings'      : 'Settings · Sid',
-  '/vision'        : 'Vision AI · Sid',
-  '/face'          : 'Vision AI · Sid',
-  '/sentinel'      : 'Sentinel · Sid',
-  '/lipsync'       : 'Lip Sync · Sid',
-  '/splat'         : 'Splat Viewer · Sid',
-  '/showreel'      : 'Showreel · Sid',
-  '/room'          : 'Room Designer · Sid',
-  '/edit'          : 'Video Editor · Sid',
-  '/edit/advanced' : 'Timeline Editor · Sid',
-  '/edit/library'  : 'Edited Videos · Sid',
-  '/realism'         : 'Realism Lab · Sid',
-  '/realism/library' : 'Realism Library · Sid',
   '/osint'           : 'OSINT Powerhouse · Sid',
   '/tools'           : 'OSINT Powerhouse · Sid',
   '/qr'              : 'QR Compiler · Sid',
   '/qr/s'            : 'Scan · Sid',
-  '/codex'           : 'Codex · 50 games · Sid',
-  '/arcade'          : 'Codex · 50 games · Sid',
+  '/codex'           : 'Codex · 45 games · Sid',
+  '/arcade'          : 'Codex · 45 games · Sid',
 };
 const DEFAULT_TITLE = 'Siddharth Fulia · AI Engineer';
 const TitleManager = () => {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  // AI titles come from the AI config; ?tab= matters there (Cinema is a tab).
+  const ai = isAIPath(pathname) ? aiTitle(pathname, search) : null;
   useEffect(() => {
+    if (ai) { document.title = ai; return; }
     // Exact match first; then prefix match for nested routes
     // like /science/:module, /explore/:module, /render/:id, etc.
     let title = ROUTE_TITLES[pathname];
@@ -474,7 +484,7 @@ const TitleManager = () => {
       title = prefix ? ROUTE_TITLES[prefix] : DEFAULT_TITLE;
     }
     document.title = title;
-  }, [pathname]);
+  }, [pathname, ai]);
   return null;
 };
 
@@ -490,8 +500,12 @@ const TitleManager = () => {
  * navigation. Rekeying the boundary on every pathname change would
  * unmount that shared layout on each sidebar click — the exact flash
  * we're trying to fix. Collapse all algorithm topic paths to one key
- * so the boundary stays stable while the user browses topics. */
+ * so the boundary stays stable while the user browses topics.
+ *
+ * Same for `/ai/*`: AISection keeps its sub-nav mounted and puts its own
+ * per-page boundary around the outlet. */
 const boundaryKeyFor = (pathname) => {
+  if (isAIPath(pathname)) return AI_HOME;
   if (pathname === '/algorithms' || pathname.startsWith('/algorithms/')) {
     return '/algorithms';
   }
@@ -566,6 +580,21 @@ const ANTD_TOKENS = {
  * surface tokens so light-theme popovers read correctly (the old
  * hardcoded per-theme hexes left several popups near-black on paper). */
 const ANTD_COMPONENTS = {
+  // antd derives these from an unparseable base and lands on black.
+  Table: {
+    headerBg:                'rgb(var(--surface-2-c))',
+    headerColor:             'rgb(var(--ink-1-c))',
+    headerSortActiveBg:      'rgb(var(--surface-2-c))',
+    headerSortHoverBg:       'rgb(var(--surface-2-c))',
+    fixedHeaderSortActiveBg: 'rgb(var(--surface-2-c))',
+    bodySortBg:              'rgb(var(--surface-2-c))',
+    rowHoverBg:              'rgb(var(--surface-2-c))',
+    footerBg:                'rgb(var(--surface-2-c))',
+  },
+  Tag: {
+    defaultBg:    'rgb(var(--surface-2-c))',
+    defaultColor: 'rgb(var(--ink-1-c))',
+  },
   Modal: {
     contentBg:  'rgb(var(--surface-1-c))',
     headerBg:   'rgb(var(--surface-1-c))',
@@ -698,26 +727,50 @@ const App = () => {
           <Route path='/chess/m/:matchId' element={<Suspense fallback={<PageBoot />}><ChessLive /></Suspense>} />
           <Route path='/science' element={<Suspense fallback={<PageBoot />}><Science /></Suspense>} />
           <Route path='/science/:module' element={<Suspense fallback={<PageBoot />}><ScienceModule /></Suspense>} />
-          <Route path='/vision' element={<Suspense fallback={<PageBoot />}><FaceDetection /></Suspense>} />
-          <Route path='/face' element={<Suspense fallback={<PageBoot />}><FaceDetection /></Suspense>} />
           <Route path='/explore' element={<Suspense fallback={<PageBoot />}><Explore /></Suspense>} />
           <Route path='/explore/:module' element={<Suspense fallback={<PageBoot />}><ExploreModule /></Suspense>} />
-          <Route path='/sentinel' element={<Suspense fallback={<PageBoot />}><Sentinel /></Suspense>} />
-          <Route path='/sentinel/r/:id' element={<Suspense fallback={<PageBoot />}><SentinelReplay /></Suspense>} />
-          <Route path='/ai' element={<Suspense fallback={<PageBoot />}><AIChat /></Suspense>} />
-          <Route path='/ai/:chatId' element={<Suspense fallback={<PageBoot />}><AIChat /></Suspense>} />
-          {/* AI Video + Image Studio are fully public. Generate / browse / delete
-              are all open. Only the "Save to Vault" toggle on the create UI
-              prompts for the password (handled inline in each page). */}
-          <Route path='/ai-video'        element={<Suspense fallback={<PageBoot />}><AIVideo /></Suspense>} />
-          <Route path='/ai-video/:id'    element={<Suspense fallback={<PageBoot />}><AIVideoDetail /></Suspense>} />
-          <Route path='/video'           element={<Suspense fallback={<PageBoot />}><AIVideo /></Suspense>} />
-          <Route path='/image-enhancer'  element={<Suspense fallback={<PageBoot />}><ImageEnhancer /></Suspense>} />
-          <Route path='/image-enhancer/:id' element={<Suspense fallback={<PageBoot />}><ImageEnhancerDetail /></Suspense>} />
-          <Route path='/enhance'         element={<Suspense fallback={<PageBoot />}><ImageEnhancer /></Suspense>} />
-          <Route path='/ai-studio'       element={<Suspense fallback={<PageBoot />}><AIStudio /></Suspense>} />
-          <Route path='/3d'              element={<Suspense fallback={<PageBoot />}><Dragon3D /></Suspense>} />
-          <Route path='/dragon'          element={<Suspense fallback={<PageBoot />}><Dragon3D /></Suspense>} />
+          {/* ── AI section ──
+              One layout route (AISection) renders the section sub-nav and
+              stays mounted while moving between tools; Suspense and the
+              per-page error boundary live inside it, around the outlet.
+              Studios, tools, titles and the old URLs: src/data/aiStudios.js. */}
+          <Route path='/ai' element={<AISection />}>
+            <Route index                           element={<AIHub />} />
+            <Route path='chat/:chatId?'            element={<AgentChat />} />
+            <Route path='summarize'                element={<SummarizerPage />} />
+            {/* Generate / browse / delete are open; only the "Save to Vault"
+                toggle prompts for the password, inline in each page. */}
+            <Route path='video'                    element={<AIVideo />} />
+            <Route path='video/:id'                element={<AIVideoDetail />} />
+            <Route path='video/cinema'             element={<CinemaTabRedirect />} />
+            <Route path='video/cinema/:id'         element={<CinemaDetail />} />
+            {/* Resumable live-logs view of a single render attempt. */}
+            <Route path='video/cinema/render/:renderId' element={<CinemaRenderPage />} />
+            <Route path='video/realism'            element={<Realism />} />
+            <Route path='video/realism/library'    element={<RealismLibrary />} />
+            <Route path='video/realism/job/:jobId' element={<RealismJob />} />
+            <Route path='video/lipsync'            element={<LipSync />} />
+            <Route path='video/lipsync/:id'        element={<LipsyncDetail />} />
+            <Route path='video/edit'               element={<VideoEditor />} />
+            <Route path='video/edit/advanced'      element={<VideoEditorAdvanced />} />
+            <Route path='video/edit/library'       element={<VideoLibrary />} />
+            <Route path='video/showreel'           element={<Showreel />} />
+            <Route path='image'                    element={<ImageEnhancer />} />
+            <Route path='image/:id'                element={<ImageEnhancerDetail />} />
+            <Route path='audio'                    element={<AudioStudio />} />
+            <Route path='audio/:id'                element={<AudioDetail />} />
+            <Route path='3d'                       element={<Dragon3D />} />
+            <Route path='3d/splat'                 element={<SplatViewer />} />
+            <Route path='3d/room'                  element={<RoomDesign />} />
+            <Route path='vision'                   element={<FaceDetection />} />
+            <Route path='vision/sentinel'          element={<Sentinel />} />
+            <Route path='vision/sentinel/r/:id'    element={<SentinelReplay />} />
+            <Route path=':legacyId'                element={<LegacyChatRedirect />} />
+            <Route path='*'                        element={<NotFound />} />
+          </Route>
+          {LEGACY_AI_PATHS.map(([from, to]) => (
+            <Route key={from} path={`${from}/*`} element={<MovedPrefix from={from} to={to} />} />
+          ))}
           {/* Vault-gated lane — VaultGate inside the page handles the auth bounce. */}
           <Route path='/deepfake'        element={<Suspense fallback={<PageBoot />}><Deepfake /></Suspense>} />
           {/* Vault-gated admin dashboard — intentionally unlisted in the nav */}
@@ -743,47 +796,11 @@ const App = () => {
               /qr/s/:id is the BE-backed public share page for a saved QR. */}
           <Route path='/qr'              element={<Suspense fallback={<PageBoot />}><QRCompiler /></Suspense>} />
           <Route path='/qr/s/:id'        element={<Suspense fallback={<PageBoot />}><QRShare /></Suspense>} />
-          <Route path='/summarizer'      element={<Suspense fallback={<PageBoot />}><SummarizerPage /></Suspense>} />
           <Route path='/yt-dl'           element={<Suspense fallback={<PageBoot />}><YoutubeDl /></Suspense>} />
           <Route path='/youtube'         element={<Suspense fallback={<PageBoot />}><YoutubeDl /></Suspense>} />
           <Route path='/hand'            element={<Suspense fallback={<PageBoot />}><HandTracking /></Suspense>} />
           <Route path='/hands'           element={<Suspense fallback={<PageBoot />}><HandTracking /></Suspense>} />
           <Route path='/draw'            element={<Suspense fallback={<PageBoot />}><HandTracking /></Suspense>} />
-          {/* Tier 3 Studio lanes — Lip Sync / Audio / Cinema */}
-          <Route path='/lipsync'         element={<Suspense fallback={<PageBoot />}><LipSync /></Suspense>} />
-          <Route path='/lipsync/:id'     element={<Suspense fallback={<PageBoot />}><LipsyncDetail /></Suspense>} />
-          <Route path='/audio'           element={<Suspense fallback={<PageBoot />}><AudioStudio /></Suspense>} />
-          <Route path='/audio/:id'       element={<Suspense fallback={<PageBoot />}><AudioDetail /></Suspense>} />
-          <Route path='/audio-studio'    element={<Suspense fallback={<PageBoot />}><AudioStudio /></Suspense>} />
-          {/* Cinema lives inside AI Video as a tab now — redirect the
-              standalone /cinema URL so old links still resolve. */}
-          <Route path='/cinema' element={<Navigate to="/ai-video?tab=cinema" replace />} />
-          {/* Render page — resumable live-logs view tied to a single
-              render attempt. Must be registered BEFORE /cinema/:id so
-              /cinema/render/<renderId> isn't swallowed as a projectId. */}
-          <Route path='/cinema/render/:renderId' element={<Suspense fallback={<PageBoot />}><CinemaRenderPage /></Suspense>} />          <Route path='/cinema/:id' element={<Suspense fallback={<PageBoot />}><CinemaDetail /></Suspense>} />
-
-          {/* Splat viewer — in-browser Gaussian splat camera. */}
-          <Route path='/splat'    element={<Suspense fallback={<PageBoot />}><SplatViewer /></Suspense>} />
-          <Route path='/splats'   element={<Navigate to='/splat' replace />} />
-          {/* Showreel — cinematic scroll showcase of the AI video stack. */}
-          <Route path='/showreel' element={<Suspense fallback={<PageBoot />}><Showreel /></Suspense>} />
-          {/* Room Designer — upload a room video, get an AI critique +
-              furniture suggestions, render the new room out as MP4. */}
-          <Route path='/room'     element={<Suspense fallback={<PageBoot />}><RoomDesign /></Suspense>} />
-
-          {/* Video Editor — OpenReel embedded in an iframe. */}
-          <Route path='/edit'           element={<Suspense fallback={<PageBoot />}><VideoEditor          /></Suspense>} />
-          <Route path='/edit/advanced'  element={<Suspense fallback={<PageBoot />}><VideoEditorAdvanced /></Suspense>} />
-          <Route path='/edit/library'   element={<Suspense fallback={<PageBoot />}><VideoLibrary        /></Suspense>} />
-
-          {/* Realism lab — sandbox for the Seedance-grade prompt
-              enrichment + I2V pipeline. Sits next to /ai-video,
-              doesn't replace it. */}
-          <Route path='/realism'           element={<Suspense fallback={<PageBoot />}><Realism        /></Suspense>} />
-          <Route path='/realism/library'   element={<Suspense fallback={<PageBoot />}><RealismLibrary /></Suspense>} />
-          <Route path='/realism/job/:jobId' element={<Suspense fallback={<PageBoot />}><RealismJob    /></Suspense>} />
-
           {/* Codex — hub grid + 50 individual game routes. Every game
               is a lazy chunk so /codex itself stays lean; only the
               clicked game's code loads. Was formerly "/arcade" — the

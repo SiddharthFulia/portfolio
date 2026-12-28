@@ -100,7 +100,7 @@ export default function FaceEnrollment({ faces, onChanged }) {
                   type='button'
                   aria-label={`Remove ${f.name}`}
                   onClick={() => setFiles(prev => prev.filter((_, idx) => idx !== i))}
-                  className='text-ink-3 hover:text-accent-rose min-w-[20px] min-h-[20px] inline-flex items-center justify-center'>
+                  className='text-ink-3 hover:text-rose-brand min-w-[32px] min-h-[32px] -my-1 -mr-2 inline-flex items-center justify-center'>
                   ✕
                 </button>
               </span>
@@ -120,14 +120,14 @@ export default function FaceEnrollment({ faces, onChanged }) {
       {faces.length > 0 && (
         <div className='mt-4 flex flex-wrap gap-2'>
           {faces.map(f => (
-            <span key={f.id} className='inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-full border border-accent-rose/40 bg-accent-rose/10 text-xs font-semibold text-accent-rose'>
+            <span key={f.id} className='inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-full border border-accent-rose/40 bg-accent-rose/10 text-xs font-semibold text-rose-brand'>
               {f.name}
               <span className='text-[10px] font-mono opacity-70'>{(f.urls || f.photo_urls || []).length || 1} photo{((f.urls || f.photo_urls || []).length || 1) > 1 ? 's' : ''}</span>
               <button
                 type='button'
                 aria-label={`Delete ${f.name}`}
                 onClick={() => requestDelete(f)}
-                className='min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-full hover:bg-accent-rose/20'>
+                className='min-w-[36px] min-h-[36px] -my-1 inline-flex items-center justify-center rounded-full hover:bg-accent-rose/20'>
                 <DeleteOutlined className='text-[11px]' />
               </button>
             </span>

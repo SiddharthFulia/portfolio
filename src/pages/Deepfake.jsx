@@ -322,14 +322,14 @@ function DeepfakeInner() {
                 <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">
                   <span className="text-[10px] text-ink-3 font-mono">{job.jobId}</span>
                   <div className="flex items-center gap-2 flex-wrap">
-                    {/* Hand the swapped image to /ai-video — pre-fills
+                    {/* Hand the swapped image to /ai/video — pre-fills
                         imageUrl AND auto-picks the 5090 'optimized'
                         provider since that's the lane with image-to-video
                         + decent face identity. AIVideo's existing mount
                         effect already reads ?provider= and flips the
                         selector for us, so the user lands ready-to-render. */}
                     <button
-                      onClick={() => navigate(`/ai-video?image=${encodeURIComponent(outputUrl)}&fromDeepfake=1&provider=optimized`)}
+                      onClick={() => navigate(`/ai/video?image=${encodeURIComponent(outputUrl)}&fromDeepfake=1&provider=optimized`)}
                       className="text-xs font-semibold px-3 py-2 rounded-lg border border-accent/40 bg-accent/12 text-accent hover:bg-accent/20 inline-flex items-center gap-1.5">
                       <VideoCameraOutlined /> Send to Video Studio
                     </button>
@@ -537,7 +537,7 @@ function UploadCard({ label, accent, dataUrl, file, onUpload, onClear, onCapture
 
 export default function Deepfake() {
   return (
-    <VaultGate label="Persona Studio">
+    <VaultGate label="Persona Studio" subtitle="Face swap and voice cloning. Private, so it needs the access phrase.">
       <DeepfakeInner />
     </VaultGate>
   )

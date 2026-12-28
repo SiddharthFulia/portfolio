@@ -1,4 +1,4 @@
-// /room — AI Room Designer, V2.1 live end-to-end.
+// /ai/3d/room — AI Room Designer, V2.1 live end-to-end.
 //   Upload → POST /api/room/analyze (BE: ffmpeg keyframes → YOLO →
 //   Groq critique) → pick catalog items → POST /api/room/render
 //   (RabbitMQ room_queue → 5090 worker room_pipeline.py: hero frame →
@@ -25,6 +25,7 @@ import {
 } from "@ant-design/icons";
 import { uploadAndAnalyze, startRender, getRoomStatus, newRoomJobId } from "../api/room";
 import { watchJob } from "../lib/jobWatcher";
+import { saveFile } from "../lib/saveFile";
 import { Button } from "../components/ui";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 
@@ -41,6 +42,8 @@ const CATALOG = [
   { id: "plant-fid",  label: "Fiddle-leaf fig (XL)",  slot: "Plant",            tone: "green",   price: "₹2,200",  img: "https://images.unsplash.com/photo-1614594975525-e45190c55d0b?auto=format&fit=crop&w=800&q=70" },
 ];
 
+const MAX_VIDEO_MB = 120; // the API's upload limit
+
 export default function RoomDesign() {
   const navigate     = useNavigate();
   const videoRef     = useRef(null);
@@ -48,6 +51,7 @@ export default function RoomDesign() {
 
   const [file, setFile]           = useState(null);
   const [previewUrl, setPreview]  = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");     // server copy, for resumed jobs
   const [stage, setStage]         = useState("idle");
   // 'idle' | 'analyzing' | 'analyzed' | 'rendering' | 'done'
   const [analysis, setAnalysis]   = useState(null);
@@ -59,6 +63,7 @@ export default function RoomDesign() {
   const [errorMsg, setErrorMsg]   = useState(null);
   const pollRef                   = useRef(null);
   const submitRef                 = useRef(false);
+  const activeJobRef              = useRef(null);     // what the page currently follows
 
   // Clean up object URL + any in-flight job watcher on unmount.
   // pollRef now holds a watchJob stop() function, not an interval id.
@@ -90,12 +95,15 @@ export default function RoomDesign() {
         if (cancelled || !row) return;
         if (row.status === "failed") {
           setErrorMsg(row.error || "Previous render failed");
+          forgetJob();
           return;
         }
         // Rehydrate whatever state we can. We don't have the source
         // file (browser can't recover it), but the analysis + result
         // are server-truth so the user picks up where they left off.
         setJobId(id);
+        activeJobRef.current = id;
+        if (/^https?:/.test(row.sourceVideoUrl || "")) setSourceUrl(row.sourceVideoUrl);
         if (row.analysis) setAnalysis(row.analysis);
         if (row.pickedItems?.length) {
           setPicked(new Set(row.pickedItems.map((i) => i.id).filter(Boolean)));
@@ -115,9 +123,12 @@ export default function RoomDesign() {
         } else if (row.status === "analyzed") {
           setStage("analyzed");
         }
-      } catch (_) {
-        // Stale id is fine — drop it and let the user start fresh.
-        try { localStorage.removeItem("sid-room-active-job"); } catch {}
+      } catch (err) {
+        if (cancelled) return;
+        // Unknown id: drop it and start fresh. Any other failure keeps the
+        // breadcrumb — the job may still be running on the server.
+        if (/not found/i.test(err?.message || "")) forgetJob();
+        else setErrorMsg("Couldn't reach the server to resume your last room. Reload the page to try again.");
       }
     })();
     return () => { cancelled = true; };
@@ -125,22 +136,25 @@ export default function RoomDesign() {
   }, []);
 
   // Mirror the active jobId to URL + localStorage so any close /
-  // refresh leaves a resume breadcrumb. Only writes when jobId is set
-  // and a meaningful stage is in flight — clears on reset.
+  // refresh leaves a resume breadcrumb. Only writes; forgetJob() clears it.
   useEffect(() => {
+    if (!jobId || stage === "idle") return;
     try {
       const url = new URL(window.location.href);
-      if (jobId && stage !== "idle") {
-        url.searchParams.set("j", jobId);
-        window.history.replaceState(null, "", url.toString());
-        localStorage.setItem("sid-room-active-job", jobId);
-      } else if (!jobId) {
-        url.searchParams.delete("j");
-        window.history.replaceState(null, "", url.toString());
-        localStorage.removeItem("sid-room-active-job");
-      }
+      url.searchParams.set("j", jobId);
+      window.history.replaceState(window.history.state, "", url.toString());
+      localStorage.setItem("sid-room-active-job", jobId);
     } catch {}
   }, [jobId, stage]);
+
+  const forgetJob = () => {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("j");
+      window.history.replaceState(window.history.state, "", url.toString());
+      localStorage.removeItem("sid-room-active-job");
+    } catch {}
+  };
 
   // Extracted so both runRender and the resume effect can use the
   // same watch logic. SSE-first via watchJob; falls back to the
@@ -175,6 +189,12 @@ export default function RoomDesign() {
 
   const onPickFile = (f) => {
     if (!f) return;
+    if (!f.type.startsWith("video/")) { setErrorMsg("That isn't a video. Use an MP4, MOV or WEBM file."); return; }
+    if (f.size > MAX_VIDEO_MB * 1024 * 1024) {
+      setErrorMsg(`That video is ${Math.round(f.size / 1024 / 1024)} MB. The limit is ${MAX_VIDEO_MB} MB; a 10–30 second clip is plenty.`);
+      return;
+    }
+    setErrorMsg(null);
     if (objUrlRef.current) URL.revokeObjectURL(objUrlRef.current);
     const url = URL.createObjectURL(f);
     objUrlRef.current = url;
@@ -187,8 +207,7 @@ export default function RoomDesign() {
 
   const onDrop = (e) => {
     e.preventDefault();
-    const f = e.dataTransfer?.files?.[0];
-    if (f && f.type.startsWith("video/")) onPickFile(f);
+    onPickFile(e.dataTransfer?.files?.[0]);
   };
 
   // V2.0 — hit the real BE /api/room/analyze. The endpoint is
@@ -206,6 +225,7 @@ export default function RoomDesign() {
     // the next visit can still re-attach via /status/:jobId.
     const newJob = newRoomJobId();
     setJobId(newJob);
+    activeJobRef.current = newJob;
     setStage("analyzing");
     setErrorMsg(null);
     setResumed(false);
@@ -217,9 +237,11 @@ export default function RoomDesign() {
     // the eventual analysis JSON.
     try {
       const ack = await uploadAndAnalyze(file, { jobId: newJob });
+      if (activeJobRef.current !== newJob) return;   // "Start over" during the upload
       if (!ack?.jobId) throw new Error('No jobId returned');
       beginAnalyzePoll(newJob);
     } catch (err) {
+      if (activeJobRef.current !== newJob) return;
       setErrorMsg(err.message || 'Analysis upload failed');
       setStage("idle");
     } finally {
@@ -296,16 +318,29 @@ export default function RoomDesign() {
 
   const reset = () => {
     if (pollRef.current) { pollRef.current(); pollRef.current = null; }
+    if (objUrlRef.current) { URL.revokeObjectURL(objUrlRef.current); objUrlRef.current = null; }
+    activeJobRef.current = null;
+    submitRef.current = false;
+    forgetJob();
+    setFile(null);
+    setPreview("");
+    setSourceUrl("");
     setStage("idle");
     setAnalysis(null);
     setPicked(new Set());
     setJobId(null);
     setMp4Url(null);
     setErrorMsg(null);
+    setResumed(false);
+    setLogs([]);
   };
 
+  // A resumed job has no local file, but its panel, logs and buttons must
+  // still be there.
+  const working = !!file || (!!jobId && stage !== "idle");
+
   return (
-    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden">
       {/* Ambient glow */}
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
@@ -313,8 +348,8 @@ export default function RoomDesign() {
         {/* Heading */}
         <header className="mb-8 sm:mb-10">
           <div className="flex items-center gap-3 mb-3">
-            <p className="eyebrow">~/room · analyze → render</p>
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent-emerald/10 ring-1 ring-accent-emerald/30 text-accent-emerald">
+            <p className="eyebrow">~/ai/3d/room · analyze → render</p>
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent-emerald/10 ring-1 ring-accent-emerald/30 text-ink-1">
               <span className="w-1 h-1 rounded-full bg-accent-emerald motion-safe:animate-pulse" />
               V2 · live · BE + worker wired
             </span>
@@ -335,17 +370,13 @@ export default function RoomDesign() {
         {resumed && jobId && (
           <div className="mb-4 rounded-xl ring-1 ring-accent-emerald/30 bg-accent-emerald/10 px-4 py-2.5 flex items-center gap-3 text-[12px]">
             <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald motion-safe:animate-pulse" />
-            <span className="text-accent-emerald">
-              Resumed <code className="text-accent-emerald">{jobId}</code> · processing continued on the server while you were away
+            <span className="min-w-0 break-words text-ink-1">
+              Resumed <code>{jobId}</code> · processing continued on the server while you were away
             </span>
             <Button
               variant="subtle"
-              onClick={() => {
-                if (pollRef.current) { pollRef.current(); pollRef.current = null; }
-                setJobId(null); setAnalysis(null); setPicked(new Set());
-                setMp4Url(null); setStage("idle"); setResumed(false);
-              }}
-              className="ml-auto !h-11 !px-3 !text-xs !text-accent-emerald/70 hover:!text-accent-emerald"
+              onClick={reset}
+              className="ml-auto !h-11 !px-3 !text-xs !text-ink-2 hover:!text-ink-1"
             >
               × Discard
             </Button>
@@ -356,7 +387,7 @@ export default function RoomDesign() {
         <StepBar stage={stage} />
 
         {/* Upload zone */}
-        {!file && (
+        {!working && (
           <label
             onDragOver={(e) => e.preventDefault()}
             onDrop={onDrop}
@@ -366,7 +397,7 @@ export default function RoomDesign() {
               type="file"
               accept="video/*"
               className="hidden"
-              onChange={(e) => onPickFile(e.target.files?.[0])}
+              onChange={(e) => { onPickFile(e.target.files?.[0]); e.target.value = ""; }}
             />
             <div className="rounded-3xl ring-2 ring-dashed ring-line-strong hover:ring-accent/50 bg-ink-1/[0.03] hover:bg-ink-1/[0.05] transition-[box-shadow,background-color] px-8 py-16 grid place-items-center text-center min-h-[280px]">
               <div>
@@ -383,18 +414,24 @@ export default function RoomDesign() {
         )}
 
         {/* Working state — video preview + controls */}
-        {file && (
+        {working && (
           <div className="mt-8 grid grid-cols-1 lg:grid-cols-5 gap-6">
             {/* Video preview */}
             <div className="lg:col-span-3 rounded-2xl overflow-hidden ring-1 ring-line bg-bg aspect-video relative">
-              <video
-                ref={videoRef}
-                src={previewUrl}
-                controls
-                playsInline
-                loop
-                className="w-full h-full object-contain bg-bg"
-              />
+              {previewUrl || sourceUrl ? (
+                <video
+                  ref={videoRef}
+                  src={previewUrl || sourceUrl}
+                  controls
+                  playsInline
+                  loop
+                  className="w-full h-full object-contain bg-bg"
+                />
+              ) : (
+                <p className="absolute inset-0 grid place-items-center px-6 text-center text-sm text-ink-3">
+                  The original clip isn&apos;t on this device. Your analysis and render are.
+                </p>
+              )}
               {stage === "analyzing" && (
                 <div className="absolute inset-0 grid place-items-center bg-bg/60 backdrop-blur-sm">
                   <div className="text-center">
@@ -414,13 +451,7 @@ export default function RoomDesign() {
                 pickedCount={picked.size}
                 onAnalyze={runAnalysis}
                 onRender={runRender}
-                onReset={() => {
-                  setFile(null);
-                  setPreview("");
-                  setStage("idle");
-                  setAnalysis(null);
-                  setPicked(new Set());
-                }}
+                onReset={reset}
               />
 
               {analysis && stage !== "rendering" && stage !== "done" && (
@@ -511,15 +542,14 @@ export default function RoomDesign() {
             )}
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               {mp4Url && (
-                <a
-                  href={mp4Url}
-                  target="_blank"
-                  rel="noreferrer"
-                  download="room-redesign.mp4"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-accent-emerald hover:opacity-90 text-accent-ink font-bold text-sm transition-colors"
+                <Button
+                  variant="primary"
+                  icon={<DownloadOutlined />}
+                  onClick={() => saveFile(mp4Url, "room-redesign.mp4")}
+                  className="!h-12 !px-5 !rounded-xl !font-bold"
                 >
-                  <DownloadOutlined /> Download MP4
-                </a>
+                  Download MP4
+                </Button>
               )}
               <Button
                 variant="secondary"
@@ -547,7 +577,7 @@ export default function RoomDesign() {
           <Button
             variant="secondary"
             icon={<PlayCircleOutlined />}
-            onClick={() => navigate("/showreel")}
+            onClick={() => navigate("/ai/video/showreel")}
             className="!h-12 !px-5 !rounded-xl"
           >
             Showreel
@@ -555,7 +585,7 @@ export default function RoomDesign() {
           <Button
             variant="secondary"
             icon={<AppstoreOutlined />}
-            onClick={() => navigate("/splat")}
+            onClick={() => navigate("/ai/3d/splat")}
             className="!h-12 !px-5 !rounded-xl"
           >
             Splat Viewer
@@ -563,8 +593,8 @@ export default function RoomDesign() {
           <Button
             variant="primary"
             icon={<RocketOutlined />}
-            onClick={() => navigate("/ai-video")}
-            className="!h-12 !px-5 !rounded-xl !font-semibold !bg-accent-rose !border-accent-rose hover:!bg-accent-rose/90 hover:!border-accent-rose/90 !text-ink-1"
+            onClick={() => navigate("/ai/video")}
+            className="!h-12 !px-5 !rounded-xl !font-semibold !bg-accent-rose !border-accent-rose hover:!bg-accent-rose/90 hover:!border-accent-rose/90 !text-black"
           >
             AI Studio
           </Button>
@@ -597,16 +627,16 @@ function StepBar({ stage }) {
         return (
           <div
             key={s.key}
-            className={`rounded-xl px-3 py-2 text-[11px] flex items-center gap-2 ring-1 ${
+            className={`rounded-xl px-1.5 sm:px-3 py-2 text-[10px] sm:text-[11px] flex items-center justify-center sm:justify-start gap-2 ring-1 ${
               done
-                ? "ring-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald"
+                ? "ring-accent-emerald/40 bg-accent-emerald/10 text-ink-1"
                 : cur
                   ? "ring-accent/50 bg-accent/10 text-accent"
                   : "ring-line bg-ink-1/[0.02] text-ink-3"
             }`}
           >
-            <span className="shrink-0">{done ? <CheckOutlined /> : s.icon}</span>
-            <span className="truncate uppercase tracking-wider font-mono">{s.label}</span>
+            <span className="shrink-0 max-sm:hidden">{done ? <CheckOutlined /> : s.icon}</span>
+            <span className="truncate uppercase tracking-tight sm:tracking-wider font-mono">{s.label}</span>
           </div>
         );
       })}
@@ -624,14 +654,14 @@ function ControlPanel({ stage, file, pickedCount, onAnalyze, onRender, onReset }
         </p>
       </div>
       <p className="text-sm font-semibold text-ink-1 truncate" title={file?.name}>
-        {file?.name || "—"}
+        {file?.name || "Your saved clip"}
       </p>
       <p className="text-[11px] text-ink-3">
         {file ? `${(file.size / 1024 / 1024).toFixed(1)} MB · ${file.type || "video"}` : ""}
       </p>
 
       <div className="mt-5 space-y-2">
-        {(stage === "idle" || stage === "analyzed") && (
+        {file && (stage === "idle" || stage === "analyzed") && (
           <Button
             variant="primary"
             block
@@ -651,7 +681,7 @@ function ControlPanel({ stage, file, pickedCount, onAnalyze, onRender, onReset }
             icon={<RocketOutlined />}
             onClick={onRender}
             disabled={pickedCount === 0}
-            className="!h-12 !rounded-xl !font-bold !bg-accent-rose !border-accent-rose hover:!bg-accent-rose/90 hover:!border-accent-rose/90 !text-ink-1 disabled:!bg-surface-2 disabled:!border-line disabled:!text-ink-3"
+            className="!h-12 !rounded-xl !font-bold !bg-accent-rose !border-accent-rose hover:!bg-accent-rose/90 hover:!border-accent-rose/90 !text-black disabled:!bg-surface-2 disabled:!border-line disabled:!text-ink-3"
           >
             Render new room ({pickedCount})
           </Button>
@@ -788,7 +818,7 @@ function PipelineSpec() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {steps.map((s) => (
           <div key={s.n} className="rounded-xl ring-1 ring-line bg-ink-1/[0.02] p-4">
-            <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-accent/70">
+            <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-accent">
               Step {s.n}
             </p>
             <p className="mt-1 text-sm font-semibold text-ink-1">{s.t}</p>

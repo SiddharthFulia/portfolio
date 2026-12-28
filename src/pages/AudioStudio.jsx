@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
-import { Link } from 'react-router-dom'
-import { Input, Select, Slider, Tooltip, Upload, Alert } from 'antd'
+import { Link, Navigate } from 'react-router-dom'
+import { Input, Select, Tooltip, Upload, Alert } from 'antd'
 import { notice } from '../lib/notice'
 import { CustomerServiceOutlined, ThunderboltOutlined, DownloadOutlined, ReloadOutlined, BulbOutlined, CheckOutlined, CloseOutlined, DeleteOutlined, UploadOutlined, CopyOutlined, SyncOutlined, SoundOutlined, AudioOutlined, EditOutlined, ScissorOutlined, VideoCameraOutlined, DesktopOutlined } from '@ant-design/icons'
 import { submitAudio, getAudioStatus, listAudioJobs, audioBulkAction, transcribeAudio, fileToDataUrl } from '../api/ai'
@@ -11,6 +11,9 @@ import VoiceCloneAnalysis from '../components/VoiceCloneAnalysis'
 import { FastTTS } from '../components/aitools'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
+import { aiError } from '../lib/aiError'
+import { saveFile } from '../lib/saveFile'
+import { Button, Slider } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const KINDS = [
@@ -22,9 +25,8 @@ const KINDS = [
   { value: 'separate',     label: 'Stem Split',        icon: <ScissorOutlined />, blurb: 'Split a song into vocals / drums / bass / other. Demucs on 5090.',    defaultModel: 'htdemucs' },
   { value: 'voice-clone',  label: 'Voice Clone',       icon: <AudioOutlined />, blurb: 'Upload a 6-30s clip + text → speech in that voice (XTTS-v2, 5090).',  defaultModel: 'xtts-v2' },
   { value: 'voice-sing',   label: 'Cloned Singing',    icon: <CustomerServiceOutlined />, blurb: 'Voice clone rides a melody track to sing your lyrics (XTTS+RVC).',     defaultModel: 'xtts-v2+rvc' },
-  // Lip sync was a standalone /lipsync page — now consolidated here as a
-  // kind. Render is an iframe so we don't have to refactor 600 lines of
-  // form into a sub-component. The /lipsync route still works directly.
+  // Lip sync has its own page (Mimic, in the Video studio). The card stays
+  // here because people look for it under audio; picking it opens that page.
   { value: 'lipsync',      label: 'Lip Sync',          icon: <VideoCameraOutlined />, blurb: 'Audio + portrait → talking-head video. LatentSync · MuseTalk · LivePortrait.', defaultModel: 'latentsync' },
 ]
 
@@ -132,6 +134,12 @@ const BARK_VOICES = [
   { value: 'v2/pl_speaker_0', label: '🇵🇱 pl_speaker_0 (Polish, male)' },
 ]
 
+// Clip length limits in seconds, per kind.
+const durationRange = (kind) => [kind === 'tts' ? 1 : 3, kind === 'sfx' ? 47 : kind === 'music' ? 30 : 20]
+
+// Keep the real extension (Cloudinary URLs carry it) when saving a clip.
+const saveAudio = (url, name) => saveFile(url, `${name}.${url.split('?')[0].match(/\.(\w{2,4})$/)?.[1] || 'wav'}`)
+
 export default function AudioStudio() {
   // ?kind= mirrors the active audio lane so refresh / shared URLs land
   // on the same tool. Default 'music' is omitted from the URL.
@@ -158,7 +166,7 @@ export default function AudioStudio() {
   // Provider: 'cloud' = synchronous via /api/stt (Whisper-small et al.,
   // sub-2s), '5090' = async via /api/audio queue (Whisper-large-v3 on the
   // 5090, ~5-15s but local + private + best quality).
-  const [sttProvider, setSttProvider] = useQueryState('sttProvider', 'cloud', { allowed: ['cloud', 'local'] })
+  const [sttProvider, setSttProvider] = useQueryState('sttProvider', 'cloud', { allowed: ['cloud', '5090'] })
   // Stem-separation state (only used when kind === 'separate'). Reuses
   // sttFile/sttDataUrl for the upload (same input shape), but renders a
   // separate result panel built around the 4 stem URLs + lyrics.
@@ -182,11 +190,15 @@ export default function AudioStudio() {
   const [coachError, setCoachError] = useState('')
   const [libraryRefresh, setLibraryRefresh] = useState(0)
 
-  useEffect(() => { document.title = 'Audio Studio · Sid' }, [])
   useEffect(() => () => { if (pollTimer.current) pollTimer.current() }, [])
   useEffect(() => {
     const k = KINDS.find(k => k.value === kind)
     if (k) setModel(k.defaultModel)
+    // Every kind has its own length limits — keep the value inside them.
+    const [min, max] = durationRange(kind)
+    if (!(duration >= min && duration <= max)) setDuration(Math.min(max, Math.max(min, duration || 10)))
+    setError(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind])
 
   const startPolling = (jobId) => {
@@ -308,6 +320,7 @@ export default function AudioStudio() {
         kind, model,
         prompt: prompt.trim(),
         referenceAudioDataUrl: vcRefDataUrl,
+        vcLanguage,
         ...(kind === 'voice-sing' && vcMelodyDataUrl ? { melodyAudioDataUrl: vcMelodyDataUrl } : {}),
       }
       const { data, error: err } = await submitAudio(payload)
@@ -370,13 +383,14 @@ export default function AudioStudio() {
 
   const copyTranscript = async () => {
     if (!sttResult?.text) return
-    try { await navigator.clipboard.writeText(sttResult.text); notice.success('Copied') } catch {}
+    try { await navigator.clipboard.writeText(sttResult.text); notice.success('Copied') }
+    catch { notice.error('Could not copy — select the text and copy it by hand') }
   }
 
   const kindObj = KINDS.find(k => k.value === kind)
 
   return (
-    <section className="relative min-h-screen bg-bg text-ink-1 pt-28 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <section className="relative min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div aria-hidden className="ambient-orb -top-32 left-1/2 -translate-x-1/2" />
       <div aria-hidden className="ambient-orb ambient-orb-cool -bottom-40 -right-32" />
@@ -408,10 +422,10 @@ export default function AudioStudio() {
         </section>
 
         <section className="mb-6 space-y-4">
-          <div>
+          {MODELS[kind] && <div>
             <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Model</label>
             <Select className="w-full" value={model} onChange={setModel}
-              showSearch allowClear
+              showSearch
               placeholder="Search model…"
               optionFilterProp="label"
               filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
@@ -423,24 +437,14 @@ export default function AudioStudio() {
                 </div>
               )}
             />
-          </div>
+          </div>}
 
           {kind === 'fast-tts' ? (
-            // Instant TTS via Browser SpeechSynthesis or Google Cloud
-            // (formerly lived in /ai-studio). No worker, no queue —
-            // renders inline and bypasses every backend pipeline.
+            // Instant TTS via Browser SpeechSynthesis or Google Cloud.
+            // No worker, no queue: renders inline, skips the backend pipelines.
             <FastTTS />
           ) : kind === 'lipsync' ? (
-            // Lip sync — the full /lipsync page renders fine standalone
-            // but absorbing 600+ lines into a sub-component would risk
-            // breakage. Iframe is the pragmatic move: same UX, lives
-            // inside the Audio Studio tab so users don't go hunting.
-            <div className="rounded-lg border border-accent/30 overflow-hidden bg-bg"
-                 style={{ height: 'min(80vh, 900px)' }}>
-              <iframe title="Lip Sync" src="/lipsync"
-                allow="camera; microphone; autoplay"
-                className="w-full h-full" style={{ border: 0 }} />
-            </div>
+            <Navigate to="/ai/video/lipsync" replace />
           ) : kind === 'separate' ? (
             // Stem-separation form: upload song + optional lyrics toggle.
             // Always runs on the 5090 (Demucs needs the GPU); no cloud
@@ -459,7 +463,7 @@ export default function AudioStudio() {
                     <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                       <span className="truncate">{sttFile?.name || 'uploaded song'}</span>
                       <button onClick={() => { setSttFile(null); setSttDataUrl(''); setSepResult(null) }}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
+                        className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
                       </button>
                     </div>
@@ -533,7 +537,7 @@ export default function AudioStudio() {
                     <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                       <span className="truncate">{sttFile?.name || 'recorded audio'}</span>
                       <button onClick={() => { setSttFile(null); setSttDataUrl(''); setSttResult(null) }}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
+                        className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
                       </button>
                     </div>
@@ -583,7 +587,7 @@ export default function AudioStudio() {
                     <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                       <span className="truncate">{vcRefFile?.name || 'recorded clip'}</span>
                       <button onClick={() => { setVcRefFile(null); setVcRefDataUrl('') }}
-                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
+                        className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
                       </button>
                     </div>
@@ -620,7 +624,7 @@ export default function AudioStudio() {
                       <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
                         <span className="truncate">{vcMelodyFile?.name || 'hummed melody'}</span>
                         <button onClick={() => { setVcMelodyFile(null); setVcMelodyDataUrl('') }}
-                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
+                          className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                           <SyncOutlined className="text-[9px]" /> Replace
                         </button>
                       </div>
@@ -648,7 +652,7 @@ export default function AudioStudio() {
                   </label>
                   {prompt && (
                     <button type="button" onClick={() => setPrompt('')}
-                      className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors">clear</button>
+                      className="max-sm:min-h-[44px] text-[10px] text-ink-3 hover:text-ink-2 transition-colors">clear</button>
                   )}
                 </div>
                 <Input.TextArea value={prompt} onChange={e => setPrompt(e.target.value)}
@@ -663,7 +667,7 @@ export default function AudioStudio() {
               <div>
                 <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Language</label>
                 <Select className="w-full" value={vcLanguage} onChange={setVcLanguage}
-                  showSearch allowClear
+                  showSearch
                   placeholder="Search language…"
                   filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
                   options={XTTS_LANGUAGES} />
@@ -692,12 +696,12 @@ export default function AudioStudio() {
                   <div className="flex items-center gap-1.5">
                     <button type="button" onClick={() => setHelperOpen(true)}
                       title="AI prompt helper + sample prompts"
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent transition-colors">
+                      className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/12 hover:bg-accent/20 text-accent transition-colors">
                       <BulbOutlined className="text-[10px]" /> Help me write
                     </button>
                     {prompt && (
                       <button type="button" onClick={() => setPrompt('')}
-                        className="text-[10px] text-ink-3 hover:text-ink-2 transition-colors">
+                        className="max-sm:min-h-[44px] text-[10px] text-ink-3 hover:text-ink-2 transition-colors">
                         clear
                       </button>
                     )}
@@ -718,7 +722,7 @@ export default function AudioStudio() {
                 <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">
                   Duration · <span className="text-accent font-mono">{duration}s</span>
                 </label>
-                <Slider min={kind === 'tts' ? 1 : 3} max={kind === 'sfx' ? 47 : kind === 'music' ? 30 : 20}
+                <Slider min={durationRange(kind)[0]} max={durationRange(kind)[1]}
                   value={duration} onChange={setDuration} />
               </div>
 
@@ -726,7 +730,7 @@ export default function AudioStudio() {
                 <div>
                   <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Voice</label>
                   <Select className="w-full" value={voice} onChange={setVoice}
-                    showSearch allowClear
+                    showSearch
                     placeholder="Search voice…"
                     filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
                     options={BARK_VOICES} />
@@ -736,8 +740,8 @@ export default function AudioStudio() {
           )}
         </section>
 
-        {/* Output — hidden for fast-tts and lipsync (those embed their
-            own player / iframe and don't go through the audio queue). */}
+        {/* Output — hidden for fast-tts and lipsync (those don't go through
+            the audio queue). */}
         {!['fast-tts', 'lipsync'].includes(kind) && (
         <section className="bg-surface-1 border border-line rounded-card p-4 mb-6 min-w-0">
           <p className="eyebrow text-[10px] mb-2">Output</p>
@@ -755,10 +759,8 @@ export default function AudioStudio() {
                     <div className="flex items-center justify-between gap-2 mb-2">
                       <span className="text-xs font-semibold text-ink-1">{s.label}</span>
                       {sepResult.stems?.[s.key] && (
-                        <a href={sepResult.stems[s.key]} download
-                          className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-surface-2 hover:bg-surface-2 text-ink-2">
-                          <DownloadOutlined /> Save
-                        </a>
+                        <Button size="small" icon={<DownloadOutlined />}
+                          onClick={() => saveAudio(sepResult.stems[s.key], `${job?.jobId || 'song'}-${s.key}`)}>Save</Button>
                       )}
                     </div>
                     {sepResult.stems?.[s.key] ? (
@@ -811,10 +813,7 @@ export default function AudioStudio() {
                 <span className="text-[10px] text-ink-3 font-mono">
                   {sttResult.model} · {sttResult.elapsedMs}ms
                 </span>
-                <button onClick={copyTranscript}
-                  className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent border border-accent/40">
-                  <CopyOutlined /> Copy transcript
-                </button>
+                <Button icon={<CopyOutlined />} onClick={copyTranscript}>Copy transcript</Button>
               </div>
             </>
           ) : job?.outputUrl ? (
@@ -822,10 +821,7 @@ export default function AudioStudio() {
               <audio src={job.outputUrl} controls className="w-full" />
               <div className="mt-3 flex items-center justify-between">
                 <span className="text-[10px] text-ink-3 font-mono">{job.jobId}</span>
-                <a href={job.outputUrl} download
-                  className="flex items-center gap-1 text-xs px-3 py-1 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent border border-accent/40">
-                  <DownloadOutlined /> Download
-                </a>
+                <Button icon={<DownloadOutlined />} onClick={() => saveAudio(job.outputUrl, job.jobId || 'audio')}>Download</Button>
               </div>
               {/* Voice-clone analysis card — only renders when the row
                   carries an `analysis` JSON (i.e. voice-clone / voice-sing
@@ -855,10 +851,10 @@ export default function AudioStudio() {
               type="error"
               showIcon
               message="Generation failed"
-              description={error}
+              description={aiError(error)}
               action={
                 <button onClick={generate}
-                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent/40 bg-accent/12 text-accent hover:bg-accent/20 inline-flex items-center gap-1">
+                  className="max-sm:min-h-[44px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent/40 bg-accent/12 text-accent hover:bg-accent/20 inline-flex items-center gap-1">
                   <ReloadOutlined /> Retry
                 </button>
               }
@@ -943,7 +939,7 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
     : item.kind === 'voice-clone' ? <AudioOutlined />
     : item.kind === 'voice-sing' ? <CustomerServiceOutlined />
     : <CustomerServiceOutlined />
-  // Clicking a still-rendering card navigates to /audio/<jobId> for the
+  // Clicking a still-rendering card navigates to /ai/audio/<jobId> for the
   // full live-log view; completed cards just play in-place (the embedded
   // <audio> controls handle that without a redirect).
   const isActive = item.status !== 'completed'
@@ -960,17 +956,24 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
     }`} onClick={handleClick}>
       <div className="flex items-center gap-2 mb-2">
         <span className="text-base text-accent">{kindIcon}</span>
-        <span className="text-[10px] uppercase tracking-wider text-ink-3 font-mono">{item.model}</span>
-        <span className="text-[10px] text-ink-3 ml-auto">
+        <span className="min-w-0 truncate text-[10px] uppercase tracking-wider text-ink-3 font-mono">{item.model}</span>
+        <span className="text-[10px] text-ink-3 ml-auto whitespace-nowrap">
           {item.kind === 'separate' && stemsObj ? `${Object.keys(stemsObj).filter(k => k !== 'lyrics').length} stems`
            : item.kind === 'stt' && item.transcript ? `${item.transcript.length} ch`
            : item.duration ? `${item.duration}s`
            : ''}
         </span>
+        {!selectMode && onDelete && (
+          <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete() }}
+            title="Delete"
+            className="relative -my-1 -mr-1 w-7 h-7 shrink-0 flex items-center justify-center rounded-lg hover:bg-accent-rose/15 text-ink-3 hover:text-accent-rose transition-colors after:absolute after:-inset-2 after:content-['']">
+            <DeleteOutlined className="text-xs" />
+          </button>
+        )}
       </div>
       {/* Stem-split completed cards: 4 colour-coded mini players inline */}
       {item.kind === 'separate' && stemsObj ? (
-        <div className="grid grid-cols-2 gap-1.5" onClick={e => e.stopPropagation()}>
+        <div className="grid gap-1.5" onClick={e => e.stopPropagation()}>
           {[
             { key: 'vocals', tint: 'border-accent/40' },
             { key: 'drums',  tint: 'border-accent/40' },
@@ -997,7 +1000,7 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       item.outputUrl ? (
         <audio src={item.outputUrl} controls className="w-full" onClick={e => e.stopPropagation()} />
       ) : isActive ? (
-        <Link to={`/audio/${encodeURIComponent(item.jobId)}`}
+        <Link to={`/ai/audio/${encodeURIComponent(item.jobId)}`}
           onClick={(e) => e.stopPropagation()}
           className="h-10 flex flex-col items-center justify-center bg-bg rounded hover:bg-surface-1 transition-colors">
           <span className="text-xs text-accent font-semibold inline-flex items-center gap-1.5">
@@ -1018,20 +1021,16 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       {!(item.kind === 'separate' || item.kind === 'stt') && (
         <p className="text-[10px] text-ink-3 mt-2 line-clamp-2 leading-snug">{item.prompt}</p>
       )}
+      {item.status === 'failed' && item.error && (
+        <p className="text-[10px] text-rose-brand mt-1 line-clamp-2 leading-snug break-words" title={item.error}>{item.error}</p>
+      )}
       {selectMode && <SelectCheckbox checked={checked} onToggle={onToggleSelect} />}
       {item.status !== 'completed' && (
-        <div className={`pointer-events-none absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
-          item.status === 'failed' ? 'bg-accent-rose/80 text-ink-1'
-          : item.status === 'processing' ? 'bg-accent-cyan/80 text-ink-1'
-          : 'bg-accent/80 text-accent-ink'
-        }`}>{item.status}</div>
-      )}
-      {!selectMode && onDelete && (
-        <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete() }}
-          title="Delete"
-          className="absolute top-1.5 right-1.5 w-7 h-7 flex items-center justify-center rounded-lg bg-surface-elevated hover:bg-accent-rose text-ink-2 hover:text-ink-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <DeleteOutlined className="text-xs" />
-        </button>
+        <p className={`mt-1 text-[9px] font-bold uppercase ${
+          item.status === 'failed' ? 'text-rose-brand'
+          : item.status === 'processing' ? 'text-accent-cyan'
+          : 'text-accent'
+        }`}>{item.status}</p>
       )}
     </div>
   )
@@ -1047,7 +1046,7 @@ function KindCard({ kind: k, active, onSelect }) {
           : 'border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2'
       }`}>
       {active && (
-        <span aria-hidden className="absolute -top-2 -right-2 w-6 h-6 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
+        <span aria-hidden className="absolute top-0 right-0 w-5 h-5 rounded-bl-lg bg-accent flex items-center justify-center text-accent-ink z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </span>
       )}

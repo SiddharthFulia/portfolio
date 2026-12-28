@@ -4,7 +4,7 @@ const COMMANDS = [
   { prompt: '$ ', cmd: 'whoami', output: 'Siddharth Fulia — Full Stack Engineer' },
   { prompt: '$ ', cmd: 'cat skills.txt', output: 'React · Node.js · Python · Three.js · Docker · AWS · MongoDB · PostgreSQL' },
   { prompt: '$ ', cmd: 'git log --oneline -3', output: 'a1b2c3d Add 3D portfolio with Three.js\ne4f5g6h Build NASA Science Explorer\n7h8i9j0 Deploy face detection + YOLO' },
-  { prompt: '$ ', cmd: 'docker ps', output: 'CONTAINER   IMAGE          STATUS\nsid-be      node:22        Up 24h\nface-svc    python:3.10    Up 24h\nollama      ollama:latest  Up 24h' },
+  { prompt: '$ ', cmd: 'docker ps', output: 'CONTAINER   IMAGE          STATUS\nsid-be      node:22        Up 24h\nface-svc    python:3.10    Up 24h' },
   { prompt: '$ ', cmd: 'python train.py --model yolov8n', output: 'Epoch 1/50 ██████████ loss: 0.042 mAP: 0.89\nTraining complete. Model saved.' },
   { prompt: '$ ', cmd: 'kubectl get pods', output: 'NAME              READY   STATUS    AGE\nportfolio-web     1/1     Running   7d\napi-server        1/1     Running   7d' },
   { prompt: '$ ', cmd: 'echo "Let\'s build something amazing"', output: "Let's build something amazing 🚀" },

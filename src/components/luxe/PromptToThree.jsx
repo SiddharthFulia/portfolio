@@ -11,6 +11,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, Stars, Float } from '@react-three/drei'
 import { sendGroq } from '../../api/ai'
 import notify from '../../utils/notify'
+import { Slider } from '../ui'
 
 // ── Whitelisted geometry constructors ──────────────────────────────
 const GEOMETRIES = {
@@ -36,7 +37,12 @@ const ANIMATIONS = ['none', 'spin-y', 'spin-x', 'spin-xy', 'float', 'pulse', 'or
 function sanitiseScene(raw) {
   if (!raw || typeof raw !== 'object') return null
   const num   = (v, d = 0)        => (typeof v === 'number' && isFinite(v) ? v : d)
-  const hex   = (v, d)            => (typeof v === 'string' && /^#?[0-9a-f]{3,8}$/i.test(v) ? v : d)
+  // always #rrggbb — the only form both three.js and <input type="color"> take
+  const hex   = (v, d)            => {
+    const h = typeof v === 'string' && /^#?([0-9a-f]{3,8})$/i.exec(v)?.[1]
+    if (!h) return d
+    return '#' + (h.length < 6 ? [...h.slice(0, 3)].map(c => c + c).join('') : h.slice(0, 6))
+  }
   const v3    = (v, d = [0, 0, 0]) => (Array.isArray(v) && v.length === 3 ? v.map(x => num(x, 0)) : d)
   const arr   = (v, max)          => (Array.isArray(v) ? v.slice(0, max) : [])
   return {
@@ -49,7 +55,7 @@ function sanitiseScene(raw) {
     })),
     meshes: arr(raw.meshes, 16).map(m => ({
       geometry: GEOMETRIES[m?.geometry] ? m.geometry : 'icosahedron',
-      args:     Array.isArray(m?.args) ? m.args.map(x => num(x, 1)).slice(0, 6) : undefined,
+      args:     Array.isArray(m?.args) ? m.args.map(x => Math.min(256, num(x, 1))).slice(0, 6) : undefined,
       position: v3(m?.position, [0, 0, 0]),
       rotation: v3(m?.rotation, [0, 0, 0]),
       scale:    v3(m?.scale,    [1, 1, 1]),
@@ -150,7 +156,8 @@ function MeshFromSpec({ spec, selected, onSelect }) {
       metalness={spec.material.metalness}
     />
   )
-  const handleClick = (e) => { e.stopPropagation(); onSelect?.() }
+  // delta = pixels moved since pointer-down: an orbit drag is not a click
+  const handleClick = (e) => { e.stopPropagation(); if (e.delta <= 4) onSelect?.() }
   // Selection: render a wireframe duplicate slightly larger so the user
   // sees which mesh they picked without the colour shift confusing them.
   const meshNode = (
@@ -266,8 +273,7 @@ export default function PromptToThree() {
     setSelectedIndex(-1)
   }
 
-  const generate = async () => {
-    const text = prompt.trim()
+  const generate = async (text = prompt.trim()) => {
     if (!text) return
     setLoading(true)
     try {
@@ -308,9 +314,9 @@ export default function PromptToThree() {
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
       {/* 3D stage */}
       <div className="lg:col-span-3 luxe-card overflow-hidden">
-        <div className="relative w-full" style={{ height: 'min(60vh, 540px)' }}
-          onClick={() => setSelectedIndex(-1)}>
-          <Canvas camera={{ position: [0, 0, 7], fov: 50 }} shadows>
+        <div className="relative w-full" style={{ height: 'min(60vh, 540px)' }}>
+          <Canvas camera={{ position: [0, 0, 7], fov: 50 }} shadows
+            onPointerMissed={() => setSelectedIndex(-1)}>
             <Suspense fallback={null}>
               <SceneRoot scene={scene} selectedIndex={selectedIndex} onSelect={setSelectedIndex} />
               <OrbitControls enablePan={false} enableZoom autoRotate={false} />
@@ -318,7 +324,7 @@ export default function PromptToThree() {
           </Canvas>
 
           {/* Selection hint */}
-          <div className="absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-ink-2 pointer-events-none">
+          <div className="!absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-ink-2 pointer-events-none">
             <span className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
               {sel ? `Selected mesh #${selectedIndex + 1} · edit in sidebar →` : 'Click any mesh to edit · drag empty space to orbit'}
@@ -341,7 +347,7 @@ export default function PromptToThree() {
       <div className="lg:col-span-2 space-y-3">
         {/* Prompt */}
         <div className="luxe-card p-4">
-          <p className="luxe-eyebrow text-violet-300/80 mb-2">Describe a scene</p>
+          <p className="luxe-eyebrow text-ink-2 mb-2">Describe a scene</p>
           <textarea
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
@@ -355,7 +361,7 @@ export default function PromptToThree() {
             <span className="text-[10px] text-ink-3">
               Enter to generate · Shift+Enter for newline
             </span>
-            <button onClick={generate} disabled={loading || !prompt.trim()}
+            <button onClick={() => generate()} disabled={loading || !prompt.trim()}
               className={`luxe-btn luxe-btn-primary ${loading ? 'opacity-60 cursor-wait' : ''}`}>
               {loading ? 'Generating…' : 'Generate'}
             </button>
@@ -375,7 +381,7 @@ export default function PromptToThree() {
         ) : (
           <div className="luxe-card p-4">
             <div className="flex items-center justify-between mb-2">
-              <p className="luxe-eyebrow text-cyan-300/80">Try one</p>
+              <p className="luxe-eyebrow text-ink-2">Try one</p>
               <button onClick={addMesh}
                 className="luxe-btn luxe-btn-secondary text-[11px] px-2 py-1">
                 + Add mesh
@@ -383,7 +389,7 @@ export default function PromptToThree() {
             </div>
             <div className="flex flex-wrap gap-1.5">
               {SAMPLE_PROMPTS.map(s => (
-                <button key={s} onClick={() => { setPrompt(s); setTimeout(generate, 50) }}
+                <button key={s} onClick={() => { setPrompt(s); generate(s) }}
                   disabled={loading}
                   className="luxe-btn luxe-btn-ghost text-[11px] px-2.5 py-1.5">
                   {s}
@@ -396,7 +402,7 @@ export default function PromptToThree() {
         {/* Recent */}
         {history.length > 0 && (
           <div className="luxe-card p-4">
-            <p className="luxe-eyebrow text-fuchsia-300/80 mb-2">Recent</p>
+            <p className="luxe-eyebrow text-ink-2 mb-2">Recent</p>
             <ul className="space-y-1.5">
               {history.map((h, i) => (
                 <li key={i}>
@@ -419,14 +425,16 @@ export default function PromptToThree() {
 // Every control patches the parent scene state via onPatch.
 function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
   const setVec3 = (key, axis, val) => {
+    const n = parseFloat(val)
+    if (!Number.isFinite(n)) return   // half-typed ("", "-")
     const v = [...spec[key]]
-    v[axis] = parseFloat(val)
+    v[axis] = n
     onPatch({ [key]: v })
   }
   return (
     <div className="luxe-card p-4 space-y-3">
       <div className="flex items-center justify-between">
-        <p className="luxe-eyebrow text-amber-300/90">
+        <p className="luxe-eyebrow text-accent">
           — Editing mesh #{index + 1} / {total}
         </p>
         <button onClick={onDeselect}
@@ -438,7 +446,7 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
       <div>
         <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">Geometry</label>
         <select value={spec.geometry}
-          onChange={e => onPatch({ geometry: e.target.value })}
+          onChange={e => onPatch({ geometry: e.target.value, args: undefined })}
           className="luxe-input text-xs">
           {GEOMETRY_KEYS.map(k => <option key={k} value={k}>{k}</option>)}
         </select>
@@ -464,17 +472,16 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
           <label className="text-[10px] uppercase tracking-wider text-ink-3">Glow strength</label>
           <span className="text-[10px] font-mono text-ink-2">{spec.material.emissiveIntensity.toFixed(2)}</span>
         </div>
-        <input type="range" min={0} max={3} step={0.05}
+        <Slider accent="violet" min={0} max={3} step={0.05}
           value={spec.material.emissiveIntensity}
-          onChange={e => onPatch({ material: { emissiveIntensity: parseFloat(e.target.value) } })}
-          className="w-full accent-violet-400" />
+          onChange={v => onPatch({ material: { emissiveIntensity: v } })} />
       </div>
 
       <div className="grid grid-cols-3 gap-2">
         {['x', 'y', 'z'].map((axis, i) => (
           <div key={`pos-${i}`}>
             <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">pos {axis}</label>
-            <input type="number" step="0.1" value={spec.position[i]}
+            <input key={index} type="number" step="0.1" aria-label={`Position ${axis}`} defaultValue={+spec.position[i].toFixed(2)}
               onChange={e => setVec3('position', i, e.target.value)}
               className="luxe-input text-xs px-2 py-1" />
           </div>
@@ -486,13 +493,9 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
           <label className="text-[10px] uppercase tracking-wider text-ink-3">Scale (uniform)</label>
           <span className="text-[10px] font-mono text-ink-2">{spec.scale[0].toFixed(2)}</span>
         </div>
-        <input type="range" min={0.1} max={3} step={0.05}
+        <Slider accent="violet" min={0.1} max={3} step={0.05}
           value={spec.scale[0]}
-          onChange={e => {
-            const s = parseFloat(e.target.value)
-            onPatch({ scale: [s, s, s] })
-          }}
-          className="w-full accent-violet-400" />
+          onChange={s => onPatch({ scale: [s, s, s] })} />
       </div>
 
       <div>
@@ -512,7 +515,7 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
           Wireframe
         </label>
         <button onClick={onDelete}
-          className="luxe-btn luxe-btn-secondary text-[11px] !border-rose-500/40 !text-rose-300 hover:!bg-rose-500/10">
+          className="luxe-btn luxe-btn-secondary text-[11px] !border-rose-500/40 !text-rose-brand hover:!bg-rose-500/10">
           Delete mesh
         </button>
       </div>

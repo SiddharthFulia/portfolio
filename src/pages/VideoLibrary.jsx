@@ -1,4 +1,4 @@
-// /edit/library — Library of saved video-editor exports.
+// /ai/video/edit/library — Library of saved video-editor exports.
 //
 // - Anonymous: sees only public uploads (vault=0).
 // - Vault-unlocked: sees public + private rows + can delete (single +
@@ -10,7 +10,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Modal, message } from "antd";
+import { Modal } from "antd";
+import { notice } from "../lib/notice";
 import {
   AppstoreOutlined,
   CheckOutlined,
@@ -25,6 +26,10 @@ import {
   EyeOutlined,
 } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
+import { del, post } from "../api/request";
+import { Button } from "../components/ui";
+import VideoLightbox from "../components/aiVideo/VideoLightbox";
+import saveVideo from "../components/aiVideo/saveVideo";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import EmptyState from "../components/redesign/studio/EmptyState";
 
@@ -61,14 +66,16 @@ export default function VideoLibrary() {
 
   const [items, setItems]       = useState([]);
   const [loading, setLoading]   = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError]       = useState(null);
   const [selected, setSelected] = useState(new Set());
   const [importing, setImporting] = useState(false);
   const importInputRef = useRef(null);
   const [viewing, setViewing] = useState(null);   // {url, title} | null
 
+  // `loading` only covers the first load: a refresh keeps the grid on screen
   const fetchList = async () => {
-    setLoading(true);
+    setRefreshing(true);
     setError(null);
     try {
       const res = await fetch(`${BE_URL}/api/edit/list`, { headers: vaultHeaders() });
@@ -76,10 +83,13 @@ export default function VideoLibrary() {
       if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
       const list = body?.data?.items || [];
       setItems(list);
+      // rows that are gone can't stay selected
+      setSelected((s) => new Set(list.filter((it) => s.has(it.id)).map((it) => it.id)));
     } catch (e) {
       setError(e.message || "Failed to load");
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -88,18 +98,18 @@ export default function VideoLibrary() {
   useEffect(() => { fetchList(); /* eslint-disable-next-line */ }, [isUnlocked]);
 
   // Manual import path — any MP4 sitting on the user's machine
-  // (e.g. a download from /edit/advanced's Export, or anywhere
-  // else) gets dropped into the same library used by /edit.
+  // (e.g. a download from Montage's Export, or anywhere
+  // else) gets dropped into the same library used by Splice.
   const onImportFile = async (e) => {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
     if (f.size > 500 * 1024 * 1024) {
-      message.error("File is over the 500 MB limit");
+      notice.error("File is over the 500 MB limit");
       return;
     }
     if (!f.type?.startsWith("video/")) {
-      message.error("Pick a video file");
+      notice.error("Pick a video file");
       return;
     }
     setImporting(true);
@@ -115,10 +125,10 @@ export default function VideoLibrary() {
       });
       const body = await res.json();
       if (!res.ok) throw new Error(body?.message || `Import failed: ${res.status}`);
-      message.success(`Imported ${baseName}`);
+      notice.success(`Imported ${baseName}`);
       fetchList();
     } catch (err) {
-      message.error(err.message || "Import failed");
+      notice.error(err.message || "Import failed");
     } finally {
       setImporting(false);
     }
@@ -158,12 +168,11 @@ export default function VideoLibrary() {
         const ok = await requireUnlock();
         if (!ok) return;
         try {
-          const res = await fetch(`${BE_URL}/api/edit/${id}`, { method: "DELETE", headers: vaultHeaders() });
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          message.success("Deleted");
+          await del(`/api/edit/${id}`);
+          notice.success("Deleted");
           fetchList();
         } catch (e) {
-          message.error(e.message || "Delete failed");
+          notice.error(e.message || "Delete failed");
         }
       },
     });
@@ -181,18 +190,12 @@ export default function VideoLibrary() {
         const ok = await requireUnlock();
         if (!ok) return;
         try {
-          const res = await fetch(`${BE_URL}/api/edit/bulk-delete`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json", ...vaultHeaders() },
-            body: JSON.stringify({ ids }),
-          });
-          const body = await res.json();
-          if (!res.ok) throw new Error(body?.message || `HTTP ${res.status}`);
-          message.success(`Deleted ${body.data.ok} / ${body.data.total}`);
+          const body = await post("/api/edit/bulk-delete", { ids });
+          notice.success(`Deleted ${body.data.ok} / ${body.data.total}`);
           setSelected(new Set());
           fetchList();
         } catch (e) {
-          message.error(e.message || "Bulk delete failed");
+          notice.error(e.message || "Bulk delete failed");
         }
       },
     });
@@ -203,13 +206,13 @@ export default function VideoLibrary() {
   const vaultCount   = items.filter((i) => i.vault).length;
 
   return (
-    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-24 sm:pt-32 pb-32 px-4 sm:px-6 overflow-hidden">
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-32 px-4 sm:px-6 overflow-hidden">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow">~/edit/library</p>
+            <p className="eyebrow">~/ai/video/edit/library</p>
             <h1 className="mt-2 font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
               My <span className="serif-accent text-grad">library</span>
             </h1>
@@ -220,10 +223,10 @@ export default function VideoLibrary() {
               {isUnlocked ? (
                 <>
                   <span>·</span>
-                  <span className="text-accent-fuchsia">{vaultCount} private (vault)</span>
+                  <span className="text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]">{vaultCount} private (vault)</span>
                 </>
               ) : (
-                <span className="inline-flex items-center gap-1 text-accent-fuchsia/80">
+                <span className="inline-flex items-center gap-1 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]">
                   <LockOutlined /> Private items hidden — unlock vault to see them
                 </span>
               )}
@@ -241,23 +244,25 @@ export default function VideoLibrary() {
               onClick={() => importInputRef.current?.click()}
               disabled={importing}
               title="Import any MP4 from your device (e.g. an Export from the timeline editor)"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-accent-rose/40 bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose text-sm font-semibold transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl border border-accent-rose/40 bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-sm font-semibold transition-colors disabled:opacity-50"
             >
               {importing ? <LoadingOutlined /> : <ImportOutlined />}
               {importing ? "Importing…" : "Import from device"}
             </button>
             <button
-              onClick={() => navigate("/edit")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent-rose hover:opacity-90 text-ink-1 text-sm font-semibold transition-colors"
+              onClick={() => navigate("/ai/video/edit")}
+              className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl bg-accent-rose hover:opacity-90 text-gray-950 text-sm font-semibold transition-colors"
             >
               <ScissorOutlined /> New edit
             </button>
             <button
               onClick={fetchList}
               title="Refresh"
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 text-sm transition-colors"
+              aria-label="Refresh"
+              disabled={refreshing}
+              className="inline-flex items-center justify-center h-11 w-11 rounded-xl border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 text-sm transition-colors"
             >
-              <ReloadOutlined />
+              <ReloadOutlined spin={refreshing} />
             </button>
           </div>
         </header>
@@ -267,7 +272,7 @@ export default function VideoLibrary() {
           <div className="mb-4 flex items-center gap-3 text-xs">
             <button
               onClick={toggleAll}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ring-1 ring-line-strong text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04]"
+              className="inline-flex items-center gap-2 px-3 py-1.5 min-h-[44px] rounded-lg ring-1 ring-line-strong text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04]"
             >
               <span className={`w-3.5 h-3.5 rounded grid place-items-center ring-1 ${
                 allSelected ? "bg-accent-rose ring-accent-rose" : "ring-line-strong"
@@ -284,9 +289,15 @@ export default function VideoLibrary() {
 
         {/* Grid */}
         {loading ? (
-          <p className="text-sm text-ink-2">Loading…</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Loading">
+            {[1, 2, 3].map((i) => <div key={i} className="aspect-video rounded-2xl bg-surface-1/60 motion-safe:animate-pulse" />)}
+          </div>
         ) : error ? (
-          <p className="text-sm text-accent-rose">{error}</p>
+          <div className="rounded-2xl border border-line bg-surface-1/60 p-6 text-center">
+            <p className="text-sm font-semibold text-ink-1">Couldn’t load your library</p>
+            <p className="mt-1 mb-4 text-sm text-ink-2">{error}</p>
+            <Button size="large" onClick={fetchList} loading={refreshing}>Try again</Button>
+          </div>
         ) : items.length === 0 ? (
           <EmptyState
             icon={<AppstoreOutlined />}
@@ -310,60 +321,22 @@ export default function VideoLibrary() {
         )}
       </div>
 
-      {/* Full-screen play modal */}
-      {viewing && (
-        <div
-          className="fixed inset-0 z-[60] bg-bg/90 backdrop-blur-md grid place-items-center p-4"
-          onClick={() => setViewing(null)}
-        >
-          <div
-            className="relative w-full max-w-6xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="absolute -top-10 left-0 right-0 flex items-center justify-between text-sm">
-              <span className="text-ink-1 font-semibold truncate pr-4">{viewing.title}</span>
-              <div className="flex items-center gap-2 shrink-0">
-                <a
-                  href={viewing.url}
-                  download
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-1 text-xs"
-                >
-                  <DownloadOutlined /> Download
-                </a>
-                <button
-                  onClick={() => setViewing(null)}
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-surface-2 hover:bg-surface-2 text-ink-1 text-lg"
-                  aria-label="Close"
-                >
-                  ×
-                </button>
-              </div>
-            </div>
-            <video
-              src={viewing.url}
-              controls
-              autoPlay
-              playsInline
-              className="w-full max-h-[80vh] rounded-2xl bg-bg ring-1 ring-line"
-            />
-          </div>
-        </div>
-      )}
+      <VideoLightbox video={viewing} onClose={() => setViewing(null)} />
 
       {/* Floating bulk-action bar */}
       {selected.size > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 rounded-2xl px-4 py-3 backdrop-blur-xl bg-bg/70 ring-1 ring-line-strong shadow-2xl flex items-center gap-4">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-30 rounded-2xl px-4 py-3 backdrop-blur-xl bg-bg/70 ring-1 ring-line-strong shadow-2xl flex items-center gap-3 whitespace-nowrap sm:gap-4">
           <span className="text-sm text-ink-1 font-semibold">{selected.size} selected</span>
           <button
             onClick={() => setSelected(new Set())}
-            className="text-xs text-ink-2 hover:text-ink-1"
+            className="min-h-[44px] px-2 text-xs text-ink-2 hover:text-ink-1"
           >
             Clear
           </button>
           <span className="w-px h-5 bg-surface-2" />
           <button
             onClick={deleteBulk}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-rose hover:opacity-90 text-ink-1 text-xs font-bold"
+            className="inline-flex min-h-[44px] items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-rose hover:opacity-90 text-gray-950 text-xs font-bold"
           >
             <DeleteOutlined /> Delete {selected.size}
             {!isUnlocked && <LockOutlined className="ml-1 opacity-80" />}
@@ -414,12 +387,13 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
         />
         {/* Play glyph in resting state */}
         <div className="absolute inset-0 grid place-items-center pointer-events-none opacity-100 group-hover:opacity-0 transition-opacity bg-gradient-to-t from-black/50 via-black/10 to-transparent">
-          <PlayCircleOutlined className="text-4xl text-ink-1/70" />
+          <PlayCircleOutlined className="text-4xl text-white/80" />
         </div>
 
+        <button type="button" onClick={onView} aria-label={`Play ${item.title || "video"}`} className="absolute inset-0" />
         {/* Vault badge */}
         {item.vault ? (
-          <div className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-fuchsia/20 ring-1 ring-accent-fuchsia/40 text-accent-fuchsia text-[10px] font-mono uppercase tracking-[0.18em]">
+          <div className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-fuchsia/20 ring-1 ring-accent-fuchsia/40 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] text-[10px] font-mono uppercase tracking-[0.18em]">
             <LockOutlined className="text-[9px]" /> vault
           </div>
         ) : null}
@@ -432,10 +406,10 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
         {/* Selection checkbox (bottom-left, doesn't overlap badges) */}
         <button
           onClick={(e) => { e.stopPropagation(); onToggle(); }}
-          className={`absolute bottom-2 left-2 w-7 h-7 rounded-md grid place-items-center transition-[background-color,box-shadow,opacity] ${
+          className={`absolute bottom-2 left-2 w-11 h-11 sm:w-8 sm:h-8 rounded-md grid place-items-center transition-[background-color,box-shadow,opacity] ${
             selected
               ? "bg-accent-rose ring-2 ring-accent-rose"
-              : "bg-bg/50 ring-1 ring-line-strong hover:ring-line-strong opacity-0 group-hover:opacity-100"
+              : "bg-bg/70 ring-1 ring-line-strong [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
           }`}
           aria-label={selected ? "Deselect" : "Select"}
         >
@@ -455,23 +429,21 @@ function Tile({ item, selected, onToggle, onDelete, onView }) {
             <button
               onClick={(e) => { e.stopPropagation(); onView?.(); }}
               title="View"
-              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+              className="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2"
             >
               <EyeOutlined className="text-[12px]" />
             </button>
-            <a
-              href={fullUrl}
-              download={`${item.title || item.id}.mp4`}
-              onClick={(e) => e.stopPropagation()}
+            <button
+              onClick={() => saveVideo(fullUrl, `${item.title || item.id}.mp4`).catch((e) => notice.error(e.message))}
               title="Download"
-              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2"
+              className="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-md text-ink-2 hover:text-ink-1 hover:bg-surface-2"
             >
               <DownloadOutlined className="text-[12px]" />
-            </a>
+            </button>
             <button
               onClick={(e) => { e.stopPropagation(); onDelete(); }}
               title="Delete"
-              className="inline-flex items-center justify-center w-7 h-7 rounded-md text-accent-rose hover:text-ink-1 hover:bg-accent-rose/20"
+              className="inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 rounded-md text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-ink-1 hover:bg-accent-rose/20"
             >
               <DeleteOutlined className="text-[12px]" />
             </button>

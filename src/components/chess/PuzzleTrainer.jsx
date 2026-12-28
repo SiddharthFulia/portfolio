@@ -218,7 +218,18 @@ export default function PuzzleTrainer() {
     const matches = uci === expected
       || (expected.length >= 4 && expected.slice(0, 4) === uci.slice(0, 4))
 
+    // Lichess rule: any move that mates solves the puzzle, scripted or not.
     if (!matches) {
+      const probe = freshChess(chess.fen())
+      try { probe.move({ from, to, promotion: isPromotion ? 'q' : undefined }) } catch { return }
+      if (probe.isCheckmate()) {
+        chessRef.current = probe
+        setBoardFen(probe.fen())
+        setPhase('done')
+        setResultKind('win')
+        submitAttempt({ success: true, attemptsUsed: MAX_TRIES - triesLeft + 1, viewedSolution: false })
+        return
+      }
       // Wrong move — show it briefly via the board's history? Simpler:
       // tag the wrong move and snap back to current FEN by re-loading.
       setLastWrongMove({ from, to, uci, expected })
@@ -362,6 +373,8 @@ export default function PuzzleTrainer() {
   }, [puzzle, playerSide])
 
   const movableColor = phase === 'playing' ? playerSide : null
+  const lastPly = chessRef.current.history({ verbose: true }).pop()
+  const lastSquares = lastPly ? [lastPly.from, lastPly.to] : null
 
   // Bracket display — recomputed from stats.rating + difficulty so it
   // stays in sync after every attempt resolves.
@@ -489,6 +502,7 @@ export default function PuzzleTrainer() {
                 orientation={playerSide}
                 movableColor={movableColor}
                 onMove={onUserMove}
+                lastMove={lastSquares}
               />
             </div>
             {/* Status line under the board */}
@@ -662,10 +676,10 @@ function AnalyzePanel({ puzzle, resultKind, outcomeMessage, ratingDelta }) {
   const [step, setStep] = useState(0)
   // The board for the analyze view is a fresh chess.js so the user can
   // step around without affecting the live trainer board above.
-  const analyzeChessRef = useRef(new Chess())
-  useEffect(() => {
-    analyzeChessRef.current = freshChess(timeline[step]?.fen || puzzle.fen)
-  }, [step, timeline, puzzle.fen])
+  const analyzeChess = useMemo(
+    () => freshChess(timeline[step]?.fen || puzzle.fen),
+    [step, timeline, puzzle.fen],
+  )
 
   return (
     <div className="glass-surface rounded-2xl p-4 border-l-4 border-accent/60 bg-accent/[0.03]">
@@ -705,7 +719,8 @@ function AnalyzePanel({ puzzle, resultKind, outcomeMessage, ratingDelta }) {
           <div className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">Solution playback</div>
           <div className="max-w-[280px]">
             <ChessBoard
-              chess={analyzeChessRef.current}
+              chess={analyzeChess}
+              lastMove={step > 0 ? [moves[step - 1].slice(0, 2), moves[step - 1].slice(2, 4)] : null}
               fen={timeline[step]?.fen || puzzle.fen}
               orientation={timeline[1] ? (freshChess(timeline[1].fen).turn() === 'b' ? 'white' : 'black') : 'white'}
               movableColor={null}

@@ -49,12 +49,6 @@ export function dismiss(id) {
   if (_items.length !== before) _emit()
 }
 
-export function dismissAll() {
-  if (_items.length === 0) return
-  _items = []
-  _emit()
-}
-
 export function subscribe(fn) {
   _listeners.add(fn)
   fn(_items)   // emit current state immediately

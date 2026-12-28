@@ -289,7 +289,7 @@ export default function CoreChannelMap({
   }, [])
 
   return (
-    <div data-theme='dark' className='glass-surface rounded-card p-3 h-full'>
+    <div data-theme='dark' className='glass-surface rounded-card p-3 h-full' style={{ background: 'var(--surface-1)' }}>
       <div className='flex items-center justify-between gap-2 mb-2'>
         <p className='eyebrow'>Core channel map · top-down</p>
         <span className='text-[10px] font-mono text-ink-3'>RBMK-1000 pile cap</span>

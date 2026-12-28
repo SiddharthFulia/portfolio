@@ -1,4 +1,4 @@
-// /edit — Simple multi-clip in-browser editor.
+// /ai/video/edit — Simple multi-clip in-browser editor.
 //
 // Drop one or more clips, trim each, choose join order, pick an
 // aspect / custom crop, set quality + FPS, drop in music, hit Save.
@@ -10,7 +10,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Upload, message } from "antd";
+import { Modal, Upload } from "antd";
+import { notice } from "../lib/notice";
 import {
   InboxOutlined,
   ScissorOutlined,
@@ -74,6 +75,9 @@ const fmtTime = (sec) => {
   return `${m}:${String(s).padStart(2, "0")}`;
 };
 
+// trims move in tenths, so show them
+const fmtTrim = (sec) => (Number.isFinite(sec) ? `${fmtTime(sec)}.${Math.floor((sec % 1) * 10)}` : fmtTime(sec));
+
 const fmtBytes = (b) => {
   if (!b && b !== 0) return "—";
   if (b < 1024 * 1024) return `${(b / 1024).toFixed(0)} KB`;
@@ -100,6 +104,20 @@ function newClipFromFile(file) {
   };
 }
 
+// Length + frame size, read before the clip is ever previewed: the server
+// needs the length of every clip, not only of the ones that were opened.
+function readMeta(url) {
+  return new Promise((resolve) => {
+    const v = document.createElement("video");
+    v.preload = "metadata";
+    v.onloadedmetadata = () => resolve({ duration: v.duration || 0, width: v.videoWidth, height: v.videoHeight });
+    v.onerror = () => resolve(null);
+    v.src = url;
+  });
+}
+
+const isVideo = (f) => f.type?.startsWith("video/") || /\.(mp4|mov|webm|mkv)$/i.test(f.name);
+
 export default function VideoEditor() {
   const navigate = useNavigate();
   const { isUnlocked } = useVault();
@@ -108,7 +126,8 @@ export default function VideoEditor() {
   const audioUrlRef = useRef(null);
 
   const [clips, setClips]         = useState([]);
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [picked, setActiveIdx]    = useState(0);
+  const activeIdx = Math.max(0, Math.min(picked, clips.length - 1));
   const [aspect, setAspect]       = useState("source");
   const [customCrop, setCustomCrop] = useState(null);
   const [drawing, setDrawing]     = useState(false);
@@ -124,6 +143,7 @@ export default function VideoEditor() {
   const [savedItem, setSavedItem] = useState(null);
 
   const activeClip = clips[activeIdx] || null;
+  const frameRatio = activeClip?.width ? activeClip.width / activeClip.height : 16 / 9;
 
   useEffect(() => () => {
     clips.forEach((c) => { if (c.url) URL.revokeObjectURL(c.url); });
@@ -133,19 +153,24 @@ export default function VideoEditor() {
 
   const acceptClip = (f) => {
     if (!f) return false;
-    if (!f.type?.startsWith("video/")) { message.error("Pick a video file"); return false; }
-    if (f.size > MAX_BYTES) { message.error(`File over 500 MB (${fmtBytes(f.size)})`); return false; }
+    if (!isVideo(f)) { notice.error("Pick a video file"); return false; }
+    if (f.size > MAX_BYTES) { notice.error(`File over 500 MB (${fmtBytes(f.size)})`); return false; }
     const clip = newClipFromFile(f);
     setClips((prev) => [...prev, clip]);
     setActiveIdx(clips.length);
-    if (clips.length === 0) setTitle(f.name.replace(/\.[^.]+$/, "").slice(0, 80));
+    setTitle((t) => t || f.name.replace(/\.[^.]+$/, "").slice(0, 80));
     setSavedItem(null);
+    readMeta(clip.url).then((m) => {
+      if (m?.duration) { updateClip(clip.id, { ...m, trimEnd: m.duration }); return; }
+      removeClip(clip.id);
+      notice.error(`This browser can’t read ${f.name}. Convert it to MP4 and try again.`);
+    });
     return false;
   };
 
   const acceptMusic = (f) => {
     if (!f) return false;
-    if (!f.type?.startsWith("audio/")) { message.error("Pick an audio file"); return false; }
+    if (!f.type?.startsWith("audio/")) { notice.error("Pick an audio file"); return false; }
     if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
     const url = URL.createObjectURL(f);
     audioUrlRef.current = url;
@@ -160,23 +185,31 @@ export default function VideoEditor() {
     audioUrlRef.current = null;
     setClips([]); setActiveIdx(0);
     setAspect("source"); setCustomCrop(null);
-    setMusicFile(null); setMusicPreview("");
+    setMusicFile(null); setMusicPreview(""); setMusicVolume(0.7);
     setQuality("balanced"); setFps("source");
     setTitle(""); setSavedItem(null);
   };
 
+  const confirmReset = () => Modal.confirm({
+    title: "Start over?",
+    content: "Every clip, trim and setting on this page is cleared. Edits already in your library stay.",
+    okText: "Start over", okButtonProps: { danger: true }, cancelText: "Keep editing", centered: true,
+    onOk: reset,
+  });
+
   const removeClip = (id) => {
+    const ix = clips.findIndex((c) => c.id === id);
     setClips((prev) => {
-      const ix = prev.findIndex((c) => c.id === id);
-      if (ix === -1) return prev;
-      if (prev[ix].url) URL.revokeObjectURL(prev[ix].url);
-      const next = prev.filter((c) => c.id !== id);
-      return next;
+      const gone = prev.find((c) => c.id === id);
+      if (gone?.url) URL.revokeObjectURL(gone.url);
+      return prev.filter((c) => c.id !== id);
     });
-    if (activeIdx >= clips.length - 1) setActiveIdx(Math.max(0, clips.length - 2));
+    // stay on the same clip; on the previous one if the open clip was removed last
+    setActiveIdx((cur) => (ix !== -1 && (ix < cur || cur >= clips.length - 1) ? Math.max(0, cur - 1) : cur));
   };
 
   const moveClip = (idx, dir) => {
+    if (idx + dir < 0 || idx + dir >= clips.length) return;
     setClips((prev) => {
       const next = [...prev];
       const ni = idx + dir;
@@ -189,15 +222,6 @@ export default function VideoEditor() {
 
   const updateClip = (id, patch) => {
     setClips((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-  };
-
-  const onLoadedMeta = () => {
-    const v = videoRef.current;
-    if (!v || !activeClip) return;
-    const d = v.duration || 0;
-    if (activeClip.duration === 0) {
-      updateClip(activeClip.id, { duration: d, trimEnd: d });
-    }
   };
 
   const seekPreview = (t) => {
@@ -271,9 +295,9 @@ export default function VideoEditor() {
       if (!res.ok) throw new Error(body?.message || `Save failed: ${res.status}`);
       const item = body?.data || body;
       setSavedItem(item);
-      message.success("Saved to your library");
+      notice.success("Saved to your library");
     } catch (e) {
-      message.error(e.message || "Save failed");
+      notice.error(e.message || "Save failed");
     } finally { setSaving(false); }
   };
 
@@ -288,13 +312,13 @@ export default function VideoEditor() {
   }, [clips]);
 
   return (
-    <div className="relative min-h-screen w-full bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow">~/edit · ffmpeg on the server</p>
+            <p className="eyebrow">~/ai/video/edit · ffmpeg on the server</p>
             <h1 className="mt-2 font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
               Trim · join · crop · <span className="serif-accent text-grad">render</span>
             </h1>
@@ -307,14 +331,14 @@ export default function VideoEditor() {
           </div>
           <div className="flex items-center gap-2 text-xs">
             <button
-              onClick={() => navigate("/edit/advanced")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-accent-rose/40 bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose font-semibold transition-colors"
+              onClick={() => navigate("/ai/video/edit/advanced")}
+              className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-lg border border-accent-rose/40 bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-semibold transition-colors"
             >
               Timeline editor →
             </button>
             <button
-              onClick={() => navigate("/edit/library")}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 font-semibold transition-colors"
+              onClick={() => navigate("/ai/video/edit/library")}
+              className="inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-lg border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 font-semibold transition-colors"
             >
               <AppstoreOutlined /> My Library
             </button>
@@ -330,8 +354,8 @@ export default function VideoEditor() {
             showUploadList={false}
             className="!bg-ink-1/[0.02] !border-line hover:!border-accent-rose/40 rounded-3xl"
           >
-            <p className="ant-upload-drag-icon !text-accent-rose">
-              <InboxOutlined style={{ fontSize: 56 }} />
+            <p className="ant-upload-drag-icon !text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">
+              <InboxOutlined style={{ fontSize: 56, color: "var(--rose)" }} />
             </p>
             <p className="ant-upload-text !text-ink-1 !text-lg !font-semibold">
               Drag one or many videos, or click to pick
@@ -353,7 +377,6 @@ export default function VideoEditor() {
                     controls={aspect !== "custom"}
                     playsInline
                     className="w-full h-full object-contain bg-bg"
-                    onLoadedMetadata={onLoadedMeta}
                   />
                 ) : (
                   <div className="absolute inset-0 grid place-items-center text-ink-3 text-sm">
@@ -363,7 +386,9 @@ export default function VideoEditor() {
                 {aspect === "custom" && activeClip && (
                   <div
                     ref={cropLayerRef}
-                    className="absolute inset-0 cursor-crosshair touch-none"
+                    // exactly over the picture, not the letterbox: the server crops the frame
+                    style={{ aspectRatio: frameRatio, [frameRatio >= 16 / 9 ? "width" : "height"]: "100%" }}
+                    className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 cursor-crosshair touch-none"
                     onMouseDown={onCropDown} onMouseMove={onCropMove}
                     onMouseUp={onCropUp} onMouseLeave={onCropUp}
                     onTouchStart={onCropDown} onTouchMove={onCropMove} onTouchEnd={onCropUp}
@@ -390,7 +415,7 @@ export default function VideoEditor() {
                     )}
                     {!customCrop && (
                       <div className="absolute inset-0 grid place-items-center pointer-events-none">
-                        <div className="rounded-xl px-3 py-1.5 bg-bg/80 ring-1 ring-accent-rose/40 text-accent-rose text-[11px] font-mono uppercase tracking-[0.2em]">
+                        <div className="rounded-xl px-3 py-1.5 bg-bg/80 ring-1 ring-accent-rose/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[11px] font-mono uppercase tracking-[0.2em]">
                           Click + drag to crop
                         </div>
                       </div>
@@ -403,20 +428,20 @@ export default function VideoEditor() {
               {activeClip && (
                 <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
                   <div className="flex items-center gap-2 mb-3 flex-wrap">
-                    <ScissorOutlined className="text-accent-rose" />
+                    <ScissorOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                     <p className="text-sm font-semibold text-ink-1">
                       Clip {activeIdx + 1} · {activeClip.name.length > 28 ? activeClip.name.slice(0, 26) + "…" : activeClip.name}
                     </p>
                     <div className="ml-auto inline-flex items-center gap-1 text-[11px]">
                       <button
                         onClick={() => updateClip(activeClip.id, { trimMode: "keep" })}
-                        className={`px-2 py-1 rounded-md ${activeClip.trimMode === "keep" ? "bg-accent-rose/20 text-accent-rose ring-1 ring-accent-rose/40" : "text-ink-2 hover:text-ink-1"}`}
+                        className={`px-3 min-h-[44px] rounded-md ${activeClip.trimMode === "keep" ? "bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] ring-1 ring-accent-rose/40" : "text-ink-2 hover:text-ink-1"}`}
                       >
                         Keep
                       </button>
                       <button
                         onClick={() => updateClip(activeClip.id, { trimMode: "remove" })}
-                        className={`px-2 py-1 rounded-md ${activeClip.trimMode === "remove" ? "bg-accent-rose/20 text-accent-rose ring-1 ring-accent-rose/40" : "text-ink-2 hover:text-ink-1"}`}
+                        className={`px-3 min-h-[44px] rounded-md ${activeClip.trimMode === "remove" ? "bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] ring-1 ring-accent-rose/40" : "text-ink-2 hover:text-ink-1"}`}
                         title="Cut the section out, save the rest"
                       >
                         Cut out
@@ -427,10 +452,10 @@ export default function VideoEditor() {
                     {activeClip.trimMode === "remove"
                       ? "We cut THIS range out and stitch the rest together."
                       : "We keep THIS range and drop the rest."}
-                    {" "}Range: {fmtTime(activeClip.trimStart)} → {fmtTime(activeClip.trimEnd || activeClip.duration)}
+                    {" "}Range: {fmtTrim(activeClip.trimStart)} → {fmtTrim(activeClip.trimEnd || activeClip.duration)}
                   </p>
                   <label className="block text-[10px] uppercase tracking-[0.18em] font-mono text-ink-3 mb-1">
-                    Start · {fmtTime(activeClip.trimStart)}
+                    Start · {fmtTrim(activeClip.trimStart)}
                   </label>
                   <input
                     type="range" min={0} max={Math.max(1, activeClip.duration)} step={0.1}
@@ -442,7 +467,7 @@ export default function VideoEditor() {
                     className="w-full accent-accent-rose"
                   />
                   <label className="block text-[10px] uppercase tracking-[0.18em] font-mono text-ink-3 mt-3 mb-1">
-                    End · {fmtTime(activeClip.trimEnd || activeClip.duration)}
+                    End · {fmtTrim(activeClip.trimEnd || activeClip.duration)}
                   </label>
                   <input
                     type="range" min={0} max={Math.max(1, activeClip.duration)} step={0.1}
@@ -459,12 +484,12 @@ export default function VideoEditor() {
               {/* Music */}
               <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
                 <div className="flex items-center gap-2 mb-3">
-                  <SoundOutlined className="text-accent-rose" />
+                  <SoundOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                   <p className="text-sm font-semibold text-ink-1">Music · optional</p>
                   {musicFile && (
                     <button
                       onClick={() => { setMusicFile(null); setMusicPreview(""); if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current); audioUrlRef.current = null; }}
-                      className="ml-auto text-[11px] text-ink-2 hover:text-ink-1"
+                      className="ml-auto min-h-[44px] px-2 text-[11px] text-ink-2 hover:text-ink-1"
                     >Remove</button>
                   )}
                 </div>
@@ -473,7 +498,7 @@ export default function VideoEditor() {
                     accept="audio/*" maxCount={1} beforeUpload={acceptMusic} showUploadList={false}
                     className="!bg-ink-1/[0.02] !border-line hover:!border-accent-rose/40 !rounded-xl"
                   >
-                    <p className="ant-upload-drag-icon !text-accent-rose"><CloudUploadOutlined style={{ fontSize: 28 }} /></p>
+                    <p className="ant-upload-drag-icon !text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]"><CloudUploadOutlined style={{ fontSize: 28, color: "var(--rose)" }} /></p>
                     <p className="ant-upload-text !text-ink-1 !text-sm">Drop a music track here</p>
                     <p className="ant-upload-hint !text-ink-3 !text-[11px] mt-1">MP3 · WAV · M4A · OGG</p>
                   </Dragger>
@@ -496,7 +521,7 @@ export default function VideoEditor() {
               {/* Clip list */}
               <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
                 <div className="flex items-center gap-2 mb-3">
-                  <MenuOutlined className="text-accent-rose" />
+                  <MenuOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                   <p className="text-sm font-semibold text-ink-1">Clips · {clips.length}</p>
                   <span className="ml-auto text-[11px] text-ink-3">
                     output ≈ {fmtTime(totalKeptSec)}
@@ -519,11 +544,14 @@ export default function VideoEditor() {
                         </p>
                       </div>
                       <button onClick={(e) => { e.stopPropagation(); moveClip(i, -1); }}
-                        className="opacity-0 group-hover:opacity-100 text-[11px] px-1.5 py-0.5 rounded text-ink-2 hover:text-ink-1 hover:bg-surface-2" title="Move up">↑</button>
+                        disabled={i === 0} aria-label={`Move clip ${i + 1} up`}
+                        className="h-11 w-9 sm:h-8 sm:w-8 rounded text-sm text-ink-2 hover:text-ink-1 hover:bg-surface-2 disabled:opacity-30" title="Move up">↑</button>
                       <button onClick={(e) => { e.stopPropagation(); moveClip(i, +1); }}
-                        className="opacity-0 group-hover:opacity-100 text-[11px] px-1.5 py-0.5 rounded text-ink-2 hover:text-ink-1 hover:bg-surface-2" title="Move down">↓</button>
+                        disabled={i === clips.length - 1} aria-label={`Move clip ${i + 1} down`}
+                        className="h-11 w-9 sm:h-8 sm:w-8 rounded text-sm text-ink-2 hover:text-ink-1 hover:bg-surface-2 disabled:opacity-30" title="Move down">↓</button>
                       <button onClick={(e) => { e.stopPropagation(); removeClip(c.id); }}
-                        className="opacity-0 group-hover:opacity-100 text-[11px] w-6 h-6 rounded-md text-accent-rose hover:text-ink-1 hover:bg-accent-rose/20" title="Remove">
+                        aria-label={`Remove clip ${i + 1}`}
+                        className="h-11 w-9 sm:h-8 sm:w-8 text-[11px] rounded-md text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-ink-1 hover:bg-accent-rose/20" title="Remove">
                         <CloseOutlined />
                       </button>
                     </li>
@@ -532,7 +560,7 @@ export default function VideoEditor() {
                 <label className="mt-3 block cursor-pointer">
                   <input type="file" accept="video/*" multiple className="hidden"
                     onChange={(e) => { Array.from(e.target.files || []).forEach(acceptClip); e.target.value = ""; }} />
-                  <span className="block text-center px-3 py-2 rounded-lg border border-dashed border-line-strong text-[11px] text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04]">
+                  <span className="block text-center px-3 py-3 rounded-lg border border-dashed border-line-strong text-[11px] text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04]">
                     <PlusOutlined /> Add another clip
                   </span>
                 </label>
@@ -543,19 +571,19 @@ export default function VideoEditor() {
                 <p className="text-[10px] uppercase tracking-[0.18em] font-mono text-ink-3 mb-2">Title</p>
                 <input value={title} onChange={(e) => setTitle(e.target.value)}
                   placeholder="Title (saved in your library)"
-                  className="w-full bg-ink-1/[0.03] ring-1 ring-line focus:ring-accent-rose/40 outline-none rounded-lg px-3 py-2 text-sm text-ink-1 placeholder:text-ink-3" />
+                  className="w-full min-h-[44px] bg-ink-1/[0.03] ring-1 ring-line focus:ring-accent-rose/40 outline-none rounded-lg px-3 py-2 text-sm text-ink-1 placeholder:text-ink-3" />
               </div>
 
               {/* Aspect ratio */}
               <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
-                <div className="flex items-center gap-2 mb-3"><PicCenterOutlined className="text-accent-rose" /><p className="text-sm font-semibold text-ink-1">Aspect ratio</p></div>
+                <div className="flex items-center gap-2 mb-3"><PicCenterOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" /><p className="text-sm font-semibold text-ink-1">Aspect ratio</p></div>
                 <div className="grid grid-cols-3 gap-2">
                   {ASPECT_OPTIONS.map((a) => {
                     const active = aspect === a.key;
                     return (
                       <button key={a.key} onClick={() => setAspect(a.key)}
                         className={`px-3 py-2 rounded-lg text-left transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
-                        <p className={`text-xs font-mono ${active ? "text-accent-rose" : "text-ink-1"}`}>{a.label}</p>
+                        <p className={`text-xs font-mono ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-1"}`}>{a.label}</p>
                         <p className="text-[10px] text-ink-3">{a.note}</p>
                       </button>
                     );
@@ -565,14 +593,14 @@ export default function VideoEditor() {
 
               {/* Quality */}
               <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
-                <div className="flex items-center gap-2 mb-3"><ThunderboltOutlined className="text-accent-rose" /><p className="text-sm font-semibold text-ink-1">Quality</p></div>
+                <div className="flex items-center gap-2 mb-3"><ThunderboltOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" /><p className="text-sm font-semibold text-ink-1">Quality</p></div>
                 <div className="grid grid-cols-4 gap-2">
                   {QUALITY_OPTIONS.map((q) => {
                     const active = quality === q.key;
                     return (
                       <button key={q.key} onClick={() => setQuality(q.key)}
                         className={`px-2 py-2 rounded-lg text-center transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
-                        <p className={`text-[11px] font-mono ${active ? "text-accent-rose" : "text-ink-1"}`}>{q.label}</p>
+                        <p className={`text-[11px] font-mono ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-1"}`}>{q.label}</p>
                         <p className="text-[9px] text-ink-3 truncate">{q.note}</p>
                       </button>
                     );
@@ -582,14 +610,14 @@ export default function VideoEditor() {
 
               {/* FPS */}
               <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
-                <div className="flex items-center gap-2 mb-3"><HourglassOutlined className="text-accent-rose" /><p className="text-sm font-semibold text-ink-1">Frame rate</p></div>
+                <div className="flex items-center gap-2 mb-3"><HourglassOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" /><p className="text-sm font-semibold text-ink-1">Frame rate</p></div>
                 <div className="grid grid-cols-5 gap-2">
                   {FPS_OPTIONS.map((f) => {
                     const active = fps === f.key;
                     return (
                       <button key={f.key} onClick={() => setFps(f.key)}
-                        className={`px-1 py-2 rounded-lg text-center transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
-                        <p className={`text-[11px] font-mono ${active ? "text-accent-rose" : "text-ink-1"}`}>{f.label}</p>
+                        className={`px-1 py-2 min-h-[44px] rounded-lg text-center transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
+                        <p className={`text-[11px] font-mono ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-1"}`}>{f.label}</p>
                       </button>
                     );
                   })}
@@ -598,29 +626,32 @@ export default function VideoEditor() {
 
               {/* Save */}
               <div className="rounded-2xl ring-1 ring-accent-rose/30 bg-gradient-to-br from-accent-rose/10 to-accent/5 p-5">
-                <p className="text-[10px] uppercase tracking-[0.18em] font-mono text-accent-rose mb-2">Save</p>
+                <p className="text-[10px] uppercase tracking-[0.18em] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-2">Save</p>
                 <p className="text-xs text-ink-2 mb-4">
                   {clips.length === 1
                     ? `Renders 1 clip (${fmtTime(totalKeptSec)})`
                     : `Joins ${clips.length} clips (${fmtTime(totalKeptSec)} total)`}
-                  {aspect !== "source" ? `, ${aspect === "custom" ? "custom crop" : aspect}` : ""}
+                  {aspect !== "source" ? `, ${aspect !== "custom" ? aspect : customCrop ? "custom crop" : "no crop drawn yet"}` : ""}
                   {fps !== "source" ? `, ${fps} fps` : ""}
                   {`, ${quality} quality`}
                   {musicFile ? ", + music" : ""}.
                 </p>
                 <button
                   onClick={onSave}
-                  disabled={saving || clips.length === 0}
-                  className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-ink-1 font-bold text-sm transition-colors"
+                  disabled={saving || totalKeptSec <= 0}
+                  className="w-full inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-gray-950 font-bold text-sm transition-colors"
                 >
                   {saving ? <ReloadOutlined spin /> : <SaveOutlined />}
                   {saving ? "Rendering…" : "Save to library"}
                 </button>
-                <button onClick={reset} className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-line-strong text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04] text-xs">
+                <button onClick={confirmReset} disabled={saving} className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] rounded-xl border border-line-strong text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04] text-xs">
                   Start over
                 </button>
+                {totalKeptSec <= 0 && clips.every((c) => c.duration) && (
+                  <p className="mt-3 text-xs text-ink-2 text-center">Every second is cut out. Shorten a cut to save.</p>
+                )}
                 {!isUnlocked && (
-                  <p className="mt-3 text-[10px] text-accent/80 text-center">
+                  <p className="mt-3 text-xs text-ink-2 text-center">
                     Logged out — saves are public. Vault login for private saves.
                   </p>
                 )}
@@ -628,10 +659,10 @@ export default function VideoEditor() {
 
               {savedItem && (
                 <div className="rounded-2xl ring-1 ring-accent-emerald/40 bg-accent-emerald/10 p-5 text-center">
-                  <CheckCircleFilled className="text-accent-emerald text-2xl mb-2" />
+                  <CheckCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-2xl mb-2" />
                   <p className="text-sm text-ink-1 font-semibold">Saved to your library</p>
                   <p className="text-[11px] text-ink-2 mt-1">{savedItem.title} · {fmtBytes(savedItem.bytes)}</p>
-                  <button onClick={() => navigate("/edit/library")} className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-accent-emerald hover:opacity-90 text-accent-ink text-xs font-bold">
+                  <button onClick={() => navigate("/ai/video/edit/library")} className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-lg bg-accent-emerald hover:opacity-90 text-gray-950 text-xs font-bold">
                     <PlayCircleOutlined /> Open library
                   </button>
                 </div>

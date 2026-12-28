@@ -18,8 +18,9 @@ export default function HUD({
   return (
     <>
       {/* Top bar: score on the left, speed + pause on the right.
-          Stacks tighter under sm: so phones don't run out of room. */}
-      <div className='absolute top-3 left-3 right-3 z-20 flex items-start justify-between gap-2 pointer-events-none'
+          Stacks tighter under sm: so phones don't run out of room.
+          Starts below the fixed navbar, which would cover speed + pause. */}
+      <div className='absolute top-20 sm:top-24 left-3 right-3 z-20 flex items-start justify-between gap-2 pointer-events-none'
         style={{ fontVariantNumeric: 'tabular-nums' }}>
         {/* Score stat tile */}
         <div className='pointer-events-auto glass-surface rounded-card px-4 py-2.5'>

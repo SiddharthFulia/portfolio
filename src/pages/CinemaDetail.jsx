@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { CopyOutlined, SendOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
 import { notice } from '../lib/notice'
-import { watchJobEvents } from '../lib/jobWatcher'
+import { pollBeside, watchJobEvents } from '../lib/jobWatcher'
 import JobDetailPage from '../components/JobDetailPage'
+import { Button } from '../components/ui'
 import { getCinemaStatus, listCinemaRenders, getCinemaRenderLogs } from '../api/ai'
 
-// CinemaDetail renders /cinema/:projectId. The cinema project itself
+// CinemaDetail renders /ai/video/cinema/:projectId. The cinema project itself
 // isn't a single worker job — its logs are spread across N shot jobIds
 // and the combine step, all tagged by cinemaRenderId in job_logs. So
 // instead of the generic JobDetailPage worker transcript (which always
@@ -21,7 +22,8 @@ function CinemaOutput({ job }) {
   const navigate = useNavigate()
   const shots = Array.isArray(job?.shotPrompts) ? job.shotPrompts : []
   const copy = async (t) => {
-    try { await navigator.clipboard.writeText(t); notice.success('Copied') } catch {}
+    try { await navigator.clipboard.writeText(t); notice.success('Copied') }
+    catch { notice.error('Copy was blocked by the browser') }
   }
   const sendToAIVideo = (t) => {
     if (!t || !t.trim()) return
@@ -31,7 +33,7 @@ function CinemaOutput({ job }) {
       mode: 'balanced',
       music: '1',
     }).toString()
-    navigate(`/ai-video?${qs}`)
+    navigate(`/ai/video?${qs}`)
   }
 
   // ── Resolve the download URL — set onto cinema_projects.outputUrl by
@@ -70,8 +72,9 @@ function CinemaOutput({ job }) {
     let cancelled = false
     const tick = async () => {
       if (cancelled) return
-      const { data } = await getCinemaRenderLogs(latestRender.renderId, sinceRef.current, 500)
-      if (cancelled || !data) return
+      const since = sinceRef.current
+      const { data } = await getCinemaRenderLogs(latestRender.renderId, since, 500)
+      if (cancelled || !data || since !== sinceRef.current) return
       const incoming = Array.isArray(data.logs) ? data.logs : []
       if (incoming.length) {
         setLogs(prev => [...prev, ...incoming].slice(-2000))
@@ -81,8 +84,8 @@ function CinemaOutput({ job }) {
     tick()
     const terminal = ['completed', 'failed', 'cancelled'].includes(latestRender.status)
     const sub = terminal ? null : watchJobEvents(latestRender.renderId, tick)
-    const id = setInterval(tick, terminal ? 10000 : (sub ? 15000 : 1500))
-    return () => { cancelled = true; clearInterval(id); if (sub) sub() }
+    const stopPoll = pollBeside([sub], tick, terminal ? 10000 : 1500, 15000)
+    return () => { cancelled = true; stopPoll(); if (sub) sub() }
   }, [latestRender?.renderId, latestRender?.status])
 
   // Manual refresh — useful when the user just hit Render in another
@@ -107,16 +110,22 @@ function CinemaOutput({ job }) {
       {(downloadHref || latestRender) && (
         <div className="rounded-2xl border border-accent-emerald/30 bg-gradient-to-br from-accent-emerald/10 to-accent/10 p-4 flex flex-wrap items-center gap-3 justify-between">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent-emerald">Latest render</p>
+            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">Latest render</p>
             <p className="text-sm text-ink-1 mt-1">
               {latestRender
                 ? <>render <span className="font-mono text-accent">{latestRender.renderId.slice(-12)}</span> · status <span className="font-mono text-accent">{latestRender.status}</span></>
                 : 'No render attempts yet — hit "Render" on a shot to start.'}
             </p>
           </div>
+          {latestRender && (
+            <Link to={`/ai/video/cinema/render/${encodeURIComponent(latestRender.renderId)}`}
+              className="inline-flex min-h-[44px] items-center text-xs font-semibold text-ink-1 underline underline-offset-4">
+              Open render
+            </Link>
+          )}
           {downloadHref && (
             <a href={downloadHref}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-accent-emerald/50 bg-accent-emerald/15 text-accent-emerald hover:bg-accent-emerald/25">
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-accent-emerald/50 bg-accent-emerald/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-emerald/25">
               <DownloadOutlined /> Download combined mp4
             </a>
           )}
@@ -126,6 +135,12 @@ function CinemaOutput({ job }) {
       {/* Per-shot list + per-shot Render-in-AI-Video shortcut */}
       {shots.length > 0 && (
         <div className="glass-surface rounded-card p-4 space-y-3">
+          {job.projectId && (
+            <Button size="large" variant="tonal" className="w-full sm:w-auto !min-h-[44px]"
+              onClick={() => navigate(`/ai/video?tab=cinema&p=${encodeURIComponent(job.projectId)}`)}>
+              Open in the planner to edit or render
+            </Button>
+          )}
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-accent">{shots.length} planned shots</h3>
             <span className="text-[10px] font-mono text-ink-3">
@@ -144,11 +159,11 @@ function CinemaOutput({ job }) {
                   <span className="text-[10px] font-mono text-accent font-bold">SHOT {i + 1}</span>
                   <div className="flex items-center gap-1">
                     <button onClick={() => copy(p)}
-                      className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-surface-2 hover:bg-surface-2/70 text-ink-2 min-h-[32px]">
+                      className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-surface-2 hover:bg-surface-2/70 text-ink-2 min-h-[44px] sm:min-h-[32px]">
                       <CopyOutlined /> Copy
                     </button>
                     <button onClick={() => sendToAIVideo(p)}
-                      className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-accent/10 hover:bg-accent/20 text-accent border border-accent/40 min-h-[32px]">
+                      className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-accent/10 hover:bg-accent/20 text-accent border border-accent/40 min-h-[44px] sm:min-h-[32px]">
                       <SendOutlined /> Render
                     </button>
                   </div>
@@ -178,7 +193,7 @@ function CinemaOutput({ job }) {
               </span>
             </div>
             <button onClick={refreshLogs}
-              className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border border-line hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
+              className="flex min-h-[44px] sm:min-h-[32px] items-center gap-1 text-[10px] font-semibold px-3 py-0.5 rounded-full border border-line hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
               <ReloadOutlined className="text-[9px]" /> Refresh
             </button>
           </div>
@@ -194,7 +209,7 @@ function CinemaOutput({ job }) {
                     ? 'COMBINE'
                     : (line.shotIndex != null ? `SHOT ${String(line.shotIndex + 1).padStart(2, '0')}` : '─')
                   const shotTone = line.shotIndex === -1
-                    ? 'text-violet-300'
+                    ? 'text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]'
                     : (line.shotIndex != null ? 'text-accent' : 'text-ink-3')
                   return (
                     <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_1fr] gap-2 items-baseline">
@@ -217,7 +232,7 @@ export default function CinemaDetail() {
     lane="cinema"
     title="Cinema"
     accentClass="text-ink-1"
-    backTo="/cinema"
+    backTo="/ai/video?tab=cinema"
     getStatus={getCinemaStatus}
     idKey="projectId"
     hideLogs

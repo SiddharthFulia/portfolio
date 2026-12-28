@@ -1,5 +1,6 @@
-import { useState, useRef } from 'react'
-import { Button, Input, Slider } from 'antd'
+import { useState, useRef, useEffect } from 'react'
+import { Input } from 'antd'
+import { Button, Slider } from '../ui'
 import { CameraOutlined, UploadOutlined, DownloadOutlined, EditOutlined } from '@ant-design/icons'
 import { editImage } from '../../api/ai'
 
@@ -27,7 +28,11 @@ const ImageEdit = () => {
   const captureCanvasRef = useRef(null)
   const streamRef = useRef(null)
 
+  // Release the camera when leaving the tab
+  useEffect(() => () => streamRef.current?.getTracks().forEach(t => t.stop()), [])
+
   const startCamera = async () => {
+    setError(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
@@ -40,7 +45,7 @@ const ImageEdit = () => {
         if (videoRef.current) videoRef.current.srcObject = stream
       }, 0)
     } catch {
-      setError('Camera access denied')
+      setError('Camera access denied. Allow it for this site in your browser, or upload a photo instead.')
     }
   }
 
@@ -64,7 +69,9 @@ const ImageEdit = () => {
 
   const handleUpload = (e) => {
     const file = e.target.files?.[0]
+    e.target.value = ''   // so the same file can be picked again
     if (!file) return
+    setError(null)
     const reader = new FileReader()
     reader.onload = () => {
       // Compress to max 768px to keep payload small + speed up CF inference
@@ -81,6 +88,7 @@ const ImageEdit = () => {
         canvas.getContext('2d').drawImage(img, 0, 0, w, h)
         setImage(canvas.toDataURL('image/jpeg', 0.85))
       }
+      img.onerror = () => setError('That file is not an image this browser can open.')
       img.src = reader.result
     }
     reader.readAsDataURL(file)
@@ -92,6 +100,7 @@ const ImageEdit = () => {
     const { data, error: err } = await editImage(image, prompt.trim(), { strength })
     if (err) setError(err)
     else if (data?.image) setResult(data.image)
+    else setError('The model sent no image back. Try again or reword the edit.')
     setLoading(false)
   }
 
@@ -123,7 +132,7 @@ const ImageEdit = () => {
                   style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
               </div>
               <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">
-                <Button type="primary" onClick={capturePhoto} icon={<CameraOutlined />}>Capture</Button>
+                <Button variant="primary" onClick={capturePhoto} icon={<CameraOutlined />}>Capture</Button>
                 <Button onClick={stopCamera}>Cancel</Button>
               </div>
             </div>
@@ -142,14 +151,14 @@ const ImageEdit = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
               <img src={image} alt="Original" className="w-full max-h-80 object-contain" />
-              <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-ink-2">Original</div>
+              <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-white">Original</div>
             </div>
 
             {result ? (
               <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
                 <img src={result} alt="Edited" className="w-full max-h-80 object-contain" />
-                <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-purple-300">Edited</div>
-                <Button size="small" icon={<DownloadOutlined />} className="absolute top-2 right-2"
+                <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-white">Edited</div>
+                <Button size="small" icon={<DownloadOutlined />} className="!absolute top-2 right-2"
                   onClick={() => download(result, 'edited.png')}>Save</Button>
               </div>
             ) : (
@@ -171,7 +180,7 @@ const ImageEdit = () => {
             <div className="flex flex-wrap gap-2">
               {PROMPT_PRESETS.map(p => (
                 <button key={p} onClick={() => setPrompt(p)}
-                  className="px-3 py-1.5 bg-surface-2 hover:bg-surface-1 text-ink-2 text-xs rounded-lg transition-colors">
+                  className="px-3 py-1.5 min-h-[44px] sm:min-h-[36px] bg-surface-2 hover:bg-surface-1 text-ink-2 text-xs rounded-lg transition-colors">
                   {p}
                 </button>
               ))}
@@ -193,19 +202,19 @@ const ImageEdit = () => {
 
           {/* Actions */}
           <div className="flex gap-2 flex-wrap">
-            <Button type="primary" icon={<EditOutlined />} onClick={generate}
+            <Button variant="primary" icon={<EditOutlined />} onClick={generate}
               loading={loading} disabled={!prompt.trim()}>
               {loading ? 'Editing...' : 'Generate Edit'}
             </Button>
             <Button onClick={reset}>New Photo</Button>
           </div>
-
-          {error && (
-            <div className="p-3 bg-surface-2/60 border border-line-strong rounded-lg">
-              <p className="text-rose-brand text-sm">{error}</p>
-            </div>
-          )}
         </>
+      )}
+
+      {error && (
+        <div role="alert" className="p-3 bg-surface-2/60 border border-line-strong rounded-lg">
+          <p className="text-rose-brand text-sm">{error}</p>
+        </div>
       )}
     </div>
   )

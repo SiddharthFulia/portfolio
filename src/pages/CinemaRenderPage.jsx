@@ -1,4 +1,4 @@
-// CinemaRenderPage — /cinema/render/:renderId
+// CinemaRenderPage — /ai/video/cinema/render/:renderId
 //
 // Resumable live-logs view for one Cinema render attempt. Loads:
 //   1. The render row from /api/cinema/render/:renderId (status, phase,
@@ -22,7 +22,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Alert, Modal } from 'antd'
 import { ArrowLeftOutlined, ReloadOutlined, ExpandAltOutlined, FileSearchOutlined } from '@ant-design/icons'
 import { getCinemaRender, getCinemaRenderLogs } from '../api/ai'
-import { watchJobEvents } from '../lib/jobWatcher'
+import { pollBeside, watchJobEvents } from '../lib/jobWatcher'
 import CinemaRenderer from '../components/cinema/CinemaRenderer'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
@@ -46,6 +46,7 @@ export default function CinemaRenderPage() {
   const [unifiedLogsOpen, setUnifiedLogsOpen] = useState(false)
   const [unifiedLogs, setUnifiedLogs] = useState([])
   const unifiedSinceRef = useRef(0)
+  const finishedRef = useRef(false)
 
   useEffect(() => {
     document.title = `Cinema render · ${renderId?.slice(-8) || ''}`
@@ -61,11 +62,15 @@ export default function CinemaRenderPage() {
       const { data, error: fetchError } = await getCinemaRender(renderId)
       if (cancelled) return
       if (fetchError) {
+        // shown only while there is no render yet; one bad poll must not
+        // replace a page that is already up
         setError(fetchError)
         setLoading(false)
         return
       }
+      setError(null)
       if (data) {
+        finishedRef.current = data.status === 'completed'
         setRender(data)
         if (data.project) setProject(data.project)
       }
@@ -73,18 +78,11 @@ export default function CinemaRenderPage() {
     }
     fetchOnce()
     // SSE events on the renderId refresh immediately; the interval is the
-    // catch-all (15s with SSE live, 3s without).
+    // catch-all (15s with SSE live, 3s without). A finished film never
+    // changes; a failed or cancelled one can be resumed, so keep watching.
     const sub = watchJobEvents(renderId, fetchOnce)
-    const id = setInterval(() => {
-      // Stop polling once the row is in a terminal state — no point
-      // hammering the BE for a row that won't change.
-      if (render?.status === 'completed' || render?.status === 'failed' || render?.status === 'cancelled') {
-        clearInterval(id)
-        return
-      }
-      fetchOnce()
-    }, sub ? 15000 : POLL_INTERVAL_MS)
-    return () => { cancelled = true; clearInterval(id); if (sub) sub() }
+    const stopPoll = pollBeside([sub], () => { if (!finishedRef.current) fetchOnce() }, POLL_INTERVAL_MS, 15000)
+    return () => { cancelled = true; stopPoll(); if (sub) sub() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renderId])
 
@@ -94,8 +92,9 @@ export default function CinemaRenderPage() {
     if (!unifiedLogsOpen || !renderId) return undefined
     let cancelled = false
     const fetchTail = async () => {
-      const { data } = await getCinemaRenderLogs(renderId, unifiedSinceRef.current, 500)
-      if (cancelled || !data) return
+      const since = unifiedSinceRef.current
+      const { data } = await getCinemaRenderLogs(renderId, since, 500)
+      if (cancelled || !data || since !== unifiedSinceRef.current) return
       const incoming = Array.isArray(data.logs) ? data.logs : []
       if (incoming.length > 0) {
         setUnifiedLogs(prev => [...prev, ...incoming].slice(-2000))
@@ -104,13 +103,13 @@ export default function CinemaRenderPage() {
     }
     fetchTail()
     const sub = watchJobEvents(renderId, fetchTail)
-    const id = setInterval(fetchTail, sub ? 15000 : 1500)
-    return () => { cancelled = true; clearInterval(id); if (sub) sub() }
+    const stopPoll = pollBeside([sub], fetchTail, 1500, 15000)
+    return () => { cancelled = true; stopPoll(); if (sub) sub() }
   }, [unifiedLogsOpen, renderId])
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
+      <div className="min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto">
           <p className="text-xs text-ink-3 font-mono">
             <ReloadOutlined spin /> Loading render…
@@ -120,16 +119,16 @@ export default function CinemaRenderPage() {
     )
   }
 
-  if (error || !render) {
+  if (!render) {
     return (
-      <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-4 sm:px-6">
+      <div className="min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6">
         <div className="max-w-5xl mx-auto space-y-3">
-          <Link to="/ai-video?tab=cinema" className="text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1">
+          <Link to="/ai/video?tab=cinema" className="min-h-[44px] text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1">
             <ArrowLeftOutlined /> Back to Cinema
           </Link>
           <Alert
             type="error" showIcon
-            message="Couldn't load this render"
+            title="Couldn't load this render"
             description={error || 'Not found.'}
           />
         </div>
@@ -142,11 +141,11 @@ export default function CinemaRenderPage() {
   // every transition. The user clicks Start / Resume to drive the
   // chain from whatever shot we're up to.
   return (
-    <div className="relative min-h-screen bg-bg text-ink-1 pt-24 pb-16 px-4 sm:px-6">
+    <div className="relative min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="max-w-5xl mx-auto space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <Link to="/ai-video?tab=cinema" className="text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1">
+          <Link to="/ai/video?tab=cinema" className="min-h-[44px] text-xs text-ink-2 hover:text-ink-1 inline-flex items-center gap-1">
             <ArrowLeftOutlined /> Back to Cinema
           </Link>
           <div className="flex items-center gap-2">
@@ -154,11 +153,11 @@ export default function CinemaRenderPage() {
               type="button"
               onClick={() => setSpecsOpen(true)}
               title="See every input + rule the chain is using for this render"
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border border-accent-cyan/40 bg-accent-cyan/10 text-accent-cyan hover:bg-accent-cyan/20 transition-colors"
+              className="inline-flex min-h-[44px] sm:min-h-[32px] items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full border border-accent-cyan/40 bg-accent-cyan/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-cyan/20 transition-colors"
             >
               <FileSearchOutlined className="text-[11px]" /> Render specs
             </button>
-            <div className="text-[10px] font-mono text-ink-3">
+            <div className="text-[10px] font-mono text-ink-3 break-all">
               render <span className="text-ink-2">{renderId}</span>
             </div>
           </div>
@@ -184,7 +183,7 @@ export default function CinemaRenderPage() {
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); setTitleModalOpen(true) }}
-                      className="ml-2 inline-flex items-center gap-1 text-[11px] font-mono text-accent/80 hover:text-accent underline align-middle">
+                      className="ml-2 inline-flex min-h-[44px] sm:min-h-0 items-center gap-1 text-[11px] font-mono text-accent/80 hover:text-accent underline align-middle">
                       <ExpandAltOutlined /> full
                     </button>
                   )}
@@ -256,7 +255,7 @@ export default function CinemaRenderPage() {
                       ? 'COMBINE'
                       : (line.shotIndex != null ? `SHOT ${String(line.shotIndex + 1).padStart(2, '0')}` : '─')
                     const shotTone = line.shotIndex === -1
-                      ? 'text-accent-fuchsia'
+                      ? 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'
                       : (line.shotIndex != null ? 'text-accent' : 'text-ink-3')
                     return (
                       <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_1fr] gap-2 items-baseline">
@@ -320,9 +319,9 @@ function RenderSpecsModal({ open, onClose, project, render }) {
     </div>
   )
   const Section = ({ title, accent = 'amber', children }) => {
-    const toneText  = accent === 'cyan'    ? 'text-accent-cyan/80'
-                    : accent === 'emerald' ? 'text-accent-emerald/80'
-                    : accent === 'rose'    ? 'text-accent-rose/80'
+    const toneText  = accent === 'cyan'    ? 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
+                    : accent === 'emerald' ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+                    : accent === 'rose'    ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
                     :                         'text-accent/80'
     const toneBorder = accent === 'cyan'    ? 'border-accent-cyan/30'
                      : accent === 'emerald' ? 'border-accent-emerald/30'
@@ -364,7 +363,7 @@ function RenderSpecsModal({ open, onClose, project, render }) {
             <KV k="aspect"     v={project?.aspectRatio} />
             <KV k="resolution" v={project?.resolution} />
           </div>
-          <div className="mt-2 pt-2 border-t border-line/30">
+          <div className="mt-2 pt-2 border-t border-line">
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">master prompt</p>
             <p className="text-[12px] text-ink-2 leading-relaxed font-mono whitespace-pre-wrap">
               {project?.masterPrompt || <span className="text-ink-3 italic">—</span>}
@@ -454,7 +453,7 @@ function RenderSpecsModal({ open, onClose, project, render }) {
                     SHOT {String(idx + 1).padStart(2, '0')}
                   </span>
                   <div className="flex items-center gap-1.5 text-[10px] font-mono text-ink-3">
-                    {shotMusic[idx] && <span className="text-accent-emerald">music ON</span>}
+                    {shotMusic[idx] && <span className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">music ON</span>}
                     {shotJobIds[idx] && (
                       <span className="text-ink-2">job {String(shotJobIds[idx]).slice(-10)}</span>
                     )}

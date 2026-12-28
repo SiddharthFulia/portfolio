@@ -167,7 +167,7 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
       {sorted.length === 0 ? (
         <Empty description={<span className="text-xs text-ink-3 font-bold">No endpoints match.</span>} />
       ) : (
-        <div className="overflow-auto max-h-[55vh] rounded-lg border border-white/5">
+        <div className="overflow-auto max-h-[55vh] rounded-lg border border-line">
           <table className="w-full text-[11px]">
             <thead className="bg-ink-1/[0.03] border-b border-line sticky top-0 z-10 backdrop-blur">
               <tr>
@@ -186,7 +186,7 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                         <button
                           type="button"
                           onClick={() => toggleSort(c.key)}
-                          className={active ? 'text-amber-300 inline-flex items-center gap-0.5' : 'hover:text-gray-200 inline-flex items-center gap-0.5'}
+                          className={active ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))] inline-flex items-center gap-0.5' : 'hover:text-ink-1 inline-flex items-center gap-0.5'}
                         >
                           {c.label}
                           {active && (sortDir === 'desc'
@@ -205,9 +205,9 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                 const errRate = row.errorRate
                 const errTint =
                   errRate == null ? 'text-ink-3' :
-                  errRate >= 5    ? 'text-rose-300' :
-                  errRate >= 1    ? 'text-amber-300' :
-                                    'text-emerald-300'
+                  errRate >= 5    ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' :
+                  errRate >= 1    ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' :
+                                    'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
                 return (
                   <tr
                     key={`${row.method}-${row.path}-${i}`}
@@ -225,7 +225,7 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                           {row.method || 'GET'}
                         </Tag>
                         <Tooltip title={row.path}>
-                          <span className="font-mono text-[11px] text-gray-200 truncate max-w-[240px] inline-block align-middle">
+                          <span className="font-mono text-[11px] text-ink-1 truncate max-w-[240px] inline-block align-middle">
                             {displayPath(row.path)}
                           </span>
                         </Tooltip>
@@ -241,13 +241,13 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                     </td>
                     <td className="px-2 py-1.5 align-middle text-[10px] font-mono">
                       {row.auth
-                        ? <span className="text-amber-300">{row.auth}</span>
+                        ? <span className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">{row.auth}</span>
                         : <span className="text-ink-3">none</span>}
                     </td>
                     <td className="px-2 py-1.5 align-middle text-right text-ink-2 font-mono text-[10px]">
                       {fmtTtl(row.cacheTtl)}
                     </td>
-                    <td className="px-2 py-1.5 align-middle text-right font-mono tabular-nums text-gray-200">
+                    <td className="px-2 py-1.5 align-middle text-right font-mono tabular-nums text-ink-1">
                       {fmtNum(row.calls24h)}
                     </td>
                     <td className="px-2 py-1.5 align-middle">
@@ -259,7 +259,7 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                     <td className={`px-2 py-1.5 align-middle text-right font-mono tabular-nums ${errTint}`}>
                       {fmtPct(row.errorRate)}
                     </td>
-                    <td className="px-2 py-1.5 align-middle text-right font-mono tabular-nums text-cyan-300">
+                    <td className="px-2 py-1.5 align-middle text-right font-mono tabular-nums text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
                       {fmtPct(row.cacheHit)}
                     </td>
                   </tr>

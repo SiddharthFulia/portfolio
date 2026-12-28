@@ -1,4 +1,4 @@
-// /showreel — Cinematic chapter sequence introducing the AI video
+// /ai/video/showreel — Cinematic chapter sequence introducing the AI video
 // stack that's actually live on this site. Each chapter is a GSAP
 // ScrollTrigger pinned panel: a large model name fades + drifts in,
 // a description plate slides in next to it, and the chapter's hero
@@ -18,7 +18,7 @@
 // same amber/rose accent palette as the cinematic hero. Closes with
 // a CTA pair pointing at the actual studios.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Canvas } from "@react-three/fiber";
 import { Stars } from "@react-three/drei";
@@ -36,6 +36,8 @@ import {
 } from "@ant-design/icons";
 
 gsap.registerPlugin(ScrollTrigger);
+
+const darkTheme = () => document.documentElement.getAttribute("data-theme") !== "light";
 
 const CHAPTERS = [
   {
@@ -109,10 +111,19 @@ const CHAPTERS = [
 export default function Showreel() {
   const navigate = useNavigate();
   const containerRef = useRef(null);
+  // white stars: nothing to see (or to pay for) on the light page
+  const [stars, setStars] = useState(darkTheme);
+  useEffect(() => {
+    const onTheme = () => setStars(darkTheme());
+    onTheme();
+    window.addEventListener("themechange", onTheme);
+    return () => window.removeEventListener("themechange", onTheme);
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current) return undefined;
-    const ctx = gsap.context(() => {
+    const ctx = gsap.matchMedia(containerRef);
+    ctx.add("(prefers-reduced-motion: no-preference)", () => {
       // Each chapter pins for ~1 viewport then releases. Headline +
       // body slide on a curve; numbered glyph counter floats.
       gsap.utils.toArray(".chapter").forEach((panel, idx) => {
@@ -158,27 +169,33 @@ export default function Showreel() {
           );
         }
       });
-    }, containerRef);
+    });
 
     return () => ctx.revert();
   }, []);
 
   return (
-    <div ref={containerRef} className="relative min-h-screen bg-bg text-ink-1 overflow-hidden">
-      {/* Fixed Three.js volumetric backdrop — drifts behind every chapter. */}
-      <div className="fixed inset-0 -z-10">
-        <Canvas
-          camera={{ position: [0, 0, 1], fov: 75 }}
-          gl={{ antialias: false, alpha: true }}
-        >
-          <ambientLight intensity={0.4} />
-          <Stars radius={120} depth={60} count={3500} factor={4} fade speed={0.6} />
-        </Canvas>
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-b from-[#05050a]/30 via-transparent to-[#05050a]" />
-      </div>
+    <div ref={containerRef} className="relative isolate min-h-screen bg-bg text-ink-1 overflow-clip">
+      {/* Three.js volumetric backdrop — stays put behind every chapter. */}
+      {stars && (
+        <div aria-hidden className="absolute inset-0 -z-10">
+          <div className="sticky top-0 h-screen">
+            <Canvas
+              dpr={[1, 1.5]}
+              camera={{ position: [0, 0, 1], fov: 75 }}
+              gl={{ antialias: false, alpha: true }}
+              frameloop={window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "demand" : "always"}
+            >
+              <ambientLight intensity={0.4} />
+              <Stars radius={120} depth={60} count={3500} factor={4} fade speed={0.6} />
+            </Canvas>
+            <div className="absolute inset-0 bg-gradient-to-b from-bg/30 via-transparent to-bg" />
+          </div>
+        </div>
+      )}
 
       {/* Hero */}
-      <section className="relative pt-32 sm:pt-40 pb-24 px-6 sm:px-10 lg:px-16">
+      <section className="relative page-top pb-24 px-6 sm:px-10 lg:px-16">
         <div className="max-w-5xl mx-auto">
           <p className="eyebrow">
             Studio · The Cinematic Stack · live
@@ -194,14 +211,14 @@ export default function Showreel() {
           </p>
           <div className="mt-12 flex flex-wrap items-center gap-4">
             <button
-              onClick={() => navigate("/ai-video")}
+              onClick={() => navigate("/ai/video")}
               className="group inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-[background-color]"
             >
               Open AI Video Studio
               <ArrowRightOutlined className="text-[12px] transition-transform group-hover:translate-x-0.5" />
             </button>
             <button
-              onClick={() => navigate("/ai-video?tab=cinema")}
+              onClick={() => navigate("/ai/video?tab=cinema")}
               className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 backdrop-blur text-ink-1 hover:border-accent/50 font-semibold text-sm transition-[border-color]"
             >
               Plan a Cinema render
@@ -235,7 +252,7 @@ export default function Showreel() {
                 {c.icon}
               </div>
               <div>
-                <h2 className="font-poppins font-black tracking-tight leading-[1.02] text-4xl sm:text-5xl md:text-6xl text-ink-1 [text-shadow:0_2px_30px_rgba(0,0,0,0.55)]">
+                <h2 className="font-poppins font-black tracking-tight leading-[1.02] text-4xl sm:text-5xl md:text-6xl text-ink-1">
                   {c.title}
                 </h2>
                 <p className="mt-2 text-sm sm:text-base text-ink-2 inline-flex items-center gap-2">
@@ -265,25 +282,25 @@ export default function Showreel() {
           </p>
           <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
             <button
-              onClick={() => navigate("/ai-video")}
+              onClick={() => navigate("/ai/video")}
               className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-[background-color]"
             >
               <RocketOutlined /> Studio
             </button>
             <button
-              onClick={() => navigate("/ai-video?tab=cinema")}
+              onClick={() => navigate("/ai/video?tab=cinema")}
               className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-[border-color]"
             >
               Cinema
             </button>
             <button
-              onClick={() => navigate("/splat")}
+              onClick={() => navigate("/ai/3d/splat")}
               className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-[border-color]"
             >
               Splat Viewer
             </button>
             <button
-              onClick={() => navigate("/room")}
+              onClick={() => navigate("/ai/3d/room")}
               className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-[border-color]"
             >
               Room Designer

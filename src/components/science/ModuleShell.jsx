@@ -148,20 +148,6 @@ export function FilterChips({ options, value, onChange, className = '' }) {
 }
 
 /* ── Feed-offline empty state (for retired / broken feeds) ── */
-export function FeedOffline({ title = 'This feed is temporarily offline', message, action }) {
-  return (
-    <div className="luxe-card p-6 sm:p-8 text-center">
-      <div className="mx-auto w-12 h-12 rounded-full bg-surface-2/80 flex items-center justify-center mb-4">
-        <svg className="w-6 h-6 text-ink-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 5.636a9 9 0 010 12.728m-3.536-3.536a4 4 0 010-5.656M12 12h.01M9.172 9.172a4 4 0 000 5.656m-3.536 3.536a9 9 0 010-12.728" />
-        </svg>
-      </div>
-      <p className="text-ink-1 font-bold mb-1">{title}</p>
-      {message && <p className="text-ink-2 text-sm max-w-md mx-auto">{message}</p>}
-      {action && <div className="mt-4">{action}</div>}
-    </div>
-  )
-}
 
 /* ── Friendly error state (soft copy, retry button) ── */
 export function FriendlyError({ error, onRetry }) {

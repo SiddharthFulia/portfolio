@@ -91,6 +91,7 @@ const FaceAI = () => {
   const [showAge, setShowAge] = useState(true)
   const [faceData, setFaceData] = useState(null)
   const [noFace, setNoFace] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [moodHistory, setMoodHistory] = useState([])
   const [fps, setFps] = useState(0)
   const [processMs, setProcessMs] = useState(0)
@@ -127,7 +128,7 @@ const FaceAI = () => {
         if (cancelled) { stream.getTracks().forEach(t => t.stop()); return }
         streamRef.current = stream
         if (videoRef.current) videoRef.current.srcObject = stream
-      } catch (err) { setCameraError(err.message) }
+      } catch (err) { setCameraError(err.message); setStarted(false) }   // false, so Try again restarts
     }
     start()
     return () => { cancelled = true; streamRef.current?.getTracks().forEach(t => t.stop()) }
@@ -155,7 +156,9 @@ const FaceAI = () => {
       const base64 = canvas.toDataURL('image/jpeg', 0.5)
       pendingRef.current = true
       const t0 = performance.now()
-      analyzeFace(base64).then(({ data: res }) => {
+      analyzeFace(base64).then(({ data: res, error }) => {
+        setFailed(!!error)
+        if (error) { setFaceData(null); setNoFace(false); return }
         setProcessMs(Math.round(performance.now() - t0))
         fpsCounter.current.frames++
         const now = Date.now()
@@ -169,7 +172,7 @@ const FaceAI = () => {
           const mood = d.faces[0].mood
           if (mood) setMoodHistory(prev => [...prev, { mood, confidence: d.faces[0].moodConfidence || 0 }].slice(-10))
         } else { setFaceData(d); setNoFace(true) }
-      }).catch(() => setNoFace(true)).finally(() => { pendingRef.current = false })
+      }).finally(() => { pendingRef.current = false })
     }, 100)   // 100 ms → up to 10 fps. pendingRef guard skips ticks while a
               // request is in flight, so effective fps is min(10, 1000/processMs).
     return () => clearInterval(intervalRef.current)
@@ -284,9 +287,11 @@ const FaceAI = () => {
             />
           )}
 
-          {started && noFace && serviceOnline && (
-            <div className='absolute bottom-4 left-1/2 -translate-x-1/2 glass-surface rounded-full px-4 py-2 text-[13px] text-ink-1 whitespace-nowrap'>
-              No face detected — look at the camera!
+          {started && (noFace || failed) && serviceOnline && (
+            <div className='absolute bottom-4 inset-x-0 flex justify-center px-3'>
+              <div role='status' className='glass-surface rounded-full px-4 py-2 text-[13px] text-ink-1 text-center'>
+                {failed ? 'The face service stopped answering. Retrying…' : 'No face detected — look at the camera!'}
+              </div>
             </div>
           )}
           {serviceOnline === false && (

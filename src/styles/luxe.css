@@ -696,7 +696,6 @@
 .ant-btn {
   white-space: nowrap !important;
   height: auto !important;
-  min-height: 32px;
   line-height: 1.2;
   padding-top: 4px;
   padding-bottom: 4px;
@@ -704,8 +703,16 @@
   overflow-wrap: normal !important;
   hyphens: none !important;
 }
-.ant-btn.ant-btn-lg { min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
-.ant-btn.ant-btn-sm { min-height: 24px; }
+.ant-btn.ant-btn-lg { padding-top: 6px; padding-bottom: 6px; }
+
+/* Smallest button sizes. :where() keeps them weak, so a min-h-* class on a
+   button wins. Touch screens get 44px everywhere. */
+:where(.ant-btn, .sid-btn, .luxe-btn) { min-height: 32px; }
+:where(.ant-btn.ant-btn-lg) { min-height: 40px; }
+:where(.ant-btn.ant-btn-sm) { min-height: 24px; }
+@media (pointer: coarse) {
+  :where(.ant-btn, .sid-btn, .luxe-btn, .ant-btn.ant-btn-sm, .ant-btn.ant-btn-lg) { min-height: 44px; }
+}
 
 /* Icon-only antd Buttons should NOT get the wrap padding — they
    were sized around a single glyph. Icon-only means the button
@@ -720,7 +727,6 @@
    Whole labels only — no mid-character breaks. */
 .sid-btn {
   white-space: nowrap !important;
-  min-height: 32px;
   line-height: 1.2;
   word-break: normal !important;
   overflow-wrap: normal !important;
@@ -731,7 +737,6 @@
 .luxe-btn {
   white-space: nowrap;
   height: auto;
-  min-height: 32px;
   line-height: 1.2;
   word-break: normal;
   overflow-wrap: normal;

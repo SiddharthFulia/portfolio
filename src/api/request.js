@@ -18,7 +18,7 @@ function vaultHeaders() {
 // same: silently pop the vault modal, await login, retry the request
 // once. If the user cancels we bubble the original 401 to the caller.
 function isVaultMissing(res, body) {
-  if (res.status === 401) return true;
+  if (res.status === 401) return !body?.code || body.code === 'VAULT_REQUIRED'; // e.g. NSFW_BLOCKED is not a vault miss
   if (body?.code === 'VAULT_REQUIRED') return true;
   return false;
 }
@@ -39,6 +39,8 @@ async function withVaultRetry(runRequest) {
   }
   if (!isVaultMissing(res, body)) return res;
 
+  // a token the server just refused has expired: drop it, or the prompt is skipped
+  try { localStorage.removeItem('sid-vault-token'); window.dispatchEvent(new Event('sid-vault-change')); } catch {}
   const unlocked = await requireVaultUnlock();
   if (!unlocked) return res;       // user cancelled — return original 401
   return runRequest();              // retry with the freshly-stored token

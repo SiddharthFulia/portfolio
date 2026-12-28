@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Input, Select, Modal, Alert, Popover } from 'antd'
 import { notice } from '../lib/notice'
-import { sseSupported, watchJobEvents } from '../lib/jobWatcher'
+import { pollBeside, sseSupported, watchJobEvents } from '../lib/jobWatcher'
 import { VideoCameraOutlined, ThunderboltOutlined, ReloadOutlined, BulbOutlined, DeleteOutlined, DownloadOutlined, LockOutlined, UnlockOutlined, PictureOutlined, UploadOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import { submitCinema, listCinemaProjects, cinemaBulkAction, createCinemaRender, patchCinemaProject, reviewCinemaShot, getCinemaDiskStats, uploadSourceImage, enhanceImage, getImageStatus, promptCoach, cinemaFixAction, listCinemaRenders, cancelCinemaRender, deleteCinemaRender, getCinemaStatus } from '../api/ai'
 import PromptHelper from '../components/PromptHelper'
@@ -10,6 +10,7 @@ import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import StudioLibrary, { SelectCheckbox } from '../components/StudioLibrary'
 import { Button, Slider } from '../components/ui'
 import useQueryState from '../hooks/useQueryState'
+import { TOUCH } from '../components/aiVideo/touch'
 
 // `embedded` mode (passed when Cinema lives inside the AI Video tabs):
 //   - drops the outer page wrapper (no extra pt-20 / min-h-screen)
@@ -18,7 +19,7 @@ import useQueryState from '../hooks/useQueryState'
 //
 // `view` mode partitions what's rendered:
 //   - 'all'     (default) — planner section + renderer + library, the
-//                            standalone /cinema page experience
+//                            standalone page experience
 //   - 'planner' — header + planner section + inline renderer only
 //   - 'library' — past projects only (StudioLibrary)
 //
@@ -44,8 +45,8 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
   // URL, and the textarea is fine to start blank after refresh.
   const [shotCount, setShotCount]             = useQueryState('shots',     4,      { parse: Number })
   const [durationPerShot, setDurationPerShot] = useQueryState('dur',       5,      { parse: Number })
-  const [aspectRatio, setAspectRatio]         = useQueryState('aspect',    '16:9', { allowed: ['16:9', '9:16', '1:1', '21:9'] })
-  const [resolution, setResolution]           = useQueryState('resolution','720p', { allowed: ['480p', '720p', '1080p'] })
+  const [aspectRatio, setAspectRatio]         = useQueryState('cAspect',   '16:9', { allowed: ['16:9', '9:16', '1:1', '21:9'] })
+  const [resolution, setResolution]           = useQueryState('cRes',      '720p', { allowed: ['480p', '720p', '1080p'] })
   const [working, setWorking] = useState(false)
   const [project, setProject] = useState(null)
   const [error, setError] = useState(null)
@@ -80,6 +81,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
   // edit through patchCinemaProject, so the user just continues from
   // where they left off.
   useEffect(() => {
+    if (view === 'library') return   // the library tab has no planner to fill
     let cancelled = false
     let candidate = projectIdFromUrl
     if (!candidate) {
@@ -111,7 +113,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
   // promote the projectId from "ephemeral draft" to "bookmarked draft"
   // by writing it into localStorage. This is the gate the user asked
   // for — drafts don't get auto-saved until they did real work.
-  // Render-all clicks navigate to /cinema/render/:renderId so the
+  // Render-all clicks navigate to /ai/video/cinema/render/:renderId so the
   // bookmark also doubles as "where I was". Discarding the draft
   // clears localStorage (handled in requestClearPrompt below).
   useEffect(() => {
@@ -199,7 +201,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
           <header className="mb-8">
             <p className="eyebrow-mono">AI Studio · Cinema</p>
             <div className="flex items-center gap-3 mt-2">
-              <VideoCameraOutlined className="text-amber-400 text-2xl" />
+              <VideoCameraOutlined className="text-accent text-2xl" />
               <h1 className="text-3xl sm:text-5xl font-bold leading-tight text-ink-1">
                 Cinema
               </h1>
@@ -207,7 +209,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
             <p className="mt-3 text-sm text-fg-secondary max-w-2xl leading-relaxed">
               Multi-shot orchestration. Type one master prompt → Groq breaks it
               into N shot prompts → render each via the AI Video lane → stitch.
-              <span className="text-amber-300/80"> Beta — planning works; rendering is manual via /ai-video for now.</span>
+              <span className="text-accent"> Beta — planning works; rendering is manual via Reel for now.</span>
             </p>
           </header>
         )}
@@ -226,7 +228,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button type="button" onClick={() => setHelperOpen(true)}
                     title="AI helper + sample stories"
-                    className="tap-44 px-3 py-1.5 text-[11px] font-semibold rounded-full border border-amber-500/40 hover:border-amber-400 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition-colors inline-flex items-center gap-1.5">
+                    className="tap-44 px-3 py-1.5 text-[11px] font-semibold rounded-full border border-amber-500/40 hover:border-amber-400 bg-amber-500/10 hover:bg-amber-500/20 text-accent transition-colors inline-flex items-center gap-1.5">
                     <BulbOutlined className="text-[11px]" /> Help me write
                   </button>
                   {masterPrompt && (
@@ -252,13 +254,13 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
             >
               <div>
                 <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono mb-2 block">
-                  Shot count · <span className="text-amber-300">{shotCount}</span>
+                  Shot count · <span className="text-accent">{shotCount}</span>
                 </label>
                 <Slider accent="amber" min={2} max={12} value={shotCount} onChange={setShotCount} />
               </div>
               <div>
                 <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono mb-2 block">
-                  Sec per shot · <span className="text-amber-300">{durationPerShot}s</span>
+                  Sec per shot · <span className="text-accent">{durationPerShot}s</span>
                 </label>
                 <Slider accent="amber" min={3} max={10} value={durationPerShot} onChange={setDurationPerShot} />
               </div>
@@ -302,11 +304,11 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
             <Alert
               type="error"
               showIcon
-              message="Planning failed"
+              title="Planning failed"
               description={error}
               action={
                 <button onClick={plan}
-                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/12 text-amber-300 hover:bg-amber-500/20 inline-flex items-center gap-1">
+                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-accent hover:bg-amber-500/20 inline-flex items-center gap-1">
                   <ReloadOutlined /> Retry
                 </button>
               }
@@ -325,7 +327,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
         />
 
         {/* Planned shots — preview + the Render all button that creates
-            a cinema_renders row + navigates to /cinema/render/:renderId.
+            a cinema_renders row + navigates to /ai/video/cinema/render/:renderId.
             The chain itself runs on that page (refresh-safe, live logs
             per shot, persistent state). Render button is the only thing
             that fires across pages — no inline chain anymore. */}
@@ -336,17 +338,18 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
                 bookmark + resets local state so the user can start a
                 completely fresh draft. */}
             <div className="luxe-card p-2.5 mb-3 flex items-center justify-between gap-3 flex-wrap border-cyan-500/30 bg-cyan-500/[0.04]">
-              <p className="text-[11px] text-cyan-200/80 font-mono">
-                <span className="text-cyan-300">●</span> Resuming draft <span className="text-amber-300">{project.projectId.slice(-12)}</span> · {project.shotPrompts.length} shots
+              <p className="text-[11px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-mono">
+                <span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">●</span> Resuming draft <span className="text-accent">{project.projectId.slice(-12)}</span> · {project.shotPrompts.length} shots
                 {project.heroImageUrl ? ' · hero set' : ' · no hero yet'}
                 {' · auto-save on'}
               </p>
               <button type="button" onClick={discardDraft}
-                className="text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 inline-flex items-center gap-1">
+                className="text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/10 inline-flex items-center gap-1">
                 <DeleteOutlined /> Discard draft
               </button>
             </div>
-            <PlannedShotsPanel project={project} navigate={navigate} />
+            <PlannedShotsPanel project={project} navigate={navigate}
+              onShotsChange={(shotPrompts) => setProject(p => ({ ...p, shotPrompts }))} />
           </>
         )}
 
@@ -376,7 +379,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
 
   if (embedded) return <div>{content}</div>
   return (
-    <section className="relative min-h-screen bg-bg text-gray-100 pt-24 sm:pt-32 pb-16 px-4 sm:px-6 overflow-hidden">
+    <section className="relative min-h-screen bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden">
       <div aria-hidden className="ambient-orb -top-32 left-1/2 -translate-x-1/2" />
       <div aria-hidden className="ambient-orb ambient-orb-cool -bottom-40 -right-32" />
       <div className="relative">{content}</div>
@@ -386,7 +389,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
 
 // PlannedShotsPanel — read-only preview of the Groq-split shot prompts
 // + the "Render all shots" button. Clicking creates a cinema_renders
-// row on the BE + navigates to /cinema/render/<renderId> where the
+// row on the BE + navigates to /ai/video/cinema/render/<renderId> where the
 // chain actually runs (refresh-safe, live logs, persistent state).
 // PROVIDER + MODE pickers for the Cinema chain. The render row stores
 // whichever the user picked here; CinemaRenderer reads them when it
@@ -418,7 +421,7 @@ const BEAST_MODELS = [
 ]
 const DEFAULT_BEAST_MODEL = 'wan-2.2'
 
-function PlannedShotsPanel({ project, navigate }) {
+function PlannedShotsPanel({ project, navigate, onShotsChange }) {
   const [creating, setCreating] = useState(false)
   // Pickers — URL-mirrored so refresh keeps the same choice.
   const [renderProvider, setRenderProvider] = useQueryState('rProv', 'optimized', { allowed: ['optimized', 'local', 'zsky'] })
@@ -509,9 +512,9 @@ function PlannedShotsPanel({ project, navigate }) {
     ? `${Math.floor(stepsEtaSec / 60)}m ${stepsEtaSec % 60}s`
     : `${stepsEtaSec}s`
   // Red-flag tone above ~10 min / shot.
-  const stepsEtaTone = stepsEtaSec >= 1800 ? 'text-rose-300'
-                      : stepsEtaSec >= 600 ? 'text-amber-300'
-                      : 'text-emerald-300'
+  const stepsEtaTone = stepsEtaSec >= 1800 ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+                      : stepsEtaSec >= 600 ? 'text-accent'
+                      : 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
 
   // Hero image URL — the master first-frame that anchors the whole
   // render. When set, the chain uses this as shot 1's source image
@@ -533,7 +536,6 @@ function PlannedShotsPanel({ project, navigate }) {
   const [realismMode,    setRealismMode]    = useState(() =>
     project.realismMode    === undefined ? true : !!project.realismMode
   )
-  const [overlapMode,    setOverlapMode]    = useState(() => !!project.overlapMode)
   const directorSaveTimer = useRef(null)
   const updateDirectorField = (group, key, value) => {
     const next = { ...directorState, [group]: { ...(directorState[group] || {}), [key]: value } }
@@ -638,8 +640,8 @@ function PlannedShotsPanel({ project, navigate }) {
             into one mp4 at the end.
           </p>
           <p className="text-fg-muted text-xs">
-            Provider: <span className="font-semibold text-amber-300">{CINEMA_PROVIDERS.find(p => p.id === renderProvider)?.label}</span>
-            {showModePicker && <> · Mode: <span className="font-semibold text-amber-300">{CINEMA_MODES.find(m => m.id === renderMode)?.label}</span></>}
+            Provider: <span className="font-semibold text-accent">{CINEMA_PROVIDERS.find(p => p.id === renderProvider)?.label}</span>
+            {showModePicker && <> · Mode: <span className="font-semibold text-accent">{CINEMA_MODES.find(m => m.id === renderMode)?.label}</span></>}
             <br />Opens on its own page with live per-shot logs — you can close the tab and
             come back to the same URL to keep watching.
           </p>
@@ -661,7 +663,7 @@ function PlannedShotsPanel({ project, navigate }) {
           notice.error(error || 'Failed to create render — try again')
           return
         }
-        navigate(`/cinema/render/${data.renderId}`)
+        navigate(`/ai/video/cinema/render/${data.renderId}`)
       },
     })
   }
@@ -670,7 +672,7 @@ function PlannedShotsPanel({ project, navigate }) {
     <section className="luxe-card p-5 sm:p-6 mb-6 border-amber-500/30">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div>
-          <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80">Planned shots</p>
+          <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Planned shots</p>
           <h3 className="mt-1 text-lg font-bold text-fg-primary tabular-nums">
             {project.shotPrompts.length} shots · {project.durationPerShot || 5}s each · {project.aspectRatio || '16:9'} · {project.resolution || '720p'}
           </h3>
@@ -692,7 +694,7 @@ function PlannedShotsPanel({ project, navigate }) {
               <button key={p.id} type="button" onClick={() => setRenderProvider(p.id)}
                 className={`text-left p-2.5 rounded-md border transition-colors ${
                   renderProvider === p.id
-                    ? 'border-amber-400/60 bg-amber-500/12 ring-1 ring-amber-400/40'
+                    ? 'border-amber-400/60 bg-amber-500/10 ring-1 ring-amber-400/40'
                     : 'border-line bg-surface-1/40 hover:border-gray-700'
                 }`}>
                 <p className="text-xs font-semibold text-ink-1">{p.label}</p>
@@ -709,7 +711,7 @@ function PlannedShotsPanel({ project, navigate }) {
                 <button key={m.id} type="button" onClick={() => setRenderMode(m.id)}
                   className={`text-left p-2.5 rounded-md border transition-colors ${
                     renderMode === m.id
-                      ? 'border-amber-400/60 bg-amber-500/12 ring-1 ring-amber-400/40'
+                      ? 'border-amber-400/60 bg-amber-500/10 ring-1 ring-amber-400/40'
                       : 'border-line bg-surface-1/40 hover:border-gray-700'
                   }`}>
                   <p className="text-xs font-semibold text-ink-1">{m.label}</p>
@@ -750,7 +752,7 @@ function PlannedShotsPanel({ project, navigate }) {
           director layer is. Default all ON for new projects; user
           can opt out at any time. */}
       <div className="luxe-card p-3 mb-4 flex flex-wrap items-center gap-3 border-amber-500/30">
-        <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80 inline-flex items-center gap-1.5">
+        <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent inline-flex items-center gap-1.5">
           — Director modes
           <DirectorModesLegendButton />
         </p>
@@ -759,15 +761,15 @@ function PlannedShotsPanel({ project, navigate }) {
             value: continuityMode, onChange: (v) => { setContinuityMode(v); patchProject({ continuityMode: v }) } },
           { id: 'realism',    label: 'Realism',    tip: 'Append a documentary-realism layer to each prompt (handheld sway, natural physics, no plastic AI texture)',
             value: realismMode, onChange: (v) => { setRealismMode(v); patchProject({ realismMode: v }) } },
-          { id: 'overlap',    label: 'Overlap',    tip: 'Render slightly longer per shot + trim the wobbly edges (slower, more stable)',
-            value: overlapMode, onChange: (v) => { setOverlapMode(v); patchProject({ overlapMode: v }) } },
+          { id: 'overlap',    label: 'Overlap',    tip: 'Not built yet: will render each shot a little longer and trim the wobbly edges',
+            value: false, soon: true },
         ].map(t => (
           <label key={t.id} title={t.tip}
-            className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-            <input type="checkbox" checked={!!t.value}
+            className={`inline-flex items-center gap-1.5 select-none ${t.soon ? 'opacity-60' : 'cursor-pointer'}`}>
+            <input type="checkbox" checked={!!t.value} disabled={t.soon}
               onChange={(e) => t.onChange(e.target.checked)} className="accent-amber-400" />
-            <span className={`text-[11px] font-mono ${t.value ? 'text-emerald-300' : 'text-ink-3'}`}>
-              {t.label}{t.value ? ' · ON' : ' · off'}
+            <span className={`text-[11px] font-mono ${t.value ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}`}>
+              {t.label}{t.soon ? ' · soon' : t.value ? ' · ON' : ' · off'}
             </span>
           </label>
         ))}
@@ -780,7 +782,7 @@ function PlannedShotsPanel({ project, navigate }) {
       <div className="luxe-card p-4 mb-4 border-cyan-500/30 bg-cyan-500/[0.03]">
         <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-cyan-300/80">
+            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
               — Continuity director state
             </p>
             <p className="text-[11px] text-ink-2 mt-0.5">
@@ -870,8 +872,8 @@ function PlannedShotsPanel({ project, navigate }) {
                   onChange={(e) => updateNegativeRule(i, e.target.value)}
                   placeholder="do not change the subject design"
                   className="!font-mono !text-[11px]" />
-                <button type="button" onClick={() => removeNegativeRule(i)}
-                  className="text-[10px] px-1.5 py-0.5 rounded border border-rose-500/40 text-rose-300 hover:bg-rose-500/10">
+                <button type="button" onClick={() => removeNegativeRule(i)} aria-label={`Remove rule ${i + 1}`}
+                  className="text-[10px] px-1.5 py-0.5 rounded border border-rose-500/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/10">
                   <DeleteOutlined />
                 </button>
               </div>
@@ -891,7 +893,7 @@ function PlannedShotsPanel({ project, navigate }) {
       <div className="luxe-card p-4 mb-4 border-amber-500/30 bg-amber-500/[0.03]">
         <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80">
+            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">
               — Continuity bible
             </p>
             <p className="text-[11px] text-ink-2 mt-0.5">
@@ -901,8 +903,8 @@ function PlannedShotsPanel({ project, navigate }) {
           <button type="button" onClick={() => setBibleLocked(l => !l)}
             className={`text-[10px] font-semibold inline-flex items-center gap-1 px-2 py-1 rounded border ${
               bibleLocked
-                ? 'border-amber-400/40 bg-amber-500/10 text-amber-200'
-                : 'border-emerald-400/50 bg-emerald-500/10 text-emerald-200'
+                ? 'border-amber-400/40 bg-amber-500/10 text-accent'
+                : 'border-emerald-400/50 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
             }`}>
             {bibleLocked ? <><LockOutlined /> Locked · click to edit</> : <><UnlockOutlined /> Editing · click to lock</>}
           </button>
@@ -939,11 +941,11 @@ function PlannedShotsPanel({ project, navigate }) {
         <div className="luxe-card p-3 border-line">
           <div className="flex items-center justify-between mb-1.5">
             <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2">Steps per shot</p>
-            <button type="button" onClick={() => setStepsLocked(l => !l)}
+            <button type="button" onClick={() => setStepsLocked(l => !l)} aria-label={stepsLocked ? 'Unlock steps' : 'Lock steps'}
               className={`text-[10px] inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${
                 stepsLocked
-                  ? 'border-amber-400/40 text-amber-200'
-                  : 'border-emerald-400/50 text-emerald-200'
+                  ? 'border-amber-400/40 text-accent'
+                  : 'border-emerald-400/50 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
               }`}>
               {stepsLocked ? <LockOutlined /> : <UnlockOutlined />}
             </button>
@@ -958,7 +960,7 @@ function PlannedShotsPanel({ project, navigate }) {
           />
           <p className={`text-[10px] mt-1 ${stepsEtaTone} font-mono tabular-nums`}>
             ≈ {stepsEtaLabel} per shot
-            {stepsEtaSec >= 1800 && <span className="ml-1 text-rose-200">⚠ slow — {Math.ceil(stepsEtaSec * (project.shotPrompts?.length || 1) / 60)}m total</span>}
+            {stepsEtaSec >= 1800 && <span className="ml-1 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">⚠ slow — {Math.ceil(stepsEtaSec * (project.shotPrompts?.length || 1) / 60)}m total</span>}
           </p>
           <p className="text-[10px] text-ink-3 mt-1">
             Locked at 30 by default. Same value across every shot. Range 4–200.
@@ -968,11 +970,11 @@ function PlannedShotsPanel({ project, navigate }) {
         <div className="luxe-card p-3 border-line">
           <div className="flex items-center justify-between mb-1.5">
             <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2">Locked seed</p>
-            <button type="button" onClick={() => setSeedLocked(l => !l)}
+            <button type="button" onClick={() => setSeedLocked(l => !l)} aria-label={seedLocked ? 'Unlock seed' : 'Lock seed'}
               className={`text-[10px] inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${
                 seedLocked
-                  ? 'border-amber-400/40 text-amber-200'
-                  : 'border-emerald-400/50 text-emerald-200'
+                  ? 'border-amber-400/40 text-accent'
+                  : 'border-emerald-400/50 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
               }`}>
               {seedLocked ? <LockOutlined /> : <UnlockOutlined />}
             </button>
@@ -987,7 +989,7 @@ function PlannedShotsPanel({ project, navigate }) {
               className="!font-mono"
             />
             <button type="button" onClick={rerollSeed} disabled={seedLocked}
-              title="Roll a new random seed"
+              title="Roll a new random seed" aria-label="Roll a new random seed"
               className="text-[10px] px-1.5 py-1 rounded border border-line hover:border-line-strong text-fg-muted disabled:opacity-40">
               ↻
             </button>
@@ -1000,7 +1002,7 @@ function PlannedShotsPanel({ project, navigate }) {
         {/* Motion strength — only when model honours it */}
         <div className={`luxe-card p-3 border-line ${motionApplies ? '' : 'opacity-40 pointer-events-none'}`}>
           <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2 mb-1.5">
-            Motion strength <span className="text-amber-300">{motion.toFixed(2)}</span>
+            Motion strength <span className="text-accent">{motion.toFixed(2)}</span>
           </p>
           <Slider
             accent="amber"
@@ -1033,13 +1035,13 @@ function PlannedShotsPanel({ project, navigate }) {
       </div>
 
       {/* Bulk music controls (per-shot toggle stays in the card row). */}
-      <div className="flex flex-wrap items-center gap-3 mb-3 pt-3 border-t border-line/40">
+      <div className="flex flex-wrap items-center gap-3 mb-3 pt-3 border-t border-line">
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-mono uppercase tracking-wider text-ink-2">Music</span>
           <button type="button" onClick={() => bulkMusic(true)}
             className={`text-[11px] px-2 py-1 rounded border transition-colors ${
               allMusicOn
-                ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-200'
+                ? 'border-emerald-400/60 bg-emerald-500/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
                 : 'border-line text-ink-2 hover:border-gray-700'
             }`}>
             All on
@@ -1047,7 +1049,7 @@ function PlannedShotsPanel({ project, navigate }) {
           <button type="button" onClick={() => bulkMusic(false)}
             className={`text-[11px] px-2 py-1 rounded border transition-colors ${
               !anyMusicOn
-                ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
+                ? 'border-amber-400/60 bg-amber-500/15 text-accent'
                 : 'border-line text-ink-2 hover:border-gray-700'
             }`}>
             All off
@@ -1069,6 +1071,7 @@ function PlannedShotsPanel({ project, navigate }) {
             durationPerShot={project.durationPerShot || 5}
             initialPrompt={prompt}
             allPrompts={project.shotPrompts}
+            onShotsChange={onShotsChange}
             musicOn={!!shotMusic[idx]}
             onToggleMusic={(v) => setMusicAt(idx, v)}
             // §69 continuity director context — used for risk
@@ -1101,7 +1104,7 @@ function PlannedShotsPanel({ project, navigate }) {
 // can be reused on the render page later without duplicating JSX.
 const RISK_LEGEND_CONTENT = (
   <div className="text-[12px] leading-relaxed text-fg-secondary max-w-[320px] sm:max-w-[420px]">
-    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-300/80 mb-2">
+    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-accent mb-2">
       — Continuity risk score
     </p>
     <p className="text-[11px] text-ink-2 mb-3">
@@ -1110,32 +1113,32 @@ const RISK_LEGEND_CONTENT = (
 
     <table className="w-full text-[11px] border-collapse">
       <thead>
-        <tr className="border-b border-line/60">
+        <tr className="border-b border-line">
           <th className="text-left font-mono uppercase tracking-wider text-ink-3 py-1.5 pr-2">Score</th>
           <th className="text-left font-mono uppercase tracking-wider text-ink-3 py-1.5 pr-2">Level</th>
           <th className="text-left font-mono uppercase tracking-wider text-ink-3 py-1.5">What it's saying</th>
         </tr>
       </thead>
       <tbody>
-        <tr className="border-b border-line/30 align-top">
-          <td className="py-1.5 pr-2 font-mono text-emerald-300">0–19</td>
-          <td className="py-1.5 pr-2"><span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">safe</span></td>
+        <tr className="border-b border-line align-top">
+          <td className="py-1.5 pr-2 font-mono text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">0–19</td>
+          <td className="py-1.5 pr-2"><span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">safe</span></td>
           <td className="py-1.5 text-ink-2">Continuation-friendly. World locked, action fits budget, model + motion well-matched.</td>
         </tr>
-        <tr className="border-b border-line/30 align-top">
-          <td className="py-1.5 pr-2 font-mono text-amber-300">20–44</td>
-          <td className="py-1.5 pr-2"><span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">medium</span></td>
+        <tr className="border-b border-line align-top">
+          <td className="py-1.5 pr-2 font-mono text-accent">20–44</td>
+          <td className="py-1.5 pr-2"><span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-accent">medium</span></td>
           <td className="py-1.5 text-ink-2">Some risk — action a bit too wordy, weaker model, or hero missing. Often still renders OK.</td>
         </tr>
         <tr className="align-top">
-          <td className="py-1.5 pr-2 font-mono text-rose-300">45–100</td>
-          <td className="py-1.5 pr-2"><span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-rose-500/40 bg-rose-500/10 text-rose-300">risky</span></td>
+          <td className="py-1.5 pr-2 font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">45–100</td>
+          <td className="py-1.5 pr-2"><span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-rose-500/40 bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">risky</span></td>
           <td className="py-1.5 text-ink-2">Likely to break. Drift words, action too complex, motion too high. Use "Fix with AI".</td>
         </tr>
       </tbody>
     </table>
 
-    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-300/80 mt-3 mb-1.5">
+    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-accent mt-3 mb-1.5">
       — Six factors that bump the score
     </p>
     <ul className="text-[11px] text-ink-2 space-y-0.5 list-disc pl-4">
@@ -1156,11 +1159,11 @@ function RiskLegendButton() {
       content={RISK_LEGEND_CONTENT}
       trigger={['hover', 'click']}
       placement="bottom"
-      overlayClassName="risk-legend-popover"
+      classNames={{ root: 'risk-legend-popover' }}
       arrow={{ pointAtCenter: true }}
     >
       <button type="button" aria-label="What does the risk score mean?"
-        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-ink-3 hover:text-amber-200 hover:bg-amber-500/10 transition-colors">
+        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-ink-3 hover:text-accent hover:bg-amber-500/10 transition-colors">
         <InfoCircleOutlined className="text-[12px]" />
       </button>
     </Popover>
@@ -1174,7 +1177,7 @@ function RiskLegendButton() {
 // actually does + an honesty note that Overlap is still stubbed.
 const DIRECTOR_MODES_LEGEND_CONTENT = (
   <div className="text-[12px] leading-relaxed text-fg-secondary max-w-[340px] sm:max-w-[460px]">
-    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-amber-300/80 mb-2">
+    <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-accent mb-2">
       — Director modes
     </p>
     <p className="text-[11px] text-ink-2 mb-3">
@@ -1183,24 +1186,24 @@ const DIRECTOR_MODES_LEGEND_CONTENT = (
 
     <table className="w-full text-[11px] border-collapse">
       <thead>
-        <tr className="border-b border-line/60">
+        <tr className="border-b border-line">
           <th className="text-left font-mono uppercase tracking-wider text-ink-3 py-1.5 pr-2">Mode</th>
           <th className="text-left font-mono uppercase tracking-wider text-ink-3 py-1.5">What it does</th>
         </tr>
       </thead>
       <tbody>
-        <tr className="border-b border-line/30 align-top">
+        <tr className="border-b border-line align-top">
           <td className="py-1.5 pr-2">
-            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-300">Continuity</span>
+            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">Continuity</span>
             <p className="text-[9px] text-ink-3 mt-0.5">default ON</p>
           </td>
           <td className="py-1.5 text-ink-2">
-            Glues the <span className="text-amber-300">bible + physical state + camera state + continuation language</span> to the front of every shot. Strips drift words like "teleport / surreal / whip pan", builds a tone-aware <span className="text-amber-300">negative prompt</span>, and shows the live risk badge per shot. Off = chain falls back to the old bible-only path.
+            Glues the <span className="text-accent">bible + physical state + camera state + continuation language</span> to the front of every shot. Strips drift words like "teleport / surreal / whip pan", builds a tone-aware <span className="text-accent">negative prompt</span>, and shows the live risk badge per shot. Off = chain falls back to the old bible-only path.
           </td>
         </tr>
-        <tr className="border-b border-line/30 align-top">
+        <tr className="border-b border-line align-top">
           <td className="py-1.5 pr-2">
-            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">Realism</span>
+            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-accent">Realism</span>
             <p className="text-[9px] text-ink-3 mt-0.5">default ON</p>
           </td>
           <td className="py-1.5 text-ink-2">
@@ -1209,12 +1212,12 @@ const DIRECTOR_MODES_LEGEND_CONTENT = (
         </tr>
         <tr className="align-top">
           <td className="py-1.5 pr-2">
-            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-cyan-500/40 bg-cyan-500/10 text-cyan-300">Overlap</span>
+            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded border border-cyan-500/40 bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">Overlap</span>
             <p className="text-[9px] text-ink-3 mt-0.5">default OFF</p>
           </td>
           <td className="py-1.5 text-ink-2">
-            Render each shot a bit <span className="text-amber-300">longer than needed</span> (say 6s for a 5s budget), then ffmpeg-trim the wobbly first 0.5s + last 0.5s before stitching. AI models tend to jitter at clip starts + drift at clip ends; the trimmed middle is the cleanest part. Costs ~30% more GPU per shot.<br/>
-            <span className="text-rose-300/80 text-[10px] italic">⚠ Toggle wired but trim pass is still stubbed — turning it on today is currently a no-op. Coming in §70.</span>
+            Render each shot a bit <span className="text-accent">longer than needed</span> (say 6s for a 5s budget), then ffmpeg-trim the wobbly first 0.5s + last 0.5s before stitching. AI models tend to jitter at clip starts + drift at clip ends; the trimmed middle is the cleanest part. Costs ~30% more GPU per shot.<br/>
+            <span className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[10px] italic">Not built yet, so the switch is off.</span>
           </td>
         </tr>
       </tbody>
@@ -1233,7 +1236,7 @@ function DirectorModesLegendButton() {
       arrow={{ pointAtCenter: true }}
     >
       <button type="button" aria-label="What do these director modes do?"
-        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-ink-3 hover:text-amber-200 hover:bg-amber-500/10 transition-colors">
+        className="inline-flex items-center justify-center w-4 h-4 rounded-full text-ink-3 hover:text-accent hover:bg-amber-500/10 transition-colors">
         <InfoCircleOutlined className="text-[12px]" />
       </button>
     </Popover>
@@ -1241,7 +1244,7 @@ function DirectorModesLegendButton() {
 }
 
 function ShotPromptRow({
-  projectId, shotIndex, durationPerShot, initialPrompt, allPrompts,
+  projectId, shotIndex, durationPerShot, initialPrompt, allPrompts, onShotsChange,
   // Per-shot music toggle — model is render-level now (single model for
   // the whole chain so continuity holds).
   musicOn = false, onToggleMusic,
@@ -1304,9 +1307,9 @@ function ShotPromptRow({
     score = Math.max(0, Math.min(100, Math.round(score)))
     return { score, level: score >= 45 ? 'risky' : score >= 20 ? 'medium' : 'safe', warnings }
   })()
-  const riskTone = riskScore.level === 'risky' ? 'text-rose-300 bg-rose-500/10 border-rose-500/40'
-                  : riskScore.level === 'medium' ? 'text-amber-300 bg-amber-500/10 border-amber-500/40'
-                  : 'text-emerald-300 bg-emerald-500/10 border-emerald-500/40'
+  const riskTone = riskScore.level === 'risky' ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] bg-rose-500/10 border-rose-500/40'
+                  : riskScore.level === 'medium' ? 'text-accent bg-amber-500/10 border-amber-500/40'
+                  : 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] bg-emerald-500/10 border-emerald-500/40'
 
   // §76 — Gemini disabled (cost). Same comment as ENGINE_OPTIONS.
   const FIX_ENGINE_OPTIONS = [
@@ -1316,6 +1319,15 @@ function ShotPromptRow({
     // { id: 'gemini-pro',        engine: 'gemini', model: 'gemini-pro',        label: 'Gemini Pro' },
   ]
   const selectedFixEngine = FIX_ENGINE_OPTIONS.find(o => o.id === fixEngineId) || FIX_ENGINE_OPTIONS[0]
+
+  // The API replaces the whole list, so hand the edit to the parent too:
+  // otherwise saving shot 2 would put back shot 1's old text.
+  const withPrompt = (value) => {
+    const next = [...allPrompts]
+    next[shotIndex] = value
+    onShotsChange?.(next)
+    return next
+  }
 
   const runFixAction = async () => {
     setFixLoading(true); setFixResult(null)
@@ -1330,7 +1342,7 @@ function ShotPromptRow({
   const applyFix = async () => {
     if (!fixResult?.saferAction) return
     setText(fixResult.saferAction)
-    const nextPrompts = [...allPrompts]; nextPrompts[shotIndex] = fixResult.saferAction
+    const nextPrompts = withPrompt(fixResult.saferAction)
     const { error: err } = await patchCinemaProject(projectId, { shotPrompts: nextPrompts })
     if (err) { notice.error(`Apply failed: ${err}`); return }
     setSavedText(fixResult.saferAction)
@@ -1343,11 +1355,14 @@ function ShotPromptRow({
   // user is still typing.
   const saveIfChanged = async () => {
     if (text.trim() === savedText.trim()) return
+    if (!text.trim()) {
+      // the server drops empty shots, which would shift every later one
+      setText(savedText)
+      notice.warning('A shot needs a prompt, so the last one was kept.')
+      return
+    }
     setSaving(true)
-    // Rebuild the full shotPrompts array so the BE can rewrite the
-    // single column atomically. allPrompts is the live parent state.
-    const nextPrompts = [...allPrompts]
-    nextPrompts[shotIndex] = text.trim()
+    const nextPrompts = withPrompt(text.trim())
     const { error: err } = await patchCinemaProject(projectId, { shotPrompts: nextPrompts })
     setSaving(false)
     if (err) {
@@ -1378,8 +1393,7 @@ function ShotPromptRow({
     setText(reviewResult.suggested)
     // Save immediately so the planner's allPrompts is in sync next
     // time the user opens a review modal.
-    const nextPrompts = [...allPrompts]
-    nextPrompts[shotIndex] = reviewResult.suggested
+    const nextPrompts = withPrompt(reviewResult.suggested)
     const { error: err } = await patchCinemaProject(projectId, { shotPrompts: nextPrompts })
     if (err) { notice.error(`Apply failed: ${err}`); return }
     setSavedText(reviewResult.suggested)
@@ -1388,14 +1402,14 @@ function ShotPromptRow({
   }
 
   const assessmentTone =
-    reviewResult?.assessment === 'too_detailed' ? 'text-rose-300'
-    : reviewResult?.assessment === 'too_vague'   ? 'text-amber-300'
-    : 'text-emerald-300'
+    reviewResult?.assessment === 'too_detailed' ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+    : reviewResult?.assessment === 'too_vague'   ? 'text-accent'
+    : 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
 
   return (
     <li className="luxe-card p-3">
       <div className="flex items-center justify-between mb-1.5 gap-2 flex-wrap">
-        <p className="text-[10px] font-mono text-amber-400 font-bold tabular-nums inline-flex items-center gap-2 flex-wrap">
+        <p className="text-[10px] font-mono text-accent font-bold tabular-nums inline-flex items-center gap-2 flex-wrap">
           <span>SHOT {String(shotIndex + 1).padStart(2, '0')} <span className="text-ink-3 font-normal normal-case tracking-normal">· action only</span> <span className="text-ink-3">· {durationPerShot}s budget</span></span>
           {/* Continuity risk badge — live-updates as the user types.
               The (i) next to it opens a Popover with the full
@@ -1415,13 +1429,13 @@ function ShotPromptRow({
           <button type="button" onClick={() => { setFixOpen(true); setFixResult(null) }}
             disabled={!continuityMode}
             title={continuityMode ? 'Rewrite as a continuation-safe action' : 'Turn Continuity mode on to use Fix with AI'}
-            className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded border border-cyan-400/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 disabled:opacity-40 inline-flex items-center gap-1.5">
+            className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded border border-cyan-400/40 bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] hover:bg-cyan-500/20 disabled:opacity-40 inline-flex items-center gap-1.5">
             <ThunderboltOutlined /> Fix with AI
           </button>
           <button
             type="button"
             onClick={() => { setReviewOpen(true); setReviewResult(null) }}
-            className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 inline-flex items-center gap-1.5">
+            className="text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-accent hover:bg-amber-500/20 inline-flex items-center gap-1.5">
             <BulbOutlined /> Check with AI
           </button>
         </div>
@@ -1436,7 +1450,7 @@ function ShotPromptRow({
 
       {/* Per-shot music toggle — model + seed + bible all live at the
           render level so continuity holds across the chain. */}
-      <div className="mt-2 flex flex-wrap items-center gap-3 pt-2 border-t border-line/30">
+      <div className="mt-2 flex flex-wrap items-center gap-3 pt-2 border-t border-line">
         <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
           <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Music</span>
           <input
@@ -1445,13 +1459,14 @@ function ShotPromptRow({
             onChange={(e) => onToggleMusic?.(e.target.checked)}
             className="accent-amber-400"
           />
-          <span className={`text-[10px] font-mono ${musicOn ? 'text-emerald-300' : 'text-ink-3'}`}>
+          <span className={`text-[10px] font-mono ${musicOn ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}`}>
             {musicOn ? 'ON · MusicGen' : 'off'}
           </span>
         </label>
       </div>
 
       <Modal
+        className={TOUCH}
         title={`Review · Shot ${shotIndex + 1}`}
         open={reviewOpen}
         onCancel={() => setReviewOpen(false)}
@@ -1470,7 +1485,7 @@ function ShotPromptRow({
               disabled={reviewLoading}
               className={`text-[11px] px-2 py-1 rounded border ${
                 reviewEngineId === opt.id
-                  ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
+                  ? 'border-amber-400/60 bg-amber-500/15 text-accent'
                   : 'border-line text-ink-2 hover:border-gray-700'
               }`}>
               {opt.label}
@@ -1481,7 +1496,7 @@ function ShotPromptRow({
         <div className="space-y-3">
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Current prompt</p>
-            <div className="p-2.5 rounded-md border border-line bg-surface-1/40 text-[12px] font-mono leading-relaxed text-gray-200">
+            <div className="p-2.5 rounded-md border border-line bg-surface-1/40 text-[12px] font-mono leading-relaxed text-ink-1">
               {text || <span className="text-ink-3 italic">empty</span>}
             </div>
           </div>
@@ -1503,7 +1518,7 @@ function ShotPromptRow({
               </div>
               <div>
                 <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">AI suggestion</p>
-                <div className="p-2.5 rounded-md border border-amber-400/40 bg-amber-500/8 text-[12px] font-mono leading-relaxed text-amber-100">
+                <div className="p-2.5 rounded-md border border-amber-400/40 bg-amber-500/8 text-[12px] font-mono leading-relaxed text-accent">
                   {reviewResult.suggested}
                 </div>
               </div>
@@ -1524,6 +1539,7 @@ function ShotPromptRow({
           version that respects bible + director state. Shows risk
           before vs after so the user sees the win. */}
       <Modal
+        className={TOUCH}
         title={`Fix · Shot ${shotIndex + 1}`}
         open={fixOpen}
         onCancel={() => setFixOpen(false)}
@@ -1538,7 +1554,7 @@ function ShotPromptRow({
               onClick={() => setFixEngineId(opt.id)} disabled={fixLoading}
               className={`text-[11px] px-2 py-1 rounded border ${
                 fixEngineId === opt.id
-                  ? 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
+                  ? 'border-cyan-400/60 bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
                   : 'border-line text-ink-2 hover:border-gray-700'
               }`}>
               {opt.label}
@@ -1548,7 +1564,7 @@ function ShotPromptRow({
         <div className="space-y-3">
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Current action</p>
-            <div className="p-2.5 rounded-md border border-line bg-surface-1/40 text-[12px] font-mono leading-relaxed text-gray-200">
+            <div className="p-2.5 rounded-md border border-line bg-surface-1/40 text-[12px] font-mono leading-relaxed text-ink-1">
               {text || <span className="text-ink-3 italic">empty</span>}
             </div>
           </div>
@@ -1561,17 +1577,17 @@ function ShotPromptRow({
             <>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <p className="text-[10px] font-mono uppercase tracking-wider text-rose-300/80 mb-1">Risk before</p>
-                  <p className="text-lg font-bold text-rose-200 tabular-nums">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-1">Risk before</p>
+                  <p className="text-lg font-bold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] tabular-nums">
                     {fixResult.riskBefore?.score ?? '—'}
-                    <span className="text-[10px] text-rose-300/70 ml-1">{fixResult.riskBefore?.level}</span>
+                    <span className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] ml-1">{fixResult.riskBefore?.level}</span>
                   </p>
                 </div>
                 <div>
-                  <p className="text-[10px] font-mono uppercase tracking-wider text-emerald-300/80 mb-1">Risk after</p>
-                  <p className="text-lg font-bold text-emerald-200 tabular-nums">
+                  <p className="text-[10px] font-mono uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] mb-1">Risk after</p>
+                  <p className="text-lg font-bold text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] tabular-nums">
                     {fixResult.riskAfter?.score ?? '—'}
-                    <span className="text-[10px] text-emerald-300/70 ml-1">{fixResult.riskAfter?.level}</span>
+                    <span className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] ml-1">{fixResult.riskAfter?.level}</span>
                   </p>
                 </div>
               </div>
@@ -1581,7 +1597,7 @@ function ShotPromptRow({
               </div>
               <div>
                 <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Safer action</p>
-                <div className="p-2.5 rounded-md border border-cyan-400/40 bg-cyan-500/8 text-[12px] font-mono leading-relaxed text-cyan-100">
+                <div className="p-2.5 rounded-md border border-cyan-400/40 bg-cyan-500/10 text-[12px] font-mono leading-relaxed text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
                   {fixResult.saferAction}
                 </div>
               </div>
@@ -1637,9 +1653,10 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
     if (err) {
       failsRef.current += 1
       if (failsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
-    } else {
-      failsRef.current = 0
+      setLoading(false)
+      return
     }
+    failsRef.current = 0
     const items = Array.isArray(data?.items) ? data.items : []
     // Show only rows the user can act on — completed renders live in
     // the library below, not in the manage panel.
@@ -1670,9 +1687,9 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
     const subs = (anyLive && sseSupported())
       ? live.map(r => watchJobEvents(r.renderId, ping)).filter(Boolean)
       : []
-    const id = setInterval(load, anyLive ? (subs.length ? 20000 : 4000) : 20000)
+    const stopPoll = pollBeside(subs, load, anyLive ? 4000 : 20000, 20000)
     return () => {
-      clearInterval(id)
+      stopPoll()
       if (pingId) clearTimeout(pingId)
       subs.forEach(stop => stop())
     }
@@ -1687,7 +1704,7 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
       content: (
         <div className="text-xs space-y-2">
           <p>Marks the render as cancelled, drops any queued shot jobs, and tells the chain to stop. The shot the GPU is CURRENTLY rendering will finish on its own — we can't kill ComfyUI mid-shot — but no new shots will be queued.</p>
-          <p className="text-fg-muted">After cancel, you can hit <span className="text-amber-300">Resume</span> on the render page to keep going from the last completed shot.</p>
+          <p className="text-fg-muted">After cancel, you can hit <span className="text-accent">Resume</span> on the render page to keep going from the last completed shot.</p>
         </div>
       ),
       okText: 'Cancel render', cancelText: 'Back',
@@ -1730,18 +1747,18 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
   }
 
   const statusTone = (s) =>
-    s === 'failed' || s === 'cancelled' ? 'bg-rose-500/15 text-rose-300 border-rose-500/40'
-    : s === 'processing' || s === 'rendering' ? 'bg-cyan-500/15 text-cyan-200 border-cyan-500/40 animate-pulse'
-    : s === 'combining' || s === 'extracting' || s === 'uploading' ? 'bg-fuchsia-500/15 text-fuchsia-200 border-fuchsia-500/40'
-    : 'bg-amber-500/15 text-amber-300 border-amber-500/40'
+    s === 'failed' || s === 'cancelled' ? 'bg-rose-500/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-rose-500/40'
+    : s === 'processing' || s === 'rendering' ? 'bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-cyan-500/40 animate-pulse'
+    : s === 'combining' || s === 'extracting' || s === 'uploading' ? 'bg-fuchsia-500/15 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] border-fuchsia-500/40'
+    : 'bg-amber-500/15 text-accent border-amber-500/40'
 
   return (
     <div className="luxe-card p-4 mb-3 border-amber-500/30">
       <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
         <div>
-          <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80">Manage Cinema · {rows.length} active</p>
+          <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Manage Cinema · {rows.length} render{rows.length === 1 ? '' : 's'}</p>
           <p className="text-[11px] text-fg-muted mt-0.5">
-            In-flight + failed renders. Cancel stops the chain (GPU finishes current shot, no new ones queued). Purge deletes the render row.
+            Running, failed and cancelled renders. Cancel lets the current shot finish and queues no more. Purge deletes the render.
           </p>
         </div>
         <button onClick={load} disabled={loading}
@@ -1766,7 +1783,7 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
                       shot {Math.min(completed, total) || 0}/{total}
                     </span>
                     {r.phase && (
-                      <span className="text-[10px] font-mono text-cyan-300/70">
+                      <span className="text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
                         · phase {r.phase}
                       </span>
                     )}
@@ -1777,25 +1794,25 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
                     )}
                   </div>
                   <p className="text-[11px] font-mono text-ink-2 truncate">
-                    render <span className="text-gray-200">{r.renderId}</span>
+                    render <span className="text-ink-1">{r.renderId}</span>
                   </p>
                   {r.error && (
-                    <p className="text-[10px] font-mono text-rose-400 mt-1 break-words">{r.error}</p>
+                    <p className="text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mt-1 break-words">{r.error}</p>
                   )}
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                  <button onClick={() => navigate(`/cinema/render/${r.renderId}`)}
-                    className="text-[10px] font-semibold px-2 py-1 rounded border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/10">
+                  <button onClick={() => navigate(`/ai/video/cinema/render/${r.renderId}`)}
+                    className="text-[10px] font-semibold px-2 py-1 rounded border border-cyan-400/40 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] hover:bg-cyan-500/10">
                     Open
                   </button>
                   {ACTIVE_STATES.includes(r.status) && (
                     <button onClick={() => onCancel(r)} disabled={acting === r.renderId}
-                      className="text-[10px] font-semibold px-2 py-1 rounded border border-amber-500/40 text-amber-200 hover:bg-amber-500/10 disabled:opacity-40">
+                      className="text-[10px] font-semibold px-2 py-1 rounded border border-amber-500/40 text-accent hover:bg-amber-500/10 disabled:opacity-40">
                       Cancel
                     </button>
                   )}
                   <button onClick={() => onPurge(r)} disabled={acting === r.renderId}
-                    className="text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 text-rose-300 hover:bg-rose-500/10 disabled:opacity-40 inline-flex items-center gap-1">
+                    className="text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/10 disabled:opacity-40 inline-flex items-center gap-1">
                     <DeleteOutlined /> Purge
                   </button>
                 </div>
@@ -1825,14 +1842,14 @@ function CinemaDiskStatsBanner({ refreshKey }) {
   return (
     <div className="luxe-card p-3 mb-3 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-amber-300/80">Cinema disk usage</p>
+        <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Cinema disk usage</p>
         <p className="text-sm text-ink-1 mt-1 tabular-nums">
-          <span className="font-mono text-amber-200">{total.count.toLocaleString()}</span> rendered combine{total.count === 1 ? '' : 's'} ·{' '}
-          <span className="font-mono text-amber-200">{fmt(total.bytes)}</span> on disk
+          <span className="font-mono text-accent">{total.count.toLocaleString()}</span> finished film{total.count === 1 ? '' : 's'} ·{' '}
+          <span className="font-mono text-accent">{fmt(total.bytes)}</span> on disk
         </p>
       </div>
       <p className="text-[10px] text-ink-3 font-mono max-w-md text-right">
-        Counts Cinema-driven combines only (`combined_videos` rows joined against `cinema_renders.combineJobId`). Build-tab ad-hoc combines aren't included.
+        Finished Cinema films only. Videos stitched in the Combine tab aren't counted.
       </p>
     </div>
   )
@@ -1875,7 +1892,7 @@ function HeroImagePanel({
   // the generator/upload UI and (if URL was set) clear it. Pure-FE
   // boolean — when off the row's heroImageUrl is empty so the chain
   // T2Vs shot 1 naturally; no extra BE column needed.
-  const [useHero, setUseHero] = useState(!!heroImageUrl || true)
+  const [useHero, setUseHero] = useState(true)
   const [genOpen, setGenOpen] = useState(false)
   const [model, setModel] = useState('flux-schnell')
   const [prompt, setPrompt] = useState('')
@@ -1889,7 +1906,9 @@ function HeroImagePanel({
   const [genJobStatus, setGenJobStatus] = useState(null)
   // Lightbox for click-to-enlarge on the hero preview.
   const [lightboxOpen, setLightboxOpen] = useState(false)
-  const pollAbortRef = useRef(false)
+  // Bumped to end the current poll loop: cancel, a new run, or leaving the page.
+  const runRef = useRef(0)
+  useEffect(() => () => { runRef.current += 1 }, [])
 
   const composeBaseIdea = () => {
     // Compose the "starter prompt" from the bible + first shot. The
@@ -1927,7 +1946,7 @@ function HeroImagePanel({
     setGenerating(true)
     setGenImageId(null)
     setGenJobStatus('queued')
-    pollAbortRef.current = false
+    const run = ++runRef.current
     const wf = HERO_T2I_MODELS.find(m => m.id === model) || HERO_T2I_MODELS[0]
     const dims = _heroDims(aspectRatio)
     const { data, error: err } = await enhanceImage({
@@ -1940,6 +1959,7 @@ function HeroImagePanel({
       width: dims.width,
       height: dims.height,
     })
+    if (runRef.current !== run) return
     if (err || !data?.imageId) {
       setGenerating(false)
       setGenJobStatus(null)
@@ -1952,9 +1972,11 @@ function HeroImagePanel({
     // directly via /api/job-logs/image/:imageId, same as the AI Video
     // detail page). We just watch for completed/failed transitions
     // to capture the outputUrl + close the modal cleanly.
-    for (let i = 0; i < 240 && !pollAbortRef.current; i++) {  // 240 × 2s = 8min cap
+    for (let i = 0; i < 240; i++) {  // 240 × 2s = 8min cap
       await new Promise(r => setTimeout(r, 2000))
+      if (runRef.current !== run) return
       const { data: row } = await getImageStatus(imageId)
+      if (runRef.current !== run) return
       if (!row) continue
       setGenJobStatus(row.status)
       if (row.status === 'completed' && row.outputUrl) {
@@ -1970,12 +1992,10 @@ function HeroImagePanel({
         return
       }
     }
-    if (!pollAbortRef.current) {
-      notice.error('Hero generation timed out')
-      setGenerating(false)
-    }
+    notice.error('Hero generation timed out')
+    setGenerating(false)
   }
-  const cancelGenerate = () => { pollAbortRef.current = true; setGenerating(false); setGenJobStatus('cancelled') }
+  const cancelGenerate = () => { runRef.current += 1; setGenerating(false); setGenJobStatus('cancelled') }
 
   const clearHero = () => setHeroImageUrl('')
   const toggleUseHero = (next) => {
@@ -1996,7 +2016,7 @@ function HeroImagePanel({
             onChange={(e) => toggleUseHero(e.target.checked)}
             className="accent-amber-400"
           />
-          <span className={`text-[10px] font-mono ${useHero ? 'text-emerald-300' : 'text-ink-3'}`}>
+          <span className={`text-[10px] font-mono ${useHero ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}`}>
             {useHero ? 'ON' : 'off'}
           </span>
         </label>
@@ -2020,15 +2040,15 @@ function HeroImagePanel({
           </button>
           <div className="flex items-center gap-1.5 flex-wrap">
             <button type="button" onClick={openGenerator}
-              className="text-[10px] flex-1 px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20">
+              className="text-[10px] flex-1 px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-accent hover:bg-amber-500/20">
               ↻ Regenerate
             </button>
-            <button type="button" onClick={() => fileInputRef.current?.click()}
-              className="text-[10px] flex-1 px-2 py-1 rounded border border-line hover:border-line-strong text-fg-muted">
-              Replace
+            <button type="button" onClick={() => fileInputRef.current?.click()} disabled={heroUploading}
+              className="text-[10px] flex-1 px-2 py-1 rounded border border-line hover:border-line-strong text-fg-muted disabled:opacity-50">
+              {heroUploading ? 'Uploading…' : 'Replace'}
             </button>
-            <button type="button" onClick={clearHero}
-              className="text-[10px] px-2 py-1 rounded border border-rose-500/40 text-rose-300 hover:bg-rose-500/10">
+            <button type="button" onClick={clearHero} aria-label="Remove hero image"
+              className="text-[10px] px-2 py-1 rounded border border-rose-500/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/10">
               <DeleteOutlined />
             </button>
           </div>
@@ -2036,7 +2056,7 @@ function HeroImagePanel({
       ) : (
         <div className="space-y-1.5">
           <button type="button" onClick={openGenerator}
-            className="w-full text-[11px] py-3 rounded border-2 border-dashed border-amber-400/40 hover:border-amber-400 hover:bg-amber-500/5 text-amber-200 inline-flex items-center justify-center gap-1.5">
+            className="w-full text-[11px] py-3 rounded border-2 border-dashed border-amber-400/40 hover:border-amber-400 hover:bg-amber-500/5 text-accent inline-flex items-center justify-center gap-1.5">
             ✨ Generate hero image
           </button>
           <button type="button" onClick={() => fileInputRef.current?.click()} disabled={heroUploading}
@@ -2067,7 +2087,8 @@ function HeroImagePanel({
         footer={null}
         centered
         width={620}
-        maskClosable={!generating}
+        mask={{ closable: !generating }}
+        className={TOUCH}
       >
         <div className="space-y-3">
           <div>
@@ -2079,7 +2100,7 @@ function HeroImagePanel({
                   disabled={generating}
                   className={`text-left p-2 rounded-md border ${
                     model === m.id
-                      ? 'border-amber-400/60 bg-amber-500/12 ring-1 ring-amber-400/40'
+                      ? 'border-amber-400/60 bg-amber-500/10 ring-1 ring-amber-400/40'
                       : 'border-line bg-surface-1/40 hover:border-gray-700'
                   }`}>
                   <p className="text-xs font-semibold text-ink-1">{m.label}</p>
@@ -2095,7 +2116,7 @@ function HeroImagePanel({
                 Prompt — auto-filled from bible + first shot
               </p>
               <button type="button" onClick={suggestWithAI} disabled={generating || coaching}
-                className="text-[10px] font-semibold inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-400/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 disabled:opacity-50">
+                className="text-[10px] font-semibold inline-flex items-center gap-1 px-2 py-0.5 rounded border border-amber-400/40 bg-amber-500/10 text-accent hover:bg-amber-500/20 disabled:opacity-50">
                 <BulbOutlined /> {coaching ? 'Polishing…' : 'Suggest with AI'}
               </button>
             </div>
@@ -2169,7 +2190,7 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
     // Anywhere else on the card → open the project detail page so the user
     // sees the master prompt + planned shots + render buttons in one shot.
     if (e.target.closest('button') || e.target.closest('a')) return
-    navigate(`/cinema/${encodeURIComponent(item.projectId)}`)
+    navigate(`/ai/video/cinema/${encodeURIComponent(item.projectId)}`)
   }
   // Resolve the final mp4 download URL. `outputUrl` is patched onto the
   // cinema_projects row by the BE orchestrator on combine-success
@@ -2202,21 +2223,21 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
           onClick={(e) => e.stopPropagation()}
         />
       ) : (
-        <div className="w-full aspect-video bg-gradient-to-br from-amber-500/8 to-fuchsia-500/8 flex items-center justify-center">
-          <VideoCameraOutlined className="text-3xl text-amber-300/40" />
+        <div className="w-full aspect-video bg-gradient-to-br from-amber-500/10 to-fuchsia-500/10 flex items-center justify-center">
+          <VideoCameraOutlined className="text-3xl text-accent" />
         </div>
       )}
 
       <div className="p-3">
         <div className="flex items-center gap-2 mb-2">
-          <VideoCameraOutlined className="text-amber-400" />
+          <VideoCameraOutlined className="text-accent" />
           <span className="text-[10px] uppercase tracking-wider text-ink-3 font-mono">
             {item.shotCount} shots · {item.aspectRatio}
           </span>
           <span className={`ml-auto text-[10px] px-1.5 py-0.5 rounded uppercase font-bold ${
-            item.status === 'completed' ? 'bg-emerald-500/20 text-emerald-300'
-            : item.status === 'failed' ? 'bg-rose-500/20 text-rose-300'
-            : 'bg-amber-500/20 text-amber-300'
+            item.status === 'completed' ? 'bg-emerald-500/20 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+            : item.status === 'failed' ? 'bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+            : 'bg-amber-500/20 text-accent'
           }`}>{item.status}</span>
         </div>
         <p className="text-[11px] text-ink-2 line-clamp-3 leading-snug">{item.masterPrompt}</p>
@@ -2226,7 +2247,7 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
         {downloadHref && item.status === 'completed' && !selectMode && (
           <a href={downloadHref}
             onClick={(e) => e.stopPropagation()}
-            className="mt-2 inline-flex items-center justify-center gap-1 w-full text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/12 text-emerald-200 hover:bg-emerald-500/22 transition-colors">
+            className="mt-2 inline-flex items-center justify-center gap-1 w-full max-md:min-h-[44px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-emerald-500/20 transition-colors">
             <DownloadOutlined /> Download mp4
           </a>
         )}
@@ -2239,7 +2260,7 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete() }}
           title="Delete this Cinema project"
           aria-label="Delete this Cinema project"
-          className="absolute top-1.5 right-1.5 w-7 h-7 flex items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/30 hover:text-rose-100 transition-colors">
+          className="absolute top-1.5 right-1.5 w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg border border-rose-500/40 bg-rose-500/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/30 hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] transition-colors">
           <DeleteOutlined className="text-xs" />
         </button>
       )}

@@ -10,7 +10,7 @@
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CATEGORIES, toolRoutes } from "../../../data/routes";
+import { CATEGORIES, searchText, toolRoutes } from "../../../data/routes";
 import Reveal from "../motion/Reveal";
 
 const hueOf = (cat) => CATEGORIES.find((c) => c.id === cat)?.hue ?? "var(--accent)";
@@ -75,7 +75,7 @@ export default function WorkbenchIndex() {
     () =>
       toolRoutes
         .filter((r) => cat === "all" || r.cat === cat)
-        .filter((r) => !q || `${r.title} ${r.blurb}`.toLowerCase().includes(q.toLowerCase())),
+        .filter((r) => !q || searchText(r).includes(q.trim().toLowerCase())),
     [cat, q]
   );
 
