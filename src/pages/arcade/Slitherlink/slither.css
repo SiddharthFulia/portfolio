@@ -1,0 +1,8 @@
+/* A cord of warm light. The inside of the finished loop lights up like a lantern. */
+.is-slitherlink { --cord: 246 178 60; }
+.is-slitherlink .slither-guide { stroke: rgb(255 255 255 / 0.045); stroke-width: 1; }
+.is-slitherlink .slither-dots { stroke: rgb(var(--ink-3-c)); stroke-width: 5; }
+.slither-number { fill: rgb(var(--ink-1-c)); font: 600 18px var(--font-sans); text-anchor: middle; dominant-baseline: central; transition: opacity 200ms ease, fill 200ms ease; pointer-events: none; }
+.slither-number[data-state='met'] { opacity: 0.36; }
+.slither-number[data-state='broken'] { fill: var(--rose); }
+.is-slitherlink[data-won] .slither-number { opacity: 0.7; }

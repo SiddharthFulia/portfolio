@@ -464,8 +464,8 @@ const ROUTE_TITLES = {
   '/tools'           : 'OSINT Powerhouse · Sid',
   '/qr'              : 'QR Compiler · Sid',
   '/qr/s'            : 'Scan · Sid',
-  '/codex'           : 'Codex · 45 games · Sid',
-  '/arcade'          : 'Codex · 45 games · Sid',
+  '/codex'           : 'Codex · 55 games · Sid',
+  '/arcade'          : 'Codex · 55 games · Sid',
 };
 const DEFAULT_TITLE = 'Siddharth Fulia · AI Engineer';
 const TitleManager = () => {

@@ -1,0 +1,83 @@
+/* Filled cells are pale ink on dark paper. When the last one is right, the
+   print develops: paper, then pixel by pixel in colour from the top left. */
+.ng-play { padding: 8px 2px 0; }
+.ng-board { container-type: inline-size; width: 100%; }
+.ng-frame {
+  --f: 13px;
+  --cell: min((100cqw - var(--gx) * var(--f)) / var(--w), 54px);
+  position: relative; display: grid; width: fit-content; margin-inline: auto;
+  grid-template: calc(var(--gy) * var(--f)) calc(var(--h) * var(--cell)) / calc(var(--gx) * var(--f)) calc(var(--w) * var(--cell));
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.ng-corner { grid-area: 1 / 1; display: grid; place-items: center; padding: 3px; min-width: 0; min-height: 0; }
+.ng-corner svg { width: 100%; height: 100%; max-width: 64px; max-height: 72px; }
+.ng-corner path { fill: #e9e2d2; opacity: 0.8; }
+
+.ng-rows, .ng-columns { display: grid; transition: opacity 500ms ease; }
+.ng-rows { grid-area: 2 / 1; grid-template-rows: repeat(var(--h), 1fr); }
+.ng-columns { grid-area: 1 / 2; grid-template-columns: repeat(var(--w), 1fr); }
+.ng-clue { display: flex; align-items: center; justify-content: flex-end; gap: 0.38em; padding-right: 0.45em; min-width: 0; font: 600 var(--f) / 1.15 var(--font-sans); font-variant-numeric: tabular-nums; color: rgb(var(--ink-1-c) / 0.86); }
+.ng-columns .ng-clue { flex-direction: column; gap: 0; padding: 0 0 0.25em; }
+.ng-clue span { transition: opacity 200ms ease; }
+.ng-clue span[data-done] { opacity: 0.32; }
+.ng-clue[data-lit] { color: rgb(var(--accent-c)); }
+.ng-clue[data-lit] span[data-done] { opacity: 0.55; }
+.ng-clue[data-broken] { color: #fb7185; }
+
+.ng-field { grid-area: 2 / 2; position: relative; display: grid; grid-template: repeat(var(--h), minmax(0, 1fr)) / repeat(var(--w), minmax(0, 1fr)); border-radius: 6px; cursor: crosshair; touch-action: none; }
+.ng-field:focus { outline: none; }
+/* Heavier rules every four or five cells, to count by. */
+.ng-field::after {
+  --rule: rgb(var(--ink-1-c) / 0.38); --g: calc(var(--cell) * var(--group, 5));
+  content: ''; position: absolute; inset: 0; pointer-events: none; border: 1px solid var(--rule); border-radius: 5px;
+  background: linear-gradient(90deg, var(--rule) 1px, transparent 0) -1.5px 0 / var(--g) 100%, linear-gradient(var(--rule) 1px, transparent 0) 0 -1.5px / 100% var(--g);
+}
+.ng-cell { position: relative; margin: 0.5px; background: rgb(255 255 255 / 0.065); cursor: inherit; touch-action: none; }
+.ng-cell, .ng-cell:focus-visible { outline: none; }
+.ng-cell::before, .ng-cell::after { content: ''; position: absolute; opacity: 0; transition: opacity 110ms ease, transform 160ms var(--ease-out); }
+.ng-cell::before { inset: 1px; border-radius: 3px; background: linear-gradient(150deg, #f6f0e2, #d9d1be); transform: scale(0.35); }
+.ng-cell::after {
+  --x: rgb(var(--ink-1-c) / 0.5); inset: 31%; transform: scale(0.5);
+  background: linear-gradient(45deg, transparent 43%, var(--x) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--x) 43% 57%, transparent 57%);
+}
+.ng-cell[data-mark='1']::before, .ng-cell[data-mark='2']::after { opacity: 1; transform: none; }
+.ng-cell[data-glow] { animation: ng-glow 1.5s ease-out; }
+@keyframes ng-glow { 0%, 60% { box-shadow: 0 0 0 2px rgb(var(--accent-c)), 0 0 14px rgb(var(--accent-c) / 0.7); z-index: 2; } }
+.ng-cell[data-wrong] { box-shadow: 0 0 0 2px #fb7185; z-index: 2; }
+.ng-cell[data-cursor] { box-shadow: 0 0 0 2.5px rgb(var(--accent-c)); z-index: 3; }
+
+/* The row and column in play, lit from their numbers to the far edge. */
+.ng-band { position: absolute; pointer-events: none; background: rgb(var(--accent-c) / 0.13); border-radius: 5px; }
+.ng-band-row { left: 0; right: 0; top: calc(var(--gy) * var(--f)); height: var(--cell); transform: translateY(calc(var(--n) * var(--cell))); }
+.ng-band-column { top: 0; bottom: 0; left: calc(var(--gx) * var(--f)); width: var(--cell); transform: translateX(calc(var(--n) * var(--cell))); }
+
+.ng-tools { display: flex; justify-content: center; gap: 8px; }
+.ng-tools .ant-btn { min-height: 44px; min-width: 116px; }
+.ng-under { display: grid; place-items: center; min-height: 44px; margin-bottom: 10px; }
+.ng-icon { display: inline-block; width: 15px; height: 15px; margin-right: 8px; vertical-align: -2px; border-radius: 3px; background: linear-gradient(150deg, #f6f0e2, #d9d1be); }
+.ng-icon[data-tool='2'] { background: linear-gradient(45deg, transparent 44%, currentcolor 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, currentcolor 44% 56%, transparent 56%); }
+
+.ng-frame[data-won] :is(.ng-rows, .ng-columns) { opacity: 0.16; }
+.ng-frame[data-won] .ng-field { cursor: default; }
+.ng-picture { grid-area: 2 / 2; position: relative; z-index: 4; width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 18px 50px -18px rgb(0 0 0 / 0.9); animation: ng-in 420ms ease-out both; }
+/* No seams between pixels. */
+.ng-picture rect { shape-rendering: crispEdges; }
+.ng-pixel { transform-box: fill-box; transform-origin: center; animation: ng-pixel 420ms calc(260ms + var(--o) * 38ms) var(--ease-out) backwards; }
+.ng-name { margin: 0; text-align: center; font: 400 32px / 1.15 var(--font-serif); color: rgb(var(--ink-1-c)); animation: ng-in 700ms 900ms var(--ease-out) both; }
+@keyframes ng-in { from { opacity: 0; } }
+@keyframes ng-pixel { from { opacity: 0; transform: scale(0.2); } }
+
+@media (min-width: 640px) { .ng-frame { --cell: min((100cqw - var(--gx) * var(--f)) / var(--w), max(28px, (100vh - 300px) / var(--h)), 54px); } }
+@media (min-width: 1024px) {
+  .ng-play { display: flex; align-items: center; justify-content: center; padding: 14px 24px 0; }
+  .ng-board { flex: 1; max-width: 540px; }
+  /* As tall as the window allows with the buttons still in view. */
+  .ng-frame { --f: 15px; --cell: min((100cqw - var(--gx) * var(--f)) / var(--w), max(24px, (100vh - 270px - var(--gy) * var(--f)) / var(--h)), 60px); }
+  .ng-side { width: 150px; }
+  .ng-side .ng-tools { flex-direction: column; }
+  .ng-corner svg { max-width: 80px; max-height: 80px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ng-cell::before, .ng-cell::after, .ng-clue span, .ng-rows, .ng-columns { transition: none; }
+  .ng-picture, .ng-pixel, .ng-name { animation: none; }
+}

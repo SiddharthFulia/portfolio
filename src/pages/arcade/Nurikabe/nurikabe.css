@@ -1,0 +1,39 @@
+/* Calm water: neighbouring sea cells flow into one body, and an island turns to
+   sand once it is the right size with sea all around it. */
+.is-nurikabe {
+  --water-1: color-mix(in oklab, var(--cat-eng) 62%, #10406b); --water-2: color-mix(in oklab, var(--cat-eng) 30%, #0b2447);
+  --sand: color-mix(in oklab, rgb(var(--accent-c)) 34%, #fff3d6); --bay: 30%; --fill: radial-gradient(circle at 28% 18%, var(--water-1), var(--water-2) 78%);
+  border-radius: 16px; background: rgb(var(--surface-2-c)); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 18px 40px -24px #000;
+}
+.is-nurikabe .shade-cell { box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.1); color: var(--sand); }
+
+/* Water, and sand, is one picture over the whole board; each cell shows its part. */
+.is-nurikabe .shade-cell > i {
+  inset: -0.3px; border-radius: var(--bay); opacity: 0; transform: scale(0.6); transition: opacity 180ms ease, transform 260ms var(--ease-out);
+  background-image: var(--fill); background-size: calc(var(--n) * 100%) calc(var(--n) * 100%);
+  background-position: calc(var(--c) / (var(--n) - 1) * 100%) calc(var(--r) / (var(--n) - 1) * 100%);
+}
+.is-nurikabe .sea > i { opacity: 1; transform: none; }
+.is-nurikabe .sand > i { --fill: linear-gradient(170deg, #fff8ea, var(--sand)); opacity: 1; transform: none; }
+/* Straight edges where the same thing continues, round coasts elsewhere. */
+.is-nurikabe .up > i { border-top-left-radius: 0; border-top-right-radius: 0; }
+.is-nurikabe .down > i { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.is-nurikabe .left > i { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.is-nurikabe .right > i { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* Shallows show where a round corner of sand meets the sea. */
+.is-nurikabe .shade-cell::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 260ms ease; background: color-mix(in oklab, var(--cat-eng) 55%, #17598a); }
+.is-nurikabe .sand::before { opacity: 1; }
+.is-nurikabe .sand { box-shadow: none; color: #6a4a12; }
+.is-nurikabe .sea { box-shadow: none; }
+
+.is-nurikabe .dot > span { width: 24%; aspect-ratio: 1; border-radius: 50%; background: var(--sand); opacity: 0.9; }
+.is-nurikabe .sand.dot > span { opacity: 0; }
+
+.is-nurikabe .bad { color: var(--rose); }
+.is-nurikabe .bad.dot > span { background: var(--rose); }
+.is-nurikabe .bad.empty::before { opacity: 0.16; background: var(--rose); }
+.is-nurikabe .bad.sea > i { background: color-mix(in oklab, var(--rose) 58%, var(--water-2)); }
+
+/* Solved: one swell runs across the water. */
+.is-nurikabe[data-won] .sea > i { animation: nurikabe-swell 900ms calc((var(--r) + var(--c)) * 55ms) ease-in-out; }
+@keyframes nurikabe-swell { 45% { opacity: 0.55; } }

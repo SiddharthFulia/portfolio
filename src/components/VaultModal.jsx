@@ -42,8 +42,8 @@ export default function VaultModal() {
       footer={null}
       centered
       width={420}
-      destroyOnClose
-      maskClosable={!submitting}
+      destroyOnHidden
+      mask={{ closable: !submitting }}
     >
       <div className="text-center pt-3 pb-1">
         <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl ring-1 text-xl mb-3"

@@ -1,0 +1,19 @@
+.lights { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: clamp(6px, 1.6vw, 10px); width: min(100%, 440px, 58vh); margin-inline: auto; touch-action: manipulation; }
+.light {
+  position: relative; aspect-ratio: 1; border-radius: 22%; cursor: pointer;
+  background: linear-gradient(160deg, rgb(var(--surface-2-c)), rgb(var(--surface-1-c)));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 1px rgb(255 255 255 / 0.05), 0 6px 14px -8px #000;
+  transition: transform 140ms ease;
+}
+/* The lit face is a separate layer, so turning on and off only fades. */
+.light::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: 0; transition: opacity 260ms ease;
+  background: radial-gradient(circle at 50% 38%, #fff3cf 0%, #ffd675 30%, rgb(var(--accent-c)) 62%, #c9761b 100%);
+  box-shadow: 0 0 26px -2px rgb(var(--accent-c) / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.5);
+}
+.light[data-on]::before { opacity: 1; transition-duration: 120ms; }
+.light:active { transform: scale(0.94); }
+.light[data-cursor] { outline: 3px solid rgb(var(--ink-1-c)); outline-offset: 2px; }
+.lights[data-won] .light { cursor: default; }
+@media (hover: hover) { .lights:not([data-won]) .light:hover { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .light, .light::before { transition: none; } .light:hover, .light:active { transform: none !important; } }

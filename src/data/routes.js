@@ -40,7 +40,7 @@ const PAGES = [
   { path: "/gesture-hammy", title: "Gesture Hammy", blurb: "A hamster that reacts to your hands", cat: "game" },
 
   // Toolbox
-  { path: "/codex", title: "Codex", blurb: "45 hand-built browser games", cat: "tool", featured: true },
+  { path: "/codex", title: "Codex", blurb: "55 hand-built browser games", cat: "tool", featured: true },
   { path: "/osint", title: "OSINT Hub", blurb: "31 live lookup tools and a directory of 1,000+ more", cat: "tool" },
   { path: "/lab", title: "Interactive Lab", blurb: "31 browser-native demos", cat: "tool", primary: true },
   { path: "/algorithms", title: "Algorithms", blurb: "30 step-through DSA topics with a code runner", cat: "tool" },

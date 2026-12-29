@@ -72,19 +72,19 @@ export const GAMES = [
 
   // Logic Puzzle Pack (10) — backfilled the retired Card slot with
   // Nikoli-style deduction puzzles. Pure logic, no RNG, no luck.
-  // `comingSoon` = the route is still a placeholder: the hub labels the card
+  // `comingSoon: true` (none right now) = the route is still a placeholder: the hub labels the card
   // and leaves it out of every count, pick and difficulty / play-time claim.
   // Drop the flag when the real game ships.
-  { slug: 'slitherlink',     title: 'Slitherlink',         category: 'Puzzle', comingSoon: true,   icon: '➰', difficulty: 4, estMinutes: 15, desc: 'Draw a single closed loop obeying every numbered cell.' },
-  { slug: 'nurikabe',        title: 'Nurikabe',            category: 'Puzzle', comingSoon: true,   icon: '🏝️', difficulty: 4, estMinutes: 15, desc: 'Shade cells so islands match their number clues and the sea stays connected.' },
-  { slug: 'nonogram',        title: 'Nonogram',            category: 'Puzzle', comingSoon: true,   icon: '🖼️', difficulty: 3, estMinutes: 12, desc: 'Fill the grid from the row and column run-length clues.' },
-  { slug: 'hitori',          title: 'Hitori',              category: 'Puzzle', comingSoon: true,   icon: '⬛', difficulty: 4, estMinutes: 10, desc: 'Shade cells so no number repeats in a row or column — unshaded cells stay connected.' },
-  { slug: 'masyu',           title: 'Masyu',               category: 'Puzzle', comingSoon: true,   icon: '⚪', difficulty: 4, estMinutes: 10, desc: 'Draw a loop that turns on black pearls and goes straight through white ones.' },
-  { slug: 'kakuro',          title: 'Kakuro',              category: 'Puzzle', comingSoon: true,   icon: '➕', difficulty: 4, estMinutes: 20, desc: 'Cross-sums: fill digits 1-9 so each run adds up to its clue with no repeats.' },
-  { slug: 'lights-out',      title: 'Lights Out',          category: 'Puzzle', comingSoon: true,   icon: '💡', difficulty: 3, estMinutes: 10, desc: 'Toggle cells — and their neighbours — until every light is off.' },
-  { slug: 'bridges-hashi',   title: 'Bridges (Hashi)',     category: 'Puzzle', comingSoon: true,   icon: '🌉', difficulty: 4, estMinutes: 10, desc: 'Connect islands with straight bridges matching each island\'s number.' },
-  { slug: 'peg-solitaire',   title: 'Peg Solitaire',       category: 'Puzzle', comingSoon: true,   icon: '🎯', difficulty: 3, estMinutes: 8, desc: 'Jump pegs over pegs until one remains on the English board.' },
-  { slug: 'rush-hour',       title: 'Rush Hour',           category: 'Puzzle', comingSoon: true,   icon: '🚗', difficulty: 3, estMinutes: 8, desc: 'Slide blocking cars aside to free the red car out of the gridlock.' },
+  { slug: 'slitherlink',     title: 'Slitherlink',         category: 'Puzzle',   icon: '➰', difficulty: 4, estMinutes: 15, desc: 'Draw a single closed loop obeying every numbered cell.' },
+  { slug: 'nurikabe',        title: 'Nurikabe',            category: 'Puzzle',   icon: '🏝️', difficulty: 4, estMinutes: 15, desc: 'Shade cells so islands match their number clues and the sea stays connected.' },
+  { slug: 'nonogram',        title: 'Nonogram',            category: 'Puzzle', icon: '🖼️', difficulty: 3, estMinutes: 12, desc: 'Fill the grid from the row and column run-length clues.' },
+  { slug: 'hitori',          title: 'Hitori',              category: 'Puzzle',   icon: '⬛', difficulty: 4, estMinutes: 10, desc: 'Shade cells so no number repeats in a row or column — unshaded cells stay connected.' },
+  { slug: 'masyu',           title: 'Masyu',               category: 'Puzzle',   icon: '⚪', difficulty: 4, estMinutes: 10, desc: 'Draw a loop that turns on black pearls and goes straight through white ones.' },
+  { slug: 'kakuro',          title: 'Kakuro',              category: 'Puzzle', icon: '➕', difficulty: 4, estMinutes: 20, desc: 'Cross-sums: fill digits 1-9 so each run adds up to its clue with no repeats.' },
+  { slug: 'lights-out',      title: 'Lights Out',          category: 'Puzzle',icon: '💡', difficulty: 3, estMinutes: 10, desc: 'Toggle cells — and their neighbours — until every light is off.' },
+  { slug: 'bridges-hashi',   title: 'Bridges (Hashi)',     category: 'Puzzle', icon: '🌉', difficulty: 4, estMinutes: 10, desc: 'Connect islands with straight bridges matching each island\'s number.' },
+  { slug: 'peg-solitaire',   title: 'Peg Solitaire',       category: 'Puzzle', icon: '🎯', difficulty: 3, estMinutes: 8, desc: 'Jump pegs over pegs until one remains on the English board.' },
+  { slug: 'rush-hour',       title: 'Rush Hour',           category: 'Puzzle', icon: '🚗', difficulty: 3, estMinutes: 8, desc: 'Slide blocking cars aside to free the red car out of the gridlock.' },
 
   // Board Pack (5)
   { slug: 'connect-four',    title: 'Connect Four',        category: 'Board',    icon: '🔴', difficulty: 3, estMinutes: 10, desc: 'Drop pieces. Four in a row wins.' },

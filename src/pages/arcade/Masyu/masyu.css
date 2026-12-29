@@ -1,0 +1,17 @@
+/* A necklace: pearls threaded on a sea-coloured cord, which gleam one after
+   another when the string closes. */
+.is-masyu { --cord: 45 196 214; }
+.masyu-cells rect { fill: transparent; stroke: rgb(255 255 255 / 0.055); stroke-width: 1; }
+.masyu-cells .masyu-frame { fill: none; stroke: rgb(255 255 255 / 0.16); }
+.pearl { pointer-events: none; }
+.pearl-body, .pearl-shine { transition: opacity 220ms ease; }
+.pearl[data-kind='white'] .pearl-body { fill: url(#pearl-white); }
+.pearl[data-kind='black'] .pearl-body { fill: url(#pearl-black); stroke: rgb(214 212 232 / 0.75); stroke-width: 1.5; }
+.pearl-shine { fill: #fff; opacity: 0.85; }
+.pearl[data-kind='black'] .pearl-shine { opacity: 0.4; }
+.pearl[data-state='met'] .pearl-body { opacity: 0.45; }
+.pearl[data-state='met'] .pearl-shine { opacity: 0.15; }
+.pearl[data-state='broken'] .pearl-body { stroke: var(--rose); stroke-width: 3; }
+.is-masyu[data-won] .pearl-body { opacity: 1; }
+.pearl-gleam { fill: url(#pearl-halo); opacity: 0; animation: pearl-gleam 520ms ease-in-out both; }
+@keyframes pearl-gleam { 0%, 100% { opacity: 0; } 40% { opacity: 0.9; } }

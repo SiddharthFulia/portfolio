@@ -1,0 +1,47 @@
+/* Bridges: lamps on dark water. An island lights up when its number is met. */
+.hashi {
+  display: block; width: min(100%, 328px); aspect-ratio: 1; margin-inline: auto; border-radius: 18px; overflow: hidden; cursor: pointer;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  background: radial-gradient(120% 90% at 50% 0%, #10263a 0%, #0a1622 55%, #080e17 100%);
+  box-shadow: inset 0 0 0 1px rgb(120 190 230 / 0.1);
+}
+@media (min-width: 640px) { .hashi { width: min(100%, 520px, 60vh); } }
+.hashi .sea-dot { fill: #6fa6c4; opacity: 0.3; }
+
+.hashi .plank { stroke: #e9b765; stroke-width: 0.085; stroke-linecap: round; opacity: 0; transition: transform 180ms ease, opacity 140ms ease; }
+.hashi .lane[data-v='1'] .plank, .hashi .lane[data-v='2'] .plank { opacity: 1; }
+.hashi .lane[data-v='2'] .plank { transform: translate(0.095px, 0); }
+.hashi .lane[data-v='2'] .plank-b { transform: translate(-0.095px, 0); }
+.hashi .lane[data-v='2'][data-across] .plank { transform: translate(0, 0.095px); }
+.hashi .lane[data-v='2'][data-across] .plank-b { transform: translate(0, -0.095px); }
+.hashi .lane[data-tone='focus'] .plank { stroke: #fff3d4; }
+.hashi .lane[data-tone='wrong'] .plank { stroke: #ff6b84; }
+.hashi .lane-aim { stroke: #9fd4ef; stroke-width: 0.05; stroke-dasharray: 0.02 0.16; stroke-linecap: round; opacity: 0.75; }
+.hashi .lane[data-tone='wrong'] .lane-aim { stroke: #ff6b84; }
+.hashi .rope { stroke: #cfe9f7; stroke-width: 0.05; stroke-linecap: round; opacity: 0.45; fill: none; pointer-events: none; }
+
+.hashi .isle { outline: none; }
+.hashi .isle-glow { fill: url(#hashi-glow); opacity: 0; transition: opacity 260ms ease; }
+.hashi .isle-face { fill: #17293a; }
+.hashi .isle-lamp { fill: url(#hashi-lamp); opacity: 0; transition: opacity 220ms ease; }
+.hashi .isle-ring { fill: none; stroke: #55788f; stroke-width: 0.06; }
+.hashi .isle-ring-on { stroke: rgb(var(--accent-c)); }
+.hashi .isle-n { fill: #eaf3f8; font: 600 0.42px var(--font-sans); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.hashi .isle[data-state='done'] .isle-glow, .hashi .isle[data-state='done'] .isle-lamp { opacity: 1; }
+.hashi .isle[data-state='done'] .isle-n { fill: #3a2505; }
+.hashi .isle[data-state='over'] .isle-face { fill: #5b1626; }
+.hashi .isle[data-state='over'] .isle-ring { stroke: #ff6b84; }
+.hashi .isle[data-state='over'] .isle-n { fill: #ffd9e0; }
+.hashi .isle[data-near] .isle-face { fill: #24506b; }
+.hashi .isle[data-cut] .isle-ring { stroke: #ff6b84; }
+.hashi .isle[data-lit] .isle-face, .hashi .isle[data-picked] .isle-face { fill: #2f6d90; }
+.hashi .isle[data-picked] .isle-ring:not(.isle-ring-on) { stroke: #cfe9f7; }
+.hashi .isle-cursor { fill: none; stroke: rgb(var(--ink-1-c)); stroke-width: 0.06; }
+
+.hashi[data-won] { cursor: default; }
+.hashi[data-won] .isle-body { animation: hashi-won 520ms var(--wait) ease both; transform-box: fill-box; transform-origin: center; }
+@keyframes hashi-won { 45% { transform: scale(1.16); } }
+@media (prefers-reduced-motion: reduce) {
+  .hashi .plank, .hashi .isle-glow, .hashi .isle-lamp { transition: none; }
+  .hashi[data-won] .isle-body { animation: none; }
+}

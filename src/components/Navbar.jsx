@@ -156,7 +156,7 @@ const Navbar = () => {
       title: 'Toolbox',
       hue: 'var(--cat-tool)',
       items: [
-        { to: '/codex',      label: 'Codex',            desc: '45 hand-coded games · rulebooks · difficulty modes · real AI' },
+        { to: '/codex',      label: 'Codex',            desc: '55 hand-coded games · rulebooks · difficulty modes · real AI' },
         { to: '/osint',      label: 'OSINT Powerhouse', desc: '31 live lookup tools · earthquakes / fires / ISS / weather alerts' },
         { to: '/lab',        label: 'Lab',              desc: '31 interactive demos · motion · shaders · games · data viz' },
         { to: '/algorithms', label: 'Algorithms',       desc: '30 interactive visualisers · sort · graphs · DP · trees' },

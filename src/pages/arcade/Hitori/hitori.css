@@ -1,0 +1,36 @@
+/* Paper tiles on a dark tray. A shaded tile sinks out of sight and leaves its
+   number faintly in the tray; a tile known to stay is ringed in ink. */
+.is-hitori {
+  --paper: color-mix(in oklab, rgb(var(--accent-c)) 9%, #f7f3ea); --pen: color-mix(in oklab, var(--cat-eng) 42%, #0c3a5c); --alarm: color-mix(in oklab, var(--rose) 82%, #5a0018);
+  border-radius: 10px; background: rgb(var(--surface-1-c)); box-shadow: 0 0 0 4px rgb(var(--surface-1-c)), 0 0 0 5px rgb(255 255 255 / 0.09);
+}
+.is-hitori .shade-cell { color: rgb(var(--ink-3-c)); font-weight: 600; }
+.is-hitori .shade-cell::before { content: ''; position: absolute; inset: 1.5px; border-radius: 8px; background: rgb(var(--bg-c)); box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.75), inset 0 -1px 0 rgb(255 255 255 / 0.06); }
+.is-hitori .shade-cell > i {
+  inset: 1.5px; border-radius: 8px; background: linear-gradient(165deg, #fffdf8, var(--paper) 60%); box-shadow: inset 0 -2px 0 rgb(80 60 20 / 0.16), 0 3px 6px -2px rgb(0 0 0 / 0.55);
+  transition: opacity 200ms ease, transform 240ms var(--ease-out);
+}
+.is-hitori .gone > i { opacity: 0; transform: scale(0.72); }
+.is-hitori .shade-cell > span { transition: transform 240ms var(--ease-out); }
+.is-hitori .gone > span { transform: scale(0.82); }
+
+/* Numbers that still repeat are full ink, the rest have settled. */
+.is-hitori .calm { color: #6b6458; }
+.is-hitori .again { color: #1d1a16; font-weight: 750; }
+.is-hitori .stay > span::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: calc(1em * 1.72); height: calc(1em * 1.72); margin: calc(1em * -0.86) 0 0 calc(1em * -0.86); border: 2px solid var(--pen); border-radius: 50%;
+  animation: hitori-ring 200ms var(--ease-out) both;
+}
+@keyframes hitori-ring { from { opacity: 0; transform: scale(1.35); } }
+
+.is-hitori .bad:not(.gone) { color: var(--alarm); }
+.is-hitori .bad:not(.gone) > i { background: linear-gradient(165deg, #fff3f2, #fbd9d8 60%); }
+.is-hitori .bad.stay > span::before { border-color: var(--alarm); }
+.is-hitori .bad.gone { color: color-mix(in oklab, var(--rose) 70%, white); }
+.is-hitori .bad.gone::before { background: color-mix(in oklab, var(--rose) 34%, rgb(var(--bg-c))); }
+
+/* Solved: the tiles that stay lift once, corner to corner. */
+.is-hitori[data-won] .calm { color: #2a2620; }
+.is-hitori[data-won] .stay > span::before { opacity: 0; animation: none; }
+.is-hitori[data-won] .shade-cell:not(.gone) > i { animation: hitori-lift 520ms calc((var(--r) + var(--c)) * 40ms) var(--ease-in-out); }
+@keyframes hitori-lift { 45% { transform: translateY(-9%); } }

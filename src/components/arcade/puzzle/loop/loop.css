@@ -1,0 +1,43 @@
+/* The board, line and buttons both loop puzzles share. Each game sets --cord,
+   the colour of its line, and draws its own cells. */
+.loop-game { padding-top: 12px; }
+.loop-board {
+  --cord: var(--accent-c);
+  display: block; width: min(100% - 8px, 470px, max(60vh, 320px)); margin-inline: auto; overflow: visible; cursor: crosshair;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+}
+.loop-board[data-won] { cursor: default; touch-action: auto; }
+.loop-board path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+.loop-line path { stroke: rgb(var(--cord)); stroke-width: 5.6; transition: stroke 200ms ease; animation: loop-in 140ms ease-out; }
+.loop-line path[data-bad], .loop-board .loop-wrong { stroke: var(--rose); }
+.loop-board .loop-glow { stroke: rgb(var(--cord)); stroke-width: 11; opacity: 0.5; }
+.loop-board .loop-ghost { stroke: rgb(var(--cord)); stroke-width: 5.6; opacity: 0.22; pointer-events: none; }
+.loop-board .loop-crosses { stroke: rgb(var(--ink-3-c)); stroke-width: 1.8; }
+.loop-board .loop-wrong { stroke-width: 6.4; animation: loop-in 200ms ease-out; }
+.loop-board .loop-wrong.is-cross { stroke-width: 2.6; }
+
+/* What a hint just did, and the clue or point it is about. */
+.loop-board .loop-new { stroke: rgb(var(--ink-1-c)); stroke-width: 17; opacity: 0.13; animation: loop-in 260ms ease-out; }
+.loop-ring { fill: none; stroke: rgb(var(--ink-1-c) / 0.75); stroke-width: 1.6; stroke-dasharray: 3 3.4; animation: loop-in 260ms ease-out; }
+.loop-cursor { fill: rgb(var(--ink-1-c) / 0.14); stroke: rgb(var(--ink-1-c)); stroke-width: 2; }
+
+/* Solved: a light runs once around the loop, then the inside glows. */
+.loop-board .loop-lap path { stroke: #fff; stroke-width: 6.4; stroke-linecap: butt; opacity: 0; animation: loop-lap 420ms ease-in-out both; }
+.loop-board .loop-inside { fill: rgb(var(--cord) / 0.14); animation: loop-in 900ms 700ms ease-out both; }
+.loop-board[data-won] .loop-glow { opacity: 0.85; transition: opacity 900ms ease 500ms; }
+@keyframes loop-in { from { opacity: 0; } }
+@keyframes loop-lap { 0%, 100% { opacity: 0; } 35% { opacity: 1; } }
+
+/* The two tools join the row of puzzle buttons, which keeps phones to two rows. */
+.loop-game > div:last-child { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.loop-game > div:last-child > [role='status'] { flex: 1 0 100%; max-width: none; }
+.loop-game .puzzle-buttons { display: contents; }
+@media (max-width: 479px) { .loop-game .puzzle-buttons .ant-btn { padding-inline: 11px; } .loop-game .puzzle-buttons > :nth-child(n + 5) { order: 2; } .loop-game .puzzle-buttons > :first-child { order: 1; } }
+.loop-tools { display: flex; gap: 2px; padding: 0 3px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.loop-tools .ant-btn { min-height: 38px; margin-block: 3px; padding-inline: 10px; border-radius: 8px; }
+.loop-tools .ant-btn:disabled { opacity: 0.38; }
+
+@media (prefers-reduced-motion: reduce) {
+  .loop-board *, .loop-line path { animation: none !important; transition: none !important; }
+}

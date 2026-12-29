@@ -34,7 +34,7 @@ const STACK = [
 
 // Real counts, matching what the destination pages actually show.
 const STATS = [
-  { to: 45, label: "hand-coded games in Codex" },
+  { to: 55, label: "hand-coded games in Codex" },
   { to: 30, label: "interactive lab demos" },
   { to: 30, label: "algorithm visualisers" },
   { to: 11, label: "live NASA modules" },
@@ -84,11 +84,11 @@ const FLAGSHIPS = [
   },
   {
     title: "Codex",
-    tag: "45 games",
+    tag: "55 games",
     size: "wide",
     href: "/codex",
     slug: "codex",
-    blurb: "45 hand-coded browser games with rulebooks, difficulty modes and real AI opponents.",
+    blurb: "55 hand-coded browser games with rulebooks, difficulty modes and real AI opponents.",
     stack: ["React", "Canvas", "Minimax"],
   },
   {
