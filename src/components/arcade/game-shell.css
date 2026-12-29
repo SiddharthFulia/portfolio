@@ -257,8 +257,127 @@ body:has(> * .game-shell) { overflow-x: clip; }
 .touch-key[data-tone='fire'] { border-color: transparent; background: var(--accent); color: rgb(var(--accent-ink-c)); }
 .touch-key[data-tone='rare'] { border-color: color-mix(in srgb, var(--fuchsia) 55%, transparent); background: color-mix(in srgb, var(--fuchsia) 20%, rgb(var(--surface-1-c))); }
 @media (prefers-reduced-motion: reduce) { .touch-key { transition: none; } }
-/* Board and buttons stay in view together on a low screen. */
-@media (pointer: coarse) and (max-width: 1023px) {
-  .game-shell:has(.touch-pad) main canvas { max-height: max(240px, calc(100svh - 320px)); }
-  .game-shell:has(.touch-pad[data-cross]) main canvas { max-height: max(240px, calc(100svh - 372px)); }
+
+/* ── The game has the whole window ─────────────────────────────
+   A phone: bar, numbers, stage and touch buttons are exactly one screen, and
+   what belongs to the game but not to a move follows below. From `lg` the rail
+   stands on the left and everything is one screen. The stage is a size
+   container: 100cqw and 100cqh inside it are the room for the board. */
+.game-shell { --hue: var(--accent); --gap: 8px; display: flex; flex-direction: column; min-height: 100svh; }
+.game-shell[data-category='Puzzle'], .game-shell[data-category='Strategy'] { --hue: var(--cat-eng); }
+.game-shell[data-category='Board'], .game-shell[data-category='Sim'] { --hue: var(--cat-game); }
+.game-shell[data-category='Physics'], .game-shell[data-category='Runner'] { --hue: var(--fuchsia); }
+.game-shell[data-category='Reflex'] { --hue: var(--rose); }
+
+.game-body { display: flex; flex-direction: column; padding: 0 0 12px; }
+.game-rail { display: contents; }
+.game-numbers { order: 1; padding: var(--gap) var(--gap) 0; }
+.game-modes { margin-top: 6px; }
+.game-stage {
+  order: 2;
+  position: relative;
+  isolation: isolate;
+  height: calc(100svh - var(--chrome, 230px) - var(--gap) * 2);
+  min-height: 260px;
+  margin-top: var(--gap);
+  overflow: hidden;
+  background:
+    radial-gradient(90% 60% at 50% 108%, color-mix(in srgb, var(--hue) 20%, transparent), transparent 70%),
+    radial-gradient(70% 45% at 50% -8%, color-mix(in srgb, var(--hue) 11%, transparent), transparent 70%),
+    rgb(var(--bg-c));
 }
+.game-play {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  container: stage / size;
+}
+.game-play > * { max-width: 100%; }
+.game-play > :not(canvas, svg) { width: 100%; }
+.game-touch { order: 3; padding: var(--gap) var(--gap) 0; }
+.game-touch[data-off] { visibility: hidden; }
+.game-touch .touch-pad { margin-top: 0; }
+.game-more { order: 4; display: grid; gap: 12px; padding: 12px var(--gap) 0; }
+.game-more:empty { display: none; }
+
+/* A page of panels, not one board: on a phone the page scrolls, not the stage. */
+@media (max-width: 1023px) and (min-height: 541px), (max-width: 1023px) and (orientation: portrait) {
+  .game-shell[data-tall] .game-stage { height: auto; min-height: calc(100svh - var(--chrome, 230px) - var(--gap) * 2); }
+  .game-shell[data-tall] .game-play { --fit-h: 62svh; height: auto; overflow: visible; container-type: inline-size; }
+}
+
+/* Inside the stage. A column: board, then its buttons. A row: tools beside the
+   board where there is width, under it on a phone. `.stage-board` takes what
+   the rest leaves, and a fitBoard() in it measures against that. */
+.stage-col, .stage-row { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; }
+.stage-board { position: relative; display: grid; flex: 1 1 0; place-items: center; min-width: 0; min-height: 0; width: 100%; container: board / size; }
+.stage-side { flex: none; min-height: 0; padding: 10px; }
+.game-shell[data-tall] :is(.stage-col, .stage-row) { height: auto; }
+
+/* The light beside a board (GameAmbient.jsx). */
+.game-ambient { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; transform: scale(1.06); filter: saturate(1.7); transition: opacity 0.9s ease; pointer-events: none; }
+.game-ambient[data-on] { opacity: 0.55; }
+
+.game-foot { margin-top: auto; background: rgb(var(--bg-c) / 0.7); }
+
+@media (min-width: 1024px) {
+  .game-shell { --gap: 12px; height: 100svh; min-height: 500px; overflow: hidden; }
+  .game-body {
+    flex: 1;
+    display: grid;
+    grid-template: 'rail stage' minmax(0, 1fr) 'rail touch' auto / 15rem minmax(0, 1fr);
+    column-gap: var(--gap);
+    min-height: 0;
+    padding: var(--gap);
+  }
+  .game-rail { grid-area: rail; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden auto; scrollbar-width: thin; overscroll-behavior: contain; }
+  .game-numbers { padding: 0; }
+  .game-modes { margin-top: 10px; }
+  .game-stage { grid-area: stage; height: auto; min-height: 0; margin: 0; border-radius: 18px; box-shadow: 0 0 0 1px var(--line), 0 24px 60px -30px rgb(0 0 0 / 0.9); }
+  .game-touch { grid-area: touch; padding: 0; }
+  .game-touch .touch-pad { margin-top: var(--gap); }
+  .game-more { padding: 0; }
+  .stage-row { flex-direction: row; }
+  .stage-row > .stage-side { width: clamp(13rem, 24cqw, 19rem); overflow: hidden auto; scrollbar-width: thin; }
+  .game-shell[data-tall] :is(.stage-col, .stage-row) { height: 100%; }
+}
+@media (min-width: 1700px) { .game-body { grid-template-columns: 18rem minmax(0, 1fr); } }
+
+/* Held sideways: the board in the middle, a thumb on each side. */
+@media (max-height: 540px) and (orientation: landscape) {
+  .game-shell { --gap: 6px; height: auto; min-height: 100svh; overflow: visible; }
+  .game-bar > div { padding-block: 0; }
+  .game-body {
+    flex: none;
+    display: grid;
+    grid-template: 'nums stage acts' minmax(0, 1fr) 'dirs stage acts' auto 'more more more' auto / 10rem minmax(0, 1fr) auto;
+    column-gap: var(--gap);
+    padding: var(--gap);
+  }
+  .game-rail, .game-touch, .game-touch .touch-pad { display: contents; }
+  .game-numbers { grid-area: nums; max-height: calc(100svh - 46px - var(--gap) * 2); overflow: hidden auto; padding: 0; scrollbar-width: none; }
+  .game-body:has(.touch-pad) .game-numbers { max-height: calc(100svh - 46px - 76px - var(--gap) * 2); }
+  .game-body:has(.touch-pad[data-cross]) .game-numbers { max-height: calc(100svh - 46px - 130px - var(--gap) * 2); }
+  .game-stats.game-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; }
+  .game-stats.game-stats :is(.game-stat, .flex-col) { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 0; min-width: 0; min-height: 44px; padding: 4px 6px; }
+  .game-stats.game-stats :is(.game-stat, .flex-col) > :first-child { max-width: 100%; font-size: 9px; letter-spacing: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+  .game-stats.game-stats :is(.game-stat, .flex-col) > :last-child { font-size: 0.9375rem; text-align: left; line-height: 1.15; }
+  .game-stats.game-stats > :last-child, .game-state { display: none; }
+  .game-stage { grid-area: stage; height: calc(100svh - 46px - var(--gap) * 2); min-height: 200px; margin: 0; border-radius: 14px; }
+  .touch-dirs { grid-area: dirs; align-self: end; margin-top: var(--gap); }
+  .touch-actions { grid-area: acts; align-self: end; grid-template-columns: 7.5rem; }
+  .touch-actions > * { min-height: 56px; }
+  .game-touch[data-off] :is(.touch-dirs, .touch-actions) { visibility: hidden; }
+  .game-more { grid-area: more; padding: 12px 0 0; }
+}
+@media (max-height: 540px) and (orientation: landscape) and (pointer: fine) and (min-width: 640px) {
+  .touch-dirs, .touch-actions { display: none; }
+}
+@media (pointer: coarse) { .game-modes [role='tab'], .game-bar :is(a, button) { min-width: 44px; min-height: 44px; } }

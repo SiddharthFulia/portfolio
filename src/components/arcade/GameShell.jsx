@@ -16,9 +16,15 @@
 //                   sound toggle · pause button
 //   • Left rail   : glass stat tiles — score (big) / best / level /
 //                   status indicator. Difficulty picker below when the
-//                   caller passes `difficulty` + `onDifficultyChange`.
+//                   caller passes `difficulty` + `onDifficultyChange`, then
+//                   `footer`: the tools and settings of that game.
 //     (desktop)     Collapses to a horizontal HUD strip below `lg`.
-//   • Center      : `children` — the actual <canvas> or DOM game viewport.
+//   • Stage       : `children` — the actual <canvas> or DOM game viewport.
+//                   It takes all the room that is left of the window, on every
+//                   screen, and is a size container: a board made with
+//                   fitBoard() is as large as it can be. A game with tools at
+//                   its board uses .stage-col / .stage-row / .stage-board.
+//   • Full screen : a button in the top bar; Esc leaves it.
 //   • Bottom bar  : key-cap shortcuts legend + Restart. On touch screens the
 //                   legend shows gestures instead of keys (touchHints.js).
 //   • Overlays    : glass paused overlay ("Space to resume") and glass
@@ -57,6 +63,8 @@ import MediaPoster from '../redesign/media/MediaPoster'
 import { cardFrame } from './cardFrames'
 import { touchHints } from './touchHints'
 import GameOverlay from './GameOverlay'
+import GameAmbient from './GameAmbient'
+import useFullScreen from './useFullScreen'
 import { NewBestContext } from './NewBest'
 import './game-shell.css'
 
@@ -207,7 +215,7 @@ const STAT_TINTS = {
   emerald: 'var(--cat-game)',
 }
 
-// Fast games: nothing but the board on the page, and no panel beside it.
+// Fast games: nothing but the board on the page. A phone has room for the goal under it.
 const GOAL_BELOW = new Set(['Arcade', 'Physics', 'Runner', 'Retro', 'Reflex'])
 
 const Stat = ({ label, value, big = false, accent = 'amber' }) => (
@@ -264,6 +272,9 @@ const IconPause    = () => (<svg viewBox="0 0 24 24" width="14" height="14" fill
 const IconPlay     = () => (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>)
 const IconReload   = () => (<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4a8 8 0 1 0 7.74 10h-2.09A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>)
 const IconHelp     = () => (<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><line x1="12" y1="17" x2="12" y2="17"/></svg>)
+
+const IconFull     = () => (<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>)
+const IconFullOff  = () => (<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>)
 
 /* ── Main component ──────────────────────────────── */
 function UpNext({ games }) {
@@ -323,7 +334,10 @@ export default function GameShell({
   mobile,                    // touch controls — <TouchPad />
   extraStats = null,         // optional additional stat blocks
   overlay = null,            // optional custom overlay (renders above viewport)
-  footer = null,             // optional extra footer content
+  footer = null,             // tools and settings of the game: in the rail on a
+                             // wide screen, under the board on a phone
+  tall = false,              // a page of panels rather than one board: on a phone
+                             // the stage then grows with them and the page scrolls
   subtitle,                  // optional line under the title
   rules = null,              // [{ heading, body }] — surfaces a "?" button
   difficulty,                // current mode string; if omitted, picker is hidden
@@ -341,6 +355,8 @@ export default function GameShell({
   const touch = useTouchScreen()
   const hints = touch ? touchHints(controls) : controls
   const wrapRef = useRef(null)
+  const stageRef = useRef(null)
+  const full = useFullScreen()
 
   // Auto-persist best. If the caller doesn't pass `best`, we track it
   // internally so the end screen can still report a new high score.
@@ -402,6 +418,17 @@ export default function GameShell({
     if (n > 3) el.dataset.rows = n === 4 ? 'four' : n % 2 ? 'odd' : 'even'
     else delete el.dataset.rows
   })
+
+  // On a phone the stage gets what the bar, the numbers and the touch buttons
+  // leave of the screen. Their height differs from game to game, so it is measured.
+  useLayoutEffect(() => {
+    const el = wrapRef.current, parts = [...el.querySelectorAll('[data-chrome]')]
+    const sum = () => el.style.setProperty('--chrome', `${parts.reduce((n, p) => n + p.offsetHeight, 0)}px`)
+    sum()
+    const seen = new ResizeObserver(sum)
+    parts.forEach((p) => seen.observe(p))
+    return () => seen.disconnect()
+  }, [])
 
   const [rulesOpen, setRulesOpen] = useState(false)
   // A game with its own end screen keeps it. The generic card used to sit on top
@@ -485,11 +512,13 @@ export default function GameShell({
       ref={wrapRef}
       data-theme="dark"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="game-shell min-h-screen bg-bg text-ink-1 flex flex-col"
+      data-category={category}
+      data-tall={tall || undefined}
+      className="game-shell bg-bg text-ink-1"
     >
       {/* ── Top bar ───────────────────────────────── */}
-      <header className="sticky top-0 z-40 backdrop-blur-md bg-bg/70 border-b border-line">
-        <div className="max-w-7xl mx-auto px-2 sm:px-6 py-2 sm:py-3 flex items-center gap-2 sm:gap-3">
+      <header data-chrome className="game-bar sticky top-0 z-40 backdrop-blur-md bg-bg/70 border-b border-line">
+        <div className="px-2 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2 sm:gap-3">
           <Link
             to="/codex"
             aria-label="Back to all games"
@@ -506,7 +535,7 @@ export default function GameShell({
             <h1 className="font-poppins font-black tracking-tight text-[17px] max-[359px]:text-[13px] leading-[1.15] sm:text-2xl sm:leading-tight text-grad" style={{ textWrap: 'balance' }}>
               {title}
             </h1>
-            <div className="mt-1 flex lg:hidden"><StatusPill status={status} reducedMotion={reducedMotion} plain /></div>
+            <div className="game-state mt-1 flex lg:hidden"><StatusPill status={status} reducedMotion={reducedMotion} plain /></div>
           </div>
 
           <span className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium border rounded-full px-2.5 py-0.5 ${accent.chip}`}>
@@ -529,6 +558,11 @@ export default function GameShell({
           {hasRules && (
             <IconBtn onClick={() => setRulesOpen(true)} title="How to play" ariaLabel="Show rules">
               <IconHelp />
+            </IconBtn>
+          )}
+          {full.toggle && (
+            <IconBtn onClick={full.toggle} title={full.on ? 'Leave full screen' : 'Full screen'} tone={full.on ? 'primary' : 'default'}>
+              {full.on ? <IconFullOff /> : <IconFull />}
             </IconBtn>
           )}
           {onSoundToggle && (
@@ -564,121 +598,94 @@ export default function GameShell({
         />
       )}
 
-      {/* ── Body: rail + viewport ─────────────────── */}
-      <div className="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 lg:py-5 gap-3 lg:gap-5">
-        {/* Left rail (desktop) / horizontal HUD strip (mobile) */}
-        <aside className="lg:w-60 shrink-0">
-          <div ref={statsRef} className="game-stats glass-surface rounded-2xl p-1.5 lg:p-3">
-            {!comingSoon && <Stat label={scoreLabel} value={scoreStr} big accent="amber" />}
-            {!comingSoon && <Stat label={bestLabel} value={bestStr}       accent="rose" />}
-            {level != null && <Stat label={levelLabel} value={level} accent="fuchsia" />}
-            <div className="game-stats-more">{extraStats}</div>
-            <div className="hidden lg:block basis-full mt-1">
-              <StatusPill status={status} reducedMotion={reducedMotion} />
-            </div>
-          </div>
-          {hasDifficulty && (
-            <div className="mt-2 lg:mt-3">
-              <div className="hidden lg:block text-[10px] uppercase tracking-widest text-ink-3 font-mono mb-1.5 px-1">
-                Difficulty
+      {/* ── Body: rail + stage ────────────────────
+          Phone: numbers, stage and touch buttons fill the screen, the rest
+          follows below. From `lg`: the rail on the left, the stage beside it.
+          On a phone held sideways the touch buttons stand left and right of
+          the board. All of that is in game-shell.css. */}
+      <div className="game-body">
+        <aside className="game-rail" data-lenis-prevent>
+          <div className="game-numbers" data-chrome>
+            <div ref={statsRef} className="game-stats glass-surface rounded-2xl p-1.5 lg:p-2.5">
+              {!comingSoon && <Stat label={scoreLabel} value={scoreStr} big accent="amber" />}
+              {!comingSoon && <Stat label={bestLabel} value={bestStr}       accent="rose" />}
+              {level != null && <Stat label={levelLabel} value={level} accent="fuchsia" />}
+              <div className="game-stats-more">{extraStats}</div>
+              <div className="hidden lg:block basis-full mt-1">
+                <StatusPill status={status} reducedMotion={reducedMotion} />
               </div>
-              <DifficultySelect
-                modes={difficultyModes}
-                value={difficulty}
-                onChange={changeDifficulty}
-                customSchema={customSchema}
-                customValues={customValues}
-                onCustomChange={onCustomChange}
-              />
             </div>
-          )}
-          {subtitle && (
-            <p className="mt-3 hidden lg:block text-xs text-ink-3 leading-relaxed px-1">
-              {subtitle}
-            </p>
-          )}
-          {showGameOverOverlay && nextPicks.length > 0 && (
-            <div className="hidden lg:block mt-5 px-1"><UpNext games={nextPicks} /></div>
-          )}
+            {hasDifficulty && (
+              <div className="game-modes">
+                <DifficultySelect
+                  modes={difficultyModes}
+                  value={difficulty}
+                  onChange={changeDifficulty}
+                  customSchema={customSchema}
+                  customValues={customValues}
+                  onCustomChange={onCustomChange}
+                />
+              </div>
+            )}
+          </div>
+          <div className="game-more">
+            {showGameOverOverlay && nextPicks.length > 0 && <UpNext games={nextPicks} />}
+            {footer}
+            {/* What the game is about, where nothing else needs the place. */}
+            {!footer && !showGameOverOverlay && rules?.[0]?.heading === 'Goal' && (
+              <div className={`game-goal rounded-2xl border border-line bg-surface-1/50 p-4 ${GOAL_BELOW.has(category) ? '' : 'max-lg:hidden'}`}>
+                <h2 className="text-sm font-semibold text-ink-1">Goal</h2>
+                <p className="mt-1 text-sm leading-relaxed text-ink-2">{rules[0].body}</p>
+                <Button className="mt-3 !h-11 lg:!h-9" onClick={() => setRulesOpen(true)}>All rules</Button>
+              </div>
+            )}
+            {subtitle && <p className="hidden lg:block text-xs text-ink-2 leading-relaxed px-1">{subtitle}</p>}
+          </div>
         </aside>
 
-        {/* Center — the game itself.
-            `lg:flex-1` gives the board the whole column beside the stat
-            rail. Without it the column shrank to its content, and games
-            with no fixed-width child (Whack, Reaction, Rhythm Tap) were
-            0px wide. On mobile the layout is a column, so no flex-1 there:
-            it would stretch the board area and leave a black band.
-            Canvases size themselves with `fitBoard`, which keeps their
-            proportions. */}
-        <main className="relative lg:flex-1 flex flex-col min-w-0">
-          <div className="relative flex items-center justify-center">
-            <div className="relative w-full rounded-2xl overflow-hidden bg-bg border border-line shadow-elevated">
-              <NewBestContext.Provider value={record}>
-              {children}
-              {overlay}
+        <main ref={stageRef} className="game-stage">
+          <GameAmbient stage={stageRef} still={reducedMotion} />
+          <NewBestContext.Provider value={record}>
+            <div className="game-play">{children}</div>
+            {overlay}
 
-              {/* Paused overlay — glass card over the frozen frame */}
-              {showPausedOverlay && (
-                <div className="absolute inset-0 z-10 bg-bg/50 backdrop-blur-[2px] flex items-center justify-center p-4">
-                  <div className="glass-surface rounded-2xl px-8 py-6 text-center">
-                    <div className="font-poppins font-black text-3xl sm:text-4xl mb-2 text-grad">
-                      Paused
-                    </div>
-                    <div className="text-ink-2 text-sm inline-flex items-center gap-1.5">
-                      <Key>{pauseKey}</Key>
-                      to resume
-                    </div>
+            {/* Paused overlay — glass card over the frozen frame */}
+            {showPausedOverlay && (
+              <div className="absolute inset-0 z-10 bg-bg/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+                <div className="glass-surface rounded-2xl px-8 py-6 text-center">
+                  <div className="font-poppins font-black text-3xl sm:text-4xl mb-2 text-grad">
+                    Paused
+                  </div>
+                  <div className="text-ink-2 text-sm inline-flex items-center gap-1.5">
+                    <Key>{pauseKey}</Key>
+                    to resume
                   </div>
                 </div>
-              )}
+              </div>
+            )}
 
-              {showGameOverOverlay && !ownEnd && (
-                <GameOverlay
-                  title={status === 'won' ? 'You won' : 'Game over'}
-                  won={status === 'won'}
-                  stats={[[scoreLabel, scoreStr], [bestLabel, bestStr]]}
-                  action={onRestart && 'Play again'}
-                  onAction={onRestart}
-                />
-              )}
-              </NewBestContext.Provider>
-            </div>
-          </div>
-
-          {showGameOverOverlay && nextPicks.length > 0 && (
-            <div className="lg:hidden mt-4 w-full max-w-sm mx-auto"><UpNext games={nextPicks} /></div>
-          )}
-
-          {/* Touch controls right below the board. They show themselves on
-              touch screens only (TouchPad). */}
-          {!showGameOverOverlay && mobile}
-
-          {/* Caller-supplied footer block (e.g. "AI Difficulty" panel).
-              Rendered as a normal flow block INSIDE the main column so it
-              sits directly below the game viewport rather than being
-              crammed into the sticky bottom bar. Previously this content
-              collided with the shortcuts row + Restart button. */}
-          {footer && (
-            <div className="mt-4">{footer}</div>
-          )}
-
-          {/* A phone has room to spare under a wide board. */}
-          {!footer && !showGameOverOverlay && GOAL_BELOW.has(category) && rules?.[0]?.heading === 'Goal' && (
-            <div className="mt-4 rounded-2xl border border-line bg-surface-1/50 p-4 lg:hidden">
-              <h2 className="text-sm font-semibold text-ink-1">Goal</h2>
-              <p className="mt-1 text-sm leading-relaxed text-ink-2">{rules[0].body}</p>
-              <Button className="mt-3 !h-11" onClick={() => setRulesOpen(true)}>All rules</Button>
-            </div>
-          )}
+            {showGameOverOverlay && !ownEnd && (
+              <GameOverlay
+                title={status === 'won' ? 'You won' : 'Game over'}
+                won={status === 'won'}
+                stats={[[scoreLabel, scoreStr], [bestLabel, bestStr]]}
+                action={onRestart && 'Play again'}
+                onAction={onRestart}
+              />
+            )}
+          </NewBestContext.Provider>
         </main>
+
+        {/* Touch controls right below the board. They show themselves on
+            touch screens only (TouchPad). */}
+        {mobile && <div className="game-touch" data-chrome data-off={showGameOverOverlay || undefined}>{mobile}</div>}
       </div>
 
       {/* ── Bottom bar ──────────────────────────────
           Key-cap shortcuts legend on the left, Restart on the right —
-          nothing else. Page-specific footer content renders inside
-          <main> above. */}
-      <footer className="lg:sticky bottom-0 z-40 backdrop-blur-md bg-bg/70 border-t border-line">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-4">
+          nothing else. What belongs to one game (`footer`) is in the rail. */}
+      <footer className="game-foot border-t border-line">
+        <div className="px-4 py-2 flex items-center gap-4">
           {hints.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
               {hints.map((c, i) => (
