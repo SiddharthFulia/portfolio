@@ -83,7 +83,7 @@ function Media({ p }) {
 
 export default function BentoProjects({ projects = PROJECTS }) {
   return (
-    <div className="grid auto-rows-[260px] grid-flow-dense grid-cols-1 gap-4 md:grid-cols-4">
+    <div className="grid auto-rows-[minmax(260px,auto)] grid-flow-dense grid-cols-1 gap-4 md:grid-cols-4">
       {projects.map((p, i) => {
         const external = p.href?.startsWith("http");
         return (
@@ -92,7 +92,8 @@ export default function BentoProjects({ projects = PROJECTS }) {
               <Media p={p} />
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg from-25% via-bg/85 via-65% to-transparent" />
               {/* pointer-events-none: hovering the text must reach the poster to play its loop */}
-              <div className="pointer-events-none relative">
+              {/* the shade follows the text, however tall it gets, so no words of the poster show behind it */}
+              <div className="pointer-events-none relative isolate before:absolute before:-inset-x-6 before:-bottom-6 before:-top-8 before:-z-10 before:bg-gradient-to-t before:from-bg/90 before:from-80% before:to-transparent">
                 <span className="eyebrow">{p.tag}</span>
                 <h3 className={`mt-2 font-bold tracking-tight text-ink-1 ${p.size === "xl" ? "text-4xl" : "text-2xl"}`}>{p.title}</h3>
                 <p className={`mt-2 text-ink-2 ${p.size === "sm" ? "text-[14px]" : "max-w-md text-[15px]"}`}>{p.blurb}</p>
