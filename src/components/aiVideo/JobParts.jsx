@@ -111,7 +111,7 @@ export function JobLog({ logs, live = false, paused = false, empty = 'Nothing ye
           What the worker did
           <span className="font-normal tabular-nums text-ink-2">{paused ? 'paused' : <Roll quiet value={logs.length} />}</span>
         </h2>
-        <div className="flex flex-wrap items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1 max-sm:-ml-3">
           {children}
           {logs.length > 0 && <Button size="large" variant="subtle" icon={<ExpandAltOutlined />} onClick={() => setOpen(true)}>Large</Button>}
         </div>
