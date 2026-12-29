@@ -6,14 +6,14 @@ import Kofi from "../components/Kofi";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { Bone, Button } from "../components/ui";
 import { categoryAt } from "./categories";
-import Earlier, { ago } from "./Earlier";
+import Earlier from "./Earlier";
 import { takeOver } from "./handoff";
 import { loadTool } from "./load";
-import { startValues } from "./parts/Fields";
 import FilesTool from "./parts/FilesTool";
 import FormTool from "./parts/FormTool";
 import ServerTool from "./parts/ServerTool";
 import TextTool from "./parts/TextTool";
+import { startValues, valuesIn } from "./parts/values";
 import { relatedTo } from "./registry";
 import ToolCard, { StarButton, ToolIcon, useFavourites } from "./ToolCard";
 import useWork from "./work/useWork";
@@ -27,10 +27,15 @@ const WHERE = {
 };
 
 function Bench({ tool, def }) {
-  const start = useMemo(() => (def.kind === "page" ? def.start ?? {} : { input: "", second: "", values: startValues(typeof def.fields === "function" ? def.fields([]) : def.fields, tool.preset) }), [def, tool]);
+  const [start, given] = useMemo(() => {
+    if (def.kind === "page") return [def.start ?? {}, null];
+    const fields = typeof def.fields === "function" ? def.fields([]) : def.fields;
+    const values = valuesIn(window.location.search, fields);
+    const empty = { input: "", second: "", values: startValues(fields, tool.preset) };
+    return [empty, Object.keys(values).length ? { ...empty, values: { ...empty.values, ...values } } : null];
+  }, [def, tool]);
   const titleOf = useCallback((state, files) => def.titleOf?.(state, files) || files[0]?.name || state.input?.trim().split("\n")[0] || Object.values(state.values ?? {}).filter((v) => typeof v === "string" && v).slice(0, 3).join(", "), [def]);
-  const [openId, setOpenId] = useState();
-  const work = useWork(tool, start, titleOf, openId);
+  const work = useWork(tool, start, titleOf, given);
   const { ready, setFiles } = work;
   useEffect(() => { if (ready && ["files", "server", "page"].includes(def.kind)) { const f = takeOver(); if (f) setFiles(def.many ? f : f.slice(0, 1)); } }, [ready, def, setFiles]);
 
@@ -42,9 +47,9 @@ function Bench({ tool, def }) {
         <p className="tl-where"><Icon size={16} aria-hidden />{words}</p>
         {!tool.secret && (
           <div className="tl-tools">
-            {work.savedAt > 0 && <span className="tl-hint" role="status">Saved {ago(work.savedAt)}</span>}
-            {(work.savedAt > 0 || work.files.length > 0) && <Button variant="ghost" onClick={() => { setOpenId(undefined); work.fresh(); }} icon={<Plus size={16} aria-hidden />}>Start new</Button>}
-            <Earlier tool={tool} now={work.id} onOpen={setOpenId} />
+            {work.savedAt > 0 && <span className="tl-hint" role="status">Saved</span>}
+            {(work.savedAt > 0 || work.files.length > 0) && <Button variant="ghost" onClick={work.fresh} icon={<Plus size={16} aria-hidden />}>Start new</Button>}
+            <Earlier tool={tool} now={work.id} onOpen={work.open} />
           </div>
         )}
       </div>

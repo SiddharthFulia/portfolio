@@ -12,8 +12,9 @@ import { useEffect, useState } from "react";
 import { RefreshCw, RotateCcw } from "lucide-react";
 import { Button } from "../../components/ui";
 import Answer from "./Answer";
-import Fields, { startValues } from "./Fields";
+import Fields from "./Fields";
 import Note, { saying } from "./Note";
+import { startValues } from "./values";
 
 export default function FormTool({ def, tool, work }) {
   const { values } = work.state;

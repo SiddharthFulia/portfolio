@@ -4,7 +4,11 @@
 //   const work = useWork(tool, { input: "", values: {} })
 //   work.state, work.set(next)      any plain data
 //   work.files, work.setFiles(list) files that were opened
-//   work.id, work.savedAt, work.fresh()  start again; the old one stays in the history
+//   work.id, work.savedAt
+//   work.fresh()                    start again; the old one stays in the history
+//   work.open(id)                   go on with an older one
+//
+// `given` is what the address asks for: then the last work is left alone.
 //
 // Tools marked `secret` keep nothing. `titleOf(state, files)` names the entry.
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,24 +17,25 @@ import { sendLater } from "./online";
 
 const newId = () => crypto.randomUUID().replaceAll("-", "").slice(0, 20);
 
-export default function useWork(tool, start, titleOf, openId) {
-  const [work, setWork] = useState(() => ({ id: newId(), state: start, files: [], ready: !!tool.secret, savedAt: 0, touched: false }));
+async function read(id, start) {
+  const kept = id && (await getWork(id));
+  if (!kept) return null;
+  const files = kept.hasFiles ? await getFiles(id) : [];
+  return { id, state: { ...start, ...kept.data }, files, ready: true, savedAt: kept.updatedAt, touched: false, lostFiles: kept.hasFiles && !files.length };
+}
+
+export default function useWork(tool, start, titleOf, given) {
+  const [work, setWork] = useState(() => ({ id: newId(), state: given ?? start, files: [], ready: !!(tool.secret || given), savedAt: 0, touched: false }));
   const latest = useRef(work);
   latest.current = work;
 
   useEffect(() => {
-    if (tool.secret) return undefined;
+    if (tool.secret || given) return undefined;
     let here = true;
-    (async () => {
-      const id = openId ?? currentOf(tool.slug);
-      const kept = id && (await getWork(id));
-      const files = kept?.hasFiles ? await getFiles(id) : [];
-      if (!here) return;
-      setWork((w) => (kept && !w.touched ? { id, state: { ...start, ...kept.data }, files, ready: true, savedAt: kept.updatedAt, touched: false, lostFiles: kept.hasFiles && !files.length } : { ...w, ready: true }));
-    })();
+    read(currentOf(tool.slug), start).then((kept) => here && setWork((w) => (kept && !w.touched ? kept : { ...w, ready: true })));
     return () => { here = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tool.slug, openId]);
+  }, [tool.slug]);
 
   // Written down half a second after the last change, and at once when the page goes away
   const pending = useRef(0);
@@ -73,5 +78,14 @@ export default function useWork(tool, start, titleOf, openId) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tool, write]);
 
-  return { ...work, set, setFiles, fresh, tooBig: work.files.reduce((n, f) => n + f.size, 0) > MOST_FILES };
+  const open = useCallback(async (id) => {
+    if (pending.current) await write();
+    const kept = await read(id, start);
+    if (!kept) return;
+    setCurrent(tool.slug, id);
+    setWork(kept);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tool, write]);
+
+  return { ...work, set, setFiles, fresh, open, tooBig: work.files.reduce((n, f) => n + f.size, 0) > MOST_FILES };
 }

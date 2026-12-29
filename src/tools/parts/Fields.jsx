@@ -13,9 +13,6 @@
 import { useId, useRef } from "react";
 import { Slider } from "../../components/ui";
 
-export const startValues = (fields = [], preset) =>
-  Object.fromEntries(fields.map((f) => [f.id, preset?.[f.id] ?? f.default ?? (f.type === "choice" ? f.options[0][0] : f.type === "switch" ? false : f.type === "slider" ? f.min : "")]));
-
 const MOST_SIDE_BY_SIDE = 5;
 
 function Choice({ field, value, set, id }) {
@@ -100,13 +97,4 @@ export default function Fields({ fields, values, onChange, className = "" }) {
       })}
     </div>
   );
-}
-
-/** A number somebody typed: "1,234.5", "1 234,5" and "50%" all work. NaN when it is none. */
-export function num(v) {
-  if (typeof v === "number") return v;
-  let s = String(v ?? "").trim().replace(/[\s%$€£₹_]/g, "");
-  if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s) || (/,\d{1,2}$/.test(s) && !/[.]/.test(s) && !/,\d{3}/.test(s))) s = s.replace(/\./g, "").replace(",", ".");
-  s = s.replace(/,/g, "");
-  return s === "" ? NaN : Number(s);
 }
