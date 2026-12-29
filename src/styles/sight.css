@@ -70,3 +70,11 @@
 .sight-word[data-weak] { text-decoration: underline dotted rgb(var(--ink-3-c)); text-underline-offset: 4px; }
 .sight-word[data-lit] { background: color-mix(in srgb, var(--rose) 28%, transparent); }
 @media (prefers-reduced-motion: reduce) { .sight-words rect { animation: none; } }
+
+/* ── Filters as small pictures ─────────────────────────────────────── */
+.sight-filter.sid-btn { display: block; width: 100%; height: auto !important; padding: 0 0 6px !important; border-radius: 18px !important; white-space: normal; }
+.sight-filter canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 16px; background: #07070c; box-shadow: 0 0 0 1px var(--line-strong); transition: scale 260ms var(--ease-out); }
+.sight-filter:hover canvas { scale: 1.03; }
+.sight-filter[aria-pressed="true"] canvas { box-shadow: 0 0 0 3px var(--accent); }
+.sight-filter > span { display: block; margin-top: 8px; font-size: 13.5px; font-weight: 500; line-height: 1.15; }
+.sight-filter[aria-pressed="true"] > span { color: rgb(var(--ink-1-c)); font-weight: 600; }
