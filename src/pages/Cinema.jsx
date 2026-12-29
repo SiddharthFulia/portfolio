@@ -291,12 +291,12 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
 
         {showLibrary && (
           <>
-            <CinemaDiskStatsBanner refreshKey={libraryRefresh} />
             <ActiveRendersPanel refreshKey={libraryRefresh}
               onChanged={() => setLibraryRefresh(k => k + 1)} />
             <StudioLibrary
               refreshKey={libraryRefresh}
-              title="Your Cinema projects"
+              title="Your films"
+              large
               listFn={({ status, page, limit }) => listCinemaProjects({ status, page, limit })}
               bulkFn={cinemaBulkAction}
               getId={(it) => it.projectId}
@@ -308,6 +308,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
                   onToggleSelect={onToggleSelect} onDelete={onDelete} />
               )}
             />
+            <CinemaDiskStatsBanner refreshKey={libraryRefresh} />
           </>
         )}
       </div>

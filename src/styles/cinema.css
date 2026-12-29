@@ -24,3 +24,8 @@ button.strip-frame:focus-visible { outline-offset: -3px; }
 @media (max-width: 479px) { .shot-risk { gap: 0.4rem; margin-right: -0.75rem; } .shot-risk i { width: 24px; } }
 .shot-risk i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--risk); transform: translateX(calc(var(--score) * 1% - 100%)); transition: transform 400ms var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .shot-risk i::after { transition: none; } }
+
+/* ── Renders in the works ─────────────────────────────────────────── */
+.film-frames { display: flex; gap: 4px; max-width: 420px; }
+.film-frames i { flex: 1; height: 14px; border-radius: 4px; background: rgb(var(--ink-1-c) / 0.12); }
+.film-frames i[data-on] { background: rgb(var(--accent-c)); }
