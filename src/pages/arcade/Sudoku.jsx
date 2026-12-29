@@ -28,6 +28,7 @@
 //   • Confetti burst on win
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { useCellSize } from '../../components/arcade/useCellSize'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -58,6 +59,8 @@ const CUSTOM_SCHEMA = {
   timerVisible: { label: 'Timer visible (0/1)', min: 0, max: 1, step: 1, default: 1 },
   pencilAuto:   { label: 'Auto-fill pencils (0/1)', min: 0, max: 1, step: 1, default: 0 },
 }
+
+const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 
 const N = 9
 const BOX = 3
@@ -212,6 +215,7 @@ export default function Sudoku() {
   const [generating, setGenerating] = useState(true)
   const [confetti, setConfetti] = useState(false)
   const [best, setBest] = useState(0)
+  const [record, setRecord] = useState(null)
   const sfxRef = useRef(getSfx())
   const timerRef = useRef(0)
 
@@ -223,6 +227,7 @@ export default function Sudoku() {
 
   const startNew = useCallback((diff) => {
     setGenerating(true)
+    setRecord(null)
     setTimeout(() => {
       // Prefer explicit shell clue count when set; fall back to legacy difficulty string.
       const clueOrDiff = diff === 'expert' ? diff : shellCfg.clueCount
@@ -319,6 +324,7 @@ export default function Sudoku() {
       const s = seconds
       if (!prev || s < prev) {
         setBest(s)
+        setRecord({ label: 'New best time', was: prev ? clock(prev) : null })
         try { localStorage.setItem(`arcade.sudoku.best.${difficulty}`, String(s)) } catch {}
       }
     }
@@ -416,6 +422,7 @@ export default function Sudoku() {
       scoreLabel="Time"
       bestLabel="Best time"
       trackBest={false}
+      newBest={record}
       ownEndScreen
       status={status === 'won' ? 'won' : (paused ? 'paused' : (generating ? 'ready' : 'playing'))}
       extraStats={
@@ -530,15 +537,7 @@ export default function Sudoku() {
           )}
 
           {status === 'won' && !generating && (
-            <div className="absolute inset-0 rounded-xl bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-3 z-10">
-              <div className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
-                Solved
-              </div>
-              <div className="text-ink-1/70 text-sm">Time {timeStr} · {difficulty}</div>
-              <button onClick={() => startNew(difficulty)} className="mt-1 px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-semibold">
-                New puzzle
-              </button>
-            </div>
+            <GameOverlay won title="Solved" stats={[['Time', timeStr], ['Best time', clock(best)]]} action="New puzzle" onAction={() => startNew(difficulty)} />
           )}
 
           {paused && !generating && status === 'playing' && (
