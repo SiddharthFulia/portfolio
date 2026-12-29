@@ -51,6 +51,7 @@ const FEEDS = {
     small: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0171.jpg',
     alt: 'The Sun in extreme ultraviolet light, photographed by the Solar Dynamics Observatory',
     says: 'The Sun a few minutes ago, from NASA SDO. The rings mark where it flared.',
+    drawnSays: 'The rings mark where it flared.',
   },
   storms: {
     label: 'Geomagnetic storms', unit: ['storm', 'storms'], hue: 'var(--cat-sim)',
@@ -62,6 +63,7 @@ const FEEDS = {
     src: 'https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg',
     alt: "NOAA's forecast of the aurora around the North Pole",
     says: 'Where the aurora should be visible in the next half hour, from NOAA.',
+    drawnSays: 'A storm lights a ring like this one around the North Pole.',
     crop: '[&>img]:scale-[1.42] [&>img]:[transform-origin:49%_42%]',
   },
   cmes: {
@@ -75,6 +77,7 @@ const FEEDS = {
     small: 'https://soho.nascom.nasa.gov/data/realtime/c2/512/latest.jpg',
     alt: "The Sun's outer atmosphere, seen by the SOHO coronagraph with the bright disc covered",
     says: 'Gas streaming off the Sun, from SOHO. A disc covers the Sun itself; the white circle is its size.',
+    drawnSays: 'Gas streams off the Sun like this. A disc covers the Sun itself; the white circle is its size.',
   },
 }
 
@@ -117,9 +120,8 @@ function regionsOf(flares) {
 }
 
 /* ── The live picture ── */
-const Sun = ({ feed, regions, region, onRegion }) => {
+const Sun = ({ feed, regions, region, onRegion, drawn, onDrawn }) => {
   const { src, small, alt, crop = '' } = FEEDS[feed]
-  const [drawn, setDrawn] = useState({}) // which of them are only a drawing
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[36rem]">
       <Result on={feed} how="focus" quiet>
@@ -127,12 +129,12 @@ const Sun = ({ feed, regions, region, onRegion }) => {
           <OutsidePicture
             key={feed} src={src} srcSet={small && `${small} 512w, ${src} 1024w`} sizes="(min-width: 1024px) 560px, 92vw"
             width={1024} height={1024} alt={alt} fallback={<DrawnSun feed={feed} />}
-            onLoad={() => setDrawn((now) => ({ ...now, [feed]: false }))} onGone={() => setDrawn((now) => ({ ...now, [feed]: true }))}
+            onLoad={() => onDrawn(feed, false)} onGone={() => onDrawn(feed, true)}
             className={`h-full w-full object-cover ${crop}`}
           />
         </div>
       </Result>
-      {drawn[feed] && <p role="status" className="absolute bottom-0 left-1/2 w-max max-w-[92%] -translate-x-1/2 rounded-2xl bg-black/75 px-4 py-2 text-center text-[0.9375rem] leading-snug text-white">The live picture is not available right now, so this one is drawn.</p>}
+      {drawn && <p role="status" className="absolute bottom-0 left-1/2 w-max max-w-[92%] -translate-x-1/2 rounded-2xl bg-black/75 px-4 py-2 text-center text-[0.9375rem] leading-snug text-white">The live picture is not available right now, so this one is drawn.</p>}
       {feed === 'flares' && regions.map((r) => {
         const { color } = severityFromFlare(r.best)
         const on = region?.id === r.id
@@ -254,6 +256,7 @@ const SpaceWeather = () => {
   const [day, setDay] = useState(null)       // index of the chosen bar
   const [regionId, setRegionId] = useState(null)
   const [updated, setUpdated] = useState(null)
+  const [drawn, setDrawn] = useState({}) // which of the three pictures are only a drawing
   const abortRef = useRef(null)
 
   const fetchAll = useCallback(async () => {
@@ -310,7 +313,8 @@ const SpaceWeather = () => {
   const listed = useMemo(() => (day == null ? events : events.filter((e) => 29 - Math.floor((Date.now() - Date.parse(e.date)) / DAY) === day)), [events, day])
   const shown = useReveal(listed, { key: `${tab}|${day}`, step: 30 })
   const pickTab = (key) => { setTab(key); setDay(null) }
-  const { unit, says } = FEEDS[tab]
+  const { unit } = FEEDS[tab]
+  const says = FEEDS[tab][drawn[tab] ? 'drawnSays' : 'says']
 
   return (
     <div className="space-y-8">
@@ -336,7 +340,7 @@ const SpaceWeather = () => {
 
       <Stage label={FEEDS[tab].label} className="!bg-black">
         <div className="grid items-center lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <Sun feed={tab} regions={regions} region={region} onRegion={setRegionId} />
+          <Sun feed={tab} regions={regions} region={region} onRegion={setRegionId} drawn={drawn[tab]} onDrawn={(feed, is) => setDrawn((now) => ({ ...now, [feed]: is }))} />
           <div className="min-w-0 space-y-8 p-5 pt-2 sm:p-8 lg:pl-4 lg:pr-10">
             {loading ? <div className="relative h-72 overflow-hidden rounded-2xl"><StageWait>Reading the last 30 days</StageWait></div> : (
               <>
