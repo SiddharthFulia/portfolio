@@ -23,8 +23,6 @@ import { useWorkerBusy } from '../hooks/useWorkerStatus'
 // localStorage key — persists the in-flight enhancement across refreshes
 const INFLIGHT_KEY = 'sid-imgenh-inflight'
 
-// A fifth one, VisionAI in components/aitools, explains a picture. It needs Gemini
-// and is off to save cost.
 const TABS = [
   { key: 'generate', label: 'Fix a photo' },
   { key: 't2i', label: 'Make one' },
