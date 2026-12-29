@@ -41,3 +41,48 @@ export const DrawnDog = memo(function DrawnDog({ name = '' }) {
     </svg>
   )
 })
+
+/* ── A dish from above, and what goes into it ── */
+const FOODS = [
+  [/tomato|chil|hot ?sauce|ketchup|passata|paprika|strawberr|raspberr|beetroot|harissa|cherry|red /i, '#c9432f'],
+  [/carrot|pumpkin|squash|apricot|orange|salmon|prawn|shrimp|sweet potato/i, '#e08a3c'],
+  [/lemon|butter|chee|egg|corn|banana|mustard|saffron|turmeric|oil|honey|parmesan|cheddar/i, '#e6bf4b'],
+  [/basil|parsley|coriander|cilantro|spinach|lettuce|lime|pea|broccoli|cabbage|avocado|thyme|mint|celery|leek|spring onion|green|cucumber|oregano|dill|courgette|bay|sage|rosemary|kale/i, '#6f9b45'],
+  [/beef|lamb|pork|soy|choco|cinnamon|cumin|coffee|mushroom|stock|nut|bacon|sausage|bread|date|vinegar|brown|clove|ginger/i, '#8d5b36'],
+]
+const foodHue = (name) => FOODS.find(([is]) => is.test(name))?.[1] || '#e6d9bd'
+const SPOTS = [[74, 70, 9], [128, 82, 7], [96, 118, 10], [138, 126, 8], [66, 124, 6], [104, 60, 6], [120, 146, 7], [84, 148, 6], [148, 100, 5]]
+
+export const DrawnDish = memo(function DrawnDish({ name = '', bare = false }) {
+  const seed = seedOf(name)
+  const [sauce, bits] = of([['#b5552b', '#e9b44c'], ['#d99a3e', '#7da04b'], ['#8a4a2c', '#e8dcc0'], ['#7f9a4a', '#efe3c4'], ['#e3cf9b', '#c9432f'], ['#c9432f', '#8bb055']], seed)
+  const pie = /pie|tart|cake|pizza|quiche|cheesecake|brownie|flan|pancake/i.test(name)
+  const pasta = /pasta|spaghetti|noodle|linguine|fettuc|tagliat|ramen|lo mein|pad thai|macaroni|lasagn/i.test(name)
+  return (
+    <svg viewBox={bare ? '38 38 124 124' : '0 0 200 200'} {...fill} style={{ background: bare ? sauce : `linear-gradient(150deg, hsl(${20 + (seed % 5) * 6} 34% 34%), hsl(${16 + (seed % 5) * 6} 38% 20%))` }}>
+      {!bare && (
+        <>
+          <path d="M22 60v80M16 60v18c0 8 12 8 12 0V60M178 60c-8 8-8 34 0 38v42" fill="none" stroke="#d9d3c7" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="100" cy="106" r="72" opacity=".35" /><circle cx="100" cy="100" r="72" fill="#f4f0e8" /><circle cx="100" cy="100" r="58" fill="#e4ddd0" />
+        </>
+      )}
+      <circle cx="100" cy="100" r={bare ? 90 : 53} fill={sauce} />
+      {pasta && [0, 1, 2, 3, 4].map((i) => <ellipse key={i} cx="100" cy="100" rx={44 - i * 8} ry={38 - i * 7} fill="none" stroke="#f0d58c" strokeWidth="5" transform={`rotate(${i * 37} 100 100)`} />)}
+      {SPOTS.map(([x, y, r], i) => ((seed >> i) & 1 || i < 5 ? <circle key={i} cx={x} cy={y} r={r} fill={i % 3 === 2 ? '#fff4dc' : bits} opacity=".92" /> : null))}
+      {pie && <path d="M100 100V47M100 100l46 26M100 100l-46 26M100 100V153M100 100l46-26M100 100l-46-26" stroke="#5c2f18" strokeWidth="2.5" opacity=".55" />}
+      <path d="M92 92c2-14 18-16 24-8-2 12-14 16-24 8zM108 104c12-4 20 6 16 14-10 2-16-4-16-14z" fill="#5f8b3a" />
+      <path d="M58 76c10-20 34-28 54-22" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".35" />
+    </svg>
+  )
+})
+
+/** One ingredient in a small bowl. */
+export const DrawnPart = memo(function DrawnPart({ name }) {
+  const hue = foodHue(name)
+  return (
+    <svg viewBox="0 0 100 100" className="block h-full w-full">
+      <circle cx="50" cy="50" r="38" fill="#d8cdbb" /><circle cx="50" cy="48" r="37" fill="#f3ece0" /><circle cx="50" cy="49" r="29" fill={hue} />
+      {[[38, 40, 6], [58, 36, 5], [62, 56, 7], [42, 60, 6], [50, 49, 5]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill={i % 2 ? '#fff' : '#000'} opacity={i % 2 ? 0.28 : 0.14} />)}
+    </svg>
+  )
+})

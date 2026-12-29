@@ -8,10 +8,12 @@
 //   GET  /search.php?s=<q>                      → search by name
 
 import { useState, useEffect, useRef } from 'react'
-import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
+import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad, useReveal } from '../ui'
 import { Draw } from '../redesign/motion'
-import { Dialog, FilterChips, FriendlyError, Notice, SearchField, Stage, StageWait, dialogPicture, dialogTitle } from '../science/ModuleShell'
+import { Dialog, FilterChips, FriendlyError, Notice, SearchField, Stage, StageWait, dialogBox, dialogTitle } from '../science/ModuleShell'
 import Tile from './Tile'
+import { DrawnDish, DrawnPart } from './drawn'
+import { pictureReady } from './pictureReady'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import './explore.css'
 
@@ -63,7 +65,6 @@ const downloadImage = async (url, name) => {
   }
 }
 
-const hide = (e) => { e.currentTarget.style.visibility = 'hidden' }
 
 const AROUND = 14
 function Table({ dish, busy, onOpen, onNext }) {
@@ -76,7 +77,7 @@ function Table({ dish, busy, onOpen, onNext }) {
       <div className="grid items-center lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
         <div className="p-3 sm:p-6">
           <div className="food-table mx-auto w-full max-w-[34rem]">
-            <img key={dish.idMeal} src={dish.strMealThumb} alt={dish.strMeal} className="food-plate food-served h-[60%] w-[60%] object-cover" />
+            <OutsidePicture key={dish.idMeal} src={dish.strMealThumb} alt={dish.strMeal} className="food-plate food-served h-[60%] w-[60%] object-cover" fallback={<DrawnDish bare name={dish.strMeal} />} />
             <Draw on={dish.idMeal}>
               <div>
                 {around.map(({ name, measure }, i) => (
@@ -86,7 +87,7 @@ function Table({ dish, busy, onOpen, onNext }) {
                     onPointerEnter={(e) => e.pointerType === 'mouse' && setHeld(i)} onPointerLeave={(e) => e.pointerType === 'mouse' && setHeld(null)}
                     onFocus={() => setHeld(i)} onBlur={() => setHeld(null)} onClick={() => setHeld(i)}
                   >
-                    <img src={partPicture(name)} alt="" width={200} height={200} onError={hide} />
+                    <OutsidePicture src={partPicture(name)} width={200} height={200} fallback={<DrawnPart name={name} />} />
                   </button>
                 ))}
               </div>
@@ -118,7 +119,7 @@ function Needs({ parts }) {
       {parts.map(({ name, measure }, i) => (
         <li key={i}>
           <button type="button" aria-pressed={got.has(i)} onClick={() => flip(i)} className="flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left transition-colors hover:bg-ink-1/[0.05]">
-            <img src={partPicture(name)} alt="" width={40} height={40} loading="lazy" onError={hide} className={`h-10 w-10 shrink-0 object-contain transition-opacity ${got.has(i) ? 'opacity-30' : ''}`} />
+            <OutsidePicture src={partPicture(name)} width={40} height={40} loading="lazy" fallback={<DrawnPart name={name} />} className={`h-10 w-10 shrink-0 object-contain transition-opacity ${got.has(i) ? 'opacity-30' : ''}`} />
             <span className={`min-w-0 flex-1 break-words text-body font-medium ${got.has(i) ? 'text-ink-3 line-through' : 'text-ink-1'}`}>{name}</span>
             <span className={`max-w-[45%] break-words text-right text-[0.9375rem] ${got.has(i) ? 'text-ink-3 line-through' : 'text-ink-2'}`}>{measure}</span>
           </button>
@@ -133,7 +134,7 @@ function Recipe({ meal, failed, picture, name, onRetry, onClose }) {
   const steps = meal ? stepsOf(meal) : []
   const button = 'min-h-[48px] !rounded-full !px-6'
   return (
-    <Dialog label={name} onClose={onClose} picture={<img src={picture} alt={name} className={`${dialogPicture} !object-cover`} />}>
+    <Dialog label={name} onClose={onClose} picture={<OutsidePicture src={picture} alt={name} className={`${dialogBox} !object-cover`} fallback={<DrawnDish name={name} />} />}>
       <h2 className={dialogTitle}>{name}</h2>
       {failed ? <FriendlyError error="It did not load" onRetry={onRetry} /> : !meal ? (
         <div role="status" aria-label="Loading the recipe" className="space-y-4 pt-2"><Bone className="h-5 w-1/2" />{Array.from({ length: 7 }, (_, i) => <Bone key={i} className="h-10 w-full" />)}</div>
@@ -185,7 +186,7 @@ const FoodGallery = () => {
     setServing(true)
     const next = await oneAtRandom()
     // The next plate is only carried in once its photo is there.
-    if (next) await new Promise((done) => { const pic = new Image(); pic.onload = pic.onerror = done; pic.src = next.strMealThumb })
+    if (next) await pictureReady(next.strMealThumb, 3000)
     setDish((now) => next || now || false)
     setServing(false)
   }
@@ -230,7 +231,7 @@ const FoodGallery = () => {
       >
         {shown.items.map(m => (
           <Tile key={m.idMeal} onClick={() => openRecipe(m)}>
-            <span className="block overflow-hidden"><img src={`${m.strMealThumb}/medium`} alt="" width={500} height={500} loading="lazy" className="aspect-square w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" /></span>
+            <span className="block overflow-hidden"><OutsidePicture src={`${m.strMealThumb}/medium`} width={500} height={500} loading="lazy" className="aspect-square w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" fallback={<DrawnDish name={m.strMeal} />} /></span>
             <span className="block break-words p-4 text-[1.0625rem] font-semibold leading-snug text-ink-1">{m.strMeal}</span>
           </Tile>
         ))}
