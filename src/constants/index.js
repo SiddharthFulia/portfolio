@@ -281,7 +281,7 @@ export const projects = [
     },
     {
         name: 'rag-cinematic',
-        description: 'RAG pipeline over film scripts and shot lists. Scene-aware chunking, character embeddings, and retrieval tuned for narrative continuity.',
+        description: 'RAG over film scripts in Fountain, Final Draft, PDF or text. Splits them by scene and answers through Groq with scene and page citations.',
         link: 'https://github.com/SiddharthFulia/rag-cinematic',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
