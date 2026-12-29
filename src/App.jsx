@@ -602,6 +602,14 @@ const antdTheme = (mode) => ({
   components: ANTD_COMPONENTS,
 });
 
+/* Modal.confirm() and message.*() are drawn outside the app and would know no
+ * theme: a white box on the dark page. */
+ConfigProvider.config({
+  holderRender: (children) => (
+    <ConfigProvider theme={antdTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark')}>{children}</ConfigProvider>
+  ),
+});
+
 const App = () => {
   const mode = useSiteTheme();
   useEffect(() => { installPerfTier(); installScrollPerf(); installGlassGating(); installRoutePrefetch(); }, []);
