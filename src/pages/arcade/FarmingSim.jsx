@@ -385,7 +385,7 @@ export default function FarmingSim() {
               <div className="text-[11px] uppercase tracking-widest text-ink-1/40">Seeds</div>
               <span className="text-sm text-amber-300 font-mono inline-flex items-center gap-1.5"><Coins size={16} aria-hidden="true" />{gold}g</span>
             </div>
-            <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+            <div className="space-y-1.5">
               {CROP_IDS.filter((id, i) => i < cfg.cropCount || seeds[id] > 0).map((id) => {
                 const c = CROPS[id]
                 const own = seeds[id] || 0
@@ -396,7 +396,8 @@ export default function FarmingSim() {
                     <button
                       type="button"
                       onClick={() => setSeedSel(id)}
-                      className="flex-1 text-left flex items-center gap-2"
+                      aria-pressed={isPicked}
+                      className="flex-1 min-h-11 text-left flex items-center gap-2"
                     >
                       <span className="text-lg leading-none">{c.icon}</span>
                       <div className="flex-1 min-w-0">
@@ -404,7 +405,7 @@ export default function FarmingSim() {
                           {c.name}
                           {!inSeason && <span className="text-[9px] text-ink-1/40 border border-white/15 rounded px-1">off</span>}
                         </div>
-                        <div className="text-[10px] text-ink-1/50">
+                        <div className="text-xs text-ink-2">
                           seed {c.seed}g · sell {c.sell}g · {c.time}h grow
                         </div>
                       </div>
@@ -414,7 +415,8 @@ export default function FarmingSim() {
                       type="button"
                       onClick={() => buySeed(id)}
                       disabled={gold < c.seed}
-                      className={`px-2 py-1 rounded text-[11px] font-semibold border ${gold >= c.seed ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25' : 'border-line bg-white/5 text-ink-1/30 cursor-not-allowed'}`}
+                      aria-label={`Buy ${c.name}`}
+                      className={`min-h-11 min-w-12 px-3 rounded-lg text-sm font-semibold border ${gold >= c.seed ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25' : 'border-line bg-white/5 text-ink-1/30 cursor-not-allowed'}`}
                     >
                       Buy
                     </button>
@@ -445,7 +447,8 @@ export default function FarmingSim() {
                     <button
                       type="button"
                       onClick={() => sellCrop(id)}
-                      className="px-2 py-0.5 rounded border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-[10px] font-semibold"
+                      aria-label={`Sell ${c.name}`}
+                      className="min-h-11 min-w-12 px-3 rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-sm font-semibold"
                     >Sell</button>
                   </div>
                 )
