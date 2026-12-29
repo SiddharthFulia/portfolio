@@ -7,10 +7,10 @@
 // the extracted palette.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Upload, Tag } from 'antd'
+import { Upload } from 'antd'
 import { Button } from '../ui'
 import {
-  InboxOutlined, ThunderboltFilled, CameraOutlined, PictureOutlined,
+  ThunderboltFilled, CameraOutlined, PictureOutlined,
   CopyOutlined, DownloadOutlined, ReloadOutlined,
   CheckCircleFilled, CloseCircleOutlined, LinkOutlined, IdcardOutlined,
 } from '@ant-design/icons'
@@ -23,7 +23,7 @@ import { LuxeLoader } from '../loaders'
 import { Arrive, Fill, Result } from '../redesign/motion'
 
 function FieldHelp({ children }) {
-  return <p className='text-[11px] text-ink-2 mt-1 leading-snug'>{children}</p>
+  return <p className='mt-1.5 text-sm leading-snug text-ink-2'>{children}</p>
 }
 
 // Render a QR onto a canvas using the supplied style. Stripped-down copy
@@ -451,117 +451,89 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
   }
 
   return (
-    <div className='space-y-4'>
-      {/* Intro */}
-      <div className='luxe-glass p-4 border border-accent-fuchsia/20 bg-accent-fuchsia/[0.03]'>
-        <div className='flex items-start gap-3'>
-          <ThunderboltFilled className='text-accent-fuchsia text-lg mt-0.5' />
-          <div>
-            <div className='font-bold text-sm text-ink-1'>Deep vision analysis</div>
-            <FieldHelp>
-              Caption, palette, text, and semantic tags for any image.
-            </FieldHelp>
-          </div>
-        </div>
-      </div>
-
-      {/* Upload / camera row */}
-      <div className='luxe-glass p-5'>
-        <div className='flex items-center gap-2 mb-3'>
-          <h2 className='font-bold text-lg'>1. Bring an image</h2>
-        </div>
-
-        <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-          <div className='md:col-span-2 flex flex-col'>
-            {/* The dragger is height:100%; this box keeps it from pushing the rest out of the card. */}
+    <div className='flex flex-col gap-16'>
+      <section aria-labelledby='vision-in'>
+        <div className='grid gap-x-14 gap-y-8 lg:grid-cols-12'>
+          <div className='lg:col-span-7'>
             {cameraOn ? (
-              <div className='rounded-lg border border-line bg-black/60 overflow-hidden aspect-video flex items-center justify-center'>
+              <div className='flex aspect-video items-center overflow-hidden rounded-3xl bg-black justify-center'>
                 <video ref={videoRef} autoPlay playsInline muted className='w-full h-full object-cover' />
               </div>
             ) : (
-              <div className='flex-1 min-h-0'>
-                <Upload.Dragger {...uploadProps} className='!bg-ink-1/[0.02] !border-line'>
-                  <p className='ant-upload-drag-icon'>
-                    <InboxOutlined style={{ color: 'var(--accent)' }} />
-                  </p>
-                  <p className='ant-upload-text !text-ink-1 font-bold'>
-                    Drop, click, or paste. Anything visual.
-                  </p>
-                  <p className='ant-upload-hint !text-ink-2'>
-                    JPEG / PNG / WebP · up to 8 MB.
-                  </p>
+                <Upload.Dragger {...uploadProps} className='drop-zone' aria-label='Choose a picture'>
+                  {preview
+                    ? <Result on={preview} how='focus'><img src={preview} alt='Your picture' className='mx-auto max-h-[340px] max-w-full rounded-xl object-contain' /></Result>
+                    : (
+                      <span className='flex flex-col items-center gap-4 px-6 py-10'>
+                        <span className='grid h-16 w-16 place-items-center rounded-2xl bg-accent/10 text-2xl text-accent'><PictureOutlined /></span>
+                        <span className='text-h3 font-semibold text-ink-1'>Drop, click or paste a picture</span>
+                        <span className='text-sm text-ink-2'>JPEG, PNG or WebP, up to 8 MB</span>
+                      </span>
+                    )}
                 </Upload.Dragger>
-              </div>
             )}
-            <div className='flex flex-wrap gap-2 mt-3'>
+            <div className='mt-4 flex flex-wrap items-center gap-2'>
               {!cameraOn ? (
-                <Button variant='ghost' icon={<CameraOutlined />} onClick={startCamera}>
+                <Button className='!min-h-[44px]' icon={<CameraOutlined />} onClick={startCamera}>
                   Use camera
                 </Button>
               ) : (
                 <>
-                  <Button variant='primary' icon={<CameraOutlined />} onClick={captureFromCamera}>
-                    Snap
+                  <Button variant='primary' className='!min-h-[44px]' icon={<CameraOutlined />} onClick={captureFromCamera}>
+                    Take the picture
                   </Button>
-                  <Button variant='ghost' onClick={stopCamera}>Cancel</Button>
+                  <Button className='!min-h-[44px]' onClick={stopCamera}>Cancel</Button>
                 </>
               )}
               {preview && (
                 <Button
-                  variant='ghost'
+                  variant='subtle' className='!min-h-[44px]'
                   icon={<ReloadOutlined />}
                   onClick={() => { setFile(null); setPreview(''); setResult(null); setExtraction(null); setError('') }}>
                   Clear
                 </Button>
               )}
             </div>
-            <FieldHelp>Tip: press Ctrl/Cmd + V anywhere on this tab to paste a screenshot.</FieldHelp>
           </div>
 
-          <div className='flex flex-col gap-3'>
-            <div className='rounded-lg border border-line bg-surface-2 overflow-hidden aspect-square flex items-center justify-center'>
-              {preview
-                ? <Result on={preview} how='focus'><img src={preview} alt='Vision preview' className='w-full h-full object-cover' /></Result>
-                : <div className='text-ink-2 text-sm text-center px-4'>
-                    <PictureOutlined className='text-2xl mb-2 block' />
-                    Preview appears here.
-                  </div>}
-            </div>
+          <div className='lg:col-span-5'>
+            <h2 id='vision-in' className='text-h2 font-semibold text-ink-1'>A code from any <span className='serif-accent text-grad'>picture</span></h2>
+            <p className='mt-3 text-body text-ink-2'>
+              The picture is described, its colours, text and subject are read, and a matching code is drawn from them. It takes three to five seconds.
+            </p>
             <Button
               variant='primary'
+              className='mt-6 !min-h-[52px] !px-7 !text-base'
               icon={<ThunderboltFilled />}
               loading={analyzing}
               disabled={!file || analyzing}
-              onClick={runAnalyze}
-              block>
-              {analyzing ? 'Analysing…' : 'Analyse'}
+              onClick={runAnalyze}>
+              {analyzing ? 'Looking at it…' : 'Read the picture'}
             </Button>
-            <FieldHelp>
-              One click to caption, colour-sample, read text, and detect subjects in the image.
-            </FieldHelp>
+            {!file && <p className='mt-3 text-sm text-ink-2'>Choose a picture first. Ctrl + V works too.</p>}
           </div>
         </div>
 
         {/* Progressive loader */}
         {analyzing && (
-          <div className='mo-unfold mt-4 rounded-xl border border-line bg-surface-2 p-5 flex flex-col items-center gap-3'>
+          <div className='mo-unfold mt-6 flex flex-col items-center gap-3 rounded-3xl bg-surface-1 p-8'>
             <LuxeLoader variant='cosmos' size='md' />
             <div className='text-center'>
               <div key={statusIdx} className='mo-rise font-bold text-accent-fuchsia text-sm'>{STATUS_MESSAGES[statusIdx]}</div>
               {elapsedSec >= 2 && (
-                <FieldHelp>This usually takes 3–5 seconds.</FieldHelp>
+                <FieldHelp>Almost there.</FieldHelp>
               )}
             </div>
           </div>
         )}
 
         {error && (
-          <div role='alert' className='mo-unfold mt-4 rounded-lg border border-rose-brand/40 bg-rose-brand/10 p-3 text-sm'>
+          <div role='alert' className='mo-unfold mt-5 rounded-2xl bg-rose-brand/10 p-4 text-sm'>
             <CloseCircleOutlined className='text-rose-brand mr-2' />
             {error}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Result panel */}
       <AnimatePresence>
@@ -572,11 +544,11 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.3 }}
-            className='luxe-glass p-5'>
+            className='order-3 rounded-3xl bg-surface-1 p-5 shadow-[inset_0_0_0_1px_var(--line)] sm:p-8'>
             <div className='flex items-center justify-between mb-4'>
-              <h2 className='font-bold text-lg'>2. What we saw</h2>
+              <h2 className='text-h2 font-semibold text-ink-1'>What it <span className='serif-accent text-grad'>saw</span></h2>
               {result.elapsedMs != null && (
-                <div className='text-[11px] text-ink-2'>{(result.elapsedMs / 1000).toFixed(1)}s</div>
+                <div className='text-sm text-ink-2'>{(result.elapsedMs / 1000).toFixed(1)}s</div>
               )}
             </div>
 
@@ -586,7 +558,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                 {result.warnings.map((w, i) => (
                   <span
                     key={i}
-                    className='px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-[11px]'>
+                    className='px-3 py-1 rounded-full bg-accent/10 border border-accent/30 text-accent text-sm'>
                     {w}
                   </span>
                 ))}
@@ -596,35 +568,36 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {/* Caption */}
             {result.caption && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-accent font-bold mb-1'>Caption</div>
+                <div className='text-sm font-semibold text-ink-1 mb-1'>Caption</div>
                 <div key={result.caption} className='mo-type text-xl md:text-2xl font-bold text-grad leading-tight'>
                   {result.caption}
                 </div>
               </div>
             )}
 
+            <div className='gap-x-14 lg:columns-2 [&>div]:break-inside-avoid'>
             {/* Semantic tags */}
             {Array.isArray(result.tags) && result.tags.length > 0 && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Semantic tags</div>
+                <div className='text-sm font-semibold text-ink-1 mb-2'>Closest words</div>
                 <div className='flex flex-col gap-1'>
                   {result.tags.slice(0, 5).map((t, i) => (
                     <TagBar key={i} label={t.label} score={t.score} />
                   ))}
                 </div>
-                <FieldHelp>Top matches ranked by confidence.</FieldHelp>
+                
               </div>
             )}
 
             {/* Detected subjects */}
             {Array.isArray(result.subjects) && result.subjects.length > 0 && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Detected subjects</div>
+                <div className='text-sm font-semibold text-ink-1 mb-2'>Detected subjects</div>
                 <div className='flex flex-wrap gap-1'>
                   {result.subjects.map((s, i) => (
                     <span
                       key={i}
-                      className='px-2 py-0.5 rounded-full bg-surface-2 border border-line text-[12px]'
+                      className='px-2 py-0.5 rounded-full bg-surface-2 border border-line text-sm'
                       title={s.score != null ? `${Math.round(s.score * 100)}%` : ''}>
                       {s.label}{s.score != null && (
                         <span className='ml-1 text-ink-2'>{Math.round(s.score * 100)}%</span>
@@ -639,7 +612,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {Array.isArray(result.ocr?.lines) && result.ocr.lines.length > 0 && (
               <div className='mb-5'>
                 <div className='flex items-center justify-between mb-2'>
-                  <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold'>
+                  <div className='text-sm font-semibold text-ink-1'>
                     Extracted text {result.ocr?.confidence != null && (
                       <span className='ml-2 text-ink-2 normal-case'>
                         confidence {Math.round(result.ocr.confidence * 100)}%
@@ -655,14 +628,13 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                 <div data-lenis-prevent className='rounded-lg border border-line bg-surface-2 divide-y divide-line max-h-56 overflow-y-auto'>
                   {result.ocr.lines.map((line, i) => (
                     <div key={i} className='flex items-center gap-2 px-3 py-2 text-sm'>
-                      <span className='flex-1 font-mono text-[12px] truncate' title={line}>{line}</span>
-                      <button
-                        type='button'
+                      <span className='flex-1 font-mono text-sm truncate' title={line}>{line}</span>
+                      <Button variant='bare'
                         onClick={() => copyLine(line)}
                         className='text-ink-2 hover:text-accent transition'
                         title='Copy line'>
                         <CopyOutlined />
-                      </button>
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -672,34 +644,33 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {/* Palette */}
             {Array.isArray(result.palette) && result.palette.length > 0 && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Dominant palette</div>
+                <div className='text-sm font-semibold text-ink-1 mb-2'>Dominant palette</div>
                 <Arrive how='deal' watch={result.palette.map((c) => c.hex).join()}>
                 <div className='flex flex-wrap gap-3'>
                   {result.palette.slice(0, 6).map((c, i) => (
                     <div key={i} className='flex flex-col items-center gap-1'>
-                      <button
-                        type='button'
+                      <Button variant='bare'
                         onClick={() => copyLine(c.hex)}
                         className='w-14 h-14 rounded-full shadow-inner ring-1 ring-line-strong hover:ring-accent/60 transition'
                         style={{ background: c.hex }}
                         title={`${c.hex} · ${Math.round((c.weight || 0) * 100)}%`}
                       />
-                      <span className='font-mono text-[10px] text-ink-2 uppercase'>{c.hex}</span>
+                      <span className='font-mono text-sm text-ink-2 uppercase'>{c.hex}</span>
                       {c.weight != null && (
-                        <span className='text-[10px] text-ink-2'>{Math.round(c.weight * 100)}%</span>
+                        <span className='text-sm text-ink-2'>{Math.round(c.weight * 100)}%</span>
                       )}
                     </div>
                   ))}
                 </div>
                 </Arrive>
-                <FieldHelp>Click a swatch to copy its hex. The top two drive the QR gradient below.</FieldHelp>
+                <FieldHelp>Press a colour to copy it. The first two colour the code below.</FieldHelp>
               </div>
             )}
 
             {/* Face insights */}
             {result.faces && result.faces.count > 0 && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>
+                <div className='text-sm font-semibold text-ink-1 mb-2'>
                   Face insights <span className='ml-2 text-ink-2 normal-case'>{result.faces.count} detected</span>
                 </div>
                 <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2'>
@@ -710,7 +681,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                       </div>
                       <div className='flex-1 min-w-0'>
                         <div className='text-sm font-bold capitalize'>{f.emotion || 'neutral'}</div>
-                        <div className='text-[11px] text-ink-2'>
+                        <div className='text-sm text-ink-2'>
                           {[f.gender, f.age != null ? `~${Math.round(f.age)} yrs` : null].filter(Boolean).join(' · ')}
                         </div>
                       </div>
@@ -723,7 +694,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             {/* Depth preview */}
             {result.depth?.dataUrl && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Depth</div>
+                <div className='text-sm font-semibold text-ink-1 mb-2'>Depth</div>
                 <div className='rounded-lg overflow-hidden border border-line bg-surface-2 inline-block'>
                   <img src={result.depth.dataUrl} alt='Depth map' className='max-w-[240px] max-h-[240px] object-contain' />
                 </div>
@@ -737,7 +708,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                 click "Use this style". */}
             {extraction?.mask?.png_data_url && (
               <div className='mb-5'>
-                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>
+                <div className='text-sm font-semibold text-ink-1 mb-2'>
                   Extracted subject
                   {extraction.mask.coverage != null && (
                     <span className='ml-2 text-ink-2 normal-case'>
@@ -755,7 +726,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                           className='w-24 h-24 object-contain'
                         />
                       </div>
-                      <span className='text-[10px] text-ink-2'>subject</span>
+                      <span className='text-sm text-ink-2'>subject</span>
                     </div>
                   )}
                   <div className='flex flex-col items-center gap-1'>
@@ -766,7 +737,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                         className='w-24 h-24 object-contain'
                       />
                     </div>
-                    <span className='text-[10px] text-ink-2'>silhouette mask</span>
+                    <span className='text-sm text-ink-2'>outline</span>
                   </div>
                 </div>
                 <div className='flex flex-wrap gap-2 mt-3'>
@@ -774,17 +745,17 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                     View as 3D scene
                   </Button>
                   <Button variant='ghost' icon={<PictureOutlined />} onClick={applySilhouetteOnly}>
-                    Apply to 2D editor
+                    Use in the editor
                   </Button>
                 </div>
-                <FieldHelp>"View as 3D scene" jumps to 3D Scenes → Ink Relief: the cutout becomes the ground and the QR floats above it as raised pillars. The top-down view is the one to scan.</FieldHelp>
+                <FieldHelp>In 3D the cut-out becomes the ground and the code stands above it. Scan the view from above.</FieldHelp>
               </div>
             )}
 
             {/* Aesthetic pills */}
             {result.aesthetic && (
               <div className='mb-2'>
-                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Aesthetic</div>
+                <div className='text-sm font-semibold text-ink-1 mb-2'>Aesthetic</div>
                 <div className='flex flex-wrap gap-2'>
                   {result.aesthetic.warmth != null && (
                     <AestheticPill label={result.aesthetic.warmth > 0.5 ? 'warm' : 'cool'} />
@@ -798,6 +769,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                 </div>
               </div>
             )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -812,10 +784,9 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: 0.1 }}
-            className='luxe-glass p-5'>
+            className='order-2 rounded-3xl bg-surface-1 p-5 shadow-[inset_0_0_0_1px_var(--line)] sm:p-8'>
             <div className='flex items-center gap-2 mb-3'>
-              <h2 className='font-bold text-lg'>3. Suggested QR</h2>
-              <Tag color='gold' className='!rounded-full'>auto</Tag>
+              <h2 className='text-h2 font-semibold text-ink-1'>Your <span className='serif-accent text-grad'>code</span></h2>
             </div>
 
             {/* Payload mode toggle */}
@@ -830,13 +801,13 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                 active={payloadMode === 'url'}
                 onClick={() => setPayloadMode('url')}
                 icon={<LinkOutlined />}
-                label='Encode as URL'
+                label='A link'
               />
               <PayloadModeButton
                 active={payloadMode === 'vcard'}
                 onClick={() => setPayloadMode('vcard')}
                 icon={<IdcardOutlined />}
-                label='Encode as vCard'
+                label='A contact'
               />
             </div>
 
@@ -861,32 +832,32 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                   <div ref={previewRef} className='mx-auto max-w-[280px]' />
                 </div>
                 {!suggestedQrCanvas && <p className='text-sm text-rose-brand'>This payload is too long for one QR code. Shorten it.</p>}
-                <FieldHelp>Rendered with the exact style below — same paint path used by the 2D Editor once you apply it.</FieldHelp>
+                <FieldHelp>This is exactly what the editor will draw.</FieldHelp>
               </div>
 
               {/* Config summary */}
               <div className='space-y-3'>
                 <div>
-                  <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-1'>Payload</div>
-                  <div data-lenis-prevent className='rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] break-all max-h-32 overflow-y-auto'>
+                  <div className='text-sm font-semibold text-ink-1 mb-1'>It says</div>
+                  <div data-lenis-prevent className='rounded-lg border border-line bg-surface-2 p-3 font-mono text-sm break-all max-h-32 overflow-y-auto'>
                     {suggested.payload}
                   </div>
                 </div>
                 <div className='grid grid-cols-2 gap-2'>
-                  <StyleChip label='Cell' value={suggested.state.cellShape} />
-                  <StyleChip label='Eye'  value={suggested.state.eyeShape} />
-                  <StyleChip label='ECC'  value={suggested.state.ecc} />
+                  <StyleChip label='Cells' value={suggested.state.cellShape} />
+                  <StyleChip label='Corners'  value={suggested.state.eyeShape} />
+                  <StyleChip label='Strength'  value={suggested.state.ecc} />
                   <StyleChip label='Angle' value={`${suggested.state.gradientAngle}°`} />
                 </div>
                 <div className='flex items-center gap-3'>
                   <div className='flex flex-col items-center'>
                     <span className='w-8 h-8 rounded-full ring-1 ring-line-strong' style={{ background: suggested.state.fgColor }} />
-                    <span className='font-mono text-[10px] text-ink-2 mt-1'>{suggested.state.fgColor}</span>
+                    <span className='font-mono text-sm text-ink-2 mt-1'>{suggested.state.fgColor}</span>
                   </div>
                   <span className='text-ink-2'>→</span>
                   <div className='flex flex-col items-center'>
                     <span className='w-8 h-8 rounded-full ring-1 ring-line-strong' style={{ background: suggested.state.fgColor2 }} />
-                    <span className='font-mono text-[10px] text-ink-2 mt-1'>{suggested.state.fgColor2}</span>
+                    <span className='font-mono text-sm text-ink-2 mt-1'>{suggested.state.fgColor2}</span>
                   </div>
                 </div>
                 <div className='flex flex-wrap gap-2'>
@@ -897,7 +868,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                     Download PNG
                   </Button>
                 </div>
-                <FieldHelp>"Use this style" pushes cell + eye shapes, both gradient stops, angle, and ECC into the 2D Editor and swaps to that tab.</FieldHelp>
+                <FieldHelp>“Use this style” takes the shapes, colours and strength to the editor.</FieldHelp>
               </div>
             </div>
           </motion.div>
@@ -917,7 +888,7 @@ function TagBar({ label, score = 0 }) {
       <div className='flex-1 h-2 rounded-full bg-surface-2 overflow-hidden'>
         <Fill pct={pct} style={{ background: 'var(--grad)' }} />
       </div>
-      <span className='font-mono text-[11px] text-ink-2 min-w-[2.5rem] text-right'>{pct}%</span>
+      <span className='font-mono text-sm text-ink-2 min-w-[2.5rem] text-right'>{pct}%</span>
     </div>
   )
 }
@@ -925,7 +896,7 @@ function TagBar({ label, score = 0 }) {
 function StyleChip({ label, value }) {
   return (
     <div className='rounded-lg border border-line bg-ink-1/[0.03] px-3 py-2'>
-      <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold'>{label}</div>
+      <div className='text-sm font-semibold text-ink-1'>{label}</div>
       <div className='text-sm font-bold text-ink-1 mt-0.5'>{value}</div>
     </div>
   )
@@ -933,7 +904,7 @@ function StyleChip({ label, value }) {
 
 function AestheticPill({ label }) {
   return (
-    <span className='px-3 py-1 rounded-full bg-surface-2 border border-line text-[12px] capitalize'>
+    <span className='px-3 py-1 rounded-full bg-surface-2 border border-line text-sm capitalize'>
       {label}
     </span>
   )
@@ -941,18 +912,17 @@ function AestheticPill({ label }) {
 
 function PayloadModeButton({ active, onClick, icon, label }) {
   return (
-    <button
-      type='button'
+    <Button variant='bare'
       aria-pressed={active}
       onClick={onClick}
       className={
-        'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[12px] font-bold border transition ' +
+        'inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors ' +
         (active
-          ? 'bg-gradient-to-r from-accent/20 to-accent-fuchsia/20 border-accent/50 text-ink-1'
+          ? 'border-accent bg-accent/10 text-ink-1'
           : 'bg-ink-1/[0.03] border-line text-ink-2 hover:text-ink-1 hover:border-line-strong')
       }>
       {icon}
       {label}
-    </button>
+    </Button>
   )
 }

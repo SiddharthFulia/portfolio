@@ -9,7 +9,7 @@
 //   4. FE renders a rich analysis card — big subject line, style badge,
 //      motif chips, five colour swatches, three little stat tiles, and a
 //      confidence bar.
-//   5. "Apply suggested style" wires the suggested_qr_style values into
+//   5. "Use this style" wires the suggested_qr_style values into
 //      the parent QRCompiler's editor state and switches back to the 2D
 //      Editor tab so the user immediately sees the live QR redraw.
 //   6. "Use suggested payload" pre-fills the URL / text field with the
@@ -33,7 +33,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Upload, Progress, Tag } from 'antd'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 import {
-  InboxOutlined, ExperimentOutlined, ThunderboltFilled,
+  ExperimentOutlined, ThunderboltFilled,
   ReloadOutlined, DownloadOutlined, DeleteOutlined,
   CheckCircleFilled, CloseCircleFilled, InfoCircleOutlined,
   StarFilled, PictureOutlined,
@@ -56,7 +56,7 @@ const EYE_TO_FE   = { square: 'Square', rounded: 'Rounded', leaf: 'Leaf', circle
 
 // Small helper so the field captions read consistently with QRCompiler.
 function FieldHelp({ children }) {
-  return <p className='text-[11px] text-ink-2 mt-1 leading-snug'>{children}</p>
+  return <p className='mt-1.5 text-sm leading-snug text-ink-2'>{children}</p>
 }
 
 // Convert File → data URL for preview (small enough — the endpoint caps at
@@ -283,7 +283,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
     } finally { setOfflineRunning(false) }
   }
 
-  // ─── Apply suggested style ───────────────────────────────────
+  // ─── Use this style ───────────────────────────────────
   const applyStyle = () => {
     const state = toEditorState(analysis)
     if (!state) return
@@ -404,10 +404,10 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
   const showHealthBanner = health && !health.ok
 
   return (
-    <div className='space-y-4'>
+    <div className='flex flex-col gap-16'>
       {/* Health banner — subtle amber, non-blocking. */}
       {showHealthBanner && (
-        <div className='luxe-glass p-4 border border-accent/30 bg-accent/5'>
+        <div className='rounded-2xl bg-accent/10 p-4'>
           <div className='flex items-start gap-3'>
             <InfoCircleOutlined className='text-accent text-lg mt-0.5' />
             <div>
@@ -421,58 +421,41 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
       )}
 
       {/* Upload + Analyze */}
-      <div className='luxe-glass p-5'>
-        <div className='flex items-center gap-2 mb-3'>
-          <h2 className='font-bold text-lg'>1. Drop your tattoo</h2>
-        </div>
-
-        <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-          <div className='md:col-span-2 flex flex-col'>
-            {/* The dragger is height:100%; this box keeps it from pushing the rest out of the card. */}
-            <div className='flex-1 min-h-0'>
-              <Upload.Dragger {...uploadProps} className='!bg-ink-1/[0.02] !border-line'>
-                <p className='ant-upload-drag-icon'>
-                  <InboxOutlined style={{ color: 'var(--accent)' }} />
-                </p>
-                <p className='ant-upload-text !text-ink-1 font-bold'>
-                  Drop or click. Ink meets algorithm.
-                </p>
-                <p className='ant-upload-hint !text-ink-2'>
-                  JPEG / PNG / WebP · max 8 MB · higher-res = better analysis.
-                </p>
-              </Upload.Dragger>
-            </div>
-            <FieldHelp>
-              Your photo is analysed once, cached by content hash for 24 hours, then discarded. Nothing is written to disk.
-            </FieldHelp>
+      <section aria-labelledby='tattoo-in'>
+        <div className='grid gap-x-14 gap-y-8 lg:grid-cols-12'>
+          <div className='lg:col-span-7'>
+                <Upload.Dragger {...uploadProps} className='drop-zone' aria-label='Choose a picture'>
+                  {preview
+                    ? <Result on={preview} how='focus'><img src={preview} alt='Your tattoo' className='mx-auto max-h-[340px] max-w-full rounded-xl object-contain' /></Result>
+                    : (
+                      <span className='flex flex-col items-center gap-4 px-6 py-10'>
+                        <span className='grid h-16 w-16 place-items-center rounded-2xl bg-accent/10 text-2xl text-accent'><PictureOutlined /></span>
+                        <span className='text-h3 font-semibold text-ink-1'>Drop or choose a tattoo photo</span>
+                        <span className='text-sm text-ink-2'>JPEG, PNG or WebP, up to 8 MB</span>
+                      </span>
+                    )}
+                </Upload.Dragger>
           </div>
-
-          <div className='flex flex-col gap-3'>
-            <div className='rounded-lg border border-line bg-surface-2 overflow-hidden aspect-square flex items-center justify-center'>
-              {preview
-                ? <Result on={preview} how='focus'><img src={preview} alt='Tattoo preview' className='w-full h-full object-cover' /></Result>
-                : <div className='text-ink-2 text-sm text-center px-4'>
-                    <PictureOutlined className='text-2xl mb-2 block' />
-                    Preview appears here.
-                  </div>}
-            </div>
+          <div className='lg:col-span-5'>
+            <h2 id='tattoo-in' className='text-h2 font-semibold text-ink-1'>Ink in, <span className='serif-accent text-grad'>code</span> out</h2>
+            <p className='mt-3 text-body text-ink-2'>
+              Its subject, style, motifs and colours are read in about five seconds, and the code takes them on. The photo is kept for a day so a second try is instant, then it is gone.
+            </p>
             <Button
               variant='primary'
+              className='mt-6 !min-h-[52px] !px-7 !text-base'
               icon={<ThunderboltFilled />}
               loading={analyzing}
               disabled={!file || analyzing || offlineRunning}
-              onClick={runAnalyze}
-              block>
-              {analyzing ? 'Analysing with deep vision…' : 'Analyze tattoo'}
+              onClick={runAnalyze}>
+              {analyzing ? 'Reading the ink…' : 'Read the tattoo'}
             </Button>
-            <FieldHelp>
-              Identifies subject, style, motifs, and colours. Takes ~5 s. Retries within 24 h are cached and instant.
-            </FieldHelp>
+            {!file && <p className='mt-3 text-sm text-ink-2'>Choose a photo first. A sharp, straight one works best.</p>}
           </div>
         </div>
 
         {error && (
-          <div role='alert' className='mo-unfold mt-4 rounded-lg border border-rose-brand/40 bg-rose-brand/10 p-3 text-sm'>
+          <div role='alert' className='mo-unfold mt-5 rounded-2xl bg-rose-brand/10 p-4 text-sm'>
             <div className='flex items-start gap-2'>
               <CloseCircleFilled className='text-rose-brand mt-0.5' />
               <div className='min-w-0 flex-1'>
@@ -492,7 +475,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                       Analyse with deep vision
                     </Button>
                     <FieldHelp>
-                      Runs a general-purpose vision pass. You still get caption, colours, tags, and text — style / subject buckets are approximated.
+                      A general reading: colours and words are exact, style and subject are a guess.
                     </FieldHelp>
                   </div>
                 )}
@@ -500,11 +483,11 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
             </div>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Loading state */}
       {(analyzing || offlineRunning) && (
-        <div className='luxe-glass p-6'>
+        <div className='rounded-3xl bg-surface-1 p-6 shadow-[inset_0_0_0_1px_var(--line)] sm:p-8'>
           <div className='flex items-center gap-4 mb-4'>
             <LuxeLoader variant='tattoo' size='md' label='Analysing with deep vision…' />
             <div className='flex-1 min-w-0'>
@@ -530,10 +513,10 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.35, ease: 'easeOut' }}
-            className='luxe-glass p-5'>
+            className='rounded-3xl bg-surface-1 p-5 shadow-[inset_0_0_0_1px_var(--line)] sm:p-8'>
             <div className='flex items-center justify-between mb-4'>
-              <h2 className='font-bold text-lg'>2. Analysis</h2>
-              <div className='flex items-center gap-2 text-[11px] text-ink-2'>
+              <h2 className='text-h2 font-semibold text-ink-1'>What it <span className='serif-accent text-grad'>saw</span></h2>
+              <div className='flex items-center gap-2 text-sm text-ink-2'>
                 {meta?.cached && <span className='px-2 py-0.5 rounded-full bg-surface-2'>cached</span>}
                 {usingOfflineBackend && (
                   <span className='px-2 py-0.5 rounded-full bg-accent-fuchsia/10 border border-accent-fuchsia/30 text-accent-fuchsia'>
@@ -546,7 +529,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
 
             {/* Subject */}
             <div className='mb-4'>
-              <div className='text-[10px] uppercase tracking-widest text-accent font-bold mb-1'>Subject</div>
+              <div className='text-sm font-semibold text-ink-1 mb-1'>Subject</div>
               <div className='text-2xl md:text-3xl font-bold text-grad leading-tight'>
                 {analysis.subject}
               </div>
@@ -555,30 +538,30 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
             {/* Style + motifs */}
             <div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-4'>
               <div>
-                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Style</div>
+                <div className='text-sm font-semibold text-ink-1 mb-2'>Style</div>
                 <Tag color='magenta' className='!text-sm !py-1 !px-3 !rounded-full'>
                   {analysis.style}
                 </Tag>
-                <FieldHelp>Broad tattoo-culture bucket. Drives the default cell + eye shape choice.</FieldHelp>
+                <FieldHelp>It decides the shape of cells and corners.</FieldHelp>
               </div>
               <div>
-                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Motifs</div>
+                <div className='text-sm font-semibold text-ink-1 mb-2'>Motifs</div>
                 <div className='flex flex-wrap gap-1'>
                   {analysis.motifs.length
                     ? analysis.motifs.map((m, i) => (
-                        <span key={i} className='px-2 py-0.5 rounded-full bg-surface-2 border border-line text-[12px]'>
+                        <span key={i} className='px-2 py-0.5 rounded-full bg-surface-2 border border-line text-sm'>
                           {m}
                         </span>
                       ))
                     : <span className='text-xs text-ink-2'>None detected.</span>}
                 </div>
-                <FieldHelp>Key visual elements the model identified in the piece.</FieldHelp>
+                
               </div>
             </div>
 
             {/* Dominant colors */}
             <div className='mb-4'>
-              <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Dominant palette</div>
+              <div className='text-sm font-semibold text-ink-1 mb-2'>Its colours</div>
               <Arrive how='deal' watch={analysis.dominant_colors.join()}>
               <div className='flex flex-wrap gap-3'>
                 {analysis.dominant_colors.map((c, i) => (
@@ -588,12 +571,12 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                       style={{ background: c }}
                       title={c}
                     />
-                    <span className='font-mono text-[11px] text-ink-2 uppercase'>{c}</span>
+                    <span className='font-mono text-sm text-ink-2 uppercase'>{c}</span>
                   </div>
                 ))}
               </div>
               </Arrive>
-              <FieldHelp>Feeds the QR gradient (primary → secondary) and the swatch chips in the editor.</FieldHelp>
+              <FieldHelp>The first two colour the code.</FieldHelp>
             </div>
 
             {/* Stats trio */}
@@ -605,8 +588,8 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
 
             {/* Confidence bar */}
             <div className='mb-4'>
-              <div className='flex items-center justify-between text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>
-                <span>Model confidence</span>
+              <div className='flex items-center justify-between text-sm font-semibold text-ink-1 mb-2'>
+                <span>How sure it is</span>
                 <span>{Math.round((analysis.confidence || 0) * 100)}%</span>
               </div>
               <Progress
@@ -614,7 +597,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                 showInfo={false}
                 strokeColor={{ from: 'var(--accent)', to: 'var(--fuchsia)' }}
               />
-              <FieldHelp>How sure the model is about the classification. Low = the tattoo photo may be blurry, cropped, or off-style.</FieldHelp>
+              <FieldHelp>A low number often means a blurry or cropped photo.</FieldHelp>
             </div>
 
             {/* Extracted subject — silhouette + thumbnail from the parallel
@@ -622,7 +605,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                 modules take the SHAPE of the tattoo, not just its palette. */}
             {extraction?.mask?.png_data_url && (
               <div className='mb-4'>
-                <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>
+                <div className='text-sm font-semibold text-ink-1 mb-2'>
                   Extracted subject
                   {extraction.mask.coverage != null && (
                     <span className='ml-2 text-ink-2 normal-case'>
@@ -640,7 +623,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                           className='w-24 h-24 object-contain'
                         />
                       </div>
-                      <span className='text-[10px] text-ink-2'>subject</span>
+                      <span className='text-sm text-ink-2'>subject</span>
                     </div>
                   )}
                   <div className='flex flex-col items-center gap-1'>
@@ -651,7 +634,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                         className='w-24 h-24 object-contain'
                       />
                     </div>
-                    <span className='text-[10px] text-ink-2'>silhouette mask</span>
+                    <span className='text-sm text-ink-2'>outline</span>
                   </div>
                 </div>
                 <div className='flex flex-wrap gap-2 mt-3'>
@@ -659,20 +642,20 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                     View as 3D scene
                   </Button>
                   <Button variant='ghost' icon={<PictureOutlined />} onClick={applySilhouetteOnly}>
-                    Apply to 2D editor
+                    Use in the editor
                   </Button>
                 </div>
-                <FieldHelp>"View as 3D scene" jumps to 3D Scenes → Ink Relief: the cutout becomes the ground and the QR floats above it as raised pillars. The top-down view is the one to scan.</FieldHelp>
+                <FieldHelp>In 3D the cut-out becomes the ground and the code stands above it. Scan the view from above.</FieldHelp>
               </div>
             )}
 
             {/* Suggested payload */}
             <div className='mb-4 rounded-lg border border-line bg-ink-1/[0.03] p-3'>
-              <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Suggested payload</div>
-              <div className='font-mono text-[12px] break-all text-ink-1'>
+              <div className='text-sm font-semibold text-ink-1 mb-2'>What the code could say</div>
+              <div className='font-mono text-sm break-all text-ink-1'>
                 {analysis.suggested_qr_payload}
               </div>
-              <FieldHelp>A short URL or text the model thinks fits the tattoo. Toggle below to use it when applying / saving.</FieldHelp>
+              <FieldHelp>A short link or text that fits the tattoo.</FieldHelp>
               <label className='flex items-center gap-2 mt-3 text-sm cursor-pointer'>
                 <input
                   type='checkbox'
@@ -680,7 +663,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                   onChange={(e) => setUsePayload(e.target.checked)}
                   className='w-4 h-4 accent-[var(--accent)]'
                 />
-                Use suggested payload when applying / saving
+                Use it when I apply or save
               </label>
             </div>
 
@@ -691,10 +674,10 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                 icon={<CheckCircleFilled />}
                 disabled={!hasEditorState}
                 onClick={applyStyle}>
-                Apply suggested style
+                Use this style
               </Button>
               <Button variant='ghost' onClick={usePayloadNow} disabled={!analysis.suggested_qr_payload}>
-                Use suggested payload
+                Use this text now
               </Button>
               <Button
                 variant='success'
@@ -705,18 +688,18 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
               </Button>
             </div>
             <FieldHelp>
-              Apply pushes cell shape, eye shape, primary + secondary colours, gradient angle, and ECC into the 2D Editor and switches you back so you see the live QR redraw.
+              The style goes to the editor, where you see the code change.
             </FieldHelp>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Gallery */}
-      <div className='luxe-glass p-5'>
-        <div className='flex items-center justify-between mb-3'>
+      <section aria-labelledby='tattoo-gallery'>
+        <div className='mb-6 flex flex-wrap items-end justify-between gap-4'>
           <div>
-            <h2 className='font-bold text-lg'>3. Tattoo QR gallery</h2>
-            <FieldHelp>Every tattoo QR you have saved from this browser. Filtered server-side by source_kind = tattoo.</FieldHelp>
+            <h2 id='tattoo-gallery' className='text-h2 font-semibold text-ink-1'>Saved <span className='serif-accent text-grad'>ink</span></h2>
+            <p className='mt-1 text-body text-ink-2'>The tattoo codes you saved from this browser.</p>
           </div>
           <Button
             variant='ghost'
@@ -730,27 +713,26 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
           feed={gallery} unit={['tattoo QR', 'tattoo QRs']} first={3} className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'
           skeleton={<div className='space-y-2.5 p-3'><Bone className='h-2.5 w-1/5' /><Bone className='h-3.5 w-3/5' /><Bone className='h-3 w-full' /><Bone className='h-6 w-2/5' /></div>}
           empty={
-            <div className='text-sm text-ink-2 py-6 text-center'>
-              Nothing saved yet. Analyze a tattoo above, then hit "Save this tattoo QR".
+            <div className='py-4 text-body text-ink-2'>
+              Nothing here yet. Read a tattoo above and save the code it makes.
             </div>
           }
         >
           {gallery.items.map((g) => (
-            <div key={g.id} className='luxe-card p-3 flex flex-col gap-2'>
+            <div key={g.id} className='flex flex-col gap-2 rounded-3xl bg-surface-1 p-4 shadow-[inset_0_0_0_1px_var(--line)]'>
               <div className='flex items-start justify-between gap-2'>
                 <div className='min-w-0'>
-                  <span className='text-[10px] uppercase tracking-widest text-accent-fuchsia font-bold'>Tattoo</span>
-                  <div className='font-bold text-sm line-clamp-2 leading-tight' title={g.title || 'Untitled'}>
+                                    <div className='font-bold text-sm line-clamp-2 leading-tight' title={g.title || 'Untitled'}>
                     {g.title || 'Untitled'}
                   </div>
                 </div>
                 {g.hasPng && g.pngDataUrl && (
-                  <img src={g.pngDataUrl} alt='' className='w-12 h-12 rounded object-cover bg-white shrink-0' />
+                  <img src={g.pngDataUrl} alt='' className='h-20 w-20 shrink-0 rounded-xl bg-white object-cover' />
                 )}
               </div>
               {g.sourceMeta && (
                 <>
-                  <div className='text-[11px] text-ink-2 line-clamp-2'>
+                  <div className='text-sm text-ink-2 line-clamp-2'>
                     {g.sourceMeta.subject}
                   </div>
                   <div className='flex flex-wrap gap-1'>
@@ -765,10 +747,10 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                   </div>
                 </>
               )}
-              <div className='font-mono text-[11px] break-all opacity-70 line-clamp-1'>
+              <div className='font-mono text-sm break-all opacity-70 line-clamp-1'>
                 {g.payload}
               </div>
-              <div className='flex items-center justify-between text-[10px] text-ink-2'>
+              <div className='flex items-center justify-between text-sm text-ink-2'>
                 <span>{g.views} view{g.views === 1 ? '' : 's'}</span>
                 <span>{relTime(g.createdAt)}</span>
               </div>
@@ -787,16 +769,16 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
             </div>
           ))}
         </AutoLoad>
-      </div>
+      </section>
     </div>
   )
 }
 
 function StatTile({ label, value }) {
   return (
-    <div className='luxe-glass-soft p-3 text-center'>
-      <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold'>{label}</div>
-      <div className='text-sm font-bold text-accent mt-1 capitalize'>{value || '—'}</div>
+    <div className='rounded-2xl bg-ink-1/[0.04] p-4'>
+      <div className='text-sm font-semibold text-ink-1'>{label}</div>
+      <div className='mt-1 text-base font-semibold capitalize text-ink-1'>{value || '—'}</div>
     </div>
   )
 }
