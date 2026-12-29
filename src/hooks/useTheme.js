@@ -13,9 +13,24 @@ const read = () => {
   }
 };
 
-const apply = (t) => {
+let chosen = null, held = null;
+
+const show = () => {
+  const t = held || chosenTheme();
   document.documentElement.setAttribute('data-theme', t);
   window.dispatchEvent(new CustomEvent('themechange', { detail: { theme: t } }));
+};
+
+const apply = (t) => { chosen = t; show(); };
+
+export const chosenTheme = () => chosen || read();
+
+// A page can show a theme of its own for a while: at the end of /chernobyl it
+// is night. The visitor's choice stays stored; holdTheme(null) gives it back.
+export const holdTheme = (t) => {
+  if (t === held) return;
+  held = t;
+  show();
 };
 
 const reducedMotion = () => {
