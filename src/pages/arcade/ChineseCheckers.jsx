@@ -29,6 +29,7 @@ import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import { nearestHole } from './chinese-checkers/nearest'
 
 const RULES = [
   { heading: 'Goal', body: 'Race all 10 of your pieces from your starting triangle to the opposite triangle across the board. First side to fill their target triangle wins.' },
@@ -374,6 +375,26 @@ export default function ChineseCheckers() {
     setState((s) => applyMove(s, state.selected, node, m.path))
   }, [state, aiThinking, vsAI, reachableMap, soundOn])
 
+  // Which holes a tap can mean right now.
+  const holes = useMemo(() => {
+    const side = vsAI ? HUMAN : state.turn
+    const mine = !state.winner && state.turn === side
+    return BOARD.nodes.map((n, i) => ({
+      x: n.screenX, y: n.screenY,
+      use: !mine ? null : reachableMap.has(i) ? 'land' : state.board[i] !== side ? null : reachableFrom(state.board, i).length ? 'move' : 'stuck',
+    }))
+  }, [state.board, state.turn, state.winner, vsAI, reachableMap])
+  const onBoardClick = (e) => {
+    if (!e.detail) { // pressed by a screen reader: no position, but the hole itself
+      const i = e.target.closest?.('[data-hole]')?.dataset.hole
+      if (i) handleNodeClick(Number(i))
+      return
+    }
+    const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(e.currentTarget.getScreenCTM().inverse())
+    const i = nearestHole(holes, at.x, at.y)
+    if (i >= 0) handleNodeClick(i)
+  }
+
   // AI turn.
   useEffect(() => {
     if (!vsAI || state.winner) return
@@ -470,7 +491,7 @@ export default function ChineseCheckers() {
       }
     >
       <div
-        className="relative w-full flex items-center justify-center p-2 sm:p-5 select-none"
+        className="relative w-full flex items-center justify-center p-0.5 sm:p-5 select-none"
         style={{
           background: 'radial-gradient(ellipse at 50% 30%, rgba(139,69,19,0.15), transparent 60%), linear-gradient(180deg, #170a03 0%, #080402 100%)',
           minHeight: 400,
@@ -480,6 +501,7 @@ export default function ChineseCheckers() {
           viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
           style={fitBoard(VIEW.w, VIEW.h, 76)}
           className="cc-board touch-manipulation"
+          onClick={onBoardClick}
           role="group"
           aria-label="Star board"
         >
@@ -543,7 +565,7 @@ export default function ChineseCheckers() {
             return (
               <g
                 key={i}
-                onClick={() => handleNodeClick(i)}
+                data-hole={i}
                 onKeyDown={usable ? (e) => { if (e.key === 'Enter') { e.preventDefault(); handleNodeClick(i) } } : undefined}
                 role={usable ? 'button' : undefined}
                 tabIndex={usable ? 0 : undefined}
