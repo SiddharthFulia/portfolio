@@ -2,7 +2,6 @@
 // the rest is physics. The canvas sticks to the window behind the footer, so
 // scrolling stays the browser's own business and is only read here.
 import { onThemeChange, currentTheme } from '../../redesign/theme';
-import { getTier } from '../../../lib/perfTier';
 import { blend, buildPrograms, closeGL, openGL, sharpness, token, watchPace } from '../gl';
 import { TILE, paintTile } from '../lightTile';
 import { wordBoxes } from '../wordBoxes';
