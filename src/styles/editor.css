@@ -2,7 +2,8 @@
    Everything starts with ed-. Colours come from the theme tokens; the clips
    mix their hue with the surface, so they stay calm in both themes. */
 
-.ed, .ed-dialog, .ed-menu, .ed-projects {
+.ed, .ed-dialog, .ed-menu, .ed-projects, .ed-finished-list {
+  --font-sans: "Work Sans", sans-serif;   /* the font of the page around it */
   --ed-panel: rgb(var(--surface-1-c));
   --ed-sunk: color-mix(in srgb, rgb(var(--bg-c)) 82%, #000);
   --ed-hover: rgb(var(--ink-1-c) / 0.06);
