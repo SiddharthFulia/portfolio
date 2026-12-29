@@ -33,6 +33,7 @@ import GameShell from '../../components/arcade/GameShell'
 import { useCellSize } from '../../components/arcade/useCellSize'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Button } from '../../components/ui'
 
 const RULES = [
   { heading: 'Goal', body: 'Fill the 9×9 grid so that every row, every column and each of the nine 3×3 boxes contain the digits 1–9 exactly once. The puzzle you start with is guaranteed to have a unique solution.' },
@@ -565,39 +566,15 @@ export default function Sudoku() {
                   <span className="absolute bottom-0.5 right-1 text-[10px] text-ink-1/40 font-normal">{remaining[n]}</span>
                 </button>
               ))}
-              <button
-                onClick={() => selected !== null && setCell(selected, 0)}
-                className="col-span-3 h-10 rounded-lg border bg-white/5 border-line text-ink-1/80 hover:bg-white/10 text-sm font-semibold"
-              >Erase</button>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <button
-              onClick={() => setPencilMode((v) => !v)}
-              className={`h-9 rounded-lg text-xs font-semibold border transition ${pencilMode ? 'bg-fuchsia-500 text-black border-fuchsia-400' : 'bg-white/5 text-ink-1/80 border-line hover:bg-white/10'}`}
-            >
-              Pencil mode: {pencilMode ? 'on' : 'off'}
-            </button>
-            <div className="flex gap-2">
-              <button
-                onClick={undo}
-                disabled={!history.length}
-                className="flex-1 h-9 rounded-lg text-xs font-semibold border bg-white/5 border-line text-ink-1/80 hover:bg-white/10 disabled:opacity-40"
-              >Undo</button>
-              <button
-                onClick={redo}
-                disabled={!future.length}
-                className="flex-1 h-9 rounded-lg text-xs font-semibold border bg-white/5 border-line text-ink-1/80 hover:bg-white/10 disabled:opacity-40"
-              >Redo</button>
-            </div>
-            <button
-              onClick={useHint}
-              disabled={hintsLeft === 0 || selected === null || (selected !== null && isGiven(selected))}
-              className="h-9 rounded-lg text-xs font-semibold border bg-amber-500/80 text-black border-amber-400 hover:bg-amber-400 disabled:opacity-40"
-            >
-              Hint ({hintsLeft} left)
-            </button>
+          <div className="game-tools">
+            <Button onClick={() => selected !== null && setCell(selected, 0)}>Erase</Button>
+            <Button variant={pencilMode ? 'tonal' : 'secondary'} aria-pressed={pencilMode} onClick={() => setPencilMode((v) => !v)}>Notes {pencilMode ? 'on' : 'off'}</Button>
+            <Button onClick={undo} disabled={!history.length}>Undo</Button>
+            <Button onClick={redo} disabled={!future.length}>Redo</Button>
+            <Button variant="primary" className="col-span-2" onClick={useHint} disabled={hintsLeft === 0 || selected === null || isGiven(selected)}>Hint, {hintsLeft} left</Button>
           </div>
         </div>
 
