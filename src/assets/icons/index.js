@@ -15,7 +15,6 @@ import estate from './estate.svg'
 import pricewise from './pricewise.svg'
 import snapgram from './snapgram.svg'
 import summiz from './summiz.svg'
-import threads from './threads.svg'
 import arrow from './arrow.svg'
 import python from './python.svg'
 import cplusplus from './cplusplus.svg'
@@ -32,7 +31,7 @@ export {
     css, express, git, github, javascript, mongodb, mui,
     nextjs, nodejs, react, tailwindcss, typescript,
     car, estate, pricewise, snapgram, summiz,
-    threads, arrow,
+    arrow,
     python, cplusplus, postgresql, pytorch,
     redis, docker, mysql, langchain, openai, rabbitmq,
 }

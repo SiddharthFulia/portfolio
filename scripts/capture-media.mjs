@@ -28,9 +28,6 @@
 //     /codex/<slug> → codex-<slug>, with GAMES=1 or GAME_LOOPS=1. The dark
 //     poster is nudged into motion first (Start/Play click, Enter). Never
 //     Space: it is the pause key in most games.
-//   - passionfruit: a still of https://getpassionfruit.com, one theme. If the
-//     site is unreachable the script writes a branded SVG cover instead and
-//     points the manifest at it.
 //
 // Needs ffmpeg on PATH (poster png→webp conversion + loop encoding) and
 // the playwright devDependency (chromium).
@@ -86,12 +83,6 @@ const SUB_MODULES = [
     .map((id) => ({ path: `/explore/${id}`, title: `Explore · ${id}` })),
 ].map((t) => ({ ...t, postersOnly: true }))
 
-// Off-site surfaces that still get a poster tile (no loop — we don't
-// record third-party sites, just grab a still).
-const EXTERNAL = [
-  { slug: 'passionfruit', url: 'https://getpassionfruit.com', title: 'Passionfruit', postersOnly: true },
-]
-
 function buildTargets() {
   const seen = new Set()
   const targets = []
@@ -106,11 +97,6 @@ function buildTargets() {
     if (seen.has(slug)) continue
     seen.add(slug)
     targets.push({ slug, url: `/codex/${g.slug}`, title: g.title, kind: 'game', postersOnly: !GAME_LOOPS })
-  }
-  for (const e of EXTERNAL) {
-    if (seen.has(e.slug)) continue
-    seen.add(e.slug)
-    targets.push({ ...e, kind: 'route', external: true })
   }
   return FILTER ? targets.filter((t) => t.slug.includes(FILTER)) : targets
 }
@@ -202,15 +188,12 @@ async function wiggle(page, ms) {
 
 async function capturePosters(browser, target) {
   const posters = {}
-  // External sites don't know our theme key — one still is enough, and both
-  // manifest slots point at it so MediaPoster never 404s in light mode.
-  const themes = target.external ? ['dark'] : ['dark', 'light']
-  for (const theme of themes) {
+  for (const theme of ['dark', 'light']) {
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, reducedMotion: 'no-preference' })
-    if (!target.external) await ctx.addInitScript(themeInit(theme))
+    await ctx.addInitScript(themeInit(theme))
     const page = await ctx.newPage()
     try {
-      await page.goto(target.external ? target.url : BASE + target.url, { timeout: 30000 })
+      await page.goto(BASE + target.url, { timeout: 30000 })
       if (theme === 'dark') {
         // full pass: wait out lazy chunks + entrance animations, nudge games
         await settle(page, target.kind)
@@ -231,30 +214,7 @@ async function capturePosters(browser, target) {
       await ctx.close()
     }
   }
-  if (target.external) posters.light = posters.dark
   return posters
-}
-
-// ── branded SVG fallback for external targets that fail to capture ────
-function writeFallbackSvg(target) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="${target.title}">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#f59e0b"/>
-      <stop offset=".5" stop-color="#f43f5e"/>
-      <stop offset="1" stop-color="#d946ef"/>
-    </linearGradient>
-  </defs>
-  <rect width="1600" height="1000" fill="#0a0a0e"/>
-  <rect x="2" y="2" width="1596" height="996" fill="none" stroke="#2a2a33" stroke-width="4"/>
-  <text x="110" y="560" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="150" font-weight="800" letter-spacing="-4" fill="url(#g)">${target.title}</text>
-  <text x="114" y="650" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="44" fill="#9ca3af">${target.url.replace(/^https?:\/\//, '')}</text>
-</svg>
-`
-  const file = path.join(OUT, `${target.slug}.svg`)
-  writeFileSync(file, svg)
-  const href = `/media/${target.slug}.svg`
-  return { title: target.title, poster: { dark: href, light: href } }
 }
 
 async function captureLoop(browser, target) {
@@ -313,14 +273,6 @@ async function main() {
         writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
       } catch (err) {
         console.warn(`  ! ${target.slug} failed: ${err.message}`)
-        // External sites can be offline or block headless browsers — keep
-        // the tile alive with a branded SVG cover (never clobber a poster
-        // from a previous successful run).
-        if (target.external && !manifest[target.slug]?.poster) {
-          manifest[target.slug] = writeFallbackSvg(target)
-          writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
-          console.warn(`  · wrote fallback ${target.slug}.svg`)
-        }
       }
     }
   } finally {

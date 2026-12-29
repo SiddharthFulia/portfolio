@@ -863,13 +863,6 @@
     },
     "video": "/media/codex-fishing-sim.webm"
   },
-  "passionfruit": {
-    "title": "Passionfruit",
-    "poster": {
-      "dark": "/media/passionfruit.dark.webp",
-      "light": "/media/passionfruit.dark.webp"
-    }
-  },
   "science-mars": {
     "title": "Science · mars",
     "poster": {
