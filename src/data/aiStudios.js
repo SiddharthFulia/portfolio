@@ -119,9 +119,9 @@ export const AI_STUDIOS = [
         shelf: "Edit video",
         path: "/ai/video/edit",
         match: ["/ai/video/edit"],
-        blurb: "Trim, crop, join clips and add music.",
+        blurb: "Cut clips together with titles, music and effects.",
         media: "edit",
-        keywords: "video editor edit cut trim ffmpeg",
+        keywords: "video editor edit cut trim timeline titles captions subtitles transitions green screen projects splice",
       },
       {
         id: "montage",
@@ -132,7 +132,7 @@ export const AI_STUDIOS = [
         match: ["/ai/video/edit/advanced"],
         parent: "splice",
         unlisted: true,
-        blurb: "Multi-track timeline with keyframes, colour and effects.",
+        blurb: "A second editor that works only in the browser.",
         media: "edit",
         keywords: "advanced video editor timeline openreel",
       },
@@ -145,7 +145,7 @@ export const AI_STUDIOS = [
         match: ["/ai/video/edit/library"],
         parent: "splice",
         unlisted: true,
-        blurb: "Every video you exported from the editor.",
+        blurb: "Every video you finished in the editor.",
         media: "edit",
         keywords: "video editor edited videos library exports saved",
       },
@@ -306,6 +306,8 @@ export function matchAI(rawPath, search = "") {
 
 export const isAIPath = (pathname) => under(pathname, AI_HOME);
 export const isChatPath = (pathname) => under(pathname, "/ai/chat");
+/** An open project of the video editor: it takes the whole window. */
+export const isEditorPath = (pathname) => under(pathname, "/ai/video/edit/p");
 
 /** Browser-tab title for any /ai URL. */
 export function aiTitle(pathname, search) {

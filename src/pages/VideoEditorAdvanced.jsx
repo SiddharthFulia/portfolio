@@ -1,10 +1,8 @@
 // /ai/video/edit/advanced — Full multi-track timeline editor (OpenReel).
 //
-// The simple ffmpeg editor at /ai/video/edit handles 90 % of common edits
-// (trim + crop + music) and writes straight into the library. This
-// advanced lane gives you the full CapCut-style timeline experience:
-// multi-track video / audio / text, keyframes, color grading, chroma
-// key, transitions, all WebCodecs / WebGPU client-side.
+// The second option beside our own editor at /ai/video/edit, which saves
+// projects and exports on the server. This one is an embedded copy of
+// OpenReel: everything happens in the browser and nothing is saved here.
 //
 // Since OpenReel runs entirely in the browser it doesn't post back
 // to our BE — when you click Export inside the editor the MP4
@@ -15,6 +13,8 @@
 // Re-build the embedded editor after upstream pulls:
 //   pnpm install && pnpm build
 //   replace portfolio/public/video-editor-advanced/* with apps/web/dist/*
+//   build with base "/video-editor-advanced/": with "/" the preloads of
+//   EditorInterface, react, three, zustand and the worker point at /assets
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -102,7 +102,7 @@ export default function VideoEditorAdvanced() {
                 onClick={() => navigate("/ai/video/edit")}
                 className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-lg border border-line-strong bg-surface-1/60 hover:bg-surface-2 text-ink-1 transition-colors"
               >
-                ← Simple editor
+                Back to Splice
               </button>
               <button
                 onClick={() => navigate("/ai/video/edit/library")}
@@ -144,11 +144,11 @@ export default function VideoEditorAdvanced() {
           <div className="rounded-2xl border border-line-strong bg-surface-1 p-6 sm:p-10 text-center">
             <h2 className="text-lg font-semibold text-ink-1">The timeline editor needs a computer</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-2 max-w-md mx-auto">
-              It runs in a wide browser window on a laptop or desktop. The simple
-              editor trims, crops and adds music right here.
+              It runs in a wide browser window on a laptop or desktop. Splice, our
+              own editor, works on this device too.
             </p>
             <Button variant="primary" size="large" className="mt-5 !min-h-[44px]" onClick={() => navigate("/ai/video/edit")}>
-              Open the simple editor
+              Open Splice
             </Button>
           </div>
         )}
