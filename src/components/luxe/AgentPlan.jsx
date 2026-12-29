@@ -180,7 +180,7 @@ export default function AgentPlan({
                   >
                     {/* Task row */}
                     <motion.div
-                      className="group flex items-center px-3 py-1.5 rounded-md"
+                      className="group flex min-h-[44px] items-center px-3 rounded-md"
                       whileHover={{
                         backgroundColor: 'rgba(255,255,255,0.03)',
                         transition: { duration: 0.2 },
@@ -210,8 +210,16 @@ export default function AgentPlan({
                       </motion.div>
 
                       <motion.div
-                        className="flex min-w-0 flex-grow cursor-pointer items-center justify-between"
+                        className="flex min-h-[44px] min-w-0 flex-grow cursor-pointer items-center justify-between"
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={isExpanded}
                         onClick={() => toggleTaskExpansion(task.id)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter' && e.key !== ' ') return
+                          e.preventDefault()
+                          toggleTaskExpansion(task.id)
+                        }}
                       >
                         <div className="mr-2 flex-1 truncate">
                           <span
