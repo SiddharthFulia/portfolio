@@ -23,7 +23,7 @@ const STACK = [
   "Node",
   "Python",
   "Three.js",
-  "Stockfish WASM",
+  "WebAssembly",
   "MediaPipe",
   "ComfyUI",
   "FFmpeg",
@@ -47,14 +47,14 @@ const STATS = [
 // capture is ever missing.
 const FLAGSHIPS = [
   {
-    title: "Chess Engine",
+    title: "Chess",
     tag: "Live · Interactive",
     size: "xl",
     href: "/chess",
     slug: "chess",
     blurb:
-      "Stockfish 17 in WASM — variants, puzzles, clocks, saved games and piece themes, all running in the browser.",
-    stack: ["Stockfish", "WASM", "Web Workers"],
+      "Play an engine that fits your level, ten variants, puzzles and live games with friends. Then watch your game turn into a shape.",
+    stack: ["WASM", "Web Workers", "Three.js"],
   },
   {
     title: "AI Video Studio",
