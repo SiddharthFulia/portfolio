@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Input, Select } from 'antd'
+import { Input, Select, Modal } from 'antd'
 import { DeleteOutlined, EditOutlined, LockOutlined, PlusOutlined, ReloadOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import { createCinemaRender, patchCinemaProject, uploadSourceImage } from '../../api/ai'
 import { notice } from '../../lib/notice'
@@ -9,12 +9,12 @@ import { Button, Slider, WorkerPulse } from '../ui'
 import { Arrive, Roll } from '../redesign/motion'
 import { useLenis } from '../redesign/motion/SmoothScroll'
 import CategoryRail from '../redesign/ui/CategoryRail'
-import { useDialog } from '../aiVideo/StudioTheme'
 import { Choice, Field, SwitchRow } from '../aiVideo/fields'
 import { FIELDS } from './facts'
 import FilmStrip from './FilmStrip'
 import FirstPicture from './FirstPicture'
 import ShotRow from './ShotRow'
+import '../../styles/video-studio.css'
 
 // PlannedShotsPanel — read-only preview of the Groq-split shot prompts
 // + the "Render all shots" button. Clicking creates a cinema_renders
@@ -56,7 +56,6 @@ const FACTS = [
 ]
 
 export default function Storyboard({ project, navigate, onShotsChange, onDiscard }) {
-  const dialog = useDialog()
   const lenis = useLenis()
   const listRef = useRef(null)
   const [facts, setFacts] = useState('world')
@@ -259,7 +258,7 @@ export default function Storyboard({ project, navigate, onShotsChange, onDiscard
   }
 
   const onStart = () => {
-    dialog.confirm({
+    Modal.confirm({
       title: `Render ${project.shotPrompts.length} shots?`,
       content: `They are made one after the other with ${CINEMA_PROVIDERS.find(p => p.id === renderProvider)?.label}${showModePicker ? `, ${CINEMA_MODES.find(m => m.id === renderMode)?.label}` : ''}, then joined into one film. You can close the page and come back.`,
       okText: 'Start',

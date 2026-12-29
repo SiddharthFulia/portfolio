@@ -11,7 +11,6 @@ import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
 import { Button } from "../components/ui";
 import { workerForProvider } from "../lib/workerStatus";
-import StudioTheme from "../components/aiVideo/StudioTheme";
 import { Facts, Film, JobLog, JobStage } from "../components/aiVideo/JobParts";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
@@ -96,7 +95,7 @@ export default function RealismJob() {
     : status === "processing" ? ["Being made", "now"] : ["Waiting for its", "turn"];
 
   return (
-    <StudioTheme>
+    <>
     <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-24 px-4 sm:px-6 overflow-x-clip">
       <AmbientBackdrop hues={["var(--rose)", "var(--cat-ai)"]} />
 
@@ -143,6 +142,6 @@ export default function RealismJob() {
         </p>
       </div>
     </div>
-    </StudioTheme>
+    </>
   );
 }

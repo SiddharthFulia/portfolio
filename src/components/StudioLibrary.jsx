@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { notice } from '../lib/notice'
-import { useDialog } from './aiVideo/StudioTheme'
+import { Modal } from 'antd'
 import { bulk } from '../lib/bulk'
 import { DeleteOutlined, CheckOutlined, AppstoreOutlined, ReloadOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
@@ -33,7 +33,6 @@ export default function StudioLibrary({
   // The filter is mirrored to the URL so refresh keeps the user where they were.
   // `sl` (studio library) prefix avoids collisions with parent state.
   const [filter, setFilter] = useQueryState('slFilter', 'completed')
-  const dialog = useDialog()
   const [selectMode, setSelectMode] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
@@ -61,7 +60,7 @@ export default function StudioLibrary({
   const clearSelection = () => setSelected(new Set())
 
   const askDelete = (item) => {
-    dialog.confirm({
+    Modal.confirm({
       title: 'Delete this for good?',
       content: 'The file goes too. It can not be brought back.',
       okText: 'Delete', okButtonProps: { danger: true }, cancelText: 'Keep', centered: true,
@@ -77,7 +76,7 @@ export default function StudioLibrary({
   const doBulkDelete = () => {
     const ids = Array.from(selected)
     if (!ids.length) { notice.warning('Select at least one item'); return }
-    dialog.confirm({
+    Modal.confirm({
       title: `Delete ${ids.length} for good?`,
       content: 'The files go too. They can not be brought back.',
       okText: 'Delete', okButtonProps: { danger: true }, cancelText: 'Cancel', centered: true,

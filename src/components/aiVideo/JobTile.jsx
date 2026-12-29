@@ -3,6 +3,7 @@
 import { progressOf } from '../../lib/jobProgress'
 import { Fill, Roll } from '../redesign/motion'
 import { plainLog } from './logText'
+import '../../styles/video-studio.css'
 
 const STATE = {
   queued:     { word: 'In the queue', hue: 'var(--cat-ai)' },

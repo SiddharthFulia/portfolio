@@ -39,7 +39,6 @@ import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
 import { Bone, Button, Slider, WorkerPulse, WorkerWait } from "../components/ui";
 import saveVideo from "../components/aiVideo/saveVideo";
-import StudioTheme from "../components/aiVideo/StudioTheme";
 import Monitor from "../components/aiVideo/Monitor";
 import LookPreview from "../components/aiVideo/LookPreview";
 import { Choice, Field } from "../components/aiVideo/fields";
@@ -48,6 +47,7 @@ import { plainLog } from "../components/aiVideo/logText";
 import CategoryRail from "../components/redesign/ui/CategoryRail";
 import { useLenis } from "../components/redesign/motion/SmoothScroll";
 import { Arrive, Result, send } from "../components/redesign/motion";
+import "../styles/video-studio.css";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -421,7 +421,7 @@ export default function Realism() {
   };
 
   return (
-    <StudioTheme>
+    <>
     <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-24 px-4 sm:px-6 overflow-x-clip">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
@@ -607,6 +607,6 @@ export default function Realism() {
         {jobId && logs.length > 0 && <div className="mt-8"><JobLog logs={logs} live={!!running} /></div>}
       </div>
     </div>
-    </StudioTheme>
+    </>
   );
 }

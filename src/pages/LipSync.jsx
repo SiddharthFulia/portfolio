@@ -16,12 +16,13 @@ import Lips from '../components/aiVideo/Lips'
 import { plainLog } from '../components/aiVideo/logText'
 import Monitor from '../components/aiVideo/Monitor'
 import saveVideo from '../components/aiVideo/saveVideo'
-import StudioTheme, { useDialog } from '../components/aiVideo/StudioTheme'
+import { Modal } from 'antd'
 import { TOUCH } from '../components/aiVideo/touch'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { Result } from '../components/redesign/motion'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import Wave from '../components/redesign/motion/Wave'
+import '../styles/video-studio.css'
 
 const MODELS = [
   { value: 'latentsync',   label: 'LatentSync 1.5', time: '1 to 3 min',  blurb: 'The sharpest mouth.' },
@@ -30,13 +31,8 @@ const MODELS = [
 ]
 
 export default function LipSync() {
-  return <StudioTheme><Page /></StudioTheme>
-}
-
-function Page() {
   const navigate = useNavigate()
   const lenis = useLenis()
-  const dialog = useDialog()
   const [audioFile, setAudioFile] = useState(null)
   const [audioDataUrl, setAudioDataUrl] = useState('')
   const [portraitFile, setPortraitFile] = useState(null)
@@ -138,7 +134,7 @@ function Page() {
   // with the harmless answer in focus: a recording can not be brought back.
   const reset = () => {
     if (!audioDataUrl && !portraitDataUrl && !job) { doReset(); return }
-    dialog.confirm({
+    Modal.confirm({
       title: 'Start over?',
       content: working
         ? 'Both files go away and this page stops watching. The film is still made and appears in the list below.'

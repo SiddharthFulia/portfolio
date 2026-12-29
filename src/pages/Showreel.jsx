@@ -9,7 +9,6 @@ import { useNavigate } from "react-router-dom";
 import { ArrowRightOutlined, CaretRightOutlined, PauseOutlined } from "@ant-design/icons";
 import GestureHint from "../components/ui/GestureHint";
 import { Button, WorkerPulse } from "../components/ui";
-import StudioTheme from "../components/aiVideo/StudioTheme";
 import { onScreen, play, still } from "../components/redesign/motion";
 import "../styles/showreel.css";
 
@@ -146,7 +145,7 @@ export default function Showreel() {
   }, []);
 
   return (
-    <StudioTheme>
+    <>
     <div ref={root} className="reel bg-bg text-ink-1">
       <Scene picture="samurai-turn" clip eager running={running} onRunning={toggle} className="reel-first">
         <h1 className="reel-title max-w-[12ch]">
@@ -236,6 +235,6 @@ export default function Showreel() {
         </div>
       </section>
     </div>
-    </StudioTheme>
+    </>
   );
 }

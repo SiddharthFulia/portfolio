@@ -26,7 +26,6 @@ import { useWorkerBusy } from '../hooks/useWorkerStatus'
 import { workerForProvider } from '../lib/workerStatus'
 import { AutoLoad, Bone, Button, WorkerPulse, WorkerPanel, useAutoLoad } from '../components/ui'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
-import StudioTheme, { useDialog } from '../components/aiVideo/StudioTheme'
 import RenderStatus from '../components/aiVideo/RenderStatus'
 import Monitor, { MonitorClip } from '../components/aiVideo/Monitor'
 import { Choice, Field, ShapePick, SwitchRow } from '../components/aiVideo/fields'
@@ -40,6 +39,7 @@ import { bulk } from '../lib/bulk'
 import { TOUCH } from '../components/aiVideo/touch'
 import { Result } from '../components/redesign/motion'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
+import '../styles/video-studio.css'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -1007,7 +1007,6 @@ const isLiveJob = (j) => j.status === 'queued' || j.status === 'processing'
 const jobKey = (j) => `${j.src}-${j.videoId}`
 
 const JobsTab = ({ refreshKey, onStart }) => {
-  const dialog = useDialog()
   const [statusFilter, setStatusFilter] = useQueryState('jobStatus', 'all', { allowed: ['all', 'queued', 'processing', 'completed', 'failed'] })
   // Multi-select state for bulk delete. Set of videoIds; reset on
   // filter / refresh change.
@@ -1049,7 +1048,7 @@ const JobsTab = ({ refreshKey, onStart }) => {
   const onBulkDelete = () => {
     if (selected.size === 0) return
     const ids = Array.from(selected)
-    dialog.confirm({
+    Modal.confirm({
       title: `Delete ${ids.length} job${ids.length === 1 ? '' : 's'}?`,
       content: (
         <p className="text-sm text-ink-2">Finished videos are deleted for good. Jobs that still run are cancelled.</p>
@@ -1101,7 +1100,7 @@ const JobsTab = ({ refreshKey, onStart }) => {
   // failed, or completed.
   const requestDelete = (job) => {
     const isLive = job.status === 'queued' || job.status === 'processing'
-    dialog.confirm({
+    Modal.confirm({
       title: isLive ? 'Cancel this job?' : 'Delete this job?',
       content: isLive
         ? 'If the render has already begun, it may still finish. The video then shows up in the Library.'
@@ -1174,7 +1173,6 @@ const JobsTab = ({ refreshKey, onStart }) => {
 }
 
 const LibraryTab = ({ refreshKey, onStart }) => {
-  const dialog = useDialog()
   const [filter, setFilter] = useQueryState('lane', 'all', { allowed: ['all', 'zsky', 'optimized', 'local', 'worker'] })
   const [selected, setSelected] = useState(null)
   const feed = useAutoLoad({
@@ -1232,7 +1230,7 @@ const LibraryTab = ({ refreshKey, onStart }) => {
   const askDeleteSelected = () => {
     const ids = [...selectedIds]
     if (ids.length === 0) return
-    dialog.confirm({
+    Modal.confirm({
       title: `Delete ${ids.length} video${ids.length === 1 ? '' : 's'}?`,
       content: (
         <p className="text-sm text-ink-2">They are deleted for good.</p>
@@ -1255,7 +1253,7 @@ const LibraryTab = ({ refreshKey, onStart }) => {
   }
 
   const askDelete = (video) => {
-    dialog.confirm({
+    Modal.confirm({
       title: 'Delete this video?',
       content: (
         <div className="space-y-2 text-sm text-ink-2">
@@ -1270,7 +1268,7 @@ const LibraryTab = ({ refreshKey, onStart }) => {
       onOk: async () => {
         const { error: err } = await deleteVideo(video.videoId)
         if (err) {
-          dialog.error({ title: 'Delete failed', content: err })
+          Modal.error({ title: 'Delete failed', content: err })
           return
         }
         if (selected?.videoId === video.videoId) setSelected(null)
@@ -1415,7 +1413,7 @@ const AIVideo = () => {
   const onCompleted = () => setRefreshKey(k => k + 1)
 
   return (
-    <StudioTheme>
+    <>
     <div className="relative min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <header className="max-w-6xl mx-auto px-4 sm:px-6 page-top min-w-0 lg:flex lg:items-end lg:justify-between lg:gap-12">
@@ -1486,7 +1484,7 @@ const AIVideo = () => {
         />
       </div>
     </div>
-    </StudioTheme>
+    </>
   )
 }
 

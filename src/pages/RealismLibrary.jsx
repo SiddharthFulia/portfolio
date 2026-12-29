@@ -15,11 +15,12 @@ import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { del } from "../api/request";
 import { pollBeside, watchJobEvents } from "../lib/jobWatcher";
 import { Bone, Button } from "../components/ui";
-import StudioTheme, { useDialog } from "../components/aiVideo/StudioTheme";
+import { Modal } from "antd";
 import { plainLog } from "../components/aiVideo/logText";
 import VideoLightbox from "../components/aiVideo/VideoLightbox";
 import saveVideo from "../components/aiVideo/saveVideo";
 import { Arrive, Roll } from "../components/redesign/motion";
+import "../styles/video-studio.css";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";   // local in-flight tracker, same key Realism uses
@@ -52,11 +53,6 @@ const GRID = "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3";
 const MODEL = { "wan-2.1-i2v": "Wan 2.1", "wan-2.2": "Wan 2.2", hunyuan: "Hunyuan", "ltx-video": "LTX" };
 
 export default function RealismLibrary() {
-  return <StudioTheme><Library /></StudioTheme>;
-}
-
-function Library() {
-  const dialog = useDialog();
   const navigate = useNavigate();
   const { isUnlocked, requireUnlock } = useVault();
   const [items, setItems]       = useState([]);
@@ -119,7 +115,7 @@ function Library() {
   };
 
   const onDelete = (item) => {
-    dialog.confirm({
+    Modal.confirm({
       title: `Delete "${item.title}"?`,
       content: "The film is deleted for good.",
       okText: "Delete",

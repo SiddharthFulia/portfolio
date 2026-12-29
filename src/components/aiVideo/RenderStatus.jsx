@@ -11,6 +11,7 @@ import Monitor from './Monitor'
 import { Choice } from './fields'
 import { TOUCH } from './touch'
 import { logTone, plainLog } from './logText'
+import '../../styles/video-studio.css'
 
 const STATUS_COPY = {
   zsky_running: { label: 'Rendering in the cloud', hint: 'This takes 60 to 90 seconds.' },

@@ -7,6 +7,7 @@ import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import { Button } from '../ui'
 import { Result } from '../redesign/motion'
 import { Field } from '../aiVideo/fields'
+import '../../styles/video-studio.css'
 
 // ── HeroImagePanel ────────────────────────────────────────────────
 // The card that owns the master first-frame for a Cinema render.

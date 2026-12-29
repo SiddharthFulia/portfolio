@@ -28,6 +28,7 @@ import { workerForProvider } from '../../lib/workerStatus'
 import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import { Film } from '../aiVideo/JobParts'
 import { plainLog } from '../aiVideo/logText'
+import '../../styles/video-studio.css'
 import '../../styles/cinema.css'
 import {
   generateVideo, getJobStatus, uploadSourceImage,

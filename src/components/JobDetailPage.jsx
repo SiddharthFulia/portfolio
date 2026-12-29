@@ -6,7 +6,6 @@ import { ArrowLeftOutlined, ReloadOutlined, PauseOutlined, CaretRightOutlined } 
 import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
 import { Button } from './ui'
 import { Result } from './redesign/motion'
-import StudioTheme from './aiVideo/StudioTheme'
 import { JobLog, JobStage } from './aiVideo/JobParts'
 
 // Shared detail page for any single job/asset in the studio stack. URL pattern:
@@ -142,7 +141,7 @@ export default function JobDetailPage({
   const [head, accent] = missing ? ['No such', 'job'] : HEADINGS[status] || [title, '']
 
   return (
-    <StudioTheme>
+    <>
     {/* page-top clears the fixed navbar (or the AI section's sub-nav). */}
     <div className="relative min-h-screen bg-bg text-ink-1 page-top pb-24 px-4 sm:px-6">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
@@ -202,6 +201,6 @@ export default function JobDetailPage({
         <p className="mt-6 text-sm text-ink-2 break-all">Job {id}</p>
       </div>
     </div>
-    </StudioTheme>
+    </>
   )
 }

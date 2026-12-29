@@ -6,9 +6,10 @@ import { notice } from '../../lib/notice'
 import { pollBeside, sseSupported, watchJobEvents } from '../../lib/jobWatcher'
 import FilmTile from '../aiVideo/FilmTile'
 import { plainLog } from '../aiVideo/logText'
-import { useDialog } from '../aiVideo/StudioTheme'
+import { Modal } from 'antd'
 import { Button } from '../ui'
 import { Arrive, Roll } from '../redesign/motion'
+import '../../styles/video-studio.css'
 import '../../styles/cinema.css'
 
 // The renders that are not finished: open, cancel or delete them. A runaway
@@ -22,7 +23,6 @@ export function ActiveRendersPanel({ refreshKey, onChanged }) {
   const [loading, setLoading] = useState(false)
   const [acting, setActing] = useState(null)   // renderId mid-action
   const navigate = useNavigate()
-  const dialog = useDialog()
 
   const ACTIVE_STATES = ['queued', 'processing', 'rendering', 'combining', 'extracting', 'uploading']
   const TERMINAL_BAD  = ['failed', 'cancelled']
@@ -86,7 +86,7 @@ export function ActiveRendersPanel({ refreshKey, onChanged }) {
   if (rows.length === 0) return null
 
   const onCancel = (row) => {
-    dialog.confirm({
+    Modal.confirm({
       title: 'Cancel this render?',
       content: 'The shot that is being made now still finishes, no new one is started. You can go on later from the last finished shot.',
       okText: 'Cancel render', cancelText: 'Back',
@@ -105,7 +105,7 @@ export function ActiveRendersPanel({ refreshKey, onChanged }) {
   }
 
   const onPurge = (row) => {
-    dialog.confirm({
+    Modal.confirm({
       title: 'Delete this render?',
       content: 'The project and its planned shots stay. If the render still runs, cancel it first: deleting does not stop it.',
       okText: 'Delete', cancelText: 'Back',

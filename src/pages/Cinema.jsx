@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Input } from 'antd'
+import { Input, Modal } from 'antd'
 import { notice } from '../lib/notice'
 import { ThunderboltOutlined, ReloadOutlined, BulbOutlined } from '@ant-design/icons'
 import { submitCinema, listCinemaProjects, cinemaBulkAction, getCinemaStatus } from '../api/ai'
@@ -10,9 +10,9 @@ import FilmStrip from '../components/cinema/FilmStrip'
 import Storyboard from '../components/cinema/Storyboard'
 import { ActiveRendersPanel, CinemaCard, CinemaDiskStatsBanner } from '../components/cinema/CinemaLibrary'
 import { Button, Slider } from '../components/ui'
-import { useDialog } from '../components/aiVideo/StudioTheme'
 import { Choice, Field, ShapePick } from '../components/aiVideo/fields'
 import useQueryState from '../hooks/useQueryState'
+import '../styles/video-studio.css'
 
 // `embedded` mode (passed when Cinema lives inside the AI Video tabs):
 //   - drops the outer page wrapper (no extra pt-20 / min-h-screen)
@@ -38,7 +38,6 @@ const SHAPES = [{ key: '16:9', label: 'Wide' }, { key: '9:16', label: 'Reel' }, 
 
 export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 }) {
   const navigate = useNavigate()
-  const dialog = useDialog()
   // URL param `?p=<projectId>` is the source of truth for "which
   // project is the planner editing right now". When set, the planner
   // hydrates state from /api/cinema/status/:projectId on mount.
@@ -181,7 +180,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
     const trimmed = masterPrompt.trim()
     if (!trimmed) { setMasterPrompt(''); return }
     if (trimmed.length < 40) { setMasterPrompt(''); return }
-    dialog.confirm({
+    Modal.confirm({
       title: 'Clear what you wrote?',
       content: 'It can not be brought back.',
       okText: 'Clear',

@@ -9,7 +9,7 @@
 // (handled server-side via maybeVault).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Input } from 'antd'
+import { Input, Modal } from 'antd'
 import { notice } from '../../lib/notice'
 import { AppstoreOutlined, ArrowLeftOutlined, ArrowRightOutlined, CloseOutlined, PlusOutlined, ReloadOutlined, UploadOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import {
@@ -26,7 +26,7 @@ import { Field } from './fields'
 import DropFile from './DropFile'
 import FilmTile from './FilmTile'
 import { plainLog } from './logText'
-import { useDialog } from './StudioTheme'
+import '../../styles/video-studio.css'
 import '../../styles/cinema.css'
 
 const POLL_MS = 1500
@@ -475,7 +475,6 @@ function LibraryTab({ onDelete, refreshKey }) {
 // ─────────────────────────────────────────────────────────────────────
 export default function VideoCombiner({ refreshKey = 0 } = {}) {
   const [tab, setTab] = useQueryState('cTab', 'build', { allowed: ['build', 'library'] })
-  const dialog = useDialog()
   const [trackedIds, setTrackedIds] = useState(loadTracked)
   const [history, setHistory] = useState([])
   const [logsByJob, setLogsByJob] = useState({})
@@ -553,7 +552,7 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
 
   // Two-step destructive delete — shared by both tabs.
   const onDelete = (job, removed) => {
-    dialog.confirm({
+    Modal.confirm({
       title: 'Delete this film?',
       content: 'The file goes too. It can not be brought back.',
       okText: 'Delete',

@@ -3,10 +3,10 @@ import { Modal, Input } from 'antd'
 import { notice } from '../lib/notice'
 import { CheckOutlined, CopyOutlined, PlusOutlined } from '@ant-design/icons'
 import { promptCoach } from '../api/ai'
-import StudioTheme from './aiVideo/StudioTheme'
 import { TOUCH } from './aiVideo/touch'
 import { Result } from './redesign/motion'
 import { Button } from './ui'
+import '../styles/video-studio.css'
 
 // ─── Family catalog ───────────────────────────────────────────────
 // Each family maps to a BE system prompt (services/controllers/v1/ai.js
@@ -162,7 +162,7 @@ export default function PromptHelper({
   }
 
   return (
-    <StudioTheme>
+    <>
     <Modal open={open} onCancel={onClose} footer={null} width={720} centered className={TOUCH}
       title={<span className="text-2xl font-semibold tracking-tight sm:text-3xl">Help with the <span className="serif-accent text-grad">prompt</span></span>}>
       <p className="max-w-[60ch] text-[15px] leading-relaxed text-ink-2">{tip}</p>
@@ -221,6 +221,6 @@ export default function PromptHelper({
         )}
       </div>
     </Modal>
-    </StudioTheme>
+    </>
   )
 }

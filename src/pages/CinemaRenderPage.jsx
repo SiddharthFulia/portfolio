@@ -26,7 +26,6 @@ import { pollBeside, watchJobEvents } from '../lib/jobWatcher'
 import CinemaRenderer from '../components/cinema/CinemaRenderer'
 import { FIELDS } from '../components/cinema/facts'
 import { JobLog } from '../components/aiVideo/JobParts'
-import StudioTheme from '../components/aiVideo/StudioTheme'
 import { Bone, Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
@@ -108,12 +107,10 @@ export default function CinemaRenderPage() {
   }, [unifiedLogsOpen, renderId])
 
   const page = (children) => (
-    <StudioTheme>
-      <div className="relative min-h-screen bg-bg text-ink-1 page-top pb-24 px-4 sm:px-6">
-        <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
-        <div className="max-w-5xl mx-auto">{children}</div>
-      </div>
-    </StudioTheme>
+    <div className="relative min-h-screen bg-bg text-ink-1 page-top pb-24 px-4 sm:px-6">
+      <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
+      <div className="max-w-5xl mx-auto">{children}</div>
+    </div>
   )
   const back = <Button size="large" variant="subtle" className="-ml-3" icon={<ArrowLeftOutlined />} onClick={() => navigate('/ai/video?tab=cinema')}>Cinema</Button>
   const heading = 'mt-3 text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold leading-none tracking-tight text-ink-1'

@@ -5,6 +5,7 @@ import { cinemaFixAction, patchCinemaProject, reviewCinemaShot } from '../../api
 import { notice } from '../../lib/notice'
 import { Button } from '../ui'
 import { Roll } from '../redesign/motion'
+import '../../styles/video-studio.css'
 
 // One shot of the storyboard. The text is saved on blur (PATCH
 // /api/cinema/:projectId). "Check with AI" asks whether it fits the shot's
