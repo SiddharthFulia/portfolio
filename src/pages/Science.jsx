@@ -145,7 +145,7 @@ const StatCard = ({ tone = 'amber', label, icon, value, ctx, loading, href }) =>
     <div className="relative h-full min-w-0 rounded-card border border-line bg-surface-1 p-3 sm:p-4 transition-colors hover:border-line-strong">
       <div className="flex items-center gap-2 mb-1.5 min-w-0">
         <span className="shrink-0 text-ink-3 [&_svg]:w-4 [&_svg]:h-4">{icon}</span>
-        <span className="truncate text-[10px] uppercase tracking-[0.18em] text-ink-3 font-mono font-semibold">{label}</span>
+        <span className="min-w-0 break-words leading-snug text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.18em] text-ink-3 font-mono font-semibold">{label}</span>
         <span aria-hidden className="ml-auto shrink-0 w-1.5 h-1.5 rounded-full animate-pulse motion-reduce:animate-none" style={{ background: dot }} title="live" />
       </div>
       {loading ? (
