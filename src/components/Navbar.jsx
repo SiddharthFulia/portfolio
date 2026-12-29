@@ -7,7 +7,7 @@ import { useTheme } from "../hooks/useTheme";
 import { openPalette } from "./redesign/nav/CommandPalette";
 import { PhoneMenu, WorkbenchMenu } from "./redesign/nav/workbench/Shell";
 import { AI_HOME } from "../data/aiStudios";
-import GlassLens from "./glass/GlassLens";
+import GlassLens, { GlassEdge, useRimLight } from "./glass/GlassLens";
 
 // Small copy of public/logo-sf.png (2 MB) for the menu bar: 44 px on screen,
 // 192 px wide so it stays sharp on dense screens.
@@ -100,7 +100,9 @@ const Navbar = () => {
     setHidden(y > prev && y > 160 && !menuOpen && !moreOpen);
   });
 
+  const headerRef = useRef(null);
   const linksRef = useRef(null);
+  useRimLight(headerRef);
 
   const toggleMusic = () => {
     if (!audioRef.current) return;
@@ -118,6 +120,7 @@ const Navbar = () => {
 
   return (
     <motion.header
+      ref={headerRef}
       layoutScroll layoutRoot // fixed: keeps the nav pill in place when the page is scrolled
       initial={false}
       animate={{ y: hidden ? -110 : 0 }}
@@ -170,18 +173,20 @@ const Navbar = () => {
         {/* ⌘K command palette trigger */}
         <button
           onClick={openPalette}
-          className="flex items-center gap-2.5 rounded-full border border-line px-3 py-1.5 text-[13px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink-1"
+          className="glass-btn flex items-center gap-2.5 rounded-full border px-3 py-1.5 text-[13px] text-ink-2"
         >
           <span>Everything</span>
           <kbd className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ink-2">⌘K</kbd>
+          <GlassEdge />
         </button>
 
         <button
           onClick={toggleTheme}
           aria-label='Toggle theme'
           title={theme === 'light' ? 'Switch to dark' : 'Switch to light'}
-          className="text-[13px] w-9 h-9 rounded-full flex items-center justify-center text-ink-2 transition-colors hover:text-accent hover:bg-ink-1/[0.06]">
+          className="glass-btn glass-bulb text-[13px] w-9 h-9 rounded-full flex items-center justify-center text-ink-2">
           {theme === 'light' ? <BulbFilled /> : <BulbOutlined />}
+          <GlassEdge />
         </button>
 
         {/* Mega-menu — every tool lives here now (no inline pills) */}
@@ -189,16 +194,15 @@ const Navbar = () => {
           <button
             onClick={(e) => { toggleRef.current = e.currentTarget; setMoreOpen(o => !o); }}
             aria-expanded={moreOpen}
-            className={`group text-[12px] px-3 py-1.5 rounded-full font-semibold transition-[color,background-color,border-color] flex items-center gap-1 whitespace-nowrap border ${
-              moreOpen
-                ? 'text-ink-1 bg-accent/15 border-accent/40'
-                : 'text-ink-2 hover:text-ink-1 border-line hover:border-accent/40 hover:bg-ink-1/[0.05]'
+            className={`glass-btn group text-[12px] px-3 py-1.5 rounded-full font-semibold flex items-center gap-1 whitespace-nowrap border ${
+              moreOpen ? 'glass-tint text-ink-1' : 'text-ink-2'
             }`}>
             Workbench
             <svg className={`w-3 h-3 transition-transform ${moreOpen ? 'rotate-180' : 'group-hover:translate-y-0.5'}`}
               fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
+            <GlassEdge />
           </button>
           <WorkbenchMenu open={moreOpen} onClose={() => setMoreOpen(false)} toggleRef={toggleRef} />
         </div>
@@ -216,9 +220,10 @@ const Navbar = () => {
         <MusicBtn playing={playing} toggleMusic={toggleMusic} />
         <button onClick={(e) => { toggleRef.current = e.currentTarget; setMenuOpen(o => !o); }}
           aria-label='Menu' aria-expanded={menuOpen}
-          className="w-11 h-11 flex flex-col items-center justify-center gap-1.5 rounded-full transition-colors border border-line bg-ink-1/[0.04] hover:bg-ink-1/[0.08]">
+          className="glass-btn w-11 h-11 flex flex-col items-center justify-center gap-1.5 rounded-full border">
           <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-transform duration-300 ${menuOpen ? 'rotate-45 translate-y-[4px]' : ''}`} />
           <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-transform duration-300 ${menuOpen ? '-rotate-45 -translate-y-[4px]' : ''}`} />
+          <GlassEdge />
         </button>
       </div>
 

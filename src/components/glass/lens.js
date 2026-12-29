@@ -166,3 +166,23 @@ export function attachLens(layer, row, { height, reach }) {
     layer.removeAttribute("data-on");
   };
 }
+
+/** Single glass buttons (.glass-btn): the light on the rim follows the pointer. */
+export function attachRimLight(root) {
+  let light = null, from = 0;
+  const onOver = (e) => {
+    const btn = e.pointerType === "touch" ? null : e.target.closest?.(".glass-btn");
+    if (!btn) { light = null; return; }
+    if (light && btn.contains(light)) return;
+    light = btn.querySelector(".glass-edge > i");
+    from = btn.getBoundingClientRect().left;
+    onMove(e);
+  };
+  const onMove = (e) => { if (light) light.style.transform = `translate3d(${e.clientX - from}px,0,0)`; };
+  root.addEventListener("pointerover", onOver);
+  root.addEventListener("pointermove", onMove, { passive: true });
+  return () => {
+    root.removeEventListener("pointerover", onOver);
+    root.removeEventListener("pointermove", onMove);
+  };
+}

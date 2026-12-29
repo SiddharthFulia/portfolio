@@ -5,7 +5,7 @@
 // backdrop-filter hides the page from any backdrop-filter within it, so a lens
 // in there would have nothing to bend.
 import { useEffect, useRef } from "react";
-import { attachLens } from "./lens";
+import { attachLens, attachRimLight } from "./lens";
 
 const Half = () => (
   <span className="lens-half">
@@ -31,4 +31,11 @@ export default function GlassLens({ row }) {
       <span className="lens-move"><Half /><Half /></span>
     </span>
   );
+}
+
+/** The rim of one glass button. Goes last inside an element with .glass-btn. */
+export const GlassEdge = () => <span aria-hidden className="glass-edge"><i /></span>;
+
+export function useRimLight(ref) {
+  useEffect(() => attachRimLight(ref.current), [ref]);
 }
