@@ -38,6 +38,63 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-stat-big { flex-basis: 100%; }
 }
 
+/* The card over the board before and after a run (GameOverlay.jsx). */
+.game-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  overflow-y: auto;
+  border-radius: inherit;
+  overscroll-behavior: contain;
+  container-type: size;
+  background: color-mix(in srgb, rgb(var(--bg-c)) 80%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: overlay-in 0.24s ease-out both;
+}
+.game-overlay-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 34rem;
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+  animation: overlay-up 0.36s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.game-overlay h2 {
+  font-family: Poppins, sans-serif;
+  font-size: 2.5rem;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.game-overlay [role="status"] p { margin-top: 8px; color: rgb(var(--ink-2-c)); text-wrap: balance; }
+.game-overlay dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.game-overlay dl > div {
+  min-width: 6rem;
+  padding: 9px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgb(var(--surface-1-c) / 0.8);
+}
+.game-overlay dt { font-size: 0.75rem; color: rgb(var(--ink-2-c)); }
+.game-overlay dd {
+  font-family: Poppins, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--ink-1-c));
+}
+.game-overlay-do { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.game-overlay-do > button { min-height: 48px; }
+.game-overlay .game-overlay-go { min-width: 11rem; font-weight: 700; }
+
 /* A new personal best (NewBest.jsx): the leaves open from the foot up, the
    star lands, a few sparks fly. Once, about a second, and then it is still. */
 .nb { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -60,6 +117,39 @@ body:has(> * .game-shell) { overflow-x: clip; }
 }
 @keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes overlay-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* Low boards: everything a size smaller, then the mark beside the words. */
+@container (max-height: 560px) {
+  .game-overlay-in { gap: 12px; padding: 12px; }
+  .game-overlay h2 { font-size: 2.125rem; }
+  .nb-mark { width: 120px; }
+  .game-overlay dl > div { min-width: 5rem; padding: 7px 14px; }
+}
+@container (max-height: 420px) {
+  .game-overlay h2 { font-size: 1.75rem; }
+  .game-overlay [role="status"] p { margin-top: 4px; font-size: 0.875rem; }
+  .nb-mark { width: 104px; }
+  .game-overlay dl > div { min-width: 5rem; padding: 5px 12px; }
+  .game-overlay dd { font-size: 1.1rem; }
+}
+@container (max-height: 320px) {
+  .game-overlay-in { gap: 8px; padding: 8px; }
+  .game-overlay h2 { font-size: 1.35rem; }
+  .nb { flex-direction: row; gap: 10px; text-align: left; }
+  .nb-mark { width: 60px; }
+  .nb-label { font-size: 0.9375rem; }
+  .nb-was { font-size: 0.8125rem; }
+  .game-overlay-do > button { min-height: 44px; }
+  .game-overlay .game-overlay-go { min-width: 9rem; }
+}
+/* Four numbers on a phone: two and two, not three and one. */
+@container (max-width: 460px) {
+  .game-overlay dl:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(8rem, auto)); }
+}
+/* Too low for the numbers: they are in the strip above the board as well. */
+@container (max-height: 230px) {
+  .game-overlay dl { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .nb-leaf, .nb-star, .nb-spark, .nb-text { animation: none; }
+  .game-overlay, .game-overlay-in, .nb-leaf, .nb-star, .nb-spark, .nb-text { animation: none; }
 }
