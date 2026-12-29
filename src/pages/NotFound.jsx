@@ -3,6 +3,7 @@
 // whole site: a live search over the route registry, a random jump, and
 // a way home. Uses the shared page header (SplitHeading) so even the error surface feels designed.
 import { useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES, CATEGORIES, search, toolRoutes } from '../data/routes'
 import Button from '../components/ui/Button'
@@ -11,6 +12,7 @@ import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import Reveal from '../components/redesign/motion/Reveal'
 import { Arrive } from '../components/redesign/motion'
+import { shatter } from '../components/effects/shatter'
 
 const hueFor = (r) => CATEGORIES.find((c) => c.id === r.cat)?.hue ?? 'var(--accent)'
 const catLabel = (r) => r.kind ?? CATEGORIES.find((c) => c.id === r.cat)?.label ?? 'Page'
@@ -28,9 +30,9 @@ export default function NotFound() {
   useEffect(() => { import('../data/collections').then((m) => setMore(m.COLLECTION_ITEMS), () => {}) }, [])
   const results = useMemo(() => (q.trim() ? search(q, [...ROUTES, ...more]).slice(0, 60) : ROUTES), [q, more])
 
-  const surprise = () => {
-    const pick = toolRoutes[Math.floor(Math.random() * toolRoutes.length)]
-    if (pick) navigate(pick.path)
+  const surprise = (e) => {
+    const { path } = toolRoutes[Math.floor(Math.random() * toolRoutes.length)]
+    if (!shatter(e.currentTarget, e, () => flushSync(() => navigate(path)))) navigate(path)
   }
 
   return (
@@ -65,8 +67,8 @@ export default function NotFound() {
             />
           </label>
           <div className="flex items-center gap-3">
-            <Button variant="primary" onClick={surprise}>Surprise me</Button>
-            <Link to="/" className="min-h-[44px] inline-flex items-center px-2 text-sm font-medium text-ink-2 underline underline-offset-4 transition-colors hover:text-ink-1">
+            <Button variant="primary" data-shatter onClick={surprise}>Surprise me</Button>
+            <Link to="/" data-shatter className="min-h-[44px] inline-flex items-center px-2 text-sm font-medium text-ink-2 underline underline-offset-4 transition-colors hover:text-ink-1">
               Go home
             </Link>
           </div>
@@ -87,7 +89,7 @@ export default function NotFound() {
           <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {results.map((r) => (
               <div key={`${r.path}-${r.title}`}>
-                <GlassCard as={Link} to={r.path} hue={hueFor(r)} className="flex h-full flex-col gap-2 p-5">
+                <GlassCard as={Link} to={r.path} data-shatter hue={hueFor(r)} className="flex h-full flex-col gap-2 p-5">
                   <span className="flex items-center gap-2">
                     <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: hueFor(r) }} />
                     <span className="eyebrow !text-[10px]">{catLabel(r)}</span>
