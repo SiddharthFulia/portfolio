@@ -12,14 +12,18 @@
 //     A poisoned mushroom makes the centipede plummet straight down
 //     when it hits, ignoring the "descend one row" rule.
 //
-// Rendering: 16px cells, pixel-block mushrooms shrink through 4 hit
-// stages, chunky centipede segments with tracking eyes on the head.
+// Rendering: cells of 16 units with 8x8 pixel sprites on a garden bed at
+// night. Mushrooms lose a bite with every shot, the centipede walks on two
+// frames of legs.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Crosshair } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
+import { backdrop, burst, glow, pixelArt, putPixels, say, seeded } from '../../components/arcade/canvasArt'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -28,6 +32,8 @@ const COLS = 30
 const ROWS = 32
 const CELL = 16
 const PLAYER_ZONE_TOP = 26
+const W = COLS * CELL
+const H = ROWS * CELL
 
 const RULES = [
   { heading: 'Goal', body: 'Destroy every segment of the descending centipede before it runs into you. Each new level respawns a fresh centipede plus more field junk to weave around.' },
@@ -51,6 +57,70 @@ const CUSTOM_SCHEMA = {
   spiderDelay:     { label: 'Spider delay',     min: 100, max: 900, step: 50, default: 400 },
   mushroomRespawn: { label: 'Shroom respawn',   min: 0.0, max: 1.0, step: 0.05, default: 0.5 },
 }
+
+// Sprites, PIXEL units per pixel. Whole rows here; the ones that are the same
+// on both sides are given as their left half.
+const PIXEL = CELL / 8
+const whole = (rows, colours) => pixelArt(rows, colours, true)
+const turned = (rows) => rows.map((r) => [...r].reverse().join(''))
+const STEM = ['...Ss...', '...Ss...', '...ss...']
+const CAPS = {
+  4: ['..cCCc..', '.cCWCCc.', 'cCCCCWCc', 'cWCCCCCc', 'dddddddd'],
+  3: ['..cCC...', '.cCWCc..', 'cCCCCCc.', 'cWCCCCCc', 'dddddddd'],
+  2: ['..cC....', '.cCWc...', 'cCCCc.c.', 'cWCCCcCc', 'ddd.dddd'],
+  1: ['........', '..c.....', '.cCc....', 'cWCCc.c.', 'ddd..dd.'],
+}
+const shroom = (stage, c, C, d) => whole([...CAPS[stage], ...STEM], { c, C, d, W: '#fff3e8', S: '#f7e4b4', s: '#b99a63' })
+const SHROOMS = {
+  4: shroom(4, '#ff6b7d', '#e8304c', '#8f1230'),
+  3: shroom(3, '#ff9a72', '#ea5b34', '#93300f'),
+  2: shroom(2, '#ffc07a', '#e08a35', '#8a4c10'),
+  1: shroom(1, '#dfe3ea', '#a3aab8', '#5d6472'),
+}
+const POISONED = Object.fromEntries([4, 3, 2, 1].map((n) => [n, shroom(n, '#e59bff', '#b13ae8', '#5b1487')]))
+
+const LEGS = [['.l..l...', '..l..l..'], ['...l..l.', '.l..l...']]
+const SEGMENT = ['..GGGG..', '.GLLGGg.', 'GLLGGGGg', 'GGGGGGgg', '.GGGGgg.', '..gggg..']
+const HEAD = ['..HHHH.a', '.HLLHWWa', 'HLLHHWEh', 'HHHHHHHh', '.HHHHhm.', '..hhhh..']
+const SKIN = { L: '#c9ffb0', G: '#4cc76a', g: '#1c7a41', H: '#c6f24e', h: '#6f9a16', W: '#ffffff', E: '#101820', a: '#ff9f43', m: '#e8304c', l: '#f2a33c' }
+const walk = (body, flip) => LEGS.map(([top, foot]) => whole(flip ? turned([top, ...body, foot]) : [top, ...body, foot], SKIN))
+const BODY = walk(SEGMENT)
+const HEADS = { 1: walk(HEAD), [-1]: walk(HEAD, true) }
+
+const SHOOTER = pixelArt(['...W', '...R', '..WR', '..WW', '.WCC', 'WWCC', 'WWWW', 'W.dd'], { W: '#fff3c4', C: '#ffb627', R: '#ff5d5d', d: '#b36a00' })
+const SPIDER = [
+  ['.l...l..', 'l.l.l.SS', 'l..l.SSS', '....SSWE', 'lllSSSWW', 'l...SSSS', '..ll.sSs', '.l..l.ss', 'l..l....'],
+  ['..l..l..', '.l.l.lSS', '.l..lSSS', '....SSWE', '.llSSSWW', 'l...SSSS', '.lll.sSs', 'l...l.ss', '...l....'],
+].map((rows) => pixelArt(rows, { S: '#3fd4f5', s: '#14769a', l: '#7fe6fb', W: '#ffffff', E: '#0b1a2a' }))
+const FLEA = pixelArt(['..FF', '.FFF', 'FFWE', 'FFFF', '.fFF', 'l.ff', '.l.f', 'l...'], { F: '#ffd35a', f: '#b9811a', l: '#ffe9a8', W: '#ffffff', E: '#2a1a00' })
+const SCORPION = whole([
+  '..tt............', '.t..............', '.tt.........pp..', '..tttPPPPPPpp..p',
+  '...pPPPPPPPPWp..', '..ppppppppppppp.', '...l.l.l.l.l..pp', '..l.l.l.l.l.....',
+], { P: '#e07bff', p: '#a02fd6', t: '#ff6ad5', l: '#c78af0', W: '#ffffff' })
+
+// The bed: dark soil, moss and stones, and a mown strip that is yours.
+const garden = backdrop((g) => {
+  const next = seeded(23), zone = PLAYER_ZONE_TOP * CELL
+  const soil = g.createLinearGradient(0, 0, 0, H)
+  soil.addColorStop(0, '#0a1a20'); soil.addColorStop(0.6, '#0d1f1a'); soil.addColorStop(1, '#0c1a14')
+  g.fillStyle = soil; g.fillRect(0, 0, W, H)
+  glow(g, 90, 90, 230, '#14532d', 0.55)
+  glow(g, 400, 230, 240, '#134e4a', 0.6)
+  for (let i = 0; i < 620; i++) {
+    g.fillStyle = ['rgba(120,190,130,0.10)', 'rgba(0,0,0,0.26)', 'rgba(210,190,140,0.07)'][Math.floor(next() * 3)]
+    g.fillRect(Math.floor(next() * W / 2) * 2, Math.floor(next() * zone / 2) * 2, 2 + Math.floor(next() * 2) * 2, 2)
+  }
+  const lawn = g.createLinearGradient(0, zone, 0, H)
+  lawn.addColorStop(0, '#1c4a2b'); lawn.addColorStop(1, '#0f2f1e')
+  g.fillStyle = lawn; g.fillRect(0, zone, W, H - zone)
+  g.fillStyle = 'rgba(255,255,255,0.03)'
+  for (let x = 0; x < W; x += CELL * 4) g.fillRect(x, zone, CELL * 2, H - zone)
+  for (let x = 0; x < W; x += 2) {
+    const tall = 2 + Math.floor(next() * 4) * 2
+    g.fillStyle = next() > 0.4 ? '#2f7a43' : '#215a33'
+    g.fillRect(x, zone - tall, 2, tall + 2)
+  }
+})
 
 const emptyField = () => Array.from({ length: ROWS }, () => Array(COLS).fill(0))
 
@@ -78,6 +148,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 export default function Centipede() {
   const canvasRef = useRef(null)
   const rafRef = useRef(0)
+
+  useEffect(() => sharpCanvas(canvasRef.current, W, H), [])
 
   const [status, setStatus] = useState('ready')
   const [score, setScore] = useState(0)
@@ -114,6 +186,7 @@ export default function Centipede() {
       shake: 0,
       chromatic: 0,
       popups: [],
+      booms: [],           // {x, y, t, size, color} in cells
       cooldown: 0,
       startCountdown: 60,
       extraLife: false,
@@ -164,8 +237,6 @@ export default function Centipede() {
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const W = COLS * CELL, H = ROWS * CELL
-    canvas.width = W; canvas.height = H
 
     let f = 0
 
@@ -175,6 +246,8 @@ export default function Centipede() {
       draw(f)
       rafRef.current = requestAnimationFrame(loop)
     }
+
+    const boom = (at, color, size = 26) => state.current.booms.push({ x: at.x, y: at.y, t: 0, size, color })
 
     const damageMushroom = (mx, my) => {
       const s = state.current
@@ -191,6 +264,7 @@ export default function Centipede() {
     const killPlayer = () => {
       const s = state.current
       s.lives -= 1
+      boom(s.player, '#ffb627', 56)
       s.shake = 22
       s.chromatic = 30
       if (soundOn) sfx.death()
@@ -212,6 +286,8 @@ export default function Centipede() {
 
     const step = () => {
       const s = state.current; if (!s) return
+      for (const m of s.booms) m.t += 0.04
+      s.booms = s.booms.filter(m => m.t < 1)
       if (s.startCountdown > 0) { s.startCountdown--; return }
 
       s.cooldown = Math.max(0, s.cooldown - 1)
@@ -246,6 +322,7 @@ export default function Centipede() {
               const pts = seg.head ? 100 : 10
               s.score += pts
               s.popups.push({ x: seg.x, y: seg.y, text: `+${pts}`, ttl: 30, color: '#ffb8de' })
+              boom(seg, seg.head ? '#c6f24e' : '#4cc76a')
               s.field[Math.floor(seg.y)][Math.floor(seg.x)] = 4
               if (soundOn) sfx.hit()
               const before = c.slice(0, i)
@@ -274,6 +351,7 @@ export default function Centipede() {
             const pts = d < 2 ? 900 : d < 4 ? 600 : 300
             s.score += pts
             s.popups.push({ x: s.spider.x, y: s.spider.y, text: `+${pts}`, ttl: 45, color: '#37e0ff' })
+            boom(s.spider, '#3fd4f5', 36)
             s.spider = null
             b.dead = true
             if (soundOn) sfx.boom()
@@ -290,6 +368,7 @@ export default function Centipede() {
             if (s.flea.hits >= 2) {
               s.score += 200
               s.popups.push({ x: s.flea.x, y: s.flea.y, text: '+200', ttl: 35, color: '#ffcf5a' })
+              boom(s.flea, '#ffd35a')
               s.flea = null
               if (soundOn) sfx.hit()
             } else {
@@ -305,6 +384,7 @@ export default function Centipede() {
           if (Math.abs(s.scorpion.x - b.x) < 0.7 && Math.abs(s.scorpion.y - b.y) < 0.7) {
             s.score += 1000
             s.popups.push({ x: s.scorpion.x, y: s.scorpion.y, text: '+1000', ttl: 45, color: '#a3ff9c' })
+            boom(s.scorpion, '#e07bff', 40)
             s.scorpion = null
             b.dead = true
             if (soundOn) sfx.boom()
@@ -456,7 +536,7 @@ export default function Centipede() {
         s.extraLife = true
         s.lives += 1
         setLives(s.lives)
-        s.popups.push({ x: s.player.x, y: s.player.y - 1, text: 'EXTRA LIFE', ttl: 60, color: '#ffe066' })
+        s.popups.push({ x: s.player.x, y: s.player.y - 1, text: 'Extra life', ttl: 60, color: '#ffe066' })
         if (soundOn) sfx.win()
       }
 
@@ -470,118 +550,57 @@ export default function Centipede() {
       if (!reducedEl && s.shake > 0.1) {
         ctx.translate((Math.random() - 0.5) * s.shake * 0.4, (Math.random() - 0.5) * s.shake * 0.4)
       }
-      ctx.fillStyle = '#03040c'
-      ctx.fillRect(0, 0, W, H)
+      garden(ctx, W, H)
 
-      const grad = ctx.createLinearGradient(0, PLAYER_ZONE_TOP * CELL, 0, ROWS * CELL)
-      grad.addColorStop(0, 'rgba(255, 105, 180, 0.05)')
-      grad.addColorStop(1, 'rgba(255, 105, 180, 0)')
-      ctx.fillStyle = grad
-      ctx.fillRect(0, PLAYER_ZONE_TOP * CELL, W, H - PLAYER_ZONE_TOP * CELL)
-
+      const middle = (v) => v * CELL + CELL / 2
       for (let y = 0; y < ROWS; y++) {
         for (let x = 0; x < COLS; x++) {
           const v = s.field[y][x]
-          if (v === 0) continue
-          const poisoned = v < 0
-          const stage = Math.abs(v)
-          const cx = x * CELL, cy = y * CELL
-          const cap = poisoned ? '#c93cff' : (stage === 4 ? '#ff425c' : stage === 3 ? '#ff7d5c' : stage === 2 ? '#ffa05c' : '#d0d0d0')
-          const stem = '#f5e29a'
-          const px = CELL / 8
-          ctx.fillStyle = cap
-          ctx.fillRect(cx + 2*px, cy + 1*px, 4*px, 3*px)
-          ctx.fillRect(cx + 1*px, cy + 2*px, 6*px, 2*px)
-          if (stage >= 3) {
-            ctx.fillStyle = '#ffe4e4'
-            ctx.fillRect(cx + 3*px, cy + 2*px, 1*px, 1*px)
-            ctx.fillRect(cx + 5*px, cy + 3*px, 1*px, 1*px)
-          }
-          ctx.fillStyle = stem
-          ctx.fillRect(cx + 3*px, cy + 4*px, 2*px, 3*px)
+          if (v !== 0) putPixels(ctx, (v < 0 ? POISONED : SHROOMS)[Math.min(4, Math.abs(v))], middle(x), middle(y), PIXEL)
         }
       }
 
-      ctx.fillStyle = '#fff2a8'
-      for (const b of s.bullets) ctx.fillRect(b.x * CELL + CELL/2 - 1, b.y * CELL, 2, 6)
+      for (const b of s.bullets) {
+        glow(ctx, middle(b.x), b.y * CELL + 3, 12, '#ffb627', 0.8)
+        ctx.fillStyle = '#fff6d6'
+        ctx.fillRect(middle(b.x) - 1.3, b.y * CELL - 2, 2.6, 10)
+      }
 
+      // Tail first, so the head lies on top.
+      const foot = Math.floor(f / 7) % 2
       for (const c of s.centipedes) {
-        for (let i = 0; i < c.length; i++) {
-          const seg = c[i]
-          const cx = seg.x * CELL + CELL/2
-          const cy = seg.y * CELL + CELL/2
-          ctx.fillStyle = seg.head ? '#a3ff9c' : '#3ba55c'
-          ctx.beginPath()
-          ctx.arc(cx, cy, CELL/2 - 2, 0, Math.PI*2)
-          ctx.fill()
-          if (seg.head) {
-            ctx.fillStyle = '#111'
-            ctx.beginPath(); ctx.arc(cx - 2 + seg.dir, cy - 1, 1.4, 0, Math.PI*2); ctx.fill()
-            ctx.beginPath(); ctx.arc(cx + 2 + seg.dir, cy - 1, 1.4, 0, Math.PI*2); ctx.fill()
-          }
+        for (let i = c.length - 1; i >= 0; i--) {
+          const seg = c[i], art = seg.head ? HEADS[seg.dir] : BODY
+          if (seg.head) glow(ctx, middle(seg.x), middle(seg.y), 17, '#c6f24e', 0.4)
+          putPixels(ctx, art[(foot + i) % 2], middle(seg.x), middle(seg.y), PIXEL)
         }
       }
 
       if (s.spider) {
-        const sx = s.spider.x * CELL, sy = s.spider.y * CELL
-        ctx.fillStyle = '#37e0ff'
-        ctx.fillRect(sx + 3, sy + 5, 10, 6)
-        ctx.strokeStyle = '#37e0ff'
-        ctx.lineWidth = 1
-        const legPhase = Math.floor(f / 6) % 2 ? 2 : -2
-        for (const dx of [-4, -1, 1, 4]) {
-          ctx.beginPath()
-          ctx.moveTo(sx + 8 + dx, sy + 8)
-          ctx.lineTo(sx + 8 + dx * 2, sy + 12 + legPhase)
-          ctx.stroke()
-        }
-        ctx.fillStyle = '#fff'
-        ctx.fillRect(sx + 5, sy + 6, 2, 2)
-        ctx.fillRect(sx + 9, sy + 6, 2, 2)
+        glow(ctx, middle(s.spider.x), middle(s.spider.y), 26, '#3fd4f5', 0.4)
+        putPixels(ctx, SPIDER[Math.floor(f / 6) % 2], middle(s.spider.x), middle(s.spider.y), PIXEL)
       }
-
       if (s.flea) {
-        const fx = s.flea.x * CELL, fy = s.flea.y * CELL
-        ctx.fillStyle = '#ffcf5a'
-        ctx.fillRect(fx + 5, fy + 4, 6, 8)
-        ctx.fillStyle = '#fff'
-        ctx.fillRect(fx + 6, fy + 5, 1, 1)
-        ctx.fillRect(fx + 9, fy + 5, 1, 1)
+        glow(ctx, middle(s.flea.x), middle(s.flea.y), 18, '#ffd35a', 0.45)
+        putPixels(ctx, FLEA, middle(s.flea.x), middle(s.flea.y), PIXEL)
       }
-
       if (s.scorpion) {
-        const sx = s.scorpion.x * CELL, sy = s.scorpion.y * CELL
-        ctx.fillStyle = '#c93cff'
-        ctx.fillRect(sx + 2, sy + 6, 12, 4)
-        ctx.fillRect(sx + 12, sy + 3, 2, 3)
+        glow(ctx, middle(s.scorpion.x), middle(s.scorpion.y), 26, '#e07bff', 0.45)
+        putPixels(ctx, SCORPION, middle(s.scorpion.x), middle(s.scorpion.y), PIXEL)
       }
 
-      const px = s.player.x * CELL + CELL / 2, py = s.player.y * CELL + CELL / 2
-      ctx.fillStyle = '#ffe066'
-      ctx.fillRect(px - 5, py - 2, 10, 4)
-      ctx.fillRect(px - 3, py - 5, 6, 3)
-      ctx.fillRect(px - 1, py - 8, 2, 3)
+      glow(ctx, middle(s.player.x), middle(s.player.y), 22, '#ffb627', 0.4)
+      putPixels(ctx, SHOOTER, middle(s.player.x), middle(s.player.y), PIXEL)
 
-      ctx.font = 'bold 11px monospace'
-      ctx.textAlign = 'center'
+      for (const m of s.booms) burst(ctx, middle(m.x), middle(m.y), m.t, m.size, m.color)
+
       for (const p of s.popups) {
-        ctx.fillStyle = p.color
-        ctx.globalAlpha = Math.min(1, p.ttl / 30)
-        ctx.fillText(p.text, p.x * CELL + CELL/2, p.y * CELL - (30 - p.ttl) * 0.5)
+        ctx.globalAlpha = Math.min(1, p.ttl / 20)
+        say(ctx, p.text, middle(p.x), p.y * CELL - (30 - p.ttl) * 0.5, p.color, 14)
       }
       ctx.globalAlpha = 1
 
-      ctx.fillStyle = '#ffe066'
-      for (let i = 0; i < s.lives - 1; i++) {
-        ctx.fillRect(10 + i * 14, H - 10, 8, 4)
-      }
-
-      if (s.startCountdown > 0) {
-        ctx.font = 'bold 16px monospace'
-        ctx.fillStyle = '#a3ff9c'
-        ctx.textAlign = 'center'
-        ctx.fillText('READY!', W / 2, H / 2)
-      }
+      if (s.startCountdown > 0) say(ctx, 'Ready!', W / 2, H / 2, '#d9f99d', 30, 800)
 
       ctx.restore()
 
@@ -593,12 +612,6 @@ export default function Centipede() {
         ctx.fillRect(0, 0, W, H)
         ctx.restore()
       }
-
-      ctx.save()
-      ctx.globalAlpha = 0.08
-      ctx.fillStyle = '#000'
-      for (let y = 0; y < H; y += 2) ctx.fillRect(0, y, W, 1)
-      ctx.restore()
     }
 
     rafRef.current = requestAnimationFrame(loop)
@@ -641,13 +654,7 @@ export default function Centipede() {
         { key: 'P',      label: 'Pause' },
       ]}
     >
-      <div className="w-full flex items-center justify-center p-2">
-        <canvas
-          ref={canvasRef}
-          className="max-w-full max-h-[70vh]"
-          style={{ imageRendering: 'pixelated', touchAction: 'none' }}
-        />
-      </div>
+      <canvas ref={canvasRef} className="touch-none" style={fitBoard(W, H)} />
       {status === 'ready' && <StartHint low />}
     </GameShell>
   )
