@@ -14,6 +14,10 @@ body {
   overflow-x: hidden;
 }
 
+/* A file name, id or link too long for its line breaks instead of sticking out
+ * of the card. Running text and errors only: titles and labels are never split. */
+:where(p, dd, [role="alert"]) { overflow-wrap: break-word; }
+
 html {
   overflow-x: hidden;
   /* Always reserve room for a vertical scrollbar so that toggling

@@ -200,7 +200,7 @@ export function VisionAI() {
               </p>
             </div>
           )}
-          {error && !isOffline && <div className="p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{error}</div>}
+          {error && !isOffline && <div role="alert" className="p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{error}</div>}
           {result && (
             <div className="p-4 bg-surface-1 border border-line-strong rounded-xl max-h-80 overflow-y-auto">
               <div className="text-sm text-ink-1 leading-relaxed">
