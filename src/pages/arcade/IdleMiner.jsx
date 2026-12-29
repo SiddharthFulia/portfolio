@@ -34,6 +34,7 @@ import { Construction, Drill, Earth, Factory, HardHat, Mountain, Pickaxe, Star, 
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Button } from '../../components/ui'
 
 const RULES = [
   { heading: 'Goal', body: 'This is a classic idle-clicker. Click to earn gold, spend gold on upgrades, spend upgrades on generating more gold per second. Prestige when growth stalls to unlock a permanent multiplier and start again faster.' },
@@ -372,7 +373,7 @@ export default function IdleMiner() {
               <div className="text-[11px] uppercase tracking-widest text-ink-1/40">Upgrades</div>
               <div className="text-[11px] text-ink-1/50">Cost ×{cfg.costMult.toFixed(2)} per owned</div>
             </div>
-            <div className="space-y-1.5 max-h-96 overflow-y-auto pr-1">
+            <div className="space-y-1.5">
               {TIERS.map((t, idx) => {
                 const have = owned[t.id] || 0
                 const cost = costOf(t, have, cfg.costMult)
@@ -410,14 +411,7 @@ export default function IdleMiner() {
               Current multiplier: <span className="text-fuchsia-300 font-mono">×{prestigeMult}</span>
               &nbsp;·&nbsp; Resets: <span className="text-ink-1/80 font-mono">{prestiges}</span>
             </div>
-            <button
-              type="button"
-              onClick={doPrestige}
-              disabled={prestigeGain < 1}
-              className={`w-full px-3 py-2 rounded-lg font-semibold border transition-colors text-sm ${prestigeGain >= 1 ? 'bg-fuchsia-500/20 border-fuchsia-400/40 text-fuchsia-100 hover:bg-fuchsia-500/30' : 'bg-white/5 border-line text-ink-1/40 cursor-not-allowed'}`}
-            >
-              Prestige +{prestigeGain}×
-            </button>
+            <div className="game-tools" style={{ '--cols': 1 }}><Button variant="accent" onClick={doPrestige} disabled={prestigeGain < 1}>{prestigeGain < 1 ? 'Prestige' : `Prestige, +${prestigeGain}× for good`}</Button></div>
             <p className="mt-2 text-[11px] text-ink-1/50">Reset gold + upgrades. Keep the permanent multiplier.{prestigeGain < 1 && ` Unlocks at ${fmt(nextPrestigeAt)} total mined.`}</p>
           </div>
 
@@ -442,10 +436,10 @@ export default function IdleMiner() {
 
         {/* Achievement toast */}
         {toast && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-100 shadow-lg">
-            <div className="text-[11px] uppercase tracking-widest text-emerald-300/80">Achievement</div>
+          <div role="status" className="pointer-events-none fixed bottom-6 left-1/2 z-50 w-max max-w-[88vw] -translate-x-1/2 rounded-xl border border-emerald-400/50 bg-surface-2 px-4 py-3 text-ink-1 shadow-lg">
+            <div className="text-sm text-emerald-300">Achievement</div>
             <div className="font-semibold">{toast.name}</div>
-            <div className="text-xs opacity-80">{toast.desc}</div>
+            <div className="text-sm text-ink-2">{toast.desc}</div>
           </div>
         )}
       </div>
