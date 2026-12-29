@@ -398,6 +398,45 @@ const EFFECTS = [
     calm: async (page, ok) => ok('a still picture of it under the plain heading', await until(page, () => /still-dark|still-light/.test(getComputedStyle(document.querySelector('.silk-sheet')).backgroundImage)) && await page.locator('.silk canvas, .silk [data-printed]').count() === 0) },
   photoTrail('/ai/image', 'Make one', () => location.search.includes('tab=t2i')),
   photoTrail('/gesture-memes', /High five/, () => /High five/.test(document.querySelector('[aria-pressed="true"]')?.textContent)),
+  { name: 'machine', path: '/machine', watch: '.mc-canvas',
+    async live(page, ok) {
+      ok('the card is live after landing', await until(page, () => !!document.querySelector('.mc[data-ready]')) && await moving(page))
+      const power = page.locator('.mc-hold__button'), isOn = (v) => until(page, (w) => document.querySelector('.mc-hold__button').getAttribute('aria-pressed') === w, String(v))
+      const box = await power.boundingBox()
+      await page.mouse.move(box.x + 30, box.y + 30)
+      await page.mouse.down(); await page.waitForTimeout(350); await page.mouse.up()
+      ok('letting go early leaves it off, and says why', await until(page, () => /Keep holding/.test(document.querySelector('.mc-hold__hint').textContent)) && await power.getAttribute('aria-pressed') === 'false')
+      await page.waitForTimeout(600)
+      await page.mouse.down()
+      ok('holding switches it on', await isOn(true))
+      await page.mouse.up()
+      await power.focus()
+      await page.keyboard.down(' ')
+      ok('so does holding Space, to switch it off', await isOn(false))
+      await page.keyboard.up(' ')
+      const scroll = (name, at) => page.evaluate(([n, k]) => { const el = document.querySelector(`[data-scene="${n}"]`); scrollTo({ top: el.getBoundingClientRect().top + scrollY + k * (el.offsetHeight - innerHeight), behavior: 'instant' }) }, [name, at])
+      await scroll('apart', 0.5)
+      ok('scrolling takes it apart and names all parts', await until(page, () => [...document.querySelectorAll('.mc-column li')].filter((li) => li.style.opacity === '1').length === 12))
+      const drawing = page.locator('.mc-blueprint')
+      await drawing.click()
+      ok('the drawing can be switched on', await drawing.getAttribute('aria-pressed') === 'true')
+      await page.locator('.mc-build').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+      await page.waitForTimeout(500)
+      const held = await page.evaluate(() => window.__fx.frames)
+      await page.waitForTimeout(700)
+      ok('it rests when it is out of sight', await page.evaluate(() => window.__fx.frames) === held)
+      ok('a tool below it opens', await follows(page, page.locator('.mc-tools a').first()))
+    },
+    async calm(page, ok) {
+      const picture = () => page.locator('.mc-hero-still img').evaluate((el) => el.currentSrc)
+      ok('a still picture instead', await until(page, () => document.querySelector('.mc-hero-still img')?.naturalWidth > 0) && await page.locator('.mc canvas.mc-canvas').count() === 0)
+      const before = await picture()
+      await page.locator('.mc-hold__button').click()
+      ok('the button lights the picture', await until(page, (b) => document.querySelector('.mc-hero-still img').currentSrc !== b, before))
+      ok('all parts are listed', await page.locator('.mc-column li:visible').count() === 12)
+      await page.locator('.mc-blueprint').click()
+      ok('the drawing is a picture too', await until(page, () => /blueprint/.test(document.querySelector('.mc-apart .mc-still').src)))
+    } },
   { name: 'workbench', path: '/lab',
     async live(page, ok) {
       const menu = page.locator('[data-nav-menu]'), field = menu.getByRole('textbox', { name: 'Search the Workbench' })
