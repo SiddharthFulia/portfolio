@@ -58,10 +58,14 @@ function floorplan() {
     const rim = Math.min(u, v, 1 - u, 1 - v) < 0.035, bar = Math.abs(v - 0.5) < 0.035;
     const block = du < 0.05 || dv < 0.04 ? 0.06 : 0.45 + 0.4 * noise(a * 7 + b * 31) - (eu < 0.14 || ev < 0.16 ? 0.3 : 0) + 0.18 * noise(c * 13 + d * 57);
     const l = Math.max(0.03, Math.min(1, rim ? 0.12 : bar ? 0.3 + 0.5 * noise(c) : block));
-    data.set([l * 255, 255 - l * 120, l * 255, 255], k);
+    data.set([l * 255, l * 255, l * 255, 255], k);
   }
   return texture(data);
 }
+
+// A glint far brighter than its neighbour cannot be smoothed at an edge: steps show.
+const CALM_GLINTS = `#include <opaque_fragment>
+  gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(4.5));`;
 
 // ── The material ─────────────────────────────────────────────────────
 const patch = (src, find, put) => src.replace(find, put);
@@ -125,7 +129,7 @@ export class StudioMaterial extends MeshPhysicalMaterial {
   onBeforeCompile(shader) {
     Object.assign(shader.uniforms, live);
     const { head = '', frag = [], vert = [] } = KINDS[this.kind] || {};
-    shader.fragmentShader = frag.reduce((s, [a, b]) => patch(s, a, b), patch(`${head}\n${shader.fragmentShader}`, '#include <envmap_physical_pars_fragment>', TURNED_ENV));
+    shader.fragmentShader = frag.reduce((s, [a, b]) => patch(s, a, b), patch(patch(`${head}\n${shader.fragmentShader}`, '#include <envmap_physical_pars_fragment>', TURNED_ENV), '#include <opaque_fragment>', CALM_GLINTS));
     shader.vertexShader = vert.reduce((s, [a, b]) => patch(s, a, b), shader.vertexShader);
   }
 }
@@ -155,7 +159,7 @@ export function makeFinishes() {
     trace: metal('#8a6a3c', 0.34, { kind: 'trace' }),
     package: metal('#2a2b33', 0.4, { metalness: 0.5, clearcoat: 0.5, clearcoatRoughness: 0.35 }),
     ceramic: metal('#6d6d76', 0.55, { metalness: 0.35 }),
-    die: metal('#9a97a2', 0.16, { kind: 'die', emissive: '#ff6a3c', emissiveMap: plan, roughnessMap: plan, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [270, 270] }),
+    die: metal('#9a97a2', 0.2, { kind: 'die', map: plan, emissive: '#ff6a3c', emissiveMap: plan, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [270, 270] }),
     plug: metal('#26262c', 0.45, { metalness: 0.4 }),
     glass: metal('#000000', 0.04, { metalness: 0, kind: 'glass', ior: 1.6, transparent: true, depthWrite: false, blending: AdditiveBlending }),
     light: shining(LINE),
