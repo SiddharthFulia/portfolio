@@ -17,6 +17,7 @@
 //   server  true: the file is worked on by our server
 //   to      a page of this site that does it already; then there is no kit
 //   star    true: one of the best, shown first
+//   short   a name of one or two words for the board, with `star`
 import business from "./catalog/business.js";
 import code from "./catalog/code.js";
 import data from "./catalog/data.js";
@@ -33,6 +34,9 @@ import { TOOL_CATEGORIES, categoryAt } from "./categories.js";
 const SHELVES = { image, pdf, media, text, social, data, code, design, privacy, math, business };
 
 export const TOOLS = TOOL_CATEGORIES.flatMap((c) => SHELVES[c.id].map((t) => ({ ...t, cat: c.id, path: t.to ?? `/tools/${t.slug}` })));
+
+/** Without the links to other pages of the site. */
+export const OWN_TOOLS = TOOLS.filter((t) => !t.to);
 
 const bySlug = new Map(TOOLS.map((t) => [t.slug, t]));
 export const toolAt = (slug) => bySlug.get(slug);
