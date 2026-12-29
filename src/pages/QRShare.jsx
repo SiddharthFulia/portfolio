@@ -22,6 +22,7 @@ import { Button } from '../components/ui';
 import { getQrSave, patchQrSave, deleteQrSave } from '../api/qrSaves';
 import { notice } from '../lib/notice';
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop';
+import { Arrive, Result, Roll } from '../components/redesign/motion';
 
 // Payload kinds that contain a secret we shouldn't paste in the clear
 // on the share page. Wi-Fi is the obvious one (contains the password).
@@ -292,6 +293,7 @@ export default function QRShare() {
             </div>
           </div>
         ) : item ? (
+          <Arrive plain how='right'>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-5'>
             {/* Preview */}
             <div className='glass-surface rounded-card p-5 md:p-6 flex flex-col items-center'>
@@ -303,7 +305,7 @@ export default function QRShare() {
                   </h1>
                 </div>
                 <div className='text-right text-[11px] text-ink-2 flex items-center gap-1'>
-                  <EyeOutlined /> {item.views}
+                  <EyeOutlined /> <Roll value={item.views} />
                 </div>
               </div>
               {item.pngDataUrl ? (
@@ -314,12 +316,14 @@ export default function QRShare() {
                     boxShadow: '0 0 0 1px color-mix(in srgb, var(--cat-tool) 25%, transparent), 0 18px 48px -18px color-mix(in srgb, var(--cat-tool) 45%, transparent)',
                   }}>
                   {/* bg-white stays — it is the QR's own quiet zone, required for scanning. */}
-                  <div className='rounded-lg overflow-hidden bg-white'>
+                  <div className='relative rounded-lg overflow-hidden bg-white'>
+                    <Result on how='scan'>
                     <img
                       src={item.pngDataUrl}
                       alt='QR code'
                       className='block w-full max-w-[420px] h-auto'
                     />
+                    </Result>
                   </div>
                   <div
                     aria-hidden
@@ -354,7 +358,7 @@ export default function QRShare() {
                     </div>
                   )}
                   {liveOk && liveScan && (
-                    <div className={`mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs border
+                    <div className={`mo-pop mt-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs border
                       ${liveScan.ok
                         ? 'border-accent-emerald/30 bg-accent-emerald/10 text-accent-emerald'
                         : 'border-rose-brand/30 bg-rose-brand/10 text-rose-brand'}`}>
@@ -431,6 +435,7 @@ export default function QRShare() {
               )}
             </div>
           </div>
+          </Arrive>
         ) : null}
       </div>
     </div>
