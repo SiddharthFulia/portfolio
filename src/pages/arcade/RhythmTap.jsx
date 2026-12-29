@@ -453,7 +453,8 @@ export default function RhythmTap() {
       category="Reflex"
       score={score}
       best={best}
-      level={track.difficulty}
+      levelLabel="Song level"
+      level={`${track.difficulty}/${TRACKS.length}`}
       status={status === 'over' ? 'won' : status}
       extraStats={extraStats}
       soundOn={soundOn}

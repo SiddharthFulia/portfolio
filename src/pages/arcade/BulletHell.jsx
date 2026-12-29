@@ -732,6 +732,7 @@ export default function BulletHell() {
       category="Reflex"
       score={score}
       best={best}
+      levelLabel="Wave"
       level={wave}
       status={status}
       extraStats={extraStats}

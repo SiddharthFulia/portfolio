@@ -512,7 +512,8 @@ export default function Golf() {
       scoreLabel="Strokes"
       bestLabel="Best round"
       trackBest={false}
-      level={holeIdx + 1}
+      levelLabel="Hole"
+      level={`${holeIdx + 1}/${HOLES.length}`}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}

@@ -652,6 +652,7 @@ export default function Galaga() {
       category="Retro"
       score={score}
       best={best}
+      levelLabel="Stage"
       level={stage}
       status={status}
       extraStats={

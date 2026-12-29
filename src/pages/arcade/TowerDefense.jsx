@@ -674,7 +674,8 @@ export default function TowerDefense() {
       category="Strategy"
       score={wave}
       best={best}
-      level={wave}
+      scoreLabel="Wave"
+      bestLabel="Best wave"
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
