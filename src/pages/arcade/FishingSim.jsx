@@ -17,34 +17,34 @@
 // higher-tier lures (baitLevel gates which species will bite).
 //
 // Encyclopedia:
-//   Each caught species is recorded — count + rarest weight + zone. The
-//   side panel shows unlocked / mysterious silhouettes for undiscovered
-//   ones.
+//   Each caught species is recorded: count, heaviest weight and zone. The
+//   catch book over the sea shows them, and dark shapes for the others.
 //
 // Rendering:
-//   • Parallax water backdrop: 3 layers of translucent bands drift at
-//     different rates.
-//   • Fish sprites: SVG paths with subtle tail-wobble animation via
-//     transform.
-//   • Line + lure drawn dynamically on a canvas overlay so the tension
-//     bar physics stay smooth.
+//   One canvas over the whole stage (stageCanvas), drawn in the units of the
+//   900 x 560 world. fishing-sim/art.js paints the sea once per size and set
+//   of open waters; boat, line, lure and fish are drawn on it every frame.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleHelp } from 'lucide-react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, BookOpen, X } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
-import { FishArt } from '../../components/arcade/LineArt'
+import ToolList, { ToolArt } from '../../components/arcade/ToolList'
+import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
 import useGameKeys from '../../components/arcade/useGameKeys'
+import useWide from '../../components/arcade/useWide'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import { drawBoat, drawFish, drawLure, drawSurface, fishView, paintSea } from './fishing-sim/art'
+import './fishing-sim/fishing.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Catch fish, level up your lure tier, unlock deeper zones, catalog rare species. There\'s no fixed win state — best score is total XP accumulated.' },
-  { heading: 'The four phases', body: '1) AIM — hold click to charge a power meter (0-1); release to cast. Power maps to cast depth.\n2) WAIT — the lure sits at your chosen depth while fish approach. When a fish\'s nose touches the lure and lingers >400 ms, it commits to biting.\n3) HOOK — a "!" indicator appears; you have 500 ms to click SET. Miss and the fish escapes.\n4) REEL — alternate left / right clicks to drag the fish in while managing line tension.' },
+  { heading: 'The four phases', body: '1) AIM — hold anywhere on the water: a marker runs down to show how deep the lure will go. Release to cast.\n2) WAIT — the lure sits at your chosen depth while fish approach. When a fish\'s nose touches the lure and lingers >400 ms, it commits to biting.\n3) HOOK — a "!" indicator appears; you have 500 ms to set the hook. Miss and the fish escapes.\n4) REEL — alternate left / right clicks to drag the fish in while managing line tension.' },
   { heading: 'Tension physics', body: 'The fish pulls, so tension keeps rising by itself. A click on the right side reels in and eases the line a little; the wrong side adds 15%. At 100% the line snaps. Under 5% it goes slack and the fish escapes, unless it is within 30 m. The number is green from 15% to 80%.' },
   { heading: 'Fish species', body: 'Ten species across four depth zones:\nShallow — Minnow, Perch.\nMid — Bass, Trout, Catfish.\nDeep — Tuna, Swordfish, Grouper, Shark.\nAbyss — Anglerfish (very rare).\nEach species has its own speed, weight range, XP value, and required bait level.' },
   { heading: 'Lures & unlocks', body: 'Basic (default), Spinner (100 XP), Jig (400 XP), Deep-Sea (1200 XP). Fish bite faster on higher lures (after about 1.3 s with Basic, half that with Deep-Sea), and higher lures unlock higher bait tiers — some species will only bite on tier-3+ lures.' },
-  { heading: 'Encyclopedia', body: 'Every species you catch is recorded with its count and heaviest weight. The others show ??? until you catch one.' },
+  { heading: 'Encyclopedia', body: 'Every species you catch is recorded with its count and heaviest weight. The others stay dark shapes until you catch one. Open it with "Catch book".' },
   { heading: 'Difficulty', body: 'Easy = casts reach full depth, a forgiving line, and rare fish twice as often. Hard = casts reach 70% of the depth, a weaker line, rare fish half as often, and only the five species of the Shallow and Mid zones. Custom exposes cast power ceiling, line strength, fish variety, and rare-fish frequency.' },
 ]
 
@@ -82,10 +82,10 @@ const SPECIES_BY_ID = SPECIES.reduce((m, s) => { m[s.id] = s; return m }, {})
 
 // ── Zones ── (depth ranges 0..1 of the water portion of canvas)
 const ZONES = [
-  { id: 'shallow', name: 'Shallow',    min: 0.00, max: 0.30, tint: '#3b82f6' },
-  { id: 'mid',     name: 'Mid Water',  min: 0.30, max: 0.60, tint: '#1d4ed8' },
-  { id: 'deep',    name: 'Deep Sea',   min: 0.60, max: 0.90, tint: '#0c247e' },
-  { id: 'abyss',   name: 'Abyss',      min: 0.90, max: 1.00, tint: '#050a30' },
+  { id: 'shallow', name: 'Shallow',    min: 0.00, max: 0.30 },
+  { id: 'mid',     name: 'Mid Water',  min: 0.30, max: 0.60 },
+  { id: 'deep',    name: 'Deep Sea',   min: 0.60, max: 0.90 },
+  { id: 'abyss',   name: 'Abyss',      min: 0.90, max: 1.00 },
 ]
 
 // ── Lures ──
@@ -119,7 +119,10 @@ function loadSave() {
 
 export default function FishingSim() {
   const canvasRef = useRef(null)
-  const rafRef    = useRef(0)
+  const viewRef   = useRef(null)
+  const sceneRef  = useRef(null)      // what the picture shows, for the draw loop
+  const wide      = useWide()
+  const [book, setBook] = useState(false)
 
   // Persistent progression.
   const boot = useMemo(() => loadSave(), [])
@@ -361,17 +364,19 @@ export default function FishingSim() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, biterId, fish, sfx])
 
-  // Canvas render loop (runs every phase).
+  // The picture: one loop for all phases, from the newest state.
+  sceneRef.current = { phase, charging, power, lureDepth, lureX, fish, biterId, unlockedZones, reel, lure: selectedLure }
   useEffect(() => {
-    const draw = () => {
-      renderScene(canvasRef.current, {
-        phase, lureDepth, lureX, fish, biterId, unlockedZones,
-      })
-      rafRef.current = requestAnimationFrame(draw)
-    }
-    rafRef.current = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(rafRef.current)
-  }, [phase, lureDepth, lureX, fish, biterId, unlockedZones])
+    const canvas = canvasRef.current, ctx = canvas.getContext('2d')
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let raf = 0
+    const draw = () => renderScene(ctx, viewRef.current, sceneRef.current, calm ? 0 : performance.now() / 1000)
+    // The lure drops near the middle, so an upright phone shows the middle.
+    viewRef.current = stageCanvas(canvas, CANVAS_W, CANVAS_H, { box: [250, 0, 400, 612], up: 0, redraw: draw })
+    const loop = () => { draw(); raf = requestAnimationFrame(loop) }
+    raf = requestAnimationFrame(loop)
+    return () => { cancelAnimationFrame(raf); viewRef.current.stop() }
+  }, [])
 
   // ── Actions ──
   const cast = useCallback(() => {
@@ -461,6 +466,7 @@ export default function FishingSim() {
   }
 
   useGameKeys((k, e) => {
+    if (book) { if (k === 'escape') setBook(false); return }
     if (k === ' ') {
       e.preventDefault()
       if (phase === PHASE.HOOK) setHook()
@@ -499,12 +505,33 @@ export default function FishingSim() {
     setPhase(PHASE.AIM); setPower(0); setCastPower(0); setLureDepth(0); setFish([])
   }
 
+  const caught = Object.keys(encyclopedia).length
+  const lures = (
+    <ToolList
+      label="Lures" cols={5}
+      items={[
+        ...LURES.map((l) => ({
+          id: l.id, name: l.name, art: <LureArt id={l.id} />,
+          note: xp >= l.xpUnlock ? `Tier ${l.baitLevel}, attraction ×${l.attraction.toFixed(1)}` : `Tier ${l.baitLevel}`,
+          price: xp >= l.xpUnlock ? null : `${l.xpUnlock} XP`,
+          disabled: xp < l.xpUnlock, on: selectedLure === l.id, onPick: () => setLure(l.id),
+        })),
+        ...(wide ? [] : [{ id: 'book', name: 'Catches', art: <BookOpen size={22} aria-hidden="true" />, badge: caught, onPick: () => setBook(true) }]),
+      ]}
+    />
+  )
+  const say = phase === PHASE.AIM ? (charging ? `${Math.round(power * 100)} m deep. Let go to cast` : 'Hold anywhere on the water, let go to cast')
+    : phase !== PHASE.WAIT ? null
+      : biting ? 'Fish come to the lure. Wait for the strike'
+        : !zoneUnlocked ? `Nothing bites here yet: ${currentZone.name} opens at ${ZONE_UNLOCKS[currentZone.id]} XP`
+          : 'Nothing here takes this lure. Try a better lure or another depth'
+
   return (
     <GameShell
       title="Fishing Sim"
       category="Sim"
       score={xp}
-      best={Object.keys(encyclopedia).length}
+      best={caught}
       scoreLabel="XP"
       bestLabel="Species"
       trackBest={false}
@@ -527,372 +554,167 @@ export default function FishingSim() {
         { key: 'Click',   label: 'Set the hook within 500 ms of a bite (or Space)' },
         { key: '← / →',   label: 'Alternate to reel in' },
       ]}
+      footer={wide && (
+        <div className="tool-group">
+          {lures}
+          <div className="fs-zones" role="group" aria-label="Waters">
+            {ZONES.map((z, i) => {
+              const from = ZONE_UNLOCKS[z.id], before = ZONE_UNLOCKS[ZONES[i - 1]?.id] ?? 0
+              const done = xp >= from ? 1 : Math.max(0, (xp - before) / (from - before))
+              return <span key={z.id} style={{ '--done': `${done * 100}%` }}>{done === 1 ? z.name : `${from} XP`}</span>
+            })}
+          </div>
+          <div className="game-tools" style={{ '--cols': 1 }}>
+            <Button icon={<BookOpen size={17} aria-hidden="true" />} onClick={() => setBook(true)}>Catch book, {caught} of {SPECIES.length}</Button>
+          </div>
+        </div>
+      )}
     >
-      <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row">
-        <div className="flex-1 min-w-0">
-          <div
-            className="relative rounded-xl overflow-hidden border border-line bg-[#050a30] select-none"
-            onPointerDown={onCanvasDown}
-            onPointerUp={onCanvasUp}
-            onPointerLeave={onCanvasUp}
-            onPointerCancel={onCanvasUp}
-            style={{ touchAction: 'none' }}
-          >
+      <div className="stage-col tool-stage">
+        <div className="stage-board">
+          <div className="fs-sea select-none">
             <canvas
               ref={canvasRef}
-              width={CANVAS_W}
-              height={CANVAS_H}
-              style={{ width: '100%', height: 'auto', display: 'block' }}
+              aria-label="The sea"
+              onPointerDown={onCanvasDown}
+              onPointerUp={onCanvasUp}
+              onPointerLeave={onCanvasUp}
+              onPointerCancel={onCanvasUp}
+              style={{ ...fillStage, cursor: 'pointer' }}
             />
-            {/* Phase overlay */}
-            <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 border border-white/20 text-xs">
-              <span className="text-ink-2">Phase: </span>
-              <span className="text-amber-300 font-semibold uppercase">{phase}</span>
-              {phase === PHASE.HOOK && <span className="ml-2 text-rose-300 font-bold animate-pulse">SET NOW!</span>}
+            {flash && !lastCatch && <p className="board-note fs-flash" data-kind={flash.kind} role="status">{flash.text}</p>}
+            <div className="fs-now">
+              {say && <p className="fs-say">{say}</p>}
+              {phase === PHASE.WAIT && <Button size="large" onClick={reelBack}>Reel in</Button>}
+              {phase === PHASE.HOOK && <Button variant="bare" className="fs-strike" onClick={setHook}>Set the hook</Button>}
+              {phase === PHASE.REEL && (
+                <div className="fs-reel">
+                  <Button variant="bare" className="fs-pull" data-now={reelDir === 'L' || undefined} aria-label="Reel left" onClick={() => doReel('L')}><ArrowLeft size={34} aria-hidden="true" /></Button>
+                  <div className="fs-line">
+                    <div><span>Line tension</span><b>{(reel.tension * 100).toFixed(0)}%</b></div>
+                    <div className="fs-bar"><span style={{ width: `${reel.tension * 100}%`, background: reel.tension > 0.8 ? '#ff5d6c' : reel.tension < 0.15 ? '#ffc857' : '#4fe0a0' }} /></div>
+                    <div><span>To the boat</span><b>{reel.distance.toFixed(0)} m</b></div>
+                    <div className="fs-bar"><span style={{ width: `${100 - reel.distance}%`, background: '#58c8ff' }} /></div>
+                  </div>
+                  <Button variant="bare" className="fs-pull" data-now={reelDir === 'R' || undefined} aria-label="Reel right" onClick={() => doReel('R')}><ArrowRight size={34} aria-hidden="true" /></Button>
+                </div>
+              )}
             </div>
-            {/* Zone label */}
-            <div className="absolute top-2 right-2 px-2 py-1 rounded-md bg-black/60 border border-white/20 text-xs">
-              <span className="text-ink-2">Zone: </span>
-              <span className="text-cyan-300 font-semibold">{currentZone.name}</span>
-              {!zoneUnlocked && <span className="ml-2 text-rose-300">locked</span>}
-            </div>
-            {/* Last catch banner */}
             {lastCatch && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
-                <div className="text-center px-6 py-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 backdrop-blur">
-                  <FishArt id={lastCatch.sp.id} colour={lastCatch.sp.colour} size={56} className="mx-auto" />
-                  <div className="text-2xl font-bold text-emerald-100">{lastCatch.sp.name}</div>
-                  <div className="text-sm text-ink-1/70">{fmtWeight(lastCatch.weight)} · +{lastCatch.sp.xp} XP</div>
-                </div>
+              <div className="fs-catch" role="status">
+                <FishPicture id={lastCatch.sp.id} colour={lastCatch.sp.colour} width={260} />
+                <h2>{lastCatch.sp.name}</h2>
+                <p>{fmtWeight(lastCatch.weight)}, +{lastCatch.sp.xp} XP</p>
               </div>
             )}
-          </div>
-
-          {/* Bottom action row */}
-          <div className="mt-3 p-3 rounded-xl bg-white/5 border border-line">
-            {phase === PHASE.AIM && (
-              <div>
-                <div className="text-xs text-ink-1/60 mb-1">Hold anywhere on the water — release to cast.</div>
-                <div className="h-3 rounded-full bg-white/10 overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-emerald-400 via-amber-300 to-rose-400 transition-none" style={{ width: `${power * 100}%` }} />
-                </div>
-                <div className="mt-1 text-xs text-ink-2 flex justify-between">
-                  <span>Shallow</span><span>Mid</span><span>Deep</span><span>Abyss</span>
-                </div>
-              </div>
-            )}
-            {phase === PHASE.WAIT && (
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className={`text-xs ${biting ? 'text-ink-1/60' : 'text-amber-300'}`}>
-                  {biting ? 'Fish approach the lure. Wait for the strike…'
-                    : !zoneUnlocked ? `Nothing bites here yet — ${currentZone.name} unlocks at ${ZONE_UNLOCKS[currentZone.id]} XP.`
-                    : 'Nothing here takes this lure. Try a better lure or another depth.'}
-                </div>
-                <Button size="small" onClick={reelBack}>Reel in &amp; recast</Button>
-              </div>
-            )}
-            {phase === PHASE.HOOK && (
-              <button
-                type="button"
-                onClick={setHook}
-                className="w-full px-4 py-3 rounded-lg bg-rose-500/30 border border-rose-400/60 text-rose-100 font-bold uppercase tracking-wider animate-pulse"
-              >
-                Set the hook
-              </button>
-            )}
-            {phase === PHASE.REEL && (
-              <div className="space-y-2">
-                <div className="text-xs text-ink-1/60">Now <b>{reelDir === 'L' ? 'left' : 'right'}</b>, then the other side. Watch the tension.</div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => doReel('L')}
-                    className={`px-3 py-3 rounded-lg font-bold border ${reelDir === 'L' ? 'bg-cyan-500/25 border-cyan-400/60 text-cyan-100' : 'bg-white/5 border-line text-ink-2'}`}
-                  ><span className="inline-flex items-center gap-2"><ArrowLeft size={20} aria-hidden="true" />Left</span></button>
-                  <button
-                    type="button"
-                    onClick={() => doReel('R')}
-                    className={`px-3 py-3 rounded-lg font-bold border ${reelDir === 'R' ? 'bg-fuchsia-500/25 border-fuchsia-400/60 text-fuchsia-100' : 'bg-white/5 border-line text-ink-2'}`}
-                  ><span className="inline-flex items-center gap-2">Right<ArrowRight size={20} aria-hidden="true" /></span></button>
-                </div>
-                <div>
-                  <div className="text-xs text-ink-1/60 mb-1 flex justify-between">
-                    <span>Line tension</span>
-                    <span className={reel.tension > 0.8 ? 'text-rose-300' : reel.tension < 0.15 ? 'text-amber-300' : 'text-emerald-300'}>
-                      {(reel.tension * 100).toFixed(0)}%
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-emerald-400 via-amber-300 to-rose-500" style={{ width: `${reel.tension * 100}%` }} />
-                  </div>
-                </div>
-                <div>
-                  <div className="text-xs text-ink-1/60 mb-1 flex justify-between">
-                    <span>Distance</span>
-                    <span className="text-ink-1/80 font-mono">{reel.distance.toFixed(0)}m</span>
-                  </div>
-                  <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-                    <div className="h-full bg-cyan-400" style={{ width: `${100 - reel.distance}%` }} />
-                  </div>
-                </div>
-              </div>
-            )}
-            {flash && (
-              <div className={`mt-2 text-xs ${flash.kind === 'ok' ? 'text-emerald-300' : 'text-rose-300'}`}>
-                {flash.text}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Side panel */}
-        <div className="w-full lg:w-80 shrink-0 space-y-3">
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Progression</div>
-            <div className="text-xs flex justify-between mb-1">
-              <span className="text-ink-1/60">XP</span>
-              <span className="text-amber-300 font-mono">{xp}</span>
-            </div>
-            <div className="text-xs flex justify-between mb-1">
-              <span className="text-ink-1/60">Casts</span>
-              <span className="text-ink-1/80 font-mono">{casts}</span>
-            </div>
-            <div className="text-xs flex justify-between">
-              <span className="text-ink-1/60">Caught species</span>
-              <span className="text-fuchsia-300 font-mono">{Object.keys(encyclopedia).length} / {SPECIES.length}</span>
-            </div>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Lure</div>
-            <div className="space-y-1">
-              {LURES.map((l) => {
-                const unlocked = xp >= l.xpUnlock
-                const active = selectedLure === l.id
-                return (
-                  <button
-                    key={l.id}
-                    type="button"
-                    disabled={!unlocked}
-                    onClick={() => setLure(l.id)}
-                    className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors ${active ? 'bg-fuchsia-500/25 border-fuchsia-400/50 text-ink-1' : unlocked ? 'bg-white/5 border-line hover:border-white/25 text-ink-1/80' : 'bg-white/5 border-line text-ink-2 cursor-not-allowed'}`}
-                  >
-                    <div className="flex justify-between font-semibold">
-                      <span>{l.name}</span>
-                      <span className="text-ink-2">Tier {l.baitLevel}</span>
-                    </div>
-                    <div className="text-ink-2">
-                      Attraction ×{l.attraction.toFixed(1)} · {unlocked ? 'unlocked' : `unlocks at ${l.xpUnlock} XP`}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Zone unlocks</div>
-            <div className="space-y-1 text-xs">
-              {ZONES.map((z) => {
-                const unlocked = xp >= (ZONE_UNLOCKS[z.id] ?? 0)
-                return (
-                  <div key={z.id} className="flex items-center justify-between">
-                    <span className={unlocked ? 'text-ink-1/80' : 'text-ink-2'}>{z.name}</span>
-                    <span className={unlocked ? 'text-emerald-300 font-mono' : 'text-ink-2 font-mono'}>
-                      {unlocked ? <Check size={16} role="img" aria-label="Open" /> : `${ZONE_UNLOCKS[z.id]} XP`}
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Encyclopedia</div>
-            <div className="grid grid-cols-2 gap-1.5">
-              {SPECIES.map((s) => {
-                const rec = encyclopedia[s.id]
-                return (
-                  <div key={s.id} className={`px-2 py-1.5 rounded border text-xs ${rec ? 'bg-white/5 border-line' : 'bg-white/5 border-white/5 opacity-70'}`}>
-                    <div className="flex items-center gap-1.5">
-                      {rec ? <FishArt id={s.id} colour={s.colour} size={20} /> : <CircleHelp size={18} aria-hidden="true" />}
-                      <span className={rec ? 'font-semibold text-ink-1/80' : 'text-ink-2'}>{rec ? s.name : 'Not caught yet'}</span>
-                    </div>
-                    {rec && (
-                      <div className="text-ink-2 text-xs">
-                        ×{rec.count} · best {fmtWeight(rec.best)}
+            {book && (
+              <section className="fs-book" aria-label="Catch book">
+                <header>
+                  <h2>Catch book</h2>
+                  <span className="ml-auto text-sm text-white/75">{casts} {casts === 1 ? 'cast' : 'casts'}, {caught} of {SPECIES.length} kinds</span>
+                  <Button autoFocus aria-label="Close the catch book" icon={<X size={18} aria-hidden="true" />} onClick={() => setBook(false)} />
+                </header>
+                <div className="fs-cards">
+                  {SPECIES.map((s) => {
+                    const rec = encyclopedia[s.id]
+                    return (
+                      <div key={s.id} className="fs-card" data-new={rec ? undefined : ''}>
+                        <FishPicture id={s.id} colour={s.colour} width={118} />
+                        <b>{rec ? s.name : 'Not caught yet'}</b>
+                        <span>{rec ? `${rec.count} caught, best ${fmtWeight(rec.best)}` : ZONES.find((z) => z.id === s.zone).name}</span>
                       </div>
-                    )}
-                  </div>
-                )
-              })}
-            </div>
+                    )
+                  })}
+                </div>
+              </section>
+            )}
           </div>
         </div>
+        {!wide && <div className="tool-dock">{lures}</div>}
       </div>
     </GameShell>
   )
 }
 
-// ── Canvas renderer — draws parallax water, fish sprites, line, lure, HUD ──
-function renderScene(canvas, state) {
-  if (!canvas) return
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return
-  const w = canvas.width, h = canvas.height
-  const { phase, lureDepth, lureX, fish, biterId, unlockedZones } = state
+const LureArt = memo(function LureArt({ id }) {
+  const draw = useCallback((ctx) => drawLure(ctx, id, 0, -3), [id])
+  return <ToolArt draw={draw} view={34} />
+})
 
-  // Sky
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, h * WATER_TOP)
-  skyGrad.addColorStop(0, '#0b1226')
-  skyGrad.addColorStop(1, '#2d3d78')
-  ctx.fillStyle = skyGrad
-  ctx.fillRect(0, 0, w, h * WATER_TOP)
+// A fish for the catch and the book, all of it in `width` pixels.
+const FishPicture = memo(function FishPicture({ id, colour, width }) {
+  const draw = useCallback((ctx) => drawFish(ctx, id, colour), [id, colour])
+  return <span className="fs-fish" style={{ height: width * 0.62 }}><ToolArt draw={draw} view={fishView(id) * 1.06} size={width} /></span>
+})
 
-  // Sun / moon glow
-  ctx.fillStyle = 'rgba(251, 191, 36, 0.4)'
+// One picture of the sea, in the units of the world.
+function renderScene(ctx, view, { phase, charging, power, lureDepth, lureX, fish, biterId, unlockedZones, reel, lure }, time) {
+  const top = CANVAS_H * WATER_TOP, deep = CANVAS_H - top, dot = view.dot
+  view.stamp(ctx, 'sea', unlockedZones.length, (g) => paintSea(g, view, top, CANVAS_H, ZONES.map((z, i) => ({
+    name: z.name, xp: ZONE_UNLOCKS[z.id], y: top + deep * z.min, end: top + deep * z.max, last: i === ZONES.length - 1, open: unlockedZones.includes(z),
+  }))))
+  drawSurface(ctx, view, top, time)
+
+  const reeling = phase === PHASE.REEL, out = phase === PHASE.WAIT || phase === PHASE.HOOK || reeling
+  const boat = Math.max(view.left + 72, 90)
+  const [tipX, tipY] = drawBoat(ctx, boat, top - 2, time, reeling ? reel.tension : charging ? power * 0.6 : 0)
+
+  // While a fish is on, the lure comes up to the boat with it.
+  const home = reeling ? 1 - reel.distance / 100 : 0, fight = reeling ? Math.sin(time * 9) * 7 * (1 - home) : 0
+  const lx = lureX + (boat + 74 - lureX) * home + fight, ly = top + deep * lureDepth + (top + 34 - top - deep * lureDepth) * home
+  ctx.strokeStyle = 'rgba(244,248,255,0.85)'
+  ctx.lineWidth = Math.max(1.2, 1.2 * dot)
   ctx.beginPath()
-  ctx.arc(w * 0.75, h * 0.08, 30, 0, Math.PI * 2)
-  ctx.fill()
-
-  // Water — layered zones
-  const waterTop = h * WATER_TOP
-  const waterH = h - waterTop
-  for (const zone of ZONES) {
-    const y0 = waterTop + waterH * zone.min
-    const y1 = waterTop + waterH * zone.max
-    const grad = ctx.createLinearGradient(0, y0, 0, y1)
-    grad.addColorStop(0, zone.tint)
-    grad.addColorStop(1, ZONES[Math.min(ZONES.length - 1, ZONES.indexOf(zone) + 1)]?.tint || zone.tint)
-    ctx.fillStyle = grad
-    ctx.fillRect(0, y0, w, y1 - y0)
-    // Lock veil
-    const locked = !unlockedZones.some(z => z.id === zone.id)
-    if (locked) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'
-      ctx.fillRect(0, y0, w, y1 - y0)
-      ctx.fillStyle = 'rgba(255,255,255,0.35)'
-      ctx.font = '11px monospace'
-      ctx.fillText(`${zone.name}, locked`, 8, y0 + 14)
-    }
-  }
-
-  // Parallax bubble bands
-  const t = performance.now() / 1000
-  for (let i = 0; i < 3; i++) {
-    ctx.strokeStyle = `rgba(160, 200, 240, ${0.06 + i * 0.04})`
-    ctx.lineWidth = 1
-    const offset = (t * (10 + i * 4)) % w
-    ctx.beginPath()
-    for (let x = -offset; x < w; x += 40) {
-      const y = waterTop + waterH * (0.15 + i * 0.25) + Math.sin((x + t * 20) * 0.02) * 4
-      ctx.moveTo(x, y); ctx.lineTo(x + 20, y)
-    }
-    ctx.stroke()
-  }
-
-  // Boat + fisherman on surface
-  const boatX = 90, boatY = waterTop - 4
-  ctx.fillStyle = '#7a4a20'
-  ctx.beginPath()
-  ctx.moveTo(boatX - 40, boatY)
-  ctx.lineTo(boatX + 50, boatY)
-  ctx.lineTo(boatX + 40, boatY + 22)
-  ctx.lineTo(boatX - 30, boatY + 22)
-  ctx.closePath()
-  ctx.fill()
-  ctx.strokeStyle = '#3b2010'; ctx.stroke()
-  // Fisherman
-  ctx.fillStyle = '#3b82f6'
-  ctx.fillRect(boatX - 6, boatY - 16, 12, 16)     // body
-  ctx.fillStyle = '#f7d5a3'
-  ctx.beginPath(); ctx.arc(boatX, boatY - 22, 5, 0, Math.PI * 2); ctx.fill()  // head
-  ctx.fillStyle = '#dc2626'
-  ctx.fillRect(boatX - 6, boatY - 27, 12, 4)      // hat
-  // Rod
-  ctx.strokeStyle = '#3a2010'; ctx.lineWidth = 2
-  ctx.beginPath(); ctx.moveTo(boatX + 4, boatY - 20); ctx.lineTo(boatX + 40, boatY - 60); ctx.stroke()
-
-  // Line
-  const lureY = waterTop + waterH * (phase === PHASE.AIM ? 0 : lureDepth)
-  const lineStartX = boatX + 40, lineStartY = boatY - 60
-  ctx.strokeStyle = 'rgba(230,230,240,0.8)'
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.moveTo(lineStartX, lineStartY)
-  if (phase === PHASE.AIM) {
-    ctx.lineTo(lineStartX + 10, lineStartY + 20)
-  } else {
-    // Slight curve to lure
-    ctx.quadraticCurveTo((lineStartX + lureX) / 2, lineStartY + 20, lureX, lureY)
-  }
+  ctx.moveTo(tipX, tipY)
+  if (out) ctx.quadraticCurveTo(reeling ? (tipX + lx) / 2 : lx - (lx - tipX) * 0.18, reeling ? (tipY + ly) / 2 + 30 * (1 - reel.tension) : tipY + 14, lx, ly - 8)
+  else ctx.lineTo(tipX + 3, tipY + 24)
   ctx.stroke()
+  drawLure(ctx, lure, out ? lx : tipX + 3, out ? ly : tipY + 32, out ? 1.25 : 0.9)
 
-  // Fish — sorted so biter draws on top
-  const sortedFish = [...fish].sort((a, b) => (a.id === biterId ? 1 : b.id === biterId ? -1 : 0))
-  for (const f of sortedFish) {
-    const sp = SPECIES_BY_ID[f.species]
-    if (!sp) continue
-    const fx = f.x
-    const fy = waterTop + waterH * (f.y - WATER_TOP) / (1 - WATER_TOP)
-    const facing = f.vx >= 0 ? 1 : -1
-    const wobble = Math.sin(t * 6 + f.id * 100) * 3
+  const mark = (text, x, y, size, color) => {
+    ctx.font = `800 ${size}px Poppins, sans-serif`
+    ctx.textAlign = 'center'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = size * 0.22
+    ctx.strokeStyle = 'rgba(4,12,40,0.75)'
+    ctx.strokeText(text, x, y)
+    ctx.fillStyle = color
+    ctx.fillText(text, x, y)
+  }
+  for (const f of fish) {
+    const sp = SPECIES_BY_ID[f.species], on = f.id === biterId
+    if (!sp || (reeling && !on)) continue
+    const x = reeling ? lx + 4 : f.x, y = reeling ? ly + 6 : top + deep * (f.y - WATER_TOP) / (1 - WATER_TOP) + Math.sin(time * 1.6 + f.id * 9) * 2
     ctx.save()
-    ctx.translate(fx, fy)
-    ctx.scale(facing, 1)
-    // Body
-    ctx.fillStyle = sp.colour
-    ctx.beginPath()
-    ctx.ellipse(0, 0, sp.zone === 'deep' || sp.zone === 'abyss' ? 26 : 16, sp.zone === 'deep' || sp.zone === 'abyss' ? 12 : 8, 0, 0, Math.PI * 2)
-    ctx.fill()
-    // Tail
-    ctx.beginPath()
-    ctx.moveTo(-16, -6)
-    ctx.lineTo(-26 + wobble * 0.5, 0)
-    ctx.lineTo(-16, 6)
-    ctx.closePath()
-    ctx.fill()
-    // Eye
-    ctx.fillStyle = 'white'
-    ctx.beginPath(); ctx.arc(8, -2, 2, 0, Math.PI * 2); ctx.fill()
-    ctx.fillStyle = 'black'
-    ctx.beginPath(); ctx.arc(8, -2, 1, 0, Math.PI * 2); ctx.fill()
-    // Angler light for abyss species
-    if (sp.zone === 'abyss') {
-      ctx.fillStyle = 'rgba(232, 121, 249, 0.8)'
-      ctx.beginPath(); ctx.arc(18, -8, 2, 0, Math.PI * 2); ctx.fill()
-    }
-    // Interest indicator, never mirrored
-    ctx.scale(facing, 1)
-    if (f.interest > 0.5 && biterId !== f.id) {
-      ctx.fillStyle = '#fbbf24'
-      ctx.font = '14px monospace'
-      ctx.fillText('?', 8, -18)
-    }
-    if (biterId === f.id) {
-      ctx.fillStyle = '#fb7185'
-      ctx.font = 'bold 18px monospace'
-      ctx.fillText('!', 4, -22)
-    }
+    ctx.globalAlpha = reeling ? 1 : Math.max(0, Math.min(1, (f.x + 42) / 46, (CANVAS_W + 42 - f.x) / 46))
+    ctx.translate(x, y)
+    if (reeling) { ctx.rotate(-1.15 + fight * 0.03); ctx.translate(-fishView(sp.id) * 0.36, 0) } else if (f.vx < 0) ctx.scale(-1, 1)
+    drawFish(ctx, sp.id, sp.colour, time * (reeling ? 2.4 : 1) + f.id * 50)
     ctx.restore()
+    if (on && phase === PHASE.HOOK) {
+      ctx.strokeStyle = '#ffd75e'
+      ctx.lineWidth = 4
+      ctx.beginPath(); ctx.arc(x, y, 34 + 5 * Math.sin(time * 16), 0, Math.PI * 2); ctx.stroke()
+      mark('!', x, y - 44, 46, '#ffd75e')
+    } else if (!on && f.interest > 0.5) mark('?', x, y - 26, 20, '#ffe9a8')
   }
 
-  // Lure
-  if (phase !== PHASE.AIM) {
-    ctx.fillStyle = '#fbbf24'
-    ctx.beginPath(); ctx.arc(lureX, lureY, 4, 0, Math.PI * 2); ctx.fill()
-    ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.stroke()
-    // Ripple
-    if ((Math.floor(t * 2) % 2) === 0) {
-      ctx.strokeStyle = 'rgba(251,191,36,0.4)'
-      ctx.beginPath(); ctx.arc(lureX, lureY, 8, 0, Math.PI * 2); ctx.stroke()
-    }
-  }
-
-  // Depth marker overlay while WAIT
-  if (phase === PHASE.WAIT || phase === PHASE.HOOK || phase === PHASE.REEL) {
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'
-    ctx.font = '11px monospace'
-    ctx.fillText(`Depth ${Math.round(lureDepth * 100)}m`, 8, waterTop + 14)
-  }
+  // How deep the lure will go, or is.
+  if (charging && phase === PHASE.AIM) {
+    const x = CANVAS_W / 2, y = top + deep * power
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'
+    ctx.lineWidth = 3
+    ctx.setLineDash([2, 9])
+    ctx.lineCap = 'round'
+    ctx.beginPath(); ctx.moveTo(x, top + 4); ctx.lineTo(x, CANVAS_H - 4); ctx.stroke()
+    ctx.setLineDash([])
+    const beam = ctx.createLinearGradient(0, top, 0, y)
+    beam.addColorStop(0, 'rgba(255,226,150,0.1)')
+    beam.addColorStop(1, '#ffd75e')
+    ctx.strokeStyle = beam
+    ctx.lineWidth = 7
+    ctx.beginPath(); ctx.moveTo(x, top + 4); ctx.lineTo(x, y); ctx.stroke()
+    drawLure(ctx, lure, x, y, 1.5)
+    mark(`${Math.round(power * 100)} m`, x + 62, y + 9, 25, '#ffe9a8')
+  } else if (phase === PHASE.WAIT) mark(`${Math.round(lureDepth * 100)} m`, lx + 40, ly + 5, Math.max(14, 14 * dot), '#dff1ff')
 }

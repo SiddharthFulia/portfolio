@@ -1,0 +1,41 @@
+/* Fishing: the sea is the whole stage; what to do now lies on it. */
+.fs-sea { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.fs-now { position: absolute; right: 0; bottom: 14px; left: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; padding: 0 12px; pointer-events: none; }
+.fs-now button { pointer-events: auto; }
+.fs-say { padding: 9px 18px; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 999px; background: rgb(3 12 34 / 0.82); font-size: 0.9375rem; text-align: center; text-wrap: balance; color: #eaf4ff; pointer-events: none; }
+.fs-flash.board-note { top: 10px; bottom: auto; font-weight: 600; }
+.fs-flash[data-kind='err'] { border-color: #ff8f8f; }
+.fs-flash[data-kind='ok'] { border-color: #6fe3b0; }
+.fs-strike { min-height: 64px; padding: 0 44px; border-radius: 999px; background: linear-gradient(#ff8d6b, #e8344f); font: 900 1.625rem/1 Poppins, sans-serif; color: #fff; box-shadow: 0 0 0 6px rgb(255 120 100 / 0.28), 0 18px 40px -14px #e8344f; animation: fs-strike 0.24s ease-in-out infinite alternate; }
+.fs-reel { display: grid; grid-template-columns: minmax(64px, 1fr) minmax(0, 2.2fr) minmax(64px, 1fr); gap: 12px; width: min(100%, 40rem); }
+.fs-pull { display: grid; min-height: 78px; place-items: center; border: 2px solid rgb(255 255 255 / 0.2); border-radius: 22px; background: rgb(3 12 34 / 0.75); color: rgb(255 255 255 / 0.5); transition: transform 0.08s; }
+.fs-pull[data-now] { border-color: #ffe08a; background: linear-gradient(#ffc857, #f08a24); color: #2a1400; box-shadow: 0 0 34px rgb(255 190 80 / 0.55); }
+.fs-pull:active { transform: scale(0.95); }
+.fs-line { display: grid; pointer-events: none; gap: 7px; align-content: center; padding: 8px 16px; border: 1px solid rgb(255 255 255 / 0.18); border-radius: 22px; background: rgb(3 12 34 / 0.82); font-size: 0.8125rem; color: #dcebff; }
+.fs-line > div:nth-child(odd) { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.fs-bar { height: 10px; overflow: hidden; border-radius: 5px; background: rgb(255 255 255 / 0.16); }
+.fs-bar > span { display: block; height: 100%; border-radius: inherit; }
+.fs-catch { position: absolute; inset: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 4px; background: radial-gradient(circle, rgb(255 224 140 / 0.36), rgb(3 12 34 / 0.6) 62%); text-align: center; pointer-events: none; animation: fs-in 0.3s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+.fs-catch h2 { font: 900 clamp(1.75rem, 7cqh, 3.2rem)/1.05 Poppins, sans-serif; color: #fff; }
+.fs-catch p { font-size: 1.0625rem; color: #ffe9b5; }
+.fs-fish { display: grid; place-items: center; overflow: hidden; }
+.fs-book { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 14px; padding: 16px 18px; overflow: hidden auto; background: radial-gradient(90% 80% at 50% 0, #14508a, #04122e); }
+.fs-book > header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 10px; }
+.fs-book h2 { font: 800 1.625rem/1.15 Poppins, sans-serif; }
+.fs-cards { display: grid; flex: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(128px, 1fr); gap: 10px; }
+.fs-card { display: grid; align-content: center; justify-items: center; gap: 4px; padding: 10px 6px; border: 1px solid rgb(255 255 255 / 0.15); border-radius: 16px; background: rgb(255 255 255 / 0.07); font-size: 0.8125rem; text-align: center; color: #bcd3ec; }
+.fs-card[data-new] canvas { filter: brightness(0) opacity(0.4); }
+.fs-card b { font-size: 0.9375rem; color: #fff; }
+.fs-zones { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.fs-zones > span { display: grid; gap: 4px; font-size: 0.75rem; text-align: center; color: rgb(var(--ink-2-c)); }
+.fs-zones > span::before { content: ''; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #4cc9f0 var(--done), rgb(255 255 255 / 0.13) var(--done)); }
+@media (max-width: 639px) { .fs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-height: 540px) and (orientation: landscape) {
+  .fs-now { bottom: 8px; }
+  .fs-pull { min-height: 60px; }
+  .fs-strike { min-height: 52px; }
+  .fs-line { gap: 4px; padding-block: 5px; }
+}
+@keyframes fs-strike { to { transform: scale(1.06); } }
+@keyframes fs-in { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fs-strike, .fs-catch { animation: none; } }
