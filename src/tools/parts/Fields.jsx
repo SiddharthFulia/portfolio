@@ -1,0 +1,112 @@
+// The settings of a tool, from a list in its kit:
+//
+//   fields: [
+//     { id: "level", label: "Quality", type: "slider", min: 10, max: 100, unit: "%", default: 80 },
+//     { id: "to", label: "Format", type: "choice", options: [["png", "PNG"], ["webp", "WebP"]] },
+//     { id: "bg", label: "Background", type: "color", default: "#ffffff", when: (v) => v.to === "jpg" },
+//   ]
+//
+// type   choice   a few options side by side (up to five), or a list when there are more
+//        slider, number, text, area, switch, color, date, time, datetime, month, file
+// when   shows the field only while it matters
+// wide   takes the whole row; hint is a line under it
+import { useId, useRef } from "react";
+import { Slider } from "../../components/ui";
+
+export const startValues = (fields = [], preset) =>
+  Object.fromEntries(fields.map((f) => [f.id, preset?.[f.id] ?? f.default ?? (f.type === "choice" ? f.options[0][0] : f.type === "switch" ? false : f.type === "slider" ? f.min : "")]));
+
+const MOST_SIDE_BY_SIDE = 5;
+
+function Choice({ field, value, set, id }) {
+  const box = useRef(null);
+  if (field.options.length > MOST_SIDE_BY_SIDE)
+    return (
+      <select id={id} className="tl-input tl-select" value={value} onChange={(e) => set(e.target.value)}>
+        {field.options.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+    );
+  const at = Math.max(0, field.options.findIndex(([key]) => key === value));
+  const move = (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const next = (at + step + field.options.length) % field.options.length;
+    set(field.options[next][0]);
+    box.current.querySelectorAll("button")[next].focus();
+  };
+  return (
+    <div ref={box} role="radiogroup" aria-labelledby={`${id}-l`} className="tl-choice" onKeyDown={move} style={{ "--n": field.options.length, "--at": at }}>
+      <i aria-hidden className="tl-choice-mark" />
+      {field.options.map(([key, label], i) => (
+        <button key={key} type="button" role="radio" aria-checked={i === at} tabIndex={i === at ? 0 : -1} onClick={() => set(key)}>{label}</button>
+      ))}
+    </div>
+  );
+}
+
+function Control({ field, value, set, id }) {
+  const { type, min, max, step, placeholder, unit } = field;
+  if (type === "choice") return <Choice field={field} value={value} set={set} id={id} />;
+  if (type === "slider") return <Slider min={min} max={max} step={step ?? 1} value={Number(value)} onChange={set} aria-label={field.label} />;
+  if (type === "area") return <textarea id={id} className="tl-input tl-area" rows={field.rows ?? 4} value={value} placeholder={placeholder} spellCheck={false} onChange={(e) => set(e.target.value)} />;
+  if (type === "color")
+    return (
+      <span className="tl-color">
+        <input type="color" aria-label={`${field.label}, picker`} value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"} onChange={(e) => set(e.target.value)} />
+        <input id={id} className="tl-input" value={value} spellCheck={false} onChange={(e) => set(e.target.value)} />
+      </span>
+    );
+  const kind = { number: "text", datetime: "datetime-local" }[type] ?? type;
+  return (
+    <span className="tl-with-unit">
+      <input
+        id={id} className="tl-input" type={kind} inputMode={type === "number" ? (min < 0 ? "text" : "decimal") : undefined} value={value} placeholder={placeholder}
+        autoComplete="off" spellCheck={false} onChange={(e) => set(e.target.value)}
+      />
+      {unit && <span className="tl-unit">{typeof unit === "string" ? unit : null}</span>}
+    </span>
+  );
+}
+
+export default function Fields({ fields, values, onChange, className = "" }) {
+  const base = useId();
+  const shown = fields.filter((f) => !f.when || f.when(values));
+  if (!shown.length) return null;
+  return (
+    <div className={`tl-fields ${className}`}>
+      {shown.map((f) => {
+        const id = `${base}${f.id}`;
+        const set = (v) => onChange({ ...values, [f.id]: v });
+        const unit = typeof f.unit === "function" ? f.unit(values) : f.unit;
+        if (f.type === "switch")
+          return (
+            <label key={f.id} className="tl-switch">
+              <input type="checkbox" role="switch" checked={!!values[f.id]} onChange={(e) => set(e.target.checked)} />
+              <i aria-hidden />
+              <span>{f.label}{f.hint && <small>{f.hint}</small>}</span>
+            </label>
+          );
+        return (
+          <div key={f.id} className="tl-field" data-wide={f.wide || f.type === "area" || undefined}>
+            <label id={`${id}-l`} htmlFor={["choice", "slider"].includes(f.type) && (f.options?.length ?? 0) <= MOST_SIDE_BY_SIDE ? undefined : id} className="tl-label">
+              {f.label}
+              {f.type === "slider" && <b>{f.show ? f.show(values[f.id], values) : `${values[f.id]}${unit ?? ""}`}</b>}
+            </label>
+            <Control field={{ ...f, unit }} value={values[f.id]} set={set} id={id} />
+            {f.hint && <p className="tl-hint">{f.hint}</p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A number somebody typed: "1,234.5", "1 234,5" and "50%" all work. NaN when it is none. */
+export function num(v) {
+  if (typeof v === "number") return v;
+  let s = String(v ?? "").trim().replace(/[\s%$€£₹_]/g, "");
+  if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s) || (/,\d{1,2}$/.test(s) && !/[.]/.test(s) && !/,\d{3}/.test(s))) s = s.replace(/\./g, "").replace(",", ".");
+  s = s.replace(/,/g, "");
+  return s === "" ? NaN : Number(s);
+}

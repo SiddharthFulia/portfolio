@@ -1,0 +1,88 @@
+// Every tool of /tools. This one list drives the page, the search of the menu,
+// the sitemap, the numbers in the texts, the helper on the server and the tests.
+// Plain data without imports of code, so that scripts can read it too.
+//
+// One entry, in catalog/<shelf>.js:
+//   slug    address: /tools/<slug>, never changed once it is live
+//   name    what it does, as people say it: "Compress an image"
+//   about   one sentence, at most 110 characters
+//   kit     where its code is: "text/cases" is kits/text/cases.js(x), the export
+//           named after the slug in camelCase ("sort-lines" -> sortLines),
+//           or the one after a "#": "text/cases#upper"
+//   words   other words people search for
+//   also    more shelves it belongs on
+//   preset  values that differ from the defaults of the kit
+//   takes   kinds of files it opens: image, pdf, video, audio, csv, json, zip, text, font, svg, any
+//   secret  true: what is typed here is never saved, not even on the device
+//   server  true: the file is worked on by our server
+//   to      a page of this site that does it already; then there is no kit
+//   star    true: one of the best, shown first
+import business from "./catalog/business.js";
+import code from "./catalog/code.js";
+import data from "./catalog/data.js";
+import design from "./catalog/design.js";
+import image from "./catalog/image.js";
+import math from "./catalog/math.js";
+import media from "./catalog/media.js";
+import pdf from "./catalog/pdf.js";
+import privacy from "./catalog/privacy.js";
+import social from "./catalog/social.js";
+import text from "./catalog/text.js";
+import { TOOL_CATEGORIES, categoryAt } from "./categories.js";
+
+const SHELVES = { image, pdf, media, text, social, data, code, design, privacy, math, business };
+
+export const TOOLS = TOOL_CATEGORIES.flatMap((c) => SHELVES[c.id].map((t) => ({ ...t, cat: c.id, path: t.to ?? `/tools/${t.slug}` })));
+
+const bySlug = new Map(TOOLS.map((t) => [t.slug, t]));
+export const toolAt = (slug) => bySlug.get(slug);
+export const onShelf = (id) => TOOLS.filter((t) => t.cat === id || t.also?.includes(id));
+export const exportName = (t) => t.kit.split("#")[1] ?? t.slug.replace(/-(\w)/g, (_, c) => c.toUpperCase()).replace(/^\d/, "n$&");
+
+// ── Search ─────────────────────────────────────────────────────
+const SMALL = new Set("a an and the to of in on for from my me i is it with into or how do can want need please make this that some get have file files".split(" "));
+const plain = (s) => s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "");
+const wordsOf = (s) => plain(s).split(/[^a-z0-9+#]+/).filter(Boolean);
+const INDEX = TOOLS.map((t) => ({ t, name: wordsOf(t.name), words: wordsOf(`${t.words ?? ""} ${t.slug}`), about: wordsOf(`${t.about} ${categoryAt(t.cat).label}`) }));
+
+const hit = (list, w) => (list.includes(w) ? 1 : w.length > 2 && list.some((x) => x.startsWith(w) || (x.length > 3 && w.startsWith(x))) ? 0.6 : 0);
+
+/** The tools that answer a few words or a whole sentence, best first. */
+export function findTools(query, list = INDEX) {
+  const all = wordsOf(query);
+  const asked = all.filter((w) => !SMALL.has(w));
+  const words = asked.length ? asked : all;
+  if (!words.length) return [];
+  return list
+    .map(({ t, name, words: more, about }) => {
+      let score = 0, found = 0;
+      for (const w of words) {
+        const s = Math.max(hit(name, w) * 6, hit(more, w) * 4, hit(about, w) * 1.5);
+        if (s) found += 1;
+        score += s;
+      }
+      if (plain(t.name).startsWith(plain(query).trim())) score += 6;
+      return { t, score: score * (found / words.length) + (t.star ? 0.5 : 0) , found };
+    })
+    .filter((r) => r.found && r.found >= Math.min(words.length, words.length > 3 ? 1 : words.length > 2 ? 2 : words.length))
+    .sort((a, b) => b.score - a.score || a.t.name.length - b.t.name.length)
+    .map((r) => r.t);
+}
+
+const near = (a, b) => (a.kit && a.kit.split("#")[0] === b.kit?.split("#")[0] ? 3 : 0) + (a.cat === b.cat ? 1 : 0) + (a.takes?.some((k) => b.takes?.includes(k)) ? 1 : 0)
+  + wordsOf(`${a.name} ${a.words ?? ""}`).filter((w) => !SMALL.has(w) && wordsOf(`${b.name} ${b.words ?? ""}`).includes(w)).length + (b.star ? 0.5 : 0);
+export const relatedTo = (tool, n = 6) => TOOLS.filter((t) => t !== tool).map((t) => [near(tool, t), t]).sort((a, b) => b[0] - a[0]).slice(0, n).map((r) => r[1]);
+
+// ── What a file is good for ────────────────────────────────────
+const KINDS = [
+  ["svg", /svg/, /\.svg$/i], ["image", /^image\//, /\.(jpe?g|png|webp|gif|avif|bmp|ico|heic|tiff?)$/i], ["pdf", /pdf/, /\.pdf$/i],
+  ["video", /^video\//, /\.(mp4|mov|webm|mkv|avi|m4v)$/i], ["audio", /^audio\//, /\.(mp3|wav|m4a|ogg|flac|aac|opus)$/i],
+  ["csv", /csv|tab-separated/, /\.(csv|tsv)$/i], ["json", /json/, /\.json$/i], ["zip", /zip/, /\.zip$/i], ["font", /^font\/|font/, /\.(ttf|otf|woff2?)$/i],
+  ["text", /^text\//, /\.(txt|md|html?|css|m?jsx?|tsx?|xml|ya?ml|log|srt|sql|py)$/i],
+];
+export const kindOf = (file) => (KINDS.find(([, type, ext]) => type.test(file.type) || ext.test(file.name)) ?? ["any"])[0];
+export function toolsForFile(file) {
+  const kind = kindOf(file);
+  const fits = (t) => t.takes?.includes(kind) || (kind === "svg" && t.takes?.includes("image"));
+  return [...TOOLS.filter((t) => fits(t)), ...TOOLS.filter((t) => t.takes?.includes("any") && !fits(t))].sort((a, b) => !!b.star - !!a.star);
+}

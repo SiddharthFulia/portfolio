@@ -1,0 +1,88 @@
+// A tool that turns text into something else while you type.
+//
+//   export const sortLines = {
+//     kind: "text",
+//     input: { label: "Your lines", placeholder: "…", sample: "pear\napple", mono: true },
+//     second: { label: "The other text" },            // two inputs, for comparing
+//     fields: [...],                                   // see Fields.jsx
+//     output: { label: "Sorted", file: "sorted.txt", mono: true },
+//     run: (text, values, second) => "…"               // or an Answer: { text, stats, rows, … }
+//   }
+//
+// `run` may be async, and throws problem("…") for something the visitor can
+// mend. It is not called while the input is empty, unless `empty: true`.
+import { useEffect, useRef, useState } from "react";
+import { ClipboardPaste, FileUp, Sparkles, X } from "lucide-react";
+import { Button } from "../../components/ui";
+import { notice } from "../../lib/notice";
+import Answer from "./Answer";
+import Fields from "./Fields";
+import Note, { saying } from "./Note";
+
+const BIG = 20 * 1024 * 1024;
+
+function TextIn({ input, value, onChange, tool }) {
+  const file = useRef(null);
+  const [over, setOver] = useState(false);
+  const read = async (f) => {
+    if (!f) return;
+    if (f.size > BIG) { notice.warning(`${f.name} is larger than 20 MB, too much for a text field.`); return; }
+    onChange(await f.text());
+  };
+  const paste = async () => {
+    try { onChange(await navigator.clipboard.readText()); } catch { notice.info("The browser did not allow reading the clipboard. Press Ctrl+V (or ⌘V) in the field."); }
+  };
+  return (
+    <div className="tl-in" data-over={over || undefined}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={() => setOver(false)}
+      onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); setOver(false); read(e.dataTransfer.files[0]); } }}>
+      <div className="tl-panel-head">
+        <label htmlFor={`${tool.slug}-${input.id ?? "in"}`} className="tl-label">{input.label ?? "Your text"}</label>
+        <span className="tl-tools">
+          {input.sample && !value && <Button variant="subtle" onClick={() => onChange(input.sample)} icon={<Sparkles size={15} aria-hidden />}>Example</Button>}
+          {!value && <Button variant="subtle" onClick={paste} icon={<ClipboardPaste size={15} aria-hidden />}>Paste</Button>}
+          <Button variant="subtle" onClick={() => file.current.click()} icon={<FileUp size={15} aria-hidden />} aria-label="Open a file">File</Button>
+          {value && <Button variant="subtle" onClick={() => onChange("")} icon={<X size={15} aria-hidden />}>Clear</Button>}
+        </span>
+      </div>
+      <textarea id={`${tool.slug}-${input.id ?? "in"}`} className="tl-input tl-area tl-in-text" data-mono={input.mono || undefined} value={value} placeholder={input.placeholder ?? "Type or paste here, or drop a file."}
+        spellCheck={!!input.spell} autoCapitalize="off" autoComplete="off" onChange={(e) => onChange(e.target.value)} />
+      <input ref={file} type="file" hidden accept={input.accept ?? "text/*,.csv,.tsv,.json,.md,.xml,.yml,.yaml,.log,.srt,.vtt,.sql,.js,.ts,.css,.html"} onChange={(e) => { read(e.target.files[0]); e.target.value = ""; }} />
+    </div>
+  );
+}
+
+export default function TextTool({ def, tool, work }) {
+  const { input = "", second = "", values } = work.state;
+  const [out, setOut] = useState({});
+  const [error, setError] = useState(null);
+  const has = def.empty || (input !== "" && (!def.second || second !== ""));
+
+  useEffect(() => {
+    if (!has) { setOut({}); setError(null); return undefined; }
+    let here = true;
+    // short text at once; long text waits for a pause in the typing
+    const id = setTimeout(async () => {
+      try {
+        const r = await def.run(input, values, second);
+        if (here) { setOut(typeof r === "string" ? { text: r } : r); setError(null); }
+      } catch (e) { if (here) { setError(e); setOut({}); } }
+    }, input.length + second.length > 50_000 ? 250 : 0);
+    return () => { here = false; clearTimeout(id); };
+  }, [def, input, second, values, has]);
+
+  const fields = def.fields?.length > 0 && <Fields fields={def.fields} values={values} onChange={(v) => work.set({ values: v })} />;
+  return (
+    <div className="tl-bench" data-two={def.wide ? undefined : true}>
+      {fields && <div className="tl-panel tl-span">{fields}</div>}
+      <div className="tl-panel">
+        <TextIn input={def.input ?? {}} tool={tool} value={input} onChange={(v) => work.set({ input: v })} />
+        {def.second && <TextIn input={{ id: "second", ...def.second }} tool={tool} value={second} onChange={(v) => work.set({ second: v })} />}
+        {error && <Note kind="error">{saying(error)}</Note>}
+      </div>
+      <div className="tl-panel" data-empty={(!has || !!error) || undefined}>
+        {has && !error ? <Answer {...def.output} {...out} /> : <p className="tl-nothing">{def.nothing ?? "The result appears here while you type."}</p>}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,84 @@
+// What a text tool or a calculator gives back. Everything is optional:
+//   big    { value, label, note }          the one number people came for
+//   text   the result as text, with copy and save
+//   stats  [[label, value], …]             small facts in one row
+//   rows   [[label, value, note?], …]      a list, each value can be copied
+//   table  { head: [...], rows: [[...]], file: "name.csv" }
+//   chart  see Charts.jsx      chips [[text, to copy?], …]
+//   colors ["#aabbcc", …]      node  any React element      note  a sentence
+import { useState } from "react";
+import { Check, Copy } from "lucide-react";
+import { CopyButton, SaveButton, copyText } from "./actions";
+import Chart from "./Charts";
+import Note from "./Note";
+
+function Value({ children, copy = children }) {
+  const [done, setDone] = useState(false);
+  const run = async () => { if (await copyText(String(copy))) { setDone(true); setTimeout(() => setDone(false), 1200); } };
+  return (
+    <button type="button" className="tl-value" onClick={run} title="Copy">
+      <span>{children}</span>
+      {done ? <Check size={15} aria-label="Copied" /> : <Copy size={15} aria-label="Copy" />}
+    </button>
+  );
+}
+
+const cell = (c) => { const s = String(c ?? ""); return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s; };
+export const toCsv = (head, rows) => [head, ...rows].map((r) => r.map(cell).join(",")).join("\n");
+
+const ROWS = 1000;
+function Table({ head, rows, file = "table.csv" }) {
+  const shown = rows.slice(0, ROWS);
+  return (
+    <div className="tl-table-box">
+      <div className="tl-table" tabIndex={0} role="region" aria-label="Table">
+        <table>
+          <thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+          <tbody>{shown.map((r, i) => <tr key={i}>{r.map((c, k) => <td key={k} data-num={typeof c === "number" || undefined}>{typeof c === "number" ? c.toLocaleString("en-US", { maximumFractionDigits: 6 }) : c}</td>)}</tr>)}</tbody>
+        </table>
+      </div>
+      <div className="tl-actions"><CopyButton text={() => toCsv(head, rows)} label="Copy table" /><SaveButton variant="ghost" label="CSV" blob={() => new Blob([toCsv(head, rows)], { type: "text/csv" })} name={file} /></div>
+      {rows.length > ROWS && <p className="tl-hint mt-2">The first {ROWS.toLocaleString("en-US")} of {rows.length.toLocaleString("en-US")} rows are shown. Copy and CSV give you all of them.</p>}
+    </div>
+  );
+}
+
+const MOST_SHOWN = 300_000;
+export function TextOut({ text, label = "Result", file = "result.txt", mono, type = "text/plain", actions }) {
+  return (
+    <div className="tl-out">
+      <div className="tl-panel-head"><h2 className="tl-label">{label}</h2></div>
+      <textarea readOnly className="tl-input tl-area tl-out-text" data-mono={mono || undefined} aria-label={label} spellCheck={false} value={text.length > MOST_SHOWN ? `${text.slice(0, MOST_SHOWN)}\n…` : text} />
+      {text.length > MOST_SHOWN && <p className="tl-hint">Only the beginning is shown. Copy and Download give you all of it.</p>}
+      <div className="tl-actions">
+        <CopyButton text={text} variant="primary" />
+        <SaveButton variant="secondary" blob={text ? () => new Blob([text], { type }) : null} name={file} />
+        {actions}
+      </div>
+    </div>
+  );
+}
+
+export default function Answer({ big, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, type }) {
+  return (
+    <div className="tl-answer" aria-live="polite">
+      {big && (
+        <div className="tl-big">
+          {big.label && <p className="tl-label">{big.label}</p>}
+          <p className="tl-big-value" style={{ "--len": String(big.value).length }}>{big.value}</p>
+          {big.note && <p className="tl-big-note">{big.note}</p>}
+          <CopyButton text={String(big.copy ?? big.value)} variant="ghost" />
+        </div>
+      )}
+      {text != null && <TextOut text={text} label={label} file={file} mono={mono} type={type} />}
+      {stats?.length > 0 && <dl className="tl-stats">{stats.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+      {chart && <Chart {...chart} />}
+      {rows?.length > 0 && <ul className="tl-rows">{rows.map(([k, v, extra], i) => <li key={`${k}${i}`}><span>{k}{extra && <small>{extra}</small>}</span><Value>{v}</Value></li>)}</ul>}
+      {colors?.length > 0 && <ul className="tl-swatches">{colors.map((c, i) => <li key={`${c}${i}`}><button type="button" onClick={() => copyText(c)} title={`Copy ${c}`}><i style={{ background: c }} /><span>{c}</span></button></li>)}</ul>}
+      {chips?.length > 0 && <div className="tl-chips">{chips.map(([t, c], i) => <Value key={`${t}${i}`} copy={c ?? t}>{t}</Value>)}</div>}
+      {table && <Table {...table} />}
+      {node}
+      <Note>{note}</Note>
+    </div>
+  );
+}

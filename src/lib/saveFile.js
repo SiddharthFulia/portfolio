@@ -2,18 +2,21 @@
 // ignore <a download> across origins and open the file instead, so fetch it
 // and save the blob. If the host refuses the fetch, open it in a new tab.
 export async function saveFile(url, filename) {
-  let href = url
   try {
     const res = await fetch(url)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    href = URL.createObjectURL(await res.blob())
+    saveBlob(await res.blob(), filename)
+    return true
   } catch {
     window.open(url, '_blank', 'noopener')
     return false
   }
-  const a = document.createElement('a')
-  a.href = href; a.download = filename
+}
+
+/** Something made in the browser, saved under a name. */
+export function saveBlob(blob, filename) {
+  const href = URL.createObjectURL(blob)
+  const a = Object.assign(document.createElement('a'), { href, download: filename })
   document.body.appendChild(a); a.click(); a.remove()
-  setTimeout(() => URL.revokeObjectURL(href), 10000)
-  return true
+  setTimeout(() => URL.revokeObjectURL(href), 30000)
 }
