@@ -1058,6 +1058,7 @@ export default function QRCompiler() {
     bakeMask,
     silhouetteGrid,
     damagePct, damageSeed,
+    topTab, // the canvas is a new one after a visit to another tab
   ])
 
   // Diagnostic reason for a broken scan.
