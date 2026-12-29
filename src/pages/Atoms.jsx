@@ -1046,7 +1046,7 @@ export default function Atoms() {
               String.raw`Q_\alpha = \bigl[M(A,Z) - M(A-4, Z-2) - M(^{4}\!\text{He})\bigr] c^2`,
             ]}>
               <Sym tex='\lambda' help='λ = ln 2 / t₁/₂. First-order decay constant.' /> is the decay constant, <Sym tex='Q_\alpha' help={HELP.Qalpha} /> the energy an α carries off.
-              Heavy α emitters fall on the Geiger–Nuttall line: log t₁/₂ = a/√Q_α + b.
+              Heavy α emitters fall on the Geiger–Nuttall line, <Tex src='\log t_{1/2} = a/\sqrt{Q_\alpha} + b' />.
             </Equation>
           </div>
         </div>
