@@ -11,14 +11,15 @@
 import { creatureSvg, hand, portal } from './card-drawings.mjs'
 
 const TAU = Math.PI * 2
+const BASE = process.env.BASE || 'http://localhost:3000'
 const mod = (id, rest) => [id, { url: `/${id}`, root: 'main', view: [720, 405], settle: 5000, ...rest }]
 const photo = (id, url, crop) => [id, { photo: url, crop, quality: 62 }]
 const drawing = (id, html) => [id, { html, root: 'body', stage: '> *', bare: true, view: [800, 450] }]
 const nasa = (n, size) => `https://images-assets.nasa.gov/image/${n}/${n}~${size}.jpg`
 const commons = (file) => `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=1920`
 const OWL = nasa('KSC-00padig007', 'medium')
-const MAP = 'svg[viewBox="0 0 800 400"]'
-const fillMap = (s) => s.page.evaluate(() => document.querySelector('[data-shot]').setAttribute('preserveAspectRatio', 'xMidYMid slice'))
+// The flat Earth of the science pages (WorldMap.jsx), filling the frame from side to side
+const map = (left) => ({ stage: 'div:has(> svg[viewBox="0 0 360 142"])', css: `[data-shot] { aspect-ratio: auto !important; width: 142.7vw !important; left: ${-42.7 * left}vw !important }` })
 const QUOTES = [
   ['The happiness of your life depends upon the quality of your thoughts.', 'Marcus Aurelius'],
   ['Luck is what happens when preparation meets opportunity.', 'Seneca'],
@@ -178,23 +179,12 @@ export const SHOTS = Object.fromEntries([
       return r.fulfill({ response: res, json })
     }),
   }),
-  mod('science/earth', { stage: MAP, prep: fillMap }),
-  mod('science/fireballs', { stage: MAP, prep: fillMap }),
+  mod('science/earth', { ...map(0), settle: 9000 }),
+  mod('science/fireballs', { ...map(0.8), realTime: true, settle: 16000 }),
   photo('science/asteroids', nasa('PIA00069', 'orig'), [0.1, 0.19, 0.78]),
-  // The whole map and no ISS: the card draws the pin at the live position, in the
-  // same 800x450 frame (Science.jsx). The band is how far north and south it flies.
-  mod('science/satellites', {
-    stage: MAP,
-    init: (page) => page.route('**/api/proxy/iss', (r) => r.abort()),
-    prep: (s) => s.page.evaluate(() => {
-      const svg = document.querySelector('[data-shot]')
-      svg.setAttribute('viewBox', '0 -25 800 450')
-      const y = (lat) => (90 - lat) / 180 * 400
-      const [top, bottom] = [y(51.6), y(-51.6)]
-      svg.insertAdjacentHTML('beforeend', `<rect x="0" y="${top}" width="800" height="${bottom - top}" fill="#22d3ee" opacity=".05"/>
-        <path d="M0 ${top}H800M0 ${bottom}H800" stroke="#22d3ee" stroke-opacity=".45" stroke-width="1" stroke-dasharray="4 5"/>`)
-    }),
-  }),
+  // The whole Earth and no ISS: the card draws the pin at the live position, in
+  // the same 800x450 frame (Science.jsx).
+  drawing('science/satellites', `<div style="background:#04060d url(${BASE}/media/earth/night-2048.webp) center / 100% auto no-repeat; box-shadow: inset 0 -90px 60px -20px #04060d, inset 0 60px 40px -20px #04060d"></div>`),
 
   // Explore: the module itself where the content is free, own drawings or free
   // photos where it is not.
