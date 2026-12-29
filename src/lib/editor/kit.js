@@ -40,7 +40,7 @@ export function createKit(project, { limits, draft, notes }) {
     onNewer: (p) => takeOver(p),
     onConflict: (p) => store.set({ conflict: p || { missing: true } }),
   });
-  const exporter = createExporter({ store, id, saver, drawings: project.overlays });
+  const exporter = createExporter({ store, id, saver, drawings: project.overlays, clean: (m) => clean(m) });
   const offs = [];
   let gone = false;
 
@@ -88,7 +88,13 @@ export function createKit(project, { limits, draft, notes }) {
     try { store.putMedia(await api.getMedia(mediaId)); player.forgetPicture(mediaId); } catch { /* stays as it is */ }
   };
 
+  const cleaning = new Set();
   async function clean(mediaId) {
+    if (cleaning.has(mediaId)) return;
+    cleaning.add(mediaId);
+    try { await cleaned(mediaId); } finally { cleaning.delete(mediaId); }
+  }
+  async function cleaned(mediaId) {
     const m = store.get().media[mediaId];
     if (!m || m.status !== 'ready' || m.urls?.clean) return;
     try {

@@ -7,7 +7,7 @@ import { uploads } from './uploads';
 
 export const RUNNING = new Set(['queued', 'running']);
 
-export function createExporter({ store, id, saver, drawings = [] }) {
+export function createExporter({ store, id, saver, clean: askClean, drawings = [] }) {
   const sent = new Set(drawings.map((d) => d.key));        // drawings the server has
   let timer = null;
   let stopped = false;
@@ -54,6 +54,8 @@ export function createExporter({ store, id, saver, drawings = [] }) {
         if (bad) { end(reject, new Error(`"${bad.name}" couldn't be read. Take it off the timeline to export.`)); return; }
         if (alone) { end(reject, new Error(`"${alone.name}" isn't uploaded completely. Pick the file again in Media to finish it.`)); return; }
         const clean = allClips(doc).filter((c) => c.denoise && media[c.mediaId]?.cleanStatus && ['queued', 'none'].includes(media[c.mediaId].cleanStatus));
+        // A clip can come from another project with this switched on: then nobody has asked for it here.
+        for (const c of clean) if (media[c.mediaId].cleanStatus === 'none') askClean?.(c.mediaId);
         if (!open.length && !clean.length) { end(resolve); return; }
         const running = uploads.all().filter((u) => ids.has(u.id));
         step({ step: open.length ? 'uploads' : 'clean', files: open.length, sent: running.reduce((n, u) => n + u.sent, 0), bytes: running.reduce((n, u) => n + u.bytes, 0) });
