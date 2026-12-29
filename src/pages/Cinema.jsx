@@ -1,14 +1,17 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Input, Select, Modal, Alert } from 'antd'
+import { Input } from 'antd'
 import { notice } from '../lib/notice'
-import { VideoCameraOutlined, ThunderboltOutlined, ReloadOutlined, BulbOutlined, DeleteOutlined } from '@ant-design/icons'
+import { ThunderboltOutlined, ReloadOutlined, BulbOutlined } from '@ant-design/icons'
 import { submitCinema, listCinemaProjects, cinemaBulkAction, getCinemaStatus } from '../api/ai'
 import PromptHelper from '../components/PromptHelper'
 import StudioLibrary from '../components/StudioLibrary'
+import FilmStrip from '../components/cinema/FilmStrip'
 import Storyboard from '../components/cinema/Storyboard'
 import { ActiveRendersPanel, CinemaCard, CinemaDiskStatsBanner } from '../components/cinema/CinemaLibrary'
 import { Button, Slider } from '../components/ui'
+import { useDialog } from '../components/aiVideo/StudioTheme'
+import { Choice, Field, ShapePick } from '../components/aiVideo/fields'
 import useQueryState from '../hooks/useQueryState'
 
 // `embedded` mode (passed when Cinema lives inside the AI Video tabs):
@@ -31,8 +34,11 @@ import useQueryState from '../hooks/useQueryState'
 // type a prompt + bounce don't litter the page.
 const CINEMA_ACTIVE_KEY = 'sid-cinema-active-project'
 
+const SHAPES = [{ key: '16:9', label: 'Wide' }, { key: '9:16', label: 'Reel' }, { key: '1:1', label: 'Square' }, { key: '21:9', label: 'Cinema' }]
+
 export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 }) {
   const navigate = useNavigate()
+  const dialog = useDialog()
   // URL param `?p=<projectId>` is the source of truth for "which
   // project is the planner editing right now". When set, the planner
   // hydrates state from /api/cinema/status/:projectId on mount.
@@ -50,6 +56,8 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
   const [project, setProject] = useState(null)
   const [error, setError] = useState(null)
   const [helperOpen, setHelperOpen] = useState(false)
+  const [missing, setMissing] = useState(false)
+  const promptBox = useRef(null)
   const [coachIdea, setCoachIdea] = useState('')
   const [coachResult, setCoachResult] = useState(null)
   const [coachError, setCoachError] = useState('')
@@ -102,7 +110,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
         next.set('p', candidate)
         setSearchParams(next, { replace: true })
       }
-      notice.info(`Resuming draft · ${data.shotPrompts?.length || data.shotCount || 0} shots`)
+      notice.info(`Your draft is back: ${data.shotPrompts?.length || data.shotCount || 0} shots`)
     })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -131,12 +139,18 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
     setSearchParams(next, { replace: true })
     setProject(null)
     setMasterPrompt('')
-    notice.info('Draft cleared.')
+    notice.info('Draft discarded')
+  }
+
+  // Says what is missing next to the button and puts the cursor there.
+  const start = () => {
+    if (!masterPrompt.trim()) { setMissing(true); promptBox.current?.focus(); return }
+    plan()
   }
 
   const plan = async () => {
     if (!masterPrompt.trim() || masterPrompt.trim().length < 5) {
-      setError('Master prompt must be at least 5 characters'); return
+      setError('Write at least five letters about the film.'); return
     }
     setError(null); setProject(null); setWorking(true)
     const { data, error: err } = await submitCinema({
@@ -156,7 +170,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
       next.set('p', data.projectId)
       setSearchParams(next, { replace: false })
     }
-    notice.success(`Planned ${data.shotCount} shots — review and render below.`)
+    notice.success(`${data.shotCount} shots planned`)
   }
 
   // Confirm before clearing a master prompt that has real content. Tiny
@@ -167,14 +181,14 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
     const trimmed = masterPrompt.trim()
     if (!trimmed) { setMasterPrompt(''); return }
     if (trimmed.length < 40) { setMasterPrompt(''); return }
-    Modal.confirm({
-      title: 'Clear the master prompt?',
-      content: 'You\'ll lose what you\'ve written. This can\'t be undone.',
+    dialog.confirm({
+      title: 'Clear what you wrote?',
+      content: 'It can not be brought back.',
       okText: 'Clear',
       okType: 'danger',
       okButtonProps: { danger: true },
       cancelText: 'Keep',
-      autoFocusButton: 'cancel',
+      focusable: { autoFocusButton: 'cancel' },
       centered: true,
       onOk: () => setMasterPrompt(''),
     })
@@ -193,124 +207,68 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
   // Inline the wrapper element instead of wrapping in a synthetic component.
   const showPlanner = view === 'all' || view === 'planner'
   const showLibrary = view === 'all' || view === 'library'
+  const hasPlan = Array.isArray(project?.shotPrompts) && project.shotPrompts.length > 0
 
   const content = (
     <div className={embedded ? '' : 'max-w-5xl mx-auto'}>
         {!embedded && (
           <header className="mb-8">
-            <div className="flex items-center gap-3">
-              <VideoCameraOutlined className="text-accent text-2xl" />
-              <h1 className="text-3xl sm:text-5xl font-bold leading-tight text-ink-1">
-                Cinema
-              </h1>
-            </div>
-            <p className="mt-3 text-sm text-fg-secondary max-w-2xl leading-relaxed">
-              Multi-shot orchestration. Type one master prompt → Groq breaks it
-              into N shot prompts → render each via the AI Video lane → stitch.
-              <span className="text-accent"> Beta — planning works; rendering is manual via Reel for now.</span>
-            </p>
+            <h1 className="text-[clamp(2.75rem,6.2vw,5rem)] font-semibold leading-[0.98] tracking-tight text-ink-1">Cinema</h1>
+            <p className="mt-3 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">One idea becomes a list of shots, each shot is rendered, and they are joined into one film.</p>
           </header>
         )}
 
-        {/* Master prompt — wrapped in luxe-card so the form has surface
-            chrome on the bare page; matches YoutubeDl + AI Video. */}
         {showPlanner && (
-        <section className="mb-6">
-          <div className="luxe-card p-5 sm:p-6 space-y-5">
-            <div>
-              {/* flex-wrap so on narrow screens the action buttons drop to a
-                  new line below the label instead of overflowing. tap-44 on
-                  the action chips so the hit area meets WCAG on phone. */}
-              <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-                <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono">Master prompt</label>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <button type="button" onClick={() => setHelperOpen(true)}
-                    title="AI helper + sample stories"
-                    className="tap-44 px-3 py-1.5 text-[11px] font-semibold rounded-full border border-amber-500/40 hover:border-amber-400 bg-amber-500/10 hover:bg-amber-500/20 text-accent transition-colors inline-flex items-center gap-1.5">
-                    <BulbOutlined className="text-[11px]" /> Help me write
-                  </button>
-                  {masterPrompt && (
-                    <button type="button" onClick={requestClearPrompt}
-                      className="tap-44 px-2 text-[11px] text-ink-3 hover:text-ink-2 transition-colors">
-                      clear
-                    </button>
-                  )}
-                </div>
-              </div>
-              <Input.TextArea value={masterPrompt} onChange={e => setMasterPrompt(e.target.value)}
-                autoSize={{ minRows: 3, maxRows: 8 }}
-                placeholder='e.g. "A samurai walking through a misty bamboo forest at dawn, finding an abandoned shrine"'
-                maxLength={500} showCount />
-            </div>
-
-            {/* Settings — stacks on phone, 2-col on tablet, 4-col on desktop.
-                Numeric values get tabular-nums so the slider readout doesn't
-                jitter as the user drags. */}
-            <div
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-surface-elevated border border-line"
-              style={{ fontVariantNumeric: 'tabular-nums' }}
-            >
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono mb-2 block">
-                  Shot count · <span className="text-accent">{shotCount}</span>
-                </label>
-                <Slider accent="amber" min={2} max={12} value={shotCount} onChange={setShotCount} />
-              </div>
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono mb-2 block">
-                  Sec per shot · <span className="text-accent">{durationPerShot}s</span>
-                </label>
-                <Slider accent="amber" min={3} max={10} value={durationPerShot} onChange={setDurationPerShot} />
-              </div>
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono mb-2 block">Aspect</label>
-                <Select className="w-full" value={aspectRatio} onChange={setAspectRatio}
-                  options={['16:9','9:16','1:1','21:9'].map(v => ({ value: v, label: v }))}
-                  style={{ width: '100%' }} />
-              </div>
-              <div>
-                <label className="text-[11px] uppercase tracking-wider text-ink-2 font-mono mb-2 block">Resolution</label>
-                <Select className="w-full" value={resolution} onChange={setResolution}
-                  options={['480p','720p','1080p'].map(v => ({ value: v, label: v }))}
-                  style={{ width: '100%' }} />
-              </div>
-            </div>
-
-            {/* Plan button — full-width on phone, right-aligned auto on
-                tablet+. Min height 48 = comfortable thumb target. */}
-            <div className="flex justify-end pt-1">
-              <Button
-                variant="primary"
-                size="large"
-                onClick={plan}
-                disabled={working || !masterPrompt.trim()}
-                loading={working}
-                icon={!working && <ThunderboltOutlined />}
-                className="w-full sm:w-auto !min-h-[48px] !rounded-lg !font-bold"
-              >
-                {working ? 'Planning…' : `Plan ${shotCount} shots`}
+        <section aria-label="Plan a film" className="vs-panel">
+          <div className="vs-part vs-write">
+            <Input.TextArea ref={promptBox} value={masterPrompt} onChange={e => { setMasterPrompt(e.target.value); setMissing(false) }}
+              aria-label="Describe the film"
+              autoSize={{ minRows: 2, maxRows: 7 }} maxLength={500}
+              className="vs-prompt" variant="borderless"
+              placeholder="A samurai walks through a misty bamboo forest at dawn and finds an abandoned shrine" />
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button size="large" variant="tonal" className="flex-1 sm:flex-none" icon={<BulbOutlined />} onClick={() => setHelperOpen(true)}>Help me write</Button>
+              {masterPrompt && <Button size="large" variant="subtle" onClick={requestClearPrompt}>Clear</Button>}
+              <Button variant="primary" className="vs-go w-full sm:ml-auto sm:w-auto" onClick={start} loading={working} icon={<ThunderboltOutlined />}>
+                {working ? 'Planning' : `Plan ${shotCount} shots`}
               </Button>
             </div>
+            <div className="mt-3 flex min-h-[24px] items-center justify-between gap-4 text-sm">
+              <p role="status" className={missing ? 'font-semibold text-accent' : 'text-ink-2'}>{missing ? 'First write what the film is about.' : 'Planning writes one prompt per shot. Nothing is rendered yet.'}</p>
+              <span className="shrink-0 tabular-nums text-ink-2">{masterPrompt.length} / 500</span>
+            </div>
+          </div>
+
+          {!hasPlan && (
+            <div className="vs-part !pb-0">
+              <FilmStrip count={shotCount} seconds={durationPerShot} aspect={aspectRatio} />
+            </div>
+          )}
+
+          <div className={`vs-part grid gap-x-10 gap-y-6 sm:grid-cols-2 ${hasPlan ? '' : '!border-t-0'}`}>
+            <Field group label={`${shotCount} shots`} note={`${shotCount * durationPerShot} seconds in all`}>
+              <Slider min={2} max={12} value={shotCount} onChange={setShotCount} ariaLabelForHandle="Shots" />
+            </Field>
+            <Field group label={`${durationPerShot} seconds each`}>
+              <Slider min={3} max={10} value={durationPerShot} onChange={setDurationPerShot} ariaLabelForHandle="Seconds per shot" />
+            </Field>
+            <Field group label="Shape">
+              <ShapePick options={SHAPES} value={aspectRatio} onChange={setAspectRatio} />
+            </Field>
+            <Field group label="Resolution">
+              <Choice label="Resolution" options={['480p', '720p', '1080p']} value={resolution} onChange={setResolution} />
+            </Field>
           </div>
         </section>
         )}
 
-        {/* Output — antd Alert with retry instead of the hand-rolled rose
-            card; reads as "real error" to assistive tech now. */}
         {error && (
-          <div className="mo-unfold mb-6">
-            <Alert
-              type="error"
-              showIcon
-              title="Planning failed"
-              description={error}
-              action={
-                <button onClick={plan}
-                  className="text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 text-accent hover:bg-amber-500/20 inline-flex items-center gap-1">
-                  <ReloadOutlined /> Retry
-                </button>
-              }
-            />
+          <div role="alert" className="mo-unfold mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[28px] bg-accent-rose/10 p-6">
+            <div className="min-w-0">
+              <p className="text-lg font-semibold text-ink-1">The film could not be planned</p>
+              <p className="mt-1 text-[15px] text-ink-1 break-words">{error}</p>
+            </div>
+            <Button size="large" variant="primary" onClick={plan} icon={<ReloadOutlined />}>Try again</Button>
           </div>
         )}
 
@@ -324,31 +282,11 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
           onAppend={(text) => setMasterPrompt(masterPrompt.trim() ? `${masterPrompt.trim()} ${text}` : text)}
         />
 
-        {/* Planned shots — preview + the Render all button that creates
-            a cinema_renders row + navigates to /ai/video/cinema/render/:renderId.
-            The chain itself runs on that page (refresh-safe, live logs
-            per shot, persistent state). Render button is the only thing
-            that fires across pages — no inline chain anymore. */}
-        {showPlanner && project && Array.isArray(project.shotPrompts) && project.shotPrompts.length > 0 && (
-          <>
-            {/* Resume banner — visible whenever a project is hydrated.
-                The "× Discard" button clears the URL + localStorage
-                bookmark + resets local state so the user can start a
-                completely fresh draft. */}
-            <div className="mo-unfold luxe-card p-2.5 mb-3 flex items-center justify-between gap-3 flex-wrap border-cyan-500/30 bg-cyan-500/[0.04]">
-              <p className="text-[11px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-mono">
-                <span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">●</span> Resuming draft <span className="text-accent">{project.projectId.slice(-12)}</span> · {project.shotPrompts.length} shots
-                {project.heroImageUrl ? ' · hero set' : ' · no hero yet'}
-                {' · auto-save on'}
-              </p>
-              <button type="button" onClick={discardDraft}
-                className="text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/10 inline-flex items-center gap-1">
-                <DeleteOutlined /> Discard draft
-              </button>
-            </div>
-            <Storyboard project={project} navigate={navigate}
-              onShotsChange={(shotPrompts) => setProject(p => ({ ...p, shotPrompts }))} />
-          </>
+        {/* The storyboard creates a cinema_renders row and goes to
+            /ai/video/cinema/render/:renderId, where the chain runs. */}
+        {showPlanner && hasPlan && (
+          <Storyboard key={project.projectId} project={project} navigate={navigate} onDiscard={discardDraft}
+            onShotsChange={(shotPrompts) => setProject(p => ({ ...p, shotPrompts }))} />
         )}
 
         {showLibrary && (

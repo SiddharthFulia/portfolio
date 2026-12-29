@@ -1,14 +1,19 @@
 import { useRef, useState } from 'react'
-import { Input, Modal, Select } from 'antd'
-import { DeleteOutlined, LockOutlined, UnlockOutlined } from '@ant-design/icons'
+import { Input, Select } from 'antd'
+import { DeleteOutlined, EditOutlined, LockOutlined, PlusOutlined, ReloadOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import { createCinemaRender, patchCinemaProject, uploadSourceImage } from '../../api/ai'
 import { notice } from '../../lib/notice'
 import { workerForProvider } from '../../lib/workerStatus'
 import useQueryState from '../../hooks/useQueryState'
 import { Button, Slider, WorkerPulse } from '../ui'
 import { Arrive, Roll } from '../redesign/motion'
+import { useLenis } from '../redesign/motion/SmoothScroll'
+import CategoryRail from '../redesign/ui/CategoryRail'
+import { useDialog } from '../aiVideo/StudioTheme'
+import { Choice, Field, SwitchRow } from '../aiVideo/fields'
+import FilmStrip from './FilmStrip'
 import FirstPicture from './FirstPicture'
-import ShotRow, { DirectorModesLegendButton } from './ShotRow'
+import ShotRow from './ShotRow'
 
 // PlannedShotsPanel — read-only preview of the Groq-split shot prompts
 // + the "Render all shots" button. Clicking creates a cinema_renders
@@ -21,30 +26,71 @@ import ShotRow, { DirectorModesLegendButton } from './ShotRow'
 // used). 'Preview' swaps to LTX-distilled for a fast scout (~15s),
 // 'Quality' bumps Wan 2.2 to 30 steps for hero-grade output (~3-4m).
 const CINEMA_PROVIDERS = [
-  { id: 'optimized', label: 'Studio Turbo', blurb: 'Wan 2.2 5B · image-to-video, fastest RTX 5090 lane' },
-  { id: 'local',     label: 'Studio Max',   blurb: 'Full Wan 2.2 14B + Hunyuan, max fidelity, longer' },
-  { id: 'zsky',      label: 'ZSky Cloud',     blurb: 'Hosted GPU pool, no 5090 needed (paid lane)' },
+  { id: 'optimized', label: 'Studio Turbo', blurb: 'Wan 2.2 on my RTX 5090, the fastest way there' },
+  { id: 'local',     label: 'Studio Max',   blurb: 'Every model on the RTX 5090, one for the whole film' },
+  { id: 'zsky',      label: 'ZSky Cloud',   blurb: 'Rented cards, for when the 5090 is offline' },
 ]
 const CINEMA_MODES = [
-  { id: 'preview',  label: 'Preview',  blurb: 'LTX-distilled · ~15s per shot · scout quality' },
-  { id: 'balanced', label: 'Balanced', blurb: 'Wan 2.2 5B · 14 steps · ~60-90s per shot' },
-  { id: 'quality',  label: 'Quality',  blurb: 'Wan 2.2 5B · 30 steps · ~3-4m per shot · hero output' },
+  { id: 'preview',  label: 'Preview',  blurb: 'About 15 s a shot' },
+  { id: 'balanced', label: 'Balanced', blurb: '60 to 90 s a shot' },
+  { id: 'quality',  label: 'Quality',  blurb: '3 to 4 min a shot' },
 ]
 // Mirrors the local-provider model list on AI Video Generate so the
 // Cinema planner exposes the same Studio Max models per shot. Order
 // matches that page's antd <Select> dropdown.
 const BEAST_MODELS = [
-  { id: 'ltx-video',   label: 'LTX-Video 2B',     blurb: 'fast all-rounder · text + image' },
-  { id: 'wan-2.1',     label: 'Wan 2.1 1.3B',     blurb: 'cinematic motion · T2V only' },
-  { id: 'wan-2.1-i2v', label: 'Wan 2.1 I2V 14B',  blurb: 'top quality I2V · 14B model' },
-  { id: 'hunyuan',     label: 'HunyuanVideo',     blurb: 'Tencent · highest fidelity' },
-  { id: 'wan-2.2',     label: 'Wan 2.2 5B',       blurb: 'newest gen TI2V (default)' },
-  { id: 'mochi',       label: 'Mochi 1',          blurb: 'Apache-2 · distinctive style' },
-  { id: 'svd',         label: 'SVD-XT 1.1',       blurb: 'image-only · no prompt' },
+  { id: 'ltx-video',   label: 'LTX-Video 2B',     blurb: 'Fast, from text or a picture' },
+  { id: 'wan-2.1',     label: 'Wan 2.1 1.3B',     blurb: 'Cinematic motion, from text only' },
+  { id: 'wan-2.1-i2v', label: 'Wan 2.1 I2V 14B',  blurb: 'The best from a picture' },
+  { id: 'hunyuan',     label: 'HunyuanVideo',     blurb: 'The most detail, and the slowest' },
+  { id: 'wan-2.2',     label: 'Wan 2.2 5B',       blurb: 'The default, from text or a picture' },
+  { id: 'mochi',       label: 'Mochi 1',          blurb: 'A look of its own' },
+  { id: 'svd',         label: 'SVD-XT 1.1',       blurb: 'Moves a picture, takes no prompt' },
 ]
 const DEFAULT_BEAST_MODEL = 'wan-2.2'
 
-export default function Storyboard({ project, navigate, onShotsChange }) {
+// The facts every shot shares: [field, name, example].
+const FACTS = [
+  { key: 'world', label: 'World' }, { key: 'physicalState', label: 'Movement' }, { key: 'cameraState', label: 'Camera' },
+  { key: 'emotionArc', label: 'Mood' }, { key: 'rules', label: 'Never' },
+]
+const FIELDS = {
+  world: [
+    ['subject', 'Who', 'young woman astronaut, athletic, mid-twenties'],
+    ['wardrobe', 'Clothes', 'white damaged suit, orange stripe, gold visor'],
+    ['environment', 'Place', 'wet black sand, cyan crystals, twin red suns'],
+    ['lighting', 'Light', 'warm sunset from the right, cool cyan from the left'],
+    ['camera', 'Look', 'anamorphic 50mm, soft halation, fine grain'],
+    ['palette', 'Colours', 'obsidian, cyan, amber, ember red'],
+  ],
+  physicalState: [
+    ['screenDirection', 'Direction on screen', 'left_to_right'],
+    ['subjectMotion', 'How they move', 'walking forward slowly'],
+    ['windDirection', 'Wind', 'left_to_right'],
+    ['snowDirection', 'Snow', 'left_to_right or not_applicable'],
+    ['weatherIntensity', 'Weather', 'light, medium, heavy or none'],
+    ['terrain', 'Ground', 'snow-covered rocky mountain pass'],
+    ['timeOfDay', 'Time of day', 'golden hour'],
+  ],
+  cameraState: [
+    ['lens', 'Lens', '35mm anamorphic'],
+    ['height', 'Height', 'eye level'],
+    ['movement', 'Move', 'slow forward tracking'],
+    ['energy', 'Energy', 'calm, tense'],
+    ['stabilization', 'Steadiness', 'slightly handheld'],
+  ],
+  emotionArc: [
+    ['start', 'At the start', 'searching and alert'],
+    ['middle', 'In the middle', 'the leader senses something'],
+    ['end', 'At the end', 'reveal and recognition'],
+  ],
+}
+
+export default function Storyboard({ project, navigate, onShotsChange, onDiscard }) {
+  const dialog = useDialog()
+  const lenis = useLenis()
+  const listRef = useRef(null)
+  const [facts, setFacts] = useState('world')
   const [creating, setCreating] = useState(false)
   // Pickers — URL-mirrored so refresh keeps the same choice.
   const [renderProvider, setRenderProvider] = useQueryState('rProv', 'optimized', { allowed: ['optimized', 'local', 'zsky'] })
@@ -104,9 +150,9 @@ export default function Storyboard({ project, navigate, onShotsChange }) {
       return
     }
     const n = parseInt(trimmed, 10)
-    if (!Number.isFinite(n) || n < 4) { notice.error('Steps must be ≥ 4'); setStepsOverride('30'); return }
+    if (!Number.isFinite(n) || n < 4) { notice.error('At least 4 steps'); setStepsOverride('30'); return }
     const clamped = Math.min(200, n)
-    if (clamped !== n) notice.warning(`Steps clamped to ${clamped} (max 200)`)
+    if (clamped !== n) notice.warning('200 steps is the most')
     setStepsOverride(String(clamped))
     patchProject({ stepsPerShot: clamped })
   }
@@ -132,13 +178,8 @@ export default function Storyboard({ project, navigate, onShotsChange }) {
     return Math.round(baseSps * stepsNum * resMult + 25)   // +25s overhead (load + VAE + upload)
   })()
   const stepsEtaLabel = stepsEtaSec >= 60
-    ? `${Math.floor(stepsEtaSec / 60)}m ${stepsEtaSec % 60}s`
-    : `${stepsEtaSec}s`
-  // Red-flag tone above ~10 min / shot.
-  const stepsEtaTone = stepsEtaSec >= 1800 ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
-                      : stepsEtaSec >= 600 ? 'text-accent'
-                      : 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-
+    ? `${Math.floor(stepsEtaSec / 60)} min ${stepsEtaSec % 60} s`
+    : `${stepsEtaSec} s`
   // Hero image URL — the master first-frame that anchors the whole
   // render. When set, the chain uses this as shot 1's source image
   // (I2V→I2V→… instead of T2V→I2V→…) so the chain doesn't drift on
@@ -236,43 +277,24 @@ export default function Storyboard({ project, navigate, onShotsChange }) {
   // the project so a refresh restores it.
   const onPickHeroFile = async (file) => {
     if (!file) return
-    if (!/^image\//i.test(file.type)) { notice.warning('Only image uploads'); return }
+    if (!/^image\//i.test(file.type)) { notice.warning('Pick an image'); return }
     setHeroUploading(true)
     const { data, error: err } = await uploadSourceImage(file)
     setHeroUploading(false)
     if (err) { notice.error(`Upload failed: ${err}`); return }
     const url = data?.url || data?.secure_url || ''
-    if (!url) { notice.error('Upload returned no URL'); return }
+    if (!url) { notice.error('The upload gave no address back'); return }
     setHeroImageUrl(url)
     patchProject({ heroImageUrl: url })
-    notice.success('Hero image set — will anchor shot 1')
-  }
-  const clearHero = () => {
-    setHeroImageUrl('')
-    patchProject({ heroImageUrl: '' })
+    notice.success('The film now starts from this picture')
   }
 
   const onStart = () => {
-    Modal.confirm({
-      title: `Render ${project.shotPrompts.length} shots back-to-back?`,
-      content: (
-        <div className="text-sm space-y-2">
-          <p>
-            Generates shot 1 from text, then uses its last frame as the start of shot 2,
-            and so on through shot {project.shotPrompts.length}. Final ffmpeg stitch
-            into one mp4 at the end.
-          </p>
-          <p className="text-fg-muted text-xs">
-            Provider: <span className="font-semibold text-accent">{CINEMA_PROVIDERS.find(p => p.id === renderProvider)?.label}</span>
-            {showModePicker && <> · Mode: <span className="font-semibold text-accent">{CINEMA_MODES.find(m => m.id === renderMode)?.label}</span></>}
-            <br />Opens on its own page with live per-shot logs — you can close the tab and
-            come back to the same URL to keep watching.
-          </p>
-        </div>
-      ),
-      okText: 'Start render',
+    dialog.confirm({
+      title: `Render ${project.shotPrompts.length} shots?`,
+      content: `They are made one after the other with ${CINEMA_PROVIDERS.find(p => p.id === renderProvider)?.label}${showModePicker ? `, ${CINEMA_MODES.find(m => m.id === renderMode)?.label}` : ''}, then joined into one film. You can close the page and come back.`,
+      okText: 'Start',
       cancelText: 'Back',
-      autoFocusButton: 'ok',
       centered: true,
       onOk: async () => {
         setCreating(true)
@@ -283,7 +305,7 @@ export default function Storyboard({ project, navigate, onShotsChange }) {
         })
         setCreating(false)
         if (error || !data?.renderId) {
-          notice.error(error || 'Failed to create render — try again')
+          notice.error(error || 'The render could not be started. Try again.')
           return
         }
         navigate(`/ai/video/cinema/render/${data.renderId}`)
@@ -291,427 +313,215 @@ export default function Storyboard({ project, navigate, onShotsChange }) {
     })
   }
 
+  const setField = (group, key, value) => (group === 'world' ? updateBibleField(key, value) : updateDirectorField(group, key, value))
+  const valueOf = (group, key) => (group === 'world' ? bible[key] : directorState[group]?.[key]) || ''
+  const rules = directorState.negativeContinuityRules || []
+  const seconds = project.durationPerShot || 5
+  const aspect = project.aspectRatio || '16:9'
+  const totalMin = Math.ceil(stepsEtaSec * shotCount / 60)
+  const musicCount = shotMusic.filter(Boolean).length
+  const goToShot = (i) => {
+    const box = listRef.current?.querySelectorAll('textarea')[i]
+    if (!box) return
+    if (lenis) lenis.scrollTo(box, { offset: -170 })
+    box.focus({ preventScroll: !!lenis })
+  }
+
   return (
-    <section className="luxe-card p-5 sm:p-6 mb-6 border-amber-500/30">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div>
-          <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Planned shots</p>
-          <h3 className="mt-1 text-lg font-bold text-fg-primary tabular-nums">
-            <Roll value={project.shotPrompts.length} /> shots · {project.durationPerShot || 5}s each · {project.aspectRatio || '16:9'} · {project.resolution || '720p'}
-          </h3>
-          <p className="mt-1 text-xs text-fg-muted">
-            Sequential chain — last frame of each shot becomes the first frame of the next.
+    <section aria-label="Storyboard" className="mt-14">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+        <div className="min-w-0">
+          <h2 className="text-[clamp(2.25rem,4.6vw,3.5rem)] font-semibold leading-none tracking-tight text-ink-1">
+            Your <span className="serif-accent text-grad">storyboard</span>
+          </h2>
+          <p className="mt-3 max-w-[60ch] text-[17px] leading-relaxed text-ink-2">
+            <Roll value={shotCount} /> shots, {shotCount * seconds} seconds, {project.resolution || '720p'}. Each shot starts from the last frame of the one before. Changes are saved as you make them.
           </p>
         </div>
-        <Button variant="primary" onClick={onStart} loading={creating}>
-          Render all shots
-        </Button>
-      </div>
-
-      {/* Provider + mode pickers — apply to every shot in the chain. */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-        <div>
-          <p className="text-[10px] font-mono uppercase tracking-wider text-ink-2 mb-1.5">Engine</p>
-          <div data-mo-tabs="frame" className="grid grid-cols-1 gap-1.5">
-            {CINEMA_PROVIDERS.map(p => (
-              <button key={p.id} type="button" aria-pressed={renderProvider === p.id} onClick={() => setRenderProvider(p.id)}
-                className={`text-left p-2.5 rounded-md border transition-colors ${
-                  renderProvider === p.id
-                    ? 'border-amber-400/60 bg-amber-500/10 ring-1 ring-amber-400/40'
-                    : 'border-line bg-surface-1/40 hover:border-gray-700'
-                }`}>
-                <p className="text-xs font-semibold text-ink-1">{p.label}</p>
-                <p className="text-[11px] text-ink-2 mt-0.5">{p.blurb}</p>
-                {workerForProvider(p.id) && <WorkerPulse source={workerForProvider(p.id)} className="mt-1.5" />}
-              </button>
-            ))}
-          </div>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          <Button size="large" variant="subtle" className="!h-12" onClick={onDiscard}>Discard draft</Button>
+          <Button variant="primary" className="vs-go flex-1 sm:flex-none" onClick={onStart} loading={creating} icon={<VideoCameraOutlined />}>Render the film</Button>
         </div>
-        {showModePicker && (
-          <div className="mo-from-right">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-2 mb-1.5">Mode</p>
-            <div data-mo-tabs="frame" className="grid grid-cols-1 gap-1.5">
-              {CINEMA_MODES.map(m => (
-                <button key={m.id} type="button" aria-pressed={renderMode === m.id} onClick={() => setRenderMode(m.id)}
-                  className={`text-left p-2.5 rounded-md border transition-colors ${
-                    renderMode === m.id
-                      ? 'border-amber-400/60 bg-amber-500/10 ring-1 ring-amber-400/40'
-                      : 'border-line bg-surface-1/40 hover:border-gray-700'
-                  }`}>
-                  <p className="text-xs font-semibold text-ink-1">{m.label}</p>
-                  <p className="text-[11px] text-ink-2 mt-0.5">{m.blurb}</p>
+      </header>
+
+      <FilmStrip count={shotCount} seconds={seconds} aspect={aspect} shots={project.shotPrompts} first={heroImageUrl} onPick={goToShot} />
+
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:gap-x-8">
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xl font-semibold text-ink-1">Shots</h3>
+            <div className="flex items-center gap-1" role="group" aria-label="Music on every shot">
+              <span className="mr-2 text-sm text-ink-2">Music on <Roll quiet value={musicCount} /> of {shotCount}</span>
+              <Button size="large" variant="subtle" disabled={allMusicOn} onClick={() => bulkMusic(true)}>All</Button>
+              <Button size="large" variant="subtle" disabled={!anyMusicOn} onClick={() => bulkMusic(false)}>None</Button>
+            </div>
+          </div>
+          <Arrive how="right" watch={project.projectId}>
+            <ol ref={listRef} className="space-y-3">
+              {project.shotPrompts.map((prompt, idx) => (
+                <ShotRow
+                  key={idx}
+                  projectId={project.projectId}
+                  shotIndex={idx}
+                  durationPerShot={seconds}
+                  initialPrompt={prompt}
+                  allPrompts={project.shotPrompts}
+                  onShotsChange={onShotsChange}
+                  musicOn={!!shotMusic[idx]}
+                  onToggleMusic={(v) => setMusicAt(idx, v)}
+                  // §69 continuity director context — used for risk
+                  // scoring + Fix-with-AI prompt.
+                  bible={bible}
+                  directorState={directorState}
+                  model={renderProvider === 'local' ? beastModel : 'wan-2.2'}
+                  motionStrength={motion}
+                  hasHeroImage={!!heroImageUrl}
+                  continuityMode={continuityMode}
+                  realismMode={realismMode}
+                />
+              ))}
+            </ol>
+          </Arrive>
+        </div>
+
+        <div className="min-w-0 space-y-6">
+          <FirstPicture
+            heroImageUrl={heroImageUrl}
+            setHeroImageUrl={(url) => { setHeroImageUrl(url); patchProject({ heroImageUrl: url }) }}
+            heroUploading={heroUploading}
+            onPickFile={onPickHeroFile}
+            fileInputRef={heroFileInputRef}
+            bible={bible}
+            firstShotPrompt={project.shotPrompts?.[0] || ''}
+            aspectRatio={aspect}
+            masterPrompt={project.masterPrompt || ''}
+          />
+
+          <section aria-label="Where it is made" className="vs-panel vs-part">
+            <h3 className="mb-4 text-xl font-semibold text-ink-1">Where it is made</h3>
+            <div data-mo-tabs="frame" role="group" aria-label="Engine" className="grid gap-2">
+              {CINEMA_PROVIDERS.map(p => (
+                <button key={p.id} type="button" aria-pressed={renderProvider === p.id} onClick={() => setRenderProvider(p.id)} className="vs-pick">
+                  <span className="text-[15px] font-semibold text-ink-1">{p.label}</span>
+                  <span className="mt-0.5 text-sm leading-snug text-ink-2">{p.blurb}</span>
+                  {workerForProvider(p.id) && <WorkerPulse source={workerForProvider(p.id)} className="mt-2" />}
                 </button>
               ))}
             </div>
-          </div>
-        )}
-        {showBeastModelPicker && (
-          <div className="mo-from-right">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-2 mb-1.5">
-              Model — applies to ALL shots
-            </p>
-            <Select
-              value={beastModel}
-              onChange={setBeastModel}
-              style={{ width: '100%' }}
-              options={BEAST_MODELS.map(m => ({
-                value: m.id,
-                label: (
-                  <div>
-                    <div className="font-semibold text-ink-1 text-xs">{m.label}</div>
-                    <div className="text-[10px] text-ink-2">{m.blurb}</div>
-                  </div>
-                ),
-              }))}
-            />
-            <p className="text-[10px] text-ink-3 font-mono mt-1.5">
-              One model · one seed · one bible · across every shot. The key to continuity.
-            </p>
-          </div>
-        )}
+            {showModePicker && (
+              <Field group label="Quality" note={CINEMA_MODES.find(m => m.id === renderMode)?.blurb} className="mo-from-right mt-5">
+                <Choice label="Quality" options={CINEMA_MODES.map(m => ({ key: m.id, label: m.label }))} value={renderMode} onChange={setRenderMode} />
+              </Field>
+            )}
+            {showBeastModelPicker && (
+              <Field label="Model" note="The same for every shot" className="mo-from-right mt-5">
+                <Select size="large" value={beastModel} onChange={setBeastModel} className="w-full" aria-label="Model"
+                  optionLabelProp="name"
+                  options={BEAST_MODELS.map(m => ({
+                    value: m.id, name: m.label,
+                    label: <span className="block py-1"><span className="block text-[15px] font-semibold">{m.label}</span><span className="block text-sm text-ink-2">{m.blurb}</span></span>,
+                  }))} />
+              </Field>
+            )}
+          </section>
+        </div>
       </div>
 
-      {/* ── Cinematic Continuity Director — three modes ─────────────
-          §69. Three boolean toggles control how aggressive the
-          director layer is. Default all ON for new projects; user
-          can opt out at any time. */}
-      <div className="luxe-card p-3 mb-4 flex flex-wrap items-center gap-3 border-amber-500/30">
-        <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent inline-flex items-center gap-1.5">
-          — Director modes
-          <DirectorModesLegendButton />
-        </p>
-        {[
-          { id: 'continuity', label: 'Continuity', tip: 'Prepend bible + physical + camera state to every shot, sanitize drift words, build a negative prompt',
-            value: continuityMode, onChange: (v) => { setContinuityMode(v); patchProject({ continuityMode: v }) } },
-          { id: 'realism',    label: 'Realism',    tip: 'Append a documentary-realism layer to each prompt (handheld sway, natural physics, no plastic AI texture)',
-            value: realismMode, onChange: (v) => { setRealismMode(v); patchProject({ realismMode: v }) } },
-          { id: 'overlap',    label: 'Overlap',    tip: 'Not built yet: will render each shot a little longer and trim the wobbly edges',
-            value: false, soon: true },
-        ].map(t => (
-          <label key={t.id} title={t.tip}
-            className={`inline-flex items-center gap-1.5 select-none ${t.soon ? 'opacity-60' : 'cursor-pointer'}`}>
-            <input type="checkbox" checked={!!t.value} disabled={t.soon}
-              onChange={(e) => t.onChange(e.target.checked)} className="accent-amber-400" />
-            <span className={`text-[11px] font-mono ${t.value ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}`}>
-              {t.label}{t.soon ? ' · soon' : t.value ? ' · ON' : ' · off'}
-            </span>
-          </label>
-        ))}
-      </div>
-
-      {/* ── Director state — physicalState / cameraState / emotionArc /
-          negativeContinuityRules. Filled by Groq at project creation;
-          all fields editable, debounce-saved 600ms after the last
-          keystroke. */}
-      <div className="luxe-card p-4 mb-4 border-cyan-500/30 bg-cyan-500/[0.03]">
-        <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
+      <section aria-label="One world for all shots" className="vs-panel mt-6">
+        <div className="vs-part grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
-              — Continuity director state
+            <h3 className="text-xl font-semibold text-ink-1">One world for all shots</h3>
+            <p className="mt-1.5 max-w-[52ch] text-[15px] leading-relaxed text-ink-2">
+              These facts go in front of every prompt, so the people, the place and the light stay the same from cut to cut.
             </p>
-            <p className="text-[11px] text-ink-2 mt-0.5">
-              Physical + camera state stays locked across every shot. Emotion arc shapes the narrative; negative rules forbid world resets.
-            </p>
+          </div>
+          <div className="space-y-2">
+            <SwitchRow label="Continuity" note="Uses the facts below and takes out words that change the scene" checked={continuityMode}
+              onChange={(v) => { setContinuityMode(v); patchProject({ continuityMode: v }) }} />
+            <SwitchRow label="Realism" note="Asks for natural motion and a real lens, not a smooth computer look" checked={realismMode}
+              onChange={(v) => { setRealismMode(v); patchProject({ realismMode: v }) }} />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {/* physicalState */}
-          <div>
-            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Physical state</p>
-            <div className="space-y-1.5">
-              {[
-                ['screenDirection', 'left_to_right'],
-                ['subjectMotion',    'walking forward slowly'],
-                ['windDirection',    'left_to_right'],
-                ['snowDirection',    'left_to_right or not_applicable'],
-                ['weatherIntensity', 'light | medium | heavy | none'],
-                ['terrain',          'snow-covered rocky mountain pass'],
-                ['timeOfDay',        'golden hour'],
-              ].map(([k, ph]) => (
-                <div key={k} className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 items-center">
-                  <span className="text-[10px] font-mono text-ink-3 uppercase tracking-wider">{k}</span>
-                  <Input size="small" value={directorState.physicalState?.[k] || ''}
-                    onChange={(e) => updateDirectorField('physicalState', k, e.target.value)}
-                    placeholder={ph} className="!font-mono !text-[11px]" />
+        <div className="vs-part">
+          <CategoryRail kind="tabs" small marks={false} label="Facts" value={facts} onChange={setFacts} options={FACTS} panelId="film-facts" />
+          <div id="film-facts" role="tabpanel" aria-label={FACTS.find((f) => f.key === facts).label} className="mt-6 lg:min-h-[190px]">
+            {facts === 'rules' ? (
+              <div className="space-y-2">
+                {rules.map((rule, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <Input size="large" value={rule} aria-label={`Rule ${i + 1}`}
+                      onChange={(e) => updateNegativeRule(i, e.target.value)}
+                      placeholder="do not change the subject" />
+                    <Button size="large" variant="subtle" className="!w-11 !px-0" onClick={() => removeNegativeRule(i)} aria-label={`Remove rule ${i + 1}`} icon={<DeleteOutlined />} />
+                  </div>
+                ))}
+                {rules.length === 0 && <p className="text-[15px] text-ink-2">No rules yet. A rule names something that must not happen in any shot.</p>}
+                <Button size="large" className="!mt-4" onClick={addNegativeRule} disabled={rules.length >= 16} icon={<PlusOutlined />}>Add a rule</Button>
+              </div>
+            ) : facts === 'world' && bibleLocked ? (
+              <div className="flex flex-col items-start gap-6">
+                <dl className="grid w-full gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {FIELDS.world.map(([key, label]) => (
+                    <div key={key}>
+                      <dt className="text-sm text-ink-2">{label}</dt>
+                      <dd className="mt-0.5 text-base font-medium leading-snug text-ink-1">{bible[key] || 'Not set'}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <Button size="large" icon={<EditOutlined />} onClick={() => setBibleLocked(false)}>Edit</Button>
+              </div>
+            ) : (
+              <>
+                <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {FIELDS[facts].map(([key, label, example]) => (
+                    <Field key={key} label={label}>
+                      <Input size="large" value={valueOf(facts, key)} onChange={(e) => setField(facts, key, e.target.value)} placeholder={example} />
+                    </Field>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* cameraState + emotionArc */}
-          <div className="space-y-3">
-            <div>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Camera state</p>
-              <div className="space-y-1.5">
-                {[
-                  ['lens',          '35mm anamorphic'],
-                  ['height',        'wolf-eye level'],
-                  ['movement',      'slow forward tracking'],
-                  ['energy',        'calm tense documentary realism'],
-                  ['stabilization', 'slightly handheld with subtle operator sway'],
-                ].map(([k, ph]) => (
-                  <div key={k} className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 items-center">
-                    <span className="text-[10px] font-mono text-ink-3 uppercase tracking-wider">{k}</span>
-                    <Input size="small" value={directorState.cameraState?.[k] || ''}
-                      onChange={(e) => updateDirectorField('cameraState', k, e.target.value)}
-                      placeholder={ph} className="!font-mono !text-[11px]" />
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div>
-              <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Emotion arc</p>
-              <div className="space-y-1.5">
-                {[
-                  ['start',  'searching and alert'],
-                  ['middle', 'leader senses something'],
-                  ['end',    'reveal and recognition'],
-                ].map(([k, ph]) => (
-                  <div key={k} className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 items-center">
-                    <span className="text-[10px] font-mono text-ink-3 uppercase tracking-wider">{k}</span>
-                    <Input size="small" value={directorState.emotionArc?.[k] || ''}
-                      onChange={(e) => updateDirectorField('emotionArc', k, e.target.value)}
-                      placeholder={ph} className="!font-mono !text-[11px]" />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* negative continuity rules */}
-        <div className="mt-3 pt-3 border-t border-cyan-500/20">
-          <div className="flex items-center justify-between mb-1.5">
-            <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Negative continuity rules</p>
-            <button type="button" onClick={addNegativeRule}
-              className="text-[10px] font-semibold px-2 py-0.5 rounded border border-line hover:border-line-strong text-fg-muted">
-              + Add rule
-            </button>
-          </div>
-          <div className="space-y-1">
-            {(directorState.negativeContinuityRules || []).map((rule, i) => (
-              <div key={i} className="flex items-center gap-1.5">
-                <Input size="small" value={rule}
-                  onChange={(e) => updateNegativeRule(i, e.target.value)}
-                  placeholder="do not change the subject design"
-                  className="!font-mono !text-[11px]" />
-                <button type="button" onClick={() => removeNegativeRule(i)} aria-label={`Remove rule ${i + 1}`}
-                  className="text-[10px] px-1.5 py-0.5 rounded border border-rose-500/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/10">
-                  <DeleteOutlined />
-                </button>
-              </div>
-            ))}
-            {(directorState.negativeContinuityRules || []).length === 0 && (
-              <p className="text-[10px] text-ink-3 italic">No rules yet — Groq usually adds 10 by default. Hit "+ Add rule" to start one manually.</p>
+                {facts === 'world' && <Button size="large" className="mt-6" icon={<LockOutlined />} onClick={() => setBibleLocked(true)}>Done</Button>}
+              </>
             )}
           </div>
         </div>
-      </div>
 
-      {/* ── Continuity bible ─────────────────────────────────────────
-          Locked world facts prepended to every shot's prompt. Without
-          this, each shot is its own world and the character mutates
-          between clips. The chain glues these as "same X, same Y, …"
-          to the front of every shot's action prompt at submit time. */}
-      <div className="luxe-card p-4 mb-4 border-amber-500/30 bg-amber-500/[0.03]">
-        <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-          <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">
-              — Continuity bible
-            </p>
-            <p className="text-[11px] text-ink-2 mt-0.5">
-              Locked world facts. Prepended to every shot's prompt so the model rebuilds the same world each clip.
-            </p>
-          </div>
-          <button type="button" onClick={() => setBibleLocked(l => !l)}
-            className={`text-[10px] font-semibold inline-flex items-center gap-1 px-2 py-1 rounded border ${
-              bibleLocked
-                ? 'border-amber-400/40 bg-amber-500/10 text-accent'
-                : 'border-emerald-400/50 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-            }`}>
-            {bibleLocked ? <><LockOutlined /> Locked · click to edit</> : <><UnlockOutlined /> Editing · click to lock</>}
-          </button>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-          {['subject', 'wardrobe', 'environment', 'lighting', 'camera', 'palette'].map(key => (
-            <div key={key}>
-              <label className="text-[10px] font-mono uppercase tracking-wider text-ink-3">{key}</label>
-              <Input
-                size="small"
-                value={bible[key] || ''}
-                onChange={(e) => updateBibleField(key, e.target.value)}
-                disabled={bibleLocked}
-                placeholder={
-                  key === 'subject'     ? 'young woman astronaut, athletic, mid-twenties'
-                  : key === 'wardrobe'   ? 'white damaged NASA suit, orange chest stripe, gold visor'
-                  : key === 'environment'? 'wet black alien sand, cyan crystals, twin red suns'
-                  : key === 'lighting'   ? 'warm twin-sunset rim right, cool cyan bounce left'
-                  : key === 'camera'     ? 'anamorphic 50mm, soft halation, fine grain'
-                  : 'obsidian, cyan, amber, ember red'
-                }
-                className="!font-mono !text-[12px]"
-              />
+        <div className="vs-part grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+          <Guarded label="Steps per shot" value={stepsNum} locked={stepsLocked} onLock={setStepsLocked}
+            note={`About ${stepsEtaLabel} a shot${stepsEtaSec >= 1800 ? `. That is slow: ${totalMin} minutes for the film` : ''}. From 4 to 200.`}>
+            <Input size="large" inputMode="numeric" value={stepsOverride} aria-label="Steps per shot"
+              onChange={(e) => setStepsOverride(e.target.value.replace(/[^0-9]/g, ''))} onBlur={commitSteps} />
+          </Guarded>
+          <Guarded label="Seed" value={seed} locked={seedLocked} onLock={setSeedLocked}
+            note="Every shot starts from the same noise. Leave it alone while the film renders.">
+            <div className="flex gap-2">
+              <Input size="large" inputMode="numeric" value={seed} aria-label="Seed" onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))} onBlur={commitSeed} />
+              <Button size="large" className="!w-11 !px-0" onClick={rerollSeed} title="New random seed" aria-label="New random seed" icon={<ReloadOutlined />} />
             </div>
-          ))}
+          </Guarded>
+          <Field group label="Motion" note={motion.toFixed(2)}>
+            <Slider min={0.1} max={1.0} step={0.05} value={motion} disabled={!motionApplies} ariaLabelForHandle="Motion"
+              onChange={(v) => setMotion(Number(v))} onChangeComplete={(v) => commitMotion(Number(v))} />
+            <p className="mt-2 text-sm leading-snug text-ink-2">
+              {motionApplies ? 'Less keeps faces the same. More moves further and changes more.' : 'Only the Wan and Hunyuan models in Studio Max use this.'}
+            </p>
+          </Field>
         </div>
-      </div>
-
-      {/* ── Seed + motion + steps + hero image — four small but critical knobs ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        {/* Steps per shot — default 30, locked. Unlock to override.
-            Live ETA below shows the wall time per shot at the chosen
-            value for the chosen model + resolution. */}
-        <div className="luxe-card p-3 border-line">
-          <div className="flex items-center justify-between mb-1.5">
-            <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2">Steps per shot</p>
-            <button type="button" onClick={() => setStepsLocked(l => !l)} aria-label={stepsLocked ? 'Unlock steps' : 'Lock steps'}
-              className={`text-[10px] inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${
-                stepsLocked
-                  ? 'border-amber-400/40 text-accent'
-                  : 'border-emerald-400/50 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-              }`}>
-              {stepsLocked ? <LockOutlined /> : <UnlockOutlined />}
-            </button>
-          </div>
-          <Input
-            size="small"
-            value={stepsOverride}
-            onChange={(e) => setStepsOverride(e.target.value.replace(/[^0-9]/g, ''))}
-            onBlur={commitSteps}
-            disabled={stepsLocked}
-            className="!font-mono"
-          />
-          <p className={`text-[10px] mt-1 ${stepsEtaTone} font-mono tabular-nums`}>
-            ≈ {stepsEtaLabel} per shot
-            {stepsEtaSec >= 1800 && <span className="ml-1 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">⚠ slow — {Math.ceil(stepsEtaSec * (project.shotPrompts?.length || 1) / 60)}m total</span>}
-          </p>
-          <p className="text-[10px] text-ink-3 mt-1">
-            Locked at 30 by default. Same value across every shot. Range 4–200.
-          </p>
-        </div>
-        {/* Seed */}
-        <div className="luxe-card p-3 border-line">
-          <div className="flex items-center justify-between mb-1.5">
-            <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2">Locked seed</p>
-            <button type="button" onClick={() => setSeedLocked(l => !l)} aria-label={seedLocked ? 'Unlock seed' : 'Lock seed'}
-              className={`text-[10px] inline-flex items-center gap-1 px-1.5 py-0.5 rounded border ${
-                seedLocked
-                  ? 'border-amber-400/40 text-accent'
-                  : 'border-emerald-400/50 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-              }`}>
-              {seedLocked ? <LockOutlined /> : <UnlockOutlined />}
-            </button>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Input
-              size="small"
-              value={seed}
-              onChange={(e) => setSeed(e.target.value.replace(/\D/g, ''))}
-              onBlur={commitSeed}
-              disabled={seedLocked}
-              className="!font-mono"
-            />
-            <button type="button" onClick={rerollSeed} disabled={seedLocked}
-              title="Roll a new random seed" aria-label="Roll a new random seed"
-              className="text-[10px] px-1.5 py-1 rounded border border-line hover:border-line-strong text-fg-muted disabled:opacity-40">
-              ↻
-            </button>
-          </div>
-          <p className="text-[10px] text-ink-3 mt-1">
-            Same seed = same noise init across every shot. Don't change mid-render.
-          </p>
-        </div>
-
-        {/* Motion strength — only when model honours it */}
-        <div className={`luxe-card p-3 border-line ${motionApplies ? '' : 'opacity-40 pointer-events-none'}`}>
-          <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-2 mb-1.5">
-            Motion strength <span className="text-accent">{motion.toFixed(2)}</span>
-          </p>
-          <Slider
-            accent="amber"
-            min={0.1}
-            max={1.0}
-            step={0.05}
-            value={motion}
-            onChange={(v) => setMotion(Number(v))}
-            onChangeComplete={(v) => commitMotion(Number(v))}
-          />
-          <p className="text-[10px] text-ink-3 mt-1">
-            Lower = subject identity stable. Higher = bigger motion, more mutation. {motionApplies ? '' : 'Pick a Wan/Hunyuan model first.'}
-          </p>
-        </div>
-
-        {/* Hero image — anchor the look on shot 1. Split into its own
-            component because the generator (model picker + prompt
-            assist + polling loop) made the inline block unreadable. */}
-        <FirstPicture
-          heroImageUrl={heroImageUrl}
-          setHeroImageUrl={(url) => { setHeroImageUrl(url); patchProject({ heroImageUrl: url }) }}
-          heroUploading={heroUploading}
-          onPickFile={onPickHeroFile}
-          fileInputRef={heroFileInputRef}
-          bible={bible}
-          firstShotPrompt={project.shotPrompts?.[0] || ''}
-          aspectRatio={project.aspectRatio || '16:9'}
-          masterPrompt={project.masterPrompt || ''}
-        />
-      </div>
-
-      {/* Bulk music controls (per-shot toggle stays in the card row). */}
-      <div className="flex flex-wrap items-center gap-3 mb-3 pt-3 border-t border-line">
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-ink-2">Music</span>
-          <button type="button" onClick={() => bulkMusic(true)}
-            className={`text-[11px] px-2 py-1 rounded border transition-colors ${
-              allMusicOn
-                ? 'border-emerald-400/60 bg-emerald-500/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-                : 'border-line text-ink-2 hover:border-gray-700'
-            }`}>
-            All on
-          </button>
-          <button type="button" onClick={() => bulkMusic(false)}
-            className={`text-[11px] px-2 py-1 rounded border transition-colors ${
-              !anyMusicOn
-                ? 'border-amber-400/60 bg-amber-500/15 text-accent'
-                : 'border-line text-ink-2 hover:border-gray-700'
-            }`}>
-            All off
-          </button>
-          <span className="text-[10px] text-ink-3 font-mono">
-            (<Roll quiet value={shotMusic.filter(Boolean).length} />/{shotCount} on)
-          </span>
-        </div>
-      </div>
-
-      {/* Editable shot list — each row is its own component so its
-          local edit + review state doesn't churn the whole panel. */}
-      <Arrive how="right" watch={project.projectId}>
-      <ol className="mo-chain space-y-2">
-        {project.shotPrompts.map((prompt, idx) => (
-          <ShotRow
-            key={idx}
-            projectId={project.projectId}
-            shotIndex={idx}
-            durationPerShot={project.durationPerShot || 5}
-            initialPrompt={prompt}
-            allPrompts={project.shotPrompts}
-            onShotsChange={onShotsChange}
-            musicOn={!!shotMusic[idx]}
-            onToggleMusic={(v) => setMusicAt(idx, v)}
-            // §69 continuity director context — used for risk
-            // scoring + Fix-with-AI prompt.
-            bible={bible}
-            directorState={directorState}
-            model={renderProvider === 'local' ? beastModel : 'wan-2.2'}
-            motionStrength={motion}
-            hasHeroImage={!!heroImageUrl}
-            continuityMode={continuityMode}
-            realismMode={realismMode}
-          />
-        ))}
-      </ol>
-      </Arrive>
+      </section>
     </section>
+  )
+}
+
+/** A value that is shown as text until Edit is pressed, so a stray key can't change it. */
+function Guarded({ label, value, locked, onLock, note, children }) {
+  return (
+    <div>
+      <p className="text-sm font-medium text-ink-1">{label}</p>
+      <div className="mt-1 flex min-h-[48px] items-center gap-2">
+        {locked ? <span className="text-2xl font-semibold tabular-nums text-ink-1">{value}</span> : <div className="min-w-0 flex-1">{children}</div>}
+        <Button size="large" variant="subtle" onClick={() => onLock(!locked)} aria-label={`${locked ? 'Edit' : 'Done with'} ${label.toLowerCase()}`}>{locked ? 'Edit' : 'Done'}</Button>
+      </div>
+      <p className="mt-1 text-sm leading-snug text-ink-2">{note}</p>
+    </div>
   )
 }
