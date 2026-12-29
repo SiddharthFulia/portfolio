@@ -212,8 +212,7 @@ export default function VideoLibrary() {
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow">~/ai/video/edit/library</p>
-            <h1 className="mt-2 font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
+            <h1 className="font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
               My <span className="serif-accent text-grad">library</span>
             </h1>
             <p className="mt-3 text-sm text-ink-2 flex items-center gap-3 flex-wrap">

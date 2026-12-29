@@ -2017,7 +2017,6 @@ export default function Learn() {
 
         {/* Hero */}
         <FadeIn>
-          <div className="eyebrow-mono mb-3">// DSA · System Design · Competitive Programming</div>
           <h1 className="font-poppins font-black text-5xl md:text-6xl gradient-text-amber leading-tight">
             Learn CS
           </h1>

@@ -271,7 +271,6 @@ export default function QRShare() {
           <Link to='/qr' className='inline-flex items-center gap-2 text-sm text-ink-2 hover:text-ink-1 transition-colors'>
             <ArrowLeftOutlined /> QR Compiler
           </Link>
-          <p className='eyebrow font-mono'>~/qr/share</p>
         </div>
 
         {loading ? (

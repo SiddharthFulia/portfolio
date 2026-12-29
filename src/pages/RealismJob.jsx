@@ -97,8 +97,7 @@ export default function RealismJob() {
       <div className="relative z-10 max-w-5xl mx-auto">
         <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="eyebrow">~/ai/video/realism/job</p>
-            <h1 className="mt-2 font-poppins font-black text-2xl sm:text-3xl truncate max-w-2xl" title={entry?.title || jobId}>
+            <h1 className="font-poppins font-black text-2xl sm:text-3xl truncate max-w-2xl" title={entry?.title || jobId}>
               {entry?.title || "Untitled render"}
             </h1>
             <p className="mt-1 text-[11px] text-ink-3 font-mono break-all">

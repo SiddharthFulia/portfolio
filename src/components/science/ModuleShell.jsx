@@ -1,7 +1,7 @@
 // ModuleShell — shared hero + telemetry chrome for every /science/:module page.
 //
-// Renders the premium hero strip (eyebrow with live pulse + last-sync time,
-// gradient title, subtitle), then up to four telemetry stat cards, then any
+// Renders the premium hero strip (gradient title, subtitle, live pill +
+// last-sync time), then up to four telemetry stat cards, then any
 // children (main content). Matches the Cosmos hub aesthetic used elsewhere
 // (Chernobyl / Atoms / OsintHub playbook).
 //
@@ -59,9 +59,8 @@ export function StatCard({ tone = 'cyan', label, icon, value, ctx, loading, live
   )
 }
 
-/* ── Hero strip — eyebrow + gradient title + subtitle + live pill ── */
+/* ── Hero strip — gradient title + subtitle + live pill ── */
 export function ModuleHero({
-  eyebrow,
   title,
   subtitle,
   updated,
@@ -80,13 +79,6 @@ export function ModuleHero({
   return (
     <div className="relative">
       <div className="relative">
-        {eyebrow && (
-          <div className={`eyebrow mb-3 flex items-center gap-2 ${s.ico}`}>
-            <span aria-hidden className={`w-1.5 h-1.5 rounded-full ${s.dot} ${live ? 'animate-pulse motion-reduce:animate-none' : ''}`} />
-            {eyebrow}
-          </div>
-        )}
-
         <h1 className="font-semibold tracking-tight leading-[1.05] text-4xl sm:text-5xl md:text-6xl text-ink-1">
           <span className={`serif-accent ${s.grad}`}>{title}</span>
         </h1>

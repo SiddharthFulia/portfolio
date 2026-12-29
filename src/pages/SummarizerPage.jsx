@@ -12,7 +12,6 @@ export default function SummarizerPage() {
       <div className="relative max-w-3xl mx-auto">
         <StudioHeader
           className="mb-6"
-          path="~/ai/summarize · no queue, no auth"
           title="Long read in, *tight summary* out"
           intro="Paste a long article, conversation, or notes — get a short, faithful summary back in seconds."
         />

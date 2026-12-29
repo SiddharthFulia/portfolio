@@ -385,7 +385,6 @@ export default function Realism() {
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-3 mb-2 flex-wrap">
-              <p className="eyebrow">~/ai/video/realism · sandbox</p>
               <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">
                 <span className="w-1 h-1 rounded-full bg-accent-rose motion-safe:animate-pulse" />
                 Experimental · doesn’t touch AI Video

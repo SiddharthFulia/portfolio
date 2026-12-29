@@ -108,8 +108,6 @@ function TopicChipBar({ slug }) {
 export default function TopicShell({
   slug,
   title,
-  category,
-  eyebrow,
   intro,
   complexityChip,
   // Slotted mode
@@ -125,8 +123,6 @@ export default function TopicShell({
 }) {
   const topic = slug ? TOPICS_BY_SLUG[slug] : null
   const displayTitle = title || topic?.title || 'Algorithm'
-  const displayCategory = category || topic?.category
-  const displayEyebrow = eyebrow || (topic?.tags?.includes('DP') ? 'Dynamic Programming' : displayCategory)
   const displayIntro = intro || topic?.summary
   const displayChip = complexityChip || topic?.complexity
 
@@ -194,10 +190,6 @@ export default function TopicShell({
 
             {/* Hero */}
             <header className="mb-6">
-              <p className="eyebrow mb-2">
-                {slug ? `~/algorithms/${slug}` : '~/algorithms'}
-                {displayEyebrow ? ` · ${displayEyebrow}` : ''}
-              </p>
               <h1 className="font-semibold tracking-tight leading-[1.05] text-3xl sm:text-4xl md:text-5xl text-ink-1">
                 <span className="serif-accent text-grad">{displayTitle}</span>
               </h1>

@@ -95,7 +95,6 @@ const EPICViewer = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="EPIC · DSCOVR L1"
         title="EPIC Earth Camera"
         subtitle="Full-disk Earth photos captured by NASA's DSCOVR spacecraft at Lagrange point L1 — a stable spot 1.5 million kilometres out where Earth stays perfectly framed."
         updated={updated}

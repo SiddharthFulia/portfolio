@@ -16,10 +16,9 @@ export const CATEGORIES = [
 ];
 
 const PAGES = [
-  // Primary (shown in navbar)
+  // Primary (listed first in search; /lab is one too, under Toolbox)
   { path: "/about", title: "About", blurb: "Experience, research, competitive programming", primary: true },
   { path: "/projects", title: "Projects", blurb: "Shipped work, research and OSS", primary: true },
-  { path: "/lab", title: "Lab", blurb: "30 browser-native demos", primary: true },
   { path: "/contact", title: "Contact", blurb: "Email, socials, form", primary: true },
 
   // Engineered
@@ -43,7 +42,7 @@ const PAGES = [
   // Toolbox
   { path: "/codex", title: "Codex", blurb: "45 hand-built browser games", cat: "tool", featured: true },
   { path: "/osint", title: "OSINT Hub", blurb: "150+ intel APIs behind one interface", cat: "tool" },
-  { path: "/lab", title: "Interactive Lab", blurb: "30 browser-native demos", cat: "tool" },
+  { path: "/lab", title: "Interactive Lab", blurb: "31 browser-native demos", cat: "tool", primary: true },
   { path: "/algorithms", title: "Algorithms", blurb: "30 step-through DSA topics with a code runner", cat: "tool" },
   { path: "/yt-dl", title: "YouTube DL", blurb: "yt-dlp behind a clean front end", cat: "tool" },
 ];
@@ -65,7 +64,7 @@ const aiStudios = AI_STUDIOS.map((s) => ({
 }));
 
 /** Everything a search should find: every page and every single AI tool. */
-export const ROUTES = [...PAGES.filter((r) => !r.cat), aiHub, ...aiTools, ...PAGES.filter((r) => r.cat)];
+export const ROUTES = [...PAGES.filter((r) => r.primary), aiHub, ...aiTools, ...PAGES.filter((r) => !r.primary)];
 
 /** What the site lists: the same pages, with AI as its six studios. */
 export const toolRoutes = [...aiStudios, ...PAGES.filter((r) => r.cat)];

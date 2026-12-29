@@ -229,7 +229,6 @@ export default function GestureMemes() {
       <AmbientBackdrop hues={['var(--cat-game)', 'var(--accent)']} />
       <div className='max-w-6xl mx-auto'>
         <header className='mb-8'>
-          <p className='eyebrow font-mono mb-3'>~/gesture-memes</p>
           <SplitHeading as='h1' className='text-h1 font-extrabold tracking-tight' text='Pull a face, *summon a cat*' />
           <p className='text-body text-ink-2 mt-3 max-w-2xl'>
             Eleven hand and face gestures, each mapped to a cat meme that swaps in live as you move.

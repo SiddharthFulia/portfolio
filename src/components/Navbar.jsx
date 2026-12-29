@@ -65,6 +65,30 @@ const Navbar = () => {
     };
   }, [moreOpen, menuOpen]);
 
+  // Both menus close on Escape (focus goes back to the button that opened
+  // them) and on a press anywhere outside. A backdrop can't do this from in
+  // here: the pill's backdrop-filter sizes `fixed` children to the pill.
+  const toggleRef = useRef(null);
+  useEffect(() => {
+    if (!moreOpen && !menuOpen) return;
+    const close = () => { setMoreOpen(false); setMenuOpen(false); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      close();
+      toggleRef.current?.focus();
+    };
+    const onPress = (e) => {
+      if (!toggleRef.current?.contains(e.target) && !e.target.closest('[data-nav-menu]')) close();
+    };
+    // capture: pages with their own key and pointer handling can't swallow these
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onPress, true);
+    return () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onPress, true);
+    };
+  }, [moreOpen, menuOpen]);
+
   // Floating-pill behaviour: hide on scroll down, return on scroll up.
   // The pill is ALWAYS glass (.glass-surface) so the semantic ink
   // tokens stay legible over any page — including dark theme-islands
@@ -134,7 +158,7 @@ const Navbar = () => {
       items: [
         { to: '/codex',      label: 'Codex',            desc: '45 hand-coded games · rulebooks · difficulty modes · real AI' },
         { to: '/osint',      label: 'OSINT Powerhouse', desc: '150+ intel APIs · live earthquakes / fires / ISS / breaches' },
-        { to: '/lab',        label: 'Lab',              desc: '30 interactive demos · motion · shaders · games · data viz' },
+        { to: '/lab',        label: 'Lab',              desc: '31 interactive demos · motion · shaders · games · data viz' },
         { to: '/algorithms', label: 'Algorithms',       desc: '30 interactive visualisers · sort · graphs · DP · trees' },
         { to: '/science',    label: 'Explore Space',    desc: '11 NASA modules · APOD · Mars · Asteroids' },
         { to: '/explore',    label: 'Web Playground',   desc: '9 APIs · Pokémon · Memes · Countries · Quotes' },
@@ -162,7 +186,8 @@ const Navbar = () => {
       initial={false}
       animate={{ y: hidden ? -110 : 0 }}
       transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-x-0 top-3 sm:top-4 z-50 flex justify-center px-3 sm:px-4"
+      // an open menu also sits above the floating back-to-top button (z-50)
+      className={`fixed inset-x-0 top-3 sm:top-4 ${moreOpen || menuOpen ? 'z-[55]' : 'z-50'} flex justify-center px-3 sm:px-4`}
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
       <nav
@@ -224,7 +249,7 @@ const Navbar = () => {
         {/* Mega-menu — every tool lives here now (no inline pills) */}
         <div className="relative">
           <button
-            onClick={() => setMoreOpen(o => !o)}
+            onClick={(e) => { toggleRef.current = e.currentTarget; setMoreOpen(o => !o); }}
             aria-expanded={moreOpen}
             className={`group text-[12px] px-3 py-1.5 rounded-full font-semibold transition-[color,background-color,border-color] flex items-center gap-1 whitespace-nowrap border ${
               moreOpen
@@ -237,73 +262,72 @@ const Navbar = () => {
               <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
           </button>
+          {/* Full-width horizontal mega-menu — categories side-by-side
+              so the whole surface is visible on one glance. */}
           {moreOpen && (
-            <>
-              <div className="fixed inset-0 z-40 bg-bg/60 backdrop-blur-[2px]" onClick={() => setMoreOpen(false)} />
-              {/* Full-width horizontal mega-menu — categories side-by-side
-                  so the whole surface is visible on one glance. */}
-              <div
-                data-workshop-dropdown
-                className="glass-surface !bg-surface-1 fixed top-[72px] left-1/2 -translate-x-1/2 mt-0 rounded-card z-50 overflow-hidden w-[min(1280px,96vw)]">
-                <VaultDropdownEntry onAction={() => setMoreOpen(false)} />
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-x divide-line">
-                {moreGroups.map((g) => (
-                  <div key={g.title} className="p-4 min-w-0">
-                    <div className="flex items-center justify-between mb-3">
-                      <p className="eyebrow !text-[10px] font-bold flex items-center gap-1.5" style={{ color: g.hue }}>
-                        <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: g.hue }} />
-                        {g.title}
-                      </p>
-                      <span className="text-[9px] font-mono text-ink-3">
-                        {g.items.length}
-                      </span>
-                    </div>
-                    <ul className="space-y-0.5">
-                      {g.items.map(it => (
-                        <li key={it.to}>
-                          <NavLink to={it.to} onClick={() => setMoreOpen(false)}
-                            className={({ isActive }) =>
-                              `group flex flex-col px-2.5 py-1.5 rounded-md transition-[background-color,box-shadow] ${
-                                isActive || it.active
-                                  ? 'bg-ink-1/[0.06] ring-1 ring-accent/40'
-                                  : 'hover:bg-ink-1/[0.04]'
-                              }`}>
-                            {({ isActive }) => (
-                              <>
-                                <span className={`text-[13px] font-semibold transition-colors inline-flex items-start flex-wrap gap-1.5 leading-tight ${
-                                  isActive ? 'text-ink-1' : 'text-ink-1/90 group-hover:text-ink-1'
-                                }`}>
-                                  {it.label}
-                                  {it.vault && (
-                                    <LockOutlined
-                                      className="text-[9px] shrink-0 mt-1"
-                                      style={{ color: 'var(--fuchsia)' }}
-                                      title="Vault password required" />
-                                  )}
-                                </span>
-                                <span className="text-[10px] leading-snug text-ink-3">
-                                  {it.desc}
-                                </span>
-                              </>
-                            )}
-                          </NavLink>
-                        </li>
-                      ))}
-                      {g.more && (
-                        <li>
-                          <NavLink end to={g.more.to} onClick={() => setMoreOpen(false)}
-                            className="group mt-1.5 inline-flex min-h-[36px] items-center gap-1.5 px-2.5 text-[13px] font-semibold text-accent">
-                            {g.more.label}
-                            <span aria-hidden className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-                          </NavLink>
-                        </li>
-                      )}
-                    </ul>
+            <div
+              data-nav-menu
+              data-workshop-dropdown
+              data-lenis-prevent
+              className="glass-surface !bg-surface-1 fixed top-[72px] left-1/2 -translate-x-1/2 mt-0 rounded-card z-50 max-h-[calc(100dvh-104px)] overflow-y-auto overscroll-contain w-[min(1280px,96vw)]">
+              <VaultDropdownEntry onAction={() => setMoreOpen(false)} />
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-x divide-line">
+              {moreGroups.map((g) => (
+                <div key={g.title} className="p-4 min-w-0">
+                  <div className="flex items-center justify-between mb-3">
+                    <p className="eyebrow !text-[10px] font-bold flex items-center gap-1.5" style={{ color: g.hue }}>
+                      <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: g.hue }} />
+                      {g.title}
+                    </p>
+                    <span className="text-[9px] font-mono text-ink-3">
+                      {g.items.length}
+                    </span>
                   </div>
-                ))}
+                  <ul className="space-y-0.5">
+                    {g.items.map(it => (
+                      <li key={it.to}>
+                        <NavLink to={it.to} onClick={() => setMoreOpen(false)}
+                          className={({ isActive }) =>
+                            `group flex flex-col px-2.5 py-1.5 rounded-md transition-[background-color,box-shadow] ${
+                              isActive || it.active
+                                ? 'bg-ink-1/[0.06] ring-1 ring-accent/40'
+                                : 'hover:bg-ink-1/[0.04]'
+                            }`}>
+                          {({ isActive }) => (
+                            <>
+                              <span className={`text-[13px] font-semibold transition-colors inline-flex items-start flex-wrap gap-1.5 leading-tight ${
+                                isActive ? 'text-ink-1' : 'text-ink-1/90 group-hover:text-ink-1'
+                              }`}>
+                                {it.label}
+                                {it.vault && (
+                                  <LockOutlined
+                                    className="text-[9px] shrink-0 mt-1"
+                                    style={{ color: 'var(--fuchsia)' }}
+                                    title="Vault password required" />
+                                )}
+                              </span>
+                              <span className="text-[10px] leading-snug text-ink-3">
+                                {it.desc}
+                              </span>
+                            </>
+                          )}
+                        </NavLink>
+                      </li>
+                    ))}
+                    {g.more && (
+                      <li>
+                        <NavLink end to={g.more.to} onClick={() => setMoreOpen(false)}
+                          className="group mt-1.5 inline-flex min-h-[36px] items-center gap-1.5 px-2.5 text-[13px] font-semibold text-accent">
+                          {g.more.label}
+                          <span aria-hidden className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+                        </NavLink>
+                      </li>
+                    )}
+                  </ul>
                 </div>
+              ))}
               </div>
-            </>
+            </div>
           )}
         </div>
 
@@ -318,29 +342,13 @@ const Navbar = () => {
       {/* Mobile: music + hamburger */}
       <div className='flex lg:hidden items-center gap-2'>
         <MusicBtn playing={playing} toggleMusic={toggleMusic} />
-        <button onClick={() => setMenuOpen(o => !o)}
+        <button onClick={(e) => { toggleRef.current = e.currentTarget; setMenuOpen(o => !o); }}
           aria-label='Menu' aria-expanded={menuOpen}
           className="w-11 h-11 flex flex-col items-center justify-center gap-1.5 rounded-full transition-colors border border-line bg-ink-1/[0.04] hover:bg-ink-1/[0.08]">
           <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-transform duration-300 ${menuOpen ? 'rotate-45 translate-y-[4px]' : ''}`} />
           <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-transform duration-300 ${menuOpen ? '-rotate-45 -translate-y-[4px]' : ''}`} />
         </button>
       </div>
-
-      {/* Mobile menu backdrop — closes menu on outside tap. Fades in/out
-          on the same Framer Motion timing as the panel so neither pops. */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            key="backdrop"
-            className="fixed inset-0 top-16 z-40 bg-bg/60 lg:hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            onClick={() => setMenuOpen(false)}
-          />
-        )}
-      </AnimatePresence>
 
       {/* Mobile menu — slides down from the top with a subtle ease + fades
           out on close. Every link renders at once (grouped flat list); the
@@ -349,12 +357,14 @@ const Navbar = () => {
         {menuOpen && (
           <motion.div
             key="menu"
+            data-nav-menu
+            data-lenis-prevent
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: 'easeOut' }}
             className="glass-surface !bg-surface-1 fixed top-[72px] left-3 right-3 z-50 py-4 px-5 flex flex-col gap-1 rounded-3xl
-              max-h-[calc(100dvh-88px)] overflow-y-auto overscroll-contain">
+              max-h-[calc(100dvh-88px)] sm:max-h-[calc(100dvh-104px)] overflow-y-auto overscroll-contain">
 
           {/* Vault control — same as the desktop dropdown entry */}
           <div className="px-2 pt-2">
@@ -423,6 +433,7 @@ const MusicBtn = ({ playing, toggleMusic }) => (
         ? 'bg-accent/15 text-accent'
         : 'bg-ink-1/[0.04] text-ink-3 hover:text-ink-2 hover:bg-ink-1/[0.08]'
     }`}
+    aria-label={playing ? 'Pause music' : 'Play music'}
     title={playing ? 'Pause music' : 'Play music'}>
     {playing ? (
       <>

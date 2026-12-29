@@ -52,13 +52,11 @@ export default class RouteErrorBoundary extends Component {
     }
 
     // Real crash — a designed fallback instead of a blank screen. Same
-    // page-header grammar as the rest of the site (eyebrow path + split
-    // heading), then the raw error in a mono panel for diagnosis.
+    // page header as the rest of the site (split heading), then the raw error in a mono panel for diagnosis.
     return (
       <div className="relative min-h-screen overflow-hidden bg-bg text-ink-1 page-top sm:[--page-top-base:9rem] pb-16 px-4 sm:px-6">
         <AmbientBackdrop hues={['var(--rose)', 'var(--accent)']} />
         <div className="max-w-3xl mx-auto">
-          <p className="eyebrow mb-3">~/error</p>
           <SplitHeading
             as="h1"
             animateOnMount

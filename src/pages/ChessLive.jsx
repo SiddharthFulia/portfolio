@@ -542,7 +542,6 @@ export default function ChessLive() {
         {/* Header */}
         <header className="flex items-center justify-between gap-3 flex-wrap">
           <div>
-            <p className="eyebrow mb-1">~/chess/live</p>
             <h1 className="text-h2 font-semibold tracking-tight">
               Live <span className="serif-accent text-grad">match</span>
             </h1>

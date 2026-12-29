@@ -31,8 +31,7 @@ export default function StartMenu({ onPlay, onLeaderboard }) {
 
       <div className='relative w-full max-w-xl'>
         <header className='mb-6 text-center'>
-          <p className='eyebrow font-mono'>~/runner</p>
-          <SplitHeading as='h1' className='mt-2 text-h2 font-extrabold tracking-tight' text='Run it with *your bare hand*' />
+          <SplitHeading as='h1' className='text-h2 font-extrabold tracking-tight' text='Run it with *your bare hand*' />
           <p className='mt-3 text-body text-ink-2'>
             Subway-Surfers-style 3-lane endless runner. Play with keyboard, touch, or your hand.
           </p>

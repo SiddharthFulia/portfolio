@@ -88,8 +88,7 @@ export default function Sentinel() {
       <AmbientBackdrop hues={['var(--cat-ai)', 'var(--accent)']} />
       <div className='relative max-w-5xl mx-auto space-y-6'>
         <header>
-          <p className='eyebrow font-mono'>~/ai/vision/sentinel</p>
-          <div className='mt-2 flex flex-wrap items-center gap-x-4 gap-y-2'>
+          <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
             <h1 className='text-h1 font-extrabold tracking-tight bg-gradient-to-r from-amber-300 via-rose-400 to-fuchsia-400 bg-clip-text text-transparent'>
               Sentinel
             </h1>

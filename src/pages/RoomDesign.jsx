@@ -348,7 +348,6 @@ export default function RoomDesign() {
         {/* Heading */}
         <header className="mb-8 sm:mb-10">
           <div className="flex items-center gap-3 mb-3">
-            <p className="eyebrow">~/ai/3d/room · analyze → render</p>
             <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent-emerald/10 ring-1 ring-accent-emerald/30 text-ink-1">
               <span className="w-1 h-1 rounded-full bg-accent-emerald motion-safe:animate-pulse" />
               V2 · live · BE + worker wired

@@ -1,6 +1,6 @@
 // PageBoot — full-screen Suspense fallback used by App.jsx while lazy
-// pages are code-split-fetched. A page-shaped skeleton (eyebrow + title
-// bars + card grid) instead of a centered spinner, so the loading state
+// pages are code-split-fetched. A page-shaped skeleton (title bars +
+// card grid) instead of a centered spinner, so the loading state
 // already has the destination's silhouette and the real page doesn't
 // cause a layout jump when it mounts.
 //
@@ -20,8 +20,7 @@ export default function PageBoot({ variant, delay = 300 }) {
           loads resolve inside that window and never flash the skeleton */}
       <div className='mx-auto w-full max-w-container px-4 page-top pb-16 boot-in'>
         <div className='animate-pulse'>
-          <div className='h-3 w-28 rounded-full bg-surface-2' />
-          <div className='mt-4 h-9 w-72 max-w-full rounded-lg bg-surface-2' />
+          <div className='h-9 w-72 max-w-full rounded-lg bg-surface-2' />
           <div className='mt-3 h-4 w-96 max-w-full rounded-md bg-surface-1' />
           <div className='mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'>
             {Array.from({ length: 6 }).map((_, i) => (

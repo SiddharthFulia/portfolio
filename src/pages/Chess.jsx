@@ -1128,7 +1128,6 @@ function Header({ engineHealth, onFullscreen }) {
     <header className="mb-6">
       <div className="flex items-end justify-between gap-3 mb-2 flex-wrap">
         <div>
-          <p className="eyebrow mb-2">~/chess</p>
           <SplitHeading
             as="h1"
             className="text-h2 font-semibold tracking-tight"

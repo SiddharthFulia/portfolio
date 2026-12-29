@@ -22,34 +22,24 @@ const COMPONENTS = {
 // `hue` mirrors the card hue each module has on the /explore hub grid.
 const META = {
   pokedex:   { label: 'Pokedex',         hue: 'var(--cat-tool)',
-    eyebrow: '386 species · Gen 1 – 3',
     info: 'Browse Pokemon across 3 generations. Click any card to see stats, types, abilities. Search by name or number.' },
   rickmorty: { label: 'Rick & Morty',    hue: 'var(--cat-game)',
-    eyebrow: '826 characters · live status',
     info: 'Browse all 826 characters. Search by name, filter by status (Alive/Dead/Unknown) or species. Click for full details.' },
   launches:  { label: 'Space Launches',  hue: 'var(--cat-eng)',
-    eyebrow: 'Upcoming missions · live countdown',
     info: 'Upcoming rocket launches worldwide with live countdowns, rocket info, launch providers, pads, and mission details.' },
   mtg:       { label: 'Magic Cards',     hue: 'var(--cat-ai)',
-    eyebrow: 'Full library · full-text search',
     info: 'Search Magic: The Gathering cards by name, oracle text, type, or keyword. Click Random for a fresh hand. Downloads and clipboard-copy included.' },
   memes:     { label: 'Meme Generator',  hue: 'var(--cat-ai)',
-    eyebrow: '100 templates · caption + download',
     info: 'Pick any template, type top and bottom text, and download a captioned PNG. Text is rendered client-side — nothing leaves the browser.' },
   food:      { label: 'Recipe Gallery',  hue: 'var(--cat-tool)',
-    eyebrow: 'Full recipes · ingredients + video',
     info: 'Search recipes by name or category. Each card opens with the full ingredient list, step-by-step instructions, and a YouTube link where available.' },
   foodish:   { label: 'Recipe Gallery',  hue: 'var(--cat-tool)',
-    eyebrow: 'Full recipes · ingredients + video',
     info: 'Search recipes by name or category. Each card opens with the full ingredient list, step-by-step instructions, and a YouTube link where available.' },
   dogs:      { label: 'Dog Explorer',    hue: 'var(--cat-ai)',
-    eyebrow: '120+ breeds · unlimited shuffle',
     info: 'Random dog photos from 120+ breeds. Search breeds in the dropdown, click Shuffle for new photos. Sub-breeds listed with a dot.' },
   countries: { label: 'World Countries', hue: 'var(--cat-game)',
-    eyebrow: '250 countries · flags + neighbours',
     info: '250 countries with flags, capitals, population, languages, currencies, and clickable neighbours. Filter by region, sort by population or area.' },
   quotes:    { label: 'Quote Wall',      hue: 'var(--cat-eng)',
-    eyebrow: 'Fresh batches · favourites saved locally',
     info: 'Inspiring quotes in a masonry layout. Load More pulls a fresh batch and dedupes; tap the heart to save favourites to this browser.' },
 }
 
@@ -80,7 +70,6 @@ const ExploreModule = () => {
         </Link>
 
         <div className="relative">
-          <p className="eyebrow mb-3">~/explore/{module} · {meta.eyebrow || 'interactive module'}</p>
           <div className="flex items-start gap-4 mb-1 flex-wrap">
             <div aria-hidden className="h-1.5 w-14 rounded-full mt-3" style={{ background: meta.hue }} />
             <div className="flex-1 min-w-0">

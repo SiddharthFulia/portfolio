@@ -70,7 +70,7 @@ async function cachedGet(endpoint, params = {}, options = {}) {
 
   const promise = (async () => {
     try {
-      const data = await get(endpoint, params, options);
+      const data = await (options.request || get)(endpoint, params, options);
       setCache(cacheKey, data);
       return { data, error: null };
     } catch (err) {
@@ -131,8 +131,20 @@ export function fetchEPICDates(options = {}) {
 }
 
 // ── Earth Events (EONET) ──
+// EONET is keyless and open to browsers, but refuses connections from our
+// server, so ask it directly and keep the proxy as the fallback.
+async function requestEonet(endpoint, params, options) {
+  try {
+    const res = await fetch(`https://eonet.gsfc.nasa.gov/api/v3/events?${new URLSearchParams(params)}`, { signal: options.signal });
+    if (res.ok) return await res.json();
+  } catch (err) {
+    if (options.signal?.aborted) throw err;
+  }
+  return get(endpoint, params, options);
+}
+
 export function fetchEarthEvents(params = {}, options = {}) {
-  return cachedGet(ENDPOINTS.EONET, params, options);
+  return cachedGet(ENDPOINTS.EONET, params, { ...options, request: requestEonet });
 }
 
 // ── Media Search ──

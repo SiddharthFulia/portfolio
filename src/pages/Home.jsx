@@ -176,8 +176,7 @@ const Home = () => {
         <section className="cv-auto-lg mx-auto max-w-container px-6 pb-24 md:pb-28">
           <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <p className="eyebrow">~/projects</p>
-              <h2 className="mt-3 text-h1 font-extrabold">
+              <h2 className="text-h1 font-extrabold">
                 Selected <span className="serif-accent text-grad">work</span>
               </h2>
             </div>

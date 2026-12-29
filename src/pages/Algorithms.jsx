@@ -2,7 +2,7 @@
 // /algorithms/:slug and reuse <TopicShell />.
 //
 // Sections:
-//   1. Header — eyebrow + SplitHeading + intro + live count
+//   1. Header — SplitHeading + intro + live count
 //   2. Featured picks — 6 curated cards at a glance
 //   3. Data Structures grid  (I in the spec)
 //   4. Algorithms grid       (II in the spec)
@@ -134,12 +134,9 @@ export default function Algorithms() {
 
         {/* ── Header ── */}
         <header className="mb-12">
-          <Reveal>
-            <p className="eyebrow">~/algorithms · {total} interactive topics · browser-native</p>
-          </Reveal>
           <SplitHeading
             as="h1"
-            className="mt-4 text-h1 font-semibold tracking-tight text-ink-1"
+            className="text-h1 font-semibold tracking-tight text-ink-1"
             text="Every *algorithm* worth memorising"
             delay={0.1}
           />

@@ -198,7 +198,6 @@ const FireballTracker = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="CNEOS · NASA feed"
         title="Fireball Tracker"
         subtitle="Bright atmospheric fireball events detected by NASA's Center for Near-Earth Object Studies. Every entry is a rock that lit up the sky — sized here by TNT-equivalent kinetic energy on impact."
         updated={updated}

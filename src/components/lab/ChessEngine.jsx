@@ -1390,16 +1390,13 @@ export default function ChessEngine() {
         alignItems: 'flex-start', boxSizing: 'border-box',
       }}>
         {/* Eval bar + Board */}
-        <div style={{ display: 'flex', gap: '4px', maxWidth: '100%' }}>
+        <div style={{ display: 'flex', gap: '4px', width: 'min(100%, 604px)' }}>
           {/* Eval bar */}
           <div style={{
             width: '20px', borderRadius: '4px', overflow: 'hidden',
             border: '1px solid rgba(255,255,255,0.1)',
             display: 'flex', flexDirection: 'column',
-            aspectRatio: '20 / 480',
-            minHeight: '200px',
-            maxHeight: '480px',
-            alignSelf: 'stretch',
+            alignSelf: 'stretch', flexShrink: 0,
           }}>
             <div style={{
               flex: `${100 - evalPct} 0 0`, background: 'var(--luxe-surface)',
@@ -1428,7 +1425,7 @@ export default function ChessEngine() {
           </div>
 
           {/* Board container */}
-          <div style={{ position: 'relative' }}>
+          <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
             {/* Captured by black (top) */}
             <div style={{
               display: 'flex', gap: '2px', minHeight: '22px',
@@ -1457,8 +1454,8 @@ export default function ChessEngine() {
                 display: 'grid',
                 gridTemplateColumns: 'repeat(8, 1fr)',
                 gridTemplateRows: 'repeat(8, 1fr)',
-                width: 'min(calc(100vw - 24px), 580px)',
-                height: 'min(calc(100vw - 24px), 580px)',
+                width: '100%',
+                aspectRatio: '1',
                 borderRadius: '4px',
                 overflow: 'hidden',
                 boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
@@ -1903,16 +1900,15 @@ export default function ChessEngine() {
         fontSize: '0.65rem', color: 'var(--luxe-fg-dim)', textAlign: 'center',
         lineHeight: 1.6,
       }}>
-        <span>Inspired by </span>
+        <span>Inspired by a chess engine in C — 10x12 mailbox board representation, alpha-beta search with quiescence. </span>
         <a
-          href="https://github.com/SiddharthFulia/Chess-engine"
+          href="https://github.com/SiddharthFulia/portfolio/blob/master/src/components/lab/ChessEngine.jsx"
           target="_blank"
           rel="noopener noreferrer"
           style={{ color: '#60a5fa', textDecoration: 'none' }}
         >
-          Chess Engine in C
+          Chess source on GitHub
         </a>
-        <span> — 10x12 mailbox board representation, alpha-beta search with quiescence</span>
       </div>
 
       {/* Spinner keyframes */}

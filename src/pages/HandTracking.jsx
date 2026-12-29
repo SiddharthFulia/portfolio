@@ -625,7 +625,6 @@ export default function HandTracking() {
       <div className="relative max-w-5xl mx-auto px-3 sm:px-6">
         {/* Hero — mobile-tuned: shorter body on phone, no horizontal overflow. */}
         <header className="text-center mb-6 sm:mb-8">
-          <p className="eyebrow font-mono mb-3">~/hand</p>
           <SplitHeading as="h1" className="text-h2 sm:text-h1 font-extrabold tracking-tight"
             text="Track hands, *draw with a pinch*" />
           <p className="text-ink-2 text-[13px] sm:text-body mt-3 max-w-xl mx-auto leading-relaxed px-2">

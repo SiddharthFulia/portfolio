@@ -202,13 +202,10 @@ const About = () => {
 
           {/* ── Flagship hero — recruiter dwell-time peaks here. ── */}
           <div className="max-w-4xl">
-            <Reveal y={16} blur={false}>
-              <p className="eyebrow">~/about</p>
-            </Reveal>
             <SplitHeading
               as="h1"
               animateOnMount
-              className="mt-4 text-h1 font-extrabold text-ink-1"
+              className="text-h1 font-extrabold text-ink-1"
               text="Engineer at an *AI-agent* platform"
             />
 

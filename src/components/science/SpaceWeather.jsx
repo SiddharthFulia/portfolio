@@ -201,7 +201,6 @@ const SpaceWeather = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="NASA DONKI + NOAA SWPC"
         title="Space Weather"
         subtitle="Thirty days of the Sun-Earth interaction — solar flares, geomagnetic storms, and coronal mass ejections. Flares come from NOAA's Space Weather Prediction Center, storms and ejections from NASA's DONKI database."
         updated={updated}

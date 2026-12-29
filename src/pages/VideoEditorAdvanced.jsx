@@ -84,13 +84,6 @@ export default function VideoEditorAdvanced() {
         {!isFullscreen && (
           <header className="mb-3 flex items-end justify-between gap-3 flex-wrap">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <p className="eyebrow">~/ai/video/edit/advanced</p>
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent/10 border border-accent/30 text-accent">
-                  <span className="w-1 h-1 rounded-full bg-accent motion-safe:animate-pulse" />
-                  Multi-track · WebCodecs + WebGPU
-                </span>
-              </div>
               <h1 className="font-semibold tracking-tight text-2xl sm:text-3xl md:text-4xl text-ink-1">
                 Full <span className="serif-accent text-grad">timeline</span> · keyframes · color · effects
               </h1>

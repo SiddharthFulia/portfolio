@@ -396,8 +396,7 @@ export default function AudioStudio() {
       <div aria-hidden className="ambient-orb ambient-orb-cool -bottom-40 -right-32" />
       <div className="relative max-w-4xl mx-auto min-w-0">
         <header className="mb-10">
-          <p className="eyebrow">Studio · Audio</p>
-          <div className="flex items-center gap-3 mt-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <CustomerServiceOutlined className="text-accent text-2xl shrink-0" />
             <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-tight text-ink-1 break-words">
               Text in, <span className="serif-accent text-grad">sound out</span>

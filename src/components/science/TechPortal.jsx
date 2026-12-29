@@ -159,7 +159,6 @@ const TechPortal = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="Technology Transfer · NASA feed"
         title="Tech Portal"
         subtitle="Search NASA's patent catalogue and spinoff database — real technologies developed for space that are now licensable to industry. Filed as JSON, rendered as cards."
         updated={updated}

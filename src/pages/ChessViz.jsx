@@ -32,7 +32,6 @@ export default function ChessViz() {
 
         {/* Hero */}
         <div className='mb-8 sm:mb-10'>
-          <p className='eyebrow mb-2'>~/chess/engine</p>
           <SplitHeading
             as='h1'
             className='text-h1 font-semibold tracking-tight'
@@ -56,28 +55,15 @@ export default function ChessViz() {
           </div>
 
           <div className='flex flex-wrap gap-3 items-center mt-5'>
-            <a href='https://github.com/SiddharthFulia/Chess-engine'
+            <a href='https://github.com/SiddharthFulia/portfolio/blob/master/src/components/lab/ChessEngine.jsx'
               target='_blank' rel='noreferrer'
               className='px-4 py-2 bg-surface-2 hover:bg-surface-2 text-ink-2 text-sm rounded-lg font-semibold transition-colors'>
-              View Source on GitHub ↗
+              Chess source on GitHub ↗
             </a>
             <Link to='/projects'
               className='px-4 py-2 bg-surface-2/50 hover:bg-surface-2 text-ink-2 text-sm rounded-lg font-semibold transition-colors'>
               ← Back to Projects
             </Link>
-            {/* Private repo tooltip */}
-            <div className='relative group'>
-              <div className='w-7 h-7 rounded-full bg-surface-2 border border-line-strong flex items-center justify-center
-                              text-ink-3 text-sm cursor-default hover:bg-surface-2 hover:text-ink-2 transition-colors font-serif italic'>
-                i
-              </div>
-              <div className='absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 glass-surface text-ink-1 text-xs
-                              rounded-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity
-                              duration-200 whitespace-nowrap z-10 font-sans'>
-                Private repo — proprietary algorithms & logic.
-                <br />Request access via GitHub.
-              </div>
-            </div>
           </div>
 
           <div className='mt-6 h-px bg-surface-2' />

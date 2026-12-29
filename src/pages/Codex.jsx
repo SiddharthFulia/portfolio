@@ -9,7 +9,7 @@
 // so we didn't churn 60+ filenames.)
 //
 // Pass-2 layout:
-//   1. Header            — "~/codex" eyebrow, SplitHeading, intro, live counts
+//   1. Header            — SplitHeading, intro, live counts
 //   2. Featured game     — rotates daily, live MediaPoster loop, Play CTA
 //   3. Continue playing  — wrapping flex row from localStorage recency
 //                          (codex.recent, written by GameShell) with a
@@ -294,12 +294,9 @@ export default function Codex() {
       <div className="relative mx-auto max-w-container">
         {/* ── Header ─────────────────────────── */}
         <header className="mb-10 max-w-3xl">
-          <Reveal>
-            <p className="eyebrow">~/codex</p>
-          </Reveal>
           <SplitHeading
             as="h1"
-            className="mt-4 text-h1 font-semibold tracking-tight text-ink-1"
+            className="text-h1 font-semibold tracking-tight text-ink-1"
             text={`${PLAYABLE_GAMES.length} games, *engineered from scratch*`}
             delay={0.1}
           />

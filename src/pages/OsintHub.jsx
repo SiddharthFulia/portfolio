@@ -33,6 +33,7 @@ import { Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { LuxeLoader } from '../components/loaders'
 import { pickViz } from '../components/osint/viz'
+import { fetchEarthEvents } from '../api/nasa'
 import { TOOL_DEFAULTS, STAGGER_MS, KICKOFF_DELAY_MS } from '../components/osint/defaults'
 
 import catalog from '../constants/osintCatalog.json'
@@ -205,7 +206,7 @@ function useLiveTelemetry() {
     const now = () => Date.now()
     const [eq, fires, iss, astros, alerts] = await Promise.allSettled([
       osintGet('/earthquakes?window=hour'),
-      osintGet('/eonet?days=10&limit=200'),
+      fetchEarthEvents({ days: 10, limit: 200 }).then(({ data }) => data ?? Promise.reject(new Error('EONET is not answering'))),
       osintGet('/iss'),
       osintGet('/astros'),
       osintGet('/weather-alerts'),
@@ -991,10 +992,6 @@ export default function OsintHub() {
           <div className='rounded-card border border-line bg-surface-1 p-4 sm:p-6 relative overflow-hidden'>
             <div className='flex flex-col md:flex-row md:items-center gap-3 mb-3'>
               <div className='flex-1 min-w-0'>
-                <p className='eyebrow mb-2 flex items-center gap-2'>
-                  <span aria-hidden className='inline-block h-1.5 w-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none' />
-                  ~/osint · {total || catalog.stats.total} tools · 6 live feeds · {ageSeconds != null ? `updated ${ageSeconds}s ago` : 'connecting…'}
-                </p>
                 <h1 className='text-2xl sm:text-4xl font-semibold tracking-tight leading-tight text-ink-1'>
                   OSINT <span className='serif-accent text-grad'>powerhouse</span>
                 </h1>
@@ -1004,7 +1001,9 @@ export default function OsintHub() {
               </div>
               <div className='flex flex-wrap items-center gap-1.5 shrink-0'>
                 <Tag icon={<SafetyCertificateFilled />} color='green'>proxied</Tag>
-                <Tag icon={<ThunderboltFilled />} color='gold'>live</Tag>
+                <Tag icon={<ThunderboltFilled />} color='gold' className='tabular-nums'>
+                  {ageSeconds != null ? `Live feeds updated ${ageSeconds}s ago` : 'Connecting to live feeds…'}
+                </Tag>
                 <Tag icon={<ApiOutlined />} color='cyan'>{keyless} keyless</Tag>
               </div>
             </div>

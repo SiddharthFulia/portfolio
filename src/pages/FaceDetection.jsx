@@ -88,8 +88,7 @@ const FaceDetection = () => {
       {/* Hero */}
       <div className="relative z-10">
         <div className="relative max-w-6xl mx-auto px-5 sm:px-6 page-top pb-6">
-          <p className="eyebrow font-mono">~/ai/vision</p>
-          <SplitHeading as="h1" className="mt-2 text-h1 font-extrabold tracking-tight" text="Point a camera, *get answers*" />
+          <SplitHeading as="h1" className="text-h1 font-extrabold tracking-tight" text="Point a camera, *get answers*" />
           <p className="mt-3 text-ink-2 text-sm sm:text-base max-w-xl">
             Real-time face analysis, AI image editing, object detection & OCR — Tesseract in your browser, MediaPipe and YOLOv8 on my server.
           </p>

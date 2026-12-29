@@ -1,7 +1,7 @@
 // Cosmos — the NASA hub landing page.
 //
 // Composition:
-//   1. Hero strip           — eyebrow + SplitHeading + subtitle + live pill
+//   1. Hero strip           — SplitHeading + subtitle + live pill
 //   2. Live telemetry row   — 6 cards, polled every 30 s from NASA / open-notify
 //   3. Category chips       — All · Imagery · Space Weather · Objects · Missions
 //   4. Module grid          — 11 GlassCard tiles with category dot, icon,
@@ -153,7 +153,7 @@ const StatCard = ({ tone = 'amber', label, icon, value, ctx, loading, href }) =>
   return href ? <Link to={href} className="block h-full min-w-0">{body}</Link> : body
 }
 
-/* ── Hero — eyebrow, SplitHeading, live pill, refresh time ── */
+/* ── Hero — SplitHeading, live pill, refresh time ── */
 const Hero = ({ updated }) => {
   const relTime = useMemo(() => {
     if (!updated) return 'syncing…'
@@ -162,13 +162,9 @@ const Hero = ({ updated }) => {
 
   return (
     <header className="mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-10">
-      <Reveal>
-        <p className="eyebrow">~/science · {MODULES.filter(m => m.live).length} live feeds · {MODULES.length} modules</p>
-      </Reveal>
-
       <SplitHeading
         as="h1"
-        className="mt-4 text-h1 font-semibold tracking-tight text-ink-1"
+        className="text-h1 font-semibold tracking-tight text-ink-1"
         text="A window on the *cosmos*"
         delay={0.1}
       />

@@ -202,7 +202,6 @@ const NASAMediaSearch = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="Media Library · NASA feed"
         title="Media Library"
         subtitle="Search the full NASA Image & Video Library — hundreds of thousands of stills and clips from every mission, telescope, and centre. Click any card for the HD version."
         updated={updated}

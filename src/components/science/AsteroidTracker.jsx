@@ -261,7 +261,6 @@ const AsteroidTracker = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="NeoWs · NASA feed"
         title="Asteroid Tracker"
         subtitle="Every near-Earth object detected in the last seven days, sorted by how close it swept past. Red badge = potentially hazardous per NASA's classification."
         updated={updated}

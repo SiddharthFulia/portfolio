@@ -2042,10 +2042,6 @@ const AIVideo = () => {
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="relative overflow-hidden">
         <div className="relative max-w-6xl mx-auto px-4 sm:px-6 page-top pb-8 min-w-0">
-          <div className="eyebrow mb-3 inline-flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-accent motion-safe:animate-pulse" />
-            {activeKey.startsWith('cinema') ? 'Studio · Multi-shot orchestrator · 5090' : 'Studio · Multi-provider · 5090'}
-          </div>
           <h1 className="text-3xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-tight text-ink-1 mb-2 break-words">
             {activeKey.startsWith('cinema')
               ? <>Cinema · <span className="serif-accent text-grad">multi-shot</span></>

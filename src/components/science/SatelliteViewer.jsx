@@ -198,7 +198,6 @@ const SatelliteViewer = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="ISS position · crew · TLE"
         title="Satellite Tracker"
         subtitle="Live position of the International Space Station on a world map, plus the crew currently aboard, plus a searchable catalogue of every tracked satellite with its two-line orbital elements."
         updated={updated}

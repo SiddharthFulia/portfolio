@@ -310,12 +310,9 @@ const Projects = () => {
       <div className="mx-auto w-full max-w-container px-5 sm:px-8">
 
         {/* ── Page header ── */}
-        <Reveal>
-          <p className="eyebrow">~/projects</p>
-        </Reveal>
         <SplitHeading
           as="h1"
-          className="mt-4 max-w-[18ch] text-h1 font-extrabold tracking-tight"
+          className="max-w-[18ch] text-h1 font-extrabold tracking-tight"
           text="Work that *shipped*"
         />
         <Reveal delay={0.12}>

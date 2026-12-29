@@ -1629,8 +1629,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
         <div className='glass-surface rounded-card p-5 md:p-6'>
           <div className='flex flex-col md:flex-row md:items-end md:justify-between gap-4'>
             <div className='min-w-0'>
-              <p className='eyebrow font-mono'>~/qr</p>
-              <h1 className='mt-3 text-3xl md:text-5xl font-semibold tracking-tight text-ink-1 break-words'>
+              <h1 className='text-3xl md:text-5xl font-semibold tracking-tight text-ink-1 break-words'>
                 Compile a <span className='serif-accent text-grad'>scannable</span> QR
               </h1>
               <p className='text-[15px] md:text-base text-ink-2 mt-2 max-w-3xl leading-relaxed'>

@@ -50,7 +50,6 @@ export default function AlgorithmsShell() {
     <TopicShell
       slug={slug}
       title={topic?.title || 'Algorithms'}
-      category={topic?.category || ''}
       intro={topic?.summary}
       complexityChip={topic?.complexity}
     >

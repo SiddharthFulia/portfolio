@@ -757,7 +757,6 @@ export default function ImageEnhancer() {
       <div>
       <div className="max-w-5xl mx-auto min-w-0">
         <header className="mb-10">
-          <p className="eyebrow mb-3">Studio · Image Enhancer</p>
           <div className="flex items-start sm:items-center justify-between gap-3 mb-2 flex-wrap">
             <div className="flex items-center gap-2 min-w-0">
               <ThunderboltOutlined className="text-accent text-xl shrink-0" />

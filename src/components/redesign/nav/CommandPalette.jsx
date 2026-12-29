@@ -13,9 +13,6 @@ export const openPalette = () => window.dispatchEvent(new Event(EVT));
 // otherwise the path itself ("/explore/dogs" → "explore-dogs").
 const slugFor = (r) => r.media ?? (r.path.replace(/^\//, "").replace(/\//g, "-") || "home");
 
-// A page can be listed twice (primary + category), but should show up here once.
-const PAGES = ROUTES.filter((r, i) => ROUTES.findIndex((x) => x.path === r.path) === i);
-
 const score = (q, r) => {
   if (!q) return 1;
   const title = r.title.toLowerCase();
@@ -52,7 +49,7 @@ export default function CommandPalette() {
 
   const results = useMemo(() => {
     const query = q.trim().toLowerCase();
-    return PAGES.map((r) => ({ r, s: score(query, r) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.r);
+    return ROUTES.map((r) => ({ r, s: score(query, r) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.r);
   }, [q]);
 
   // Keep the highlighted row in view while moving with the arrow keys.

@@ -62,8 +62,7 @@ export default function Leaderboard({ onBack }) {
       <div className='max-w-3xl mx-auto'>
         <header className='mb-5 flex items-center justify-between gap-2 flex-wrap'>
           <div>
-            <p className='text-[10px] font-mono uppercase tracking-[0.3em] text-accent'>Hand Runner</p>
-            <h1 className='mt-1 text-3xl sm:text-4xl font-bold leading-tight pb-1 text-grad'>
+            <h1 className='text-3xl sm:text-4xl font-bold leading-tight pb-1 text-grad'>
               Leaderboard
             </h1>
           </div>

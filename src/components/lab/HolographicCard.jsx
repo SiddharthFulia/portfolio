@@ -121,7 +121,7 @@ const HolographicCard = () => {
     position: 'absolute',
     inset: 0,
     borderRadius: 18,
-    background: hover ? holoGradient : 'linear-gradient(135deg, rgba(255,0,128,0.12), rgba(0,200,255,0.12), rgba(200,0,255,0.12))',
+    backgroundImage: hover ? holoGradient : 'linear-gradient(135deg, rgba(255,0,128,0.12), rgba(0,200,255,0.12), rgba(200,0,255,0.12))',
     backgroundSize: hover ? '100% 100%' : '200% 200%',
     animation: hover ? 'none' : 'holo-shimmer 4s ease infinite',
     mixBlendMode: 'color-dodge',
@@ -157,12 +157,10 @@ const HolographicCard = () => {
     position: 'absolute',
     inset: -2,
     borderRadius: 20,
-    background: `linear-gradient(${hover ? 135 + (pos.x * 90) : 135}deg, #ff0080, #7928ca, #00d4ff, #ff0080)`,
-    backgroundSize: '300% 300%',
-    backgroundPosition: hover ? `${pos.x * 100}% ${pos.y * 100}%` : '0% 50%',
+    backgroundImage: `linear-gradient(${hover ? 135 + (pos.x * 90) : 135}deg, #ff0080, #7928ca, #00d4ff, #ff0080)`,
+    backgroundSize: hover ? '100% 100%' : '300% 300%',
     animation: hover ? 'none' : 'holo-shimmer 3s ease infinite',
     zIndex: -1,
-    transition: 'background-position 0.15s ease',
   }
 
   const innerBgStyle = {

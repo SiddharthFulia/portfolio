@@ -17,7 +17,6 @@ const MarsRover = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="Mars · API retired"
         title="Mars Rovers"
         subtitle="The public Mars Rover Photos API was archived by NASA in 2022. This shell keeps the module alive with rover mission facts and a shortcut to search Mars imagery through the still-live Media Library."
         accent="red"

@@ -33,12 +33,9 @@ const Explore = () => (
     <AmbientBackdrop hues={['var(--accent)', 'var(--cat-game)', 'var(--cat-tool)']} />
     {/* ── Header ── */}
     <header className="mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-12">
-      <Reveal>
-        <p className="eyebrow">~/explore · {MODULES.length} live public-API modules</p>
-      </Reveal>
       <SplitHeading
         as="h1"
-        className="mt-4 text-h1 font-semibold tracking-tight text-ink-1"
+        className="text-h1 font-semibold tracking-tight text-ink-1"
         text="Nine ways to *explore*"
         delay={0.1}
       />

@@ -197,7 +197,6 @@ const EarthEvents = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="EONET · NASA feed"
         title="Earth Events"
         subtitle="Live wildfires, volcanic eruptions, severe storms, and other natural events, tracked from orbit by NASA's Earth Observatory Natural Event Tracker."
         updated={updated}

@@ -54,12 +54,11 @@ export default function Dragon3D() {
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="max-w-container mx-auto min-w-0">
         <header className="text-center mb-6 sm:mb-10">
-          <p className="eyebrow">~/ai/3d · 6 panes</p>
           <SplitHeading
             as="h1"
             animateOnMount
             text="Generate a *3D scene*"
-            className="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight text-ink-1"
+            className="text-4xl sm:text-5xl font-semibold tracking-tight text-ink-1"
           />
           <p className="mt-3 max-w-xl mx-auto text-[15px] leading-relaxed text-ink-2">
             Type a description — get a Three.js scene live, render a real

@@ -26,7 +26,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Slider, Button } from '../components/ui'
 import {
   PlayCircleFilled, PauseCircleFilled, ReloadOutlined,
-  NodeIndexOutlined, ThunderboltFilled, EnvironmentFilled,
+  ThunderboltFilled, EnvironmentFilled,
   AimOutlined, SwapOutlined, ExpandOutlined,
   EyeOutlined, EyeInvisibleOutlined,
   ExperimentOutlined, ClearOutlined, HistoryOutlined,
@@ -3480,9 +3480,6 @@ export default function Pathfinding() {
          style={{ fontVariantNumeric: 'tabular-nums' }}>
       <div className='max-w-7xl mx-auto'>
         <header className='mb-6'>
-          <p className='eyebrow mb-3 flex items-center gap-2'>
-            <NodeIndexOutlined /> ~/engineering/pathfinding
-          </p>
           <SplitHeading
             as='h1'
             className='text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-[0.98]'

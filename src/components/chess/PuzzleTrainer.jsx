@@ -391,7 +391,6 @@ export default function PuzzleTrainer() {
       {/* Heading */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <p className="eyebrow mb-1">~/chess/puzzles</p>
           <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-ink-1">
             <FireOutlined className="text-accent" /> Chess <span className="serif-accent text-grad">puzzles</span>
           </h2>

@@ -403,24 +403,21 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
   const usingOfflineBackend =
     meta?.backend === 'offline' || meta?.backend === 'offline-browser' || meta?.backend === 'deep-vision'
 
-  // Health-derived banner state. When the primary tattoo analyser is off,
-  // we degrade to the general deep-vision endpoint. The banner just tells
-  // the user analysis will still work — no implementation details.
+  // Health-derived banner state. `ok` is false when nothing on the BE can
+  // read a photo; the deep-vision fallback runs on the same service.
   const showHealthBanner = health && !health.ok
 
   return (
     <div className='space-y-4'>
-      {/* Health banner — subtle amber, non-blocking. Same wording either
-          way; the fallback is silent behind the "Analyse with deep vision"
-          button that appears on error. */}
+      {/* Health banner — subtle amber, non-blocking. */}
       {showHealthBanner && (
         <div className='luxe-glass p-4 border border-accent/30 bg-accent/5'>
           <div className='flex items-start gap-3'>
             <InfoCircleOutlined className='text-accent text-lg mt-0.5' />
             <div>
-              <div className='font-bold text-sm text-ink-1'>Analysing with deep vision</div>
+              <div className='font-bold text-sm text-ink-1'>Photo analysis is offline right now</div>
               <FieldHelp>
-                Style + motifs are inferred from a general vision pass. Colours, composition, and text still come through.
+                The service that reads tattoo photos is not answering, so an analysis now will not describe your photo. Please try again later.
               </FieldHelp>
             </div>
           </div>

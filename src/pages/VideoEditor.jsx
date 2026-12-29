@@ -318,8 +318,7 @@ export default function VideoEditor() {
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="eyebrow">~/ai/video/edit · ffmpeg on the server</p>
-            <h1 className="mt-2 font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
+            <h1 className="font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
               Trim · join · crop · <span className="serif-accent text-grad">render</span>
             </h1>
             <p className="mt-2 text-sm text-ink-2 max-w-2xl">

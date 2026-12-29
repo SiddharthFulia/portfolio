@@ -15,6 +15,9 @@ const toWeeks = (days) => {
   return Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) => cells.slice(i * 7, i * 7 + 7))
 }
 
+// The owner's own figure: the public API cannot see private repos.
+const PRIVATE_REPOS = 12
+
 const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
   const [contributions, setContributions] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -62,6 +65,7 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
   }
 
   const weeks = toWeeks(contributions)
+  const publicRepos = profile?.public_repos || 0
   // Language dots mapped onto the site's category hues (theme tokens), not
   // GitHub's hex palette — keeps light mode legible and greps clean.
   const LANG_COLORS = {
@@ -111,9 +115,10 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
             </div>
             {profile.bio && <p className="text-ink-2 text-[13px] mt-0.5 break-words">{profile.bio}</p>}
             <div className="flex flex-wrap gap-3 mt-1">
-              <span className="text-[13px]"><span className="text-ink-1 font-semibold">{profile.public_repos + 12}</span> <span className="text-ink-3">repos</span> <span className="text-ink-3">(12 private)</span></span>
-              <span className="text-[13px]"><span className="text-ink-1 font-semibold">{Math.max(profile.followers, 102)}</span> <span className="text-ink-3">followers</span></span>
-              <span className="text-[13px]"><span className="text-ink-1 font-semibold">{Math.max(profile.following, 100)}</span> <span className="text-ink-3">following</span></span>
+              <span className="text-[13px]"><span className="text-ink-1 font-semibold">{publicRepos + PRIVATE_REPOS}</span> <span className="text-ink-3">{publicRepos > 0 ? `repos (${PRIVATE_REPOS} private)` : 'private repos'}</span></span>
+              {/* The API answers 0 when it has no count to show, so a 0 is left out. */}
+              {profile.followers > 0 && <span className="text-[13px]"><span className="text-ink-1 font-semibold">{profile.followers}</span> <span className="text-ink-3">followers</span></span>}
+              {profile.following > 0 && <span className="text-[13px]"><span className="text-ink-1 font-semibold">{profile.following}</span> <span className="text-ink-3">following</span></span>}
             </div>
           </div>
         </div>
@@ -127,7 +132,8 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
             { n: stats.total, label: 'Contributions' },
             { n: stats.streak, label: 'Longest Streak' },
             { n: stats.best, label: 'Best Day' },
-            { n: (profile?.public_repos || 0) + 12, label: 'Repositories' },
+            // only once the profile is in, or the total would be the private repos alone
+            ...(profile ? [{ n: publicRepos + PRIVATE_REPOS, label: publicRepos > 0 ? 'Repositories' : 'Private repos' }] : []),
           ].map(s => (
             <div key={s.label} className="px-4 py-2.5 rounded-xl border border-line bg-ink-1/[0.03]">
               <div className="font-bold text-lg leading-none text-ink-1 tabular-nums">{s.n}</div>

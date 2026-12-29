@@ -656,7 +656,7 @@ const App = () => {
     <VaultProvider>
     <VaultModal />
     <GlassFilter />
-    <main className='bg-slate-300/20'>
+    <main>
       <Router>
         <TitleManager />
         <ViewTransitionNav />

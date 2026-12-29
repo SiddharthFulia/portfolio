@@ -164,7 +164,6 @@ export default function CinemaRenderPage() {
         </div>
 
         <header className="pb-2 border-b border-line">
-          <p className="eyebrow-mono mb-2">Cinema · live render</p>
           {(() => {
             const fullTitle = project?.masterPrompt || 'Untitled render'
             const isTruncated = fullTitle.length > 120

@@ -297,10 +297,9 @@ const Contact = () => {
         <div className='mx-auto max-w-container px-4 pb-24 sm:px-6'>
           {/* Section header */}
           <Reveal className='mb-12 sm:mb-16'>
-            <p className='eyebrow'>~/contact</p>
             <SplitHeading
               as='h1'
-              className='mt-4 text-h1 font-extrabold tracking-tight'
+              className='text-h1 font-extrabold tracking-tight'
               text="Get in *touch*"
             />
             <p className='mt-5 max-w-2xl leading-relaxed text-ink-2'>

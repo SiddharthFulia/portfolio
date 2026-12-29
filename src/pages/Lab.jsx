@@ -257,12 +257,9 @@ const Lab = () => {
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-sim)', 'var(--cat-eng)']} />
       {/* ── Header ── */}
       <header className='mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-6'>
-        <Reveal>
-          <p className='eyebrow'>~/lab · {DEMOS.length} demos · {CATEGORIES.length} categories</p>
-        </Reveal>
         <SplitHeading
           as='h1'
-          className='mt-4 text-h1 font-semibold tracking-tight text-ink-1'
+          className='text-h1 font-semibold tracking-tight text-ink-1'
           text='The interactive *lab*'
           delay={0.1}
         />

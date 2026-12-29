@@ -103,12 +103,11 @@ export default function SplatViewer() {
 
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-6 sm:mb-8">
-          <p className="eyebrow">~/ai/3d/splat · in-browser editor · powered by SuperSplat</p>
           <SplitHeading
             as="h1"
             animateOnMount
             text="Walk through any *Gaussian splat*"
-            className="mt-3 text-4xl sm:text-5xl font-semibold tracking-tight text-ink-1"
+            className="text-4xl sm:text-5xl font-semibold tracking-tight text-ink-1"
           />
           <p className="mt-4 max-w-2xl text-ink-2 text-sm sm:text-base leading-relaxed">
             Drop a <code className="text-accent">.ply</code>,{" "}

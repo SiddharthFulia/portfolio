@@ -1530,9 +1530,6 @@ export default function Chernobyl() {
       <AmbientBackdrop hues={['var(--cat-sim)', 'var(--rose)']} />
       <div className='max-w-7xl mx-auto'>
         <header className='mb-8'>
-          <p className='eyebrow mb-3 flex items-center gap-2'>
-            <RadarChartOutlined aria-hidden /> ~/chernobyl
-          </p>
           <SplitHeading
             as='h1'
             className='text-3xl sm:text-5xl font-extrabold leading-[1.08] tracking-tight'

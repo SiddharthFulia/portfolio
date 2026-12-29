@@ -133,8 +133,7 @@ export default function LipSync() {
       <div aria-hidden className="ambient-orb -bottom-40 -right-32" />
       <div className="relative max-w-5xl mx-auto min-w-0">
         <header className="mb-10">
-          <p className="eyebrow">Studio · Lip Sync</p>
-          <div className="flex items-center gap-3 mt-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0">
             <SoundOutlined className="text-accent text-2xl shrink-0" />
             <h1 className="text-4xl sm:text-5xl font-semibold tracking-tight leading-tight text-ink-1 break-words">
               Make a portrait <span className="serif-accent text-grad">speak</span>

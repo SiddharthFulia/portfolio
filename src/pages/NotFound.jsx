@@ -1,9 +1,8 @@
 // 404 — the only page that exists because a page doesn't. Instead of a
 // dead end (or the old silent bounce to "/"), it hands the visitor the
 // whole site: a live search over the route registry, a random jump, and
-// a way home. Uses the shared page-header grammar (eyebrow path +
-// SplitHeading) so even the error surface feels designed.
-import { useMemo, useState } from 'react'
+// a way home. Uses the shared page header (SplitHeading) so even the error surface feels designed.
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ROUTES, CATEGORIES, searchText, toolRoutes } from '../data/routes'
 import Button from '../components/ui/Button'
@@ -19,6 +18,9 @@ export default function NotFound() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [q, setQ] = useState('')
+
+  // Unknown URLs can share a section's title prefix, so set it per path.
+  useEffect(() => { document.title = 'Page not found · Sid' }, [pathname])
 
   const results = useMemo(() => {
     const query = q.trim().toLowerCase()
@@ -37,7 +39,6 @@ export default function NotFound() {
 
       <div className="mx-auto max-w-container">
         {/* Header */}
-        <p className="eyebrow mb-3">~/404</p>
         <SplitHeading
           as="h1"
           animateOnMount

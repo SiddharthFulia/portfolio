@@ -716,7 +716,6 @@ export default function PhysicsLab() {
 
           {/* Page header — overlays the canvas */}
           <div className='pointer-events-none relative z-10 px-4 sm:px-8 pt-24 sm:pt-28 max-w-3xl'>
-            <p className='eyebrow mb-3'>~/physics</p>
             <SplitHeading
               animateOnMount
               as='h1'

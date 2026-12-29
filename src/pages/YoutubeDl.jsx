@@ -317,8 +317,7 @@ export default function YoutubeDl() {
       <div className='relative max-w-5xl mx-auto'>
         {/* ── Hero ── */}
         <header className='mb-6'>
-          <p className='eyebrow font-mono'>~/yt-dl</p>
-          <SplitHeading as='h1' className='mt-2 text-h1 font-extrabold tracking-tight' text='Paste a link, *keep the file*' />
+          <SplitHeading as='h1' className='text-h1 font-extrabold tracking-tight' text='Paste a link, *keep the file*' />
           <p className='mt-3 text-sm text-ink-2 max-w-2xl'>
             Any YouTube link — save the video or just the audio. Files delete from the server the moment you grab them.
           </p>

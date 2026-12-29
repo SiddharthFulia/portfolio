@@ -378,7 +378,6 @@ export default function GestureHammy() {
       <AmbientBackdrop hues={['var(--cat-game)', 'var(--rose)']} />
       <div className='max-w-6xl mx-auto'>
         <header className='mb-8'>
-          <p className='eyebrow font-mono mb-3'>~/gesture-hammy</p>
           <SplitHeading as='h1' className='text-h1 font-extrabold tracking-tight' text='Fifteen gestures, *one dramatic hamster*' />
           <p className='text-body text-ink-2 mt-3 max-w-2xl'>
             Hand shapes, head angles and full-body pose — each one swaps in a matching hamster meme in real time.

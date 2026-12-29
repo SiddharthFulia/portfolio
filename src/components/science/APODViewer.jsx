@@ -1,7 +1,7 @@
 // APODViewer — Astronomy Picture of the Day.
 //
 // Composition (matches the Cosmos hub aesthetic):
-//   1. Hero strip with gradient title + eyebrow + subtitle
+//   1. Hero strip with gradient title + subtitle
 //   2. Live stats — image date, media type, copyright, days-since-launch
 //   3. Date navigator — Prev / Next / Today / Random (chips + date picker)
 //   4. Large image (or embedded video) with click-to-zoom
@@ -143,7 +143,6 @@ const APODViewer = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="APOD · NASA feed"
         title="Picture of the Day"
         subtitle="A different astronomy image or photo, curated by NASA astronomers every day since June 1995. Browse three decades of the universe, one frame at a time."
         updated={updated}

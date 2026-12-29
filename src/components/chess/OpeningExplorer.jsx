@@ -325,7 +325,6 @@ export default function OpeningExplorer({ defaultOpen = false }) {
         <div className="flex items-center gap-3 min-w-0">
           <BookOutlined className="text-accent text-base shrink-0" />
           <div className="min-w-0">
-            <p className="eyebrow text-[10px] mb-0.5">~/chess/openings</p>
             <h2 className="text-base sm:text-lg font-semibold tracking-tight text-ink-1 leading-tight">
               Chess <span className="serif-accent text-grad">openings</span>
             </h2>

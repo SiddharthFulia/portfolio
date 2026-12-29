@@ -890,7 +890,6 @@ export default function Atoms() {
     <div className='min-h-screen bg-bg text-fg-primary'>
       {/* ── Hero strip ───────────────────────────────────── */}
       <div className='pt-24 sm:pt-28 px-4 sm:px-8 lg:px-12 max-w-[1400px] mx-auto'>
-        <p className='eyebrow mb-3'>~/simulations/atoms</p>
         <SplitHeading
           as='h1'
           className='font-black tracking-tight leading-[0.95] text-3xl sm:text-4xl md:text-5xl mb-3'

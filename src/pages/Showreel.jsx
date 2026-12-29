@@ -197,10 +197,7 @@ export default function Showreel() {
       {/* Hero */}
       <section className="relative page-top pb-24 px-6 sm:px-10 lg:px-16">
         <div className="max-w-5xl mx-auto">
-          <p className="eyebrow">
-            Studio · The Cinematic Stack · live
-          </p>
-          <h1 className="mt-4 font-semibold tracking-tight leading-[0.95] text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-ink-1">
+          <h1 className="font-semibold tracking-tight leading-[0.95] text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-ink-1">
             Every model that <br />
             <span className="serif-accent text-grad">makes the cinema</span>.
           </h1>

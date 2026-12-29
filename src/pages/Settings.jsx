@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Modal, InputNumber, Select, Tabs, Segmented, Input, Pagination } from 'antd'
 import { notice } from '../lib/notice'
-import { LockOutlined, ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined } from '@ant-design/icons'
+import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined } from '@ant-design/icons'
 import {
   ResponsiveContainer, LineChart, Line, AreaChart, Area, BarChart, Bar, Cell,
   XAxis, YAxis, Tooltip, CartesianGrid, Legend,
@@ -283,10 +283,6 @@ function SettingsInner() {
     <div className="min-h-screen bg-bg text-ink-1 pt-24 sm:pt-32 pb-16 px-3 sm:px-6" style={{ fontVariantNumeric: 'tabular-nums' }}>
       <div className="max-w-6xl mx-auto">
         <header className="mb-6">
-          <div className="eyebrow mb-2 flex items-center gap-2">
-            <LockOutlined className="text-accent" />
-            ~/settings · vault
-          </div>
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <h1 className="text-2xl sm:text-4xl font-bold leading-tight tracking-tight pb-1 text-ink-1">
               Settings

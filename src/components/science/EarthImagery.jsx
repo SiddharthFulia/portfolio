@@ -92,7 +92,6 @@ const EarthImagery = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="Landsat 8/9 · NASA GIBS"
         title="Earth Imagery"
         subtitle="Satellite crops of any point on the planet from the Landsat 8 and 9 archive. Pick a preset, enter your own coordinates, or grant location to see your neighbourhood from orbit."
         updated={updated}
@@ -107,7 +106,7 @@ const EarthImagery = () => {
           <StatCard tone="emerald" label="Region"    value={currentPreset?.label || 'Custom point'} ctx={`${(+lat).toFixed(3)}°, ${(+lon).toFixed(3)}°`} loading={false} live={false} />
           <StatCard tone="cyan"    label="Date"      value={date} ctx="newest clear pass before this day" loading={false} live={false} />
           <StatCard tone="violet"  label="Zoom (dim)" value={`${dim}°`} ctx="field of view width" loading={false} live={false} />
-          <StatCard tone="amber"   label="Source"    value="Landsat 8/9" ctx="30 m ground resolution" loading={false} live={false} />
+          <StatCard tone="amber"   label="Source"    value="Landsat 8/9" ctx="via NASA GIBS · 30 m ground resolution" loading={false} live={false} />
         </div>
       </div>
 

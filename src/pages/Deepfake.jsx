@@ -174,8 +174,7 @@ function DeepfakeInner() {
       <div aria-hidden className="ambient-orb ambient-orb-cool -bottom-40 -right-32" />
       <div className="relative max-w-5xl mx-auto">
         <header className="mb-8">
-          <p className="eyebrow-mono">AI Studio · Vault</p>
-          <div className="flex items-center gap-3 mt-2 flex-wrap">
+          <div className="flex items-center gap-3 flex-wrap">
             <LockOutlined className="text-accent-rose text-2xl" />
             <h1 className="text-4xl sm:text-5xl font-bold leading-tight text-ink-1">
               Persona Studio
