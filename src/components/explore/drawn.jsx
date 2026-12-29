@@ -86,3 +86,20 @@ export const DrawnPart = memo(function DrawnPart({ name }) {
     </svg>
   )
 })
+
+/* ── A meme without its picture: its name in its letters, on rays ── */
+export const rayHue = (name) => seedOf(name) % 360
+
+export const DrawnMeme = memo(function DrawnMeme({ name = '' }) {
+  const seed = seedOf(name)
+  const hue = rayHue(name)
+  const words = name.split(/\s+/)
+  const half = Math.ceil(words.length / 2)
+  const line = 'px-[6%] text-center font-black uppercase leading-[1.05] text-white [font-family:Impact,Anton,Arial_Black,sans-serif] [paint-order:stroke] [-webkit-text-stroke:0.16em_#000] text-[clamp(1.25rem,13cqw,4rem)] break-words'
+  return (
+    <span className="relative flex h-full w-full flex-col justify-between overflow-hidden py-[5%] [container-type:size]" style={{ background: `repeating-conic-gradient(from ${seed % 15}deg at 50% 54%, hsl(${hue} 52% 42%) 0deg 15deg, hsl(${hue} 55% 34%) 15deg 30deg)` }}>
+      <span className={line}>{words.slice(0, half).join(' ')}</span>
+      <span className={line}>{words.slice(half).join(' ')}</span>
+    </span>
+  )
+})
