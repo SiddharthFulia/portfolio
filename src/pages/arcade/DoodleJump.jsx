@@ -20,7 +20,7 @@ import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { drawCloud, pick, wrap } from '../../components/arcade/scenery'
+import { blend, drawCloud, pick, wrap } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
 import stageCanvas, { fillStage, shadeSides } from '../../components/arcade/stageCanvas'
 
@@ -434,8 +434,8 @@ function draw(ctx, view, s, reduced) {
 // From a morning over the hills up into the night: `high` goes from 0 to 1.
 function drawSky(ctx, view, camY, high) {
   const grd = ctx.createLinearGradient(0, view.top, 0, view.bottom)
-  grd.addColorStop(0, lerpColor('#6bb8f5', '#1e1b4b', high))
-  grd.addColorStop(1, lerpColor('#e4f4ff', '#312e81', high))
+  grd.addColorStop(0, blend('#6bb8f5', '#1e1b4b', high))
+  grd.addColorStop(1, blend('#e4f4ff', '#312e81', high))
   ctx.fillStyle = grd
   ctx.fillRect(view.left - 10, view.top - 10, view.w + 20, view.h + 20)
 
@@ -633,16 +633,4 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x,     y + h, x,     y,     r)
   ctx.arcTo(x,     y,     x + w, y,     r)
   ctx.closePath()
-}
-
-function lerpColor(a, b, t) {
-  const pa = hexToRgb(a), pb = hexToRgb(b)
-  const r = Math.round(pa.r + (pb.r - pa.r) * t)
-  const g = Math.round(pa.g + (pb.g - pa.g) * t)
-  const bl = Math.round(pa.b + (pb.b - pa.b) * t)
-  return `rgb(${r},${g},${bl})`
-}
-function hexToRgb(h) {
-  const s = h.replace('#', '')
-  return { r: parseInt(s.slice(0, 2), 16), g: parseInt(s.slice(2, 4), 16), b: parseInt(s.slice(4, 6), 16) }
 }
