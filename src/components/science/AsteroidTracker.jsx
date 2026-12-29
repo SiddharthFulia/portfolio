@@ -309,8 +309,9 @@ const AsteroidTracker = () => {
           {/* Filters */}
           <div>
             <SectionHeader>Filter feed</SectionHeader>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-3">
               <FilterChips
+                label="Sort asteroids"
                 options={[
                   { key: 'distance', label: 'Nearest first' },
                   { key: 'size',     label: 'Biggest first' },
@@ -319,18 +320,16 @@ const AsteroidTracker = () => {
                 value={sortBy}
                 onChange={setSortBy}
               />
-              <button
-                onClick={() => setShowHazardousOnly(v => !v)}
-                className={`luxe-press tap-44 ml-auto px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold border transition-colors flex items-center gap-2 ${
-                  showHazardousOnly
-                    ? 'border-red-400/60 bg-red-500/15 tone-rose'
-                    : 'border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1'
-                }`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${showHazardousOnly ? 'bg-red-400 animate-pulse' : 'bg-gray-500'}`} />
-                Only hazardous
-                <span className="opacity-70 text-[10px]">{hazCount}</span>
-              </button>
+              <FilterChips
+                kind="toggle"
+                marks={false}
+                label="Hazard filter"
+                unit={['asteroid', 'asteroids']}
+                options={[{ key: 'hazard', label: 'Only hazardous', count: hazCount, hue: 'var(--rose)' }]}
+                value={showHazardousOnly ? 'hazard' : null}
+                onChange={() => setShowHazardousOnly(v => !v)}
+                className="sm:ml-auto"
+              />
             </div>
             <p className="text-[10px] text-ink-3 mt-2 font-mono">tip: nearest first shows what to keep an eye on this week</p>
           </div>
