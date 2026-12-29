@@ -368,7 +368,14 @@ const PageFade = ({ children }) => {
  * The dark/default `algorithm` still switches per theme so every token
  * we DON'T bridge (errors, fills, shadows) stays theme-correct. */
 const ACCENT = { dark: '#f6b23c', light: '#a16207' };
-const withAccent = (seed, map) => ({ ...map, colorPrimary: 'rgb(var(--accent-c))' });
+const rose = (share) => `color-mix(in srgb, var(--rose) ${share}%, rgb(var(--ink-1-c)))`;
+const withAccent = (seed, map) => ({
+  ...map,
+  colorPrimary: 'rgb(var(--accent-c))',
+  // Red as text and lines: antd's own is too pale on paper and too dark at
+  // night. The filled red button has its colours in luxe.css.
+  colorError: rose(70), colorErrorHover: rose(85), colorErrorActive: rose(70),
+});
 
 const ANTD_TOKENS = {
   fontFamily:              'inherit',
