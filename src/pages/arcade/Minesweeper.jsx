@@ -175,7 +175,6 @@ export default function Minesweeper() {
       bestLabel="Best time"
       trackBest={false}
       ownEndScreen
-      level={preset === 'beginner' ? 1 : preset === 'intermediate' ? 2 : 3}
       status={paused && !over ? 'paused' : status}
       extraStats={
         <>

@@ -584,7 +584,7 @@ export default function Sokoban() {
       scoreLabel="Moves"
       bestLabel="Par"
       trackBest={false}
-      level={levelIdx >= 0 ? levelIdx + 1 : 0}
+      level={levelIdx >= 0 ? levelIdx + 1 : 'Own'}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}

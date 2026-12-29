@@ -413,7 +413,6 @@ export default function Flappy() {
       category="Runner"
       score={score}
       best={best}
-      level={1 + Math.floor(score / 10)}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}

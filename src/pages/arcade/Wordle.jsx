@@ -322,7 +322,6 @@ export default function Wordle() {
       bestLabel="Best streak"
       restartKey={false}
       ownEndScreen
-      level={hardMode ? 2 : 1}
       status={status === 'won' ? 'won' : status === 'over' ? 'over' : (paused ? 'paused' : 'playing')}
       extraStats={
         <>

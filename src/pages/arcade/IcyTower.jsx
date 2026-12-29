@@ -373,7 +373,6 @@ export default function IcyTower() {
       category="Runner"
       score={score}
       best={best}
-      level={1 + Math.floor(score / 20)}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
