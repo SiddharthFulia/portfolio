@@ -1,6 +1,5 @@
 // What the machine says while it works on a job: every line in a box on the page,
 // and larger, with the time of each line, in a dialog.
-import { useEffect, useRef } from 'react'
 import { Modal } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
@@ -34,11 +33,7 @@ export function LogLines({ logs }) {
 const clock = (ts) => (ts ? new Date(ts).toLocaleTimeString('en-GB') : '')
 
 export default function JobLog({ open, onClose, id, logs: lines }) {
-  const list = useRef(null)
   const logs = Array.isArray(lines) ? lines : []
-  useEffect(() => {
-    if (open && list.current) list.current.scrollTop = list.current.scrollHeight
-  }, [open, logs.length])
 
   return (
     <Modal open={open} onCancel={onClose} footer={null} closable={false} centered width={720}
@@ -51,7 +46,7 @@ export default function JobLog({ open, onClose, id, logs: lines }) {
           </div>
           <Button variant="subtle" className="st-tool -mr-2 -mt-2" icon={<CloseOutlined />} aria-label="Close" onClick={onClose} />
         </header>
-        <div ref={list} data-lenis-prevent className="max-h-[65dvh] overflow-y-auto border-t border-line p-5 sm:px-7">
+        <div data-lenis-prevent role="region" aria-label="The whole log" tabIndex={0} className="flex max-h-[65dvh] flex-col-reverse overflow-y-auto border-t border-line p-5 sm:px-7">
           {logs.length ? (
             <ul className="space-y-2.5">
               {logs.map((entry, i) => (
