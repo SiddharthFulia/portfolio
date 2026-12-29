@@ -2362,11 +2362,11 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
         <div className='mt-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-center'>
           <div className='luxe-glass-soft p-2'>
             <div className='text-[10px] uppercase text-ink-2'>Theme</div>
-            <div className='font-mono font-bold text-accent text-xs truncate'>{theme}</div>
+            <div className='font-mono font-bold text-accent text-xs truncate' title={theme}>{theme}</div>
           </div>
           <div className='luxe-glass-soft p-2'>
             <div className='text-[10px] uppercase text-ink-2'>Season</div>
-            <div className='font-mono font-bold text-accent-fuchsia text-xs truncate'>{season}</div>
+            <div className='font-mono font-bold text-accent-fuchsia text-xs truncate' title={season}>{season}</div>
           </div>
           <div className='luxe-glass-soft p-2'>
             <div className='text-[10px] uppercase text-ink-2'>ECC</div>
