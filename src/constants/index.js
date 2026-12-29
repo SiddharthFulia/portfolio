@@ -395,11 +395,11 @@ export const projects = [
     // ── 3D / Splat ──
     {
         name: 'handflow-3d',
-        description: 'Real-time hand tracking driving Three.js scenes. MediaPipe Hands → joint quaternions → rigged 3D puppet in the browser.',
+        description: 'Endless runner in the browser, steered by hand. MediaPipe follows your palm: move to change lane, raise to jump, lower to roll.',
         link: 'https://github.com/SiddharthFulia/handflow-3d',
         linkLabel: 'GitHub',
         tag: '3D · OSS',
-        stack: ['MediaPipe', 'Three.js', 'Quaternions'],
+        stack: ['MediaPipe', 'Three.js', 'React'],
     },
     {
         name: 'gaussian-splat-cache',
