@@ -93,29 +93,46 @@ export const CAMERA_VIEWS = [
 ]
 
 // ── material factories ───────────────────────────────────────────────
+// Three tones and nothing between them.
+const tones = new THREE.DataTexture(new Uint8Array([70, 150, 215, 255]), 4, 1, THREE.RedFormat)
+tones.needsUpdate = true
+
+// Clear where it is looked at straight on, dense towards the edges, so the
+// form shows through on a dark and on a light wall.
+function seeThrough(material) {
+  material.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 rayN; varying vec3 rayV;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nrayN = normalMatrix * normal; rayV = -mvPosition.xyz;')
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 rayN; varying vec3 rayV;')
+      .replace('#include <opaque_fragment>', 'diffuseColor.a *= 0.07 + 0.93 * pow(1.0 - abs(dot(normalize(rayN), normalize(rayV))), 1.7);\n#include <opaque_fragment>')
+  }
+  return material
+}
+
 function makeMaterial(mode) {
   switch (mode) {
     case 'matte':
-      return new THREE.MeshStandardMaterial({ color: '#e5e7eb', roughness: 1, metalness: 0 })
+      return new THREE.MeshStandardMaterial({ color: '#cfccd2', roughness: 1, metalness: 0 })
     case 'metal':
       return new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.18, metalness: 0.95 })
     case 'glass':
       return new THREE.MeshPhysicalMaterial({
-        color: '#a5f3fc', roughness: 0.05, metalness: 0,
-        transmission: 0.95, thickness: 0.6, ior: 1.45,
-        transparent: true, opacity: 0.6,
+        color: '#d3f6ff', roughness: 0.04, metalness: 0,
+        transmission: 1, thickness: 0.35, ior: 1.4,
+        envMapIntensity: 1.8, clearcoat: 1, clearcoatRoughness: 0.05,
       })
     case 'toon':
-      return new THREE.MeshToonMaterial({ color: '#fb7185' })
+      return new THREE.MeshToonMaterial({ color: '#ee4f6c', gradientMap: tones })
     case 'wireframe':
       return new THREE.MeshBasicMaterial({ color: '#a78bfa', wireframe: true })
     case 'normals':
       return new THREE.MeshNormalMaterial()
     case 'xray':
-      return new THREE.MeshBasicMaterial({
-        color: '#34d399', transparent: true, opacity: 0.35,
-        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-      })
+      return seeThrough(new THREE.MeshBasicMaterial({
+        color: '#1fb987', transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      }))
     case 'clay':
       return new THREE.MeshStandardMaterial({ color: '#f97316', roughness: 0.85, metalness: 0.05, flatShading: true })
     default:
@@ -197,7 +214,6 @@ function GltfModel({ url, maker, materialMode, decimation, wireframeOverlay, smo
   // The wireframe-overlay creates a second wireframe LineSegments child so
   // both the surface AND the edges are visible.
   useEffect(() => {
-    const overrideMat = makeMaterial(materialMode)
     let v = 0, t = 0, m = 0
 
     cloned.traverse(obj => {
@@ -235,7 +251,7 @@ function GltfModel({ url, maker, materialMode, decimation, wireframeOverlay, smo
       obj.geometry = geom
 
       // Apply material override OR restore original.
-      obj.material = overrideMat ? overrideMat.clone() : obj.userData.__origMat
+      obj.material = makeMaterial(materialMode) || obj.userData.__origMat
       if (obj.material && smoothShading !== undefined) {
         obj.material.flatShading = !smoothShading
         obj.material.needsUpdate = true
