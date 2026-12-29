@@ -189,13 +189,14 @@ export const SHOTS = Object.fromEntries([
   // Explore: the module itself where the content is free, own drawings or free
   // photos where it is not.
   mod('explore/pokedex', {
-    view: [560, 315], stage: '.ant-modal .text-center', root: 'body',
-    init: (page) => page.route('**/sprites/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: creatureSvg })),
-    before: async (s) => { await s.page.locator('main .grid img').nth(6).click(); await s.page.waitForSelector('.ant-modal .ant-progress', { timeout: 20000 }); await s.page.waitForTimeout(1200) },
-    css: `[data-shot] { display: grid !important; grid-template-columns: 210px 1fr; column-gap: 30px; align-content: center; padding: 0 36px }
-      [data-shot] > img { grid-row: 1 / 4; width: 190px !important; height: 190px !important; margin: 0 !important; image-rendering: pixelated }
-      [data-shot] > div:first-of-type, [data-shot] > h2, [data-shot] > .gap-8, [data-shot] > .text-left:last-child, [data-shot] h4 { display: none !important }
-      [data-shot] > .gap-1\\.5 { justify-content: flex-start !important; padding-left: 62px } [data-shot] .space-y-2 { margin: 0 !important }`,
+    view: [1100, 619], stage: 'section[aria-label="One Pokemon"]',
+    // Our own creature with the numbers of the seventh one, and without a name
+    init: async (page) => {
+      await page.route('**/sprites/**', (r) => r.fulfill({ contentType: 'image/svg+xml', body: creatureSvg, headers: { 'access-control-allow-origin': '*' } }))
+      await page.route(/pokemon.*[?&]id=\d+/, (r) => r.continue({ url: r.request().url().replace(/([?&]id=)\d+/, '$17') }))
+    },
+    css: '[data-shot] > .grid { height: 100% } [data-shot] :is(button, h2, p, span.absolute.select-none) { display: none !important } [data-shot] ul { margin: 0 !important } [data-shot] img { image-rendering: pixelated }',
+    prep: (s) => s.wait(2500),
   }),
   drawing('explore/rickmorty', portal),
   drawing('explore/mtg', hand),
@@ -203,21 +204,20 @@ export const SHOTS = Object.fromEntries([
   photo('explore/food', commons('Good Food Display - NCI Visuals Online.jpg'), [0, 0.08, 1]),
   photo('explore/dogs', commons('Ottawa dog (Unsplash).jpg'), [0, 0.1, 1]),
   mod('explore/memes', {
-    view: [800, 450], stage: '.ant-modal canvas', root: 'body', css: '[data-shot] { object-fit: cover }',
+    view: [800, 450], stage: 'section[aria-label="Your meme"] canvas', css: '[data-shot] { object-fit: cover; max-height: none !important }',
     init: async (page) => {
       const owl = Buffer.from(await (await fetch(OWL)).arrayBuffer()).toString('base64')
       const body = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675"><image width="1200" height="675" preserveAspectRatio="xMidYMin slice" href="data:image/jpeg;base64,${owl}"/></svg>`
       await page.route('**/i.imgflip.com/**', (r) => r.fulfill({ body, contentType: 'image/svg+xml', headers: { 'access-control-allow-origin': '*' } }))
     },
-    before: async (s) => { await s.page.locator('main .grid img').first().evaluate((e) => e.click()); await s.page.waitForTimeout(1500); await s.fill('.ant-modal input', 'So you tested it', 0); await s.fill('.ant-modal input', 'On your machine?', 1); await s.page.waitForTimeout(500) },
+    before: async (s) => { const lines = 'section[aria-label="Your meme"] input'; await s.fill(lines, 'So you tested it', 0); await s.fill(lines, 'On your machine?', 1); await s.page.waitForTimeout(500) },
   }),
   mod('explore/countries', {
-    view: [640, 360], stage: '.grid', css: '[data-shot] { grid-template-columns: repeat(3, 1fr) !important; align-content: center; padding: 0 16px; box-sizing: border-box } [data-shot] > :nth-child(n+10) { display: none }',
-    before: async (s) => { await s.page.locator('main .ant-select').nth(1).click(); await s.page.getByText('Population', { exact: false }).last().click(); await s.page.waitForTimeout(2500) },
-    prep: (s) => s.move(0.001, 0.5),
+    view: [800, 450], stage: '[role=dialog] svg[viewBox="0 0 600 560"]', root: 'body',
+    before: async (s) => { await s.fill('main input[type=search], main form input', 'South Africa', 0); await s.page.waitForTimeout(1500); await s.page.locator('main .glass-card[type=button]').first().click(); await s.page.waitForTimeout(2500) },
   }),
   mod('explore/quotes', {
-    view: [800, 450], stage: '.columns-1', css: '[data-shot] { columns: 3 !important; padding: 18px; box-sizing: border-box }',
+    view: [800, 450], stage: 'section[aria-label="One quote"]', css: '[data-shot] > div { min-height: 100% !important } [data-shot] figure + div { display: none !important }',
     init: (page) => page.route('**/api/proxy/quotes**', (r) => r.fulfill({ json: QUOTES, headers: { 'access-control-allow-origin': '*' } })),
   }),
 ])
