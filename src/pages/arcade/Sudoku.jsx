@@ -40,7 +40,7 @@ const RULES = [
   { heading: 'Controls', body: 'Click / tap a cell to select it. Type 1–9 or use the number bar to enter a digit. Delete or 0 clears. Toggle pencil mode (P) to jot small candidates instead. Ctrl/Cmd + Z undoes, Shift-Z redoes. Arrow keys move the selection.' },
   { heading: 'Scoring & timer', body: 'Each puzzle is timed. Faster completions rank higher; your best time per difficulty persists locally. There is no per-move scoring — this is a race against yourself and the clock.' },
   { heading: 'Conflict feedback', body: 'When you enter a digit that clashes with the row, column or box, that digit glows red. The clue cells you start with are locked and cannot be changed.' },
-  { heading: 'Hints', body: 'You start with 6 hints on Easy, 3 on Medium and 1 on Hard and Expert. Each hint reveals the correct digit for the currently selected empty cell, drawn from the puzzle\'s solved board. Used hints do not refund.' },
+  { heading: 'Hints', body: 'You start with 6 hints on Easy, 3 on Medium and 1 on Hard and Expert. A hint fills in the cell you picked, or the next empty one if you picked none. Used hints do not refund.' },
   { heading: 'Pencil marks', body: 'Pencil mode paints small candidate digits into a cell without committing. Useful for tracking twins, triples and X-wings. In Custom mode you can auto-fill all pencils on generation.' },
   { heading: 'Difficulty', body: 'Easy leaves ~40 clues, a large hint budget and visible timer. Hard leaves ~26 clues, only 1 hint and hides the timer. Expert goes down to 23 clues. Custom exposes clue count, hint budget, timer visibility and pencil-mark auto-fill.' },
 ]
@@ -352,9 +352,13 @@ export default function Sudoku() {
   }, [future, board, pencils])
 
   const useHint = useCallback(() => {
-    if (hintsLeft <= 0 || selected === null || !solution || !board) return
-    if (isGiven(selected) || board[selected] === solution[selected]) return
-    setCell(selected, solution[selected], true) // a hint is never a pencil mark
+    if (hintsLeft <= 0 || !solution || !board) return
+    // The chosen cell, or the next empty one if that needs no help.
+    const open = selected !== null && !isGiven(selected) && board[selected] !== solution[selected]
+    const at = open ? selected : board.findIndex((v) => !v)
+    if (at < 0) return
+    setSelected(at)
+    setCell(at, solution[at], true) // a hint is never a pencil mark
     setHintsLeft((h) => h - 1)
     sfxRef.current.coin()
   }, [hintsLeft, selected, solution, board, isGiven, setCell])
@@ -574,7 +578,7 @@ export default function Sudoku() {
             <Button variant={pencilMode ? 'tonal' : 'secondary'} aria-pressed={pencilMode} onClick={() => setPencilMode((v) => !v)}>Notes {pencilMode ? 'on' : 'off'}</Button>
             <Button onClick={undo} disabled={!history.length}>Undo</Button>
             <Button onClick={redo} disabled={!future.length}>Redo</Button>
-            <Button variant="primary" className="col-span-2" onClick={useHint} disabled={hintsLeft === 0 || selected === null || isGiven(selected)}>Hint, {hintsLeft} left</Button>
+            <Button variant="primary" className="col-span-2" onClick={useHint} disabled={hintsLeft === 0}>Hint, {hintsLeft} left</Button>
           </div>
         </div>
 
