@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Circle } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -526,6 +527,7 @@ export default function TempleRunner() {
         ref={canvasRef}
         style={{ ...fitBoard(3, 4), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint title="Race the monkey" text="Turn at the corners, jump the gaps, slide under the vines." tap="Swipe to start" keys="Press an arrow key to start" />}
     </GameShell>
   )
 }
@@ -704,19 +706,6 @@ function draw(ctx, canvas, s, status, reduced) {
     ctx.fillText(fl.text, fl.x, fl.y)
   }
   ctx.globalAlpha = 1
-
-  if (status === 'ready') {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'
-    ctx.fillRect(30, LOGICAL_H / 2 - 70, LOGICAL_W - 60, 140)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#fff'
-    ctx.font = 'bold 22px system-ui, sans-serif'
-    ctx.fillText('Race the monkey', LOGICAL_W / 2, LOGICAL_H / 2 - 20)
-    ctx.font = '13px system-ui, sans-serif'
-    ctx.fillStyle = 'rgba(255,255,255,0.8)'
-    ctx.fillText('Arrows / swipe. Turn at corners. Jump gaps. Slide under vines.', LOGICAL_W / 2, LOGICAL_H / 2 + 6)
-    ctx.fillText('Each mission makes your later runs faster.', LOGICAL_W / 2, LOGICAL_H / 2 + 26)
-  }
 
   ctx.restore()
 }
