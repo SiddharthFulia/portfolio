@@ -275,6 +275,17 @@
   .gb-eye, .gb-mini > .gb-piece { transition: none !important; }
 }
 
+/* ── The shape of a game ───────────────────────────────────────────── */
+/* Always a dark room, in both themes: the threads are light. */
+.gb-stage {
+  border-radius: 6px;
+  background:
+    radial-gradient(70% 60% at 50% 62%, #2a2140 0%, transparent 70%),
+    linear-gradient(180deg, #100d19, #0a0910);
+}
+.gb-stage-ui { transition: opacity 300ms linear; background-clip: padding-box; }
+.gb-stage[data-open='false'] .gb-stage-ui { opacity: 0; pointer-events: none; }
+.gb-stage > div.gb-stage-ui { background: linear-gradient(0deg, rgb(10 9 16 / 0.92), transparent); }
 /* The flat drawing of a game: lines grow upwards once. */
 .gb-glyph { animation: gb-grow 1.4s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
 @keyframes gb-grow { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
