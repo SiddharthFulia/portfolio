@@ -186,7 +186,7 @@ function HeroDetails({ game, onScreen, best }) {
   return (
     <>
       <div key={`about-${game.slug}`} className="pf-swap">
-        <h2 className="mt-2 text-h2 font-semibold tracking-tight text-ink-1 break-words">{game.title}</h2>
+        <h2 className="mt-2 text-h2 text-ink-1 break-words">{game.title}</h2>
         <p className="mt-2 text-ink-2 text-body leading-relaxed break-words">{game.desc}</p>
 
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -299,8 +299,8 @@ export default function Codex() {
           <>
             <SplitHeading
               as="h1"
-              className="text-h1 font-semibold tracking-tight text-ink-1"
-              text={`${PLAYABLE_GAMES.length} games, *engineered from scratch*`}
+              className="text-h1 text-ink-1"
+              text={`${PLAYABLE_GAMES.length}\u00a0games, *engineered from scratch*`}
             />
           </>
         }

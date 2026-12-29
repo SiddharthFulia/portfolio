@@ -53,7 +53,7 @@ export default function Samples() {
   }, [])
   return (
     <section ref={root}>
-      <h2 className="mb-6 text-2xl font-semibold tracking-tight text-ink-1 sm:text-3xl">What answers look like</h2>
+      <h2 className="mb-6 text-h2 text-ink-1">What answers look like</h2>
       <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         {TILES.map((t) => <Tile key={t.id} tile={t} near={near} />)}
       </ul>

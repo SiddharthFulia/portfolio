@@ -203,7 +203,7 @@ export default function Showreel() {
       </Scene>
 
       <section className="mx-auto w-full max-w-container px-5 pt-24 sm:px-8 sm:pt-32">
-        <h2 className="max-w-[24ch] text-h2 font-semibold tracking-tight">From a sentence to a <span className="serif-accent text-grad">clip</span></h2>
+        <h2 className="max-w-[24ch] text-h2">From a sentence to a <span className="serif-accent text-grad">clip</span></h2>
         <ol className="reel-path mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
           {STEPS.map(([name, text], i) => (
             <li key={name} style={{ "--i": i }}>

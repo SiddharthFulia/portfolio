@@ -86,7 +86,7 @@ export function FuelReport({ series, power }) {
         <div className='space-y-8'>
           <div>
             <p className='text-body text-ink-2'>One metre away, a deadly dose takes</p>
-            <p className='mt-1 text-5xl font-semibold tracking-tight sm:text-6xl'><Roll quiet value={time} /> <span className='text-h2 text-ink-2'>{timeUnit}</span></p>
+            <p className='mt-1 text-5xl font-semibold tracking-tight sm:text-6xl'><Roll quiet value={time} /> <span className='text-panel text-ink-2'>{timeUnit}</span></p>
             <Draw>
               <div className='mt-4 space-y-2.5'>
                 {doses.map((d) => (

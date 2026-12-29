@@ -840,7 +840,7 @@ export default function Atoms() {
     <div className='bench min-h-screen bg-bg text-ink-1'>
       <section className='mx-auto grid max-w-container grid-cols-1 gap-x-10 gap-y-6 px-4 pb-14 page-top sm:px-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr]'>
         <div className='lg:col-span-5 lg:pt-4'>
-          <SplitHeading as='h1' className='text-4xl font-semibold leading-[1.02] tracking-tight sm:text-5xl' text='The *nuclear* playground' />
+          <SplitHeading as='h1' className='text-title font-semibold' text='The *nuclear* playground' />
           <p className='mt-4 max-w-md text-body leading-relaxed text-ink-2'>
             Pick an element, watch its electrons, then make it decay or split it with a neutron.
           </p>
@@ -1073,7 +1073,7 @@ export default function Atoms() {
 function Head({ title, children }) {
   return (
     <div className='mb-6 max-w-2xl'>
-      <SplitHeading as='h2' className='text-3xl font-semibold tracking-tight text-ink-1 sm:text-4xl' text={title} />
+      <SplitHeading as='h2' className='text-h2 text-ink-1' text={title} />
       {children && <p className='mt-3 text-body leading-relaxed text-ink-2'>{children}</p>}
     </div>
   )

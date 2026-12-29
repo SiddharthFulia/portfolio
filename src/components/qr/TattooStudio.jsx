@@ -435,7 +435,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                 </Upload.Dragger>
           </div>
           <div className='lg:col-span-5'>
-            <h2 id='tattoo-in' className='text-h2 font-semibold text-ink-1'>Ink in, <span className='serif-accent text-grad'>code</span> out</h2>
+            <h2 id='tattoo-in' className='text-panel font-semibold text-ink-1'>Ink in, <span className='serif-accent text-grad'>code</span> out</h2>
             <p className='mt-3 text-body text-ink-2'>
               Its subject, style, motifs and colours are read in about five seconds, and the code takes them on. The photo is kept for a day so a second try is instant, then it is gone.
             </p>
@@ -513,7 +513,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
             transition={{ duration: 0.35, ease: 'easeOut' }}
             className='rounded-3xl bg-surface-1 p-5 shadow-[inset_0_0_0_1px_var(--line)] sm:p-8'>
             <div className='flex items-center justify-between mb-4'>
-              <h2 className='text-h2 font-semibold text-ink-1'>What it <span className='serif-accent text-grad'>saw</span></h2>
+              <h2 className='text-panel font-semibold text-ink-1'>What it <span className='serif-accent text-grad'>saw</span></h2>
               <div className='flex items-center gap-2 text-sm text-ink-2'>
                 {meta?.cached && <span className='px-2 py-0.5 rounded-full bg-surface-2'>cached</span>}
                 {usingOfflineBackend && (

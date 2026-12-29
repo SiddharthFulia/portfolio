@@ -34,7 +34,7 @@ const ScienceModule = () => {
     return (
       <div className="min-h-screen bg-bg text-ink-1 flex items-center justify-center">
         <div className="text-center max-w-md px-6">
-          <h1 className="text-3xl font-semibold tracking-tight mb-2 text-ink-1">
+          <h1 className="mb-4 text-h1 text-ink-1">
             <span className="serif-accent text-grad">Uncharted</span>
           </h1>
           <p className="text-ink-2 text-sm mb-6">

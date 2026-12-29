@@ -3503,7 +3503,7 @@ export default function Pathfinding() {
     <div className='bench relative min-h-screen overflow-x-clip bg-bg pb-24 text-ink-1 page-top' style={{ fontVariantNumeric: 'tabular-nums' }}>
       <div className='mx-auto grid max-w-[1520px] grid-cols-1 gap-x-8 gap-y-6 px-4 sm:px-6 lg:grid-cols-[minmax(340px,430px)_minmax(0,1fr)]'>
         <header>
-          <SplitHeading as='h1' className='text-4xl font-semibold leading-[1.02] tracking-tight text-ink-1 xl:text-[2.75rem]'>
+          <SplitHeading as='h1' className='text-title font-semibold text-ink-1'>
             {`${inWords(ALGOS.length)} algorithms, *one city map*`}
           </SplitHeading>
           <p className='mt-4 max-w-md text-body text-ink-2'>
@@ -3877,7 +3877,7 @@ export default function Pathfinding() {
           {/* ── Which search ── */}
           <section aria-labelledby='pf-ways'>
             <div className='flex flex-wrap items-center justify-between gap-2'>
-              <h2 id='pf-ways' className='text-h2 font-semibold'>Ways to <span className='serif-accent text-grad'>search</span></h2>
+              <h2 id='pf-ways' className='text-panel font-semibold'>Ways to <span className='serif-accent text-grad'>search</span></h2>
               <Button variant='subtle' className='!min-h-[44px]' icon={<BulbOutlined />} onClick={handleAutoPick} disabled={!ready || noPins} title='Chosen by the distance between the pins'>Pick for me</Button>
             </div>
             <CategoryRail

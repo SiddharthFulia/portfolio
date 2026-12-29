@@ -113,7 +113,7 @@ export default function CinemaRenderPage() {
     </div>
   )
   const back = <Button size="large" variant="subtle" className="-ml-3" icon={<ArrowLeftOutlined />} onClick={() => navigate('/ai/video?tab=cinema')}>Cinema</Button>
-  const heading = 'mt-3 text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold leading-none tracking-tight text-ink-1'
+  const heading = 'mt-3 text-h1 text-ink-1'
 
   if (loading) {
     return page(

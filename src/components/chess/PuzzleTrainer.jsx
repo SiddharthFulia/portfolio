@@ -272,7 +272,7 @@ export default function PuzzleTrainer() {
           <p className="px-1 pb-0.5 pt-2 text-[12.5px] text-ink-2">{FAMOUS[0].name}, {FAMOUS[0].where}. White gives up the queen and mates.</p>
         </div>
         <div>
-          <h2 className="text-[clamp(1.8rem,3.4vw,2.6rem)] font-semibold leading-[1.08] tracking-tight">Find the move that wins</h2>
+          <h2 className="text-h2">Find the move that wins</h2>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">
             Positions from real games with one right answer. You start at 1000, and your rating moves with every puzzle.
           </p>

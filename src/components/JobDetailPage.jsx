@@ -150,7 +150,7 @@ export default function JobDetailPage({
           <Button size="large" variant="subtle" className="-ml-3" icon={<ArrowLeftOutlined />} onClick={() => navigate(backTo)}>
             {title}
           </Button>
-          <h1 key={status} className="mt-3 text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold leading-none tracking-tight text-ink-1">
+          <h1 key={status} className="mt-3 text-h1 text-ink-1">
             {head}{accent && <> <span className="serif-accent text-grad">{accent}</span></>}
           </h1>
           {job?.prompt && (live || FILM.has(lane)) && (

@@ -60,7 +60,7 @@ export default class RouteErrorBoundary extends Component {
           <SplitHeading
             as="h1"
             text="Something broke *mid-render.*"
-            className="text-h2 sm:text-h1 font-bold tracking-tight"
+            className="text-h1"
           />
           <p className="mt-4 text-ink-2">
             The rest of the site is fine — this page threw while drawing.

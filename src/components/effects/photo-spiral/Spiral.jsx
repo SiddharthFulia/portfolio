@@ -111,7 +111,7 @@ export default function Spiral() {
             </a>
           )}
           <div ref={el('words')} className="ps-words">
-            <h2 id="spiral-title" className="text-h1 font-extrabold tracking-tight">
+            <h2 id="spiral-title" className="text-h1">
               {things} things <span className="serif-accent text-grad">built here</span>
             </h2>
             <p>{calm ? 'Every one of them is a page you can open.' : 'Every picture opens a page. Scroll to fall in.'}</p>

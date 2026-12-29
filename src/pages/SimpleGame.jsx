@@ -96,7 +96,7 @@ export default function SimpleGame() {
       <AmbientBackdrop hues={['var(--cat-eng)', 'var(--cat-game)']} />
       <div className='relative max-w-6xl mx-auto'>
         <header className='mb-6'>
-          <SplitHeading as='h1' className='text-h2 font-extrabold tracking-tight' text='Code + game, *side by side*' />
+          <SplitHeading as='h1' className='text-title font-semibold' text='Code + game, *side by side*' />
           <p className='text-sm text-ink-2 mt-2 max-w-2xl'>
             Watch the algorithm execute one line at a time. Pause anywhere, step through, and inspect the state as the snake moves.
           </p>

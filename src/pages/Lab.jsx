@@ -138,7 +138,7 @@ function OpenDemo({ demo, onOpen, onClose }) {
           </Button>
         </div>
       </div>
-      <h1 className='mt-4 text-h1 font-semibold tracking-tight'>
+      <h1 className='mt-4 text-h1'>
         {words.join(' ')} <span className='serif-accent text-grad'>{last}</span>
       </h1>
       <p className='mb-7 mt-3 max-w-[60ch] text-body text-ink-2'>{demo.desc}</p>
@@ -238,8 +238,8 @@ const Lab = () => {
               <h2 className='mt-24 text-h2 font-semibold'>More to <span className='serif-accent text-grad'>play with</span></h2>
             </>
           ) : (
-            <div className='lg:min-h-[330px] lg:pt-6'>
-              <h1 className='text-h1 font-semibold tracking-tight'>
+            <div className='lg:min-h-[330px] lg:pt-6 lg:[@media(max-height:820px)]:min-h-[250px]'>
+              <h1 className='text-h1'>
                 The interactive <span className='serif-accent text-grad'>lab</span>
               </h1>
               <p className='mt-5 max-w-[34rem] text-body text-ink-2'>
@@ -248,7 +248,7 @@ const Lab = () => {
               <LabCluster
                 focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}
                 focusHue={CATEGORIES.find(c => c.id === activeCat)?.hue}
-                className='relative -mx-4 h-[290px] min-w-0 sm:-mx-6 sm:h-[360px] lg:absolute lg:bottom-[110px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mx-0 lg:h-auto lg:w-[min(46%,680px)]'
+                className='relative -mx-4 h-[240px] min-w-0 sm:-mx-6 sm:h-[360px] lg:absolute lg:bottom-[110px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mx-0 lg:h-auto lg:w-[min(46%,680px)]'
               />
             </div>
           )}
@@ -277,7 +277,7 @@ const Lab = () => {
         {groups.map((g) => (
           <section key={g.id} className='cv-auto-lg mb-16' aria-label={g.label}>
             <Reveal>
-              <CategoryHead className='mb-6' titleClass='text-h2' title={g.label} count={g.items.length} total={DEMOS.filter((d) => d.cat === g.id).length} unit={DEMO_UNIT} hue={g.hue} />
+              <CategoryHead className='mb-6' title={g.label} count={g.items.length} total={DEMOS.filter((d) => d.cat === g.id).length} unit={DEMO_UNIT} hue={g.hue} />
             </Reveal>
             <Arrive watch={g.items}>
               <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-5'>

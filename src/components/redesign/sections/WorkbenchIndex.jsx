@@ -108,7 +108,7 @@ export default function WorkbenchIndex() {
     <section id="workbench" className="mx-auto max-w-container scroll-mt-28 px-6 py-28">
       <Reveal className="mb-14 grid items-end gap-6 md:grid-cols-[1fr_auto]">
         <div>
-          <h2 className="text-h1 font-extrabold">
+          <h2 className="text-h1">
             Everything on <span className="serif-accent text-grad">this site</span>
           </h2>
           <p className="mt-4 max-w-[46ch] text-ink-2">Every tool, engine and experiment by name. The Workbench button at the top opens the same shelves from any page.</p>

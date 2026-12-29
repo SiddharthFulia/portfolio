@@ -497,7 +497,7 @@ export default function VisionStudio({ onApplyStyle }) {
           </div>
 
           <div className='lg:col-span-5'>
-            <h2 id='vision-in' className='text-h2 font-semibold text-ink-1'>A code from any <span className='serif-accent text-grad'>picture</span></h2>
+            <h2 id='vision-in' className='text-panel font-semibold text-ink-1'>A code from any <span className='serif-accent text-grad'>picture</span></h2>
             <p className='mt-3 text-body text-ink-2'>
               The picture is described, its colours, text and subject are read, and a matching code is drawn from them. It takes three to five seconds.
             </p>
@@ -546,7 +546,7 @@ export default function VisionStudio({ onApplyStyle }) {
             transition={{ duration: 0.3 }}
             className='order-3 rounded-3xl bg-surface-1 p-5 shadow-[inset_0_0_0_1px_var(--line)] sm:p-8'>
             <div className='flex items-center justify-between mb-4'>
-              <h2 className='text-h2 font-semibold text-ink-1'>What it <span className='serif-accent text-grad'>saw</span></h2>
+              <h2 className='text-panel font-semibold text-ink-1'>What it <span className='serif-accent text-grad'>saw</span></h2>
               {result.elapsedMs != null && (
                 <div className='text-sm text-ink-2'>{(result.elapsedMs / 1000).toFixed(1)}s</div>
               )}
@@ -786,7 +786,7 @@ export default function VisionStudio({ onApplyStyle }) {
             transition={{ duration: 0.3, delay: 0.1 }}
             className='order-2 rounded-3xl bg-surface-1 p-5 shadow-[inset_0_0_0_1px_var(--line)] sm:p-8'>
             <div className='flex items-center gap-2 mb-3'>
-              <h2 className='text-h2 font-semibold text-ink-1'>Your <span className='serif-accent text-grad'>code</span></h2>
+              <h2 className='text-panel font-semibold text-ink-1'>Your <span className='serif-accent text-grad'>code</span></h2>
             </div>
 
             {/* Payload mode toggle */}

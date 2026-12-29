@@ -171,7 +171,7 @@ function DeepfakeInner() {
         <header className="mb-8">
           <div className="flex items-center gap-3 flex-wrap">
             <LockOutlined className="text-accent-rose text-2xl" />
-            <h1 className="text-4xl sm:text-5xl font-bold leading-tight text-ink-1">
+            <h1 className="text-title font-semibold text-ink-1">
               Persona Studio
             </h1>
             <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-accent-rose inline-flex items-center gap-1">

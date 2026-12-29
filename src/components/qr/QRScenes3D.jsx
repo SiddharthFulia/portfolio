@@ -2179,7 +2179,7 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
 
       <div className='min-w-0 space-y-12 lg:col-span-5 lg:row-start-1'>
         <section aria-labelledby='qr-world'>
-          <h2 id='qr-world' className='mb-4 text-h2 font-semibold text-ink-1'>Its <span className='serif-accent text-grad'>world</span></h2>
+          <h2 id='qr-world' className='mb-4 text-panel font-semibold text-ink-1'>Its <span className='serif-accent text-grad'>world</span></h2>
           <div role='group' aria-label='World' className='grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2'>
             {THEMES.map((name) => {
               const on = name === theme

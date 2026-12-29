@@ -299,7 +299,7 @@ export default function Storyboard({ project, navigate, onShotsChange, onDiscard
     <section aria-label="Storyboard" className="mt-14">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div className="min-w-0">
-          <h2 className="text-[clamp(2.25rem,4.6vw,3.5rem)] font-semibold leading-none tracking-tight text-ink-1">
+          <h2 className="text-h2 text-ink-1">
             Your <span className="serif-accent text-grad">storyboard</span>
           </h2>
           <p className="mt-3 max-w-[60ch] text-[17px] leading-relaxed text-ink-2">

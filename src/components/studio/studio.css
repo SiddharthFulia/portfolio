@@ -2,10 +2,10 @@
    panels. Everything sits under .studio (Studio.jsx). */
 
 .studio header h1 {
-  font-size: clamp(2.4rem, 1.5rem + 3.6vw, 4.25rem);
-  line-height: 1.02;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  font-size: var(--fs-h1);
+  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 .studio h2 { font-size: 1.375rem; line-height: 1.2; font-weight: 650; letter-spacing: -0.02em; color: rgb(var(--ink-1-c)); }
