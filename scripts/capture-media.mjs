@@ -126,8 +126,12 @@ function pngToWebp(png, webp) {
   ffmpeg(['-i', png, '-c:v', 'libwebp', '-quality', '82', webp])
 }
 
+// At most 8 KB: a search loads many of them (check-workbench.mjs looks).
 function pngToThumb(png, webp) {
-  ffmpeg(['-i', png, '-vf', 'scale=400:250:flags=lanczos', '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-quality', '76', webp])
+  for (const quality of [76, 66, 56, 46]) {
+    ffmpeg(['-i', png, '-vf', 'scale=400:250:flags=lanczos', '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-quality', String(quality), webp])
+    if (statSync(webp).size <= 8192) return
+  }
 }
 
 function encodeLoop(input, output) {
