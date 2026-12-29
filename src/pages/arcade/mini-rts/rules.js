@@ -5,7 +5,7 @@
 
 export const RULES = [
   { heading: 'Goal', body: 'Destroy the enemy town hall while defending your own. You start with a town hall and two peasants, the enemy with a town hall and three; whoever loses their base first loses. On Hard a side is beaten only when all its buildings are gone.' },
-  { heading: 'Controls', body: 'Left-click drag — box-select units.\nRight-click — order the selected units to move (or attack if the target is an enemy).\nOn a touch screen: drag to select, then tap where they should go.\nThe panel under the map queues units and shows the peasant queue.\nB, V and T pick a farm, barracks or tower; click grass near your base to place it.\nF toggles fog of war.' },
+  { heading: 'Controls', body: 'Left-click drag — box-select units.\nRight-click — order the selected units to move (or attack if the target is an enemy).\nOn a touch screen: drag to select, then tap where they should go.\nThe pictures beside the map build houses and train people; a number on one tells how many are in training.\nB, V and T pick a farm, barracks or tower; click grass near your base to place it.\nF toggles fog of war.' },
   { heading: 'Economy', body: 'Select peasants and right-click a gold or wood node: they gather and carry it home by themselves until it runs out. More peasants means a faster income.' },
   { heading: 'Buildings', body: 'Town hall — trains peasants; game over if destroyed.\nFarm — raises your population cap by 6.\nBarracks — trains sword / archer / cavalry.\nTower — auto-attacks nearby enemies with 5-tile range.' },
   { heading: 'Combat counter', body: 'Sword > Cavalry\nCavalry > Archer\nArcher > Sword\nEach match-up applies a 1.6× vs 0.7× multiplier. Mix your army.' },

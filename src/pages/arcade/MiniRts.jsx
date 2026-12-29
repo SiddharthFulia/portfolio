@@ -7,11 +7,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import ToolList, { ToolArt } from '../../components/arcade/ToolList'
 import { fitBoard } from '../../components/arcade/fitBoard'
+import useWide from '../../components/arcade/puzzle/useWide'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
+import { put, putTurned, sprite } from '../../components/arcade/sprite'
+import { boardPoint, useUpright } from '../../components/arcade/turnBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
-import { Button } from '../../components/ui'
+import { drawGold, drawGround, drawRuin, drawWood, HOUSES, PEOPLE } from './mini-rts/art'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './mini-rts/rules'
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
@@ -71,6 +76,36 @@ function seedResources() {
   return out
 }
 
+const NAMES = { farm: 'Farm', barracks: 'Barracks', tower: 'Tower', peasant: 'Peasant', sword: 'Sword', archer: 'Archer', cavalry: 'Cavalry' }
+const HINTS = {
+  farm: 'Room for 6 more people', barracks: 'Trains soldiers', tower: 'Shoots at enemies nearby',
+  peasant: 'Gathers gold and wood', sword: 'Beats cavalry', archer: 'Beats swords, shoots from afar', cavalry: 'Beats archers, fast',
+}
+const PICTURES = {
+  ...Object.fromEntries(['farm', 'barracks', 'tower'].map((k) => [k, (ctx) => HOUSES[k](ctx, 'player')])),
+  ...Object.fromEntries(Object.keys(PEOPLE).map((k) => [k, (ctx) => { ctx.translate(k === 'cavalry' ? -2 : -0.5, 2); PEOPLE[k](ctx, 'player') }])),
+}
+const VIEW = { farm: 46, barracks: 46, tower: 48, peasant: 22, sword: 24, archer: 24, cavalry: 30 }
+
+// Every drawing at the scale of the canvas, turned on an upright phone.
+function makeArt(k, upright) {
+  const [cols, rows] = upright ? [ROWS, COLS] : [COLS, ROWS], w = cols * TILE, h = rows * TILE, map = seedMap()
+  const sides = (make) => ({ player: make('player'), enemy: make('enemy') })
+  const each = (list, make) => Object.fromEntries(Object.keys(list).map((id) => [id, make(id)]))
+  const fog = document.createElement('canvas')
+  fog.width = cols; fog.height = rows
+  return {
+    k, upright, w, h, cols, rows, fog,
+    at: upright ? (x, y) => [y, x] : (x, y) => [x, y],
+    cell: upright ? (c, r) => c * COLS + r : (c, r) => r * COLS + c,
+    ground: sprite(k, w, h, (ctx) => { ctx.translate(-w / 2, -h / 2); drawGround(ctx, cols, rows, TILE, (c, r) => map[upright ? c * COLS + r : r * COLS + c]) }),
+    gold: sprite(k, 26, 24, drawGold), wood: sprite(k, 26, 24, drawWood),
+    house: each(HOUSES, (id) => sides((team) => sprite(k, 76, 88, (ctx) => HOUSES[id](ctx, team)))),
+    ruin: [2, 3].map((n) => sprite(k, n * TILE, n * TILE, (ctx) => drawRuin(ctx, (n * TILE) / 2))),
+    unit: each(PEOPLE, (id) => sides((team) => sprite(k, 40, 36, (ctx) => { ctx.scale(1.12, 1.12); PEOPLE[id](ctx, team) }))),
+  }
+}
+
 export default function MiniRts() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('mini-rts'))
   const [customValues, setCustomValues] = useState(() => savedCustom('mini-rts', CUSTOM_SCHEMA))
@@ -89,6 +124,11 @@ export default function MiniRts() {
   const [pop, setPop] = useState({ used: 2, cap: 6 })
   const [selBuilding, setSelBuilding] = useState(null)
   const [showFog, setShowFog] = useState(true)
+  const [record, setRecord] = useState(null) // for the end screen, when the best score was beaten
+  const wide = useWide()
+  const upright = useUpright()
+  const artRef = useRef(null)
+  const hoverRef = useRef(null)
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => { try { setBest(Number(localStorage.getItem('sid-rts-best') || 0)) } catch {} }, [])
@@ -139,16 +179,13 @@ export default function MiniRts() {
     for (let i = 0; i < 2; i++) addUnit(stateRef.current, 3 + i, 4, 'peasant', 'player')
     for (let i = 0; i < 3; i++) addUnit(stateRef.current, COLS - 6 + i, ROWS - 6, 'peasant', 'enemy')
     setStatus('playing'); setGold(cfgRef.current.startGold); setWood(Math.round(cfgRef.current.startGold * 0.5)); setSelBuilding(null)
-    setPop({ used: 2, cap: 6 })
+    setPop({ used: 2, cap: 6 }); setRecord(null)
   }, [])
 
   useEffect(() => { reset() }, [reset])
 
   const mouseToWorld = (e) => {
-    const rect = canvasRef.current.getBoundingClientRect()
-    const dpr = window.devicePixelRatio || 1
-    const x = (e.clientX - rect.left) * (canvasRef.current.width / rect.width) / dpr
-    const y = (e.clientY - rect.top) * (canvasRef.current.height / rect.height) / dpr
+    const { x, y } = boardPoint(e, CANVAS_W, CANVAS_H, upright)
     return { x, y, c: Math.floor(x / TILE), r: Math.floor(y / TILE) }
   }
 
@@ -176,6 +213,9 @@ export default function MiniRts() {
     return false
   }
 
+  const canBuild = (s, c, r, type) => s.buildings.some((b) => b.side === 'player' && b.hp > 0 && Math.hypot(b.c - c, b.r - r) < 10)
+    && !occupied(s, c, r, BUILDINGS[type].tiles) && !isBadTerrain(s, c, r, BUILDINGS[type].tiles)
+
   const onMouseDown = (e) => {
     if (e.button === 2) return
     const w = mouseToWorld(e)
@@ -183,8 +223,7 @@ export default function MiniRts() {
     if (selBuilding) {
       const info = BUILDINGS[selBuilding]
       if (s.goldFloat >= info.cost.g && s.woodFloat >= info.cost.w) {
-        const nearBase = s.buildings.some((b) => b.side === 'player' && b.hp > 0 && Math.hypot(b.c - w.c, b.r - w.r) < 10)
-        if (nearBase && !occupied(s, w.c, w.r, info.tiles) && !isBadTerrain(s, w.c, w.r, info.tiles)) {
+        if (canBuild(s, w.c, w.r, selBuilding)) {
           s.goldFloat -= info.cost.g; s.woodFloat -= info.cost.w
           addBuilding(s, w.c, w.r, selBuilding, 'player')
           sfxRef.current.pop()
@@ -201,6 +240,7 @@ export default function MiniRts() {
   const onMouseMove = (e) => {
     const s = stateRef.current; if (!s) return
     const w = mouseToWorld(e)
+    hoverRef.current = e.pointerType === 'mouse' ? w : null
     if (s.dragStart) s.dragEnd = { x: w.x, y: w.y }
   }
 
@@ -273,6 +313,7 @@ export default function MiniRts() {
         u.task = 'move'; u.target = null; u.tx = w.x; u.ty = w.y
       }
     }
+    if (s.selection.size) s.ping = { x: w.x, y: w.y, life: 0.6, color: attackTarget ? '#f87171' : gatherTarget ? '#fbbf24' : '#86efac' }
     sfxRef.current.pop()
   }
 
@@ -290,13 +331,11 @@ export default function MiniRts() {
     setGold(Math.floor(s.goldFloat)); setWood(Math.floor(s.woodFloat))
   }
 
+  useEffect(() => sharpCanvas(canvasRef.current, ...(upright ? [CANVAS_H, CANVAS_W] : [CANVAS_W, CANVAS_H])), [upright])
+
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const dpr = Math.max(1, window.devicePixelRatio || 1)
-    canvas.width = CANVAS_W * dpr
-    canvas.height = CANVAS_H * dpr
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     let raf = 0
     let last = performance.now()
@@ -565,6 +604,7 @@ export default function MiniRts() {
         p.life -= dt
       }
       s.particles = s.particles.filter((p) => p.life > 0)
+      if (s.ping) { s.ping.life -= dt; if (s.ping.life <= 0) s.ping = null }
       for (const d of s.damageNums) { d.life -= dt; d.y -= 12 * dt }
       s.damageNums = s.damageNums.filter((d) => d.life > 0)
 
@@ -579,147 +619,118 @@ export default function MiniRts() {
         s.running = false; setStatus('won'); sfxRef.current.win()
         const score = Math.floor(300 - s.elapsed) + s.units.filter((u) => u.side === 'player').length * 10
         s.score = Math.max(0, score)
-        try { if (s.score > best) { localStorage.setItem('sid-rts-best', String(s.score)); setBest(s.score) } } catch {}
+        if (s.score > best) {
+          setBest(s.score); setRecord({ label: 'New best score', was: best ? best.toLocaleString() : null })
+          try { localStorage.setItem('sid-rts-best', String(s.score)) } catch { /* private mode */ }
+        }
       }
     }
 
+    const bar = (x, y, w, part, colour) => {
+      ctx.fillStyle = 'rgba(8,10,16,0.75)'; ctx.beginPath(); ctx.roundRect(x - w / 2 - 0.8, y - 0.8, w + 1.6, 4.2, 2); ctx.fill()
+      ctx.fillStyle = colour; ctx.beginPath(); ctx.roundRect(x - w / 2, y, Math.max(2.6, w * part), 2.6, 1.3); ctx.fill()
+    }
+
     const draw = () => {
-      const s = stateRef.current; if (!s) return
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const t = s.map[r * COLS + c]
-          let fill = '#2b5b34'
-          if ((c + r) % 2 === 1) fill = '#26522f'
-          if (t === T.FOREST) fill = '#134e29'
-          else if (t === T.ROCK) fill = '#57534e'
-          ctx.fillStyle = fill
-          ctx.fillRect(c * TILE, r * TILE, TILE, TILE)
-          if (t === T.FOREST) {
-            ctx.fillStyle = '#065f46'
-            ctx.beginPath(); ctx.arc(c*TILE+TILE/2, r*TILE+TILE/2, 6, 0, Math.PI*2); ctx.fill()
-            ctx.fillStyle = '#022c22'
-            ctx.fillRect(c*TILE+TILE/2-1, r*TILE+TILE/2+2, 2, 4)
-          } else if (t === T.ROCK) {
-            ctx.fillStyle = '#78716c'
-            ctx.beginPath(); ctx.moveTo(c*TILE+4, r*TILE+TILE-2)
-            ctx.lineTo(c*TILE+TILE/2, r*TILE+4); ctx.lineTo(c*TILE+TILE-4, r*TILE+TILE-2); ctx.closePath(); ctx.fill()
-          }
-        }
-      }
+      const s = stateRef.current, k = Number(canvas.dataset.k)
+      if (!s || !k) return
+      if (artRef.current?.k !== k || artRef.current.upright !== upright) artRef.current = makeArt(k, upright)
+      const art = artRef.current, { at } = art
+      put(ctx, art.ground, art.w / 2, art.h / 2)
 
       for (const n of s.resNodes) {
         if (n.amount <= 0) continue
-        ctx.fillStyle = n.type === 'gold' ? '#fbbf24' : '#a16207'
-        ctx.beginPath(); ctx.arc(n.c*TILE+TILE/2, n.r*TILE+TILE/2, 6 + Math.min(3, n.amount/80), 0, Math.PI*2); ctx.fill()
-        ctx.strokeStyle = '#000'; ctx.stroke()
+        const [x, y] = at((n.c + 0.5) * TILE, (n.r + 0.5) * TILE), full = 0.72 + Math.min(0.28, n.amount / 800)
+        ctx.drawImage(art[n.type].img, x - 13 * full, y - 12 * full, 26 * full, 24 * full)
       }
 
+      const middle = (b, n = BUILDINGS[b.type].tiles) => at((b.c + n / 2) * TILE, (b.r + n / 2) * TILE)
       for (const b of s.buildings) {
-        if (b.hp <= 0) {
-          const size = BUILDINGS[b.type].tiles * TILE
-          ctx.fillStyle = 'rgba(120,120,120,0.35)'
-          ctx.fillRect(b.c*TILE, b.r*TILE, size, size)
-          continue
-        }
-        const info = BUILDINGS[b.type]
-        const size = info.tiles * TILE
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'
-        ctx.fillRect(b.c*TILE + 3, b.r*TILE + 3, size, size)
-        ctx.fillStyle = b.side === 'player' ? info.color : '#f87171'
-        ctx.fillRect(b.c*TILE, b.r*TILE, size, size)
-        ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5
-        ctx.strokeRect(b.c*TILE, b.r*TILE, size, size)
-        ctx.fillStyle = 'rgba(0,0,0,0.3)'
-        ctx.fillRect(b.c*TILE, b.r*TILE, size, 6)
-        ctx.fillStyle = 'rgba(255,255,255,0.15)'
-        ctx.fillRect(b.c*TILE + 4, b.r*TILE + 10, 6, 6)
-        ctx.fillRect(b.c*TILE + size - 10, b.r*TILE + 10, 6, 6)
-        if (b.hp < b.maxHp) {
-          ctx.fillStyle = 'rgba(0,0,0,0.6)'
-          ctx.fillRect(b.c*TILE, b.r*TILE - 5, size, 3)
-          ctx.fillStyle = b.hp/b.maxHp > 0.5 ? '#22c55e' : '#ef4444'
-          ctx.fillRect(b.c*TILE, b.r*TILE - 5, size * (b.hp/b.maxHp), 3)
-        }
-        if (b.trainQueue.length) {
-          const t = b.trainQueue[0]
-          const info2 = UNITS[t.type]
-          const pct = 1 - t.remaining / info2.buildTime
-          ctx.fillStyle = 'rgba(0,0,0,0.6)'
-          ctx.fillRect(b.c*TILE, b.r*TILE + size - 4, size, 4)
-          ctx.fillStyle = '#38bdf8'
-          ctx.fillRect(b.c*TILE, b.r*TILE + size - 4, size * pct, 4)
-        }
+        const n = BUILDINGS[b.type].tiles, half = (n * TILE) / 2, [x, y] = middle(b)
+        if (b.hp <= 0) { put(ctx, art.ruin[n - 2], x, y); continue }
+        put(ctx, art.house[b.type][b.side], x, y)
+        if (b.hp < b.maxHp) bar(x, y - half - 6, half * 1.6, b.hp / b.maxHp, b.hp / b.maxHp > 0.5 ? '#4ade80' : '#f87171')
+        if (b.trainQueue.length) bar(x, y + half - 5, half * 1.6, 1 - b.trainQueue[0].remaining / UNITS[b.trainQueue[0].type].buildTime, '#7dd3fc')
+      }
+
+      if (selBuilding && hoverRef.current) {
+        const { c, r } = hoverRef.current, n = BUILDINGS[selBuilding].tiles, [x, y] = middle({ c, r, type: selBuilding })
+        const ok = canBuild(s, c, r, selBuilding)
+        ctx.globalAlpha = 0.7; put(ctx, art.house[selBuilding].player, x, y); ctx.globalAlpha = 1
+        ctx.beginPath(); ctx.roundRect(x - (n * TILE) / 2, y - (n * TILE) / 2, n * TILE, n * TILE, 6)
+        ctx.fillStyle = ok ? 'rgba(134,239,172,0.24)' : 'rgba(239,68,68,0.34)'; ctx.fill()
+        ctx.strokeStyle = ok ? '#86efac' : '#fca5a5'; ctx.lineWidth = 1.4; ctx.stroke()
+      }
+
+      if (s.ping) {
+        const [x, y] = at(s.ping.x, s.ping.y)
+        ctx.strokeStyle = s.ping.color; ctx.lineWidth = 2; ctx.globalAlpha = Math.max(0, s.ping.life / 0.6)
+        ctx.beginPath(); ctx.ellipse(x, y, 4 + (0.6 - s.ping.life) * 22, (4 + (0.6 - s.ping.life) * 22) * 0.6, 0, 0, Math.PI * 2); ctx.stroke()
+        ctx.globalAlpha = 1
       }
 
       for (const u of s.units) {
-        const info = UNITS[u.type]
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'
-        ctx.beginPath(); ctx.ellipse(u.x, u.y + 5, info.size, info.size*0.4, 0, 0, Math.PI*2); ctx.fill()
-        const bounce = u.task === 'move' || u.task === 'gather' || u.task === 'return' ? Math.sin(u.frame) * 1.5 : 0
-        ctx.fillStyle = u.side === 'player' ? info.color : '#fca5a5'
-        ctx.beginPath(); ctx.arc(u.x, u.y - bounce, info.size, 0, Math.PI*2); ctx.fill()
-        ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.stroke()
-        ctx.fillStyle = '#000'
-        if (u.type === 'sword') {
-          ctx.fillRect(u.x + info.size - 1, u.y - info.size, 2, 6)
-        } else if (u.type === 'archer') {
-          ctx.strokeStyle = '#000'
-          ctx.beginPath(); ctx.arc(u.x + info.size, u.y - 2, 4, Math.PI*0.5, Math.PI*1.5); ctx.stroke()
-        } else if (u.type === 'cavalry') {
-          ctx.fillRect(u.x - 2, u.y + info.size, 6, 2)
-        } else if (u.type === 'peasant' && u.carry > 0) {
-          ctx.fillStyle = u.carryType === 'gold' ? '#fbbf24' : '#78350f'
-          ctx.fillRect(u.x - 2, u.y - info.size - 4, 4, 3)
-        }
+        const size = UNITS[u.type].size, [x, y] = at(u.x, u.y), [tx] = at(u.tx, u.ty)
+        if (Math.abs(tx - x) > 2) u.left = tx < x
+        const moving = u.task === 'move' || u.task === 'gather' || u.task === 'return' || u.task === 'attack'
+        ctx.fillStyle = 'rgba(6,14,8,0.4)'
+        ctx.beginPath(); ctx.ellipse(x, y + 7.5, size * 1.15, size * 0.45, 0, 0, Math.PI * 2); ctx.fill()
         if (s.selection.has(u.id)) {
-          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.5
-          ctx.beginPath(); ctx.ellipse(u.x, u.y + 5, info.size + 2, info.size*0.55, 0, 0, Math.PI*2); ctx.stroke()
+          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.8
+          ctx.beginPath(); ctx.ellipse(x, y + 7.5, size * 1.45, size * 0.72, 0, 0, Math.PI * 2); ctx.stroke()
         }
-        if (u.hp < u.maxHp) {
-          ctx.fillStyle = 'rgba(0,0,0,0.6)'
-          ctx.fillRect(u.x - info.size, u.y - info.size - 5, info.size * 2, 3)
-          ctx.fillStyle = u.hp/u.maxHp > 0.5 ? '#22c55e' : '#ef4444'
-          ctx.fillRect(u.x - info.size, u.y - info.size - 5, info.size * 2 * (u.hp/u.maxHp), 3)
+        const up = moving ? Math.abs(Math.sin(u.frame * 2)) * 1.6 : 0
+        putTurned(ctx, art.unit[u.type][u.side], x, y - 0.5 - up, 0, u.left ? -1 : 1)
+        if (u.type === 'peasant' && u.carry > 0) {
+          ctx.fillStyle = u.carryType === 'gold' ? '#fbbf24' : '#a86a35'
+          ctx.beginPath(); ctx.arc(x + (u.left ? 5 : -5), y + 1 - up, 2.8, 0, Math.PI * 2); ctx.fill()
+          ctx.strokeStyle = 'rgba(30,18,6,0.7)'; ctx.lineWidth = 0.8; ctx.stroke()
         }
+        if (u.hp < u.maxHp) bar(x, y - size - 9, size * 2.2, u.hp / u.maxHp, u.hp / u.maxHp > 0.5 ? '#4ade80' : '#f87171')
       }
 
+      ctx.lineCap = 'round'
       for (const p of s.projectiles) {
-        ctx.fillStyle = p.color
-        ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI*2); ctx.fill()
+        const [x, y] = at(p.x, p.y), [tx, ty] = at(p.tx, p.ty), n = Math.hypot(tx - x, ty - y) || 1
+        ctx.strokeStyle = p.color; ctx.lineWidth = 2.2
+        ctx.beginPath(); ctx.moveTo(x - ((tx - x) / n) * 8, y - ((ty - y) / n) * 8); ctx.lineTo(x, y); ctx.stroke()
       }
 
       for (const p of s.particles) {
+        const [x, y] = at(p.x, p.y)
         ctx.globalAlpha = Math.max(0, p.life / 0.5)
         ctx.fillStyle = p.color
-        ctx.fillRect(p.x, p.y, 2, 2)
+        ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill()
       }
       ctx.globalAlpha = 1
 
-      ctx.font = 'bold 10px ui-monospace, monospace'; ctx.textAlign = 'center'
+      // 12 px on the smallest screen, and in step with the map on a large one.
+      ctx.font = `700 ${Math.max(9, (12 * art.w) / canvas.clientWidth)}px Poppins, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'
       for (const d of s.damageNums) {
-        const alpha = Math.min(1, d.life/0.6)
-        ctx.fillStyle = d.color + Math.floor(alpha * 255).toString(16).padStart(2,'0')
-        ctx.fillText(String(d.val), d.x, d.y)
+        const [x, y] = at(d.x, d.y)
+        ctx.globalAlpha = Math.max(0, Math.min(1, d.life / 0.35))
+        ctx.strokeStyle = 'rgba(12,8,4,0.7)'; ctx.lineWidth = 2.6; ctx.strokeText(String(d.val), x, y)
+        ctx.fillStyle = d.color; ctx.fillText(String(d.val), x, y)
       }
+      ctx.globalAlpha = 1
 
+      // One point per tile, blown up smoothly: the fog has soft edges.
       if (showFog) {
-        for (let r = 0; r < ROWS; r++) {
-          for (let c = 0; c < COLS; c++) {
-            const v = s.fog[r * COLS + c]
-            if (v === 0) { ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(c*TILE, r*TILE, TILE, TILE) }
-            else if (v === 1) { ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(c*TILE, r*TILE, TILE, TILE) }
-          }
+        const f = art.fog.getContext('2d'), img = f.createImageData(art.cols, art.rows)
+        for (let r = 0; r < art.rows; r++) for (let c = 0; c < art.cols; c++) {
+          const v = s.fog[art.cell(c, r)], i = (r * art.cols + c) * 4
+          img.data[i] = 9; img.data[i + 1] = 14; img.data[i + 2] = 26
+          img.data[i + 3] = v === 2 ? 0 : v === 1 ? 107 : 217
         }
+        f.putImageData(img, 0, 0)
+        ctx.drawImage(art.fog, 0, 0, art.w, art.h)
       }
 
       if (s.dragStart && s.dragEnd) {
-        const x0 = Math.min(s.dragStart.x, s.dragEnd.x)
-        const y0 = Math.min(s.dragStart.y, s.dragEnd.y)
-        const w = Math.abs(s.dragEnd.x - s.dragStart.x)
-        const h = Math.abs(s.dragEnd.y - s.dragStart.y)
-        ctx.fillStyle = 'rgba(251,191,36,0.15)'
-        ctx.fillRect(x0, y0, w, h)
-        ctx.strokeStyle = '#fbbf24'; ctx.setLineDash([4, 3]); ctx.strokeRect(x0, y0, w, h); ctx.setLineDash([])
+        const [ax, ay] = at(s.dragStart.x, s.dragStart.y), [bx, by] = at(s.dragEnd.x, s.dragEnd.y)
+        ctx.beginPath(); ctx.roundRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay), 3)
+        ctx.fillStyle = 'rgba(253,224,71,0.14)'; ctx.fill()
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.3; ctx.stroke()
       }
     }
 
@@ -745,7 +756,7 @@ export default function MiniRts() {
 
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [showFog, best])
+  }, [showFog, best, selBuilding, upright]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const s = stateRef.current
   const playerTH = s?.buildings.find((b) => b.side === 'player' && b.type === 'townhall' && b.hp > 0)
@@ -762,16 +773,34 @@ export default function MiniRts() {
     const pick = { b: 'farm', v: 'barracks', t: 'tower' }[key]
     if (pick) setSelBuilding(pick)
     if (key === 'f') setShowFog((v) => !v)
+    if (key === 'escape') setSelBuilding(null)
   })
+
+  const price = ({ g, w }) => <><span className="text-amber-300"><i />{g}</span>{w > 0 && <span className="text-lime-300"><i />{w}</span>}</>
+  const item = (id, cost, more) => ({ id, name: NAMES[id], hint: HINTS[id], art: <ToolArt draw={PICTURES[id]} view={VIEW[id]} />, price: price(cost), poor: gold < cost.g || wood < cost.w, ...more })
+  const train = (id, house) => item(id, UNITS[id].cost, { disabled: !house, badge: house?.trainQueue.filter((q) => q.type === id).length, onPick: () => house && trainUnit(house.id, id) })
+  const tools = (
+    <>
+      <ToolList label="Build" cols={3} pairs items={['farm', 'barracks', 'tower'].map((id) => item(id, BUILDINGS[id].cost, { on: selBuilding === id, onPick: () => setSelBuilding(id === selBuilding ? null : id) }))} />
+      <ToolList label="Train" pairs items={[train('peasant', playerTH), ...['sword', 'archer', 'cavalry'].map((id) => train(id, playerBar))]} />
+    </>
+  )
+
+  // The first steps, until the first peasant is at work.
+  const mine = s?.units.filter((u) => u.side === 'player') || []
+  const advice = selBuilding ? `Now a place for the ${NAMES[selBuilding].toLowerCase()} on the grass near your base`
+    : status !== 'playing' || s.elapsed > 90 || mine.some((u) => u.task === 'gather' || u.task === 'return') ? null
+      : s.selection.size ? (wide ? 'Right-click gold or wood: they gather it' : 'Tap gold or wood: they gather it') : 'Draw a box around your peasants'
 
   return (
     <GameShell
       title="Mini RTS"
       category="Strategy"
-      score={status === 'won' ? stateRef.current.score : 0}
+      score={clock(stateRef.current?.elapsed || 0)}
       best={best}
-      levelLabel="Time"
-      level={clock(stateRef.current?.elapsed || 0)}
+      scoreLabel="Time"
+      bestLabel="Best score"
+      newBest={record}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
@@ -807,70 +836,27 @@ export default function MiniRts() {
         { key: 'T', label: 'Build tower' },
         { key: 'F', label: 'Toggle fog' },
       ]}
-      footer={
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Build</div>
-            <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))]">
-              {['farm', 'barracks', 'tower'].map((k) => {
-                const info = BUILDINGS[k]
-                return (
-                  <button
-                    type="button"
-                    key={k}
-                    onClick={() => setSelBuilding(k === selBuilding ? null : k)}
-                    aria-pressed={selBuilding === k}
-                    className="game-tool rounded-lg"
-                  >
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="w-3 h-3 rounded-sm" style={{ background: info.color }} />
-                      <span className="text-xs font-semibold capitalize">{k}</span>
-                    </div>
-                    <div className="text-xs text-amber-300">{info.cost.g}g · {info.cost.w}w</div>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Train peasant</div>
-            <div className="game-tools" style={{ '--cols': 1 }}><Button variant="tonal" onClick={() => playerTH && trainUnit(playerTH.id, 'peasant')} disabled={!playerTH}>Peasant, 15g</Button></div>
-            <div className="mt-2 text-xs text-ink-2">
-              In training: {playerTH?.trainQueue.length || 0}
-            </div>
-          </div>
-          <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Barracks</div>
-            <div className="grid gap-1.5 [grid-template-columns:repeat(auto-fit,minmax(min(100%,4.5rem),1fr))]">
-              {['sword', 'archer', 'cavalry'].map((k) => (
-                <button
-                  type="button"
-                  key={k}
-                  onClick={() => playerBar && trainUnit(playerBar.id, k)}
-                  disabled={!playerBar}
-                  className="game-tool rounded-lg min-h-11 text-xs font-semibold"
-                  style={{ color: UNITS[k].color }}
-                >
-                  <div className="capitalize">{k}</div>
-                  <div className="text-ink-1/60">{UNITS[k].cost.g}g · {UNITS[k].cost.w}w</div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      }
+      footer={wide && <div className="tool-group">{tools}</div>}
       overlay={status === 'over' || status === 'won' ? (
         <GameOverlay won={status === 'won'} title={status === 'won' ? 'Victory' : 'Defeated'} stats={[['Score', stateRef.current.score.toLocaleString()], ['Best', best.toLocaleString()]]} action="New game" onAction={onRestart} />
       ) : null}
     >
-      <canvas
-        ref={canvasRef}
-        onPointerDown={onMouseDown}
-        onPointerMove={onMouseMove}
-        onPointerUp={onMouseUp}
-        onContextMenu={onContextMenu}
-        style={{ ...fitBoard(CANVAS_W, CANVAS_H), touchAction: 'none', cursor: selBuilding ? 'cell' : 'default' }}
-      />
+      <div className="stage-col tool-stage">
+        <div className="stage-board">
+          <canvas
+            ref={canvasRef}
+            aria-label="The battlefield"
+            onPointerDown={onMouseDown}
+            onPointerMove={onMouseMove}
+            onPointerUp={onMouseUp}
+            onPointerLeave={() => { hoverRef.current = null }}
+            onContextMenu={onContextMenu}
+            style={{ ...(upright ? fitBoard(CANVAS_H, CANVAS_W) : fitBoard(CANVAS_W, CANVAS_H)), touchAction: 'none', cursor: selBuilding ? 'cell' : 'default' }}
+          />
+          {advice && <p className="board-note">{advice}</p>}
+        </div>
+        {!wide && <div className="tool-dock">{tools}</div>}
+      </div>
     </GameShell>
   )
 }
