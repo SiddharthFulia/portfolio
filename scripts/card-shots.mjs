@@ -4,7 +4,7 @@
 //   view         CSS size of the stage: small means the content looks big
 //   css          extra rules, mostly to hide controls
 //   sharp        draw 2D canvases at this multiple (see sharpCanvas)
-//   prep(s)      get it going; s = { click, fill, move, press, wait, page }
+//   prep(s)      get it going; s = { click, fill, slide, move, press, wait, page }
 //   clip         hover loop: secs, fade (seconds of crossfade), still (second
 //                of the clip used as the picture), step(s, frame), crf
 
@@ -59,42 +59,44 @@ export const SHOTS = Object.fromEntries([
   // 217 s in, the green band is at its brightest and the others are low
   lab('aurora', { prep: async (s) => { await s.seek(217000); await s.wait(200) }, clip: { secs: 5, fade: 1 } }),
   lab('morphing', { view: [640, 360], css: '[data-shot] > span { display: none }', prep: (s) => s.wait(1500), clip: { secs: 4, fade: 0.6, step: (s, i) => s.move(...ring(i, 80, 0.25)) } }),
-  lab('marquee', { view: [560, 315], css: '[data-shot] h3 { display: none }', prep: (s) => s.wait(1000), clip: { secs: 4, fade: 0.4 } }),
-  lab('textanim', { view: [560, 315], stage: '.min-h-\\[140px\\]', css: '[data-shot] > div { zoom: 2.5; flex-wrap: nowrap }', prep: async (s) => { await s.click('Rainbow'); await s.wait(1500) }, clip: { secs: 3, fade: 0.4 } }),
+  lab('marquee', { view: [560, 315], prep: (s) => s.wait(1000), clip: { secs: 4, fade: 0.4 } }),
+  lab('textanim', { view: [560, 315], stage: '.lab-words', css: '[data-shot] > div { flex-wrap: nowrap }', prep: async (s) => { await s.click('Rainbow'); await s.wait(1500) }, clip: { secs: 3, fade: 0.4 } }),
   lab('neon', { view: [640, 360], css: '[data-shot] { background-color: #1a1210 !important } [data-shot] > div { zoom: 1.7 } [data-shot] > div[style*="width: 6px"] { display: none }', prep: (s) => s.wait(4200), clip: { secs: 3, fade: 0.3 } }),
   lab('wave', { view: [640, 360], sharp: 2, stage: 'canvas', css: COVER, prep: async (s) => { await s.click('Sunset'); await s.wait(1000) }, clip: { secs: 3, fade: 0.4 } }),
 
   // Effects
-  lab('warp', { view: [256, 144], sharp: 6, css: CANVAS_ONLY, prep: async (s) => { await s.click('🚀 Engage'); await s.wait(2500) }, clip: { secs: 3, fade: 0.3, still: 'busiest' } }),
+  lab('warp', { view: [256, 144], sharp: 6, css: CANVAS_ONLY, prep: async (s) => { await s.click('Engage'); await s.wait(2500) }, clip: { secs: 3, fade: 0.3, still: 'busiest' } }),
   lab('neural', { view: [880, 495], sharp: 2, css: CANVAS_ONLY, prep: async (s) => { await s.wait(2500); await s.move(0.62, 0.5); await s.wait(700) }, clip: { secs: 4, fade: 0.4, step: (s, i) => s.move(...ring(i, 80, 0.12)) } }),
   lab('particles', { view: [640, 360], sharp: 2, stage: 'canvas', css: COVER, prep: async (s) => { await s.click('Trail'); for (let i = 0; i < 70; i++) { await s.move(...eight(i, 70)); await s.wait(DT) } }, clip: { secs: 3.5, fade: 0.4, step: (s, i) => s.move(...eight(i, 70)) } }),
-  lab('glitch', { view: [480, 270], quality: 80, sharp: 2, stage: 'canvas', css: COVER, prep: async (s) => { await s.fill('input[type=range]', 100, 0); await s.fill('input[type=range]', 96, 1); await s.wait(500) }, clip: { secs: 4, still: 'busiest' } }),
+  lab('glitch', { view: [480, 270], quality: 80, sharp: 2, stage: 'canvas', css: COVER, prep: async (s) => { await s.slide('Damage', 100); await s.slide('Size', 96); await s.wait(500) }, clip: { secs: 4, still: 'busiest' } }),
   lab('matrix', { view: [560, 315], sharp: 2, css: CANVAS_ONLY, quality: 58, prep: (s) => s.wait(5000), clip: { secs: 3, fade: 0.3, crf: 50 } }),
   // Seahorse valley, one zoom step every 0.8 s
   lab('fractal', { stage: 'canvas', css: COVER, clip: { secs: 5, still: 4, step: async (s, i) => { if (i % 16 === 12 && i < 80) await s.press(...(i === 12 ? [0.5018, 0.5527] : [0.5, 0.5])) } } }),
-  lab('holographic', { view: [832, 468], css: '[data-shot] { padding: 0 !important }', prep: async (s) => { await s.move(0.61, 0.3); await s.wait(600) }, clip: { secs: 3, step: (s, i) => s.move(...ring(i, 60, 0.12, 0.3)) } }),
+  lab('holographic', { view: [960, 540], css: '[data-shot] { padding: 0 !important }', prep: async (s) => { await s.move(0.61, 0.3); await s.wait(600) }, clip: { secs: 3, step: (s, i) => s.move(...ring(i, 60, 0.12, 0.3)) } }),
 
   // Interactions
-  lab('thinking-orbs', { view: [400, 225], stage: 'section[aria-label="Nine orb states"]', css: '[data-shot] { display: grid !important; grid-template-columns: repeat(3, auto) !important; place-content: space-evenly; gap: 14px 34px !important; font-size: 0 } [data-shot] > :nth-child(n+7), [data-shot] :not(canvas, :has(canvas)) { display: none !important } [data-shot] * { font-size: 0 !important } [data-shot] :has(canvas) { display: contents !important } [data-shot] canvas { zoom: 1.25 }', prep: async (s) => { await s.page.evaluate(() => [...document.querySelectorAll('.ant-segmented-item')].find((e) => e.textContent.includes('64 only')).click()); await s.wait(1500) }, clip: { secs: 4, fade: 0.4 } }),
-  lab('magnetic', { view: [400, 225], cursor: true, prep: async (s) => { await s.move(0.7, 0.66); await s.wait(800) }, clip: { secs: 3, step: (s, i) => s.move(...ring(i + 5, 60, 0.22, 0.24)) } }),
-  lab('cube', { view: [768, 432], css: '[data-shot] { padding-top: 34px !important; box-sizing: border-box } [data-shot] p { display: none }', prep: (s) => s.wait(2000), clip: { secs: 5, fade: 0.5 } }),
+  lab('thinking-orbs', { view: [400, 225], stage: 'section[aria-label="Nine orb states"]', css: '[data-shot] { display: grid !important; grid-template-columns: repeat(3, auto) !important; place-content: space-evenly; gap: 14px 34px !important; font-size: 0 } [data-shot] > :nth-child(n+7), [data-shot] :not(canvas, :has(canvas)) { display: none !important } [data-shot] * { font-size: 0 !important } [data-shot] :has(canvas) { display: contents !important } [data-shot] canvas { zoom: 1.25 }', prep: async (s) => { await s.click('64 px'); await s.wait(1500) }, clip: { secs: 4, fade: 0.4 } }),
+  lab('magnetic', { view: [560, 315], cursor: true, prep: async (s) => { await s.move(0.7, 0.66); await s.wait(800) }, clip: { secs: 3, step: (s, i) => s.move(...ring(i + 5, 60, 0.22, 0.24)) } }),
+  lab('cube', { view: [768, 432], css: '[data-shot] > :first-child { scale: 0.78; margin: 0 !important } [data-shot] > :last-child { display: none }', prep: (s) => s.wait(2000), clip: { secs: 5, fade: 0.5 } }),
   lab('gradient', {
-    stage: '.h-56',
+    stage: '.lab-shot',
     prep: async (s) => {
-      await s.click('Conic'); await s.click('+ Add Color'); await s.click('+ Add Color'); await s.wait(100)
+      await s.click('Conic'); await s.click('Add colour'); await s.click('Add colour'); await s.wait(100)
       for (const [i, c] of ['#6366f1', '#ec4899', '#f59e0b', '#22d3ee', '#6366f1'].entries()) await s.fill('input[type=color]', c, i)
       await s.wait(600)
     },
-    clip: { secs: 4, step: (s, i) => s.fill('input[type=range]', Math.round(i / 80 * 360)) },
+    clip: { secs: 4, step: (s, i) => s.slide('Starts at', Math.round(i / 80 * 360)) },
   }),
   // Three pairs of coloured shadows that circle the box
   lab('shadow', {
-    view: [560, 315], stage: '.h-64', css: '[data-shot] { border: 0 !important } [data-shot] span { display: none }',
+    view: [560, 315], stage: '.lab-shot',
     prep: async (s) => {
-      for (let i = 0; i < 5; i++) { await s.click('+ Add Layer'); await s.wait(DT) }
-      for (const [i, c] of ['#e8ebf7', '#ffffff', '#ec4899', '#22d3ee', '#8b5cf6', '#ec4899', '#22d3ee', '#8b5cf6'].entries()) await s.fill('input[type=color]', c, i)
-      await s.fill('input[type=range]', 32, 0)
-      for (let n = 0; n < 6; n++) { await s.fill('input[type=range]', n < 3 ? 50 : 20, n * 4 + 4); await s.fill('input[type=range]', 6, n * 4 + 5) }
+      for (let i = 0; i < 5; i++) { await s.click('Add'); await s.wait(DT) }
+      await s.fill('input[type=color]', '#e8ebf7', 0); await s.fill('input[type=color]', '#ffffff', 1)
+      await s.slide('Corners', 32)
+      for (const [n, c] of ['#ec4899', '#22d3ee', '#8b5cf6', '#ec4899', '#22d3ee', '#8b5cf6'].entries()) {
+        await s.click(`No. ${n + 1}`); await s.fill('input[type=color]', c, 2); await s.slide('Blur', n < 3 ? 50 : 20); await s.slide('Spread', 6)
+      }
       await s.wait(400)
     },
     clip: {
@@ -102,8 +104,9 @@ export const SHOTS = Object.fromEntries([
       step: async (s, i) => {
         for (let n = 0; n < 6; n++) {
           const a = (i / 80 + (n % 3) / 3 + 0.6) * TAU
-          await s.fill('input[type=range]', Math.round(22 * Math.cos(a)), n * 4 + 2)
-          await s.fill('input[type=range]', Math.round(22 * Math.sin(a)), n * 4 + 3)
+          await s.click(`No. ${n + 1}`)
+          await s.slide('Sideways', Math.round(22 * Math.cos(a)))
+          await s.slide('Down', Math.round(22 * Math.sin(a)))
         }
       },
     },
@@ -111,48 +114,49 @@ export const SHOTS = Object.fromEntries([
 
   // Simulations
   lab('solar', { seed: 5, view: [640, 360], stage: 'div:has(> canvas)', css: CANVAS_ONLY, prep: async (s) => { await s.click('Zoom in'); await s.click('Zoom in'); await s.wait(2000) }, clip: { secs: 5, fade: 0.5 } }),
-  lab('gameoflife', { stage: 'canvas', css: `${COVER} [data-shot] { transform: scale(1.5) }`, prep: async (s) => { await s.fill('input[type=range]', 100); await s.click('▶ Play'); await s.wait(700) }, clip: { secs: 4, fade: 0.3 } }),
+  lab('gameoflife', { stage: 'canvas', css: `${COVER} [data-shot] { transform: scale(1.5) }`, prep: async (s) => { await s.slide('Speed', 100); await s.wait(700) }, clip: { secs: 4, fade: 0.3 } }),
   lab('gravity', { seed: 5, view: [480, 270], sharp: 2, stage: 'canvas', prep: async (s) => { for (const [x, y] of [[0.25, 0.65], [0.62, 0.3], [0.75, 0.4], [0.5, 0.75]]) await s.press(x, y); await s.wait(1800) }, clip: { secs: 5, fade: 0.4 } }),
 
   // Algorithms
-  lab('sorting', { view: [640, 360], stage: '.items-end.gap-px', css: '[data-shot] { padding: 24px 0 0 !important; box-sizing: border-box; gap: 2px !important }', prep: async (s) => { await s.click('Insertion'); await s.fill('input[type=range]', 100); await s.wait(100); await s.click('▶ Sort') }, clip: { secs: 5, still: 3, step: (s) => s.faster(90) } }),
+  lab('sorting', { view: [640, 360], stage: '.lab-shot', css: '[data-shot] { padding: 24px 10px 0 !important; box-sizing: border-box }', prep: async (s) => { await s.click('Stop'); await s.wait(300); await s.click('Insertion'); await s.slide('Speed', 100); await s.wait(100); await s.click('Sort') }, clip: { secs: 5, still: 3, step: (s) => s.faster(90) } }),
   lab('pathfinding', {
     view: [640, 360], stage: '.cursor-crosshair',
-    css: ':has([data-shot]) { background: #111827 !important } [data-shot] { height: auto !important; top: 50% !important; bottom: auto !important; left: -4vw !important; width: 108vw !important; transform: translateY(-50%) }',
+    css: ':has([data-shot]) { background: #0a0a0e !important } [data-shot] { height: auto !important; top: 50% !important; bottom: auto !important; left: -4vw !important; width: 108vw !important; transform: translateY(-50%) }',
     prep: async (s) => {
+      await s.click('Clear'); await s.wait(100)
       for (const [x, y1, y2] of [[0.24, 0.2, 0.72], [0.4, 0.38, 0.92], [0.56, 0.1, 0.64], [0.72, 0.36, 0.9]]) {
         await s.move(x, y1); await s.page.mouse.down()
         for (let y = y1; y < y2; y += 0.03) await s.move(x, y)
         await s.page.mouse.up()
       }
-      await s.wait(100); await s.click('▶ Visualize')
+      await s.wait(100); await s.click('Find a way')
     },
     clip: { secs: 6, still: 5.9, step: (s) => s.faster(60) },
   }),
   lab('bst', {
-    view: [640, 360], stage: 'svg[viewBox^="0 0"]',
+    view: [640, 360], stage: 'svg[role=img]',
     prep: async (s) => { await s.fitSvg(34); await s.fill('input', 25); await s.wait(DT) },
-    clip: { secs: 4, still: 2, step: async (s, i) => { if (i === 4) await s.click('Search') } },
+    clip: { secs: 4, still: 2, step: async (s, i) => { if (i === 4) await s.click('Find') } },
   }),
-  lab('graph', { view: [640, 360], stage: 'svg[viewBox^="0 0"]', prep: (s) => s.fitSvg(24), clip: { secs: 6, still: 3, step: async (s, i) => { if (i === 4) await s.click('BFS') } } }),
+  lab('graph', { view: [640, 360], stage: 'svg[role=img]', prep: async (s) => { await s.click('Start over'); await s.wait(100); await s.fitSvg(12) }, clip: { secs: 6, still: 3, step: async (s, i) => { if (i === 4) await s.click('Breadth first') } } }),
   lab('rbtree', {
-    view: [640, 360], stage: 'svg[viewBox^="0 0"]',
-    prep: async (s) => { for (const v of [50, 25, 75, 12, 37, 62, 87, 6, 18, 31, 43, 93]) { await s.fill('input', v); await s.wait(DT); await s.click('Insert'); await s.wait(2500) } await s.fitSvg(26) },
-    clip: { secs: 5, still: 4.8, step: async (s, i) => { if (i === 4 || i === 44) { await s.fill('input', i === 4 ? 56 : 68); await s.wait(DT); await s.click('Insert') } } },
+    view: [640, 360], stage: 'svg[role=img]',
+    prep: async (s) => { for (const v of [65, 80, 5, 35, 15]) { await s.fill('input', v); await s.wait(DT); await s.click('Insert'); await s.wait(2500) } await s.fitSvg(26) },
+    clip: { secs: 5, still: 4.8, step: async (s, i) => { if (i === 4 || i === 44) { await s.fill('input', i === 4 ? 56 : 90); await s.wait(DT); await s.click('Insert') } } },
   }),
-  lab('heap', { view: [640, 360], stage: 'svg[viewBox^="0 0"]', prep: (s) => s.fitSvg(34), clip: { secs: 4, still: 0, step: async (s, i) => { if (i === 8) await s.click('Extract') } } }),
+  lab('heap', { view: [640, 360], stage: 'svg[role=img]', prep: (s) => s.fitSvg(34), clip: { secs: 4, still: 0, step: async (s, i) => { if (i === 8) await s.click('Take the top') } } }),
   lab('dp', {
-    view: [448, 252], stage: 'table',
-    css: '[data-shot] { display: flex !important; flex-direction: column; align-items: center; justify-content: center }',
-    before: async (s) => { await s.click('LCS'); await s.page.waitForTimeout(200); await s.fill('input', 'SOLVE', 0); await s.fill('input', 'RESOLVED', 1); await s.page.waitForTimeout(100); await s.click('Compute') },
+    view: [448, 252], stage: 'div:has(> table)',
+    css: '[data-shot] { display: grid !important; place-items: center; padding: 6px 12px !important } [data-shot] table { min-width: 0 !important; max-width: 400px; border-spacing: 2px !important } [data-shot] :is(td, th) { height: 34px !important }',
+    before: async (s) => { await s.click('Shared letters'); await s.page.waitForTimeout(200); await s.fill('input', 'SOLVE', 0); await s.fill('input', 'RESOLVED', 1); await s.page.waitForTimeout(200); await s.click('Compare') },
     prep: (s) => s.wait(100),
     clip: { secs: 6, still: 5.8 },
   }),
 
   // Games & data
-  lab('tictactoe', { view: [480, 270], stage: '.flex-shrink-0', css: '[data-shot] { flex-direction: row !important; justify-content: center; gap: 48px !important } [data-shot] > :first-child, [data-shot] > button { display: none } [data-shot] > :last-child { flex-direction: column; gap: 14px !important }', clip: { secs: 5, still: 4.6, step: async (s, i) => { if (i % 22 === 6) await s.page.evaluate((n) => document.querySelectorAll('[data-shot] .grid button')[n]?.click(), [0, 1, 8][(i - 6) / 22] ?? 0) } } }),
-  lab('sql', { view: [576, 324], css: '[data-shot] > div > :first-child:not(:last-child), [data-shot] .flex-wrap, [data-shot] textarea ~ div:not(:has(table)), [data-shot] .mb-2 { display: none !important }', clip: { secs: 5, still: 4.8, step: typeAndRun(SQL, 50) } }),
-  lab('code', { view: [640, 360], css: '[data-shot] > .flex-wrap { display: none !important } [data-shot] textarea { min-height: 0 !important }', clip: { secs: 5, still: 4.8, step: typeAndRun(JS, 60) } }),
+  lab('tictactoe', { view: [480, 270], stage: '.lab-board', css: '[data-shot] { grid-template-columns: repeat(3, 76px) !important; place-content: center; gap: 8px !important }', clip: { secs: 5, still: 4.6, step: async (s, i) => { if (i % 22 === 6) await s.page.evaluate((n) => document.querySelectorAll('[data-shot] button')[n]?.click(), [0, 1, 8][(i - 6) / 22] ?? 0) } } }),
+  lab('sql', { view: [640, 360], css: '[data-shot] { padding: 12px; box-sizing: border-box; background: #14141b !important } [data-shot] > :last-child, [data-shot] textarea + div, [data-shot] .mt-5 > :first-child:not(:only-child) { display: none !important } [data-shot] .mt-5 { margin-top: 12px !important }', clip: { secs: 5, still: 4.8, step: typeAndRun(SQL, 50) } }),
+  lab('code', { view: [640, 360], css: '[data-shot] { padding: 14px; box-sizing: border-box; background: #14141b !important } [data-shot] > :first-child, [data-shot] p { display: none !important } [data-shot] > .grid { gap: 10px !important } [data-shot] textarea { height: 214px !important } [data-shot] .p-5 { min-height: 0 !important; padding: 10px 16px !important }', prep: (s) => s.click('Clear'), clip: { secs: 5, still: 4.8, step: typeAndRun(JS, 60) } }),
 
   // Science: the module's own map or chart, or a NASA photo (public domain).
   // Credits: src/data/cardPictures.js
