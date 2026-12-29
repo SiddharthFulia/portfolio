@@ -1,4 +1,5 @@
 @property --rail-pick { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --rail-below-nav { syntax: "<length>"; inherits: false; initial-value: 82px; }
 @property --rail-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --rail-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
 
@@ -185,6 +186,18 @@
 @keyframes roll-in { from { transform: translateY(var(--from)); opacity: 0; } }
 @keyframes roll-out { to { transform: translateY(var(--to)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .roll-digit > [data-old] { display: none; } }
+
+/* ── Staying in reach (SectionRail) ─────────────────────────────── */
+/* overflow-x: hidden on html and body turns sticky off, clip does not. */
+body:has(.rail-dock) { overflow-x: clip; }
+.rail-dock { --rail-below-nav: calc(var(--nav-bottom) + 8px); position: sticky; z-index: 30; top: 10px; }
+.rail-dock[data-below-nav] { top: var(--rail-below-nav); }
+.rail-dock > .rail { transition: background-color 240ms, box-shadow 240ms; }
+.rail-dock[data-stuck] > .rail {
+  background: rgb(var(--surface-1-c));
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 22px 40px -18px rgb(0 0 0 / 0.75);
+}
+[data-theme="light"] .rail-dock[data-stuck] > .rail { box-shadow: inset 0 1px 0 var(--glass-hi), 0 22px 36px -22px rgb(20 18 24 / 0.4); }
 
 .count-line { font-size: 14px; line-height: 20px; color: rgb(var(--ink-2-c)); }
 .count-line .roll { font-weight: 600; color: rgb(var(--ink-1-c)); }
