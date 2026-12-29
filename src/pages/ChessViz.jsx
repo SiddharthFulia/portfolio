@@ -45,7 +45,7 @@ export default function ChessViz() {
           <div>
             <div className='flex flex-wrap gap-x-5 gap-y-1.5 md:grid md:grid-cols-2 lg:flex'>
               {[
-                ['Language', 'C / JS', 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'],
+                ['Language', 'C / JS', 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_50%,rgb(var(--ink-1-c)))]'],
                 ['Search', 'Alpha-Beta Pruning', 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'],
                 ['Board', '10×12 Array', 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'],
                 ['Depth', 'Iterative Deepening', 'text-accent'],

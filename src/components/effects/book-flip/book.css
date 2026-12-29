@@ -90,7 +90,7 @@
 .bk-steps li::before { content: counter(step); flex: none; width: 1rem; font-family: theme('fontFamily.serif'); font-size: 1.375rem; line-height: 1.375rem; color: var(--accent); }
 .bk-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
 .bk-text a { transition: color 160ms; }
-.bk-links a { display: inline-flex; align-items: center; min-height: 2.25rem; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.bk-links a { display: inline-flex; align-items: center; min-height: 2.25rem; color: color-mix(in srgb, var(--accent) 82%, rgb(var(--ink-1-c))); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 @media (hover: hover) { .bk-contents a:hover { color: var(--accent); } }
 @media (pointer: coarse) { .bk-contents a, .bk-links a { min-height: 2.75rem; } }
 
@@ -147,7 +147,7 @@
 
 /* ── Drawings ── */
 .bk-figure { font-family: theme('fontFamily.sans'); }
-.bk-soft { fill: rgb(var(--ink-1-c) / 0.09); }
+.bk-soft { fill: color-mix(in srgb, rgb(var(--ink-1-c)) 9%, var(--paper)); }
 .bk-mid { fill: color-mix(in srgb, var(--accent) 34%, var(--paper)); }
 .bk-heat { fill: var(--accent); }
 .bk-paper { fill: var(--paper); }
@@ -162,7 +162,8 @@
 .bk-yes { stroke: var(--accent); }
 .bk-no { stroke: var(--rose); }
 .bk-yes-fill { fill: var(--accent); }
-.bk-no-fill { fill: var(--rose); }
+.bk-no-fill { fill: color-mix(in srgb, var(--rose) 82%, black); }
+[data-theme='dark'] .bk-no-fill { fill: var(--rose); }
 .bk-note, .bk-num { fill: rgb(var(--ink-2-c)); font-size: 13px; font-variant-numeric: tabular-nums; }
 .bk-num { fill: rgb(var(--ink-1-c)); font-size: 15px; font-weight: 600; }
 .bk-note.bk-on, .bk-num.bk-on { fill: var(--paper); font-weight: 700; }
@@ -183,6 +184,7 @@
   .book { perspective: 1500px; }
   .bk-text { min-height: 0; }
   .bk-text :is(h2, h3) { font-size: 1.8125rem; }
+  .bk-text h2 { font-size: min(1.8125rem, calc(var(--pw) * 0.079)); white-space: nowrap; } /* one line in any font, so nothing moves when ours arrives */
   .bk-figure { min-height: 4rem; max-height: 17rem; }
   .bk-page, .bk-page[data-side='left'] { --to: to right; padding: 1rem 1.25rem 2.25rem 1.875rem; gap: 1.25rem; justify-content: center; }
   .bk-shelf > .bk-page { margin-right: var(--pw); }
