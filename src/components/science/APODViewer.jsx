@@ -10,8 +10,9 @@ import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react
 import { fetchAPOD } from '../../api/nasa'
 import { InFront, ModuleHero, Stage, StageWait, SectionHeader, FriendlyError, DayBar, useDialog } from './ModuleShell'
 import { Result } from '../redesign/motion'
-import { Bone, Button } from '../ui'
+import { Bone, Button, OutsidePicture } from '../ui'
 import GestureHint from '../ui/GestureHint'
+import { DrawnSpace } from './drawn'
 
 const APOD_FIRST = '1995-06-16'
 const APOD_START = Date.parse(APOD_FIRST)
@@ -145,7 +146,7 @@ const DaysBefore = ({ date, onPick }) => {
                 <button key={d} type="button" disabled={!a} onClick={() => onPick(d)} className="group block min-w-0 self-start rounded-2xl text-left">
                   <span data-theme="dark" className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-surface-2">
                     {!a ? <span aria-hidden className="mo-sweep absolute inset-0" />
-                      : a.media_type === 'image' ? <img src={smaller(a.url, 640)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]" />
+                      : a.media_type === 'image' ? <OutsidePicture src={smaller(a.url, 640)} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]" fallback={<DrawnSpace name={d} />} />
                         : <span className="absolute inset-0 flex items-center justify-center text-ink-1"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="h-10 w-10"><path d="M8 5v14l11-7z" /></svg></span>}
                   </span>
                   <span className="mt-3 block text-sm tabular-nums text-ink-2">{nice(d, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
@@ -167,6 +168,7 @@ const APODViewer = () => {
   const [error, setError] = useState(null)
   const [showModal, setShowModal] = useState(false)
   const [pictureUp, setPictureUp] = useState(null) // the address that has arrived
+  const [pictureGone, setPictureGone] = useState(null) // the same for one that does not come
   const [updated, setUpdated] = useState(null)
   const pictureRef = useRef(null)
   const stageRef = useRef(null)
@@ -238,16 +240,23 @@ const APODViewer = () => {
                   <div aria-hidden className="absolute inset-0 overflow-hidden">
                     <img key={apod.url} src={smaller(apod.url, 480)} alt="" className={`h-full w-full scale-125 object-cover blur-2xl transition-opacity duration-700 ${pictureUp === apod.url ? 'opacity-50' : 'opacity-0'}`} />
                   </div>
-                  <button type="button" onClick={open} aria-label={`See ${apod.title} full size`} className="group absolute inset-0 flex cursor-zoom-in items-center justify-center p-0 sm:p-6">
-                    <img
-                      key={apod.url} data-main="" src={apod.url} alt={apod.title} onLoad={() => setPictureUp(apod.url)}
-                      className={`max-h-full max-w-full object-contain transition-opacity duration-500 sm:rounded-lg ${pictureUp === apod.url ? 'opacity-100' : 'opacity-0'}`}
+                  {pictureUp !== apod.url && <div aria-hidden className="absolute inset-0"><DrawnSpace large name={apod.date} /></div>}
+                  <button type="button" disabled={pictureUp !== apod.url} onClick={open} aria-label={`See ${apod.title} full size`} className="group absolute inset-0 block cursor-zoom-in p-0 disabled:cursor-default sm:p-6">
+                    <OutsidePicture
+                      key={apod.url} data-main="" src={apod.url} alt={apod.title} onLoad={() => setPictureUp(apod.url)} onGone={() => setPictureGone(apod.url)}
+                      className="apod-main h-full w-full"
                     />
-                    <span aria-hidden className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white transition-transform duration-200 group-hover:scale-110">
+                    <span aria-hidden className="absolute right-4 top-4 flex group-disabled:hidden h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white transition-transform duration-200 group-hover:scale-110">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
                     </span>
                   </button>
-                  {(loading || pictureUp !== apod.url) && <span aria-hidden className="mo-sweep pointer-events-none absolute inset-0 bg-white/[0.03]" />}
+                  {pictureUp === apod.url ? null : pictureGone === apod.url && !loading ? (
+                    <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-2xl bg-black/75 p-4 sm:inset-x-6 sm:bottom-6 sm:pl-6">
+                      <p role="status" className="min-w-0 flex-1 basis-56 text-body text-ink-1">NASA's picture is not coming through right now. The words about it are below.</p>
+                      <Button variant="secondary" className="min-h-[48px] !rounded-full !px-6" href={`https://apod.nasa.gov/apod/ap${apod.date.slice(2).replaceAll('-', '')}.html`} target="_blank" rel="noopener noreferrer">Open it at NASA</Button>
+                    </div>
+                  ) : <span aria-hidden className="mo-sweep pointer-events-none absolute inset-0 bg-white/[0.03]" />}
+                  {loading && pictureUp === apod.url && <span aria-hidden className="mo-sweep pointer-events-none absolute inset-0 bg-white/[0.03]" />}
                   <GestureHint
                     id="apod-zoom" of={pictureRef} steps={['tap']} over
                     say="Click the picture to see it full size." sayTouch="Tap the picture to see it full size."
