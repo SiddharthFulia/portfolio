@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react'
+import GestureHint from '../ui/GestureHint'
+
+const SWEEP = [130, 110] // px the hint's hand moves from the middle
 
 const ParticleCanvas = () => {
   const canvasRef = useRef()
+  const stirRef = useRef(null) // the hint's hand among the particles
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -32,6 +36,11 @@ const ParticleCanvas = () => {
       mouse.y = e.clientY - rect.top
     }
     const onLeave = () => { mouse.x = -9999; mouse.y = -9999 }
+    stirRef.current = (_, x, y) => {
+      if (!x && !y) { onLeave(); return }
+      mouse.x = canvas.width / 2 + x * SWEEP[0]
+      mouse.y = canvas.height / 2 + y * SWEEP[1]
+    }
     canvas.addEventListener('pointerdown', onMove)
     canvas.addEventListener('pointermove', onMove)
     canvas.addEventListener('pointerleave', onLeave)
@@ -96,10 +105,12 @@ const ParticleCanvas = () => {
   }, [])
 
   return (
-    <div className='relative rounded-xl overflow-hidden' style={{ height: '500px' }}>
-      <div className='absolute top-4 left-4 z-10 text-ink-2 text-xs bg-bg/80 px-3 py-1.5 rounded-full'>
-        Move the cursor (or a finger) to repel particles
-      </div>
+    <div className='relative rounded-xl overflow-hidden' style={{ height: '500px', '--sweep-x': `${SWEEP[0]}px`, '--sweep-y': `${SWEEP[1]}px` }}>
+      <GestureHint
+        id='lab-particles' of={canvasRef} steps={['sweep']} over bare className='inset-0 items-center'
+        say='Move the cursor over the particles to push them away.' sayTouch='Move a finger over the particles to push them away.'
+        act={(...at) => stirRef.current?.(...at)}
+      />
       <canvas ref={canvasRef} className='w-full h-full bg-bg' style={{ touchAction: 'pan-y' }} />
     </div>
   )
