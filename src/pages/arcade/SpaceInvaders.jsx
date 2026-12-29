@@ -18,13 +18,13 @@ import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'Wipe out every alien in the 5×11 grid before they either reach your line or blast you with bombs. Clearing all 55 aliens rolls the next wave.' },
-  { heading: 'Controls', body: '← / → or A / D moves your cannon. Z, ↑ or Enter fires a laser (only one bullet on screen at a time). Space pauses. Touch users get on-screen buttons.' },
-  { heading: 'Scoring', body: 'Top row (small squid) = 30 pts. Middle rows (crab) = 20 pts. Bottom rows (octopus) = 10 pts. The pink UFO awards a random 50–300 pt bonus when picked off.' },
+  { heading: 'Controls', body: '← / → or A / D moves your cannon. Z, ↑ or Enter fires; hold it to keep firing. At most two of your shots are in the air at once, so a miss costs you time. Space pauses. Touch users get on-screen buttons.' },
+  { heading: 'Scoring', body: 'Top row (small squid) = 30 pts. Middle rows (crab) = 20 pts. Bottom rows (octopus) = 10 pts. The pink UFO pays 50, 100, 150 or 300, you never know which.' },
   { heading: 'Bunkers', body: 'Four green bunkers sit above the player. They erode with every bullet (yours OR alien bombs) that hits them, so use them sparingly.' },
   { heading: 'Alien behaviour', body: 'The whole formation shifts side-to-side and steps down when it hits a wall. Aliens speed up as their numbers thin out. From level 3, some bombs are "smart bombs" that home in on you.' },
-  { heading: 'UFO', body: 'The pink saucer streaks across the top every 400–800 ticks. It is worth big points but never bombs you.' },
-  { heading: 'Lives', body: 'You start with 3 lives (4 on Easy). Getting bombed costs a life (and a small stun frame). Zero lives ends the game.' },
-  { heading: 'Difficulty', body: 'Easy slows the march, lowers bomb frequency and gives 4 lives. Hard doubles bomb rate, speeds the march, and raises smart-bomb chance. Custom exposes march speed, fire rate, UFO frequency and bunker HP.' },
+  { heading: 'UFO', body: 'The pink saucer crosses the top every 12 to 23 seconds on Medium, more often on Hard. It is worth big points and never bombs you.' },
+  { heading: 'Lives', body: 'You start with 3 lives (4 on Easy). Getting bombed costs a life, then your cannon blinks and nothing can hurt it for a second and a half. Zero lives ends the game.' },
+  { heading: 'Difficulty', body: 'Easy slows the march, lowers bomb frequency and gives 4 lives. Hard nearly doubles the bombs, speeds up the march, gives you weaker bunkers and brings the UFO more often. Custom exposes march speed, fire rate, UFO frequency and bunker HP.' },
 ]
 
 const DIFFICULTIES = {
