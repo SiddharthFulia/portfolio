@@ -7,7 +7,8 @@
 // again; its fingerprint is how the server recognises it.
 import * as api from '../../api/editor';
 import { probeFile } from './probe';
-import { seconds, bytes as words } from './doc';
+import { seconds } from './doc';
+import { refusal } from './room';
 
 const PARALLEL = 4;
 const CHUNK = 4 * 1024 * 1024;
@@ -204,11 +205,15 @@ export const uploads = {
    */
   async add(file) {
     if (!file.size) throw new Error(`"${file.name}" is empty.`);
-    if (limits && file.size > limits.maxFileBytes) throw new Error(`"${file.name}" is ${words(file.size)}. One file can be up to ${words(limits.maxFileBytes)}.`);
+    const no = await refusal(file, limits);
+    if (no) throw new Error(no);
     const [print, about] = await Promise.all([fingerprint(file), probeFile(file)]);
     if (!about.kind) throw new Error(`"${file.name}" isn't a video, sound or picture file.`);
     if (limits?.maxMediaSec && about.durationSec > limits.maxMediaSec + 1) throw new Error(`"${file.name}" is ${seconds(about.durationSec)} long. One file can be up to ${seconds(limits.maxMediaSec)}. Cut it into parts first.`);
-    const { media, received = [] } = await api.startUpload({ name: file.name, bytes: file.size, type: file.type || about.type, fingerprint: print });
+    const { media, received = [] } = await api.startUpload({ name: file.name, bytes: file.size, type: file.type || about.type, fingerprint: print })
+      .catch((err) => { throw Object.assign(err, { message: `"${file.name}" wasn't added. ${err.message}` }); });
+    // The next file of the same choice has that much less.
+    if (limits && media.status === 'uploading' && !received.length) limits = { ...limits, usedBytes: limits.usedBytes + file.size, roomBytes: limits.roomBytes === undefined ? undefined : Math.max(0, limits.roomBytes - file.size) };
 
     if (about.playable && !local.has(media.id)) local.set(media.id, { url: URL.createObjectURL(file), file });
     const known = media.status === 'ready' || media.status === 'processing';
