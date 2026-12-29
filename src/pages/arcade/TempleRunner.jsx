@@ -16,7 +16,10 @@
 // under `arcade.temple.upgrades` (JSON).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Check, Circle } from 'lucide-react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -348,7 +351,7 @@ export default function TempleRunner() {
         s.gemCount += 1
         s.monkeyProx -= 0.1
         setGems(s.gemCount)
-        s.floaters.push({ x: laneX(g.lane), y: LOGICAL_H * 0.5, t: 0, text: '💎 +25' })
+        s.floaters.push({ x: laneX(g.lane), y: LOGICAL_H * 0.5, t: 0, text: 'Gem +25' })
         s.distance += 25   // bonus metres
         sfx.win()
       }
@@ -394,7 +397,7 @@ export default function TempleRunner() {
     const level = levelAt(s.distance)
     if (level > s.level) {
       s.level = level
-      s.floaters.push({ x: LOGICAL_W / 2, y: 170, t: 0, text: `LEVEL ${level}` })
+      s.floaters.push({ x: LOGICAL_W / 2, y: 170, t: 0, text: `Level ${level}` })
       sfx.win()
     }
 
@@ -430,39 +433,27 @@ export default function TempleRunner() {
   }
 
   const overlay = status === 'over' && gameOver ? (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-auto">
-      <div className="bg-slate-900/95 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-md w-full">
-        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">You {gameOver.cause}</div>
-        <div className="text-ink-1 text-3xl font-bold mb-1">{gameOver.score}m</div>
-        <div className="text-ink-1/60 text-xs mb-3">Best: {best}m · {gameOver.coins} coins · {gameOver.gems} gems</div>
-
-        <div className="text-left text-ink-1/80 text-sm mb-4">
-          <div className="text-ink-1/50 text-[10px] uppercase tracking-widest mb-2">Missions this run</div>
-          <ul className="space-y-1">
-            {missions.map((mi) => (
-              <li key={mi.id} className="flex items-center justify-between text-xs">
-                <span className={mi.done ? 'text-emerald-300' : 'text-ink-1/60'}>
-                  {mi.done ? '✓' : '·'} {mi.label}
-                </span>
-                <span className="text-ink-1/40 tabular-nums">
-                  {Math.min(mi.target, Math.floor(mi.progress))}/{mi.target}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {(upgrades.gems || 0) > 0 && (
-            <div className="text-[10px] text-fuchsia-300 mt-3">
-              Permanent: +{Math.round(((upgrades.speedBonus || 0) * 100))}% speed · {upgrades.gems || 0} missions completed
-            </div>
-          )}
-        </div>
-
-        <button type="button" onClick={reset}
-          className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-amber-400 to-rose-500 text-slate-900 hover:brightness-110 transition">
-          Run again
-        </button>
-      </div>
-    </div>
+    <GameOverlay
+      title={`You ${gameOver.cause}`}
+      text={`${gameOver.coins} coins and ${gameOver.gems} gems`}
+      stats={[['Distance', `${gameOver.score.toLocaleString()} m`], ['Best', `${best.toLocaleString()} m`]]}
+      action="Run again" onAction={reset}
+    >
+      <ul className="w-full max-w-xs space-y-1.5 text-left text-sm">
+        {missions.map((mi) => (
+          <li key={mi.id} className="flex items-center gap-2 text-ink-2">
+            {mi.done ? <Check size={16} className="shrink-0 text-emerald-300" aria-label="Done" /> : <Circle size={16} className="shrink-0 text-ink-3" aria-hidden="true" />}
+            <span className={mi.done ? 'text-emerald-300' : ''}>{mi.label}</span>
+            <span className="ml-auto tabular-nums">{Math.min(mi.target, Math.floor(mi.progress))}/{mi.target}</span>
+          </li>
+        ))}
+      </ul>
+      {(upgrades.gems || 0) > 0 && (
+        <p className="text-sm text-ink-2">
+          {upgrades.gems} missions done so far: you run {Math.round((upgrades.speedBonus || 0) * 100)}% faster for good.
+        </p>
+      )}
+    </GameOverlay>
   ) : null
 
   return (
@@ -509,7 +500,7 @@ export default function TempleRunner() {
         { key: '↑', label: 'Jump' },
         { key: '↓', label: 'Slide' },
         { key: 'Shift', label: 'Sprint' },
-        { key: 'Swipe', label: 'All (mobile)' },
+        { key: 'Swipe', label: 'Turn, change lane, jump or slide' },
         { key: 'P', label: 'Pause' },
         { key: 'R', label: 'Restart' },
       ]}
@@ -521,8 +512,8 @@ export default function TempleRunner() {
               <div key={mi.id}
                    className={`px-3 py-2 rounded-lg border ${mi.done ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200' : 'border-line bg-white/5 text-ink-1/70'}`}>
                 <div className="flex items-center justify-between">
-                  <span>{mi.done ? '✓' : '·'} {mi.label}</span>
-                  <span className="text-ink-1/50 tabular-nums">
+                  <span className="inline-flex items-center gap-1.5">{mi.done ? <Check size={14} role="img" aria-label="Done" /> : <Circle size={14} aria-hidden="true" />}{mi.label}</span>
+                  <span className="text-ink-2 tabular-nums">
                     {Math.min(mi.target, Math.floor(mi.progress))}/{mi.target}
                   </span>
                 </div>
@@ -536,6 +527,7 @@ export default function TempleRunner() {
         ref={canvasRef}
         style={{ ...fitBoard(3, 4), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint title="Race the monkey" text="Turn at the corners, jump the gaps, slide under the vines." tap="Swipe to start" keys="Press an arrow key to start" />}
     </GameShell>
   )
 }
@@ -714,19 +706,6 @@ function draw(ctx, canvas, s, status, reduced) {
     ctx.fillText(fl.text, fl.x, fl.y)
   }
   ctx.globalAlpha = 1
-
-  if (status === 'ready') {
-    ctx.fillStyle = 'rgba(0,0,0,0.55)'
-    ctx.fillRect(30, LOGICAL_H / 2 - 70, LOGICAL_W - 60, 140)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#fff'
-    ctx.font = 'bold 22px system-ui, sans-serif'
-    ctx.fillText('Race the monkey', LOGICAL_W / 2, LOGICAL_H / 2 - 20)
-    ctx.font = '13px system-ui, sans-serif'
-    ctx.fillStyle = 'rgba(255,255,255,0.8)'
-    ctx.fillText('Arrows / swipe. Turn at corners. Jump gaps. Slide under vines.', LOGICAL_W / 2, LOGICAL_H / 2 + 6)
-    ctx.fillText('Each mission makes your later runs faster.', LOGICAL_W / 2, LOGICAL_H / 2 + 26)
-  }
 
   ctx.restore()
 }

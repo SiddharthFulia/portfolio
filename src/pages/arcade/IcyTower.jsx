@@ -14,7 +14,9 @@
 // under `arcade.icy.best`.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -354,17 +356,7 @@ export default function IcyTower() {
   }
 
   const overlay = status === 'over' && gameOver ? (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="bg-slate-900/90 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-[80%]">
-        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">Toasted</div>
-        <div className="text-ink-1 text-3xl font-bold mb-2">Floor: {gameOver.score}</div>
-        <div className="text-ink-1/60 text-xs mb-4">Best floor: {best}</div>
-        <button type="button" onClick={reset}
-          className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-cyan-400 to-fuchsia-400 text-slate-900 hover:brightness-110 transition">
-          Climb again
-        </button>
-      </div>
-    </div>
+    <GameOverlay title="Toasted" stats={[['Floor', gameOver.score.toLocaleString()], ['Best floor', best.toLocaleString()]]} action="Climb again" onAction={reset} />
   ) : null
 
   return (
@@ -373,7 +365,6 @@ export default function IcyTower() {
       category="Runner"
       score={score}
       best={best}
-      level={1 + Math.floor(score / 20)}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
@@ -396,8 +387,8 @@ export default function IcyTower() {
       controls={[
         { key: '←/→', label: 'Move' },
         { key: 'Space / ↑', label: 'Jump / wall-jump' },
-        { key: 'Tap L/R', label: 'Move (mobile)' },
-        { key: 'Tap top', label: 'Jump (mobile)' },
+        { key: 'Tap L/R', label: 'Move' },
+        { key: 'Tap top', label: 'Jump' },
         { key: 'P', label: 'Pause' },
         { key: 'R', label: 'Restart' },
       ]}
@@ -406,6 +397,7 @@ export default function IcyTower() {
         ref={canvasRef}
         style={{ ...fitBoard(5, 8), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint title="Wall-jump to climb" text="Jump from wall to wall for combos. The fire is right behind you." tap="Tap the top to jump, a side to move" keys="Press Space to jump" />}
     </GameShell>
   )
 }
@@ -502,18 +494,6 @@ function draw(ctx, canvas, s, status, reduced) {
   ctx.lineWidth = 3
   ctx.strokeText(`Floor ${s.floor}`, 44, 30)
   ctx.fillText(`Floor ${s.floor}`, 44, 30)
-
-  if (status === 'ready') {
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'
-    ctx.fillRect(WALL_W + 8, LOGICAL_H / 2 - 60, LOGICAL_W - 2 * WALL_W - 16, 120)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#fff'
-    ctx.font = 'bold 22px system-ui, sans-serif'
-    ctx.fillText('Wall-jump to climb', LOGICAL_W / 2, LOGICAL_H / 2 - 10)
-    ctx.font = '13px system-ui, sans-serif'
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'
-    ctx.fillText('Space to jump. Chain both walls for combos. Fire chases.', LOGICAL_W / 2, LOGICAL_H / 2 + 18)
-  }
 
   ctx.restore()
 }

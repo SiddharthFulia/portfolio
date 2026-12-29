@@ -265,8 +265,6 @@ export default function HandTracking() {
   useEffect(() => { activeFilterIdRef.current = activeFilterId }, [activeFilterId])
   useEffect(() => { userPickedFilterRef.current = userPickedFilter }, [userPickedFilter])
 
-  useEffect(() => { document.title = 'Hand Tracking · Sid' }, [])
-
   // Load MediaPipe HandLandmarker on mount (and again on a retry).
   useEffect(() => {
     let cancelled = false

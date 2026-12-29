@@ -4,7 +4,7 @@
 // a way home. Uses the shared page header (SplitHeading) so even the error surface feels designed.
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ROUTES, CATEGORIES, searchText, toolRoutes } from '../data/routes'
+import { ROUTES, CATEGORIES, search, toolRoutes } from '../data/routes'
 import Button from '../components/ui/Button'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -13,7 +13,7 @@ import Reveal from '../components/redesign/motion/Reveal'
 import { Arrive } from '../components/redesign/motion'
 
 const hueFor = (r) => CATEGORIES.find((c) => c.id === r.cat)?.hue ?? 'var(--accent)'
-const catLabel = (r) => CATEGORIES.find((c) => c.id === r.cat)?.label ?? 'Page'
+const catLabel = (r) => r.kind ?? CATEGORIES.find((c) => c.id === r.cat)?.label ?? 'Page'
 
 export default function NotFound() {
   const { pathname } = useLocation()
@@ -23,11 +23,10 @@ export default function NotFound() {
   // Unknown URLs can share a section's title prefix, so set it per path.
   useEffect(() => { document.title = 'Page not found · Sid' }, [pathname])
 
-  const results = useMemo(() => {
-    const query = q.trim().toLowerCase()
-    if (!query) return ROUTES
-    return ROUTES.filter((r) => searchText(r).includes(query))
-  }, [q])
+  // Every game, demo, topic and module too, once their lists are here.
+  const [more, setMore] = useState([])
+  useEffect(() => { import('../data/collections').then((m) => setMore(m.COLLECTION_ITEMS), () => {}) }, [])
+  const results = useMemo(() => (q.trim() ? search(q, [...ROUTES, ...more]).slice(0, 60) : ROUTES), [q, more])
 
   const surprise = () => {
     const pick = toolRoutes[Math.floor(Math.random() * toolRoutes.length)]
@@ -61,7 +60,7 @@ export default function NotFound() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search pages… chess, video, NASA, QR"
+              placeholder="Search… chess, video, tetris, NASA"
               autoFocus
               className="glass-surface w-full min-h-[48px] rounded-full py-3 pl-11 pr-4 text-[15px] text-ink-1 outline-none placeholder:text-ink-3 focus:border-accent/60"
             />
@@ -96,7 +95,6 @@ export default function NotFound() {
                   </span>
                   <span className="text-[16px] font-semibold leading-tight text-ink-1">{r.title}</span>
                   <span className="text-[13px] leading-snug text-ink-3">{r.blurb}</span>
-                  <span className="mt-auto pt-1 font-mono text-[11px] text-ink-3">{r.path}</span>
                 </GlassCard>
               </div>
             ))}

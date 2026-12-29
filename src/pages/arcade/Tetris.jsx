@@ -545,18 +545,10 @@ export default function Tetris() {
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lines</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{s.lines}</span>
           </div>
-          {s.combo > 0 && (
-            <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Combo</span>
-              <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">×{s.combo}</span>
-            </div>
-          )}
-          {s.b2b && (
-            <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bonus</span>
-              <span className="text-sm font-semibold text-amber-200">B2B</span>
-            </div>
-          )}
+          <div className="flex flex-col items-start">
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Combo</span>
+            <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">×{Math.max(0, s.combo)}{s.b2b && <span className="ml-2 text-sm text-amber-200">back to back</span>}</span>
+          </div>
         </>
       }
       soundOn={soundOn}

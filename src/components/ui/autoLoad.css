@@ -2,6 +2,7 @@
    height of the first card, afterwards its own. */
 .al-list > * { content-visibility: auto; contain-intrinsic-block-size: auto var(--al-h, 200px); }
 .al-list > [data-head] { content-visibility: visible; }
+.al-list > [data-far] { content-visibility: hidden; }
 .al-masonry { position: relative; }
 
 .al-bone { min-height: var(--al-h, 0); border: 1px solid var(--line); border-radius: 12px; background: rgb(var(--surface-1-c)); }
@@ -16,7 +17,15 @@
 
 .al-stop { display: flex; flex-direction: column; align-items: center; gap: 0.875rem; padding: 2rem 0 0.5rem; }
 .al-stop .ant-btn { min-height: 44px; padding-inline: 1.5rem; }
-.al-stop .al-end { width: 100%; padding: 0; }
+
+.al-wait { display: flex; align-items: center; gap: 1rem; width: fit-content; max-width: 100%; margin: 0 auto 1.5rem; padding: 0.75rem 1.5rem 0.75rem 0.75rem; border: 1px solid rgb(var(--accent-c) / 0.35); border-radius: 999px; background: linear-gradient(100deg, rgb(var(--accent-c) / 0.12), rgb(var(--surface-1-c)) 60%); }
+.al-foot .al-wait { margin: 1.5rem auto 0; }
+.al-wait p { display: block; margin: 0; color: rgb(var(--ink-2-c)); font-size: 0.875rem; line-height: 1.4; white-space: normal; }
+.al-wait strong { display: block; color: rgb(var(--ink-1-c)); font-size: 1rem; font-weight: 600; }
+.al-clock { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; }
+.al-clock svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: rgb(var(--ink-1-c) / 0.12); stroke-width: 2.5; }
+.al-clock circle + circle { stroke: rgb(var(--accent-c)); stroke-dasharray: 100; stroke-linecap: round; }
+.al-clock b { font-size: 0.875rem; font-weight: 600; color: rgb(var(--ink-1-c)); font-variant-numeric: tabular-nums; }
 
 .al-end { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1.25rem; max-width: 34rem; margin-inline: auto; padding: 2.25rem 0 0.75rem; }
 .al-end > i { height: 1px; background: linear-gradient(90deg, transparent, rgb(var(--accent-c) / 0.7)); transform-origin: 100% 50%; }

@@ -36,9 +36,11 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
   const sfx = useRef(getSfx()).current
 
   const { mode, puzzle, marks, past, next, seconds, hints, revealed } = game
+  const show = (v) => (v == null ? '—' : rank === 'moves' ? String(v) : clock(v))
   const won = useMemo(() => solved(puzzle, marks), [solved, puzzle, marks])
   const moves = past.length
   const [best, setBest] = useState(() => read(bestKey(mode)))
+  const [record, setRecord] = useState(null) // the new best of this puzzle, for the shell
 
   useEffect(() => { sfx.setEnabled(soundOn) }, [sfx, soundOn])
   useEffect(() => { setBest(read(bestKey(mode))) }, [mode]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -60,7 +62,10 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
   useEffect(() => {
     if (won && !wasWon.current && !revealed) {
       sfx.win()
-      if (best == null || result < best) { setBest(result); write(bestKey(mode), result) }
+      if (best == null || result < best) {
+        setBest(result); write(bestKey(mode), result)
+        setRecord({ label: rank === 'moves' ? 'Your fewest moves' : 'New best time', was: best == null ? null : show(best) })
+      }
     }
     wasWon.current = won
   }, [won]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -79,13 +84,12 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
 
   const undo = useCallback(() => { setMessage(''); setGame((g) => (g.past.length && !solved(g.puzzle, g.marks) ? { ...g, marks: g.past[g.past.length - 1], past: g.past.slice(0, -1), next: [g.marks, ...g.next], stroke: null } : g)) }, [solved])
   const redo = useCallback(() => { setMessage(''); setGame((g) => (g.next.length ? { ...g, marks: g.next[0], past: [...g.past, g.marks], next: g.next.slice(1), stroke: null } : g)) }, [])
-  const open = (m, p) => { setMessage(''); setGame(fresh(m, p)) }
+  const open = (m, p) => { setMessage(''); setRecord(null); setGame(fresh(m, p)) }
 
   // A hint is a move the game makes for you, plus a line saying why.
   const hint = useCallback((change, why) => { play(change); setGame((g) => ({ ...g, hints: g.hints + 1 })); if (why) setMessage(why) }, [play])
   const reveal = useCallback((answer) => { play(answer); setGame((g) => ({ ...g, revealed: true })) }, [play])
 
-  const show = (v) => (v == null ? '—' : rank === 'moves' ? String(v) : clock(v))
   return {
     mode, puzzle, marks, moves, seconds, hints, best, won, revealed, message, sfx,
     canUndo: moves > 0 && !won, canRedo: next.length > 0,
@@ -95,7 +99,7 @@ export default function usePuzzle({ slug, deal, start, solved, rank = 'time', mo
     result: show(result), bestResult: show(best), rank,
     // Spread into <GameShell>.
     shell: {
-      slug, category: 'Puzzle', trackBest: false, ownEndScreen: true,
+      slug, category: 'Puzzle', trackBest: false, newBest: record, ownEndScreen: true,
       score: show(result), scoreLabel: rank === 'moves' ? 'Moves' : 'Time',
       best: show(best), bestLabel: rank === 'moves' ? 'Fewest moves' : 'Best time',
       status: won ? 'won' : 'playing',
