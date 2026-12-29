@@ -34,7 +34,7 @@ function FaceOutline({ hue }) {
 export default function CameraPermission({
   icon = 'hand',
   title = 'Camera needed',
-  note = 'Everything runs locally in your browser — frames never leave your device.',
+  note = 'The picture is read in your browser and never leaves this device.',
   buttonLabel = 'Start camera',
   error = null,
   loading = false,
@@ -50,7 +50,7 @@ export default function CameraPermission({
   const taken = !denied && /in use|could not start video|notreadable/i.test(said)
   const Illustration = icon === 'face' ? FaceOutline : HandOutline
   return (
-    <div data-lenis-prevent className={`absolute inset-0 z-10 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-bg/75 p-3 backdrop-blur-md sm:p-4 ${className}`}>
+    <div data-lenis-prevent data-camera-screen className={`absolute inset-0 z-10 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-bg/75 p-3 backdrop-blur-md sm:p-4 ${className}`}>
       {error ? (
         <div role="alert" className="w-full max-w-[420px] text-ink-1">
           <Draw on={said}>

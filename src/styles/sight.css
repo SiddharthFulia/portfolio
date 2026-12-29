@@ -76,5 +76,10 @@
 .sight-filter canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 16px; background: #07070c; box-shadow: 0 0 0 1px var(--line-strong); transition: scale 260ms var(--ease-out); }
 .sight-filter:hover canvas { scale: 1.03; }
 .sight-filter[aria-pressed="true"] canvas { box-shadow: 0 0 0 3px var(--accent); }
-.sight-filter > span { display: block; margin-top: 8px; font-size: 13.5px; font-weight: 500; line-height: 1.15; }
+.sight-filter > span { display: block; white-space: normal !important; margin-top: 8px; font-size: 13.5px; font-weight: 500; line-height: 1.15; }
 .sight-filter[aria-pressed="true"] > span { color: rgb(var(--ink-1-c)); font-weight: 600; }
+
+/* The refused or missing camera needs more room than a wide picture has on a phone. */
+@media (max-width: 640px) {
+  .sight-stage:has([data-camera-screen]) { aspect-ratio: auto !important; min-height: 380px; }
+}
