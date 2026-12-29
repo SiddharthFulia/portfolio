@@ -10,7 +10,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import RouteErrorBoundary from "../../components/RouteErrorBoundary";
 import AISubNav from "../../components/ai/AISubNav";
 import { PageBoot } from "../../components/loaders";
-import { isChatPath, listedTools, matchAI } from "../../data/aiStudios";
+import { isChatPath, isEditorPath, listedTools, matchAI } from "../../data/aiStudios";
 import "../../styles/ai.css";
 
 export default function AISection() {
@@ -21,7 +21,7 @@ export default function AISection() {
 
   return (
     <div className="ai-section bg-bg text-ink-1" data-tools={hasTools ? "" : undefined}>
-      <AISubNav />
+      {!isEditorPath(pathname) && <AISubNav />}
       <RouteErrorBoundary key={pageKey}>
         <Suspense fallback={<PageBoot />}>
           <Outlet />

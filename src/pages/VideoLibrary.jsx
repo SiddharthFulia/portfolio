@@ -1,4 +1,6 @@
-// /ai/video/edit/library — Library of saved video-editor exports.
+// /ai/video/edit/library — finished exports of this browser's projects
+// (components/editor/FinishedList.jsx), and below them the older saved
+// edits, which belong to everybody:
 //
 // - Anonymous: sees only public uploads (vault=0).
 // - Vault-unlocked: sees public + private rows + can delete (single +
@@ -32,6 +34,7 @@ import VideoLightbox from "../components/aiVideo/VideoLightbox";
 import saveVideo from "../components/aiVideo/saveVideo";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import EmptyState from "../components/redesign/studio/EmptyState";
+import FinishedList from "../components/editor/FinishedList";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -161,7 +164,7 @@ export default function VideoLibrary() {
   const deleteOne = (id, title) => {
     Modal.confirm({
       title: `Delete "${title}"?`,
-      content: "Removes the MP4 + poster from the BE. This cannot be undone.",
+      content: "The video is deleted for everybody. This cannot be undone.",
       okText: "Delete",
       okButtonProps: { danger: true },
       onOk: async () => {
@@ -183,7 +186,7 @@ export default function VideoLibrary() {
     if (ids.length === 0) return;
     Modal.confirm({
       title: `Delete ${ids.length} video${ids.length === 1 ? "" : "s"}?`,
-      content: "Removes the MP4 + poster from the BE for every selected row. Cannot be undone.",
+      content: "The selected videos are deleted for everybody. This cannot be undone.",
       okText: "Delete all",
       okButtonProps: { danger: true },
       onOk: async () => {
@@ -213,9 +216,23 @@ export default function VideoLibrary() {
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
-              My <span className="serif-accent text-grad">library</span>
+              Finished <span className="serif-accent text-grad">videos</span>
             </h1>
-            <p className="mt-3 text-sm text-ink-2 flex items-center gap-3 flex-wrap">
+          </div>
+          <button
+            onClick={() => navigate("/ai/video/edit")}
+            className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl bg-accent text-accent-ink hover:opacity-90 text-sm font-semibold transition-opacity"
+          >
+            <ScissorOutlined /> Projects
+          </button>
+        </header>
+
+        <FinishedList />
+
+        <div className="mt-14 mb-5 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight text-ink-1">Saved edits</h2>
+            <p className="mt-2 text-sm text-ink-2 flex items-center gap-3 flex-wrap">
               <span>{total} total</span>
               <span>·</span>
               <span>{publicCount} public</span>
@@ -226,7 +243,7 @@ export default function VideoLibrary() {
                 </>
               ) : (
                 <span className="inline-flex items-center gap-1 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]">
-                  <LockOutlined /> Private items hidden — unlock vault to see them
+                  <LockOutlined /> Private ones are hidden until you unlock the vault
                 </span>
               )}
             </p>
@@ -249,12 +266,6 @@ export default function VideoLibrary() {
               {importing ? "Importing…" : "Import from device"}
             </button>
             <button
-              onClick={() => navigate("/ai/video/edit")}
-              className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl bg-accent-rose hover:opacity-90 text-gray-950 text-sm font-semibold transition-colors"
-            >
-              <ScissorOutlined /> New edit
-            </button>
-            <button
               onClick={fetchList}
               title="Refresh"
               aria-label="Refresh"
@@ -264,7 +275,7 @@ export default function VideoLibrary() {
               <ReloadOutlined spin={refreshing} />
             </button>
           </div>
-        </header>
+        </div>
 
         {/* Multi-select control row */}
         {items.length > 0 && (
@@ -301,8 +312,7 @@ export default function VideoLibrary() {
           <EmptyState
             icon={<AppstoreOutlined />}
             title="No saved edits yet"
-            hint="Click New edit, drop clips into the editor, export with Save to library — finished cuts appear here."
-            example={'Try: trim a phone clip to 15s and add a music bed'}
+            hint="Videos imported from a device appear here, visible to everybody who opens this page."
           />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
