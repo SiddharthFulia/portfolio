@@ -5,7 +5,7 @@
 @tailwind utilities;
 
 body {
-  font-family: "Work Sans", sans-serif;
+  font-family: "Work Sans", "Work Sans Fallback", sans-serif;
   /* hidden would make the body a scroll container of its own, and nothing
      inside could stick to the window. Old browsers without clip keep it. */
   overflow-x: hidden;
