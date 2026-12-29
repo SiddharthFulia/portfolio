@@ -105,7 +105,7 @@ const Card = memo(function Card({ q, kept, onKeep, onOpen }) {
   return (
     <figure className="rounded-card bg-surface-1 p-6 pb-3">
       <blockquote>
-        <button type="button" onClick={() => onOpen(q)} title="Show it large" className={`serif-accent block w-full break-words text-left leading-[1.2] text-ink-1 transition-colors hover:text-accent ${n < 70 ? 'text-[2rem]' : n < 140 ? 'text-[1.625rem]' : 'text-[1.375rem]'}`}>{q.content}</button>
+        <button type="button" onClick={() => onOpen(q)} title="Show it large" className={`serif-accent block min-h-[44px] w-full break-words text-left leading-[1.2] text-ink-1 transition-colors hover:text-accent ${n < 70 ? 'text-[2rem]' : n < 140 ? 'text-[1.625rem]' : 'text-[1.375rem]'}`}>{q.content}</button>
       </blockquote>
       <figcaption className="mt-4 flex items-center justify-between gap-2">
         <span className="min-w-0 break-words text-[0.9375rem] font-medium text-ink-2">{q.author}</span>
