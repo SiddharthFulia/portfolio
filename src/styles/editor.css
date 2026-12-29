@@ -377,6 +377,7 @@ input.ed-track-name { height: 26px; padding: 0 6px; border: 0; border-radius: 6p
 @starting-style { .ed-dialog[open] { opacity: 0; transform: translateY(10px) scale(0.985); } }
 .ed-dialog::backdrop { background: rgb(6 6 10 / 0.55); }
 .ed-dialog-box { display: flex; flex-direction: column; max-height: inherit; }
+.ed-dialog h2:focus { outline: none; }
 .ed-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 8px 20px; }
 .ed-dialog-head h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
 .ed-dialog-body { padding: 4px 20px 20px; overflow-y: auto; overscroll-behavior: contain; }

@@ -150,9 +150,14 @@ export function Dialog({ open, onClose, title, children, footer, wide, className
   if (open && !mounted) setMounted(true);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (open && el && !el.open) el.showModal();
+    if (open && el && !el.open) {
+      const asked = el.contains(document.activeElement) ? document.activeElement : null;   // a field with autoFocus
+      el.showModal();
+      // Otherwise the browser would pick the close button.
+      (asked || document.getElementById(titleId))?.focus({ preventScroll: true });
+    }
     if (!open && el?.open) el.close();
-  }, [open, mounted]);
+  }, [open, mounted, titleId]);
   useEffect(() => {
     if (open || !mounted) return undefined;
     const t = setTimeout(() => setMounted(false), 200);
@@ -171,7 +176,7 @@ export function Dialog({ open, onClose, title, children, footer, wide, className
     >
       <div className="ed-dialog-box">
         <header className={hideTitle ? 'sr-only' : 'ed-dialog-head'}>
-          <h2 id={titleId}>{shown.title}</h2>
+          <h2 id={titleId} tabIndex={-1}>{shown.title}</h2>
           {!hideTitle && <IconBtn label="Close" icon={X} onClick={onClose} tip={false} />}
         </header>
         <div className="ed-dialog-body">{shown.children}</div>
