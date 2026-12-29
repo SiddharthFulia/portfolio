@@ -4,6 +4,7 @@
 // tiny bell-ish sparkline centred on the predicted age purely for visual
 // interest, then footer the raw payload.
 
+import { Roll } from '../../redesign/motion'
 import { HeroLine, Chip, CollapseRawJson } from './_shared.jsx'
 
 export default function AgeViz({ data }) {
@@ -14,7 +15,7 @@ export default function AgeViz({ data }) {
     <div>
       <HeroLine
         eyebrow={`Predicted for “${data.name || '—'}”`}
-        value={<><span className='text-3xl'>{age ?? '—'}</span> <span className='text-xs text-ink-2 font-normal'>years</span></>}
+        value={<><span className='text-3xl'><Roll value={age ?? '—'} /></span> <span className='text-xs text-ink-2 font-normal'>years</span></>}
         sub={data.count ? `based on ${data.count.toLocaleString()} samples` : null}
         right={<Chip tone='amber'>age</Chip>}
       />
@@ -25,7 +26,7 @@ export default function AgeViz({ data }) {
           const active = dist < 6
           return (
             <div key={peak} className='flex-1 flex flex-col items-center gap-1'>
-              <div className={`w-full rounded-t ${active ? 'bg-amber-400' : 'bg-ink-1/15'}`} style={{ height: `${h}px` }} />
+              <div data-grow className={`w-full rounded-t ${active ? 'bg-amber-400' : 'bg-ink-1/15'}`} style={{ height: `${h}px` }} />
               <span className='text-[9px] text-ink-3'>{peak}</span>
             </div>
           )

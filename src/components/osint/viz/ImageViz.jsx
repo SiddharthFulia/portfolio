@@ -3,6 +3,7 @@
 // picsum /v2/list returns an array of { id, author, width, height, url, download_url }.
 // We show every returned image in a small scrollable grid.
 
+import { Arrive } from '../../redesign/motion'
 import { HeroLine, CollapseRawJson } from './_shared.jsx'
 
 export default function ImageViz({ data }) {
@@ -22,6 +23,7 @@ export default function ImageViz({ data }) {
         value={`${list.length} images`}
         sub='Public-domain placeholder gallery'
       />
+      <Arrive how='photo'>
       <div className='grid grid-cols-3 gap-1.5 max-h-64 overflow-y-auto' data-lenis-prevent>
         {list.map((img) => (
           <div key={img.id} className='relative rounded overflow-hidden border border-white/5 group'>
@@ -37,6 +39,7 @@ export default function ImageViz({ data }) {
           </div>
         ))}
       </div>
+      </Arrive>
       <CollapseRawJson data={data} />
     </div>
   )

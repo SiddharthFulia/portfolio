@@ -5,6 +5,7 @@
 // weather_code: [] } }. We show the current block big + a compact 12-hour
 // temperature strip.
 
+import { Roll } from '../../redesign/motion'
 import { HeroLine, Chip, CollapseRawJson } from './_shared.jsx'
 
 // WMO weather code → short label + emoji. Compact mapping — good enough for
@@ -47,7 +48,7 @@ export default function WeatherViz({ data }) {
     <div>
       <HeroLine
         eyebrow='Now'
-        value={<><span className='text-3xl'>{Math.round(c.temperature_2m)}°</span> <span className='text-xs text-ink-2 font-normal'>{data.current_units?.temperature_2m || 'C'}</span></>}
+        value={<><span className='text-3xl'><Roll value={`${Math.round(c.temperature_2m)}°`} /></span> <span className='text-xs text-ink-2 font-normal'>{data.current_units?.temperature_2m || 'C'}</span></>}
         sub={`Humidity ${c.relative_humidity_2m}% · Wind ${c.wind_speed_10m} ${data.current_units?.wind_speed_10m || 'km/h'}`}
         right={<Chip tone='cyan'>{data.timezone_abbreviation || 'UTC'}</Chip>}
       />
