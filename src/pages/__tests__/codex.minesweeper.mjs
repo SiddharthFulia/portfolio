@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { makeBoard, neighboursOf, openCells, placeMines, solvable } from '../arcade/minesweeper/board.js'
-import { EDGE, fitCell, GAP, keepUnder } from '../arcade/minesweeper/view.js'
+import { EDGE, fitCell, GAP, keepUnder, layOut, spread } from '../arcade/minesweeper/view.js'
 
 const SIZES = [
   { w: 9, h: 9, mines: 10 },
@@ -69,17 +69,25 @@ for (const size of SIZES) {
 // A phone gets cells of 32 px and more, with half a cell showing at the side
 // when the board goes on; a mouse gets the whole board.
 {
-  for (const room of [296, 336, 366, 402, 744]) for (const { w, h } of SIZES) {
-    const { cell, pan } = fitCell({ w, h, room, tall: 500, touch: true })
-    assert.ok(cell >= 32, `${w} columns in ${room} px: ${cell}`)
-    if (!pan) assert.ok((cell + GAP) * w <= room - EDGE, 'fits')
+  for (const width of [308, 348, 378, 414, 756]) for (const { w, h } of SIZES) {
+    const { cell, pan } = fitCell({ w, h, width, height: 542, touch: true })
+    assert.ok(cell >= 32, `${w} columns in ${width} px: ${cell}`)
+    if (!pan) assert.ok(spread(w, cell) <= width && spread(h, cell) <= 542, 'fits')
     else {
-      const shown = (room - EDGE) / (cell + GAP)
-      assert.ok(shown < w, 'there is more to see')
-      assert.ok(shown % 1 > 0.2 && shown % 1 < 0.9, `${w} columns in ${room} px end on an edge: ${shown}`)
+      const shown = (width - EDGE) / (cell + GAP)
+      assert.ok(shown < w || spread(h, cell) > 542, 'there is more to see')
+      if (shown < w) assert.ok(shown % 1 > 0.2 && shown % 1 < 0.9, `${w} columns in ${width} px end on an edge: ${shown}`)
     }
   }
-  assert.deepEqual(fitCell({ w: 30, h: 16, room: 900, tall: 570, touch: false }), { cell: 28, pan: false })
+  // The board fills its stage: at most a few px are left on the shorter side.
+  for (const [width, height] of [[1066, 620], [1572, 932]]) for (const { w, h } of [...SIZES, { w: 40, h: 24 }, { w: 6, h: 6 }, { w: 6, h: 24 }, { w: 40, h: 6 }]) {
+    const fit = layOut({ w, h, width, height, touch: false })
+    assert.equal(fit.pan, false)
+    const free = fit.side ? height - fit.height : Math.min(width - fit.width, height - 58 - fit.height)
+    assert.ok(free >= 0 && free < 10, `${w}x${h} in ${width}x${height}: ${free} px left`)
+  }
+  assert.equal(layOut({ w: 9, h: 9, width: 1066, height: 620, touch: false }).side, true)
+  assert.equal(layOut({ w: 30, h: 16, width: 1066, height: 620, touch: false }).side, false)
   // Zooming keeps the spot under the fingers.
   const spot = (scroll, at, cell) => (scroll + at - 6) / (cell + GAP)
   assert.ok(Math.abs(spot(keepUnder(300, 120, 34, 51), 120, 51) - spot(300, 120, 34)) < 1e-9)

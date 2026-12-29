@@ -1,54 +1,82 @@
-.ms-cell:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: -2px; border-radius: 3px; z-index: 1; }
+/* The minefield, its frame, and what stands beside or under it (Field.jsx).
+   view.js has worked out where that is and how large a cell can be. */
+.ms-stage { display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 10px; height: 100%; padding: 6px; }
+@container stage (min-aspect-ratio: 6 / 5) { .ms-stage { padding: clamp(6px, 1.86cqh, 12px); } }
+.ms-stage[data-side] { flex-direction: row; justify-content: center; }
+.ms-stage > .stage-board { flex: none; }
+.ms-field { position: relative; }
+.ms-frame { max-width: 100cqw; max-height: 100cqh; padding: 6px; border: 2px solid var(--line-strong); border-radius: 12px; background: linear-gradient(135deg, #1a1a22, #0c0c12); box-shadow: 0 0 60px -18px rgb(244 63 94 / 0.45), 0 26px 50px -30px #000; user-select: none; -webkit-user-select: none; }
+.ms-grid { display: grid; width: max-content; gap: var(--gap); grid-auto-rows: var(--cell); font-size: calc(var(--cell) * 0.56); touch-action: manipulation; -webkit-touch-callout: none; }
 
+/* Closed cells are bevelled stone, open ones the ground under it. */
+.ms-cell { --bevel: max(2px, calc(var(--cell) * 0.05)); position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 9%; font-family: Poppins, sans-serif; font-weight: 700; font-style: normal; line-height: 1; }
+.ms-cell[data-face='closed'] { background: linear-gradient(140deg, #555b6d, #343744 55%, #2a2c37); box-shadow: inset var(--bevel) var(--bevel) 0 rgb(255 255 255 / 0.15), inset calc(var(--bevel) * -1) calc(var(--bevel) * -1) 0 rgb(0 0 0 / 0.34); }
+.ms-cell[data-face='open'] { background: linear-gradient(140deg, #1b2432, #131a26); box-shadow: inset 1px 1px 3px rgb(0 0 0 / 0.55); }
+.ms-cell[data-face='hit'] { background: radial-gradient(circle, #f43f5e, #8f1230 85%); }
+.ms-cell[data-n='1'] { color: #60a5fa; }
+.ms-cell[data-n='2'] { color: #4ade80; }
+.ms-cell[data-n='3'] { color: #f87171; }
+.ms-cell[data-n='4'] { color: #a78bfa; }
+.ms-cell[data-n='5'], .ms-ask { color: #facc15; }
+.ms-cell[data-n='6'] { color: #22d3ee; }
+.ms-cell[data-n='7'] { color: #e879f9; }
+.ms-cell[data-n='8'] { color: #f43f5e; }
+.ms-cell:focus-visible { outline: 2.5px solid rgb(var(--accent-c)); outline-offset: -2px; z-index: 1; }
+@media (hover: hover) { .ms-grid .ms-cell[data-face='closed']:hover { filter: brightness(1.22); } }
+.ms-flag { width: 72%; height: 72%; }
+.ms-mine { width: 74%; height: 74%; }
 @media (prefers-reduced-motion: no-preference) {
-  .ms-flag { animation: ms-flag 0.28s ease-out; transform-origin: 40% 90%; }
+  .ms-grid .ms-flag { animation: ms-flag 0.28s ease-out; transform-origin: 40% 90%; }
 }
-
 @keyframes ms-flag {
   0% { transform: scale(0.4) rotate(-24deg); opacity: 0; }
   60% { transform: scale(1.12) rotate(5deg); opacity: 1; }
   100% { transform: none; }
 }
 
-/* The frame of the board. A board larger than the screen moves inside it. */
-.ms-field { position: relative; }
-.ms-frame { background: linear-gradient(135deg, #1a1a22, #0e0e14); box-shadow: 0 0 40px -12px rgba(244, 63, 94, 0.35); }
-.ms-grid {
-  display: grid;
-  width: max-content;
-  gap: var(--gap);
-  grid-auto-rows: var(--cell);
-  font-size: calc(var(--cell) * 0.52);
-  touch-action: manipulation;
-  -webkit-touch-callout: none;
-}
-.ms-pan {
-  max-height: max(280px, calc(100svh - 322px));
-  overflow: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
+/* A board larger than its frame moves inside it, with shadows on the sides
+   where it goes on. */
+.ms-pan { overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .ms-pan::-webkit-scrollbar { display: none; }
 .ms-pan .ms-grid { touch-action: pan-x pan-y; }
-
-/* Shadows on the sides where the board goes on. */
-.ms-field::before, .ms-field::after {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  z-index: 1;
-  border-radius: 10px;
-  pointer-events: none;
-}
-.ms-field[data-left]::before, .ms-field[data-right]::before {
-  --l: 0px; --r: 0px;
-  box-shadow: inset var(--l) 0 22px -12px #08080c, inset var(--r) 0 22px -12px #08080c;
-}
+.ms-field::before, .ms-field::after { content: ''; position: absolute; inset: 2px; z-index: 1; border-radius: 10px; pointer-events: none; }
+.ms-field[data-left]::before, .ms-field[data-right]::before { --l: 0px; --r: 0px; box-shadow: inset var(--l) 0 22px -12px #08080c, inset var(--r) 0 22px -12px #08080c; }
 .ms-field[data-left]::before { --l: 26px; }
 .ms-field[data-right]::before { --r: -26px; }
-.ms-field[data-up]::after, .ms-field[data-down]::after {
-  --u: 0px; --d: 0px;
-  box-shadow: inset 0 var(--u) 22px -12px #08080c, inset 0 var(--d) 22px -12px #08080c;
-}
+.ms-field[data-up]::after, .ms-field[data-down]::after { --u: 0px; --d: 0px; box-shadow: inset 0 var(--u) 22px -12px #08080c, inset 0 var(--d) 22px -12px #08080c; }
 .ms-field[data-up]::after { --u: 26px; }
 .ms-field[data-down]::after { --d: -26px; }
+
+/* Under the board: one row. */
+.ms-bar { display: flex; flex: none; align-items: center; justify-content: center; gap: 12px; width: 100%; max-width: 46rem; min-height: 48px; font-size: 14px; line-height: 1.36; color: rgb(var(--ink-2-c)); }
+@media (pointer: coarse) { .ms-bar { min-height: 68px; } }
+.ms-help { min-width: 0; text-align: center; text-wrap: balance; }
+.ms-stage:not([data-side]) .ms-zoom ~ .ms-help { flex: 1; }
+.ms-zoom { display: flex; flex: none; gap: 6px; }
+.ms-zoom .ant-btn { width: 44px; min-height: 44px; padding: 0; }
+.ms-map { position: relative; flex: none; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 6px; cursor: pointer; touch-action: none; }
+.ms-map canvas { display: block; width: 100%; height: 100%; }
+.ms-map span { position: absolute; top: 0; left: 0; border: 2px solid rgb(var(--accent-c)); border-radius: 3px; background: rgb(var(--accent-c) / 0.2); pointer-events: none; }
+.ms-result { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px; }
+.ms-result > p { font: 800 20px / 1.2 Poppins, sans-serif; color: rgb(var(--ink-1-c)); }
+.ms-result .ant-btn { min-height: 44px; font-weight: 700; }
+@container stage (max-width: 351px) {
+  .ms-bar { flex-wrap: wrap; justify-content: space-between; }
+  .ms-bar:has(.ms-zoom) .ms-help { flex-basis: 100%; order: -1; }
+}
+
+/* Beside it: a card. */
+.ms-stage[data-side] .ms-bar { flex: 1 1 210px; flex-direction: column; min-width: 0; gap: 16px; max-width: 17rem; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(170deg, rgb(var(--surface-2-c) / 0.82), rgb(var(--surface-1-c) / 0.72)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 50px -30px #000; font-size: 15px; line-height: 1.45; }
+.ms-stage[data-side] .ms-result { flex-direction: column; text-align: center; }
+.ms-stage[data-side] .nb-row { flex-direction: column; text-align: center; }
+.ms-stage[data-side] .nb-row .nb-mark { width: 132px; }
+.ms-stage[data-side] .ms-result .ant-btn { min-width: 9rem; }
+.ms-how { --cell: 40px; display: grid; gap: 14px; text-align: left; }
+.ms-how li { display: grid; grid-template-columns: var(--cell) 1fr; gap: 12px; align-items: center; }
+.ms-how .ms-cell { height: var(--cell); font-size: 22px; }
+.ms-how b { font-weight: 600; color: rgb(var(--ink-1-c)); }
+@container stage (min-width: 1400px) { .ms-stage[data-side] { gap: 32px; } }
+@container stage (max-height: 420px) {
+  .ms-stage[data-side] .ms-bar { gap: 10px; padding: 10px 12px; font-size: 14px; line-height: 1.36; }
+  .ms-how { --cell: 34px; gap: 10px; }
+}
