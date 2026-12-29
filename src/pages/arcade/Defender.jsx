@@ -16,13 +16,17 @@
 //   • Hyperspace — teleport to a random location (chance to explode).
 //
 // The world wraps: positions are stored mod WORLD_W and rendered relative
-// to the camera which tracks the player.
+// to the camera which tracks the player. The hills behind the surface move
+// slower than it, and their pattern repeats exactly once per lap.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bomb, Crosshair, Sparkles } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
+import { backdrop, burst, glow, pixelArt, putPixels, say } from '../../components/arcade/canvasArt'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -55,6 +59,65 @@ const CUSTOM_SCHEMA = {
 }
 const GROUND_Y = 400
 const RADAR_H = 44
+
+// Sprites, PIXEL units per pixel. The ship looks right; the others are given
+// as their left half.
+const PIXEL = 2
+const SHIP_ROWS = [
+  'RR............',
+  '.RWW..........',
+  '.WWWWCCC......',
+  'RWWWWWCCCWW...',
+  'RWBBWWWWWWWWWY',
+  '..BBBBWWWW....',
+  '.RR...........',
+]
+const HULL = { W: '#eef4ff', C: '#38d6f5', B: '#6d86d6', R: '#ff4d6a', Y: '#ffd24a' }
+const SHIP = {
+  1: pixelArt(SHIP_ROWS, HULL, true),
+  [-1]: pixelArt(SHIP_ROWS.map((r) => [...r].reverse().join('')), HULL, true),
+}
+const LANDER = pixelArt(
+  ['...GGG', '..GLLL', '.GLYYE', 'GGLYEE', 'GGGGGG', '.gGgGg', '..g.gg', '.g..g.', 'g...g.'],
+  { G: '#ff425c', L: '#ffb0a6', g: '#a3183d', Y: '#ffe066', E: '#2a0716' },
+)
+const MUTANT = [['#c93cff', '#7a16b0'], ['#ff6ad5', '#a01d86']].map(([M, m]) => pixelArt(
+  ['.M..MM', 'MM.MMM', '.MMWWM', 'MMMWEM', 'mMMMMM', 'm.MMRR', '..mMMM', '.m.m.m', 'm..m..'],
+  { M, m, W: '#ffffff', E: '#1c0428', R: '#ffe066' },
+))
+const HUMAN = [
+  ['.HH', '.HH', 'BBB', 'B.B', '.BB', '.LL', '.L.', 'LL.'],
+  ['.HH', '.HH', 'BBB', 'B.B', '.BB', '.LL', '.L.', '.L.'],
+  ['BHH', 'BHH', 'BBB', '..B', '.BB', '.LL', '.L.', 'LL.'], // waving
+].map((rows) => pixelArt(rows, { H: '#ffe0b8', B: '#ffc83d', L: '#d98a1f' }))
+
+const STONES = 44 // craters on the plain, once round the planet
+
+// Evening over the planet. Only the still part: stars and hills are drawn as
+// the camera moves.
+const evening = backdrop((g) => {
+  const sky = g.createLinearGradient(0, 0, 0, GROUND_Y)
+  sky.addColorStop(0, '#060a24'); sky.addColorStop(0.5, '#151046'); sky.addColorStop(0.82, '#45206b'); sky.addColorStop(1, '#8a3b74')
+  g.fillStyle = sky; g.fillRect(0, 0, CANVAS_W, CANVAS_H)
+  glow(g, 560, 330, 300, '#fb7185', 0.34)
+  glow(g, 150, 160, 260, '#1d4ed8', 0.34)
+  const sun = g.createLinearGradient(0, 210, 0, 330)
+  sun.addColorStop(0, '#ffd9a0'); sun.addColorStop(1, '#f0567f')
+  g.fillStyle = sun
+  g.beginPath(); g.arc(560, 268, 46, 0, Math.PI * 2); g.fill()
+})
+// A ridge that repeats after `lap` units; `lap` is what the camera moves it by
+// in one trip round the planet.
+const ridge = (ctx, camX, lap, base, high, color) => {
+  const off = camX * lap / WORLD_W, turn = Math.PI * 2 / lap
+  ctx.fillStyle = color
+  ctx.beginPath(); ctx.moveTo(0, CANVAS_H)
+  for (let x = 0; x <= CANVAS_W; x += 12) {
+    const a = (x + off) * turn
+    ctx.lineTo(x, base - high * (0.5 + 0.22 * Math.sin(a * 2 + 1) + 0.16 * Math.sin(a * 5) + 0.12 * Math.sin(a * 11 + 2)))
+  }
+  ctx.lineTo(CANVAS_W, CANVAS_H); ctx.fill()
+}
 
 const wrap = (x) => ((x % WORLD_W) + WORLD_W) % WORLD_W
 // A lander that is gone lets go of the human it was carrying.
@@ -94,6 +157,8 @@ export default function Defender() {
 
   const canvasRef = useRef(null)
   const rafRef = useRef(0)
+
+  useEffect(() => sharpCanvas(canvasRef.current, CANVAS_W, CANVAS_H), [])
 
   const [status, setStatus] = useState('ready')
   const [score, setScore] = useState(0)
@@ -143,6 +208,7 @@ export default function Defender() {
       shake: 0,
       chromatic: 0,
       popups: [],
+      booms: [], // {x, y, t, color} in the world
     }
     seedWave(1)
     setScore(0); setLives(3); setLevel(1); setBombs(cfgRef.current.smartBombs); setWarps(3); setStatus('ready')
@@ -170,6 +236,7 @@ export default function Defender() {
       const dx = wrapDelta(l.x, s.player.x)
       if (Math.abs(dx) < CANVAS_W / 2 + 100) {
         l.dead = true
+        s.booms.push({ x: l.x, y: l.y, t: 0, color: '#ff425c' })
         s.score += 150
         dropHuman(l)
       }
@@ -178,6 +245,7 @@ export default function Defender() {
       const dx = wrapDelta(m.x, s.player.x)
       if (Math.abs(dx) < CANVAS_W / 2 + 100) {
         m.dead = true
+        s.booms.push({ x: m.x, y: m.y, t: 0, color: '#c93cff' })
         s.score += 250
       }
     }
@@ -228,7 +296,6 @@ export default function Defender() {
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
-    canvas.width = CANVAS_W; canvas.height = CANVAS_H
 
     const steps = fixedSteps()
     let frame = 0
@@ -252,6 +319,8 @@ export default function Defender() {
     const step = (dt) => {
       const s = state.current; if (!s) return
       s.startT = Math.max(0, s.startT - 1)
+      for (const m of s.booms) m.t += dt * 2.2
+      s.booms = s.booms.filter(m => m.t < 1)
 
       if (!s.player.alive) {
         s.player.deathT += dt
@@ -382,6 +451,7 @@ export default function Defender() {
           if (Math.abs(wrapDelta(l.x, b.x)) < 12 && Math.abs(l.y - b.y) < 12) {
             l.dead = true
             b.dead = true
+            s.booms.push({ x: l.x, y: l.y, t: 0, color: '#ff425c' })
             s.score += 150
             s.popups.push({ x: l.x, y: l.y, text: '+150', ttl: 30, color: '#ffb8de', worldX: true })
             dropHuman(l)
@@ -394,6 +464,7 @@ export default function Defender() {
           if (Math.abs(wrapDelta(m.x, b.x)) < 12 && Math.abs(m.y - b.y) < 12) {
             m.dead = true
             b.dead = true
+            s.booms.push({ x: m.x, y: m.y, t: 0, color: '#c93cff' })
             s.score += 250
             s.popups.push({ x: m.x, y: m.y, text: '+250', ttl: 30, color: '#a3ff9c', worldX: true })
             if (soundOn) sfx.hit()
@@ -427,7 +498,7 @@ export default function Defender() {
         if (!h.alive || !h.falling) continue
         if (Math.abs(wrapDelta(h.x, s.player.x)) < 14 && Math.abs(h.y - s.player.y) < 14) {
           s.score += 500
-          s.popups.push({ x: h.x, y: h.y, text: 'RESCUED +500', ttl: 60, color: '#ffe066', worldX: true })
+          s.popups.push({ x: h.x, y: h.y, text: 'Rescued +500', ttl: 60, color: '#ffe066', worldX: true })
           h.falling = false
           h.fallStart = 0
           h.y = GROUND_Y - 10
@@ -463,16 +534,9 @@ export default function Defender() {
       return dx
     }
 
-    const drawShip = (x, y, dir) => {
-      ctx.fillStyle = '#37e0ff'
-      ctx.fillRect(x - 10 * dir, y - 4, 20, 8)
-      ctx.fillStyle = '#fff'
-      ctx.fillRect(x + 4 * dir, y - 2, 6, 4)
-      ctx.fillStyle = '#ff425c'
-      ctx.fillRect(x - 12 * dir, y - 6, 4, 4)
-      ctx.fillRect(x - 12 * dir, y + 2, 4, 4)
-      ctx.fillStyle = '#ffcf5a'
-      ctx.fillRect(x - 14 * dir, y - 1, 3, 2)
+    const drawShip = (x, y, dir, flame) => {
+      glow(ctx, x - 16 * dir, y, 10 + flame * 7 + Math.random() * 2, '#ff9f43', 0.85)
+      putPixels(ctx, SHIP[dir], x, y, PIXEL)
     }
 
     const draw = (f) => {
@@ -482,25 +546,29 @@ export default function Defender() {
       if (!reducedEl && s.shake > 0.1) {
         ctx.translate((Math.random() - 0.5) * s.shake * 0.4, (Math.random() - 0.5) * s.shake * 0.4)
       }
-      ctx.fillStyle = '#010514'
-      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+      evening(ctx, CANVAS_W, CANVAS_H)
 
       // Star parallax
-      ctx.fillStyle = '#8b9dff'
+      ctx.fillStyle = '#dfe5ff'
       for (let i = 0; i < 60; i++) {
         const seed = i * 173
         const sx = ((seed - s.camX * 0.4) % CANVAS_W + CANVAS_W) % CANVAS_W
         const sy = ((i * 41) % (CANVAS_H - RADAR_H - 20)) + RADAR_H + 10
-        ctx.fillRect(sx, sy, 1, 1)
+        ctx.globalAlpha = (0.25 + (i % 4) * 0.18) * Math.max(0.15, 1 - sy / GROUND_Y)
+        ctx.fillRect(sx, sy, i % 5 ? 1.2 : 2, i % 5 ? 1.2 : 2)
       }
+      ctx.globalAlpha = 1
+      ridge(ctx, s.camX, WORLD_W / 4, 368, 130, '#33205f')
+      ridge(ctx, s.camX, WORLD_W / 2, 386, 88, '#241a4c')
 
       // Radar strip
       const radarPad = 24
-      ctx.fillStyle = '#0a0f2f'
-      ctx.fillRect(radarPad, 6, CANVAS_W - radarPad*2, RADAR_H - 12)
-      ctx.strokeStyle = '#3652ff'
-      ctx.lineWidth = 1
-      ctx.strokeRect(radarPad + 0.5, 6.5, CANVAS_W - radarPad*2 - 1, RADAR_H - 13)
+      ctx.fillStyle = 'rgba(5,9,32,0.82)'
+      ctx.strokeStyle = 'rgba(125,160,255,0.75)'
+      ctx.lineWidth = 1.2
+      ctx.beginPath(); ctx.roundRect(radarPad, 6, CANVAS_W - radarPad*2, RADAR_H - 12, 7); ctx.fill(); ctx.stroke()
+      ctx.fillStyle = 'rgba(156,245,200,0.35)'
+      ctx.fillRect(radarPad + 6, RADAR_H - 11, CANVAS_W - radarPad*2 - 12, 1.2)
       const radarW = CANVAS_W - radarPad * 2
       const radarH = RADAR_H - 12
       const toRadar = (wx, wy) => ({
@@ -511,29 +579,38 @@ export default function Defender() {
       {
         const l = toRadar(wrap(s.camX), 0).x
         const w = (CANVAS_W / WORLD_W) * radarW
-        ctx.strokeStyle = 'rgba(255,255,255,0.4)'
-        ctx.strokeRect(l, 8, w, radarH - 4)
+        // Cut at the side of the strip when the view runs over the seam.
+        ctx.save()
+        ctx.beginPath(); ctx.rect(radarPad, 6, radarW, radarH); ctx.clip()
+        ctx.fillStyle = 'rgba(255,255,255,0.13)'; ctx.strokeStyle = 'rgba(255,255,255,0.6)'
+        for (const x of [l, l - radarW]) { ctx.beginPath(); ctx.roundRect(x, 8, w, radarH - 4, 4); ctx.fill(); ctx.stroke() }
+        ctx.restore()
       }
       for (const h of s.humans) if (h.alive) {
         const r = toRadar(h.x, h.y)
         ctx.fillStyle = '#ffe066'
-        ctx.fillRect(r.x, r.y, 2, 2)
+        ctx.fillRect(r.x - 1, r.y - 2, 2.4, 3.4)
       }
       for (const l of s.landers) if (!l.dead) {
         const r = toRadar(l.x, l.y)
-        ctx.fillStyle = '#ff425c'
-        ctx.fillRect(r.x, r.y, 2, 2)
+        ctx.fillStyle = '#ff5a70'
+        ctx.fillRect(r.x - 1.7, r.y - 1.7, 3.4, 3.4)
       }
       for (const m of s.mutants) if (!m.dead) {
         const r = toRadar(m.x, m.y)
-        ctx.fillStyle = '#c93cff'
-        ctx.fillRect(r.x, r.y, 2, 2)
+        ctx.fillStyle = '#d86bff'
+        ctx.fillRect(r.x - 1.7, r.y - 1.7, 3.4, 3.4)
       }
-      { const r = toRadar(s.player.x, s.player.y); ctx.fillStyle = '#37e0ff'; ctx.fillRect(r.x - 1, r.y - 1, 4, 4) }
+      {
+        const r = toRadar(s.player.x, s.player.y)
+        glow(ctx, r.x, r.y, 9, '#37e0ff', 0.8)
+        ctx.fillStyle = '#c9f8ff'; ctx.fillRect(r.x - 2.4, r.y - 2.4, 4.8, 4.8)
+      }
 
       // Terrain
-      ctx.strokeStyle = '#a3ff9c'
-      ctx.lineWidth = 2
+      ctx.strokeStyle = '#8df5cf'
+      ctx.lineWidth = 2.4
+      ctx.lineJoin = 'round'
       ctx.beginPath()
       const camIdx = Math.floor(s.camX / 16)
       let started = false
@@ -546,86 +623,88 @@ export default function Defender() {
         else ctx.lineTo(sx, sy)
       }
       ctx.stroke()
+      const land = ctx.createLinearGradient(0, GROUND_Y - 60, 0, CANVAS_H)
+      land.addColorStop(0, '#1f6a68'); land.addColorStop(0.45, '#143f55'); land.addColorStop(1, '#0a1730')
+      ctx.lineTo(CANVAS_W + 80, CANVAS_H); ctx.lineTo(-80, CANVAS_H); ctx.closePath()
+      ctx.fillStyle = land; ctx.fill()
+      // The plain in front of the hills, where the humans walk.
+      const plain = ctx.createLinearGradient(0, GROUND_Y - 6, 0, CANVAS_H)
+      plain.addColorStop(0, '#3f9c7c'); plain.addColorStop(0.12, '#256b62'); plain.addColorStop(1, '#0c2236')
+      ctx.fillStyle = plain
+      ctx.fillRect(-20, GROUND_Y - 6, CANVAS_W + 40, CANVAS_H)
+      for (let i = 0; i < STONES; i++) {
+        const sx = worldToScreen(i * WORLD_W / STONES + (i * 37) % 50, s.camX), wide = 9 + (i * 7) % 16
+        if (sx < -30 || sx > CANVAS_W + 30) continue
+        const y = GROUND_Y + 8 + (i * 29) % 38
+        ctx.fillStyle = 'rgba(4,16,32,0.4)'
+        ctx.beginPath(); ctx.ellipse(sx, y, wide, wide * 0.28, 0, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = 'rgba(160,245,210,0.16)'
+        ctx.beginPath(); ctx.ellipse(sx, y + wide * 0.16, wide, wide * 0.24, 0, 0, Math.PI); ctx.fill()
+      }
 
       // Humans
       for (const h of s.humans) {
         if (!h.alive) continue
         const sx = worldToScreen(h.x, s.camX)
         if (sx < -20 || sx > CANVAS_W + 20) continue
-        ctx.fillStyle = '#ffe066'
-        ctx.fillRect(sx - 2, h.y - 6, 4, 4)
-        ctx.fillRect(sx - 3, h.y - 2, 6, 4)
-        const armY = h.waveArms && (Math.floor(f / 6) % 2 === 0) ? -4 : 0
-        ctx.fillRect(sx - 5, h.y - 2 + armY, 2, 2)
-        ctx.fillRect(sx + 3, h.y - 2 + armY, 2, 2)
-        ctx.fillRect(sx - 2, h.y + 2, 2, 3)
-        ctx.fillRect(sx + 0, h.y + 2, 2, 3)
+        glow(ctx, sx, h.y, 13, '#ffc83d', 0.4)
+        putPixels(ctx, HUMAN[h.waveArms && f % 24 < 12 ? 2 : Math.floor(f / 14) % 2], sx, h.y - 2, 1.5)
       }
 
       for (const l of s.landers) {
         const sx = worldToScreen(l.x, s.camX)
         if (sx < -30 || sx > CANVAS_W + 30) continue
-        ctx.fillStyle = '#ff425c'
-        ctx.fillRect(sx - 6, l.y - 4, 12, 8)
-        ctx.fillStyle = '#ffe066'
-        ctx.fillRect(sx - 8, l.y + 4, 3, 3)
-        ctx.fillRect(sx + 5, l.y + 4, 3, 3)
         if (l.state === 'lift') {
-          ctx.strokeStyle = '#ff425c'
-          ctx.beginPath(); ctx.moveTo(sx, l.y + 4); ctx.lineTo(sx, l.y + 20); ctx.stroke()
+          const ray = ctx.createLinearGradient(0, l.y + 6, 0, l.y + 26)
+          ray.addColorStop(0, 'rgba(255,176,166,0.75)'); ray.addColorStop(1, 'rgba(255,66,92,0)')
+          ctx.fillStyle = ray
+          ctx.beginPath(); ctx.moveTo(sx - 3, l.y + 6); ctx.lineTo(sx + 3, l.y + 6); ctx.lineTo(sx + 9, l.y + 26); ctx.lineTo(sx - 9, l.y + 26); ctx.fill()
         }
+        glow(ctx, sx, l.y, 20, '#ff425c', 0.4)
+        putPixels(ctx, LANDER, sx, l.y, PIXEL)
       }
       for (const m of s.mutants) {
         const sx = worldToScreen(m.x, s.camX)
         if (sx < -30 || sx > CANVAS_W + 30) continue
-        const flick = Math.floor(f / 4) % 2
-        ctx.fillStyle = flick ? '#c93cff' : '#ff6ad5'
-        ctx.fillRect(sx - 6, m.y - 6, 12, 12)
-        ctx.fillStyle = '#fff'
-        ctx.fillRect(sx - 3, m.y - 3, 2, 2)
-        ctx.fillRect(sx + 1, m.y - 3, 2, 2)
+        glow(ctx, sx, m.y, 22, '#c93cff', 0.5)
+        putPixels(ctx, MUTANT[Math.floor(f / 6) % 2], sx, m.y, PIXEL)
       }
 
-      ctx.fillStyle = '#fff2a8'
       for (const b of s.bullets) {
         const sx = worldToScreen(b.x, s.camX)
         if (sx < -6 || sx > CANVAS_W + 6) continue
-        ctx.fillRect(sx - (b.vx > 0 ? 0 : 6), b.y - 1, 6, 2)
+        const tail = sx - Math.sign(b.vx) * 34
+        const beam = ctx.createLinearGradient(tail, 0, sx, 0)
+        beam.addColorStop(0, 'rgba(56,214,245,0)'); beam.addColorStop(1, '#eafcff')
+        ctx.fillStyle = beam
+        ctx.fillRect(Math.min(sx, tail), b.y - 1.3, 34, 2.6)
+        glow(ctx, sx, b.y, 9, '#38d6f5', 0.7)
       }
-      ctx.fillStyle = '#ff6ad5'
       for (const b of s.enemyBullets) {
         const sx = worldToScreen(b.x, s.camX)
         if (sx < -6 || sx > CANVAS_W + 6) continue
-        ctx.fillRect(sx - 1, b.y - 1, 2, 2)
+        glow(ctx, sx, b.y, 11, '#ff4d8d', 0.95)
+        ctx.fillStyle = '#ffe3ee'
+        ctx.beginPath(); ctx.arc(sx, b.y, 2.2, 0, Math.PI * 2); ctx.fill()
       }
+      for (const m of s.booms) burst(ctx, worldToScreen(m.x, s.camX), m.y, m.t, 34, m.color)
 
       const psx = worldToScreen(s.player.x, s.camX)
       if (s.player.alive) {
-        if (!s.startT || f % 8 < 5) drawShip(psx, s.player.y, s.player.dir)
+        if (!s.startT || f % 8 < 5) drawShip(psx, s.player.y, s.player.dir, Math.min(1, Math.abs(s.player.vx) / 250))
       } else {
-        const t = s.player.deathT
-        ctx.strokeStyle = '#ff425c'
-        ctx.lineWidth = 2
-        ctx.beginPath(); ctx.arc(psx, s.player.y, 4 + t * 60, 0, Math.PI*2); ctx.stroke()
+        burst(ctx, psx, s.player.y, s.player.deathT / 1.2, 74, '#ff8a4c', 20)
       }
 
-      ctx.font = 'bold 11px monospace'
-      ctx.textAlign = 'center'
       for (const p of s.popups) {
         const sx = p.worldX ? worldToScreen(p.x, s.camX) : p.x
         if (sx < -40 || sx > CANVAS_W + 40) continue
-        ctx.fillStyle = p.color
-        ctx.globalAlpha = Math.min(1, p.ttl / 60)
-        ctx.fillText(p.text, sx, p.y - (60 - p.ttl) * 0.4)
+        ctx.globalAlpha = Math.min(1, p.ttl / 25)
+        say(ctx, p.text, sx, p.y - 10 - (60 - p.ttl) * 0.4, p.color, 14)
       }
       ctx.globalAlpha = 1
 
-      if (s.startT > 0) {
-        ctx.font = 'bold 20px monospace'
-        ctx.fillStyle = '#ffe066'
-        ctx.textAlign = 'center'
-        ctx.fillText(`WAVE ${s.level}`, CANVAS_W/2, CANVAS_H/2)
-      }
+      if (s.startT > 0) say(ctx, `Wave ${s.level}`, CANVAS_W / 2, 150, '#ffe066', 36, 800)
 
       ctx.restore()
 
@@ -633,15 +712,9 @@ export default function Defender() {
         ctx.save()
         ctx.globalCompositeOperation = 'screen'
         ctx.globalAlpha = 0.35
-        ctx.drawImage(canvas, s.chromatic * 0.3, 0)
+        ctx.drawImage(canvas, s.chromatic * 0.3, 0, CANVAS_W, CANVAS_H)
         ctx.restore()
       }
-
-      ctx.save()
-      ctx.globalAlpha = 0.08
-      ctx.fillStyle = '#000'
-      for (let y = 0; y < CANVAS_H; y += 2) ctx.fillRect(0, y, CANVAS_W, 1)
-      ctx.restore()
     }
 
     rafRef.current = requestAnimationFrame(loop)
@@ -705,15 +778,10 @@ export default function Defender() {
         { key: 'Space',  label: 'Fire' },
         { key: 'B',      label: 'Smart Bomb' },
         { key: 'H',      label: 'Hyperspace' },
+        { key: 'P',      label: 'Pause' },
       ]}
     >
-      <div className="w-full flex items-center justify-center p-2">
-        <canvas
-          ref={canvasRef}
-          className="max-w-full max-h-[70vh]"
-          style={{ imageRendering: 'pixelated', touchAction: 'none' }}
-        />
-      </div>
+      <canvas ref={canvasRef} className="touch-none" style={fitBoard(CANVAS_W, CANVAS_H)} />
       {status === 'ready' && <StartHint low />}
     </GameShell>
   )
