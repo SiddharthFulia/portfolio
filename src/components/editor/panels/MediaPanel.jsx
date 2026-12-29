@@ -5,8 +5,9 @@ import { Button } from '../../ui';
 import { Confirm, IconBtn, MenuBtn } from '../ui';
 import { useEditor, useKit } from '../ctx';
 import { allClips, bytes, clock } from '../../../lib/editor/doc';
-import { listMedia } from '../../../api/editor';
+import { getMedia, listMedia } from '../../../api/editor';
 import { cellAt, onStrips, stripOf } from '../../../lib/editor/strips';
+import { notice } from '../../../lib/notice';
 import { roomNote } from '../../../lib/editor/room';
 import { DRAG_MEDIA } from '../dragTypes';
 
@@ -100,6 +101,16 @@ export default function MediaPanel() {
   const used = new Set(allClips(doc).map((c) => c.mediaId));
   const list = ids.map((id) => media[id]).filter(Boolean);
   const more = others?.filter((m) => !ids.includes(m.id) && m.status === 'ready');
+  // The list may be old: a file goes away together with the last project that used it.
+  const use = async (m) => {
+    try {
+      store.putMedia(await getMedia(m.id));
+      edit('Add a file', (d) => (d.bin.includes(m.id) ? d : { ...d, bin: [...d.bin, m.id] }));
+    } catch (err) {
+      if (err.status === 404) setOthers((l) => l.filter((x) => x.id !== m.id));
+      notice.error(err.status === 404 ? `"${m.name}" was deleted meanwhile.` : err.message);
+    }
+  };
   const room = roomNote(limits);
   const share = limits ? limits.usedBytes / limits.maxWorkspaceBytes : 0;
   return (
@@ -121,7 +132,7 @@ export default function MediaPanel() {
             <h3 className="ed-panel-sub">From my other projects</h3>
             <ul className="ed-cards">{more.map((m) => (
               <li key={m.id} className="ed-card">
-                <button type="button" className="ed-card-main" aria-label={`Use ${m.name} in this project`} onClick={() => { store.putMedia(m); edit('Add a file', (d) => ({ ...d, bin: [...d.bin, m.id] })); }}>
+                <button type="button" className="ed-card-main" aria-label={`Use ${m.name} in this project`} onClick={() => use(m)}>
                   <Thumb media={m} /><span className="ed-card-add" aria-hidden="true"><Plus size={18} /></span>
                 </button>
                 <div className="ed-card-foot"><span><b title={m.name}>{m.name}</b><small>{bytes(m.bytes)}</small></span></div>

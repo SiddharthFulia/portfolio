@@ -82,6 +82,15 @@ export function createKit(project, { limits, draft, notes }) {
 
   const askLimits = () => api.getLimits().then((l) => { uploads.setLimits(l); store.set({ limits: l }); }).catch(() => {});
 
+  // Files the timeline uses and the project's answer doesn't have: added right before the
+  // page was closed, or deleted since then. A deleted one stays visible, so its clips can be removed.
+  const missing = [...new Set([...doc.bin, ...allClips(doc).map((c) => c.mediaId)])].filter((m) => m && !store.get().media[m]);
+  for (const m of missing) {
+    api.getMedia(m).then((x) => { store.putMedia(x); look(x); }).catch((err) => {
+      if (err.status === 404) store.putMedia({ id: m, name: 'Deleted file', kind: 'video', status: 'failed', error: 'This file was deleted. Remove it, or its clips stay empty.', bytes: 0 });
+    });
+  }
+
   // Media links run out after some hours: ask for fresh ones when a file stops loading.
   const asked = new Map();
   player.onMediaError = async (mediaId, url) => {
