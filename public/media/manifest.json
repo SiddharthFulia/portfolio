@@ -884,5 +884,21 @@
       "dark": "/media/codex-nine-mens-morris.dark.webp",
       "light": "/media/codex-nine-mens-morris.light.webp"
     }
+  },
+  "ai-hub": {
+    "title": "AI Studios",
+    "poster": {
+      "dark": "/media/ai-hub.dark.webp",
+      "light": "/media/ai-hub.light.webp"
+    },
+    "video": "/media/ai-hub.webm"
+  },
+  "ai-vision-sentinel": {
+    "title": "Sentinel",
+    "poster": {
+      "dark": "/media/ai-vision-sentinel.dark.webp",
+      "light": "/media/ai-vision-sentinel.light.webp"
+    },
+    "video": "/media/ai-vision-sentinel.webm"
   }
 }
