@@ -355,7 +355,7 @@ export default function Twenty48() {
       ownEndScreen
     >
       <div className="flex flex-col items-center gap-4 p-3 sm:p-6">
-        <div className="game-tools w-full max-w-sm" style={{ '--cols': 3 }}>
+        <div className="game-tools w-full max-w-sm max-[359px]:[&>button]:!px-1" style={{ '--cols': 3 }}>
           <Button variant={size === 4 ? 'tonal' : 'secondary'} aria-pressed={size === 4} onClick={() => newGame(4)}>4×4 Classic</Button>
           <Button variant={size === 5 ? 'tonal' : 'secondary'} aria-pressed={size === 5} onClick={() => newGame(5)}>5×5 Endless</Button>
           <Button onClick={undo} disabled={!history.length}>Undo</Button>
