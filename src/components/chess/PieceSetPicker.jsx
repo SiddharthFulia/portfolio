@@ -1,44 +1,47 @@
-// Piece-set picker. Renders all 8 sets as live thumbnails — the white
-// king SVG from each set, with the active one ring-highlighted.
+// How the board looks: its colour and its pieces. Every choice is shown as the
+// real thing and changes the board on the page at once.
 //
 // Props:
-//   value     — current setId
+//   value     — current piece set id
 //   onChange  — (setId) => void
 //
 // Source: SVGs are copied from Lichess's lila/public/piece/ at build
 // time → lived under portfolio/public/piece/{set}/{wK,wQ,...}.svg.
 
 import { PIECE_SETS } from './usePieceSet'
+import useBoardLook, { BOARDS, setBoardLook } from './boardLook'
+
+const CHOICE = 'relative overflow-hidden rounded-xl border-2 transition-[border-color,transform] duration-150 hover:-translate-y-0.5'
 
 export default function PieceSetPicker({ value, onChange }) {
+  const look = useBoardLook()
+  const board = BOARDS.find(b => b.id === look) || BOARDS[0]
   return (
-    <div className="glass-surface rounded-2xl p-3">
-      <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">Piece set</p>
-      <div className="grid grid-cols-4 gap-1.5">
+    <div>
+      <p className="mb-2 text-[13px] font-semibold text-ink-1">Board</p>
+      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Board colour">
+        {BOARDS.map(b => (
+          <button key={b.id} type="button" role="radio" aria-checked={look === b.id} aria-label={b.label} title={b.label}
+            onClick={() => setBoardLook(b.id)}
+            className={`${CHOICE} h-12 ${look === b.id ? 'border-accent' : 'border-line hover:border-line-strong'}`}
+            style={{ background: `repeating-conic-gradient(${b.dark} 0% 25%, ${b.light} 0% 50%) 0 0 / 24px 24px` }} />
+        ))}
+      </div>
+      <p className="mb-2 mt-4 text-[13px] font-semibold text-ink-1">Pieces</p>
+      <div className="grid grid-cols-6 gap-2 sm:grid-cols-9 lg:grid-cols-6 xl:grid-cols-9" role="radiogroup" aria-label="Piece set">
         {PIECE_SETS.map(set => (
           <button
             key={set.id}
+            type="button"
+            role="radio"
+            aria-checked={value === set.id}
+            aria-label={set.label}
             onClick={() => onChange(set.id)}
-            title={`${set.label} · ${set.blurb}`}
-            className={`group relative aspect-square rounded-lg border-2 bg-surface-1/40 hover:bg-surface-1 transition-[background-color,border-color,box-shadow] overflow-hidden ${
-              value === set.id
-                ? 'border-accent ring-2 ring-accent/40'
-                : 'border-line hover:border-line-strong'
-            }`}
+            title={set.label}
+            className={`${CHOICE} aspect-square min-h-[44px] ${value === set.id ? 'border-accent' : 'border-line hover:border-line-strong'}`}
+            style={{ background: board.dark }}
           >
-            <img
-              src={`/piece/${set.id}/wK.svg`}
-              alt={set.label}
-              className="absolute inset-0 w-full h-full object-contain p-1"
-              loading="lazy"
-            />
-            <span className={`absolute bottom-0 left-0 right-0 text-[8px] font-semibold uppercase tracking-wider px-1 py-0.5 ${
-              value === set.id
-                ? 'bg-accent/90 text-accent-ink'
-                : 'bg-bg/80 text-ink-2 group-hover:text-ink-1'
-            }`}>
-              {set.label}
-            </span>
+            <img src={`/piece/${set.id}/wN.svg`} alt="" className="absolute inset-0 h-full w-full object-contain p-1" loading="lazy" />
           </button>
         ))}
       </div>

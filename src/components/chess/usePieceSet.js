@@ -51,7 +51,7 @@ function buildPieceCSS(setId) {
   for (const [color, colorLetter] of COLORS) {
     for (const [role, roleLetter] of ROLES) {
       const url = `/piece/${setId}/${colorLetter}${roleLetter}.svg`
-      rules.push(`.cg-wrap piece.${role}.${color}{background-image:url('${url}')}`)
+      rules.push(`.cg-wrap piece.${role}.${color},.gb-piece.${role}.${color}{background-image:url('${url}')}`)
     }
   }
   return rules.join('\n')
