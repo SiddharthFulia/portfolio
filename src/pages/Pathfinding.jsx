@@ -24,6 +24,7 @@ import { createPortal } from 'react-dom'
 import { InputNumber, Input, Tag, Progress } from 'antd'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Slider, Button } from '../components/ui'
+import GestureHint from '../components/ui/GestureHint'
 import {
   PlayCircleFilled, PauseCircleFilled, ReloadOutlined,
   ThunderboltFilled, EnvironmentFilled,
@@ -2305,6 +2306,21 @@ export default function Pathfinding() {
   const dragRef = useRef({ active: false, sx: 0, sy: 0, tx0: 0, ty0: 0, moved: false })
   const pinchRef = useRef({ active: false, d0: 0, mid: null, scale0: 1, tx0: 0, ty0: 0 })
 
+  // The hint moves the map a little and brings it back.
+  const nudgeRef = useRef({ x: 0, y: 0, k: 1 })
+  function mapNudge(step, x, y) {
+    if (step === 'tap') return
+    const was = nudgeRef.current
+    const now = step === 'zoom' ? { x: 0, y: 0, k: 1 + y * 0.18 } : { x: x * 60, y: y * 60, k: 1 }
+    nudgeRef.current = now
+    const cx = canvasRef.current.clientWidth / 2, cy = canvasRef.current.clientHeight / 2, f = now.k / was.k
+    setTransform((t) => ({
+      scale: t.scale * f,
+      tx: cx - (cx - t.tx) * f + now.x - was.x,
+      ty: cy - (cy - t.ty) * f + now.y - was.y,
+    }))
+  }
+
   function onCanvasMouseDown(e) {
     if (e.button !== 0) return
     const rect = canvasRef.current.getBoundingClientRect()
@@ -3964,6 +3980,14 @@ export default function Pathfinding() {
                 touchAction: 'none',
               }}
             />
+            <GestureHint
+              id='city-map' of={canvasRef} steps={['tap', 'drag', 'zoom']} over
+              className='!bottom-[128px] !left-auto !right-2 md:!bottom-11'
+              say='Click the map to place the start and the end. Drag to move it, scroll to zoom.'
+              sayTouch='Tap the map to place the start and the end. Drag to move it, pinch to zoom.'
+              ready={status === 'ready'}
+              act={mapNudge}
+            />
             {/* Pulse rings at src + dst while computing — screen-space
                 overlays so we don't churn the canvas draw path just for
                 a decorative flourish. Positions come from the current
@@ -4521,7 +4545,7 @@ export default function Pathfinding() {
                   className={`mx-1 px-1.5 py-0.5 rounded ${placeMode === 'dst' ? 'bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-fg-dim hover:text-fg-muted'}`}>
                   <AimOutlined /> end
                 </button>
-                — next click auto-swaps. Drag pans, wheel zooms.
+                — next click auto-swaps.
               </div>
             </div>
 
