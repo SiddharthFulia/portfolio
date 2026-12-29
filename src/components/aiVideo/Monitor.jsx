@@ -10,18 +10,18 @@ import { useEffect, useRef, useState } from 'react'
 import { still } from '../redesign/motion'
 import '../../styles/video-studio.css'
 
-const STAGE = 4 / 5
 const ratio = (aspect) => {
   const [w, h] = String(aspect || '16:9').split(':').map(Number)
   return w > 0 && h > 0 ? w / h : 16 / 9
 }
 
-export default function Monitor({ aspect, left, right, media, marks = true, className = '', children }) {
+/** stage: the shape of the screen itself, as a number (width / height). */
+export default function Monitor({ aspect, stage = 4 / 5, left, right, media, marks = true, className = '', children }) {
   const a = ratio(aspect)
-  const frame = { '--fw': Math.min(1, a / STAGE), '--fh': Math.min(1, STAGE / a) }
+  const frame = { '--fw': Math.min(1, a / stage), '--fh': Math.min(1, stage / a) }
   return (
     <div data-theme="dark" className={`mon ${className}`} style={frame}>
-      <div className="mon-stage">
+      <div className="mon-stage" style={{ aspectRatio: stage }}>
         {media && <div className="mon-media">{media}</div>}
         {['t', 'b', 'l', 'r'].map((side) => <i key={side} aria-hidden className="mon-matte" data-side={side} />)}
         {marks && ['tl', 'tr', 'bl', 'br'].map((at) => <i key={at} aria-hidden className="mon-mark" data-at={at} />)}
