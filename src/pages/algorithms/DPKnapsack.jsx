@@ -9,9 +9,10 @@
 // from dp[n][C] to reconstruct which items were taken (glow amber).
 
 import { useEffect, useMemo, useState } from 'react'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, Field, Now, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
+  RealWorldCard, lineMap, IntInput, SeedInput,
 } from '../../components/algorithms'
 
 function mulberry32(seed) {
@@ -319,38 +320,35 @@ const activeLinesFor = lineMap(CODE, {
 function DPGrid({ dp, cur, taken = [], phase }) {
   const rows = dp.length
   const cols = dp[0]?.length || 0
-  const cellW = 26
-  const cellH = 22
   return (
-    <div className='overflow-x-auto rounded-lg border border-line bg-surface-2/60 p-2'>
-      <table className='text-[10px] sm:text-xs font-mono border-collapse'>
+    <div className='overflow-x-auto pb-1' tabIndex={0} role='region' aria-label='Best value for each capacity'>
+      <table className='cell-table'>
         <thead>
           <tr>
-            <th className='px-1.5 py-1 text-ink-1/60'>i \ w</th>
+            <th aria-label='item, then capacity' />
             {Array.from({ length: cols }, (_, w) => (
-              <th key={w} className='px-1.5 py-1 text-ink-1/60 text-center' style={{ minWidth: cellW }}>{w}</th>
+              <th key={w}>{w}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {dp.map((row, i) => (
             <tr key={i}>
-              <td className='px-1.5 py-1 text-ink-1/60'>{i}</td>
+              <th>{i}</th>
               {row.map((v, w) => {
                 const isCur = cur?.i === i && cur?.w === w
                 const isRef = cur?.phase === 'fill' && cur?.i - 1 === i && cur?.w === w
                 const isRefDiag = cur?.phase === 'fill' && cur?.item && cur?.i - 1 === i && cur?.w - cur.item.w === w
                 const isBack = phase === 'back' && cur?.i === i && cur?.w === w
-                let cls = 'bg-ink-1/[0.04] text-ink-1/85 border border-ink-1/[0.06]'
-                if (isCur) cls = 'bg-amber-400/40 text-ink-1 border-2 border-amber-300'
-                if (isRef) cls = 'bg-cyan-400/25 text-ink-1 border border-cyan-400/60'
-                if (isRefDiag) cls = 'bg-fuchsia-400/25 text-ink-1 border border-fuchsia-400/60'
-                if (isBack) cls = 'bg-rose-400/35 text-ink-1 border-2 border-rose-300'
+                let cls = ''
+                if (isCur) cls = 'cell-hot'
+                if (isRef) cls = 'cell-cool'
+                if (isRefDiag) cls = 'cell-mark'
+                if (isBack) cls = 'cell-bad'
                 return (
                   <td
                     key={w}
-                    className={`px-1.5 py-1 text-center ${cls}`}
-                    style={{ minWidth: cellW, height: cellH }}
+                    className={`cell ${cls}`}
                   >
                     {v}
                   </td>
@@ -366,22 +364,17 @@ function DPGrid({ dp, cur, taken = [], phase }) {
 
 function ItemsList({ items, taken }) {
   return (
-    <div className='grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3'>
+    <ul className='mt-6 flex flex-wrap justify-center gap-2'>
       {items.map((it, i) => {
         const isTaken = taken?.includes(it.id)
         return (
-          <div
-            key={it.id}
-            className={`rounded-md border p-2 text-xs font-mono ${
-              isTaken ? 'bg-amber-400/15 border-amber-300/50 text-ink-1' : 'bg-ink-1/[0.03] border-line text-ink-1/60'
-            }`}
-          >
-            <div>item {i + 1}</div>
-            <div className='text-[10px]'>w={it.w} · v={it.v}</div>
-          </div>
+          <li key={it.id} className={`rounded-xl px-3.5 py-2.5 text-sm transition-[background-color,box-shadow] duration-200 ${isTaken ? 'cell-hot' : 'bg-[var(--cell)]'}`}>
+            <b className='font-medium'>Item {i + 1}</b>
+            <span className='block text-ink-2'>weighs <span className='font-mono text-ink-1'>{it.w}</span>, worth <span className='font-mono text-ink-1'>{it.v}</span></span>
+          </li>
         )
       })}
-    </div>
+    </ul>
   )
 }
 
@@ -393,14 +386,40 @@ export default function DPKnapsack() {
   const { frames, answer } = useMemo(() => buildFrames(items, C), [items, C])
   const [idx, setIdx] = useState(0)
   const { i, reset, controls } = useStepEngine({
-    frameCount: frames.length,
+    frames: frames,
     onFrame: setIdx,
   })
   useEffect(() => { reset() /* eslint-disable-next-line */ }, [n, seed, C])
   const f = frames[idx] || frames[0]
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <DPGrid dp={f.dp} cur={f} taken={f.taken} phase={f.phase} />
+          <ItemsList items={items} taken={f.taken} />
+          <Now>{f.msg}</Now>
+          <Facts><Fact label='Most value that fits' tone='emerald'>{answer}</Fact></Facts>
+          <Legend>
+            <Chip tone='amber'>current cell</Chip>
+            <Chip tone='cyan'>without the item</Chip>
+            <Chip tone='violet'>with the item</Chip>
+            <Chip tone='rose'>way back</Chip>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...controls} />
+          <Field label='Items'>
+            <IntInput min={2} max={9} value={n} onChange={setN} />
+          </Field>
+          <Field label='Capacity'>
+            <IntInput min={3} max={20} value={C} onChange={setC} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           Same setup as fractional knapsack, but items are indivisible —
           take or leave. The greedy trick breaks: an item with the best
@@ -423,37 +442,6 @@ export default function DPKnapsack() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <DPGrid dp={f.dp} cur={f} taken={f.taken} phase={f.phase} />
-          <ItemsList items={items} taken={f.taken} />
-          <div className='mt-3 text-xs text-ink-1/70 font-mono'>
-            step {i + 1}/{frames.length} · {f.msg}
-          </div>
-          <div className={`mt-1 text-xs ${TONE.emerald} font-mono`}>
-            optimal value = {answer}
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Items'>
-            <IntInput min={2} max={9} value={n} onChange={setN} />
-          </Field>
-          <Field label='Capacity'>
-            <IntInput min={3} max={20} value={C} onChange={setC} />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <StepControls {...controls} />
-          <div className='pt-2 flex gap-1.5 flex-wrap'>
-            <Chip tone='amber'>current cell</Chip>
-            <Chip tone='cyan'>dp[i-1][w]</Chip>
-            <Chip tone='fuchsia'>dp[i-1][w-wᵢ]</Chip>
-            <Chip tone='rose'>backtrack</Chip>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode title='0/1 Knapsack — DP + backtrack' code={CODE} samples={KNAPSACK_SAMPLES} activeLines={activeLinesFor(f?.lineKey)} />
 
       <ComplexityTable rows={[
@@ -463,9 +451,9 @@ export default function DPKnapsack() {
         { op: 'Branch & bound',        best: 'O(n)',    avg: 'O(2^n)',  worst: 'O(2^n)',  space: 'O(n)' },
       ]} />
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Pseudo-polynomial vs polynomial</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+      <section className='topic-extra topic-prose'>
+        <h2>Pseudo-polynomial vs polynomial</h2>
+        <p>
           The DP runs in <TeX tex='O(nC)' /> time. That looks polynomial —
           and it is, in the numeric <i>value</i> of <TeX tex='C' />. But
           the input size is <TeX tex='\log C' /> bits, so this is
@@ -473,7 +461,7 @@ export default function DPKnapsack() {
           polynomial" means, and it's why 0/1 knapsack is NP-hard in
           general even though our DP feels efficient.
         </p>
-        <p className='text-sm text-ink-2 leading-relaxed'>
+        <p>
           Once <TeX tex='C \approx 10^9' /> the table doesn't fit. Then
           you drop back to branch-and-bound with a fractional upper
           bound, or a meet-in-the-middle attack for{' '}
@@ -481,9 +469,9 @@ export default function DPKnapsack() {
         </p>
       </section>
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Space optimisation</h2>
-        <p className='text-sm text-ink-2 leading-relaxed mb-2'>
+      <section className='topic-extra topic-prose'>
+        <h2>Space optimisation</h2>
+        <p>
           Notice <TeX tex='dp[i][w]' /> only depends on{' '}
           <TeX tex='dp[i-1][*]' />. Drop <TeX tex='O(n)' /> rows and keep
           a 1-D array of size <TeX tex='C+1' />. Iterate{' '}
@@ -495,9 +483,9 @@ export default function DPKnapsack() {
         </p>
       </section>
 
-      <section className='luxe-glass rounded-2xl p-5 sm:p-6'>
-        <h2 className='text-lg sm:text-xl font-bold text-ink-1 mb-3'>Variants</h2>
-        <ul className='text-sm text-ink-2 space-y-2 list-disc list-inside'>
+      <section className='topic-extra topic-prose'>
+        <h2>Variants</h2>
+        <ul>
           <li>
             <b>Unbounded knapsack</b> — items can be taken infinitely.
             Iterate <TeX tex='w' /> ascending in the rolled DP.
@@ -528,6 +516,7 @@ export default function DPKnapsack() {
           and orders of various sizes, maximise the number of orders you
           fit — same recurrence.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }
