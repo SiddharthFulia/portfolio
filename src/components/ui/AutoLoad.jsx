@@ -41,7 +41,7 @@ const Cards = forwardRef(function Cards({ as: Tag, masonry, bones, skeleton, chi
   useLayoutEffect(() => { if (masonry) placeMasonry(own.current) })
   useEffect(() => {
     if (!masonry) return undefined
-    const ro = new ResizeObserver(() => placeMasonry(own.current))
+    const ro = new ResizeObserver(() => { if (own.current) placeMasonry(own.current) })
     ro.observe(own.current)
     return () => ro.disconnect()
   }, [masonry])
