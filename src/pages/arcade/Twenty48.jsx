@@ -13,10 +13,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
-import { useCellSize } from '../../components/arcade/useCellSize'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
+import './twenty48.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Slide the numbered tiles until two matching numbers touch, merging into their sum. Keep merging until you build the target tile (default 2048) — reach it and you win, but you can keep playing to chase 4096, 8192 and beyond.' },
@@ -41,8 +41,8 @@ const CUSTOM_SCHEMA = {
 
 // Tile visual palette — chosen to make each value distinct at a glance.
 const TILE_STYLE = {
-  2:    { bg: '#26262e', fg: '#e5e7eb', shadow: 'rgba(255,255,255,0.05)' },
-  4:    { bg: '#2f2b2b', fg: '#f3f4f6', shadow: 'rgba(255,255,255,0.05)' },
+  2:    { bg: 'linear-gradient(145deg,#59617f,#3f4661)', fg: '#f6f7fb', shadow: 'rgba(0,0,0,0.5)' },
+  4:    { bg: 'linear-gradient(145deg,#7a6f9c,#574e7b)', fg: '#fff', shadow: 'rgba(0,0,0,0.5)' },
   8:    { bg: 'linear-gradient(135deg,#f59e0b,#f97316)', fg: '#000', shadow: 'rgba(245,158,11,0.35)' },
   16:   { bg: 'linear-gradient(135deg,#f97316,#ef4444)', fg: '#fff', shadow: 'rgba(249,115,22,0.35)' },
   32:   { bg: 'linear-gradient(135deg,#ef4444,#e11d48)', fg: '#fff', shadow: 'rgba(239,68,68,0.35)' },
@@ -56,7 +56,12 @@ const TILE_STYLE = {
   8192: { bg: 'linear-gradient(135deg,#22d3ee,#a855f7,#ec4899)', fg: '#fff', shadow: 'rgba(168,85,247,0.7)' },
 }
 
-const fontFor = (v) => v < 100 ? 40 : v < 1000 ? 34 : v < 10000 ? 28 : 22
+// Share of a tile that the number may take.
+const fontFor = (v) => v < 100 ? 0.48 : v < 1000 ? 0.41 : v < 10000 ? 0.33 : 0.27
+const look = (v) => {
+  const { bg, fg, shadow } = TILE_STYLE[v] || TILE_STYLE[8192]
+  return { background: bg, color: fg, boxShadow: `0 8px 22px -8px ${shadow}, inset 0 2px 0 rgba(255,255,255,0.3), inset 0 -3px 0 rgba(0,0,0,0.18)` }
+}
 
 let idCounter = 1
 const nextId = () => idCounter++
@@ -298,9 +303,9 @@ export default function Twenty48() {
     touchRef.current = null
   }
 
-  const GAP  = 10
-  const CELL = useCellSize(size <= 4 ? 88 : size === 5 ? 70 : 58, size, 60 + (size + 1) * GAP)
-  const boardPx = size * CELL + (size + 1) * GAP
+  // In percent of the board: a gap is a ninth of a tile.
+  const cell = 100 / (size + (size + 1) * 0.11), gap = cell * 0.11
+  const spot = (x, y) => ({ left: `${gap + x * (cell + gap)}%`, top: `${gap + y * (cell + gap)}%` })
 
   const tiles = useMemo(() => {
     const list = []
@@ -311,7 +316,7 @@ export default function Twenty48() {
     return list
   }, [grid, size])
 
-  const anyMovesLeft = useMemo(() => !isGameOver(grid), [grid])
+  const most = tiles.reduce((m, t) => Math.max(m, t.value), 2), target = cfg.target || 2048
 
   return (
     <GameShell
@@ -354,120 +359,33 @@ export default function Twenty48() {
       onModeRestart={() => newGame(cfg.size)}
       ownEndScreen
     >
-      <div className="flex flex-col items-center gap-4 p-3 sm:p-6">
-        <div className="game-tools w-full max-w-sm max-[359px]:[&>button]:!px-1" style={{ '--cols': 3 }}>
-          <Button variant={size === 4 ? 'tonal' : 'secondary'} aria-pressed={size === 4} onClick={() => newGame(4)}>4×4 Classic</Button>
-          <Button variant={size === 5 ? 'tonal' : 'secondary'} aria-pressed={size === 5} onClick={() => newGame(5)}>5×5 Endless</Button>
-          <Button onClick={undo} disabled={!history.length}>Undo</Button>
-        </div>
-
-        <div
-          className="relative rounded-2xl select-none touch-none"
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-          style={{
-            width: boardPx,
-            height: boardPx,
-            padding: GAP,
-            background: 'linear-gradient(135deg, #1a1a22, #0e0e14)',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05), 0 12px 40px -20px rgba(244,114,182,0.5)',
-            border: '1px solid rgba(255,255,255,0.08)',
-          }}
-        >
-          {Array.from({ length: size * size }).map((_, i) => {
-            const x = i % size, y = Math.floor(i / size)
-            return (
-              <div
-                key={`bg-${i}`}
-                className="absolute rounded-lg"
-                style={{
-                  left: GAP + x * (CELL + GAP),
-                  top:  GAP + y * (CELL + GAP),
-                  width: CELL, height: CELL,
-                  background: 'rgba(255,255,255,0.03)',
-                  border: '1px solid rgba(255,255,255,0.05)',
-                }}
-              />
-            )
-          })}
-
-          {tiles.map((t) => {
-            const style = TILE_STYLE[t.value] || TILE_STYLE[8192]
-            return (
-              <div
-                key={t.id}
-                className="absolute rounded-lg flex items-center justify-center font-black transition-[left,top,background,color,font-size,box-shadow] duration-150 ease-out"
-                style={{
-                  width: CELL, height: CELL,
-                  left: GAP + t.x * (CELL + GAP),
-                  top:  GAP + t.y * (CELL + GAP),
-                  background: style.bg,
-                  color: style.fg,
-                  fontSize: fontFor(t.value) * CELL / 88,
-                  boxShadow: `0 4px 20px -6px ${style.shadow}, inset 0 1px 0 rgba(255,255,255,0.15)`,
-                  animation: t.merged
-                    ? 'ta-merge 260ms ease-out'
-                    : t.spawned
-                    ? 'ta-spawn 220ms ease-out'
-                    : undefined,
-                }}
-              >
-                {t.value}
-              </div>
-            )
-          })}
-
-          {popup && (
-            <div
-              className="absolute right-3 top-3 pointer-events-none text-lg font-bold text-amber-300"
-              style={{ animation: 'ta-popup 800ms ease-out forwards' }}
-            >
-              {popup.text}
-            </div>
-          )}
-
-          {status === 'won' && (
-            <GameOverlay won title={`${cfg.target} unlocked`} text="Keep going for higher tiles." />
-          )}
-
-          {status === 'over' && (
-            <GameOverlay title="No moves left" stats={[['Score', score.toLocaleString()], ['Best', Math.max(best, score).toLocaleString()]]} action="New game" onAction={reset} />
-          )}
-
-          {paused && status === 'playing' && (
-            <div className="absolute inset-0 rounded-2xl flex items-center justify-center bg-black/60 backdrop-blur-sm text-ink-1/80 font-semibold">
-              Paused
-            </div>
-          )}
-        </div>
-
-        <div className="text-center max-w-md">
-          <div className="text-ink-2 text-sm">
-            Swipe or use the arrow keys. Equal tiles merge. Reach {cfg.target}, then keep going.
+      <div className="stage-row t48">
+        <div className="stage-board">
+          <div className="t48-board" style={{ '--cell': `${cell}%`, '--share': cell }} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            {Array.from({ length: size * size }, (_, i) => <div key={i} className="t48-cell" style={spot(i % size, Math.floor(i / size))} />)}
+            {tiles.map((t) => (
+              <div key={t.id} className="t48-tile" data-new={t.spawned || undefined} data-merged={t.merged || undefined} style={{ ...spot(t.x, t.y), ...look(t.value), fontSize: `${cell * fontFor(t.value)}cqw` }}>{t.value}</div>
+            ))}
+            {popup && <div className="t48-gain">{popup.text}</div>}
+            {status === 'won' && <GameOverlay won title={`${cfg.target} unlocked`} text="Keep going for higher tiles." />}
+            {status === 'over' && <GameOverlay title="No moves left" stats={[['Score', score.toLocaleString()], ['Best', Math.max(best, score).toLocaleString()]]} action="New game" onAction={reset} />}
+            {paused && status === 'playing' && <GameOverlay title="Paused" action="Go on" onAction={() => setPaused(false)} />}
           </div>
-          {!anyMovesLeft && status !== 'over' && (
-            <div className="text-rose-300 text-xs mt-2">No moves left.</div>
-          )}
+        </div>
+        <div className="stage-side">
+          <div className="t48-most">
+            <span>Your biggest tile</span>
+            <div key={most} className="t48-tile" data-merged style={look(most)}>{most}</div>
+            <div className="t48-bar"><span style={{ width: `${Math.min(100, Math.log2(most) / Math.log2(target) * 100)}%` }} /></div>
+            <span>{most < target ? `The target is ${target}` : 'Target reached'}</span>
+          </div>
+          <div className="game-tools" style={{ '--cols': 3 }}>
+            <Button variant={size === 4 ? 'tonal' : 'secondary'} aria-pressed={size === 4} onClick={() => newGame(4)}>4×4 Classic</Button>
+            <Button variant={size === 5 ? 'tonal' : 'secondary'} aria-pressed={size === 5} onClick={() => newGame(5)}>5×5 Endless</Button>
+            <Button onClick={undo} disabled={!history.length}>Undo</Button>
+          </div>
         </div>
       </div>
-
-      <style>{`
-        @keyframes ta-spawn {
-          0%   { transform: scale(0.2); opacity: 0.3; }
-          60%  { transform: scale(1.06); opacity: 1; }
-          100% { transform: scale(1); }
-        }
-        @keyframes ta-merge {
-          0%   { transform: scale(1); }
-          40%  { transform: scale(1.20); filter: brightness(1.4); }
-          100% { transform: scale(1); }
-        }
-        @keyframes ta-popup {
-          0%   { transform: translateY(0) scale(0.8); opacity: 0; }
-          20%  { transform: translateY(-4px) scale(1.1); opacity: 1; }
-          100% { transform: translateY(-30px) scale(0.9); opacity: 0; }
-        }
-      `}</style>
     </GameShell>
   )
 }
