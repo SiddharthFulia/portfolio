@@ -30,6 +30,7 @@
 //     bar physics stay smooth.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Check, CircleHelp } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -598,23 +599,23 @@ export default function FishingSim() {
                 onClick={setHook}
                 className="w-full px-4 py-3 rounded-lg bg-rose-500/30 border border-rose-400/60 text-rose-100 font-bold uppercase tracking-wider animate-pulse"
               >
-                SET THE HOOK!
+                Set the hook
               </button>
             )}
             {phase === PHASE.REEL && (
               <div className="space-y-2">
-                <div className="text-xs text-ink-1/60">Alternate <b>{reelDir}</b> next. Watch the tension.</div>
+                <div className="text-xs text-ink-1/60">Now <b>{reelDir === 'L' ? 'left' : 'right'}</b>, then the other side. Watch the tension.</div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => doReel('L')}
                     className={`px-3 py-3 rounded-lg font-bold border ${reelDir === 'L' ? 'bg-cyan-500/25 border-cyan-400/60 text-cyan-100' : 'bg-white/5 border-line text-ink-1/50'}`}
-                  >← L</button>
+                  ><span className="inline-flex items-center gap-2"><ArrowLeft size={20} aria-hidden="true" />Left</span></button>
                   <button
                     type="button"
                     onClick={() => doReel('R')}
                     className={`px-3 py-3 rounded-lg font-bold border ${reelDir === 'R' ? 'bg-fuchsia-500/25 border-fuchsia-400/60 text-fuchsia-100' : 'bg-white/5 border-line text-ink-1/50'}`}
-                  >R →</button>
+                  ><span className="inline-flex items-center gap-2">Right<ArrowRight size={20} aria-hidden="true" /></span></button>
                 </div>
                 <div>
                   <div className="text-[11px] text-ink-1/60 mb-1 flex justify-between">
@@ -683,7 +684,7 @@ export default function FishingSim() {
                       <span className="text-ink-1/50">Tier {l.baitLevel}</span>
                     </div>
                     <div className="text-ink-1/50">
-                      Attraction ×{l.attraction.toFixed(1)} · {unlocked ? '✔ unlocked' : `unlock at ${l.xpUnlock} XP`}
+                      Attraction ×{l.attraction.toFixed(1)} · {unlocked ? 'unlocked' : `unlocks at ${l.xpUnlock} XP`}
                     </div>
                   </button>
                 )
@@ -700,7 +701,7 @@ export default function FishingSim() {
                   <div key={z.id} className="flex items-center justify-between">
                     <span className={unlocked ? 'text-ink-1/80' : 'text-ink-1/30'}>{z.name}</span>
                     <span className={unlocked ? 'text-emerald-300 font-mono' : 'text-ink-1/30 font-mono'}>
-                      {unlocked ? '✔' : `${ZONE_UNLOCKS[z.id]} XP`}
+                      {unlocked ? <Check size={16} role="img" aria-label="Open" /> : `${ZONE_UNLOCKS[z.id]} XP`}
                     </span>
                   </div>
                 )
@@ -716,8 +717,8 @@ export default function FishingSim() {
                 return (
                   <div key={s.id} className={`px-2 py-1.5 rounded border text-[11px] ${rec ? 'bg-white/5 border-line' : 'bg-white/5 border-white/5 opacity-50'}`}>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-base">{rec ? s.icon : '❓'}</span>
-                      <span className={rec ? 'font-semibold text-ink-1/80' : 'text-ink-1/40'}>{rec ? s.name : '???'}</span>
+                      <span className="text-base">{rec ? s.icon : <CircleHelp size={18} aria-hidden="true" />}</span>
+                      <span className={rec ? 'font-semibold text-ink-1/80' : 'text-ink-1/40'}>{rec ? s.name : 'Not caught yet'}</span>
                     </div>
                     {rec && (
                       <div className="text-ink-1/50 text-[10px]">
@@ -774,7 +775,7 @@ function renderScene(canvas, state) {
       ctx.fillRect(0, y0, w, y1 - y0)
       ctx.fillStyle = 'rgba(255,255,255,0.35)'
       ctx.font = '11px monospace'
-      ctx.fillText(`🔒 ${zone.name}`, 8, y0 + 14)
+      ctx.fillText(`${zone.name}, locked`, 8, y0 + 14)
     }
   }
 
