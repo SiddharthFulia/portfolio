@@ -1,8 +1,11 @@
 import { useState, useRef, useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Input } from 'antd'
-import { Button, Slider } from '../ui'
+import { Button, WorkerPulse } from '../ui'
 import { CameraOutlined, UploadOutlined, DownloadOutlined, EditOutlined } from '@ant-design/icons'
 import { editImage } from '../../api/ai'
+import useImageTools from '../../hooks/useImageTools'
+import { smallerPhoto } from '../../lib/smallerPhoto'
 import { Result, send } from '../redesign/motion'
 import CameraPermission from './CameraPermission'
 import Compare from './Compare'
@@ -21,10 +24,16 @@ const PROMPT_PRESETS = [
   ['3D cartoon', 'make it look like a Pixar 3D render'],
 ]
 
+const SHOWN = 1024   // as large as the edited photo comes back
+const SENT = 504     // the model takes less than 512
+
 const ImageEdit = () => {
-  const [image, setImage] = useState(null)
-  const [prompt, setPrompt] = useState('')
-  const [strength, setStrength] = useState(0.7)
+  // A photo and words somebody brings along from /ai/image.
+  const { state: brought } = useLocation()
+  const navigate = useNavigate()
+  const { edit, check } = useImageTools()
+  const [image, setImage] = useState(brought?.photo || null)
+  const [prompt, setPrompt] = useState(brought?.words || '')
   const [result, setResult] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -72,24 +81,10 @@ const ImageEdit = () => {
     stopCamera()
   }
 
-  // Compress to max 768px to keep payload small + speed up CF inference
-  const take = (src) => {
-    const img = new Image()
-    img.onload = () => {
-      const canvas = document.createElement('canvas')
-      const max = 768
-      let w = img.width, h = img.height
-      if (w > max || h > max) {
-        const scale = max / Math.max(w, h)
-        w = Math.round(w * scale); h = Math.round(h * scale)
-      }
-      canvas.width = w; canvas.height = h
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h)
-      setImage(canvas.toDataURL('image/jpeg', 0.85)); setResult(null)
-    }
-    img.onerror = () => setError('That file is not an image this browser can open.')
-    img.src = src
-  }
+  const take = (src) => smallerPhoto(src, SHOWN).then(
+    (photo) => { setImage(photo); setResult(null) },
+    () => setError('That file is not an image this browser can open.'),
+  )
 
   const handleUpload = (e) => {
     const file = e.target.files?.[0]
@@ -104,12 +99,14 @@ const ImageEdit = () => {
   const generate = async () => {
     if (!image || !prompt.trim()) return
     setLoading(true); setError(null); setResult(null)
-    const { data, error: err } = await editImage(image, prompt.trim(), { strength })
-    if (err) setError(err)
-    else if (data?.image) setResult(data.image)
-    else setError('The model sent no image back. Try again or reword the edit.')
+    const { data, error: err } = await editImage(await smallerPhoto(image, SENT), prompt.trim())
+    if (data?.image) setResult(data.image)
+    else { setError(err || 'The model sent no image back. Try again or reword the edit.'); check() }
     setLoading(false)
   }
+
+  // The same edit on the graphics card, under "Fix a photo": the photo and the words go along.
+  const onCard = () => navigate('/ai/image?family=edit', { state: { photo: image, words: prompt.trim() } })
 
   const download = (src, name) => {
     if (!src) return
@@ -166,6 +163,11 @@ const ImageEdit = () => {
       }
       panel={
         <Panel aria-label="The change">
+          {!edit.ok && !error && (
+            <p role="status" className="mo-unfold mb-5 rounded-2xl bg-accent/10 px-4 py-3 text-[15px] leading-snug text-ink-1">
+              {edit.kind === 'allowance' ? 'The free edits are used up for now.' : 'The hosted editor is out of service right now.'} My own graphics card can make the same edit. Your photo and words go along.
+            </p>
+          )}
           <label htmlFor="edit-prompt" className="text-[22px] font-bold tracking-tight text-ink-1">What should change?</label>
           <Input.TextArea
             id="edit-prompt"
@@ -179,31 +181,34 @@ const ImageEdit = () => {
             {PROMPT_PRESETS.map(([name, p]) => (
               <li key={name}>
                 <Button variant="subtle" onClick={(e) => { setPrompt(p); send(e.currentTarget, document.getElementById('edit-prompt'), { nudge: false }) }}
-                  className="min-h-[40px] !rounded-full !bg-ink-1/[0.06] !px-3.5 !text-[14px] hover:!bg-ink-1/[0.12]">
+                  className="min-h-[44px] !rounded-full !bg-ink-1/[0.06] !px-3.5 !text-[14px] hover:!bg-ink-1/[0.12]">
                   {name}
                 </Button>
               </li>
             ))}
           </ul>
 
-          <div className="mt-6">
-            <div className="flex items-baseline justify-between gap-3 text-[15px]">
-              <span id="edit-strength" className="text-ink-2">How much may change</span>
-              <span className="font-semibold tabular-nums text-ink-1">{Math.round(strength * 100)}%</span>
-            </div>
-            <Slider min={0.1} max={0.95} step={0.05} value={strength} onChange={setStrength} ariaLabelledByForHandle="edit-strength"
-              tooltip={{ formatter: v => `${Math.round(v * 100)}%` }} />
-            <p className="flex justify-between text-[13px] text-ink-3"><span>Stays close to the photo</span><span>Free hand</span></p>
-          </div>
+          <p className="mt-5 text-[15px] leading-snug text-ink-2">Name one change at a time. The model keeps the rest as close to your photo as it can.</p>
 
           {error && <p role="alert" className="mo-unfold mt-5 rounded-2xl bg-accent-rose/10 px-4 py-3 text-[15px] leading-snug text-ink-1">{error}</p>}
 
           <div className="mt-auto pt-6">
-            <Button variant={image ? 'primary' : 'secondary'} block icon={<EditOutlined />} onClick={generate}
-              loading={loading} disabled={!image || !prompt.trim()} className="min-h-[48px] text-base font-semibold">
-              {loading ? 'Repainting' : 'Repaint the photo'}
-            </Button>
-            {!image && <p className="mt-2 text-center text-[13px] text-ink-3">Pick a photo first.</p>}
+            {edit.ok || loading ? (
+              <>
+                <Button variant={image ? 'primary' : 'secondary'} block icon={<EditOutlined />} onClick={generate}
+                  loading={loading} disabled={!image || !prompt.trim()} className="min-h-[48px] text-base font-semibold">
+                  {loading ? 'Repainting' : 'Repaint the photo'}
+                </Button>
+                {!image && <p className="mt-2 text-center text-[13px] text-ink-3">Pick a photo first.</p>}
+              </>
+            ) : (
+              <>
+                <Button variant={image ? 'primary' : 'secondary'} block icon={<EditOutlined />} onClick={onCard} className="min-h-[48px] text-base font-semibold">Edit it on my graphics card</Button>
+                <div className="mt-3 flex justify-center">
+                  <WorkerPulse className="wp-wrap" labels={{ online: '5090 online. What it makes is shown in the public library.', offline: '5090 offline. It starts when the card is back, and the result is shown in the public library.' }} />
+                </div>
+              </>
+            )}
           </div>
         </Panel>
       }
