@@ -11,7 +11,8 @@ import { ModuleHero, Stage, StageWait, FilterChips, FriendlyError, Notice, Secti
 import WorldMap, { Pin, x, y } from './WorldMap'
 import { earthYesterday, placeYesterday } from './gibs'
 import { Draw, Result } from '../redesign/motion'
-import { AutoLoad, Button, useReveal } from '../ui'
+import { AutoLoad, Button, OutsidePicture, useReveal } from '../ui'
+import { DrawnGround } from './drawn'
 
 /* ── Category config ── */
 const CATEGORIES = {
@@ -58,20 +59,17 @@ const Closer = ({ event, onStep, many }) => {
   const geo = lastOf(event)
   const [name, where] = nameOf(event.title)
   const shot = useMemo(() => at && placeYesterday(at[0], at[1]), [event.id]) // eslint-disable-line react-hooks/exhaustive-deps
-  const [bad, setBad] = useState(null)
 
   return (
     <div className="grid border-t border-line sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       {shot && (
         <Result on={shot.src} how="focus">
           <div className="relative aspect-[19/12] overflow-hidden bg-surface-1">
-            {bad !== shot.src && (
-              <img
-                key={shot.src} src={shot.src} width={760} height={480} onError={() => setBad(shot.src)}
-                alt={shot.date ? `${event.title}, seen from orbit on ${dayName(shot.date, true)}` : `The region of ${event.title}`}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-            )}
+            <OutsidePicture
+              key={shot.src} src={shot.src} width={760} height={480} fallback={<DrawnGround at={at} />}
+              alt={shot.date ? `${event.title}, seen from orbit on ${dayName(shot.date, true)}` : `The region of ${event.title}`}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
             {/* the exact spot */}
             <svg viewBox="0 0 100 100" aria-hidden className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2" fill="none" stroke={kind.color} strokeWidth="2.5">
               <circle cx="50" cy="50" r="26" />
