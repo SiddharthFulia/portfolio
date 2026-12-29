@@ -52,6 +52,7 @@ export default function Slider({
     tracks: { background: a.color, ...callerStyles?.tracks },   // for `range`
     handle: {
       borderColor: a.color,
+      borderRadius: '50%',   // the glow follows the round knob
       boxShadow:   `0 0 0 4px ${a.glow}`,
       ...callerStyles?.handle,
     },
