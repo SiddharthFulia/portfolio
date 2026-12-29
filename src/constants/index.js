@@ -329,11 +329,11 @@ export const projects = [
     },
     {
         name: 'comfy-workflow-builder',
-        description: 'Programmatic builder for ComfyUI graph JSON. Compose nodes in TypeScript, validate connections, and emit ready-to-run workflows.',
+        description: 'Builds ComfyUI workflow JSON from Python. Ready-made graphs for Wan, Hunyuan, LTX and Flux Fill, checked for broken links and cycles.',
         link: 'https://github.com/SiddharthFulia/comfy-workflow-builder',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
-        stack: ['TypeScript', 'Graph JSON'],
+        stack: ['Python', 'Graph JSON'],
     },
     // ── Video / FFmpeg ──
     {
