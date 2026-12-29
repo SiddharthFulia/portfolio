@@ -25,8 +25,8 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 const RULES = [
   { heading: 'Goal', body: 'Knock out every pig on the level by flinging birds at their towers. You clear a level when zero pigs remain. Bonus points come from rubble + unused birds.' },
   { heading: 'Controls', body: 'Drag the bird backward from the slingshot to aim + power up. Release to fling. The dotted arc previews the shot. Click or tap once while a bird flies for its special: fast birds speed up, big birds drop straight down. Space pauses.' },
-  { heading: 'Bird types', body: '• Regular (red circle): balanced impact, 3-4 per level.\n• Fast (yellow triangle): 1.4× launch velocity, smaller, punches through single blocks.\n• Big (green oval): 2.5× mass, slow but devastating on stacks.\nEach level rations bird types — spend the right bird on the right target.' },
-  { heading: 'Physics', body: 'Impulse-based 2D rigid-body solver: OBB-vs-OBB collisions for blocks (SAT algorithm), circle-vs-OBB for the bird. Contact impulses handle normal (restitution) and tangential (friction). 6 iterations per frame keep stacks stable.' },
+  { heading: 'Bird types', body: '• Regular (red circle): balanced impact, no special move.\n• Fast (yellow triangle): 1.4× launch speed and smaller. Best for knocking tall posts over from the top.\n• Big (green oval): 2.5× the mass at normal launch speed, devastating on stacks.\nEach level rations bird types — spend the right bird on the right target.' },
+  { heading: 'Physics', body: 'Impulse-based 2D rigid-body solver: OBB-vs-OBB collisions for blocks (SAT algorithm), circle-vs-OBB for the bird. Hits push blocks apart with a little bounce; friction comes from the ground. 6 iterations per frame keep stacks stable.' },
   { heading: 'Scoring', body: 'Each pig killed: 500 pts. Each hard hit on a block: 50 pts, plus 25 once that block comes to rest. Unused birds at level completion: 1000 pts each.' },
   { heading: 'Difficulty', body: 'Easy grants +2 birds per level with lighter blocks. Hard removes 1 bird per level and makes the blocks heavier. Custom exposes bird count offset, block strength, slo-mo trigger threshold and gravity.' },
 ]
@@ -372,7 +372,7 @@ export default function AngrySlings() {
     let raf, last = performance.now()
     const canvas = canvasRef.current
     if (!canvas) return
-    canvas.width = W; canvas.height = H
+    if (canvas.width !== W) { canvas.width = W; canvas.height = H }
     const ctx = canvas.getContext('2d')
     const s = stateRef.current
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')

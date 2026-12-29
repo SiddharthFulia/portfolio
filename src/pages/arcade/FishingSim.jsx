@@ -39,11 +39,11 @@ import { getSfx } from '../../components/arcade/sfx'
 const RULES = [
   { heading: 'Goal', body: 'Catch fish, level up your lure tier, unlock deeper zones, catalog rare species. There\'s no fixed win state — best score is total XP accumulated.' },
   { heading: 'The four phases', body: '1) AIM — hold click to charge a power meter (0-1); release to cast. Power maps to cast depth.\n2) WAIT — the lure sits at your chosen depth while fish approach. When a fish\'s nose touches the lure and lingers >400 ms, it commits to biting.\n3) HOOK — a "!" indicator appears; you have 500 ms to click SET. Miss and the fish escapes.\n4) REEL — alternate left / right clicks to drag the fish in while managing line tension.' },
-  { heading: 'Tension physics', body: 'Reeling tightens the line; letting up loosens it. Too much tension → snap → fish gone. Too little tension → fish gets slack → escapes. A visible tension bar shows the safe green band.' },
+  { heading: 'Tension physics', body: 'The fish pulls, so tension keeps rising by itself. A click on the right side reels in and eases the line a little; the wrong side adds 15%. At 100% the line snaps. Under 5% it goes slack and the fish escapes, unless it is within 30 m. The number is green from 15% to 80%.' },
   { heading: 'Fish species', body: 'Ten species across four depth zones:\nShallow — Minnow, Perch.\nMid — Bass, Trout, Catfish.\nDeep — Tuna, Swordfish, Grouper, Shark.\nAbyss — Anglerfish (very rare).\nEach species has its own speed, weight range, XP value, and required bait level.' },
-  { heading: 'Lures & unlocks', body: 'Basic (default), Spinner (100 XP), Jig (400 XP), Deep-Sea (1200 XP). Higher lures attract more fish AND unlock higher bait tiers — some species will only bite on tier-3+ lures.' },
-  { heading: 'Encyclopedia', body: 'Every caught species is recorded: total count, rarest weight, first-catch zone. The side panel shows unlocked entries and mysterious silhouettes for undiscovered ones — collect them all.' },
-  { heading: 'Difficulty', body: 'Easy = wide cast power ceiling, forgiving line, all species visible from the start, common rare-fish. Hard = narrow power ceiling, tight line, only common species, rare rare-fish. Custom exposes cast power ceiling, line strength, fish variety, and rare-fish frequency.' },
+  { heading: 'Lures & unlocks', body: 'Basic (default), Spinner (100 XP), Jig (400 XP), Deep-Sea (1200 XP). Fish bite faster on higher lures (after about 1.3 s with Basic, half that with Deep-Sea), and higher lures unlock higher bait tiers — some species will only bite on tier-3+ lures.' },
+  { heading: 'Encyclopedia', body: 'Every species you catch is recorded with its count and heaviest weight. The others show ??? until you catch one.' },
+  { heading: 'Difficulty', body: 'Easy = casts reach full depth, a forgiving line, and rare fish twice as often. Hard = casts reach 70% of the depth, a weaker line, rare fish half as often, and only the five species of the Shallow and Mid zones. Custom exposes cast power ceiling, line strength, fish variety, and rare-fish frequency.' },
 ]
 
 const DIFFICULTIES = {
@@ -215,8 +215,10 @@ export default function FishingSim() {
         return zone && target >= zone.min && target <= zone.max && s.bait <= lureObj.baitLevel
       })
       if (!zoneFish.length) return
-      // Rare = worth 80 XP or more; the difficulty scales how often they show.
-      const weightOf = (s) => (s.xp >= 80 ? 0.4 : 1) * (s.xp >= 80 ? cfgRef.current.rareFishRate : 1)
+      // The most valuable fish of a zone is its rare one; the difficulty scales
+      // how often it shows.
+      const top = Math.max(...zoneFish.map((s) => s.xp))
+      const weightOf = (s) => (zoneFish.length > 1 && s.xp === top ? 0.4 * cfgRef.current.rareFishRate : 1)
       let roll = Math.random() * zoneFish.reduce((n, s) => n + weightOf(s), 0)
       const sp = zoneFish.find((s) => (roll -= weightOf(s)) < 0) || zoneFish[0]
       const fromLeft = Math.random() < 0.5
@@ -860,7 +862,8 @@ function renderScene(canvas, state) {
       ctx.fillStyle = 'rgba(232, 121, 249, 0.8)'
       ctx.beginPath(); ctx.arc(18, -8, 2, 0, Math.PI * 2); ctx.fill()
     }
-    // Interest indicator
+    // Interest indicator, never mirrored
+    ctx.scale(facing, 1)
     if (f.interest > 0.5 && biterId !== f.id) {
       ctx.fillStyle = '#fbbf24'
       ctx.font = '14px monospace'

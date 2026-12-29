@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import GestureHint from '../ui/GestureHint'
 
 const G = 500
 const MAX_BODIES = 12
@@ -9,6 +10,7 @@ const GravitySimulator = () => {
   const canvasRef = useRef()
   const stateRef = useRef({ bodies: [], trails: [] })
   const seedRef = useRef(() => {})
+  const spawnRef = useRef(null) // adds a body at a share of the width and height
   const animRef = useRef()
   const [bodyCount, setBodyCount] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -49,6 +51,7 @@ const GravitySimulator = () => {
       spawnBody(e.clientX - rect.left, e.clientY - rect.top)
     }
     canvas.addEventListener('click', spawnFromEvent)
+    spawnRef.current = (x, y) => spawnBody(canvas.width * x, canvas.height * y, 22)
 
     let last = performance.now()
     const draw = now => {
@@ -174,9 +177,17 @@ const GravitySimulator = () => {
           Reset
         </button>
         <span className='text-ink-2 text-sm'>Bodies: <strong className='text-cyan-400'>{bodyCount}</strong> / {MAX_BODIES}</span>
-        <span className='text-ink-3 text-xs ml-auto'>{bodyCount >= MAX_BODIES ? 'Limit reached: press Reset to start again' : 'Click anywhere to spawn a body · Gravity pulls all bodies together'}</span>
+        <span className='text-ink-3 text-xs ml-auto'>{bodyCount >= MAX_BODIES ? 'Limit reached: press Reset to start again' : 'Gravity pulls all bodies together'}</span>
       </div>
-      <canvas ref={canvasRef} className='w-full cursor-crosshair' style={{ height: '480px', background: '#03070c' }} />
+      <div className='relative'>
+        <canvas ref={canvasRef} className='block w-full cursor-crosshair' style={{ height: '480px', background: '#03070c' }} />
+        {/* It clicks at 60% / 60%, and its first click really adds a body there. */}
+        <GestureHint
+          id='lab-gravity' of={canvasRef} steps={['tap']} over bare className='!bottom-auto !left-[60%] !right-auto !top-[60%] -translate-x-1/2 -translate-y-1/2'
+          say='Click anywhere to add a body.' sayTouch='Tap anywhere to add a body.'
+          act={() => { spawnRef.current?.(0.6, 0.6); spawnRef.current = null }}
+        />
+      </div>
       <div className='px-4 py-2 text-xs text-ink-3 border-t border-line'>
         N-body gravity simulation · F = G·m₁·m₂/r² · Subtle field vectors shown · Trails show orbital history
       </div>

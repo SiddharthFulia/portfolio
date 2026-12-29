@@ -346,7 +346,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
           pollRef.current = null
           setGlbUrl(data.glbUrl)
           setSubmitting(false)
-          notify.success('Mesh ready · drag to rotate', { title: '3D mesh generated' })
+          notify.success('Mesh ready', { title: '3D mesh generated' })
           pushHistory({
             jobId: id,
             prompt: data.prompt || prompt,
@@ -566,7 +566,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   <span className={`w-1.5 h-1.5 rounded-full ${isWorking ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'}`} />
                   {isWorking
                     ? (status || 'working') + (jobId ? ` · ${jobId.slice(0, 8)}` : '')
-                    : (glbUrl ? 'Drag · scroll · drag to rotate' : 'Idle')}
+                    : (glbUrl ? 'Ready' : 'Idle')}
                 </span>
               </div>
 
@@ -1041,6 +1041,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     <li key={h.jobId}>
                       <button
                         onClick={() => restoreFromHistory(h)}
+                        title={h.prompt}
                         disabled={isWorking}
                         className="max-sm:min-h-[44px] w-full text-left text-xs text-ink-2 hover:text-ink-1 truncate px-2 py-1.5 rounded-md hover:bg-ink-1/[0.04] transition-colors disabled:opacity-50">
                         <span className="text-accent mr-1.5">●</span>

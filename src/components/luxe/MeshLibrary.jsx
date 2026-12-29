@@ -21,12 +21,19 @@ import notify from '../../utils/notify'
 import useQueryState from '../../hooks/useQueryState'
 import { saveFile } from '../../lib/saveFile'
 import { resolveGlbUrl } from './MeshViewerCanvas'
-import { Roll } from '../redesign/motion'
+import CategoryRail from '../redesign/ui/CategoryRail'
+import { CountLine } from '../redesign/ui/CountRoll'
 import { AutoLoad, Bone, useAutoLoad } from '../ui'
 
 const PAGE_SIZE = 20
-const STATUSES = ['all', 'queued', 'processing', 'completed', 'failed']
 const isLiveRow = (r) => r.status === 'queued' || r.status === 'processing'
+const STATUSES = [
+  { key: 'all', label: 'All' },
+  { key: 'queued', label: 'Queued' },
+  { key: 'processing', label: 'Processing', hue: 'var(--cat-eng)' },
+  { key: 'completed', label: 'Completed' },
+  { key: 'failed', label: 'Failed', hue: 'var(--rose)' },
+]
 
 function fmtBytes(n) {
   if (!n) return '—'
@@ -72,7 +79,7 @@ function MeshCard({ row, onView, onDelete }) {
             </span>
             <StatusTag status={row.status} />
           </div>
-          <p className="text-xs text-ink-1 leading-snug break-words line-clamp-2">
+          <p className="text-xs text-ink-1 leading-snug break-words line-clamp-2" title={row.prompt}>
             {row.prompt}
           </p>
           {isLive && (
@@ -232,22 +239,10 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
           <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-1">
             Mesh library
           </h3>
-          <span className="text-[10px] text-ink-3 font-mono">
-            <Roll quiet value={total.toLocaleString()} /> job{total === 1 ? '' : 's'}
-          </span>
+          <CountLine count={total} unit={['job', 'jobs']} />
         </div>
-        <div data-mo-tabs="frame" className="flex items-center gap-1 flex-wrap">
-          {STATUSES.map(s => (
-            <button key={s} aria-pressed={statusFilter === s}
-              onClick={() => setStatusFilter(s)}
-              className={`max-sm:min-h-[44px] text-[10px] px-2 py-1 rounded-md border transition-colors ${
-                statusFilter === s
-                  ? 'border-amber-400/60 bg-amber-500/12 text-accent'
-                  : 'border-line text-ink-2 hover:border-gray-700'
-              }`}>
-              {s}
-            </button>
-          ))}
+        <div className="flex min-w-0 items-center gap-2 flex-wrap">
+          <CategoryRail small label="Mesh status" options={STATUSES} value={statusFilter} onChange={(s) => setStatusFilter(s)} />
           <button onClick={() => refresh()}
             className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded-md border border-line hover:border-gray-700 text-ink-2 inline-flex items-center gap-1">
             <ReloadOutlined /> Refresh

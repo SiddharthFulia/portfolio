@@ -3,7 +3,7 @@
 // hidden only inside Codex games (GameShell owns its own viewport chrome).
 //
 // Sections: "Keep exploring" (3 related GlassCards + Surprise me) → statement
-// + copy-email → full sitemap (5 category columns from data/routes.js) →
+// + copy-email → full sitemap (every tool by name, from data/routes.js) →
 // bottom bar (©, Mumbai clock, back-to-top, theme toggle).
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -127,10 +127,10 @@ export default function MegaFooter() {
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <button
               onClick={copy}
-              className="flex items-center gap-3 rounded-full border border-line-strong px-6 py-4 text-[16px] font-medium transition-colors hover:bg-ink-1/5"
+              className="flex max-w-full items-center gap-2 rounded-full border border-line-strong px-4 py-4 text-[clamp(13px,4.2vw,16px)] font-medium transition-colors hover:bg-ink-1/5 sm:gap-3 sm:px-6"
             >
-              {EMAIL}
-              <span className="rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-ink"><span key={String(copied)} className={`inline-block ${copied ? "mo-pop" : ""}`}>{copied ? "Copied ✓" : "Copy"}</span></span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{EMAIL}</span>
+              <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-[12px] font-semibold text-accent-ink"><span key={String(copied)} className={`inline-block ${copied ? "mo-pop" : ""}`}>{copied ? "Copied ✓" : "Copy"}</span></span>
             </button>
             <Link to="/contact" className="rounded-full px-6 py-4 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink-1">
               Or use the form →
@@ -139,17 +139,17 @@ export default function MegaFooter() {
         </div>
       </div>
 
-      {/* ── Sitemap — five category columns + index ── */}
+      {/* ── Sitemap: every tool by name. The AI tools are half of it, so they get two columns ── */}
       <div className="border-t border-line">
         <Arrive>
-        <nav aria-label="Site map" className="mx-auto grid max-w-container grid-cols-2 gap-x-6 gap-y-10 px-6 py-14 md:grid-cols-3 xl:grid-cols-6">
+        <nav aria-label="Site map" className="mx-auto grid max-w-container grid-cols-2 gap-x-6 gap-y-10 px-6 py-14 md:grid-cols-3 xl:grid-cols-7">
           {byCategory.map((cat) => (
-            <div key={cat.id} style={{ "--h": cat.hue }}>
-              <h3 className="eyebrow mb-4 flex items-center gap-2">
+            <div key={cat.id} style={{ "--h": cat.hue }} className={cat.id === "ai" ? "col-span-2 md:col-span-3 xl:col-span-2" : ""}>
+              <h3 className="eyebrow mb-4 flex items-center gap-2 whitespace-nowrap">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: cat.hue }} />
                 {cat.label}
               </h3>
-              <ul className="space-y-1">
+              <ul className={cat.id === "ai" ? "gap-x-6 space-y-1 columns-2 md:columns-3 xl:columns-2" : "space-y-1"}>
                 {cat.items.map((r) => (
                   <li key={r.path}>
                     <Link to={r.path} className="footer-link inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">

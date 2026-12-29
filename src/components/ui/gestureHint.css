@@ -1,0 +1,133 @@
+/* GestureHint: small drawings of a gesture. --hx and --hy (-1..1) move the hand
+   inside its figure, --travel is how far that is. */
+.gh {
+  --travel: 20px;
+  --hand: 28px;
+  --hx: 0;
+  --hy: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 48px;
+  padding: 4px 18px;
+  border-radius: 999px;
+  color: rgb(var(--ink-1-c));
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: gh-in 500ms var(--ease-out) both;
+  transition: opacity 320ms, transform 320ms var(--ease-out);
+}
+.gh-bare { padding: 0; min-height: 0; }
+.gh-over { position: absolute; z-index: 5; left: 0; right: 0; bottom: 16px; display: flex; justify-content: center; pointer-events: none; }
+.gh[data-out] { opacity: 0; transform: scale(0.94); }
+@keyframes gh-in { from { opacity: 0; transform: translateY(6px); } }
+
+.gh-fig { position: relative; display: grid; place-items: center; flex: none; height: 40px; transition: opacity 240ms; }
+.gh-fig > * { grid-area: 1 / 1; }
+/* While one figure performs, the others wait. */
+.gh:has(> [data-now]) > .gh-fig:not([data-now]) { opacity: 0.45; }
+
+.gh-head, .gh-path, .gh-sign { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.gh-head { width: 12px; height: 12px; stroke-width: 1.8; opacity: 0.75; }
+.gh-head[data-to="l"] { justify-self: start; transform: rotate(180deg); }
+.gh-head[data-to="r"] { justify-self: end; }
+.gh-head[data-to="u"] { align-self: start; transform: rotate(-90deg); }
+.gh-head[data-to="d"] { align-self: end; transform: rotate(90deg); }
+.gh-head[data-to="a"] { align-self: start; justify-self: end; transform: rotate(-45deg); }
+.gh-head[data-to="c"] { align-self: end; justify-self: start; transform: rotate(135deg); }
+.gh-drag-x { width: calc(var(--travel) * 2 + 44px); }
+.gh-drag { width: 74px; height: 56px; }
+.gh-drag .gh-hand { --travel: 15px; }
+.gh-scroll { width: 32px; height: 60px; }
+.gh-tap { width: 34px; }
+.gh-draw, .gh-sweep { width: 64px; }
+.gh-path { width: 60px; height: 30px; stroke-width: 2; opacity: 0.6; }
+.gh-draw .gh-path path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.gh-draw[data-now] .gh-path path { stroke-dashoffset: calc(1 - var(--hx)); }
+
+/* ── Hand: a cursor whose tip is the point it holds, or a fingertip ── */
+.gh-hand {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform: translate(calc(var(--hx) * var(--travel)), calc(var(--hy) * var(--travel)));
+}
+.gh-sweep .gh-hand { transform: translate(calc(var(--hx) * var(--sweep-x, 26px)), calc(var(--hy) * var(--sweep-y, 14px))); }
+.gh-draw:not([data-now]) .gh-hand { transform: translate(24px, -6px); }
+.gh-draw[data-now] .gh-hand { transform: translate(calc(-22px + var(--hx) * 46px), calc(8px - var(--hx) * 14px)); }
+.gh-scroll .gh-hand { transform: translateY(calc(var(--hy) * -15px)); }
+.gh-arrow {
+  position: absolute;
+  left: calc(var(--hand) * -0.23);
+  top: calc(var(--hand) * -0.133);
+  width: var(--hand);
+  height: var(--hand);
+  overflow: visible;
+  transform-origin: 22% 14%;
+  transition: transform 160ms var(--ease-out);
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4));
+}
+.gh-arrow path { fill: rgb(var(--ink-1-c)); stroke: rgb(var(--bg-c)); stroke-width: 1.5; stroke-linejoin: round; }
+.gh-finger {
+  position: absolute;
+  left: calc(var(--hand) / -2);
+  top: calc(var(--hand) / -2);
+  width: var(--hand);
+  height: var(--hand);
+  border-radius: 50%;
+  border: 2px solid rgb(var(--ink-1-c));
+  background: rgb(var(--ink-1-c) / 0.22);
+  box-shadow: 0 0 0 1px rgb(var(--bg-c) / 0.6), 0 3px 8px rgb(0 0 0 / 0.35);
+  transition: transform 160ms var(--ease-out), background-color 160ms;
+}
+.gh-ring {
+  position: absolute;
+  left: calc(var(--hand) * -0.56);
+  top: calc(var(--hand) * -0.56);
+  width: calc(var(--hand) * 1.12);
+  height: calc(var(--hand) * 1.12);
+  border-radius: 50%;
+  border: 2px solid var(--gh-hue, var(--accent));
+  opacity: 0;
+  transform: scale(0.3);
+  transition: transform 260ms var(--ease-out), opacity 200ms;
+}
+[data-down] > .gh-hand .gh-arrow { transform: scale(0.86); }
+[data-down] > .gh-hand .gh-finger { transform: scale(0.8); background: rgb(var(--ink-1-c) / 0.5); }
+[data-down] > .gh-hand .gh-ring { opacity: 1; transform: scale(1); }
+/* Standing still, a click shows its ring, or it would be just a cursor. */
+.gh-tap:not([data-now]) .gh-ring { opacity: 0.8; transform: scale(0.9); }
+
+/* ── Mouse wheel ── */
+.gh-wheel { display: flex; align-items: center; gap: 9px; }
+.gh-mouse { position: relative; width: 21px; height: 33px; border-radius: 11px; border: 2px solid currentColor; }
+.gh-notch { position: absolute; left: 50%; top: 5px; width: 3px; height: 8px; margin-left: -1.5px; border-radius: 2px; background: var(--gh-hue, var(--accent)); transform: translateY(calc(var(--hy) * 9px)); }
+.gh-sign { width: 10px; height: 10px; stroke-width: 1.8; opacity: 0.8; }
+
+/* ── Two fingers ── */
+.gh-pinch { width: 56px; height: 52px; }
+.gh-pinch .gh-finger { width: 18px; height: 18px; left: calc(50% - 9px); top: calc(50% - 9px); transform: translate(5px, -5px); transition: none; }
+.gh-pinch .gh-finger:last-child { transform: translate(-5px, 5px); }
+.gh-pinch[data-now] .gh-finger { transform: translate(calc(5px + var(--hy) * 7px), calc(-5px - var(--hy) * 7px)); }
+.gh-pinch[data-now] .gh-finger:last-child { transform: translate(calc(-5px - var(--hy) * 7px), calc(5px + var(--hy) * 7px)); }
+
+/* ── Key caps ── */
+.gh-keys { display: flex; gap: 6px; }
+.gh-key {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid rgb(var(--ink-1-c) / 0.4);
+  background: rgb(var(--surface-2-c));
+  box-shadow: 0 3px 0 rgb(var(--ink-1-c) / 0.28);
+  font: 500 14px/1 var(--font-sans);
+  transform: translateY(-1px);
+  transition: transform 110ms, box-shadow 110ms, border-color 160ms;
+}
+.gh-key[data-down] { transform: translateY(2px); box-shadow: 0 0 0 rgb(var(--ink-1-c) / 0.28); border-color: var(--gh-hue, var(--accent)); }
+
+@media (prefers-reduced-motion: reduce) { .gh { animation: none; } }

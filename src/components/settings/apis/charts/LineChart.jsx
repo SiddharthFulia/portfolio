@@ -10,6 +10,10 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
 } from 'recharts'
 
+// 1234567 -> 1.2M, so a big number never runs past the left edge of the plot.
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
+export const fmtAxis = (v) => (Number.isFinite(Number(v)) ? compact.format(Number(v)) : String(v))
+
 export default function LineChart({ data = [], series = [], xKey = 'label', height = 200, showLegend = true }) {
   if (!data || data.length === 0) {
     return (
@@ -18,15 +22,19 @@ export default function LineChart({ data = [], series = [], xKey = 'label', heig
   }
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <RLineChart data={data} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
+      <RLineChart data={data} margin={{ top: 8, right: 18, left: 0, bottom: 0 }}>
         <CartesianGrid strokeDasharray="2 4" stroke="rgb(var(--ink-1-c) / 0.06)" />
         <XAxis
           dataKey={xKey}
+          interval="equidistantPreserveStart"
+          minTickGap={14}
           tick={{ fill: '#6b7280', fontSize: 10, fontFamily: 'monospace' }}
           axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.08)' }}
           tickLine={false}
         />
         <YAxis
+          width={42}
+          tickFormatter={fmtAxis}
           tick={{ fill: '#6b7280', fontSize: 10, fontFamily: 'monospace' }}
           axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.08)' }}
           tickLine={false}

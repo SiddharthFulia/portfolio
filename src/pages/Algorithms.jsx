@@ -29,14 +29,32 @@ import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
+import CategoryHead from '../components/redesign/ui/CategoryHead'
+import { CountLine } from '../components/redesign/ui/CountRoll'
 import AgenticBuild from '../components/effects/agentic-build'
-import { Arrive, Roll } from '../components/redesign/motion'
+import { Arrive } from '../components/redesign/motion'
 
-/* ── Category hue — small dot / label only, per the --cat-* convention ── */
+/* ── Category hue — marks and dots only, per the --cat-* convention ── */
 const CATEGORY_HUES = {
   'Data Structures': 'var(--cat-eng)',
   'Algorithms':      'var(--accent)',
 }
+
+/* The two categories keep their colours; every tag gets one of its own. */
+const FILTER_HUES = {
+  ds:       CATEGORY_HUES['Data Structures'],
+  algos:    'var(--cat-ai)',
+  sorting:  'var(--cat-game)',
+  graphs:   'var(--cat-sim)',
+  dp:       'var(--cat-tool)',
+  trees:    '#a9d64b',
+  greedy:   '#fb8a5c',
+  strings:  '#6ea8fe',
+  geometry: '#d97bf0',
+  math:     '#5ed6c1',
+}
+const TOPIC_UNIT = ['topic', 'topics']
 
 function TopicCard({ topic }) {
   const hue = CATEGORY_HUES[topic.category] || 'var(--accent)'
@@ -101,19 +119,28 @@ export default function Algorithms() {
 
   useEffect(() => { document.title = 'Algorithms · Sid' }, [])
 
-  const filtered = useMemo(() => {
+  // What the search leaves, over all filters: the row counts these.
+  const matching = useMemo(() => {
     const q = query.trim().toLowerCase()
+    return TOPICS.filter(t =>
+      !q ||
+      t.title.toLowerCase().includes(q) ||
+      t.summary.toLowerCase().includes(q) ||
+      t.tags.some(tag => tag.toLowerCase().includes(q))
+    )
+  }, [query])
+  const filtered = useMemo(() => {
     const filter = FILTERS.find(f => f.key === activeFilter)
-    return TOPICS.filter(t => {
-      if (filter && filter.match && !filter.match(t)) return false
-      if (!q) return true
-      return (
-        t.title.toLowerCase().includes(q) ||
-        t.summary.toLowerCase().includes(q) ||
-        t.tags.some(tag => tag.toLowerCase().includes(q))
-      )
-    })
-  }, [query, activeFilter])
+    return filter?.match ? matching.filter(filter.match) : matching
+  }, [matching, activeFilter])
+  const options = useMemo(() => FILTERS.map(f => ({
+    key: f.key,
+    label: f.label,
+    hue: FILTER_HUES[f.key],
+    whole: f.key === 'all' && ['ds', 'algos'],
+    count: f.match ? matching.filter(f.match).length : matching.length,
+    total: f.match ? TOPICS.filter(f.match).length : TOPICS.length,
+  })), [matching])
 
   const featured = FEATURED_SLUGS.map(s => TOPICS_BY_SLUG[s]).filter(Boolean)
 
@@ -161,42 +188,23 @@ export default function Algorithms() {
             style={{ '--lean': 'calc(-1 * clamp(0px, (100vw - 1200px) / 2 - 24px, 96px))' }}
           />
 
-          {/* ── Search + filter chips ── */}
-          <Reveal className="mb-12 space-y-4">
-            <div className="max-w-md">
+          {/* ── Search + category row ── */}
+          <Reveal className="mb-14">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
               <Input
                 size="large"
                 allowClear
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search topics — dijkstra, sorting, DP…"
+                placeholder="Search topics, e.g. dijkstra"
                 prefix={<SearchOutlined className="text-ink-3" />}
-                className="!min-h-[44px] !bg-surface-1 !border-line !text-ink-1 !rounded-full"
+                className="!min-h-[44px] !max-w-md !bg-surface-1 !border-line !text-ink-1 !rounded-full"
                 aria-label="Search topics"
               />
+              <CountLine count={shown} total={total} unit={TOPIC_UNIT} className="shrink-0" />
             </div>
-            <div data-mo-tabs className="flex flex-wrap gap-2 min-[1160px]:max-w-[672px]">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  aria-pressed={activeFilter === f.key}
-                  onClick={() => setActiveFilter(f.key)}
-                  className={`inline-flex min-h-[44px] items-center text-xs font-semibold px-4 rounded-full whitespace-nowrap border transition-colors ${
-                    activeFilter === f.key
-                      ? 'bg-accent text-accent-ink border-transparent'
-                      : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-            {query && (
-              <p className="text-caption font-mono text-ink-3">
-                Showing <Roll quiet className="text-ink-1" value={shown} /> of {total} topics
-              </p>
-            )}
+            {/* below the swarm, so it can use the full width */}
+            <CategoryRail label="Filter topics" unit={TOPIC_UNIT} options={options} value={activeFilter} onChange={setActiveFilter} className="mt-5 min-[1160px]:mt-20" />
           </Reveal>
         </div>
 
@@ -208,7 +216,7 @@ export default function Algorithms() {
                 <h2 className="text-h2 font-semibold tracking-tight text-ink-1">
                   Featured <span className="serif-accent text-grad">picks</span>
                 </h2>
-                <span className="eyebrow">{featured.length} to start with</span>
+                <p className="count-line"><span className="font-semibold text-ink-1">{featured.length}</span> to start with</p>
               </div>
             </Reveal>
             <Arrive>
@@ -230,15 +238,15 @@ export default function Algorithms() {
           return (
             <section key={cat} className="cv-auto-lg mb-16" aria-label={cat}>
               <Reveal>
-                <div className="flex items-baseline justify-between gap-3 flex-wrap mb-5">
-                  <h2 className="text-h2 font-semibold tracking-tight text-ink-1">
-                    {cat === 'Data Structures' ? 'I. Data Structures' : 'II. Algorithms'}
-                  </h2>
-                  <span className="eyebrow flex items-center gap-2">
-                    <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: CATEGORY_HUES[cat] || 'var(--accent)' }} />
-                    <span><Roll quiet value={items.length} /> topics</span>
-                  </span>
-                </div>
+                <CategoryHead
+                  className="mb-6"
+                  titleClass="text-h2"
+                  title={cat}
+                  count={items.length}
+                  total={TOPICS.filter(t => t.category === cat).length}
+                  unit={TOPIC_UNIT}
+                  hue={cat === 'Algorithms' ? FILTER_HUES.algos : FILTER_HUES.ds}
+                />
               </Reveal>
               <Arrive watch={items}>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

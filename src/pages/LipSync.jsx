@@ -166,7 +166,7 @@ export default function LipSync() {
                   ? <video controls src={audioDataUrl} className="w-full max-h-[40vh] rounded-lg" />
                   : <Wave src={audioDataUrl} onLevel={(v) => portraitRef.current?.style.setProperty('--loud', v.toFixed(2))}><audio controls src={audioDataUrl} className="w-full" /></Wave>}
                 <div className="flex items-center justify-between gap-2 pt-1">
-                  <span className="text-[10px] text-ink-3 font-mono truncate">{audioFile?.name || 'recorded audio'}</span>
+                  <span className="text-[10px] text-ink-3 font-mono truncate" title={audioFile?.name || 'recorded audio'}>{audioFile?.name || 'recorded audio'}</span>
                   <button onClick={() => { setAudioFile(null); setAudioDataUrl('') }}
                     className="inline-flex min-h-[44px] items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] transition-colors">
                     <SyncOutlined className="text-[9px]" /> Replace
@@ -360,7 +360,7 @@ function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
     ? { to: href }
     : { href, target: '_blank', rel: 'noopener' }
   return (
-    <div className={`group relative aspect-video rounded-lg overflow-hidden border transition-colors bg-surface-1/40 ${
+    <div title={item.model} className={`group relative aspect-video rounded-lg overflow-hidden border transition-colors bg-surface-1/40 ${
       checked
         ? 'border-accent-emerald ring-2 ring-accent-emerald/40'
         : 'border-line hover:border-accent-emerald/50'
@@ -379,7 +379,7 @@ function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
         )}
       </Linker>
       {selectMode && <SelectCheckbox checked={checked} onToggle={onToggleSelect} />}
-      <div className="pointer-events-none absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-bg/60 text-ink-1 border border-line">
+      <div className="pointer-events-none absolute top-1.5 left-1.5 max-w-[calc(100%-5.75rem)] line-clamp-2 break-words px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-bg/60 text-ink-1 border border-line">
         {item.model || 'lip'}
       </div>
       {item.status !== 'completed' && (

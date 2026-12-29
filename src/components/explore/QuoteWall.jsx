@@ -108,7 +108,7 @@ const QuoteWall = () => {
       </p>
 
       {/* Counter */}
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3">
           <Roll quiet value={filtered.length} /> of {showFavsOnly ? favs.size : quotes.length} quotes
           {favs.size > 0 && ` · ${favs.size} favourited`}

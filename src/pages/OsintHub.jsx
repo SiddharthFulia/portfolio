@@ -4,7 +4,7 @@
 //   • Compressed hero: single-line header with live pulse dot showing
 //     "N tools · M live feeds · updated Xs ago"
 //   • Tight telemetry strip (2/3/6 col responsive)
-//   • Sticky filter bar with category chips (with counts), search + view mode
+//   • Tabs, search, and the category row with its counts
 //   • Tools tab: featured strip → recently used → categorized sections
 //   • Everything on ONE scrollable page — no per-tool routes, no pagination
 //   • Each tool result runs through a custom viz from `src/components/osint/viz/`
@@ -15,8 +15,8 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { motion } from 'framer-motion'
 import {
-  Collapse, Input, Tag, Segmented, Progress, Empty,
-  Tooltip, Badge, InputNumber, Tabs,
+  Collapse, Input, Tag, Progress, Empty,
+  Tooltip, InputNumber,
 } from 'antd'
 import {
   ThunderboltFilled, FireFilled, RocketFilled, GlobalOutlined,
@@ -25,12 +25,12 @@ import {
   PlayCircleFilled,
   CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled,
   ExperimentOutlined, StarFilled, ClockCircleFilled,
-  ClusterOutlined, IdcardOutlined,
-  DollarCircleOutlined, BookOutlined, PhoneOutlined, CompassOutlined,
-  RocketOutlined, GithubOutlined, SmileOutlined,
 } from '@ant-design/icons'
 import { Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
+import CategoryHead from '../components/redesign/ui/CategoryHead'
+import CountRoll, { CountLine } from '../components/redesign/ui/CountRoll'
 import { Arrive, Draw, Roll } from '../components/redesign/motion'
 import { LuxeLoader } from '../components/loaders'
 import { pickViz } from '../components/osint/viz'
@@ -86,14 +86,13 @@ async function runTool(name, path, inputs) {
 // ── Category configuration ──────────────────────────────────
 // Every one of the 31 tools appears in exactly one category. Order here
 // controls the section render order on the Tools tab. Slugs are stable —
-// they seed the sticky filter chip values and never change.
+// they seed the category row and never change.
 const CATEGORIES = [
   {
     slug: 'network',
     label: 'Network & IP',
     short: 'Network',
-    icon: <ClusterOutlined />,
-    tone: 'cyan',
+    hue: 'var(--cat-eng)',
     subhead: 'IP geolocation, ASN routing, peering data, threat reports — trace who owns what on the wire.',
     tools: ['ipwho', 'ipapi-lite', 'ipify', 'bgpview', 'peeringdb', 'otx'],
   },
@@ -101,8 +100,7 @@ const CATEGORIES = [
     slug: 'domain',
     label: 'Domain & DNS',
     short: 'Domain',
-    icon: <GlobalOutlined />,
-    tone: 'violet',
+    hue: 'var(--cat-sim)',
     subhead: 'WHOIS registration, DNS records, mail servers, public URL scans — the paper trail behind a domain.',
     tools: ['rdap', 'dnslytics', 'mxrecords', 'urlscan'],
   },
@@ -110,8 +108,7 @@ const CATEGORIES = [
     slug: 'people',
     label: 'People & Identity',
     short: 'People',
-    icon: <IdcardOutlined />,
-    tone: 'fuchsia',
+    hue: 'var(--cat-tool)',
     subhead: 'Statistical inference on a first name: likely gender, age band, country of origin.',
     tools: ['genderize', 'agify', 'nationalize'],
   },
@@ -119,8 +116,7 @@ const CATEGORIES = [
     slug: 'finance',
     label: 'Finance & Crypto',
     short: 'Finance',
-    icon: <DollarCircleOutlined />,
-    tone: 'emerald',
+    hue: 'var(--cat-game)',
     subhead: 'Card BIN lookup, live crypto prices, FX rates, US bank registry.',
     tools: ['binlist', 'coingecko', 'exchangerate', 'fdic'],
   },
@@ -128,8 +124,7 @@ const CATEGORIES = [
     slug: 'knowledge',
     label: 'Knowledge & Reference',
     short: 'Knowledge',
-    icon: <BookOutlined />,
-    tone: 'amber',
+    hue: 'var(--cat-ai)',
     subhead: 'Encyclopedia, structured facts, books by ISBN, slang — the reference shelf.',
     tools: ['wikipedia', 'wikidata', 'openlibrary', 'urban'],
   },
@@ -137,8 +132,7 @@ const CATEGORIES = [
     slug: 'comms',
     label: 'Communications',
     short: 'Comms',
-    icon: <PhoneOutlined />,
-    tone: 'rose',
+    hue: '#f98a94',
     subhead: 'Phone number validation, country and line type.',
     tools: ['phone'],
   },
@@ -146,8 +140,7 @@ const CATEGORIES = [
     slug: 'location',
     label: 'Location & Weather',
     short: 'Location',
-    icon: <CompassOutlined />,
-    tone: 'cyan',
+    hue: '#6ea8fe',
     subhead: 'Geocoding, current weather, and air quality by coordinates or place name.',
     tools: ['nominatim', 'open-meteo', 'waqi'],
   },
@@ -155,8 +148,7 @@ const CATEGORIES = [
     slug: 'space',
     label: 'Space & Science',
     short: 'Space',
-    icon: <RocketOutlined />,
-    tone: 'violet',
+    hue: '#d97bf0',
     subhead: 'Near-Earth objects and orbital data straight from NASA.',
     tools: ['nasa-neo'],
   },
@@ -164,8 +156,7 @@ const CATEGORIES = [
     slug: 'dev',
     label: 'Developer',
     short: 'Developer',
-    icon: <GithubOutlined />,
-    tone: 'emerald',
+    hue: '#a9d64b',
     subhead: 'GitHub profiles and repo stats, plus placeholder imagery for prototypes.',
     tools: ['github-user', 'github-repo', 'picsum'],
   },
@@ -173,8 +164,7 @@ const CATEGORIES = [
     slug: 'fun',
     label: 'Fun & Misc',
     short: 'Fun',
-    icon: <SmileOutlined />,
-    tone: 'amber',
+    hue: '#fb8a5c',
     subhead: 'Playful endpoints — random personas and one-liner jokes.',
     tools: ['randomuser', 'joke'],
   },
@@ -282,7 +272,7 @@ const StatCard = ({ icon, label, value, ctx, tone = 'amber', loading, updated })
       />
       <div className='relative flex items-center gap-1.5 mb-0.5'>
         <span className='text-xs' style={{ color: hue }}>{icon}</span>
-        <span className='text-[9px] uppercase tracking-widest text-ink-2 font-bold truncate'>{label}</span>
+        <span className='text-[9px] uppercase tracking-widest text-ink-2 font-bold truncate' title={label}>{label}</span>
       </div>
       {loading ? (
         <div className='py-1'><LuxeLoader variant='osint' size='sm' /></div>
@@ -496,7 +486,7 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
             <span className='text-[11px] text-ink-3'>Contacting upstream…</span>
           </div>
         ) : error ? (
-          <div className='mo-nudge rounded-lg border border-[color-mix(in_srgb,var(--rose)_30%,transparent)] bg-[color-mix(in_srgb,var(--rose)_8%,transparent)] p-2 text-[var(--rose)] text-xs'>
+          <div role='alert' className='mo-nudge rounded-lg border border-[color-mix(in_srgb,var(--rose)_30%,transparent)] bg-[color-mix(in_srgb,var(--rose)_8%,transparent)] p-2 text-[var(--rose)] text-xs'>
             {error}
           </div>
         ) : data != null ? (
@@ -509,34 +499,10 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
   )
 }
 
-// ── Section header for a category group ──────────────────────
-// Category hue appears only as the small dot next to the label,
-// per the --cat-* token convention.
-const TONE_DOTS = {
-  cyan: 'var(--cat-eng)', sky: 'var(--cat-eng)', violet: 'var(--cat-sim)',
-  fuchsia: 'var(--cat-tool)', rose: 'var(--cat-tool)', emerald: 'var(--cat-game)',
-  lime: 'var(--cat-game)', amber: 'var(--cat-ai)', orange: 'var(--cat-ai)',
-}
-
-function CategoryHeader({ cat, count }) {
-  const dot = TONE_DOTS[cat.tone] || 'var(--accent)'
-  return (
-    <div className='flex items-start gap-3 mb-3'>
-      <div className='shrink-0 rounded-[12px] border border-line bg-surface-2 p-2 text-ink-2'>
-        <span className='text-lg'>{cat.icon}</span>
-      </div>
-      <div className='min-w-0'>
-        <h2 className='text-ink-1 font-semibold text-base sm:text-lg leading-tight flex items-center gap-2 flex-wrap'>
-          <span aria-hidden className='w-1.5 h-1.5 rounded-full shrink-0' style={{ background: dot }} />
-          {cat.label}
-          <span className='text-[10px] font-mono text-ink-3 bg-surface-2 border border-line rounded-full px-2 py-0.5 tabular-nums'>
-            {count}
-          </span>
-        </h2>
-        <p className='text-ink-2 text-xs leading-snug mt-0.5 break-words'>{cat.subhead}</p>
-      </div>
-    </div>
-  )
+const TOOL_UNIT = ['tool', 'tools']
+const matchesTool = (t, q) => {
+  const needle = q.trim().toLowerCase()
+  return !needle || t.name.toLowerCase().includes(needle) || (t.description || '').toLowerCase().includes(needle)
 }
 
 // ── Categorized tool sections ────────────────────────────────
@@ -550,15 +516,6 @@ function CategorizedTools({ manifest, q, activeSlug, onRun }) {
     return m
   }, [manifest])
 
-  const matchesFilters = (t) => {
-    const needle = q.trim().toLowerCase()
-    if (!needle) return true
-    return (
-      t.name.toLowerCase().includes(needle) ||
-      (t.description || '').toLowerCase().includes(needle)
-    )
-  }
-
   // Build section list: each entry = { cat, tools: matched-manifest-entries }.
   const sections = useMemo(() => {
     const out = []
@@ -567,7 +524,7 @@ function CategorizedTools({ manifest, q, activeSlug, onRun }) {
       const tools = cat.tools
         .map((name) => byName[name])
         .filter(Boolean)
-        .filter(matchesFilters)
+        .filter((t) => matchesTool(t, q))
       if (tools.length === 0) continue
       out.push({ cat, tools })
     }
@@ -580,7 +537,7 @@ function CategorizedTools({ manifest, q, activeSlug, onRun }) {
   const uncategorized = useMemo(() => {
     return manifest
       .filter((t) => !TOOL_TO_CAT[t.name])
-      .filter(matchesFilters)
+      .filter((t) => matchesTool(t, q))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [manifest, q])
 
@@ -605,7 +562,15 @@ function CategorizedTools({ manifest, q, activeSlug, onRun }) {
         staggerIdx += tools.length
         return (
           <section key={cat.slug} id={`cat-${cat.slug}`}>
-            <CategoryHeader cat={cat} count={tools.length} />
+            <CategoryHead
+              className='mb-4 mt-10'
+              title={cat.label}
+              count={tools.length}
+              total={cat.tools.filter((name) => byName[name]).length}
+              unit={TOOL_UNIT}
+              hue={cat.hue}
+              about={cat.subhead}
+            />
             <Arrive watch={tools.map((t) => t.name).join()}>
             <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
               {tools.map((t, i) => (
@@ -624,20 +589,13 @@ function CategorizedTools({ manifest, q, activeSlug, onRun }) {
 
       {showUncat && (
         <section id='cat-uncat'>
-          <div className='flex items-start gap-3 mb-3'>
-            <div className='shrink-0 rounded-[12px] border border-line bg-surface-2 p-2 text-ink-2'>
-              <ExperimentOutlined className='text-lg' />
-            </div>
-            <div className='min-w-0'>
-              <h2 className='text-ink-1 font-semibold text-base sm:text-lg leading-tight flex items-center gap-2 flex-wrap'>
-                New from backend
-                <span className='text-[10px] font-mono text-ink-3 bg-surface-2 border border-line rounded-full px-2 py-0.5 tabular-nums'>
-                  {uncategorized.length}
-                </span>
-              </h2>
-              <p className='text-ink-2 text-xs leading-snug mt-0.5 break-words'>Tools returned by the BE manifest that haven't been slotted into a category yet.</p>
-            </div>
-          </div>
+          <CategoryHead
+            className='mb-4 mt-10'
+            title='New'
+            count={uncategorized.length}
+            unit={TOOL_UNIT}
+            about='Tools that have no category yet.'
+          />
           <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
             {uncategorized.map((t, i) => (
               <ToolCard
@@ -669,7 +627,7 @@ function FeaturedStrip({ manifest, onRun }) {
         <span className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Featured — start here</span>
       </div>
       <Arrive>
-      <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3'>
+      <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3'>
         {items.map((t, i) => (
           <ToolCard
             key={`feat-${t.name}`}
@@ -734,30 +692,45 @@ const CATEGORY_ICONS = {
   'OpSec': '🕵️', 'Documentation / Evidence Capture': '📸', 'Training': '🎓',
 }
 
+const API_UNIT = ['API', 'APIs']
+const PRICES = [
+  { key: 'all', label: 'All' },
+  { key: 'free', label: 'Free' },
+  { key: 'freemium', label: 'Freemium' },
+  { key: 'paid', label: 'Paid' },
+]
+const hasPrice = (api, key) => key === 'all' || (key === 'freemium' ? /freemium/.test(api.pricing) : api.pricing === key)
+
 const FullCatalog = () => {
   const [search, setSearch] = useState('')
   const [pricingFilter, setPricingFilter] = useState('all')
   const q = search.trim().toLowerCase()
 
-  const filteredCats = useMemo(() => {
-    return catalog.categories
-      .map((cat) => {
-        const apis = cat.apis.filter((a) => {
-          if (pricingFilter === 'free' && a.pricing !== 'free') return false
-          if (pricingFilter === 'paid' && a.pricing !== 'paid') return false
-          if (pricingFilter === 'freemium' && !/freemium/.test(a.pricing)) return false
-          if (!q) return true
-          return (
-            (a.name || '').toLowerCase().includes(q)
-            || (a.description || '').toLowerCase().includes(q)
-            || (a.bestFor || '').toLowerCase().includes(q)
-            || (cat.name || '').toLowerCase().includes(q)
-          )
-        })
-        return { ...cat, apis }
-      })
+  // What the search leaves, at every price: the pricing row counts these.
+  const matching = useMemo(() => (
+    catalog.categories.map((cat) => ({
+      ...cat,
+      apis: cat.apis.filter((a) => !q
+        || (a.name || '').toLowerCase().includes(q)
+        || (a.description || '').toLowerCase().includes(q)
+        || (a.bestFor || '').toLowerCase().includes(q)
+        || (cat.name || '').toLowerCase().includes(q)),
+    }))
+  ), [q])
+  const filteredCats = useMemo(() => (
+    matching
+      .map((cat) => ({ ...cat, apis: cat.apis.filter((a) => hasPrice(a, pricingFilter)) }))
       .filter((cat) => cat.apis.length > 0)
-  }, [q, pricingFilter])
+  ), [matching, pricingFilter])
+  const pricing = useMemo(() => {
+    const found = matching.flatMap((cat) => cat.apis)
+    const all = catalog.categories.flatMap((cat) => cat.apis)
+    return PRICES.map((p) => ({
+      ...p,
+      count: found.filter((a) => hasPrice(a, p.key)).length,
+      total: all.filter((a) => hasPrice(a, p.key)).length,
+    }))
+  }, [matching])
 
   const totalShown = filteredCats.reduce((n, c) => n + c.apis.length, 0)
 
@@ -767,7 +740,7 @@ const FullCatalog = () => {
       <div className='flex items-center gap-2 min-w-0'>
         <span className='text-lg'>{CATEGORY_ICONS[cat.name] || '📂'}</span>
         <span className='text-ink-1 text-sm font-bold break-words leading-tight'>{cat.name}</span>
-        <Badge count={cat.apis.length} style={{ backgroundColor: 'color-mix(in srgb, var(--accent) 20%, transparent)', color: 'var(--accent)', boxShadow: 'none' }} />
+        <CountRoll value={cat.apis.length} className='text-sm text-ink-2' />
       </div>
     ),
     children: (
@@ -819,10 +792,11 @@ const FullCatalog = () => {
   return (
     <div className='luxe-glass rounded-2xl p-4'>
       <div className='flex flex-col sm:flex-row sm:items-start gap-3 mb-3'>
-        <div className='flex-1'>
+        <div className='flex-1 sm:pt-1.5'>
           <Input
             allowClear
             size='middle'
+            className='!min-h-[44px] !rounded-full'
             prefix={<SearchOutlined className='text-ink-3' />}
             placeholder={`Search ${catalog.stats.total} APIs across ${catalog.stats.categoriesCount} categories…`}
             value={search}
@@ -833,25 +807,19 @@ const FullCatalog = () => {
           </p>
         </div>
         <div>
-          <Segmented
-            size='small'
-            value={pricingFilter}
-            onChange={setPricingFilter}
-            options={[
-              { label: 'All',      value: 'all' },
-              { label: 'Free',     value: 'free' },
-              { label: 'Freemium', value: 'freemium' },
-              { label: 'Paid',     value: 'paid' },
-            ]}
-          />
+          <CategoryRail small marks={false} label='Pricing' unit={API_UNIT} options={pricing} value={pricingFilter} onChange={setPricingFilter} />
           <p className='text-[11px] text-ink-3 leading-snug mt-1'>
             Free = no key or free tier available.
           </p>
         </div>
       </div>
-      <div className='text-[10px] text-ink-3 mb-2'>
-        showing <Roll quiet value={totalShown} /> of {catalog.stats.total} APIs in <Roll quiet value={filteredCats.length} /> categor{filteredCats.length === 1 ? 'y' : 'ies'}
-      </div>
+      <CountLine
+        className='mb-3'
+        count={totalShown}
+        total={catalog.stats.total}
+        unit={API_UNIT}
+        more={`${filteredCats.length} ${filteredCats.length === 1 ? 'category' : 'categories'}`}
+      />
       {collapseItems.length === 0 ? (
         <Empty className='mo-rise' description={<span className='text-ink-3'>no APIs match your filters</span>} />
       ) : (
@@ -907,43 +875,6 @@ const CoverageStrip = () => {
   )
 }
 
-// ── Category chip row (sticky bar) ───────────────────────────
-function CategoryChips({ counts, active, onChange }) {
-  const chips = [
-    { slug: 'all', label: 'All', count: counts.total },
-    ...CATEGORIES.map((c) => ({ slug: c.slug, label: c.short, count: counts.perCat[c.slug] || 0 })),
-  ]
-  if (counts.uncat > 0) chips.push({ slug: 'uncat', label: 'New', count: counts.uncat })
-
-  return (
-    <div data-mo-tabs className='flex flex-wrap gap-1.5'>
-      {chips.map((c) => {
-        const isActive = active === c.slug
-        return (
-          <button
-            key={c.slug}
-            type='button'
-            onClick={() => onChange(c.slug)}
-            className={[
-              'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-[background-color,color,border-color]',
-              'border',
-              isActive
-                ? 'bg-accent text-accent-ink border-transparent'
-                : 'bg-surface-1 border-line text-ink-2 hover:border-line-strong hover:text-ink-1',
-            ].join(' ')}
-            aria-pressed={isActive}
-          >
-            <span>{c.label}</span>
-            <span className={`text-[9px] font-mono ${isActive ? 'text-accent-ink/70' : 'text-ink-3'}`}>
-              {c.count}
-            </span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
 // ── Page shell ──────────────────────────────────────────────
 export default function OsintHub() {
   const telemetry = useLiveTelemetry()
@@ -972,20 +903,18 @@ export default function OsintHub() {
   const keyless = manifest?.filter((t) => !t.needsKey).length ?? 0
   const ageSeconds = telemetry.lastUpdate ? Math.max(0, Math.round((Date.now() - telemetry.lastUpdate) / 1000)) : null
 
-  // Per-category tool counts, computed off the live manifest (so if the BE
-  // hides a tool the count updates automatically).
-  const counts = useMemo(() => {
-    const perCat = {}
-    let uncat = 0
-    if (manifest) {
-      const names = new Set(manifest.map((t) => t.name))
-      for (const c of CATEGORIES) {
-        perCat[c.slug] = c.tools.filter((n) => names.has(n)).length
-      }
-      for (const t of manifest) if (!TOOL_TO_CAT[t.name]) uncat += 1
-    }
-    return { perCat, uncat, total }
-  }, [manifest, total])
+  // The category row, counted off the live manifest (so if the BE hides a
+  // tool the count updates automatically) and off the search.
+  const catOptions = useMemo(() => {
+    const tally = (tools) => ({ count: tools.filter((t) => matchesTool(t, q)).length, total: tools.length })
+    const all = manifest || []
+    const uncat = all.filter((t) => !TOOL_TO_CAT[t.name])
+    return [
+      { key: 'all', label: 'All', whole: true, ...tally(all) },
+      ...CATEGORIES.map((c) => ({ key: c.slug, label: c.short, hue: c.hue, ...tally(all.filter((t) => c.tools.includes(t.name))) })),
+      ...(uncat.length ? [{ key: 'uncat', label: 'New', hue: 'var(--accent)', ...tally(uncat) }] : []),
+    ]
+  }, [manifest, q])
 
   return (
     <div className='relative isolate min-h-screen bg-bg text-ink-1 pt-28 pb-16'>
@@ -1018,59 +947,42 @@ export default function OsintHub() {
           </div>
         </motion.div>
 
-        {/* ── Sticky top bar: tabs + search + category chips ─ */}
-        <div className='sticky top-16 z-20 -mx-4 sm:mx-0'>
-          <div className='luxe-glass mx-4 sm:mx-0 rounded-xl p-2 sm:p-3 backdrop-blur-xl border border-ink-1/[0.06] space-y-2'>
-            <Tabs
-              activeKey={tab}
-              onChange={setTab}
-              size='small'
-              className='osint-tabs'
-              tabBarExtraContent={tab === 'tools' && (
-                <div className='hidden md:flex items-center gap-2'>
-                  <Input
-                    allowClear
-                    size='small'
-                    style={{ width: 220 }}
-                    prefix={<SearchOutlined className='text-ink-3' />}
-                    placeholder={total ? `Search ${total} tools…` : 'Loading tools…'}
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                  />
-                </div>
-              )}
-              items={[
-                { key: 'live', label: 'Live' },
-                { key: 'tools', label: `Tools · ${total || '…'}` },
-                { key: 'catalog', label: `Catalog · ${catalog.stats.total}` },
-              ]}
+        {/* ── Tabs + search, then the category row ─────────── */}
+        <div className='flex flex-col gap-3 pt-4 md:flex-row md:items-center md:justify-between'>
+          <CategoryRail
+            small
+            marks={false}
+            kind='tabs'
+            panelId='osint-panel'
+            label='OSINT sections'
+            unit={['entry', 'entries']}
+            value={tab}
+            onChange={setTab}
+            options={[
+              { key: 'live', label: 'Live' },
+              { key: 'tools', label: 'Tools', count: manifest ? total : undefined },
+              { key: 'catalog', label: 'Catalog', count: catalog.stats.total },
+            ]}
+          />
+          {tab === 'tools' && (
+            <Input
+              allowClear
+              size='large'
+              className='md:!w-72 !min-h-[44px] !rounded-full !bg-surface-1 !border-line'
+              prefix={<SearchOutlined className='text-ink-3' />}
+              placeholder={total ? `Search ${total} tools…` : 'Loading tools…'}
+              aria-label='Search tools'
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
             />
-
-            {/* Mobile: search */}
-            {tab === 'tools' && <div className='md:hidden'>
-              <Input
-                allowClear
-                size='small'
-                prefix={<SearchOutlined className='text-ink-3' />}
-                placeholder={total ? `Search ${total} tools…` : 'Loading tools…'}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </div>}
-
-            {/* Category chips — only shown on the Tools tab */}
-            {tab === 'tools' && manifest && (
-              <div>
-                <CategoryChips counts={counts} active={activeSlug} onChange={setActiveSlug} />
-                <p className='text-[10px] text-ink-3 mt-1 leading-snug'>
-                  Tap a chip to focus one category. All tools stay on this page — no next pages, no per-tool routes.
-                </p>
-              </div>
-            )}
-          </div>
+          )}
         </div>
+        {tab === 'tools' && manifest && (
+          <CategoryRail label='Tool category' unit={TOOL_UNIT} options={catOptions} value={activeSlug} onChange={setActiveSlug} className='mb-3' />
+        )}
 
         {/* ── Tab content ──────────────────────────────────── */}
+        <div id='osint-panel' role='tabpanel' aria-label={{ live: 'Live', tools: 'Tools', catalog: 'Catalog' }[tab]}>
         {tab === 'live' && (
           <div className='space-y-3'>
             <CoverageStrip />
@@ -1112,6 +1024,7 @@ export default function OsintHub() {
         )}
 
         {tab === 'catalog' && <FullCatalog />}
+        </div>
 
         <div className='text-center text-[10px] text-ink-3 pt-2'>
           Catalog synced {new Date(catalog.generatedAt).toLocaleDateString()} · <code className='text-ink-3'>scripts/sync-osint-catalog.js</code>
@@ -1134,15 +1047,8 @@ export default function OsintHub() {
         .osint-collapse .ant-collapse-content-box {
           padding: 4px 8px 8px !important;
         }
-        .osint-tabs .ant-tabs-nav {
-          margin-bottom: 0 !important;
-        }
-        .osint-tabs .ant-tabs-tab {
-          padding: 4px 12px !important;
-          font-weight: 600;
-        }
         @media (prefers-reduced-motion: reduce) {
-          .osint-tabs *, .osint-collapse * { transition: none !important; animation: none !important; }
+          .osint-collapse * { transition: none !important; animation: none !important; }
         }
       `}</style>
     </div>

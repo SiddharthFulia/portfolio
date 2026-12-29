@@ -5,8 +5,9 @@ import { bulk } from '../lib/bulk'
 import { DeleteOutlined, CheckOutlined, AppstoreOutlined, ReloadOutlined, CheckSquareOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
 import EmptyState from './redesign/studio/EmptyState'
+import CategoryRail from './redesign/ui/CategoryRail'
+import CountRoll from './redesign/ui/CountRoll'
 import { AutoLoad, Bone, Button, useAutoLoad } from './ui'
-import { Roll } from './redesign/motion'
 
 const PAGE_SIZE = 24
 
@@ -104,7 +105,7 @@ export default function StudioLibrary({
       <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
         <h2 className="text-xs uppercase tracking-wider text-ink-3 flex items-center gap-2">
           <AppstoreOutlined /> {title || 'Library'}
-          <span className="text-[10px] font-mono text-ink-3">(<Roll quiet value={feed.total ?? 0} />)</span>
+          <CountRoll value={feed.total ?? 0} className="text-ink-2" />
         </h2>
         <div className="flex items-center gap-2 flex-wrap">
           <button onClick={() => refresh()}
@@ -145,21 +146,14 @@ export default function StudioLibrary({
       </div>
 
       {statuses.length > 0 && (
-        <div data-mo-tabs className="flex items-center gap-2 flex-wrap mb-3">
-          {statuses.map(v => {
-            const active = filter === v
-            return (
-              <button key={v} aria-pressed={active} onClick={() => setFilter(v)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] max-md:min-h-[44px] text-[11px] rounded-lg border transition-colors ${
-                  active
-                    ? 'bg-accent/10 text-accent border-accent/40'
-                    : 'bg-surface-2/60 hover:bg-surface-2 text-ink-2 border-transparent hover:border-line-strong'
-                }`}>
-                <span className="capitalize">{v}</span>
-              </button>
-            )
-          })}
-        </div>
+        <CategoryRail
+          small
+          className="mb-4"
+          label="Status"
+          options={statuses.map(v => ({ key: v, label: v[0].toUpperCase() + v.slice(1), hue: v === 'failed' ? 'var(--rose)' : undefined }))}
+          value={filter}
+          onChange={(v) => setFilter(v)}
+        />
       )}
 
       {feed.stale && items.length > 0 && (

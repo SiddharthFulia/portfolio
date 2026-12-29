@@ -10,8 +10,9 @@ const Spline = lazy(() => import('@splinetool/react-spline'))
  * Props:
  *   scene     — URL of the .splinecode file (required)
  *   className — extra classes for the wrapping <Spline/> canvas
+ *   onLoad    — called once the scene is up
  */
-const SplineScene = ({ scene, className = '' }) => {
+const SplineScene = ({ scene, className = '', onLoad }) => {
   return (
     <Suspense
       fallback={
@@ -20,7 +21,7 @@ const SplineScene = ({ scene, className = '' }) => {
         </div>
       }
     >
-      <Spline scene={scene} className={className} />
+      <Spline scene={scene} className={className} onLoad={onLoad} />
     </Suspense>
   )
 }

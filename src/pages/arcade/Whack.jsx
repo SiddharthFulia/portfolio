@@ -24,11 +24,11 @@ import { getSfx } from '../../components/arcade/sfx'
 const BEST_KEY = 'sid-arcade-whack-best'
 
 const RULES = [
-  { heading: 'Goal', body: 'Tap moles the instant they pop up. You have 60 seconds. The round ends when the timer runs out; score is the total mole count.' },
+  { heading: 'Goal', body: 'Tap moles the instant they pop up. You have 60 seconds (90 on Easy, 45 on Hard). When they are up, your points count.' },
   { heading: 'Controls', body: 'Tap or click each mole. Empty taps count as a whiff — they break your combo. On mobile every mole is a full-sized touch target with `touch-action: manipulation` for zero click delay.' },
   { heading: 'Scoring', body: 'Regular mole hit = 100, golden mole hit = 300 (rare), plus 20 for every hit already in your combo.\nTapping an empty hole resets the combo to 0. A mole that gets away costs you nothing.' },
-  { heading: 'Difficulty ramp', body: 'Level ticks up every 10 hits. Each level shortens the spawn interval and the visible window. From level 6 onward the grid grows from 3×3 to 5×5.' },
-  { heading: 'Feel', body: 'Every hit spawns a burst of particles and a "+10" popup. Golden hits add a subtle screen shake (skipped if prefers-reduced-motion). Empty-tap "whiffs" have their own dry SFX so you know what went wrong.' },
+  { heading: 'Difficulty ramp', body: 'Level ticks up every 8 seconds, up to 9. Each level shortens the spawn interval and the visible window. From level 6 onward the grid grows from 3×3 to 5×5.' },
+  { heading: 'Feel', body: 'Every hit spawns a flash and shows the points it paid. Golden hits add a subtle screen shake (skipped if prefers-reduced-motion). Empty-tap "whiffs" have their own dry SFX so you know what went wrong.' },
   { heading: 'Difficulty', body: 'Easy = long pop-ups (2 s), slow spawns (1.2 s), 20% golden rate, 90-second timer. Hard = 400 ms pop-ups, spawns every 350 ms, 3% golden rate, 45 s timer. Custom exposes pop duration, spawn frequency, golden rate, and game duration.' },
 ]
 
@@ -49,8 +49,8 @@ const CUSTOM_SCHEMA = {
 // Values are clamped so hard mode is punishing but not RNG-hostile.
 // baseFreq / basePop come from the active difficulty preset.
 const levelTuning = (lvl, baseFreq = 900, basePop = 1300) => {
-  const spawnEvery = Math.max(200, baseFreq - lvl * 65)
-  const visibleMs  = Math.max(300, basePop - lvl * 90)
+  const spawnEvery = Math.max(200, baseFreq - (lvl - 1) * 65)
+  const visibleMs  = Math.max(300, basePop - (lvl - 1) * 90)
   const cellCount  = lvl >= 6 ? 25 : 9
   return { spawnEvery, visibleMs, cellCount }
 }
@@ -252,7 +252,9 @@ export default function Whack() {
 
   useEffect(() => {
     if (status === 'playing') scheduleSpawn()
-    return clearTimers
+    // Only the spawner restarts with a new level. Clearing the clock here too
+    // stopped the time until the next hit.
+    return () => clearTimeout(spawnTimer.current)
   }, [status, scheduleSpawn])
 
   const start = () => {
@@ -292,7 +294,8 @@ export default function Whack() {
       sfx.beep({ freq: 180, type: 'sine', dur: 0.06, gain: 0.03 })
       return
     }
-    setScore((s) => s + (m.golden ? 300 : 100) + combo * 20)
+    const pts = (m.golden ? 300 : 100) + combo * 20
+    setScore((s) => s + pts)
     setHits((h) => h + 1)
     setCombo(combo + 1)
     setMaxCombo((mm) => Math.max(mm, combo + 1))
@@ -302,7 +305,7 @@ export default function Whack() {
     } else {
       sfx.pop()
     }
-    setActive((prev) => prev.map((x, j) => (j === i ? { ...m, hit: true, hitAt: performance.now() } : x)))
+    setActive((prev) => prev.map((x, j) => (j === i ? { ...m, hit: true, pts, hitAt: performance.now() } : x)))
   }
 
   useEffect(() => {
@@ -331,12 +334,12 @@ export default function Whack() {
   )
 
   const overlay = status === 'ready' ? (
-    <div className="absolute inset-0 z-20 grid place-items-center bg-black/70 backdrop-blur">
-      <div className="text-center px-6">
-        <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
+    <div data-lenis-prevent className="absolute inset-0 z-20 flex overflow-y-auto bg-black/70 backdrop-blur">
+      <div className="m-auto text-center px-4 py-3 sm:px-6">
+        <h2 className="text-2xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
           Whack them all
         </h2>
-        <p className="text-ink-1/70 max-w-md mx-auto mb-6">
+        <p className="text-ink-1/70 text-[13px] leading-snug sm:text-base max-w-md mx-auto mb-3 sm:mb-6">
           Tap moles as they pop up. Golden moles wear tiny hats and pay triple. Miss = combo resets.
         </p>
         <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-lg">
@@ -438,7 +441,7 @@ export default function Whack() {
                     />
                     <span className="absolute top-2 right-2 text-amber-200 font-bold text-sm sm:text-base drop-shadow"
                           style={{ animation: 'wh-float 500ms ease-out forwards' }}>
-                      +{mole.golden ? 300 : 100}{combo > 1 ? ` ×${combo}` : ''}
+                      +{mole.pts}
                     </span>
                   </div>
                 )}

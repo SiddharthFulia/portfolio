@@ -5,7 +5,10 @@
 // Plain data on purpose (no JSX, no icons): scripts/*.mjs import it from Node.
 //
 // studio: { id, name, path, hue, blurb, tools }
-// tool:   { id, name, path, blurb, match, tabs?, unlisted?, media?, keywords? }
+// tool:   { id, name, what, added?, path, blurb, match, tabs?, shelf?, unlisted?, media?, keywords? }
+//   what      two to four plain words under the name in the Workbench menu
+//   added     the day it went live: it carries a "New" tag for its first weeks
+//   shelf     the Workbench heading it sits under, when not its studio's own
 //   path      canonical URL (may carry a query string)
 //   match     path prefixes that belong to the tool; the longest match wins, so
 //             detail pages (/ai/video/<id>) resolve to their tool on their own
@@ -28,6 +31,8 @@ export const AI_STUDIOS = [
       {
         id: "oracle",
         name: "Oracle",
+        what: "A team of AI agents",
+        added: "2026-12-29",
         path: "/ai/chat",
         match: ["/ai/chat"],
         blurb: "Ask for anything. The agents split the work and answer together.",
@@ -37,6 +42,7 @@ export const AI_STUDIOS = [
       {
         id: "summarizer",
         name: "Summarizer",
+        what: "Long text, made short",
         path: "/ai/summarize",
         match: ["/ai/summarize"],
         blurb: "Paste a long text, get the short version.",
@@ -55,6 +61,7 @@ export const AI_STUDIOS = [
       {
         id: "reel",
         name: "Reel",
+        what: "Text to video",
         path: "/ai/video",
         match: ["/ai/video"],
         blurb: "Make a clip from a prompt or a photo.",
@@ -64,6 +71,7 @@ export const AI_STUDIOS = [
       {
         id: "cinema",
         name: "Cinema",
+        what: "A film, shot by shot",
         path: "/ai/video?tab=cinema",
         match: ["/ai/video/cinema"],
         tabs: ["cinema", "cinema-library"],
@@ -75,6 +83,7 @@ export const AI_STUDIOS = [
       {
         id: "realism",
         name: "Realism",
+        what: "Clips that look filmed",
         path: "/ai/video/realism",
         match: ["/ai/video/realism"],
         blurb: "Rewrites your prompt so the clip looks filmed.",
@@ -82,8 +91,21 @@ export const AI_STUDIOS = [
         keywords: "cinematic prompt enrichment image to video seedance",
       },
       {
+        id: "realism-library",
+        name: "Realism library",
+        what: "Saved Realism clips",
+        path: "/ai/video/realism/library",
+        match: ["/ai/video/realism/library"],
+        parent: "realism",
+        unlisted: true,
+        blurb: "Every clip made with Realism, ready to watch or download.",
+        media: "realism",
+        keywords: "saved clips renders",
+      },
+      {
         id: "mimic",
         name: "Mimic",
+        what: "Lip sync",
         path: "/ai/video/lipsync",
         match: ["/ai/video/lipsync"],
         blurb: "Make a portrait speak from an audio clip.",
@@ -93,6 +115,8 @@ export const AI_STUDIOS = [
       {
         id: "splice",
         name: "Splice",
+        what: "Video editor",
+        shelf: "Edit video",
         path: "/ai/video/edit",
         match: ["/ai/video/edit"],
         blurb: "Trim, crop, join clips and add music.",
@@ -102,6 +126,8 @@ export const AI_STUDIOS = [
       {
         id: "montage",
         name: "Montage",
+        what: "Timeline editor",
+        shelf: "Edit video",
         path: "/ai/video/edit/advanced",
         match: ["/ai/video/edit/advanced"],
         parent: "splice",
@@ -113,17 +139,20 @@ export const AI_STUDIOS = [
       {
         id: "archive",
         name: "Archive",
+        what: "Your exported videos",
+        shelf: "Edit video",
         path: "/ai/video/edit/library",
         match: ["/ai/video/edit/library"],
         parent: "splice",
         unlisted: true,
         blurb: "Every video you exported from the editor.",
         media: "edit",
-        keywords: "edited videos library exports saved",
+        keywords: "video editor edited videos library exports saved",
       },
       {
         id: "showreel",
         name: "Showreel",
+        what: "Samples to watch",
         path: "/ai/video/showreel",
         match: ["/ai/video/showreel"],
         blurb: "Scroll through what the video tools can do.",
@@ -142,6 +171,7 @@ export const AI_STUDIOS = [
       {
         id: "chroma",
         name: "Chroma",
+        what: "Make and fix pictures",
         path: "/ai/image",
         match: ["/ai/image"],
         blurb: "Make a picture, clean up an old one, or upscale it.",
@@ -160,6 +190,7 @@ export const AI_STUDIOS = [
       {
         id: "tempo",
         name: "Tempo",
+        what: "Music, voices, sounds",
         path: "/ai/audio",
         match: ["/ai/audio"],
         blurb: "Music, voices and sound effects from text, and text from speech.",
@@ -178,6 +209,7 @@ export const AI_STUDIOS = [
       {
         id: "volume",
         name: "Volume",
+        what: "Text to 3D model",
         path: "/ai/3d",
         match: ["/ai/3d"],
         blurb: "Turn a sentence into a 3D model.",
@@ -187,6 +219,7 @@ export const AI_STUDIOS = [
       {
         id: "splat",
         name: "Splat",
+        what: "Walk through 3D scans",
         path: "/ai/3d/splat",
         match: ["/ai/3d/splat"],
         blurb: "Walk through a real place captured in 3D.",
@@ -196,6 +229,7 @@ export const AI_STUDIOS = [
       {
         id: "chamber",
         name: "Chamber",
+        what: "Room designer",
         path: "/ai/3d/room",
         match: ["/ai/3d/room"],
         blurb: "Film your room, get it redesigned.",
@@ -214,6 +248,7 @@ export const AI_STUDIOS = [
       {
         id: "vision",
         name: "Vision",
+        what: "Faces, objects, text",
         path: "/ai/vision",
         match: ["/ai/vision"],
         blurb: "Find faces, objects and text in a photo.",
@@ -223,6 +258,8 @@ export const AI_STUDIOS = [
       {
         id: "sentinel",
         name: "Sentinel",
+        what: "Watches live video",
+        added: "2026-12-05",
         path: "/ai/vision/sentinel",
         match: ["/ai/vision/sentinel"],
         blurb: "Watch live video for crowds, fire or anything you name.",

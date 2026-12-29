@@ -6,16 +6,15 @@
 // and slide poses. Coins spawn in arcs / lines you can grab by lane.
 // Power-ups (magnet, shield, multiplier) each last 6s.
 //
-// Environment cycles (subway / bridge / tunnel) every 500m — swaps
-// background gradient, side props (pillars vs pylons vs cables), and
-// obstacle mix. Best score (metres) stored under `arcade.subway.best`.
+// Every level (LEVEL_M metres, about ten seconds at full speed) is another
+// world: subway, bridge, tunnel, with its own sky, ground and pillar colour. Best score (metres) stored under `arcade.subway.best`.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
-import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './subway-runner/rules'
+import { RULES, DIFFICULTIES, CUSTOM_SCHEMA, levelAt } from './subway-runner/rules'
 
 const BEST_KEY = 'arcade.subway.best'
 const mulberry32 = (a) => () => {
@@ -104,7 +103,7 @@ export default function SubwayRunner() {
       runFrame: 0,
       runTime: 0,
       env: 0,
-      envT: 0,
+      level: 1,
       trail: [],
       powerup: null,
       powerT: 0,
@@ -300,7 +299,7 @@ export default function SubwayRunner() {
         s.powerup = pu.type
         s.powerT = 6
         setPowerup(pu.type)
-        s.floaters.push({ x: LOGICAL_W / 2, y: LOGICAL_H * 0.5, t: 0, text: pu.type.toUpperCase() })
+        s.floaters.push({ x: LOGICAL_W / 2, y: LOGICAL_H * 0.5, t: 0, text: pu.type === 'multiplier' ? 'BOOST' : pu.type.toUpperCase() })
         sfx.win()
       }
     }
@@ -322,8 +321,14 @@ export default function SubwayRunner() {
     const newScore = Math.floor(s.distance)
     if (newScore > s.score) { s.score = newScore; setScore(newScore) }
 
-    // Env cycle every 500m
-    s.env = Math.floor(s.distance / 500) % ENV_CYCLE.length
+    // A new level is a new world
+    const level = levelAt(s.distance)
+    if (level > s.level) {
+      s.level = level
+      s.floaters.push({ x: LOGICAL_W / 2, y: 200, t: -0.9, text: `LEVEL ${level}` })
+      sfx.win()
+    }
+    s.env = (level - 1) % ENV_CYCLE.length
 
     // Trail dust
     if (grounded && s.slide <= 0 && Math.random() < 0.6) {
@@ -369,7 +374,7 @@ export default function SubwayRunner() {
       category="Runner"
       score={score}
       best={best}
-      level={1 + Math.floor(score / 100)}
+      level={levelAt(score)}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
@@ -392,7 +397,7 @@ export default function SubwayRunner() {
           {powerup ? (
             <div className="flex flex-col items-start">
               <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Power</span>
-              <span className="text-sm font-semibold text-cyan-300 uppercase">{powerup}</span>
+              <span className="text-sm font-semibold text-cyan-300 uppercase">{powerup === 'multiplier' ? 'boost' : powerup}</span>
             </div>
           ) : null}
         </>
@@ -541,7 +546,7 @@ function draw(ctx, canvas, s, status, reduced) {
   // Floaters
   ctx.textAlign = 'center'
   for (const fl of s.floaters) {
-    const a = Math.max(0, 1 - fl.t / 0.9)
+    const a = Math.min(1, Math.max(0, 1 - fl.t / 0.9))
     ctx.globalAlpha = a
     ctx.font = 'bold 20px system-ui, sans-serif'
     ctx.fillStyle = env.accent
@@ -660,7 +665,7 @@ function drawPickup(ctx, pu) {
   ctx.fillStyle = '#fff'
   ctx.font = `bold ${14 * scale}px sans-serif`
   ctx.textAlign = 'center'
-  ctx.fillText(pu.type === 'magnet' ? 'M' : pu.type === 'shield' ? 'S' : 'x2', x, cy + 4 * scale)
+  ctx.fillText(pu.type === 'magnet' ? 'M' : pu.type === 'shield' ? 'S' : '»', x, cy + 4 * scale)
 }
 
 function drawRunner(ctx, s) {

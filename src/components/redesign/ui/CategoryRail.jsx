@@ -1,0 +1,232 @@
+// A row of categories with their counts, as one connected control. Label and
+// count are the same size in the same face on one line; the colour of the
+// category lives in the small marks below them, one mark per item. The marker
+// glides to the choice.
+//
+//   <CategoryRail
+//     label="Filter feeds"                       what the row is, for screen readers
+//     unit={["feed", "feeds"]}                   "Imagery, 4 feeds"
+//     value={cat} onChange={setCat}
+//     options={[
+//       { key: "all", label: "All", count: 11, whole: true },   whole: the sum of the others,
+//                                                                 or of the keys in a list
+//       { key: "imagery", label: "Imagery", count: 4, hue: "var(--cat-ai)" },
+//     ]}
+//   />
+//
+// kind     "filter" (default)  radio group: Tab reaches it once, arrows choose
+//          "tabs"              the same as tabs; give panelId
+//          "links"             each option has an href; arrows move the focus
+//          "toggle"            one option that is on or off
+// count    leave it out for a row without numbers
+// total    when a search lowers the count: the marks that fall away stay as shadows
+// cell     a grid of cells at least that many px wide instead of one line, for
+//          narrow panels; wide: true gives an option a line of its own
+// marks    false: numbers only
+// small    keeps the type at 14 px on wide screens too
+//
+// A row that doesn't fit is swiped (arrow buttons for a mouse) and always
+// brings the choice into view.
+import { useCallback, useLayoutEffect, useRef } from "react";
+import { Button } from "../../ui";
+import CountRoll from "./CountRoll";
+import "./category-rail.css";
+
+const ROLES = {
+  filter: { box: "radiogroup", option: "radio", state: "aria-checked" },
+  tabs: { box: "tablist", option: "tab", state: "aria-selected" },
+  links: { state: "aria-current" },
+  toggle: { box: "group", state: "aria-pressed" },
+};
+const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+const MOST_MARKS = 16; // above that a bar says more than a comb
+const MOST_FINE = 36;  // the same for the thin marks of "All"
+const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const plural = (n, [one, many]) => (n === 1 ? one : many);
+
+const spoken = ({ label, count, total = count }, unit) =>
+  count == null ? undefined : `${label}, ${total !== count ? `${count} of ` : ""}${total} ${plural(total, unit)}`;
+
+function Marks({ option, parts, most }) {
+  const { count, total = count, whole } = option;
+  if (whole) {
+    const of = parts.filter((p) => whole === true || whole.includes(p.key));
+    if (total > MOST_FINE)
+      return (
+        <span aria-hidden className="rail-marks rail-parts">
+          {of.map((p, i) => <i key={p.key} style={{ "--hue": p.hue, "--i": i, flexGrow: p.count }} hidden={!p.count} />)}
+        </span>
+      );
+    let n = 0;
+    return (
+      <span aria-hidden className={`rail-marks ${total > 12 ? "rail-fine" : ""}`}>
+        {of.map((p) => Array.from({ length: p.total ?? p.count }, (_, i) => <i key={`${p.key}${i}`} style={{ "--hue": p.hue, "--i": n++ }} data-off={i >= p.count || undefined} />))}
+      </span>
+    );
+  }
+  if (most > MOST_MARKS)
+    return (
+      <span aria-hidden className="rail-marks rail-bar">
+        <i style={{ "--part": total / most }} data-off={count < total || undefined} />
+        <i style={{ "--part": count / most }} />
+      </span>
+    );
+  return (
+    <span aria-hidden className="rail-marks">
+      {Array.from({ length: total }, (_, i) => <i key={i} style={{ "--i": i }} data-off={i >= count || undefined} />)}
+    </span>
+  );
+}
+
+export default function CategoryRail({
+  label, options, value, onChange, kind = "filter", unit = ["item", "items"], cell, marks = true, small = false, panelId, className = "",
+}) {
+  const box = useRef(null);
+  const strip = useRef(null);
+  const marker = useRef(null);
+  const running = useRef([]);
+  const at = options.findIndex((o) => o.key === value);
+  const role = ROLES[kind];
+  const counted = options.some((o) => o.count != null);
+  const parts = options.filter((o) => !o.whole);
+  const most = Math.max(1, ...parts.map((o) => o.total ?? o.count ?? 0));
+  const withMarks = counted && marks;
+
+  const items = () => [...strip.current.querySelectorAll(".rail-option")];
+
+  // Puts the marker on the choice, from wherever it is at this moment.
+  const place = useCallback((glide) => {
+    const m = marker.current;
+    const el = at < 0 ? null : items()[at];
+    const from = m.dataset.on === "true" && glide && !still() ? m.getBoundingClientRect() : null;
+    running.current.forEach((a) => a.cancel());
+    running.current = [];
+    m.dataset.on = String(!!el);
+    if (!el) return;
+    Object.assign(m.style, { left: `${el.offsetLeft}px`, top: `${el.offsetTop}px`, width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px` });
+    if (!from) return;
+    const to = m.getBoundingClientRect();
+    const dx = from.left + from.width / 2 - to.left - to.width / 2;
+    const dy = from.top + from.height / 2 - to.top - to.height / 2;
+    if (!dx && !dy) return;
+    // It leans into the way, thinner at speed, and settles just past the spot.
+    const lean = Math.min(0.16, Math.abs(dx) / 1800);
+    running.current = [
+      m.animate({ translate: [`${dx}px ${dy}px`, "0px 0px"] }, { duration: 520, easing: "cubic-bezier(0.3, 1.22, 0.4, 1)" }),
+      m.animate({ scale: [`${from.width / to.width} 1`, `${1 + lean} ${1 - lean * 0.6}`, "1 1"], offset: [0, 0.28, 1] }, { duration: 520, easing: "ease-out" }),
+    ];
+  }, [at]);
+
+  const bring = useCallback((behavior) => {
+    const s = strip.current;
+    const el = at < 0 ? null : items()[at];
+    if (el && s.scrollWidth > s.clientWidth) s.scrollTo({ left: el.offsetLeft - (s.clientWidth - el.offsetWidth) / 2, behavior: still() ? "auto" : behavior });
+  }, [at]);
+
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    place(!first.current);
+    bring(first.current ? "auto" : "smooth");
+    first.current = false;
+  }, [place, bring]);
+
+  // Which ends have more, and the marker's place when sizes change. A layout
+  // effect: it also stops while the next page loads and React lets go of refs.
+  useLayoutEffect(() => {
+    const s = strip.current;
+    const ends = () => {
+      const more = s.scrollWidth - s.clientWidth;
+      box.current.toggleAttribute("data-more-left", s.scrollLeft > 4);
+      box.current.toggleAttribute("data-more-right", s.scrollLeft < more - 4);
+    };
+    let width = s.clientWidth;
+    const sizes = new ResizeObserver(() => {
+      place(false);
+      if (s.clientWidth !== width) bring("auto");
+      width = s.clientWidth;
+      ends();
+    });
+    sizes.observe(s);
+    const el = items()[Math.max(0, at)];
+    if (el) sizes.observe(el);
+    s.addEventListener("scroll", ends, { passive: true });
+    ends();
+    return () => { sizes.disconnect(); s.removeEventListener("scroll", ends); };
+  }, [at, place, bring, options.length]);
+
+  const onKeyDown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || kind === "toggle") return;
+    const links = kind === "links";
+    const list = items().filter((el) => el.getAttribute("aria-disabled") !== "true");
+    const now = list.indexOf(document.activeElement);
+    if (now < 0 || (links && !/Left|Right/.test(e.key))) return;
+    let next = null;
+    if (STEP[e.key]) next = (now + STEP[e.key] + list.length) % list.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = list.length - 1;
+    if (next === null) return;
+    e.preventDefault();
+    list[next].focus({ preventScroll: !links });
+    if (!links) onChange(options[next].key);
+  };
+
+  const more = (way) => strip.current.scrollBy({ left: way * strip.current.clientWidth * 0.7, behavior: still() ? "auto" : "smooth" });
+  const Box = kind === "links" ? "nav" : "div";
+
+  return (
+    <Box
+      ref={box}
+      role={role.box}
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      className={`rail ${className}`}
+      data-counted={counted || undefined}
+      data-marks={withMarks || undefined}
+      data-few={options.length < 5 || undefined}
+      data-small={small || undefined}
+      data-grid={cell ? "" : undefined}
+      data-whole={(at >= 0 && options[at].whole) || undefined}
+      style={{ "--n": options.length, "--cell": cell && `${cell}px`, "--pad": options.length > 10 ? "12px" : "14px", "--pitch": most <= 8 ? "8px" : most <= 12 ? "7px" : "6px", "--pick": options[at]?.hue || "var(--accent)" }}
+    >
+      <div ref={strip} className={cell ? "rail-grid" : "rail-strip"}>
+        <span ref={marker} aria-hidden className="rail-marker" data-on="false" />
+        {options.map((o, i) => {
+          const chosen = i === at;
+          const empty = o.count === 0;
+          const gone = kind === "links" && empty;
+          return (
+            <Button
+              key={o.key}
+              variant="subtle"
+              role={role.option}
+              {...{ [role.state]: kind === "links" ? (chosen ? "true" : undefined) : chosen }}
+              aria-label={spoken(o, unit)}
+              aria-controls={kind === "tabs" ? panelId : undefined}
+              tabIndex={kind === "links" || kind === "toggle" ? undefined : i === Math.max(0, at) ? 0 : -1}
+              title={o.title}
+              href={kind === "links" ? o.href : undefined}
+              disabled={gone}
+              onClick={onChange ? () => onChange(o.key) : undefined}
+              data-chosen={chosen || undefined}
+              data-empty={empty || undefined}
+              data-wide={o.wide || undefined}
+              className="rail-option"
+              style={{ "--hue": o.hue || "var(--accent)" }}
+            >
+              <span className="rail-line">
+                <span>{o.label}</span>
+                {o.count != null && <CountRoll value={o.count} digits={(o.total ?? o.count).toLocaleString("en-US").length} className="rail-count" />}
+              </span>
+              {withMarks && <Marks option={o} parts={parts} most={most} />}
+            </Button>
+          );
+        })}
+      </div>
+      {!cell && [-1, 1].map((way) => (
+        <Button key={way} variant="subtle" tabIndex={-1} aria-hidden className="rail-more" data-way={way < 0 ? "left" : "right"} onClick={() => more(way)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={way < 0 ? "m14 6-6 6 6 6" : "m10 6 6 6-6 6"} /></svg>
+        </Button>
+      ))}
+    </Box>
+  );
+}

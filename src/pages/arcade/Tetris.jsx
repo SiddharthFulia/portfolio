@@ -178,8 +178,7 @@ function makeInitialState(startLevel = 1) {
   const first = bag.shift()
   return {
     board:      makeBoard(),
-    bag,
-    queue:      shuffle(PIECE_ORDER),
+    queue:      bag, // the rest of the first bag, so it holds all seven once
     piece:      newPiece(first),
     hold:       null,
     holdUsed:   false,
@@ -376,7 +375,7 @@ export default function Tetris() {
     while (!collides(s.board, s.piece, 0, d + 1)) d++
     s.piece.y += d
     s.score += d * 2
-    s.lastAction = 'drop'
+    if (d > 0) s.lastAction = 'drop' // a T that was spun into place stays a T-spin
     sfxRef.current.hit()
     doLock()
   }, [paused, doLock])

@@ -91,11 +91,15 @@ function buildWave(n) {
   const enemies = []
   for (let i = 0; i < count; i++) {
     const roll = Math.random()
+    // Every kind keeps its share. Runners used to grow until no tank was left.
+    const runner = n >= 3 ? Math.min(0.35, 0.15 + n * 0.01) : 0
+    const tank = runner + (n >= 5 ? 0.12 : 0)
+    const shielded = tank + (n >= 8 ? 0.1 : 0)
     let type = 'grunt'
     if (isBoss && i === 0) type = 'boss'
-    else if (n >= 3 && roll < 0.15 + Math.min(0.35, n * 0.01)) type = 'runner'
-    else if (n >= 5 && roll < 0.30) type = 'tank'
-    else if (n >= 8 && roll < 0.40) type = 'shielded'
+    else if (roll < runner) type = 'runner'
+    else if (roll < tank) type = 'tank'
+    else if (roll < shielded) type = 'shielded'
     enemies.push({ type, at: i * 0.55 })
   }
   return { n, enemies, isBoss }
@@ -139,7 +143,7 @@ export default function TowerDefense() {
   const [status, setStatus] = useState('ready')
   const [selectedType, setSelectedType] = useState('arrow')
   const [selectedTower, setSelectedTower] = useState(null)
-  const [hover, setHover] = useState(null)
+  const hoverRef = useRef(null) // read by the draw loop; a state would restart it on every move
   const [soundOn, setSoundOn] = useState(true)
   const [inWave, setInWave] = useState(false)
   const [nextWavePreview, setNextWavePreview] = useState(buildWave(1))
@@ -254,7 +258,7 @@ export default function TowerDefense() {
     const y = (e.clientY - rect.top) * scaleY / dpr
     const c = Math.floor(x / TILE)
     const r = Math.floor(y / TILE)
-    setHover({ c, r })
+    hoverRef.current = { c, r }
   }, [])
 
   useEffect(() => {
@@ -488,8 +492,8 @@ export default function TowerDefense() {
         }
       }
 
-      if (hover && !inWave) {
-        const { c, r } = hover
+      if (hoverRef.current && !inWave) {
+        const { c, r } = hoverRef.current
         if (c >= 0 && c < COLS && r >= 0 && r < ROWS) {
           if (isOnPath(c, r)) {
             ctx.fillStyle = 'rgba(239,68,68,0.25)'
@@ -607,7 +611,7 @@ export default function TowerDefense() {
 
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [selectedType, selectedTower, hover, inWave, wave, best, syncHud])
+  }, [selectedType, selectedTower, inWave, wave, best, syncHud])
 
   // Between waves a countdown runs; starting early pays 2 gold per second left.
   const [countdown, setCountdown] = useState(null)
@@ -695,7 +699,7 @@ export default function TowerDefense() {
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Buy tower</div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(6.25rem,1fr))]">
               {TOWER_KEYS.map((k) => {
                 const t = TOWERS[k]
                 const cost = costOf(t.tiers[0])
@@ -707,9 +711,9 @@ export default function TowerDefense() {
                     onClick={() => setSelectedType(k)}
                     className={`rounded-lg border p-2 text-left transition-[border-color,background-color] ${active ? 'border-amber-400 bg-amber-400/10' : 'border-line hover:border-white/30'}`}
                   >
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="w-3 h-3 rounded-full" style={{ background: t.accent }} />
-                      <span className="text-sm font-semibold">{t.name}</span>
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <span className="w-3 h-3 shrink-0 rounded-full" style={{ background: t.accent }} />
+                      <span className="min-w-0 text-[13px] leading-tight font-semibold">{t.name}</span>
                     </div>
                     <div className="text-[10px] text-ink-1/60 leading-tight mb-1">{t.desc}</div>
                     <div className="text-xs text-amber-300 font-bold">{cost}g</div>
@@ -747,7 +751,7 @@ export default function TowerDefense() {
                 </div>
               </div>
             ) : (
-              <div className="text-xs text-ink-1/50">Click a tower to see its stats + upgrade path.</div>
+              <div className="text-xs text-ink-1/50">Click a tower to upgrade or sell it.</div>
             )}
             <div className="mt-3 pt-3 border-t border-line">
               <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">Next wave preview</div>
@@ -788,7 +792,7 @@ export default function TowerDefense() {
         ref={canvasRef}
         onClick={onCanvasClick}
         onMouseMove={onCanvasMove}
-        onMouseLeave={() => setHover(null)}
+        onMouseLeave={() => { hoverRef.current = null }}
         style={{ ...fitBoard(CANVAS_W, CANVAS_H), imageRendering: 'pixelated', cursor: 'crosshair' }}
       />
     </GameShell>

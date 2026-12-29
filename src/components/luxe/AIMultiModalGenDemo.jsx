@@ -301,7 +301,7 @@ function AIMultiModalGenDemo() {
     error && (
       <div className="m-4 px-4 py-3 flex items-center gap-2 text-sm text-red-400 bg-red-900/10 rounded-xl">
         <AlertCircle className="w-4 h-4 flex-shrink-0" />
-        <p>{error}</p>
+        <p className="min-w-0">{error}</p>
       </div>
     )
 
@@ -628,7 +628,7 @@ function AIMultiModalGenDemo() {
                   className="object-cover w-full h-full" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs text-zinc-100 truncate">{item.prompt}</p>
+                <p className="text-xs text-zinc-100 truncate" title={item.prompt}>{item.prompt}</p>
                 <div className="flex items-center gap-1 mt-1">
                   <span className="text-[10px] text-zinc-500">{formatDate(item.timestamp)}</span>
                   <span className="text-[10px] text-zinc-600">·</span>

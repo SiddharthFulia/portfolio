@@ -1,0 +1,217 @@
+/* CategoryRail, SectionRail, CategoryHead and CountRoll. */
+
+@property --rail-pick { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --rail-below-nav { syntax: "<length>"; inherits: false; initial-value: 82px; }
+@property --rail-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --rail-r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+
+/* ── The control ────────────────────────────────────────────────── */
+.rail {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px;
+  font-family: "Work Sans", sans-serif; /* antd tabs around it bring their own */
+  border: 1px solid var(--line-strong);
+  border-radius: 19px;
+  background: rgb(var(--surface-1-c) / 0.72);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 44px -28px rgb(0 0 0 / 0.6);
+}
+.rail:not([data-marks], [data-grid]) { width: fit-content; }
+.rail:not([data-marks]) .rail-strip { grid-auto-columns: max-content; }
+.rail[data-few][data-marks] { width: 100%; max-width: min(100%, calc(var(--n) * 230px)); }
+
+.rail-strip, .rail-grid { position: relative; isolation: isolate; border-radius: 14px; }
+.rail-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(max-content, 1fr);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 96px;
+  scrollbar-width: none;
+  --edge: linear-gradient(90deg, transparent calc(var(--rail-l) * var(--shut, 0)), #000 var(--rail-l), #000 calc(100% - var(--rail-r)), transparent calc(100% - var(--rail-r) * var(--shut, 0)));
+  -webkit-mask-image: var(--edge);
+  mask-image: var(--edge);
+  transition: --rail-l 240ms ease-out, --rail-r 240ms ease-out;
+}
+.rail-strip::-webkit-scrollbar { display: none; }
+.rail[data-more-left] .rail-strip { --rail-l: var(--fade, 52px); }
+.rail[data-more-right] .rail-strip { --rail-r: var(--fade, 52px); }
+/* a mouse gets an arrow there: nothing shows through under it */
+@media (hover: hover) and (pointer: fine) { .rail { --fade: 92px; --shut: 0.4; } }
+.rail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--cell)), 1fr)); }
+.rail-grid .rail-option[data-wide] { grid-column: 1 / -1; }
+
+.rail-marker {
+  --rail-pick: var(--pick);
+  position: absolute;
+  z-index: -1;
+  border-radius: 14px;
+  background:
+    radial-gradient(120% 95% at 24% 118%, color-mix(in srgb, var(--rail-pick) 34%, transparent), transparent 72%),
+    rgb(var(--ink-1-c) / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-1-c) / 0.12), inset 0 1px 0 rgb(var(--ink-1-c) / 0.1);
+  opacity: 0;
+  transition: --rail-pick 420ms ease-out, opacity 240ms;
+}
+.rail-marker[data-on="true"] { opacity: 1; }
+[data-theme="light"] .rail-marker {
+  background:
+    radial-gradient(120% 95% at 24% 118%, color-mix(in srgb, var(--rail-pick) 30%, transparent), transparent 72%),
+    #fff;
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-1-c) / 0.12), 0 6px 16px -10px rgb(20 18 24 / 0.35);
+}
+
+/* ── One option ─────────────────────────────────────────────────── */
+.rail .rail-option.rail-option.rail-option {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  height: auto;
+  min-height: 44px;
+  padding: 0 var(--pad);
+  border: 0;
+  border-radius: 14px;
+  background: transparent !important;
+  color: rgb(var(--ink-2-c)) !important;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  cursor: pointer;
+  transition: color 200ms, background-color 200ms;
+}
+.rail[data-marks] .rail-option.rail-option.rail-option { min-height: 60px; }
+.rail .rail-option[data-chosen].rail-option.rail-option { color: rgb(var(--ink-1-c)) !important; }
+.rail .rail-option[data-empty].rail-option.rail-option { color: rgb(var(--ink-3-c)) !important; }
+.rail .rail-option[aria-disabled="true"].rail-option.rail-option { cursor: default; }
+.rail .rail-option:focus-visible.rail-option.rail-option { outline: 2px solid rgb(var(--accent-c)); outline-offset: -2px; }
+.rail .rail-option:active.rail-option.rail-option { transform: none; }
+.rail-line, .rail-marks { transition: transform 160ms var(--ease-out); }
+.rail-option:active:not([aria-disabled="true"]) .rail-line { transform: scale(0.97); }
+
+/* Label and count: one size, one line height, so one centre line. */
+.rail-line { display: flex; align-items: center; gap: 7px; line-height: 20px; }
+.rail-count { color: color-mix(in srgb, rgb(var(--ink-3-c)) 35%, rgb(var(--ink-2-c))); transition: color 200ms; }
+.rail-option[data-chosen] .rail-count { color: inherit; }
+.rail-option[data-empty] .rail-count { color: inherit; }
+
+@media (hover: hover) {
+  .rail .rail-option:hover:not([aria-disabled="true"]).rail-option.rail-option { color: rgb(var(--ink-1-c)) !important; }
+  .rail .rail-option:hover:not([data-chosen], [aria-disabled="true"]).rail-option.rail-option { background: rgb(var(--ink-1-c) / 0.045) !important; }
+}
+
+/* ── Marks: one per item, short at rest, standing when chosen ───── */
+.rail-marks { display: flex; align-items: flex-end; gap: calc(var(--pitch) - 4px); height: 12px; }
+.rail-marks > i {
+  flex: none;
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--hue);
+  opacity: 0.6;
+  transform: scaleY(0.5);
+  transform-origin: bottom;
+  transition: transform 360ms var(--ease-out), opacity 260ms;
+}
+[data-theme="light"] .rail-marks > i { background: color-mix(in srgb, var(--hue) 78%, #000); }
+.rail[data-whole] .rail-marks > i { opacity: 1; transform: scaleY(0.62); }
+.rail-option[data-chosen] .rail-marks > i {
+  opacity: 1;
+  transform: none;
+  transition: transform 520ms cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--i, 0) * 22ms), opacity 180ms calc(var(--i, 0) * 22ms);
+}
+@media (hover: hover) {
+  .rail-option:hover:not([data-chosen], [aria-disabled="true"]) .rail-marks > i { opacity: 1; transform: scaleY(0.75); }
+}
+.rail .rail-marks > i[data-off] { opacity: 0.16 !important; transform: scaleY(0.5) !important; }
+
+.rail-fine { gap: 1px; }
+.rail-fine > i { width: 2px; border-radius: 1px; }
+.rail-option[data-chosen] .rail-fine > i { transition-delay: calc(var(--i) * 9ms); }
+.rail-parts { gap: 2px; width: 72px; height: 6px; margin-top: 6px; }
+.rail-parts > i { flex: 1 1 0; width: auto; min-width: 2px; }
+
+.rail-bar { position: relative; width: 72px; }
+.rail-bar > i { position: absolute; inset: 0; width: max(4px, calc(var(--part) * 100%)); }
+.rail-bar > i:not([data-off]) { transition: transform 360ms var(--ease-out), opacity 260ms, width 420ms var(--ease-out); }
+
+/* ── More this way: for a mouse, a finger just swipes ───────────── */
+.rail .rail-more.rail-more.rail-more { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .rail .rail-more.rail-more.rail-more {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms, color 200ms;
+  }
+  .rail .rail-more[data-way="left"] { left: 5px; }
+  .rail .rail-more[data-way="right"] { right: 5px; }
+  .rail[data-more-left] .rail-more[data-way="left"].rail-more.rail-more,
+  .rail[data-more-right] .rail-more[data-way="right"].rail-more.rail-more { opacity: 1; pointer-events: auto; }
+}
+.rail-more svg { width: 18px; height: 18px; }
+
+@media (min-width: 1024px) {
+  .rail:not([data-small]) .rail-option.rail-option.rail-option { font-size: 15px; }
+}
+@media (forced-colors: active) {
+  .rail .rail-option[data-chosen].rail-option.rail-option { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+/* ── A number that rolls ────────────────────────────────────────── */
+.roll { display: inline-grid; font-variant-numeric: tabular-nums; }
+.roll > * { grid-area: 1 / 1; }
+.roll-room { visibility: hidden; }
+.roll-now { display: inline-flex; justify-self: start; }
+.roll-digit { display: inline-grid; overflow: clip; }
+.roll-digit > * { grid-area: 1 / 1; }
+.roll-digit > [data-old]::before { content: attr(data-old); }
+.roll-digit[data-rolls] > :first-child { animation: roll-in 420ms var(--ease-out) backwards; }
+.roll-digit[data-rolls] > [data-old] { animation: roll-out 420ms var(--ease-out) forwards; }
+.roll[data-way="up"] { --from: 100%; --to: -100%; }
+.roll[data-way="down"] { --from: -100%; --to: 100%; }
+@keyframes roll-in { from { transform: translateY(var(--from)); opacity: 0; } }
+@keyframes roll-out { to { transform: translateY(var(--to)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .roll-digit > [data-old] { display: none; } }
+
+/* ── Staying in reach (SectionRail) ─────────────────────────────── */
+/* overflow-x: hidden on html and body turns sticky off, clip does not. */
+body:has(.rail-dock) { overflow-x: clip; }
+.rail-dock { --rail-below-nav: calc(var(--nav-bottom) + 8px); position: sticky; z-index: 30; top: 10px; }
+.rail-dock[data-below-nav] { top: var(--rail-below-nav); }
+.rail-dock > .rail { transition: background-color 240ms, box-shadow 240ms; }
+.rail-dock[data-stuck] > .rail {
+  background: rgb(var(--surface-1-c));
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 22px 40px -18px rgb(0 0 0 / 0.75);
+}
+[data-theme="light"] .rail-dock[data-stuck] > .rail { box-shadow: inset 0 1px 0 var(--glass-hi), 0 22px 36px -22px rgb(20 18 24 / 0.4); }
+
+/* ── Headings and counts in words ───────────────────────────────── */
+.cat-head { display: flex; flex-direction: column; gap: 8px; }
+.cat-head-marks { margin-bottom: 12px; height: 14px; }
+.cat-head-marks > i { opacity: 1; transform: none; }
+.cat-head-marks > i[data-off] { opacity: 0.2; transform: scaleY(0.4); }
+.cat-head-title { font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: rgb(var(--ink-1-c)); }
+.cat-head-count { margin-left: 0.42em; font-weight: 400; color: color-mix(in srgb, rgb(var(--ink-3-c)) 60%, rgb(var(--ink-2-c))); }
+.cat-head-about { font-size: 15px; line-height: 1.6; color: rgb(var(--ink-2-c)); }
+@media (min-width: 640px) {
+  .cat-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 40px; }
+  .cat-head-about { max-width: 64ch; padding-bottom: 2px; text-align: right; text-wrap: balance; }
+}
+.count-line { font-size: 14px; line-height: 20px; color: rgb(var(--ink-2-c)); }
+.count-line .roll { font-weight: 600; color: rgb(var(--ink-1-c)); }

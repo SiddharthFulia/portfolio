@@ -65,6 +65,11 @@
 
 .pf-grab { position: absolute; z-index: 4; bottom: 0; left: 50%; width: min(100%, calc(var(--pf-u, 130px) * 2.7)); transform: translateX(-50%); height: calc(var(--pf-u, 130px) * 2.4); touch-action: pan-y; cursor: grab; }
 .pf-grab:active { cursor: grabbing; }
+.pf .gh-over.pf-hint { bottom: -10px; }
+.pf-hint .gh { --travel: 64px; --hand: 34px; --gh-hue: var(--pf-pop); gap: 0; }
+.pf-hint .gh-drag-x { width: 92px; }
+.pf .pf-arrow.pf-arrow { transition: transform 120ms, border-color 120ms; }
+.pf .pf-arrow.pf-arrow[data-pressed] { transform: scale(0.88); border-color: var(--pf-pop) !important; }
 
 .pf-flat { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); --r: calc(var(--pf-u, 130px) * .16); --s: calc(var(--pf-u, 130px) * .07); border-radius: var(--r) var(--r) var(--s) var(--s); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -8px 20px #0003; transition: background-color 200ms, opacity 180ms linear; }
 .pf-flat[data-hidden] { opacity: 0; }

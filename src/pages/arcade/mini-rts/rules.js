@@ -4,12 +4,12 @@
 // touching the RTS state machine. Imported by the main component.
 
 export const RULES = [
-  { heading: 'Goal', body: 'Destroy the enemy town hall while defending your own. You start with a town hall and two peasants, the enemy with a town hall and three; the first to lose their base loses the run.' },
+  { heading: 'Goal', body: 'Destroy the enemy town hall while defending your own. You start with a town hall and two peasants, the enemy with a town hall and three; whoever loses their base first loses. On Hard a side is beaten only when all its buildings are gone.' },
   { heading: 'Controls', body: 'Left-click drag — box-select units.\nRight-click — order the selected units to move (or attack if the target is an enemy).\nOn a touch screen: drag to select, then tap where they should go.\nThe panel under the map queues units and shows the peasant queue.\nB, V and T pick a farm, barracks or tower; click grass near your base to place it.\nF toggles fog of war.' },
-  { heading: 'Economy', body: 'Peasants gather Gold and Wood from resource nodes (yellow / green icons). Idle peasants stand around your town hall. Each trip returns ~40% bonus so upgrading peasant count matters.' },
+  { heading: 'Economy', body: 'Select peasants and right-click a gold or wood node: they gather and carry it home by themselves until it runs out. More peasants means a faster income.' },
   { heading: 'Buildings', body: 'Town hall — trains peasants; game over if destroyed.\nFarm — raises your population cap by 6.\nBarracks — trains sword / archer / cavalry.\nTower — auto-attacks nearby enemies with 5-tile range.' },
   { heading: 'Combat counter', body: 'Sword > Cavalry\nCavalry > Archer\nArcher > Sword\nEach match-up applies a 1.6× vs 0.7× multiplier. Mix your army.' },
-  { heading: 'AI', body: 'The enemy runs the same macro loop as you at their own pace. Higher aggression makes them build army faster and attack sooner; lower aggression makes them turtle behind defences.' },
+  { heading: 'AI', body: 'The enemy runs the same macro loop as you at their own pace. Higher aggression makes them build army faster and attack sooner; lower aggression makes them wait for a bigger army.' },
   { heading: 'Difficulty', body: 'Easy = 300 gold / 150 wood start, units see far, timid AI. Hard = 60 gold / 30 wood, short sight, aggressive AI, and you must destroy every building, not just the town hall. Custom exposes starting resources, sight radius, AI aggression, and victory condition (destroy HQ / annihilate).' },
 ]
 

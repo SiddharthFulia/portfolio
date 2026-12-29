@@ -22,11 +22,11 @@ const KEY = (mode) => `sid-arcade-reaction-${mode}-best`
 
 const RULES = [
   { heading: 'Goal', body: 'Measure your visual reaction time. Sub-200 ms is world-class; typical adults land around 240-290 ms. Best time per sub-mode is persisted separately in localStorage.' },
-  { heading: 'Sub-modes', body: 'Single — one red-to-green flip. You get one shot; false starts penalise you.\nSequence — five trials in a row; final score is the average, median is shown.\nStroop — the colour word "RED" may appear in blue ink. Tap the INK colour, not the word. Adds cognitive interference on top of pure reaction time.' },
+  { heading: 'Sub-modes', body: 'Single — one red-to-green flip. Tap too early and the try does not count.\nSequence — five trials in a row; final score is the average, the median is shown too. The number of trials depends on the difficulty (3, 5 or 10).\nStroop — the colour word "RED" may appear in blue ink. Tap the INK colour, not the word. A wrong colour ends the run.' },
   { heading: 'Controls', body: 'Click, tap, Space or Enter fires the reaction. In Stroop mode, use the six colour buttons at the bottom. Screen respects any input source (keyboard, mouse, touch).' },
-  { heading: 'Timing accuracy', body: 'Every trial uses `performance.now()` which is sub-millisecond precision in modern browsers. There\'s no rounding: displayed times reflect the true latency between the green flip and your input.' },
-  { heading: 'False start protection', body: 'If you input BEFORE the green flip, the trial is logged as a false start. You must reset (Space/Enter/tap "Reset") to begin a new trial. This makes the test un-gameable — you can\'t just spam the button.' },
-  { heading: 'Difficulty', body: 'Easy = long fixed wait (2–4 s), 3 trials in sequence, no false-start penalty in the averaged mode. Hard = short random wait (0.5–1.5 s), 10 trials in sequence, false starts cost 200 ms. Custom exposes min/max wait, trial count, and false-start penalty.' },
+  { heading: 'Timing accuracy', body: 'Every trial uses `performance.now()` which is sub-millisecond precision in modern browsers. The screen shows whole milliseconds. Your display and mouse add a few of their own.' },
+  { heading: 'False start protection', body: 'Tap before the green flip and it is a false start. In Single you start again. In Sequence the run goes on, and the penalty is added to that trial, so spamming the button does not pay.' },
+  { heading: 'Difficulty', body: 'Easy = long wait (2–4 s), 3 trials in sequence, no false-start penalty in the averaged mode. Hard = short random wait (0.5–1.5 s), 10 trials in sequence, false starts cost 200 ms. Custom exposes min/max wait, trial count, and false-start penalty.' },
 ]
 
 const DIFFICULTIES = {
@@ -52,6 +52,12 @@ const STROOP_COLORS = [
 ]
 
 const fmt = (ms) => ms == null ? '—' : ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`
+
+const median = (list) => {
+  const s = [...list].sort((a, b) => a - b)
+  const m = Math.floor(s.length / 2)
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2
+}
 
 export default function Reaction() {
   const sfx = useMemo(() => getSfx(), [])
@@ -131,6 +137,9 @@ export default function Reaction() {
 
   const onPanelDown = () => {
     if (mode === 'stroop') return
+    // Between two trials of a sequence the panel is idle too: a tap there must
+    // not throw the run away.
+    if (state === 'idle' && trials.length) return
     if (state === 'idle' || state === 'done' || state === 'failed') {
       start()
       return
@@ -229,7 +238,7 @@ export default function Reaction() {
   panelRef.current = onPanelDown
   useEffect(() => {
     const down = (e) => {
-      if (e.repeat || (e.key !== ' ' && e.key !== 'Enter') || e.target.closest?.('button, input, [role="dialog"]')) return
+      if (e.repeat || (e.key !== ' ' && e.key !== 'Enter') || e.target.closest?.('button:not([data-panel]), input, [role="dialog"]')) return
       e.preventDefault()
       panelRef.current()
     }
@@ -263,13 +272,13 @@ export default function Reaction() {
   }
 
   const modeSwitch = (
-    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex gap-1 bg-black/80 border border-line rounded-full p-1">
+    <div className="absolute top-3 inset-x-2 mx-auto w-fit z-30 flex gap-1 bg-black/80 border border-line rounded-full p-1">
       {['single', 'sequence', 'stroop'].map((m) => (
         <button
           key={m}
           type="button"
           onClick={() => { clearTimers(); setMode(m); setState('idle'); setTrials([]); setReactionMs(null) }}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'}`}
+          className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider whitespace-nowrap transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'}`}
         >
           {m === 'single' ? 'Single' : m === 'sequence' ? `${trialLen} avg` : 'Stroop'}
         </button>
@@ -313,7 +322,7 @@ export default function Reaction() {
       category="Reflex"
       score={reactionMs != null ? Math.max(0, Math.round(500 - reactionMs)) : 0}
       best={best[mode] != null ? Math.max(0, Math.round(500 - best[mode])) : 0}
-      level={mode === 'single' ? 1 : mode === 'sequence' ? 2 : 3}
+      ownEndScreen
       status={state === 'ready' ? 'playing' : state === 'done' ? 'won' : state === 'failed' ? 'over' : 'ready'}
       extraStats={<>{bestPill}{extraStats}</>}
       soundOn={soundOn}
@@ -337,6 +346,7 @@ export default function Reaction() {
         {mode !== 'stroop' && (
           <button
             type="button"
+            data-panel
             onPointerDown={onPanelDown}
             className={`absolute inset-0 w-full h-full transition-colors duration-100 grid place-items-center touch-manipulation focus:outline-none ${panelBg}`}
           >
@@ -353,7 +363,7 @@ export default function Reaction() {
               {state === 'done' && mode === 'sequence' && trials.length > 0 && (
                 <div className="mt-4 text-ink-1/90 text-sm space-y-1">
                   <div>Min {fmt(Math.min(...trials))} · Max {fmt(Math.max(...trials))}</div>
-                  <div>Median {fmt([...trials].sort((a,b)=>a-b)[Math.floor(trials.length/2)])}</div>
+                  <div>Median {fmt(median(trials))}</div>
                 </div>
               )}
               {state === 'idle' && (
@@ -383,7 +393,7 @@ export default function Reaction() {
                   </div>
                   {state === 'idle' && trials.length === 0 && (
                     <button type="button" onClick={start} className="mt-6 px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
-                      Start 5 trials
+                      Start {trialLen} trials
                     </button>
                   )}
                   {state === 'failed' && (

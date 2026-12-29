@@ -30,6 +30,7 @@ import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
 import { ThinkingOrb } from 'thinking-orbs'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
 import EmptyState from '../components/redesign/studio/EmptyState'
 import saveVideo from '../components/aiVideo/saveVideo'
 import { bulk } from '../lib/bulk'
@@ -1025,7 +1026,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                 <div className="flex gap-2 flex-wrap">
                   <Input value={imageUrl}
                     onChange={e => { setImageUrl(e.target.value); if (!e.target.value) setSourceIsVault(false) }}
-                    placeholder="paste a URL · upload · pick from Image Studio →" allowClear
+                    placeholder="Image URL, or use a button" allowClear
                     status={required && !imageUrl.trim() ? 'warning' : undefined} />
                   <Upload
                     accept="image/*,.heic,.heif"
@@ -1258,7 +1259,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
               </div>
               <a href={resolveVideoUrl(video.videoUrl)} target="_blank" rel="noreferrer"
                 className="flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors break-all">
-                <LinkOutlined /><span className="truncate">{video.videoUrl}</span>
+                <LinkOutlined /><span className="truncate" title={video.videoUrl}>{video.videoUrl}</span>
               </a>
             </div>
           )}
@@ -1352,7 +1353,7 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
               <PlayCircleOutlined className="text-5xl text-white" />
             </div>
           )}
-          <div className={`absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider ${provColor} text-accent-ink`}>
+          <div className={`absolute top-2 left-2 max-w-[calc(100%-4rem)] break-words px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider ${provColor} text-accent-ink`}>
             {video.provider}
           </div>
           {dateLabel && (
@@ -1371,7 +1372,7 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
           )}
         </div>
         <div className="p-2.5">
-          <p className="text-xs text-ink-2 line-clamp-2 leading-snug min-h-[2.4em]">
+          <p className="text-xs text-ink-2 line-clamp-2 break-words leading-snug min-h-[2.4em]" title={video.prompt}>
             {video.prompt}
           </p>
         </div>
@@ -1479,7 +1480,7 @@ const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSe
         )}
       </div>
       <div className="p-3 space-y-1.5">
-        <p className="text-xs text-ink-2 line-clamp-2 leading-snug min-h-[2.4em]">
+        <p className="text-xs text-ink-2 line-clamp-2 break-words leading-snug min-h-[2.4em]" title={job.prompt}>
           {job.prompt || '(no prompt)'}
         </p>
         <div className="flex items-center justify-between text-[10px] text-ink-3 font-mono">
@@ -1487,7 +1488,7 @@ const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSe
           <span>{ago}</span>
         </div>
         {job.status === 'failed' && errShort && (
-          <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono line-clamp-2 pt-1 border-t border-accent-rose/20">
+          <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono line-clamp-2 break-words pt-1 border-t border-accent-rose/20" title={errShort}>
             {errShort}
           </p>
         )}
@@ -1625,33 +1626,16 @@ const JobsTab = ({ refreshKey }) => {
   }
 
   const filters = [
-    { v: 'all',        label: 'All',        n: counts ? (counts.queued + counts.processing + counts.completed + counts.failed) : null },
-    { v: 'queued',     label: 'Queued',     n: counts?.queued },
-    { v: 'processing', label: 'Processing', n: counts?.processing },
-    { v: 'completed',  label: 'Completed',  n: counts?.completed },
-    { v: 'failed',     label: 'Failed',     n: counts?.failed },
+    { key: 'all',        label: 'All',        count: counts ? (counts.queued + counts.processing + counts.completed + counts.failed) : undefined },
+    { key: 'queued',     label: 'Queued',     count: counts?.queued },
+    { key: 'processing', label: 'Processing', count: counts?.processing, hue: 'var(--cat-eng)' },
+    { key: 'completed',  label: 'Completed',  count: counts?.completed },
+    { key: 'failed',     label: 'Failed',     count: counts?.failed, hue: 'var(--rose)' },
   ]
 
   return (
     <div className="space-y-5">
-      {/* Filter chips */}
-      <div data-mo-tabs className="flex items-center gap-2 flex-wrap">
-        {filters.map(f => {
-          const active = statusFilter === f.v
-          const meta = JOB_STATUS_META[f.v]
-          return (
-            <button key={f.v} type="button" aria-pressed={active} onClick={() => setStatusFilter(f.v)}
-              className={`flex min-h-[44px] sm:min-h-[32px] items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
-                active
-                  ? meta ? meta.chip : 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40'
-                  : 'bg-[color:var(--luxe-surface-hi)]/60 hover:bg-[color:var(--luxe-surface-hi)] text-ink-2 border-transparent hover:border-line-strong'
-              }`}>
-              <span>{f.label}</span>
-              {f.n != null && <span className="text-[10px] opacity-70 font-mono">({f.n})</span>}
-            </button>
-          )
-        })}
-      </div>
+      <CategoryRail small marks={false} label="Job status" unit={['job', 'jobs']} options={filters} value={statusFilter} onChange={(v) => setStatusFilter(v)} />
 
       {/* Multi-select action bar — only when there's at least one
           selected, so the bar doesn't clutter the page on a fresh
@@ -1790,11 +1774,11 @@ const LibraryTab = ({ refreshKey }) => {
   // physical 5090, but the BE now persists the original FE provider on the
   // job's Cloudinary context so we can split them visually here.
   const filters = [
-    { v: 'all',       label: 'All' },
-    { v: 'zsky',      label: 'ZSky' },
-    { v: 'optimized', label: 'Studio Turbo' },
-    { v: 'local',     label: 'Studio Max' },
-    { v: 'worker',    label: 'GPU Worker' },
+    { key: 'all',       label: 'All' },
+    { key: 'zsky',      label: 'ZSky' },
+    { key: 'optimized', label: 'Studio Turbo' },
+    { key: 'local',     label: 'Studio Max' },
+    { key: 'worker',    label: 'GPU Worker' },
   ]
 
   const allSelected = items.length > 0 && items.every(it => selectedIds.has(it.videoId))
@@ -1802,17 +1786,7 @@ const LibraryTab = ({ refreshKey }) => {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div data-mo-tabs className="flex items-center gap-2 flex-wrap">
-          {filters.map(f => (
-            <button key={f.v} type="button" aria-pressed={filter === f.v} onClick={() => setFilter(f.v)}
-              className={`min-h-[44px] sm:min-h-[32px] px-3 py-1.5 text-xs rounded-lg transition-colors ${
-                filter === f.v ? 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-accent-cyan/40'
-                                : 'bg-[color:var(--luxe-surface-hi)] hover:bg-surface-2 text-ink-2 border border-transparent'
-              }`}>
-              {f.label}
-            </button>
-          ))}
-        </div>
+        <CategoryRail small label="Made with" options={filters} value={filter} onChange={(v) => setFilter(v)} />
         <div className="flex items-center gap-2 flex-wrap">
           {!selectMode ? (
             <>
@@ -1852,7 +1826,7 @@ const LibraryTab = ({ refreshKey }) => {
         empty={
           <EmptyState
             icon={<AppstoreOutlined />}
-            title={filter !== 'all' ? `No videos yet for ${filters.find(f => f.v === filter)?.label}` : 'No videos yet'}
+            title={filter !== 'all' ? `No videos yet for ${filters.find(f => f.key === filter)?.label}` : 'No videos yet'}
             hint="Generated videos appear here with thumbnails the moment a render finishes."
             example={'Try: "cinematic drone shot over a misty coastline"'}
           />

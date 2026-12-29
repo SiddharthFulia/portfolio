@@ -1,35 +1,31 @@
-// ⌘K / Ctrl+K command palette over every route — the clean answer to having
-// 25+ pages. No dependency needed (cmdk works too if you prefer).
+// ⌘K / Ctrl+K: jump to any page, tool, game, demo or topic by typing its name.
+// Names, descriptions and the ranking come from src/data; the long lists (games,
+// demos, topics, modules) load the first time it opens.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ROUTES, CATEGORIES, searchText } from "../../../data/routes";
+import { CATEGORIES, ROUTES, VAULT_PAGES, mediaSlug, search } from "../../../data/routes";
+import { hueFor } from "../../../data/workbench";
 import MediaPoster from "../media/MediaPoster";
 
 const EVT = "open-command-palette";
 export const openPalette = () => window.dispatchEvent(new Event(EVT));
 
-// Media manifest slug: named on the route when the capture predates its URL,
-// otherwise the path itself ("/explore/dogs" → "explore-dogs").
-const slugFor = (r) => r.media ?? (r.path.replace(/^\//, "").replace(/\//g, "-") || "home");
+const PAGES = [...ROUTES, ...VAULT_PAGES];
+const labelOf = (r) => r.kind ?? (r.vault ? "Vault" : CATEGORIES.find((c) => c.id === r.cat)?.label ?? "Page");
 
-const score = (q, r) => {
-  if (!q) return 1;
-  const title = r.title.toLowerCase();
-  if (title.startsWith(q)) return 4;
-  if (title.includes(q)) return 3;
-  if (searchText(r).includes(q)) return 2;
-  // loose subsequence match: "aiv" -> "/ai/video"
-  const hay = `${title} ${r.path}`;
-  let i = 0;
-  for (const ch of hay) if (ch === q[i]) i++;
-  return i === q.length ? 1 : 0;
-};
+function Thumb({ r }) {
+  const box = "hidden h-10 w-16 shrink-0 rounded-lg border border-line sm:block";
+  if (r.card) return <img src={`/cards/${r.card}-400.webp`} alt="" loading="lazy" className={`${box} object-cover`} />;
+  if (r.glyph) return <span aria-hidden className={`${box} truncate px-1 text-center font-serif text-[14px] italic leading-[38px] text-ink-2`}>{r.glyph}</span>;
+  return <MediaPoster slug={mediaSlug(r)} title={r.title} className={box} />;
+}
 
 export default function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
+  const [more, setMore] = useState([]);
   const inputRef = useRef(null);
   const activeRef = useRef(null);
   const navigate = useNavigate();
@@ -47,10 +43,11 @@ export default function CommandPalette() {
 
   useEffect(() => { if (open) { setQ(""); setActive(0); setTimeout(() => inputRef.current?.focus(), 10); } }, [open]);
 
-  const results = useMemo(() => {
-    const query = q.trim().toLowerCase();
-    return ROUTES.map((r) => ({ r, s: score(query, r) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.r);
-  }, [q]);
+  useEffect(() => {
+    if (open) import("../../../data/collections").then((m) => setMore(m.COLLECTION_ITEMS), () => {});
+  }, [open]);
+
+  const results = useMemo(() => (q.trim() ? search(q, [...PAGES, ...more]).slice(0, 60) : PAGES), [q, more]);
 
   // Keep the highlighted row in view while moving with the arrow keys.
   useEffect(() => { activeRef.current?.scrollIntoView({ block: "nearest" }); }, [active]);
@@ -62,8 +59,6 @@ export default function CommandPalette() {
     if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
     if (e.key === "Enter" && results[active]) go(results[active]);
   };
-
-  const hue = (r) => CATEGORIES.find((c) => c.id === r.cat)?.hue ?? "var(--text-3)";
 
   return (
     <AnimatePresence>
@@ -86,7 +81,7 @@ export default function CommandPalette() {
               value={q}
               onChange={(e) => { setQ(e.target.value); setActive(0); }}
               onKeyDown={onKeyDown}
-              placeholder="Jump to… chess, video, NASA, QR"
+              placeholder="Jump to… chess, video editor, tetris, NASA"
               className="w-full border-b border-line bg-transparent px-5 py-4 text-[16px] text-ink-1 outline-none placeholder:text-ink-3"
             />
             <ul className="max-h-[50vh] overflow-y-auto p-2">
@@ -98,17 +93,13 @@ export default function CommandPalette() {
                     onClick={() => go(r)}
                     className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${i === active ? "bg-ink-1/[0.06]" : ""}`}
                   >
-                    <MediaPoster
-                      slug={slugFor(r)}
-                      title={r.title}
-                      className="hidden h-10 w-16 shrink-0 rounded-lg border border-line sm:block"
-                    />
-                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: hue(r) }} />
+                    <Thumb r={r} />
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.kind ? "var(--text-3)" : hueFor(r) }} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-medium text-ink-1">{r.title}</span>
                       <span className="block truncate text-[13px] text-ink-3">{r.blurb}</span>
                     </span>
-                    <span className="hidden font-mono text-[12px] text-ink-3 sm:block">{r.path}</span>
+                    <span className="hidden shrink-0 text-[13px] text-ink-3 sm:block">{labelOf(r)}</span>
                   </button>
                 </li>
               ))}

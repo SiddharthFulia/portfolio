@@ -1,0 +1,217 @@
+/* Clear glass for the navigation: the lens that glides along a row
+   (.lens, components/glass), the capsule on the current page (.glass-current)
+   and the header buttons (.glass-btn).
+
+   The header is nearly black with little behind it, so the glass can't live on
+   refraction alone. A thin rim that catches light on top, a dimmer answer along
+   the lower edge, a dark inner fall-off and a shadow below carry the look;
+   bending what is underneath comes on top of that. */
+
+:root,
+[data-theme="dark"] {
+  --glass-fill: linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.05) 42%, rgb(255 255 255 / 0.03) 62%, rgb(255 255 255 / 0.12));
+  --glass-in: inset 0 0 9px 1px rgb(255 255 255 / 0.12), inset 0 -7px 10px -8px rgb(255 255 255 / 0.4);
+  --glass-drop: 0 9px 18px -7px rgb(0 0 0 / 0.85), 0 2px 5px rgb(0 0 0 / 0.4);
+  --glass-rim: linear-gradient(180deg, rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.3) 36%, rgb(255 255 255 / 0.22) 62%, rgb(255 255 255 / 0.5));
+  --glass-hot: rgb(255 255 255);
+  --glass-shine: rgb(255 255 255 / 0.34);
+  --glass-clear: brightness(1.22) saturate(1.5);
+  --glass-base: rgb(255 255 255 / 0.045);
+}
+[data-theme="light"] {
+  --glass-fill: linear-gradient(180deg, rgb(20 18 24 / 0.06), rgb(20 18 24 / 0) 30%, rgb(20 18 24 / 0) 66%, rgb(20 18 24 / 0.04));
+  --glass-in: inset 0 0 8px 1px rgb(20 18 24 / 0.1), inset 0 3px 6px -2px rgb(20 18 24 / 0.16), inset 0 -3px 5px -1px rgb(255 255 255);
+  --glass-drop: 0 8px 16px -6px rgb(20 18 24 / 0.32), 0 1px 3px rgb(20 18 24 / 0.16);
+  --glass-rim: linear-gradient(180deg, rgb(20 18 24 / 0.36), rgb(20 18 24 / 0.24) 45%, rgb(20 18 24 / 0.18));
+  --glass-hot: rgb(255 255 255);
+  --glass-shine: rgb(255 255 255 / 0.9);
+  --glass-clear: brightness(1.02) saturate(1.15);
+  --glass-base: rgb(20 18 24 / 0.025);
+}
+
+/* A ring one line thick. The mask also cuts the light that moves inside it;
+   overflow: hidden would cut it off the ring too. */
+.lens-rim,
+.glass-edge,
+.glass-current::after {
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--glass-rim) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* ── The lens ───────────────────────────────────────────────────────────
+   Measured from the corner of .lens. Its two halves meet in the middle of the
+   capsule and each clips one long copy of it; lens.js moves the copies apart. */
+.lens {
+  --tall: 46px;  /* the same numbers as in GlassLens.jsx and lens.js */
+  --long: 340px;
+  --room: 26px;  /* for the shadow, above and below */
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lens[data-on] { visibility: visible; }
+.lens-move { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.lens-half {
+  position: absolute;
+  top: calc(var(--tall) / -2 - var(--room));
+  left: 0;
+  width: calc(var(--long) / 2);
+  height: calc(var(--tall) + 2 * var(--room));
+  overflow: hidden;
+}
+.lens-half:first-child { left: calc(var(--long) / -2); }
+.lens-body {
+  position: absolute;
+  left: 0;
+  top: var(--room);
+  width: var(--long);
+  height: var(--tall);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--glass-fill);
+  box-shadow: var(--glass-in), var(--glass-drop);
+  opacity: 0;
+  -webkit-backdrop-filter: var(--glass-clear);
+  backdrop-filter: var(--glass-clear);
+}
+@media (prefers-reduced-transparency: no-preference) {
+  html[data-bend]:not([data-tier="low"]) .lens:not(.lens-soft) .lens-body { backdrop-filter: url(#lens-bend) var(--glass-clear); }
+}
+.lens[data-on] .lens-body,
+.lens[data-on] .lens-body i,
+.lens[data-on] .lens-body b { will-change: transform; }
+
+/* Lights. All of them sit at the left end and are moved to the pointer. */
+.lens-rim i,
+.lens-rim b,
+.lens-glow,
+.glass-edge i {
+  position: absolute;
+  left: -60px;
+  width: 120px;
+  height: 44px; /* no border-radius: the gradient ends there anyway, and the clip took 60ms to set up */
+}
+.lens-rim i,
+.glass-edge i { top: -22px; background: radial-gradient(closest-side, var(--glass-hot) 20%, transparent); }
+.lens-rim b { bottom: -26px; background: radial-gradient(closest-side, var(--glass-hot), transparent); opacity: 0.7; }
+.lens-glow { top: -26px; background: radial-gradient(closest-side, var(--glass-shine), transparent); }
+
+/* Second row: thinner, dimmer, under the words, and nothing to bend. */
+.lens-soft { --tall: 34px; --room: 5px; }
+.lens.lens-soft .lens-body { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lens-soft .lens-rim { opacity: 0.7; }
+.lens-soft .lens-glow { opacity: 0.6; }
+
+/* While a link opens its page, the lens stays on screen above the header. Only
+   then: with a name of its own it can't see what it should bend. (.lens needs
+   its size for this: an empty box makes an empty snapshot.) */
+html.vt-nav .lens[data-on]:not(.lens-soft) { view-transition-name: nav-lens; }
+::view-transition-group(nav-lens) { animation-duration: 0s; }
+::view-transition-old(nav-lens) { animation: none; opacity: 0; }
+::view-transition-new(nav-lens) { animation: none; }
+
+/* Denser than other glass: over a bright page the words need it (4.5:1). */
+:root:not([data-theme="light"]) .vt-navbar { --glass-alpha: 0.76; }
+
+/* ── The words ──────────────────────────────────────────────────────── */
+.nav-links a { transition: color 160ms, transform 320ms var(--ease-out); }
+.nav-links a:active { transform: scale(0.95); transition: color 160ms, transform 90ms ease-out; }
+.nav-links a:focus-visible { color: var(--text-1); border-radius: 999px; outline-offset: 5px; }
+/* luxe.css presses everything round inward, and that included the whole bar. */
+nav.vt-navbar:active { transform: none; }
+
+/* ── Current page: the same capsule, at rest ────────────────────────── */
+.glass-current::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgb(var(--ink-1-c) / 0.075);
+}
+.glass-current::after { content: ""; opacity: 0.4; }
+
+/* ── Header buttons ───────────────────────────────────────────────────
+   Quiet at rest; the pointer or the keyboard turns the full glass up. Every
+   change is the opacity of something already drawn. */
+.glass-btn {
+  --edge: 0px;
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  transition: color 160ms, transform 180ms var(--ease-out);
+}
+.glass-btn.border { --edge: -1px; } /* the ring takes the border's place */
+.glass-btn::before,
+.glass-btn::after,
+.glass-btn > .glass-edge { inset: var(--edge); border-radius: 999px; }
+.glass-btn::before,
+.glass-btn::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+.glass-btn::before { background: var(--glass-base); }
+.glass-btn::after { background: var(--glass-fill); box-shadow: var(--glass-in), var(--glass-drop); opacity: 0; }
+.glass-btn > .glass-edge { opacity: 0.36; }
+/* On a layer of its own for good: folding it back into the header after the fade
+   cost one 90ms frame. */
+.glass-edge > i { opacity: 0; will-change: opacity; }
+.glass-btn::after,
+.glass-btn > .glass-edge,
+.glass-edge > i { transition: opacity 240ms var(--ease-out); }
+
+.glass-btn:focus-visible::after,
+.glass-btn[aria-expanded="true"]::after,
+.glass-btn:focus-visible > .glass-edge,
+.glass-btn[aria-expanded="true"] > .glass-edge { opacity: 0.85; }
+@media (hover: hover) { /* a tap must not leave a button lit */
+  .glass-btn:hover { color: var(--text-1); }
+  .glass-btn:hover::after,
+  .glass-btn:hover > .glass-edge { opacity: 0.85; }
+  .glass-btn:hover > .glass-edge > i { opacity: 1; }
+}
+/* Drawn once while the page is idle, too faint to see: whenIdle in lens.js. */
+[data-warm] .glass-btn:not(:hover)::after,
+[data-warm] .glass-btn:not(:hover) > .glass-edge > i { opacity: 0.004; transition: none; }
+.glass-btn:active { transform: scale(0.95); }
+.vt-navbar .glass-btn:not(.glass-amber):focus-visible { color: var(--text-1); }
+.vt-navbar .glass-btn:focus-visible { border-radius: 999px; outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }
+
+/* Amber glass: switched on (playing, menu open), and Resume, the main button. */
+.glass-tint::before { background: rgb(var(--accent-c) / 0.16); }
+.glass-lit, .glass-lit:hover { color: color-mix(in srgb, var(--accent) 80%, var(--text-1)); }
+@media (hover: hover) { .glass-bulb:hover { color: color-mix(in srgb, var(--accent) 80%, var(--text-1)); } }
+.glass-amber, .glass-amber:hover { color: var(--accent-ink); }
+.glass-amber {
+  --glass-hot: rgb(255 252 240);
+  --glass-rim: linear-gradient(180deg, rgb(255 244 214 / 0.95), rgb(255 236 190 / 0.4) 40%, rgb(255 236 190 / 0.3) 62%, rgb(255 244 214 / 0.75));
+}
+.glass-amber::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent) 26%, color-mix(in srgb, var(--accent) 92%, #7c2d12));
+  box-shadow: 0 6px 16px -9px var(--accent);
+}
+.glass-amber::after {
+  background: none;
+  box-shadow: inset 0 0 7px 0 rgb(255 248 225 / 0.45), inset 0 -5px 8px -6px rgb(255 248 225 / 0.8), 0 8px 22px -6px var(--accent);
+}
+.glass-amber > .glass-edge { opacity: 0.6; }
+
+/* A finger gets 44px to hit on the 36px music button of the phone header. */
+.glass-reach { position: absolute; inset: -4px; border-radius: 999px; }
+
+/* tokens.css shortens every transition to 0.01ms here, which is still one frame
+   in the old place. */
+@media (prefers-reduced-motion: reduce) {
+  .lens * { transition: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lens .lens-body { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+  .lens, .glass-edge { display: none; }
+  .glass-btn { border-color: ButtonText; }
+}

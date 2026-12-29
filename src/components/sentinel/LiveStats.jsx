@@ -73,7 +73,7 @@ export default function LiveStats({ feed, chosenPreset }) {
         </div>
       )}
 
-      <div className='grid grid-cols-1 md:grid-cols-[220px_1fr] gap-4'>
+      <div className='grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4'>
         <div className='glass-surface rounded-card p-4'>
           <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono inline-flex items-center gap-1.5'>
             <TeamOutlined aria-hidden /> People in frame

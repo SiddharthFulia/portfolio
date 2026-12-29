@@ -25,6 +25,7 @@
 // requests are queued so a second call while one is in flight doesn't
 // confuse the engine (UCI is stateful: 'position ...' must precede 'go').
 let _worker = null
+let _awake = false           // True once the engine has answered 'readyok'.
 let _ready = null            // Promise that resolves once 'uciok' + 'readyok' both seen.
 let _busy = false            // True while a 'go' is in flight.
 const _queue = []            // Array of () => void thunks waiting their turn.
@@ -52,6 +53,7 @@ function bootWorker() {
       if (line === 'readyok') readyok = true
       if (uciok && readyok) {
         w.removeEventListener('message', onBootMsg)
+        _awake = true
         resolve()
       }
     }
@@ -71,6 +73,9 @@ function bootWorker() {
 
   return _worker
 }
+
+/** False until the engine file (about 7 MB) has arrived and started. */
+export const localEngineAwake = () => _awake
 
 // Parse one 'info …' line. Returns null for lines without a score + pv
 // (currmove spam, 'info string …').
@@ -104,7 +109,9 @@ const DEFAULT_OPTIONS = {
 // scores normalised to white's perspective.
 //   signal — aborting skips a queued search / stops a running one, so stale
 //            positions don't hold up the current one.
-function search(fen, { depth, movetime, options = {}, signal }) {
+//   onInfo — called with each line of thought while it searches, so the page
+//            can show where the engine is looking.
+function search(fen, { depth, movetime, options = {}, signal, onInfo }) {
   return new Promise((resolve, reject) => {
     if (!fen) { reject(new Error('fen is required')); return }
     const run = async () => {
@@ -129,7 +136,7 @@ function search(fen, { depth, movetime, options = {}, signal }) {
           const line = typeof e.data === 'string' ? e.data : ''
           if (line.startsWith('info ')) {
             const info = parseInfo(line)
-            if (info) lines.set(info.rank, info)
+            if (info) { lines.set(info.rank, info); if (!signal?.aborted) onInfo?.(info) }
           } else if (line.startsWith('bestmove ')) {
             w.removeEventListener('message', onMsg)
             signal?.removeEventListener('abort', stop)
@@ -170,17 +177,17 @@ function search(fen, { depth, movetime, options = {}, signal }) {
 // Rating-capped move — mirrors the BE's play(): Stockfish limits its own
 // strength through UCI_Elo (1320..3190).
 //   chess960 — pass true for Fischer-random positions.
-export function localPlay(fen, { elo = 1500, movetime = 600, chess960 = false, signal } = {}) {
+export function localPlay(fen, { elo = 1500, movetime = 600, chess960 = false, signal, onInfo } = {}) {
   return search(fen, {
-    movetime, signal,
+    movetime, signal, onInfo,
     options: { UCI_LimitStrength: true, UCI_Elo: elo, UCI_Chess960: chess960 },
   })
 }
 
 // Full-strength top-N analysis — mirrors the BE's analyze().
-export function localAnalyze(fen, { multiPv = 3, depth = 14, movetime = 700, chess960 = false, signal } = {}) {
+export function localAnalyze(fen, { multiPv = 3, depth = 14, movetime = 700, chess960 = false, signal, onInfo } = {}) {
   return search(fen, {
-    depth, movetime, signal,
+    depth, movetime, signal, onInfo,
     options: { MultiPV: multiPv, UCI_Chess960: chess960 },
   })
 }

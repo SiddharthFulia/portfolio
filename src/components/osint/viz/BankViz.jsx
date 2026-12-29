@@ -31,7 +31,7 @@ export default function BankViz({ data }) {
             <tbody>
               {rows.map((r, i) => (
                 <tr key={`${r.CERT || i}`} className='border-b border-ink-1/[0.03]'>
-                  <td className='px-2 py-1.5 text-ink-1 truncate max-w-[10rem]' title={r.NAME}>{r.NAME}</td>
+                  <td className='px-2 py-1.5 text-ink-1 break-words min-w-[8rem]'>{r.NAME}</td>
                   <td className='px-2 py-1.5 font-mono text-ink-2'>{r.CERT}</td>
                   <td className='px-2 py-1.5 text-ink-2'>{r.CITY}, {r.STALP}</td>
                   <td className='px-2 py-1.5 text-right'>

@@ -134,7 +134,7 @@ const MemeGenerator = () => {
   return (
     <div className="space-y-6">
       <Input
-        placeholder="Search meme templates by name..."
+        placeholder="Search memes by name…"
         prefix={<SearchOutlined className="text-ink-3" />}
         allowClear size="large"
         value={search}
@@ -144,7 +144,7 @@ const MemeGenerator = () => {
         Pick any template, add top and bottom captions, then download the finished PNG.
       </p>
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3"><Roll quiet value={filtered.length} /> templates</span>
       </div>
 
@@ -171,7 +171,7 @@ const MemeGenerator = () => {
                   </div>
                 </div>
                 <div className="p-2">
-                  <p className="text-ink-1 text-[11px] font-semibold line-clamp-2 leading-tight">{m.name}</p>
+                  <p className="text-ink-1 text-[11px] font-semibold break-words leading-tight">{m.name}</p>
                   <p className="text-ink-3 text-[9px]">{m.box_count} text box{m.box_count !== 1 ? 'es' : ''}</p>
                 </div>
               </AnimatedCard>

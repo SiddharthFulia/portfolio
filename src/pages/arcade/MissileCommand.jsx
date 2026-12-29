@@ -21,10 +21,10 @@ const RULES = [
   { heading: 'Goal', body: 'Keep at least one of your six cities alive. Every wave rains more ICBMs from the sky — clear them with counter-missiles before they land.' },
   { heading: 'Controls', body: 'Aim with the mouse (or touch). Click / tap to launch a counter-missile from the nearest silo with ammo. Q, A, E force-fire from the left, middle, and right silo respectively at wherever you are aiming. Space pauses.' },
   { heading: 'Scoring', body: 'Every downed ICBM is worth 25 pts (plain) or 50 pts (smart bomb). Surviving cities pay a wave bonus at the end. Unused counter-missiles also cash in.' },
-  { heading: 'Silos & ammo', body: 'Three silos with 10 counter-missiles each per wave. A silo that gets hit is destroyed and can no longer fire this wave. Ammo refills at the start of every new wave.' },
+  { heading: 'Silos & ammo', body: 'Three silos with 10 counter-missiles each per wave (15 on Easy, 7 on Hard). A silo that gets hit is destroyed and can no longer fire this wave. Ammo refills at the start of every new wave.' },
   { heading: 'Incoming missile types', body: '• Plain ICBM: straight-line dive to a random ground target.\n• MIRV (from level 2, ~20%): splits into 3 warheads midway.\n• Smart bomb (from level 3, ~15%): steers around your counter-missile explosions.' },
   { heading: 'Explosions', body: 'A counter-missile detonates into an expanding fireball. Any ICBM caught inside is destroyed. Chain kills by placing the blast where several missiles converge.' },
-  { heading: 'Difficulty', body: 'Easy halves the incoming rate and doubles silo ammo. Hard doubles incoming rate, raises MIRV and smart-bomb chances, and cuts silo ammo. Custom exposes incoming rate, MIRV chance, smart-bomb chance and silo ammo.' },
+  { heading: 'Difficulty', body: 'Easy halves the missiles per wave and gives each silo 15 shots. Hard nearly doubles them, raises MIRV and smart-bomb chances, and leaves 7 shots per silo. Custom exposes incoming rate, MIRV chance, smart-bomb chance and silo ammo.' },
 ]
 
 const DIFFICULTIES = {
@@ -34,7 +34,7 @@ const DIFFICULTIES = {
 }
 
 const CUSTOM_SCHEMA = {
-  incomingRate: { label: 'Incoming rate',     min: 0.3, max: 3.0, step: 0.1,  default: 1.0 },
+  incomingRate: { label: 'ICBMs per wave ×',  min: 0.3, max: 3.0, step: 0.1,  default: 1.0 },
   mirvChance:   { label: 'MIRV chance',       min: 0,   max: 0.7, step: 0.05, default: 0.20 },
   smartChance:  { label: 'Smart-bomb chance', min: 0,   max: 0.6, step: 0.05, default: 0.15 },
   siloAmmo:     { label: 'Silo ammo',         min: 3,   max: 20,  step: 1,    default: 10 },
@@ -141,7 +141,7 @@ export default function MissileCommand() {
       const vx = dx / dist * 6.4
       const vy = dy / dist * 6.4
       s.counters.push({
-        x: silo.x, y: GROUND_Y - 4,
+        x: silo.x, y: GROUND_Y - 4, x0: silo.x,
         targetX: s.aimX, targetY: s.aimY,
         vx, vy, exploded: false, radius: 0, maxR: 42, life: 200, hue: 200,
       })
@@ -386,8 +386,8 @@ export default function MissileCommand() {
         s.particles = s.particles.filter((p) => p.life > 0)
         s.popups.forEach((p) => { p.y -= 0.6 * dt; p.t -= 0.014 * dt })
         s.popups = s.popups.filter((p) => p.t > 0)
-        s.shake *= Math.pow(0.86, dt)
       }
+      s.shake *= Math.pow(0.86, dt)
 
       // ─── render ───
       ctx.clearRect(0, 0, W, H)
@@ -468,7 +468,7 @@ export default function MissileCommand() {
           ctx.fillStyle = 'rgba(255,255,255,0.2)'
           ctx.fillRect(si.x - 18, GROUND_Y + 4, 36, 4)
           ctx.fillStyle = si.ammo > 3 ? '#22c55e' : '#f97316'
-          ctx.fillRect(si.x - 18, GROUND_Y + 4, 36 * (si.ammo / 10), 4)
+          ctx.fillRect(si.x - 18, GROUND_Y + 4, 36 * Math.min(1, si.ammo / cfgRef.current.siloAmmo), 4)
         } else {
           ctx.fillStyle = '#4b5563'
           ctx.fillRect(si.x - 18, GROUND_Y - 4, 36, 4)
@@ -478,7 +478,7 @@ export default function MissileCommand() {
       // Counter missiles + trail.
       for (const c of s.counters) {
         ctx.strokeStyle = 'rgba(34,211,238,0.4)'
-        ctx.beginPath(); ctx.moveTo(SILO_POS.find((sx) => Math.abs(sx - c.x) < 300) || c.x, GROUND_Y - 4); ctx.lineTo(c.x, c.y); ctx.stroke()
+        ctx.beginPath(); ctx.moveTo(c.x0, GROUND_Y - 4); ctx.lineTo(c.x, c.y); ctx.stroke()
         // Warhead.
         ctx.fillStyle = '#22d3ee'
         ctx.beginPath(); ctx.arc(c.x, c.y, 3, 0, Math.PI * 2); ctx.fill()
@@ -585,7 +585,7 @@ export default function MissileCommand() {
         { key: 'Q A E', label: 'Force left / mid / right silo' },
         { key: 'Space', label: 'Pause' },
       ]}
-      subtitle="Six cities. Ten counter-missiles per silo. MIRVs split, smart bombs dodge. Save who you can."
+      subtitle="Six cities, three silos. MIRVs split, smart bombs dodge. Save who you can."
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}

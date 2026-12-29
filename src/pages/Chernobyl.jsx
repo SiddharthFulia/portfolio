@@ -1694,7 +1694,7 @@ export default function Chernobyl() {
                 <div className='text-[9px] font-mono text-fg-dim uppercase mb-1'>event log</div>
                 <ul className='space-y-1 w-full'>
                   {gridEvents.map(e => (
-                    <li key={e.id} className='mo-rise w-full flex items-start gap-2 text-[10px] font-mono'>
+                    <li key={e.id} className={`${e.kind === 'critical' ? 'mo-rise ' : ''}w-full flex items-start gap-2 text-[10px] font-mono`}>
                       <span className='shrink-0 text-fg-muted tabular-nums'>Event {e.id}</span>
                       <span className={`flex-1 min-w-0 break-words ${e.kind === 'critical' ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'}`}>
                         {e.text}

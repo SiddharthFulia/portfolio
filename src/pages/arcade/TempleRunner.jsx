@@ -20,7 +20,7 @@ import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
-import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './temple-runner/rules'
+import { RULES, DIFFICULTIES, CUSTOM_SCHEMA, MAX_SPEED_BONUS, levelAt } from './temple-runner/rules'
 
 const BEST_KEY = 'arcade.temple.best'
 const UPG_KEY = 'arcade.temple.upgrades'
@@ -40,7 +40,10 @@ const LANE_X = [-0.35, 0, 0.35]
 const readBest = () => { try { return parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0 } catch { return 0 } }
 const writeBest = (v) => { try { localStorage.setItem(BEST_KEY, String(v)) } catch {} }
 const readUpg = () => {
-  try { return JSON.parse(localStorage.getItem(UPG_KEY) || '{}') || {} } catch { return {} }
+  try {
+    const up = JSON.parse(localStorage.getItem(UPG_KEY) || '{}') || {}
+    return { ...up, speedBonus: Math.min(MAX_SPEED_BONUS, up.speedBonus || 0) }
+  } catch { return {} }
 }
 const writeUpg = (v) => { try { localStorage.setItem(UPG_KEY, JSON.stringify(v)) } catch {} }
 
@@ -55,8 +58,8 @@ const laneX = (lane) => project(LANE_X[lane], 0).x
 
 const genMissions = (rand) => {
   const pool = [
-    { id: 'run500', label: 'Run 500m in one life', target: 500, kind: 'distance' },
-    { id: 'run1000', label: 'Run 1000m in one life', target: 1000, kind: 'distance' },
+    { id: 'run5000', label: 'Run 5,000m in one life', target: 5000, kind: 'distance' },
+    { id: 'run10000', label: 'Run 10,000m in one life', target: 10000, kind: 'distance' },
     { id: 'coins50', label: 'Collect 50 coins', target: 50, kind: 'coins' },
     { id: 'coins120', label: 'Collect 120 coins', target: 120, kind: 'coins' },
     { id: 'gems3', label: 'Grab 3 gems in one run', target: 3, kind: 'gems' },
@@ -140,6 +143,7 @@ export default function TempleRunner() {
       shake: 0,
       alive: true,
       splat: null,
+      level: 1,
       runFrame: 0,
       runTime: 0,
       spawnZ: 40,
@@ -374,7 +378,7 @@ export default function TempleRunner() {
         s.floaters.push({ x: LOGICAL_W / 2, y: 100, t: 0, text: `Mission: ${mi.label}` })
         // Grant permanent bonus
         const up = readUpg()
-        up.speedBonus = (up.speedBonus || 0) + 0.02
+        up.speedBonus = Math.min(MAX_SPEED_BONUS, (up.speedBonus || 0) + 0.02)
         up.gems = (up.gems || 0) + 1
         writeUpg(up)
         setUpgrades(up)
@@ -385,6 +389,14 @@ export default function TempleRunner() {
 
     // Speed ramp
     s.speed = Math.min(600, cfgRef.current.baseSpeed + s.distance * 0.14)
+
+    // A new level is a new time of day
+    const level = levelAt(s.distance)
+    if (level > s.level) {
+      s.level = level
+      s.floaters.push({ x: LOGICAL_W / 2, y: 170, t: 0, text: `LEVEL ${level}` })
+      sfx.win()
+    }
 
     // Score
     const newScore = Math.floor(s.distance)
@@ -459,7 +471,7 @@ export default function TempleRunner() {
       category="Runner"
       score={score}
       best={best}
-      level={1 + Math.floor(score / 200)}
+      level={levelAt(score)}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
@@ -560,6 +572,12 @@ function spawnPattern(s) {
 }
 
 // ── Draw ──
+// Day, dusk, night: sky top, sky bottom, tree line, and how dark it gets.
+const TIMES = [
+  ['#14532d', '#a3e635', '#166534', 0],
+  ['#4c1d95', '#fb923c', '#3f3a1e', 0.14],
+  ['#020617', '#1e3a8a', '#0b3b2a', 0.34],
+]
 function draw(ctx, canvas, s, status, reduced) {
   const W = canvas.width, H = canvas.height
   const sx = W / LOGICAL_W, sy = H / LOGICAL_H
@@ -570,8 +588,9 @@ function draw(ctx, canvas, s, status, reduced) {
 
   // Jungle sky
   const grd = ctx.createLinearGradient(0, 0, 0, HORIZON_Y + 40)
-  grd.addColorStop(0, '#14532d')
-  grd.addColorStop(1, '#a3e635')
+  const [skyTop, skyLow, trees, dark] = TIMES[(s.level - 1) % TIMES.length]
+  grd.addColorStop(0, skyTop)
+  grd.addColorStop(1, skyLow)
   ctx.fillStyle = grd
   ctx.fillRect(0, 0, LOGICAL_W, HORIZON_Y + 40)
 
@@ -582,7 +601,7 @@ function draw(ctx, canvas, s, status, reduced) {
     ctx.fillRect(x, HORIZON_Y - 40 - (i % 3) * 20, 60, 80)
   }
   // Tree line
-  ctx.fillStyle = '#166534'
+  ctx.fillStyle = trees
   for (let i = 0; i < 20; i++) {
     const x = (i * 30 + (s.distance * 0.3) % 30) % LOGICAL_W
     ctx.beginPath()
@@ -618,6 +637,7 @@ function draw(ctx, canvas, s, status, reduced) {
     ctx.stroke()
   }
   ctx.setLineDash([])
+  if (dark) { ctx.fillStyle = `rgba(2,6,23,${dark})`; ctx.fillRect(0, HORIZON_Y, LOGICAL_W, LOGICAL_H - HORIZON_Y) }
 
   // Turn arrow indicator
   if (s.turnDir !== 0 && s.turnAheadZ < 20) {
@@ -705,7 +725,7 @@ function draw(ctx, canvas, s, status, reduced) {
     ctx.font = '13px system-ui, sans-serif'
     ctx.fillStyle = 'rgba(255,255,255,0.8)'
     ctx.fillText('Arrows / swipe. Turn at corners. Jump gaps. Slide under vines.', LOGICAL_W / 2, LOGICAL_H / 2 + 6)
-    ctx.fillText('Missions unlock permanent speed bonuses.', LOGICAL_W / 2, LOGICAL_H / 2 + 26)
+    ctx.fillText('Each mission makes your later runs faster.', LOGICAL_W / 2, LOGICAL_H / 2 + 26)
   }
 
   ctx.restore()

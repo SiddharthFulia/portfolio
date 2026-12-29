@@ -38,7 +38,7 @@ const RULES = [
   { heading: 'Controls', body: 'Click / tap a cell to select it. Type 1–9 or use the number bar to enter a digit. Delete or 0 clears. Toggle pencil mode (P) to jot small candidates instead. Ctrl/Cmd + Z undoes, Shift-Z redoes. Arrow keys move the selection.' },
   { heading: 'Scoring & timer', body: 'Each puzzle is timed. Faster completions rank higher; your best time per difficulty persists locally. There is no per-move scoring — this is a race against yourself and the clock.' },
   { heading: 'Conflict feedback', body: 'When you enter a digit that clashes with the row, column or box, that digit glows red. The clue cells you start with are locked and cannot be changed.' },
-  { heading: 'Hints', body: 'You start with a small hint budget (3 by default). Each hint reveals the correct digit for the currently selected empty cell, drawn from the puzzle\'s solved board. Used hints do not refund.' },
+  { heading: 'Hints', body: 'You start with 6 hints on Easy, 3 on Medium and 1 on Hard. Each hint reveals the correct digit for the currently selected empty cell, drawn from the puzzle\'s solved board. Used hints do not refund.' },
   { heading: 'Pencil marks', body: 'Pencil mode paints small candidate digits into a cell without committing. Useful for tracking twins, triples and X-wings. In Custom mode you can auto-fill all pencils on generation.' },
   { heading: 'Difficulty', body: 'Easy leaves ~40 clues, a large hint budget and visible timer. Hard leaves ~26 clues, only 1 hint and hides the timer. Custom exposes clue count, hint budget, timer visibility and pencil-mark auto-fill.' },
 ]
@@ -52,7 +52,7 @@ const PRESET_DIFFICULTIES = {
 }
 
 const CUSTOM_SCHEMA = {
-  clueCount:    { label: 'Clue count',       min: 17, max: 45, step: 1, default: 32 },
+  clueCount:    { label: 'Clue count',       min: 23, max: 45, step: 1, default: 32 },
   hintBudget:   { label: 'Hint budget',      min: 0,  max: 10, step: 1, default: 3 },
   timerVisible: { label: 'Timer visible (0/1)', min: 0, max: 1, step: 1, default: 1 },
   pencilAuto:   { label: 'Auto-fill pencils (0/1)', min: 0, max: 1, step: 1, default: 0 },
@@ -298,9 +298,9 @@ export default function Sudoku() {
     setFuture([])
   }, [board, pencils])
 
-  const setCell = useCallback((i, val) => {
+  const setCell = useCallback((i, val, solve = false) => {
     if (!board || isGiven(i)) return
-    if (pencilMode && val > 0) {
+    if (pencilMode && val > 0 && !solve) {
       pushHistory()
       const p = new Uint16Array(pencils)
       p[i] ^= 1 << (val - 1)
@@ -357,7 +357,7 @@ export default function Sudoku() {
   const useHint = useCallback(() => {
     if (hintsLeft <= 0 || selected === null || !solution || !board) return
     if (isGiven(selected) || board[selected] === solution[selected]) return
-    setCell(selected, solution[selected])
+    setCell(selected, solution[selected], true) // a hint is never a pencil mark
     setHintsLeft((h) => h - 1)
     sfxRef.current.coin()
   }, [hintsLeft, selected, solution, board, isGiven, setCell])
@@ -427,7 +427,6 @@ export default function Sudoku() {
       bestLabel="Best time"
       trackBest={false}
       ownEndScreen
-      level={DIFFICULTIES.indexOf(difficulty) + 1}
       status={status === 'won' ? 'won' : (paused ? 'paused' : (generating ? 'ready' : 'playing'))}
       extraStats={
         <>

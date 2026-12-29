@@ -21,9 +21,9 @@ import { getSfx } from '../../components/arcade/sfx'
 const BEST_KEY = 'arcade.doodle.best'
 
 const RULES = [
-  { heading: 'Goal', body: 'Climb as high as you can by bouncing on platforms. Score = highest metre reached. Falling off the bottom of the screen ends the run.' },
+  { heading: 'Goal', body: 'Climb as high as you can by bouncing on platforms. Score = highest point reached + 20 for every monster you land on. Falling off the bottom of the screen ends the run.' },
   { heading: 'Controls', body: '← → or A / D — steer horizontally in mid-air. Jumping is automatic each time the doodle touches a platform from above. Wrap around the edges — leaving the left side puts you on the right. P pauses, R restarts.' },
-  { heading: 'Platforms', body: 'Green — static, always safe.\nBlue — moving, ping-pongs left/right.\nGrey — cracked, breaks under you without a bounce.\nYellow — spring, launches you much higher than a normal jump.\nWhite — cloud, disappears the moment you touch it.' },
+  { heading: 'Platforms', body: 'Green — static, always safe.\nBlue — moving, ping-pongs left/right.\nGrey — cracked, breaks under you without a bounce.\nYellow — spring, launches you much higher than a normal jump.\nWhite — cloud, gives one bounce and is gone.' },
   { heading: 'Enemies', body: 'Monsters wander on some platforms. Jumping on the head kills them and pays a small point bonus. Touching them from the side or below is game over.' },
   { heading: 'Power-ups', body: 'Rocket — fast launch for about 2 s.\nPropeller — gentle ascent for about 3 s.\nJetpack — the fastest climb, for about 4 s. All three make you invulnerable to monsters while active.' },
   { heading: 'Scaling', body: 'Platforms get sparser and monsters more common as you climb. The gap between platforms grows with height, so mid-air steering becomes essential.' },
@@ -38,9 +38,9 @@ const DIFFICULTIES = {
 
 const CUSTOM_SCHEMA = {
   platGap:       { label: 'Platform gap (px)', min: 30,  max: 100, step: 5,  default: 55 },
-  monsterChance: { label: 'Monster spawn %',   min: 0,   max: 0.25, step: 0.01, default: 0.05 },
+  monsterChance: { label: 'Monster chance',    min: 0,   max: 0.25, step: 0.01, default: 0.05 },
   gravity:       { label: 'Gravity',           min: 500, max: 1400, step: 25, default: 900 },
-  jump:          { label: 'Jump power',        min: -720, max: -420, step: 10, default: -560 },
+  jump:          { label: 'Jump (lower = higher)', min: -720, max: -420, step: 10, default: -560 },
 }
 const mulberry32 = (a) => () => {
   a |= 0; a = (a + 0x6D2B79F5) | 0
@@ -112,6 +112,7 @@ export default function DoodleJump() {
       particles: [],
       camY: 0,
       maxHeight: 0,
+      bonus: 0,
       score: 0,
       shake: 0,
       lastPlatY: platforms[platforms.length - 1].y,
@@ -220,7 +221,7 @@ export default function DoodleJump() {
       d.y = threshold
       s.camY += delta
       s.maxHeight = Math.max(s.maxHeight, s.camY)
-      const newScore = Math.floor(s.maxHeight / 10)
+      const newScore = Math.floor(s.maxHeight / 10) + s.bonus
       if (newScore > s.score) { s.score = newScore; setScore(newScore) }
       for (const p of s.platforms) p.y += delta
       for (const m of s.monsters) m.y += delta
@@ -286,6 +287,7 @@ export default function DoodleJump() {
         if (d.vy > 40 && d.y < m.y - 4) {
           m.alive = false
           d.vy = cfgRef.current.jump
+          s.bonus += 20
           s.score += 20
           setScore(s.score)
           for (let k = 0; k < 8; k++) s.particles.push({ x: m.x, y: m.y, vx: (s.rand() - 0.5) * 200, vy: -100 - s.rand() * 100, t: 0, c: '#ef4444' })
@@ -341,8 +343,8 @@ export default function DoodleJump() {
     <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className="bg-slate-900/90 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-[80%]">
         <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">Game Over</div>
-        <div className="text-ink-1 text-3xl font-bold mb-2">Height: {gameOver.score}m</div>
-        <div className="text-ink-1/60 text-xs mb-4">Best: {best}m</div>
+        <div className="text-ink-1 text-3xl font-bold mb-2">Score: {gameOver.score}</div>
+        <div className="text-ink-1/60 text-xs mb-4">Best: {best}</div>
         <button type="button" onClick={reset}
           className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-emerald-400 to-lime-400 text-slate-900 hover:brightness-110 transition">
           Play again
@@ -357,7 +359,6 @@ export default function DoodleJump() {
       category="Runner"
       score={score}
       best={best}
-      level={1 + Math.floor(score / 30)}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
@@ -455,8 +456,8 @@ function draw(ctx, canvas, s, status, reduced) {
   ctx.strokeStyle = 'rgba(0,0,0,0.35)'
   ctx.lineWidth = 3
   ctx.textAlign = 'left'
-  ctx.strokeText(`${s.score}m`, 12, 26)
-  ctx.fillText(`${s.score}m`, 12, 26)
+  ctx.strokeText(`${s.score}`, 12, 26)
+  ctx.fillText(`${s.score}`, 12, 26)
 
   if (status === 'ready') {
     ctx.fillStyle = 'rgba(0,0,0,0.4)'
@@ -464,7 +465,7 @@ function draw(ctx, canvas, s, status, reduced) {
     ctx.textAlign = 'center'
     ctx.fillStyle = '#fff'
     ctx.font = 'bold 22px system-ui, sans-serif'
-    ctx.fillText('Move ←/→ to jump higher', LOGICAL_W / 2, LOGICAL_H / 2 - 10)
+    ctx.fillText('Press ← or → to start', LOGICAL_W / 2, LOGICAL_H / 2 - 10)
     ctx.font = '13px system-ui, sans-serif'
     ctx.fillStyle = 'rgba(255,255,255,0.7)'
     ctx.fillText('Springs boost. Clouds vanish. Monsters — jump on them.', LOGICAL_W / 2, LOGICAL_H / 2 + 18)

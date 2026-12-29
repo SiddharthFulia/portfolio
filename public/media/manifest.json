@@ -863,13 +863,6 @@
     },
     "video": "/media/codex-fishing-sim.webm"
   },
-  "passionfruit": {
-    "title": "Passionfruit",
-    "poster": {
-      "dark": "/media/passionfruit.dark.webp",
-      "light": "/media/passionfruit.dark.webp"
-    }
-  },
   "science-mars": {
     "title": "Science · mars",
     "poster": {
@@ -883,7 +876,8 @@
     "poster": {
       "dark": "/media/codex-nine-mens-morris.dark.webp",
       "light": "/media/codex-nine-mens-morris.light.webp"
-    }
+    },
+    "video": "/media/codex-nine-mens-morris.webm"
   },
   "ai-hub": {
     "title": "AI Studios",
@@ -900,5 +894,19 @@
       "light": "/media/ai-vision-sentinel.light.webp"
     },
     "video": "/media/ai-vision-sentinel.webm"
+  },
+  "chess-classic": {
+    "title": "Chess engine, visualized",
+    "poster": {
+      "dark": "/media/chess-classic.dark.webp",
+      "light": "/media/chess-classic.light.webp"
+    }
+  },
+  "simple-game": {
+    "title": "Snake, line by line",
+    "poster": {
+      "dark": "/media/simple-game.dark.webp",
+      "light": "/media/simple-game.light.webp"
+    }
   }
 }

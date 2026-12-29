@@ -114,33 +114,8 @@ export function ModuleHero({
   )
 }
 
-/* ── Filter chip row (used across modules for date / type / category chips) ── */
-export function FilterChips({ options, value, onChange, className = '' }) {
-  return (
-    <div data-mo-tabs className={`flex flex-wrap items-center gap-2 ${className}`}>
-      {options.map(opt => {
-        const active = value === opt.key
-        const count = typeof opt.count === 'number' ? opt.count : null
-        return (
-          <button
-            key={opt.key}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(opt.key)}
-            className={`luxe-press tap-44 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold border transition-colors flex items-center gap-2 ${
-              active
-                ? 'bg-accent text-accent-ink border-transparent'
-                : 'border-line bg-surface-1 text-ink-2 hover:border-line-strong hover:text-ink-1'
-            }`}
-          >
-            {opt.label}
-            {count !== null && <span className="tabular-nums opacity-70 text-[10px]">{count}</span>}
-          </button>
-        )
-      })}
-    </div>
-  )
-}
+/* ── Filter, sort and preset rows (used across modules) ── */
+export { default as FilterChips } from '../redesign/ui/CategoryRail'
 
 /* ── Feed-offline empty state (for retired / broken feeds) ── */
 
@@ -183,7 +158,7 @@ export function FriendlyError({ error, onRetry }) {
 export function SectionHeader({ children, trailing, className = '' }) {
   return (
     <div className={`flex items-center gap-3 mb-3 ${className}`}>
-      <div className="eyebrow flex-1 truncate">// {children}</div>
+      <div className="eyebrow flex-1 truncate">{children}</div>
       {trailing}
     </div>
   )

@@ -24,6 +24,8 @@ import { createPortal } from 'react-dom'
 import { InputNumber, Input, Tag, Progress } from 'antd'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Slider, Button } from '../components/ui'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
+import GestureHint from '../components/ui/GestureHint'
 import {
   PlayCircleFilled, PauseCircleFilled, ReloadOutlined,
   ThunderboltFilled, EnvironmentFilled,
@@ -1109,42 +1111,36 @@ const CATEGORIES = [
   {
     key: 'fastest',
     label: 'Fastest',
-    icon: 'ThunderboltFilled',
     hint: 'Fast on real road graphs',
     priority: ['astar', 'bidiAstar', 'jps'],
   },
   {
     key: 'optimal',
     label: 'Optimal',
-    icon: 'CheckCircleFilled',
     hint: 'Always returns the shortest path',
     priority: ['dijkstra', 'astar', 'bidiAstar', 'bidirectional', 'uniform', 'fringe', 'idaStar'],
   },
   {
     key: 'memory',
     label: 'Memory',
-    icon: 'DownloadOutlined',
     hint: 'Low RAM footprint',
     priority: ['idaStar', 'dfs', 'beam'],
   },
   {
     key: 'suboptimal',
     label: 'Suboptimal, fast',
-    icon: 'BulbOutlined',
     hint: 'Very fast, but not always shortest',
     priority: ['greedy', 'beam'],
   },
   {
     key: 'exploratory',
     label: 'Exploratory',
-    icon: 'SearchOutlined',
     hint: 'Visits every node — great for teaching',
     priority: ['bfs', 'dfs', 'uniform', 'dijkstra'],
   },
   {
     key: 'classic',
     label: 'Classic',
-    icon: 'CompassOutlined',
     hint: 'Textbook algorithms every CS student learns',
     priority: ['dijkstra', 'bfs', 'astar'],
   },
@@ -2327,6 +2323,21 @@ export default function Pathfinding() {
   const dragRef = useRef({ active: false, sx: 0, sy: 0, tx0: 0, ty0: 0, moved: false })
   const pinchRef = useRef({ active: false, d0: 0, mid: null, scale0: 1, tx0: 0, ty0: 0 })
 
+  // The hint moves the map a little and brings it back.
+  const nudgeRef = useRef({ x: 0, y: 0, k: 1 })
+  function mapNudge(step, x, y) {
+    if (step === 'tap') return
+    const was = nudgeRef.current
+    const now = step === 'zoom' ? { x: 0, y: 0, k: 1 + y * 0.18 } : { x: x * 60, y: y * 60, k: 1 }
+    nudgeRef.current = now
+    const cx = canvasRef.current.clientWidth / 2, cy = canvasRef.current.clientHeight / 2, f = now.k / was.k
+    setTransform((t) => ({
+      scale: t.scale * f,
+      tx: cx - (cx - t.tx) * f + now.x - was.x,
+      ty: cy - (cy - t.ty) * f + now.y - was.y,
+    }))
+  }
+
   function onCanvasMouseDown(e) {
     if (e.button !== 0) return
     const rect = canvasRef.current.getBoundingClientRect()
@@ -3482,7 +3493,7 @@ export default function Pathfinding() {
       citiesCount: list.length,
     }
   }, [cities, citySlug])
-  const fetchedIso = cityMeta?.fetched_at ? new Date(cityMeta.fetched_at).toISOString() : null
+  const fetchedIso = cityMeta?.fetched_at ? `${new Date(cityMeta.fetched_at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : null
   const currentCenterLabel = cityMeta?.center
     ? `${cityMeta.center.lat.toFixed(4)}°N · ${cityMeta.center.lng.toFixed(4)}°E`
     : '—'
@@ -3786,7 +3797,7 @@ export default function Pathfinding() {
                               className='rounded-sm shrink-0'
                               onError={(e) => { e.currentTarget.style.display = 'none' }}
                             />
-                            <span className='truncate'>{host}</span>
+                            <span className='truncate' title={host}>{host}</span>
                           </a>
                         )
                       })}
@@ -3988,6 +3999,14 @@ export default function Pathfinding() {
                 touchAction: 'none',
               }}
             />
+            <GestureHint
+              id='city-map' of={canvasRef} steps={['tap', 'drag', 'zoom']} over
+              className='!bottom-[128px] !left-auto !right-2 md:!bottom-11'
+              say='Click the map to place the start and the end. Drag to move it, scroll to zoom.'
+              sayTouch='Tap the map to place the start and the end. Drag to move it, pinch to zoom.'
+              ready={status === 'ready'}
+              act={mapNudge}
+            />
             {/* Pulse rings at src + dst while computing — screen-space
                 overlays so we don't churn the canvas draw path just for
                 a decorative flourish. Positions come from the current
@@ -4089,7 +4108,7 @@ export default function Pathfinding() {
                     className='max-w-[150px] min-h-[44px] sm:min-h-[36px]'
                     title='Change city (⌘K)'
                   >
-                    <span className='truncate'>{currentCityLabel || 'Pick city'}</span>
+                    <span className='truncate' title={currentCityLabel || 'Pick city'}>{currentCityLabel || 'Pick city'}</span>
                   </Button>
                   <select
                     value={algo}
@@ -4321,60 +4340,26 @@ export default function Pathfinding() {
             <div className='luxe-glass p-3'>
               <p className='eyebrow-mono mb-2 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold'>Algorithm</p>
 
-              {/* Category chip row — quick preset filters. Clicking a chip
-                  filters the algo list + auto-selects the top-ranked algo
-                  in that category. Click again to clear. Wraps on mobile. */}
-              <div data-mo-tabs className='flex flex-wrap gap-1.5 mb-2'>
-                {CATEGORIES.map((cat) => {
-                  const count = CATEGORY_MEMBERS[cat.key]?.length || 0
-                  const active = selectedCategory === cat.key
-                  const iconMap = {
-                    ThunderboltFilled: <ThunderboltFilled />,
-                    CheckCircleFilled: <CheckCircleFilled />,
-                    DownloadOutlined: <DownloadOutlined />,
-                    BulbOutlined: <BulbOutlined />,
-                    SearchOutlined: <SearchOutlined />,
-                    CompassOutlined: <CompassOutlined />,
-                  }
-                  return (
-                    <button
-                      key={cat.key}
-                      type='button'
-                      aria-pressed={active}
-                      onClick={() => handleCategoryClick(cat.key)}
-                      title={cat.hint}
-                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] border transition ${
-                        active
-                          ? 'border-amber-400 bg-amber-400/20 text-accent font-bold'
-                          : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-line-strong'
-                      }`}
-                    >
-                      <span className={active ? 'text-accent' : 'text-fg-dim'}>
-                        {iconMap[cat.icon]}
-                      </span>
-                      <span>{cat.label}</span>
-                      <span className={`ml-0.5 tabular-nums ${active ? 'text-accent' : 'text-fg-dim'}`}>
-                        · {count}
-                      </span>
-                    </button>
-                  )
-                })}
-                <button
-                  type='button'
-                  aria-pressed={!selectedCategory}
-                  onClick={() => { setSelectedCategory(null); setAutoPickReason('') }}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] border transition ${
-                    !selectedCategory
-                      ? 'border-amber-400 bg-amber-400/20 text-accent font-bold'
-                      : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-line-strong'
-                  }`}
-                >
-                  <span>All</span>
-                  <span className={`ml-0.5 tabular-nums ${!selectedCategory ? 'text-accent' : 'text-fg-dim'}`}>
-                    · {ALGOS.length}
-                  </span>
-                </button>
-              </div>
+              {/* Quick preset filters. Choosing one filters the algo list and
+                  picks the top-ranked algo in it; choosing it again clears. */}
+              <CategoryRail
+                small
+                marks={false}
+                cell={156}
+                label='Kind of algorithm'
+                unit={['algorithm', 'algorithms']}
+                value={selectedCategory || 'all'}
+                onChange={(key) => {
+                  if (key !== 'all') { handleCategoryClick(key); return }
+                  setSelectedCategory(null)
+                  setAutoPickReason('')
+                }}
+                options={[
+                  { key: 'all', label: 'All', count: ALGOS.length, wide: true },
+                  ...CATEGORIES.map((cat) => ({ key: cat.key, label: cat.label, title: cat.hint, count: CATEGORY_MEMBERS[cat.key]?.length || 0 })),
+                ]}
+                className='mb-3'
+              />
 
               {/* Auto-pick reason chip — shown after the "Auto pick" button
                   runs. Explains why this algo was picked for this route. */}
@@ -4550,7 +4535,7 @@ export default function Pathfinding() {
                   className={`mx-1 px-1.5 py-0.5 rounded ${placeMode === 'dst' ? 'bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-fg-dim hover:text-fg-muted'}`}>
                   <AimOutlined /> end
                 </button>
-                — next click auto-swaps. Drag pans, wheel zooms.
+                — next click auto-swaps.
               </div>
             </div>
 
@@ -4788,7 +4773,7 @@ function Metric({ label, value, color, mono }) {
   return (
     <div className='rounded-lg border border-line bg-surface-elevated px-3 py-2'>
       <div className='text-[10px] uppercase tracking-widest text-fg-muted'>{label}</div>
-      <div className={`text-sm ${mono ? 'font-mono' : 'font-mono font-semibold'} ${color} tabular-nums truncate`}>{value}</div>
+      <div className={`text-sm ${mono ? 'font-mono' : 'font-mono font-semibold'} ${color} tabular-nums [overflow-wrap:anywhere]`}>{value}</div>
     </div>
   )
 }
@@ -5086,7 +5071,7 @@ function SuggestionRow({ p, q, active, onMouseEnter, onMouseDown, srcNodeLatLng 
     >
       <span className='text-base leading-none shrink-0 w-6 text-center'>{iconForKind(p.kind)}</span>
       <span className='flex-1 min-w-0'>
-        <span className='block text-sm text-fg-primary truncate'>
+        <span className='block text-sm text-fg-primary break-words'>
           <HighlightedName name={p.name} q={q} />
         </span>
         <span className='block text-[11px] text-fg-muted truncate'>

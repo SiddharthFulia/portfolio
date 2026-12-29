@@ -21,9 +21,9 @@ const RULES = [
   { heading: 'Goal', body: 'Get the candy into the monster\'s mouth by cutting ropes at the right moment. Collect stars on the way for bonus points.' },
   { heading: 'Controls', body: 'Swipe across a rope with the mouse (or finger on touch) to cut it. The cut only registers if the swipe actually crosses the rope. Space pauses. Cutting is unlimited — you can cut every rope on the level if you want.' },
   { heading: 'Rope physics', body: 'Ropes are simulated as verlet chains of particles with distance constraints (solved 6 iterations per frame for stability). Anchors have infinite mass — they don\'t move. Cut a segment and the two halves fall independently under gravity.' },
-  { heading: 'Bubbles & stars', body: 'Bubbles rise. When candy touches a bubble it locks in and floats up with it. Tap the bubble to pop it and drop the candy. Stars are three collectibles per level — passing the candy through them awards 1 star each. Stars are optional; not every level gives up all three.' },
+  { heading: 'Bubbles & stars', body: 'A bubble hangs still until the candy touches it, then carries the candy up. Tap it or swipe through it to pop it and drop the candy. Stars are three collectibles per level — passing the candy through them awards 1 star each. Stars are optional; not every level gives up all three.' },
   { heading: 'Monster', body: 'The monster waits at the bottom (or wherever the level places it). Candy landing within its mouth radius (45, 30 or 22 px on Easy, Medium and Hard) is eaten — level complete. Miss the monster and the level fails.' },
-  { heading: 'Scoring', body: 'Level clear: 1000 pts. Each star collected: 500 pts, and 500 more if you then clear the level. All 15 levels form a single tournament run.' },
+  { heading: 'Scoring', body: 'Level clear: 1000 pts. Each star collected: 500 pts, and 500 more if you then clear the level. Retrying a level takes back the stars of the failed try. All 15 levels form a single tournament run.' },
   { heading: 'Difficulty', body: 'Easy uses longer ropes, a lighter candy and a wider monster mouth. Hard uses shorter ropes, a heavier candy and a narrower mouth. Custom exposes rope length, candy weight and monster mouth width.' },
 ]
 
@@ -309,7 +309,7 @@ export default function RopeCutter() {
     let raf, last = performance.now()
     const canvas = canvasRef.current
     if (!canvas) return
-    canvas.width = W; canvas.height = H
+    if (canvas.width !== W) { canvas.width = W; canvas.height = H }
     const ctx = canvas.getContext('2d')
     const s = stateRef.current
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -658,7 +658,7 @@ export default function RopeCutter() {
         <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
           <div className="text-4xl font-bold text-rose-300">Candy lost!</div>
           <div className="text-ink-1/70 text-sm">Score {score.toLocaleString()}</div>
-          <button type="button" onClick={() => loadLevel(level)} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Retry level</button>
+          <button type="button" onClick={() => { setScore((sc) => sc - stars * 500); loadLevel(level) }} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Retry level</button>
         </div>
       ) : null}
     >

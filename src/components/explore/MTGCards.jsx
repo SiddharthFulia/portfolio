@@ -131,7 +131,7 @@ const MTGCards = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row gap-3">
         <Input.Search
-          placeholder='Try "dragon", "lightning bolt", or "type:planeswalker"'
+          placeholder='Card name or "type:planeswalker"'
           allowClear size="large"
           enterButton={<SearchOutlined />}
           value={search}
@@ -147,7 +147,7 @@ const MTGCards = () => {
         Full-text search — name, oracle text, type line, keywords, and Scryfall operators.
       </p>
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3">
           {query && feed.total > cards.length
             ? <><Roll quiet value={feed.total.toLocaleString()} /> cards</>

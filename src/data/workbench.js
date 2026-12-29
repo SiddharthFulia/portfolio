@@ -1,0 +1,104 @@
+// How the Workbench menu lays the site out. Names, descriptions and pictures come
+// from routes.js and aiStudios.js; this file only says what sits next to what.
+//
+// Plain data (no JSX), and light: it is in the first download. The long lists
+// behind the drawers are in collections.js, which loads with the menu.
+import { AI_STUDIOS } from "./aiStudios.js";
+import { CATEGORIES, ROUTES, routeAt, toolRoutes } from "./routes.js";
+
+const hueOf = (cat) => CATEGORIES.find((c) => c.id === cat)?.hue ?? "var(--accent)";
+export const hueFor = (r) => AI_STUDIOS.find((s) => s.id === r.studio)?.hue ?? (r.vault ? "var(--fuchsia)" : hueOf(r.cat));
+
+// A tool sits under its studio's shelf unless it names another one (`shelf` in aiStudios.js).
+const ai = (label, studio, home = true) => ({
+  id: label.toLowerCase().replace(/\W+/g, "-"),
+  label,
+  hue: AI_STUDIOS.find((s) => s.id === studio).hue,
+  items: toolRoutes.filter((r) => r.studio === studio && (r.shelf ? r.shelf === label : home)),
+});
+const cat = (id, label) => ({
+  id, label, hue: hueOf(id),
+  items: toolRoutes.filter((r) => r.cat === id && !r.drawer),
+});
+
+/**
+ * The shelves, in reading order. On a wide screen a row holds five tools, and
+ * the order below fills every row: 2+3, 5, 3+2, 1+1+3, 3+2, 4 and "Surprise me".
+ */
+export const SHELVES = [
+  ai("Chat", "chat"),
+  ai("Edit video", "video", false),
+  ai("Make video", "video"),
+  ai("3D", "3d"),
+  ai("Vision", "vision"),
+  ai("Image", "image"),
+  ai("Audio", "audio"),
+  cat("eng", "Engineered"),
+  cat("sim", "Simulations"),
+  cat("tool", "Toolbox"),
+  cat("game", "Hand gestures"),
+];
+
+/**
+ * The drawers: pages that hold many small things. `fan` is the three pictures on
+ * the front, ids of cardPictures.js or slugs of public/media.
+ */
+export const DRAWERS = [
+  { id: "codex", noun: "games", fan: [{ media: "codex-peg-solitaire" }, { media: "codex-rush-hour" }, { media: "codex-checkers" }] },
+  { id: "lab", noun: "demos", fan: [{ card: "lab/solar" }, { card: "lab/holographic" }, { card: "lab/morphing" }] },
+  { id: "algorithms", noun: "topics", fan: [{ card: "lab/graph" }, { card: "lab/sorting" }, { card: "lab/bst" }] },
+  { id: "science", noun: "space feeds", fan: [{ card: "science/mars" }, { card: "science/apod" }, { card: "science/asteroids" }] },
+  { id: "explore", noun: "web toys", fan: [{ card: "explore/pokedex" }, { card: "explore/dogs" }, { card: "explore/memes" }] },
+].map((d) => {
+  const page = ROUTES.find((r) => r.drawer === d.id);
+  return { ...d, page, hue: hueFor(page) };
+});
+
+/** Good places to start, chosen by hand: they show something without asking for a file or a camera. */
+export const PICKS = ["/chess", "/science", "/chernobyl", "/physics"].map(routeAt);
+
+/**
+ * Where the interesting part of a poster is, for small crops: x and y in percent, then zoom.
+ * Posters not listed are cropped from the middle.
+ */
+export const FOCUS = {
+  ai: [53, 53, 2.4],
+  summarizer: [39, 20, 2.6],
+  "ai-video-tab-cinema": [24, 22, 2.2],
+  realism: [22, 22, 2.2],
+  lipsync: [29, 26, 2.2],
+  edit: [20, 22, 2.2],
+  showreel: [32, 25, 1.9],
+  "image-enhancer": [29, 26, 2.2],
+  audio: [35, 26, 2.2],
+  room: [22, 30, 2],
+  vision: [28, 28, 2],
+  "ai-vision-sentinel": [28, 26, 2.2],
+  qr: [24, 16, 2],
+  pathfinding: [18, 16, 2],
+  runner: [53, 22, 2.4],
+  hand: [52, 78, 2.6],
+  osint: [28, 16, 2],
+  "yt-dl": [36, 23, 2],
+  "chess-classic": [33, 100, 2.2],
+  "simple-game": [35, 48, 2],
+  chess: [35, 92, 2.1],
+  science: [77, 36, 2.5],
+  chernobyl: [28, 66, 2.3],
+  physics: [42, 34, 2.4],
+  codex: [51, 62, 2],
+  explore: [50, 74, 2.2],
+  "gesture-memes": [79, 58, 2.6],
+  "gesture-hammy": [79, 58, 2.6],
+  lab: [82, 22, 2.8],
+  algorithms: [82, 22, 2.6],
+  atoms: [97, 100, 2.6],
+  "ai-video": [80, 72, 2.4],
+  "3d": [34, 70, 2.1],
+  splat: [50, 80, 1.7],
+  contact: [82, 82, 2.4],
+  about: [84, 40, 2.4],
+  "codex-peg-solitaire": [60, 40, 2.1],
+  "codex-rush-hour": [59, 42, 2.1],
+  "codex-checkers": [58, 30, 2.4],
+};

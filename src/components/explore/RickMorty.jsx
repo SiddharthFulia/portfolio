@@ -118,7 +118,7 @@ const RickMorty = () => {
         Filter by any combination of name, status, or species. Click a card for origin, location, and episode count.
       </p>
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3">
           {total > 0 ? `${total} characters` : feed.busy || feed.error ? '' : 'No characters found'}
         </span>
@@ -150,10 +150,10 @@ const RickMorty = () => {
                 </div>
               </div>
               <div className="p-3">
-                <p className="text-ink-1 text-sm font-semibold line-clamp-1">{c.name}</p>
+                <p className="text-ink-1 text-sm font-semibold leading-snug break-words">{c.name}</p>
                 <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                   <Tag color="blue" className="text-[10px] m-0">{c.species}</Tag>
-                  {c.type && <Tag className="text-[10px] m-0 max-w-full truncate">{c.type}</Tag>}
+                  {c.type && <Tag className="text-[10px] m-0 max-w-full !whitespace-normal leading-snug">{c.type}</Tag>}
                 </div>
               </div>
             </AnimatedCard>

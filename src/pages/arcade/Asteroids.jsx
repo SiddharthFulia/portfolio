@@ -21,10 +21,10 @@ import { getSfx } from '../../components/arcade/sfx'
 const RULES = [
   { heading: 'Goal', body: 'Destroy every asteroid on screen without letting one collide with your ship. Clearing all rocks spawns the next wave with one more rock than the last.' },
   { heading: 'Controls', body: '← / → or A / D rotate. ↑ or W applies thrust — your ship keeps its inertia so plan your stops. Z or Enter fires (small cooldown). X or Shift triggers hyperspace: you jump to a random point with a ~10% chance of self-destructing on arrival. The universe wraps at every edge.' },
-  { heading: 'Rock sizes & scoring', body: 'Large rocks split into two mediums, mediums split into two smalls, smalls vanish.\n• Large = 20 pts\n• Medium = 50 pts\n• Small = 100 pts\n• Saucer = 200 pts (small) / 1000 pts (large)' },
-  { heading: 'Saucer', body: 'A vector saucer appears every ~1200 ticks and takes potshots at you. Large saucers aim loosely, small saucers aim right at you. Kill or evade before it clears the screen.' },
+  { heading: 'Rock sizes & scoring', body: 'Large rocks split into two mediums, mediums split into two smalls, smalls vanish.\n• Large = 20 pts\n• Medium = 50 pts\n• Small = 100 pts\n• Large saucer = 200 pts\n• Small saucer = 1,000 pts' },
+  { heading: 'Saucer', body: 'A saucer crosses the screen about every 20 seconds and shoots at you. The large one aims loosely. From wave 3, or 6,000 points, the small one takes its place and aims right at you. Shoot it before it leaves the screen.' },
   { heading: 'Lives & invulnerability', body: 'You start with 3 lives. Respawning gives ~2 seconds of blinking invulnerability. Zero lives ends the game.' },
-  { heading: 'Difficulty', body: 'Easy starts with 3 slow rocks, weaker thrust and rarer saucers. Hard opens with 6 fast rocks, faster saucers and twice-normal thrust. Custom exposes initial rock count, rock speed, saucer frequency and thrust power.' },
+  { heading: 'Difficulty', body: 'Easy starts with 3 slow rocks, weaker thrust and rarer saucers. Hard opens with 6 fast rocks, sends saucers almost twice as often and gives a third more thrust. Custom exposes initial rock count, rock speed, saucer frequency and thrust power.' },
 ]
 
 const DIFFICULTIES = {
@@ -451,8 +451,11 @@ export default function Asteroids() {
       if (s.saucer) {
         ctx.save()
         ctx.translate(s.saucer.x, s.saucer.y)
+        // The 1,000-point saucer is drawn small, so you can tell the two apart.
+        const k = s.saucer.small ? 0.65 : 1.15
+        ctx.scale(k, k)
         ctx.strokeStyle = '#f0abfc'
-        ctx.lineWidth = 2
+        ctx.lineWidth = 2 / k
         ctx.beginPath()
         ctx.moveTo(-16, 0); ctx.lineTo(-8, -6); ctx.lineTo(8, -6); ctx.lineTo(16, 0)
         ctx.lineTo(8, 6); ctx.lineTo(-8, 6); ctx.closePath()

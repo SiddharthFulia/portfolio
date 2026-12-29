@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Tabs } from 'antd'
 import {
   ThunderboltOutlined, VideoCameraOutlined, BulbOutlined,
@@ -10,6 +10,7 @@ import PromptToMesh from '../components/luxe/PromptToMesh'
 import MeshLibrary from '../components/luxe/MeshLibrary'
 import MeshVisualize from '../components/luxe/MeshVisualize'
 import IslandFlyScene from '../components/luxe/IslandFlyScene'
+import GestureHint from '../components/ui/GestureHint'
 import useQueryState from '../hooks/useQueryState'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
@@ -42,6 +43,8 @@ export default function Dragon3D() {
   // and switch to Studio Pro so the existing PromptToMesh viewer renders
   // the historical GLB. PromptToMesh reads it via a `presetGlbUrl` prop.
   const [presetGlbUrl, setPresetGlbUrl] = useState('')
+  const showcaseRef = useRef(null)
+  const [showcaseUp, setShowcaseUp] = useState(false)
 
   const onPickFromLibrary = (row) => {
     if (!row?.glbUrl) return
@@ -101,9 +104,8 @@ export default function Dragon3D() {
                 <div className="bg-surface-1 border border-line rounded-card overflow-hidden p-0">
                   <IslandFlyScene heightClass="h-[72vh]" />
                   <div className="px-5 py-4 text-[12px] text-ink-3 border-t border-line">
-                    Drag left / right to fly through the four stages — the original
-                    homepage island scene, kept here on /ai/3d so the new cinematic hero
-                    can lead the landing page.
+                    This island used to open the homepage. Stop at About, Projects or
+                    Contact and it takes you there.
                   </div>
                 </div>
               ),
@@ -114,14 +116,14 @@ export default function Dragon3D() {
               label: <span><VideoCameraOutlined /> Showcase</span>,
               children: (
                 <div className="bg-surface-1 border border-line rounded-card overflow-hidden">
-                  <div className="relative w-full" style={{ height: 'min(72vh, 640px)' }}>
-                    <SplineScene scene={SHOWCASE_SCENE_URL} className="!w-full !h-full" />
-                    <div className="absolute top-4 right-4 bg-surface-2/90 border border-line rounded-lg px-3 py-2 text-[11px] text-ink-2">
-                      <span className="flex items-center gap-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-accent motion-safe:animate-pulse" />
-                        Drag · Scroll · Click
-                      </span>
-                    </div>
+                  <div ref={showcaseRef} className="relative w-full" style={{ height: 'min(72vh, 640px)' }}>
+                    <SplineScene scene={SHOWCASE_SCENE_URL} className="!w-full !h-full" onLoad={() => setShowcaseUp(true)} />
+                    <GestureHint
+                      id="showcase-3d" of={showcaseRef} steps={['drag', 'zoom', 'tap']} over
+                      say="Drag to turn the scene, scroll to zoom, click its parts."
+                      sayTouch="Drag to turn the scene, pinch to zoom, tap its parts."
+                      ready={showcaseUp}
+                    />
                   </div>
                 </div>
               ),

@@ -1,0 +1,136 @@
+/* Photo spiral on the home page. The track is the scroll; the stage stays put
+   and shows the way down. engine.js draws the pictures. */
+/* index.css gives body overflow-x: hidden, which turns it into a scroll box and
+   stops position: sticky. clip cuts sideways overflow without that. */
+body:has(.ps-track:not([data-calm])) { overflow: clip visible !important; }
+
+/* The next section is pulled up over the stage, far enough to stand in its
+   resting place (where Skip goes) at the moment the stage lets go. Together
+   200vh and that offset: the placeholder in index.jsx holds the same room. */
+.ps-track { position: relative; height: 300vh; margin-bottom: calc(var(--nav-bottom) + 1.5rem - 100vh); }
+.ps-track[data-calm] { height: auto; margin-bottom: 0; }
+
+/* lvh, so that no gap opens under it when a phone's address bar goes away. */
+.ps-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+}
+[data-calm] > .ps-stage { position: relative; }
+
+.ps-host, .ps-canvas, .ps-still, .ps-link, .ps-scrim { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ps-canvas { animation: ps-in 500ms var(--ease-out) both; }
+@keyframes ps-in { from { opacity: 0; } }
+.ps-still {
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 14%, #000 88%, transparent);
+}
+
+/* The light at the far end. engine.js moves it to where the tube leads. */
+.ps-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 60vmin;
+  height: 60vmin;
+  margin: -30vmin 0 0 -30vmin;
+  opacity: 0;
+  background: radial-gradient(closest-side, #fffaf0, #fff3da 24%, #ffd98f 46%, #f9a94a 60%, rgb(244 63 94 / 0.55) 74%, rgb(217 70 239 / 0.16) 86%, transparent);
+  will-change: transform, opacity;
+}
+[data-theme="light"] .ps-glow { background: radial-gradient(closest-side, #fff 40%, #fff1d6 56%, rgb(255 205 140 / 0.7) 68%, rgb(255 214 190 / 0.25) 82%, transparent); }
+/* Where the light has cleared: the page again. The rim of the tube is at two thirds. */
+.ps-iris {
+  position: absolute;
+  inset: 17%;
+  opacity: 0;
+  background: radial-gradient(closest-side, var(--bg) 74%, rgb(var(--bg-c) / 0));
+  will-change: transform;
+}
+
+/* Keeps the words readable over any picture. */
+.ps-scrim {
+  pointer-events: none;
+  background: radial-gradient(74rem 34rem at 0% 100%, rgb(var(--bg-c) / 0.95) 25%, rgb(var(--bg-c) / 0.8) 48%, rgb(var(--bg-c) / 0) 78%);
+}
+
+.ps-words {
+  position: absolute;
+  left: max(1.5rem, calc((100% - var(--container)) / 2 + 1.5rem));
+  right: 1.5rem;
+  bottom: calc(100lvh - 100svh + clamp(1.5rem, 5vh, 3.25rem));
+  max-width: 34rem;
+  pointer-events: none;
+}
+.ps-words p { margin-top: 0.75rem; color: rgb(var(--ink-2-c)); }
+.ps-words a { pointer-events: auto; }
+.ps-list {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--ink-1-c));
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--ink-1-c) / 0.35);
+  text-underline-offset: 5px;
+  transition: color 150ms;
+}
+.ps-list:hover { color: rgb(var(--accent-c)); }
+
+.ps-skip {
+  position: absolute;
+  right: max(5.75rem, calc((100% - var(--container)) / 2 + 1.5rem)); /* clear of "Back to top" */
+  bottom: calc(100lvh - 100svh + 1.625rem);
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: rgb(var(--bg-c) / 0.86);
+  color: rgb(var(--ink-1-c));
+  font-size: 15px;
+  font-weight: 600;
+  transition: border-color 150ms, opacity 250ms, visibility 250ms;
+}
+.ps-skip:hover { border-color: rgb(var(--ink-1-c) / 0.5); }
+.ps-stage[data-out] .ps-skip { opacity: 0; visibility: hidden; }
+.ps-stage[data-out] .ps-link { pointer-events: none; }
+
+/* The name under the picture that has come forward. */
+.ps-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 36px;
+  padding: 0 1rem;
+  border-radius: 999px;
+  background: rgb(var(--ink-1-c));
+  box-shadow: 0 0 0 1.5px rgb(var(--bg-c) / 0.45);
+  color: rgb(var(--bg-c));
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 140ms;
+  will-change: transform;
+}
+.ps-name[data-on] { opacity: 1; }
+[data-touch] > .ps-name { min-height: 44px; }
+[data-touch] > .ps-name::after { content: "Open"; color: rgb(var(--bg-c) / 0.7); }
+
+.ps-end { scroll-margin-top: calc(var(--nav-bottom) + 1.5rem); }
+.ps-end:focus { outline: none; }
+/* The next section lies over the end of the stage; engine.js shows it through
+   the opening. Until the wall is there, it covers the words as it slides up. */
+.ps-end + * { position: relative; z-index: 1; }
+.ps-track:not([data-calm]):not(:has(.ps-canvas)) + .ps-end + * { background: var(--bg); }

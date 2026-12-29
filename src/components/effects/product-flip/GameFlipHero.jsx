@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useReducedMotion } from 'framer-motion'
 import { Button } from '../../ui'
+import GestureHint from '../../ui/GestureHint'
 import { useSiteTheme } from '../../redesign/theme'
 import { createStage, loadCartScene } from './stage'
 import { channels, paletteFor } from './palettes'
@@ -74,6 +75,12 @@ export default function GameFlipHero({ games, first = 0, firstLabel, heading, in
   const p = paletteFor(game.slug)
   const side = (d) => games[(shown + d + N) % N].title
   const dip = (on) => () => stage.current?.ready(on)
+  // The hint pulls the cartridge; for the keys, the arrow buttons go down with it.
+  const tug = (step, x) => {
+    stage.current?.tug(x)
+    const down = step === 'keys' && Math.abs(x) > 0.05 ? (x > 0 ? 0 : 1) : -1
+    el.deck.current?.querySelectorAll('.pf-arrow').forEach((b, i) => b.toggleAttribute('data-pressed', i === down))
+  }
 
   return (
     <div
@@ -101,6 +108,13 @@ export default function GameFlipHero({ games, first = 0, firstLabel, heading, in
             </div>
             <FlatCart game={game} no={shown + 1} hidden={live && !calm} />
             <div ref={el.grab} aria-hidden className="pf-grab" />
+            <GestureHint
+              id="codex-cartridge" of={el.grab} steps={['drag-x', 'keys']} over bare caps={false} className="pf-hint"
+              say="Drag the cartridge sideways, or use the left and right arrow keys, for another game."
+              sayTouch="Swipe the cartridge sideways for another game."
+              ready={live || calm}
+              act={tug}
+            />
           </div>
           <div ref={el.deck} className="pf-deck">
             <Button variant="secondary" className="pf-arrow" aria-label={`Previous game: ${side(-1)}`} onClick={() => stage.current?.go(-1)}><Arrow back /></Button>

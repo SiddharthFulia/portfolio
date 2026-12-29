@@ -50,8 +50,8 @@ export default function IpViz({ data }) {
 
   return (
     <div>
-      <div className='flex flex-col md:flex-row gap-3'>
-        <div className='flex-1 min-w-0'>
+      <div className='flex flex-wrap gap-3'>
+        <div className='min-w-0 flex-[1_1_15rem]'>
           <HeroLine
             eyebrow='IP address'
             value={<span className='font-mono'>{n.ip || '—'}</span>}
@@ -71,7 +71,7 @@ export default function IpViz({ data }) {
           )}
         </div>
         {(n.lat != null || n.lng != null) && (
-          <div className='md:w-1/2 rounded-lg overflow-hidden border border-white/5'>
+          <div className='min-w-0 flex-[1_1_15rem] rounded-lg overflow-hidden border border-white/5'>
             <MiniWorldMap lat={+n.lat} lng={+n.lng} />
           </div>
         )}

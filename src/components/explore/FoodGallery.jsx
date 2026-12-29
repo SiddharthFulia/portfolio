@@ -20,22 +20,15 @@ import { SearchOutlined, ReloadOutlined, DownloadOutlined, PlayCircleOutlined } 
 import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import CategoryRail from '../redesign/ui/CategoryRail'
 import { Result, Roll } from '../redesign/motion'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 const API = 'https://www.themealdb.com/api/json/v1/1'
 
 // Categories are stable — hard-code the featured 8 rather than round-trip.
-const CATEGORIES = [
-  { id: 'Beef',      icon: '🥩' },
-  { id: 'Chicken',   icon: '🍗' },
-  { id: 'Dessert',   icon: '🍰' },
-  { id: 'Pasta',     icon: '🍝' },
-  { id: 'Seafood',   icon: '🦞' },
-  { id: 'Vegetarian',icon: '🥗' },
-  { id: 'Breakfast', icon: '🍳' },
-  { id: 'Pork',      icon: '🥓' },
-]
+const CATEGORIES = ['Beef', 'Chicken', 'Dessert', 'Pasta', 'Seafood', 'Vegetarian', 'Breakfast', 'Pork']
+  .map((name) => ({ key: name, label: name }))
 
 const DOWN = { error: 'Recipe service is temporarily unavailable' }
 const list = async (url, signal) => {
@@ -145,25 +138,9 @@ const FoodGallery = () => {
         Search across every recipe in the database, or shuffle for 8 random dishes.
       </p>
 
-      {/* Category chips */}
-      <div data-mo-tabs className="flex flex-wrap gap-2">
-        {CATEGORIES.map(c => (
-          <button
-            key={c.id}
-            aria-pressed={category === c.id && !search}
-            onClick={() => pickCategory(c.id)}
-            className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors border ${
-              category === c.id && !search
-                ? 'bg-amber-500/15 border-amber-500/50 text-accent'
-                : 'bg-ink-1/[0.02] border-line text-ink-2 hover:border-white/25 hover:text-ink-1'
-            }`}
-          >
-            <span className="mr-1">{c.icon}</span>{c.id}
-          </button>
-        ))}
-      </div>
+      <CategoryRail label="Kind of dish" options={CATEGORIES} value={search ? null : category} onChange={pickCategory} />
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3"><Roll quiet value={feed.items.length} /> recipes</span>
       </div>
 
@@ -184,7 +161,7 @@ const FoodGallery = () => {
               <img src={m.strMealThumb} alt={m.strMeal} loading="lazy"
                 className="w-full aspect-square object-cover" />
               <div className="p-2.5">
-                <p className="text-ink-1 text-[11px] font-semibold line-clamp-2 leading-tight">{m.strMeal}</p>
+                <p className="text-ink-1 text-[11px] font-semibold break-words leading-tight">{m.strMeal}</p>
               </div>
             </AnimatedCard>
           ))}

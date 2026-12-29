@@ -1,110 +1,98 @@
-// Live lobby — lists matches that are waiting for an opponent. Fired ONCE
-// on mount + on manual refresh (no polling). Click "Join" to navigate to
-// the live match page where the friend-of-creator path will run.
-//
-// Tucked behind a collapse arrow on /chess so it doesn't push the
-// analysis board down on first load.
+// Online tab: start a match with a friend, or join somebody who is waiting.
+// The list is fetched once when it opens and on Refresh, never polled.
 
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { RefreshCw, UserPlus } from 'lucide-react'
+import { Button } from '../ui'
+import MiniBoard from './MiniBoard'
+import TimeControlPicker, { TIME_CONTROLS } from './TimeControl'
+import { positionsOf } from '../../lib/chessTrack'
+import FAMOUS, { famousMoves } from '../../lib/famousGames'
 import { chessListLiveMatches } from '../../api/ai'
-import { TIME_CONTROLS } from './TimeControl'
+
+const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
 
 const tcLabel = (id) => {
-  if (!id || id === 'none') return '∞'
-  const t = TIME_CONTROLS.find(t => t.id === id)
-  return t ? t.short : id
+  const t = TIME_CONTROLS.find(x => x.id === id)
+  return t?.baseMs ? `${t.label}, ${t.short}` : 'No clock'
+}
+const ago = (iso) => {
+  const s = Math.floor((Date.now() - new Date(iso)) / 1000)
+  if (!iso || s < 60) return 'just now'
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`
+  return `${Math.floor(s / 86400)} days ago`
 }
 
-const ageStr = (iso) => {
-  if (!iso) return ''
-  const ms = Date.now() - new Date(iso).getTime()
-  if (ms < 0) return 'just now'
-  const s = Math.floor(ms / 1000)
-  if (s < 60) return `${s}s ago`
-  const m = Math.floor(s / 60)
-  if (m < 60) return `${m}m ago`
-  const h = Math.floor(m / 60)
-  if (h < 24) return `${h}h ago`
-  return `${Math.floor(h / 24)}d ago`
-}
-
-export default function LiveGamesLobby({ defaultOpen = true }) {
+export default function LiveGamesLobby({ onCreate }) {
   const navigate = useNavigate()
-  const [items, setItems] = useState([])
+  const [items, setItems] = useState(null)
+  const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [err, setErr] = useState(null)
-  const [open, setOpen] = useState(defaultOpen)
+  const [clock, setClock] = useState(TIME_CONTROLS.find(t => t.id === 'rapid100'))
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState(null)
 
   const load = useCallback(async () => {
-    setLoading(true); setErr(null)
-    const { data, error } = await chessListLiveMatches()
+    setLoading(true); setError(null)
+    const { data, error: err } = await chessListLiveMatches()
     setLoading(false)
-    if (error) { setErr(error); return }
+    if (err) setError(err)
     setItems(Array.isArray(data?.items) ? data.items : [])
   }, [])
-
-  // Fire once on mount.
   useEffect(() => { load() }, [load])
 
-  return (
-    <div className="glass-surface rounded-2xl p-3">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <button
-          onClick={() => setOpen(o => !o)}
-          className="flex items-center gap-2 text-left flex-1 min-w-0"
-        >
-          <span className="text-base">{open ? '▾' : '▸'}</span>
-          <span className="text-[10px] uppercase tracking-wider text-ink-3">Live lobby</span>
-          <span className="text-xs text-ink-1 truncate">
-            {loading ? 'Loading…'
-              : items.length === 0 ? 'No live games right now'
-              : `${items.length} waiting`}
-          </span>
-        </button>
-        <button
-          onClick={(e) => { e.stopPropagation(); load() }}
-          disabled={loading}
-          className="text-[11px] font-semibold px-3 py-1.5 rounded-full border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 shrink-0">
-          🔄 Refresh
-        </button>
-      </div>
+  const create = async () => {
+    setCreating(true); setCreateError(null)
+    const err = await onCreate(clock)
+    setCreating(false)
+    if (err) setCreateError(err)
+  }
+  const film = useCallback(() => positionsOf({ mode: 'standard', moves: famousMoves('immortal') }), [])
 
-      {open && (
-        <div className="mt-3 space-y-2">
-          {err && (
-            <div className="text-[11px] text-accent-rose font-mono px-2 py-1.5 rounded border border-accent-rose/30 bg-accent-rose/10">
-              {err}
-            </div>
-          )}
-          {!loading && !err && items.length === 0 && (
-            <p className="text-xs text-ink-3 italic">No live games right now. Start one with the Challenge button on the Play tab.</p>
-          )}
-          {items.map(m => (
-            <div key={m.id}
-              className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-line bg-surface-1/40 hover:border-accent/30 transition-colors">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-block w-2 h-2 rounded-full bg-ink-1" />
-                  <span className="text-xs font-semibold text-ink-1 truncate">
-                    {m.whiteName || 'Anonymous'}
-                  </span>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-line bg-surface-elevated text-ink-2">
-                    {tcLabel(m.timeControlId)}
-                  </span>
-                  <span className="text-[10px] text-ink-3 font-mono">#{m.id}</span>
-                </div>
-                <p className="text-[10px] text-ink-3 mt-0.5">{ageStr(m.createdAt)}</p>
-              </div>
-              <button
-                onClick={() => navigate(`/chess/m/${m.id}`)}
-                className="text-[11px] font-semibold px-3 py-2 rounded-full border border-accent-fuchsia/50 bg-accent-fuchsia/15 text-accent-fuchsia hover:bg-accent-fuchsia/25 shrink-0">
-                ⚔️ Join
-              </button>
-            </div>
-          ))}
+  return (
+    <div className="mx-auto mt-4 grid max-w-[1120px] items-start gap-6 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-10">
+      <section className="glass-card rounded-2xl p-5">
+        <h2 className="text-[1.5rem] font-semibold leading-tight tracking-tight">Play a friend</h2>
+        <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">Pick a clock and send the link. No account needed. You play White.</p>
+        <div className="mt-4"><TimeControlPicker value={clock} onChange={setClock} /></div>
+        <Button variant="primary" block loading={creating} onClick={create} icon={<UserPlus size={17} />} className="mt-4 !min-h-[48px] !rounded-xl !text-[15px] !font-semibold">Set up the match</Button>
+        {createError && <p role="alert" className="mt-2 text-[13px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">{createError}</p>}
+      </section>
+
+      <section aria-labelledby="chess-waiting">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 id="chess-waiting" className="text-[1.15rem] font-semibold tracking-tight">Waiting for an opponent</h2>
+          <Button variant="ghost" onClick={load} disabled={loading} icon={<RefreshCw size={15} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />} className="!min-h-[44px] !rounded-xl">Refresh</Button>
         </div>
-      )}
+        {error ? (
+          <p role="alert" className="rounded-2xl border border-line p-6 text-[14px] text-ink-2">The list could not be loaded: {error}</p>
+        ) : !items ? (
+          <div className="h-[220px] rounded-2xl border border-line bg-surface-2/40" aria-label="Loading" />
+        ) : !items.length ? (
+          <div className="grid items-center gap-5 rounded-2xl border border-line p-5 sm:grid-cols-[220px_minmax(0,1fr)]">
+            <MiniBoard fen={START} load={film} tail={16} play />
+            <div>
+              <p className="text-[16px] font-semibold text-ink-1">Nobody is waiting right now</p>
+              <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">Set up a match and it shows up here for everybody. Until then, this is {FAMOUS[1].name}, {FAMOUS[1].where}.</p>
+            </div>
+          </div>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {items.map(m => (
+              <li key={m.id} className="gb-rise flex items-center gap-3 rounded-2xl border border-line bg-surface-1/60 p-3 transition-colors hover:border-accent/60">
+                <span className="w-[84px] shrink-0"><MiniBoard fen={m.fen || START} orientation="black" /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold text-ink-1">{m.whiteName || 'Somebody'}</p>
+                  <p className="text-[12.5px] text-ink-2">{tcLabel(m.timeControlId)}, {ago(m.createdAt)}</p>
+                  <Button variant="tonal" onClick={() => navigate(`/chess/m/${m.id}`)} className="mt-2 !min-h-[44px] !rounded-xl !px-5 !font-semibold">Join</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   )
 }

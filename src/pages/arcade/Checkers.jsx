@@ -31,9 +31,9 @@ const RULES = [
   { heading: 'Setup', body: 'Each side starts with 12 pieces on the dark squares of the three back rows. You play the red pieces at the bottom; the AI plays the dark pieces at the top. Only dark squares are used.' },
   { heading: 'Movement', body: 'Regular pieces ("men") move one square diagonally forward. Kings move one square diagonally in either direction. You cannot land on an occupied square (unless jumping).' },
   { heading: 'Captures & forced-jump rule', body: 'Jumping an opponent piece is done by hopping over it to the empty diagonal square beyond. When any jump is available, you MUST take it — non-capturing moves are hidden while captures exist. After landing, if the same piece can jump again, the chain continues until no more jumps are possible.' },
-  { heading: 'King promotion', body: 'A man that lands on the opponent\'s back rank is instantly crowned a King (double-thickness disc). Kings move and jump in both diagonal directions.' },
+  { heading: 'King promotion', body: 'A man that lands on the opponent\'s back rank is instantly crowned a King (marked with a crown). Kings move and jump in both diagonal directions.' },
   { heading: 'Draws', body: 'Chess-like 40-move / three-fold repetition rules aren\'t enforced here, but a position where neither side can force progress is a practical draw — restart the round.' },
-  { heading: 'AI evaluation', body: 'Alpha-beta minimax to configured depth. Material with kings weighted 2-4× a man, plus positional weight for advancing pawns and centre control, plus back-row control bonus. Multi-capture moves are ordered first for stronger pruning.' },
+  { heading: 'AI evaluation', body: 'Alpha-beta minimax to configured depth. Material with kings weighted 2-4× a man, plus positional weight for advancing pawns and centre control. Multi-capture moves are ordered first for stronger pruning.' },
   { heading: 'Difficulty', body: 'Easy: depth 4, kings worth 2, forced captures on. Hard: depth 8, kings worth 4, forced captures on. Custom exposes AI depth, king value, forced-capture rule and multi-jump chain rule.' },
 ]
 
@@ -434,7 +434,7 @@ export default function Checkers() {
                   key={d}
                   variant={depth === d ? 'primary' : 'ghost'}
                   size="small"
-                  onClick={() => setDepth(d)}
+                  onClick={() => setShellDifficulty(d === 4 ? 'Easy' : d === 6 ? 'Medium' : 'Hard')}
                 >
                   {d === 4 ? 'Easy' : d === 6 ? 'Medium' : 'Hard'}
                 </Button>
@@ -459,7 +459,7 @@ export default function Checkers() {
             </div>
           </div>
           <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
-            Forced captures on. Multi-jumps chain automatically. Alpha-beta minimax with king-weighted material (kings 3× men), advancement bonus, and centre-control term.
+            Forced captures {rules.forcedCapture ? 'on' : 'off'}. Alpha-beta minimax that counts a king as {rules.kingValue} men and adds a bonus for advancing and for the centre.
           </p>
         </div>
       }

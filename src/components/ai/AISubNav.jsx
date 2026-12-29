@@ -10,6 +10,7 @@ import { Link, useLocation } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { AI_HOME, AI_STUDIOS, listedTools, matchAI } from "../../data/aiStudios";
 import { getTier } from "../../lib/perfTier";
+import GlassLens from "../glass/GlassLens";
 
 const SPRING = { type: "spring", stiffness: 420, damping: 36, mass: 0.8 };
 
@@ -73,7 +74,8 @@ export default function AISubNav() {
   return (
     <div className="ai-subnav">
       <div className="mx-auto flex max-w-container flex-col px-3 sm:px-4 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
-        <nav aria-label="AI studios" className="min-w-0 lg:shrink-0">
+        <nav aria-label="AI studios" className="relative min-w-0 lg:shrink-0">
+          <GlassLens soft />
           <Rail activeKey={activeTab}>
             {tabs.map((t) => {
               const on = t.id === activeTab;
@@ -92,7 +94,7 @@ export default function AISubNav() {
                         layoutId="ai-studio-pill"
                         transition={still ? { duration: 0 } : SPRING}
                         style={{ borderRadius: 999 }}
-                        className="absolute inset-x-0 inset-y-[5px] bg-ink-1/[0.09]"
+                        className="glass-current absolute inset-x-0 inset-y-[5px]"
                       />
                     )}
                     <span className="relative">{t.name}</span>
@@ -104,7 +106,8 @@ export default function AISubNav() {
         </nav>
 
         {tools.length > 1 && (
-          <nav key={studio.id} aria-label={`${studio.name} tools`} className="ai-tools-in min-w-0">
+          <nav key={studio.id} aria-label={`${studio.name} tools`} className="ai-tools-in relative min-w-0">
+            <GlassLens soft />
             <Rail activeKey={tool?.id}>
               {tools.map((t) => {
                 const on = t.id === tool?.id;

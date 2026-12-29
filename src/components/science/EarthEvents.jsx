@@ -128,7 +128,7 @@ const EventCard = ({ event, selected, onSelect }) => {
           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color, boxShadow: `0 0 6px ${cat.color}` }} />
         </div>
         <div className="flex-1 min-w-0">
-          <h4 className="text-ink-1 text-sm font-semibold line-clamp-2 leading-tight">{event.title}</h4>
+          <h4 className="text-ink-1 text-sm font-semibold break-words leading-tight">{event.title}</h4>
           <div className="flex items-center gap-2 mt-1.5 flex-wrap">
             <span
               className="text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider"
@@ -192,10 +192,10 @@ const EarthEvents = () => {
   const selectedEvent = filtered.find(e => e.id === selectedId)
 
   const chipOptions = useMemo(() => {
-    const opts = [{ key: 'all', label: 'All', count: events.length }]
+    const opts = [{ key: 'all', label: 'All', count: events.length, whole: true }]
     Object.values(CATEGORIES).forEach(c => {
       const count = byCategory[c.key] || 0
-      if (count > 0) opts.push({ key: c.key, label: c.label, count })
+      if (count > 0) opts.push({ key: c.key, label: c.label, count, hue: c.color })
     })
     return opts
   }, [events.length, byCategory])
@@ -230,7 +230,7 @@ const EarthEvents = () => {
         <>
           <div>
             <SectionHeader>Filter feed</SectionHeader>
-            <FilterChips options={chipOptions} value={filter} onChange={setFilter} />
+            <FilterChips label="Kind of event" unit={['event', 'events']} options={chipOptions} value={filter} onChange={setFilter} />
             <p className="text-[10px] text-ink-3 mt-2 font-mono">tip: pick a category to filter both the map and the list</p>
           </div>
 

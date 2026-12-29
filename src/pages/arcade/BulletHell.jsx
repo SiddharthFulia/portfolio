@@ -40,11 +40,11 @@ const BEST_KEY = 'sid-arcade-bullethell-best'
 const RULES = [
   { heading: 'Goal', body: 'Survive dense boss bullet patterns. Score climbs from bullets grazed and from the boss shot down. Losing all lives ends the run.' },
   { heading: 'Controls', body: 'Arrow keys / WASD — move the plane.\nSpace or Z — shoot (the gun also auto-fires).\nShift — focus mode (half speed, hitbox indicator becomes visible, letting you thread tight gaps).\nX or the BOMB button — smart bomb (clears the screen + gives brief invincibility).\nP pauses; R restarts.' },
-  { heading: 'Hitbox convention', body: 'Your visual sprite is a plane, but the real hitbox is a 2 px circle at the centre. This is a classic danmaku trick — everything looks impossibly tight but is actually thread-able if you focus.' },
-  { heading: 'Graze', body: 'Every frame your plane is within ~24 px of a bullet but doesn\'t collide, you score +2 and the graze counter ticks up. Encourages you to weave close instead of retreating to the edge.' },
+  { heading: 'Hitbox convention', body: 'Your visual sprite is a plane, but the real hitbox is a tiny circle at the centre: 4 px on Easy, 3 px on Medium, 2 px on Hard. This is a classic danmaku trick — everything looks impossibly tight but is actually thread-able if you focus.' },
+  { heading: 'Graze', body: 'Pass within ~24 px of a bullet without being hit and you score +2, once per bullet. Easy doubles it, Hard halves it. Weaving close pays more than hiding at the edge.' },
   { heading: 'Boss patterns', body: 'Spiral — bullets radiate from the boss and rotate over time.\nWave — sinusoidal streams sweep left-right.\nAimed — bullets fire directly at your current position.\nBeam — a wide beam sweeps across the field, forcing dodges.' },
-  { heading: 'Perf', body: 'Bullets live in a typed-array pool (up to 1024 alive at once). If the engine detects >700 live bullets it cuts shadowBlur to keep the frame budget. On a mid-range laptop the game sustains 60 fps.' },
-  { heading: 'Difficulty', body: 'Easy = 4 px hitbox, 5 bombs, only spiral/wave patterns, 2× graze bonus. Hard = 2 px hitbox, 1 bomb, all 4 patterns unlocked, base graze bonus. Custom exposes hitbox size, bomb count, patterns unlocked, and graze multiplier.' },
+  { heading: 'Perf', body: 'Bullets live in a typed-array pool (up to 1024 alive at once). Above 400 live bullets the glow is switched off to keep the frame budget. On a mid-range laptop the game sustains 60 fps.' },
+  { heading: 'Difficulty', body: 'Easy = 4 px hitbox, 5 bombs, only spiral/wave patterns, 2× graze bonus. Hard = 2 px hitbox, 1 bomb, all 4 patterns unlocked, half graze bonus. Custom exposes hitbox size, bomb count, patterns unlocked, and graze multiplier.' },
 ]
 
 const DIFFICULTIES = {
@@ -63,7 +63,6 @@ const CUSTOM_SCHEMA = {
 const MAX_BULLETS = 1024   // typed-array pool size — engine ceiling
 const FIELD_W = 480
 const FIELD_H = 720
-const HITBOX_R = 2         // real hitbox radius
 const GRAZE_R  = 24
 const PLAYER_SPEED = 4.2
 const PLAYER_FOCUS_SPEED = 1.8
@@ -104,7 +103,6 @@ export default function BulletHell() {
   const [wave, setWave] = useState(1)
   const [maxBullets, setMaxBullets] = useState(0)
   const [shake, setShake] = useState(0)
-  const [chromatic, setChromatic] = useState(0)  // 0..1 for death aberration
 
   // Non-reactive game state (mutated per-frame — kept out of React re-render)
   const g = useRef({
@@ -208,7 +206,6 @@ export default function BulletHell() {
     s.grazedIds.clear()
     setScore(0); setLives(START_LIVES); s.bombs = cfgRef.current.bombCount; s.wave = 1; setBombs(s.bombs); setGraze(0); setWave(1); setMaxBullets(0)
     setStatus('playing')
-    setChromatic(0)
   }
 
   const backToReady = () => {
@@ -227,7 +224,6 @@ export default function BulletHell() {
 
   const gameOver = () => {
     setStatus('over')
-    setChromatic(1)
     sfx.death()
   }
 
@@ -344,6 +340,7 @@ export default function BulletHell() {
         s.scoreAcc += 5
         if (s.boss.hp <= 0) {
           s.boss.alive = false
+          s.beam.active = false // the beam dies with its boss
           s.scoreAcc += 3000
           sfx.boom()
           setTimeout(() => {
@@ -560,7 +557,7 @@ export default function BulletHell() {
       ctx.strokeStyle = '#f43f5e'
       ctx.lineWidth = 1
       ctx.beginPath()
-      ctx.arc(0, 0, HITBOX_R + 1, 0, Math.PI * 2)
+      ctx.arc(0, 0, cfgRef.current.hitboxR + 1, 0, Math.PI * 2)
       ctx.stroke()
       ctx.strokeStyle = '#fca5a5'
       ctx.lineWidth = 0.5
@@ -729,13 +726,6 @@ export default function BulletHell() {
     ? { transform: `translate3d(${(Math.random()-0.5)*10}px,${(Math.random()-0.5)*10}px,0)` }
     : undefined
 
-  // Chromatic aberration for death — three canvas offset copies
-  const chromaticLayer = chromatic && !reduced ? (
-    <div className="absolute inset-0 pointer-events-none z-20 mix-blend-screen">
-      <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, transparent 40%, #f43f5e33 100%)' }} />
-    </div>
-  ) : null
-
   return (
     <GameShell
       title="Bullet Hell"
@@ -777,7 +767,6 @@ export default function BulletHell() {
           className="block w-full h-auto bg-bg"
           style={{ imageRendering: 'auto' }}
         />
-        {chromaticLayer}
         {/* Mobile controls — focus + bomb */}
         <div className="absolute bottom-2 right-2 z-10 flex flex-col gap-2">
           <button

@@ -24,17 +24,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'Reduce your opponent to 2 pieces on the board, OR leave them with no legal move. Both count as a win.' },
-  { heading: 'Board layout', body: '24 nodes arranged as three nested squares connected by cross-lines. Nodes are numbered 0–7 outer, 8–15 middle, 16–23 inner. Every piece sits on a node — never on an intersection.' },
+  { heading: 'Board layout', body: '24 nodes arranged as three nested squares connected by cross-lines. Nodes are numbered 0–7 outer, 8–15 middle, 16–23 inner. Pieces sit only on the nodes, never on the lines between them.' },
   { heading: 'Phase 1 — Placing', body: 'Each side takes turns placing one of its 9 pieces on any empty node. This continues until all 18 pieces are on the board.' },
-  { heading: 'Phase 2 — Moving', body: 'On your turn, slide one of your pieces along a connecting line to an adjacent empty node. If neither side can move, that side loses.' },
+  { heading: 'Phase 2 — Moving', body: 'On your turn, slide one of your pieces along a connecting line to an adjacent empty node. If you cannot move on your turn, you lose.' },
   { heading: 'Phase 3 — Flying', body: 'The instant you have exactly 3 pieces left (in Custom mode this can be disabled), your remaining pieces can "fly" to ANY empty node — not just adjacent ones. This gives the losing side a last-chance comeback.' },
   { heading: 'Mills', body: 'Three of YOUR pieces in a straight line along one of the 16 pre-defined mill lines forms a "mill". Forming a mill (either by placing OR sliding into it) lets you remove one of the opponent\'s pieces. You cannot remove a piece that is already part of an opponent mill — unless ALL their pieces are in mills, in which case any is fair game.' },
-  { heading: 'AI strategy', body: 'Alpha-beta minimax with a phase-aware heuristic: material differential, mills formed, two-in-a-row potentials, mobility (movable pieces) and blocked opponent count.' },
+  { heading: 'AI strategy', body: 'Alpha-beta minimax with a phase-aware heuristic: pieces on each side, mills formed, lines that need one more piece, and how many moves each side has left.' },
   { heading: 'Difficulty', body: 'Easy uses AI depth 3 with a lower mill weight. Hard uses depth 6 and a heavier mill weight. Custom exposes AI depth, mill weight, the flying phase and mill-repeat: turn it off and closing a mill you opened on your previous move earns no capture.' },
 ]
 
@@ -594,18 +593,6 @@ export default function NineMensMorris() {
               <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
               <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {[3, 4, 6].map((d) => (
-                <Button
-                  key={d}
-                  variant={depth === d ? 'primary' : 'ghost'}
-                  size="small"
-                  onClick={() => setDepth(d)}
-                >
-                  {d === 3 ? 'Easy' : d === 4 ? 'Medium' : 'Hard'}
-                </Button>
-              ))}
-            </div>
           </div>
           <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
             Form three in a row along any of the 16 mill lines to remove one opponent piece. Placing → Moving → Flying (once you're down to three pieces). Alpha-beta minimax with mill-aware move ordering, potential-mill counts, and mobility term.
@@ -714,7 +701,7 @@ export default function NineMensMorris() {
                     transition={{ duration: 1.4, repeat: Infinity }}
                   />
                 )}
-                {isLegalTarget && v !== EMPTY && state.mustRemove === 'ai' && (
+                {isLegalTarget && v !== EMPTY && state.mustRemove === AI && (
                   <motion.circle
                     cx={cx} cy={cy}
                     r={NODE_R * 1.9}

@@ -229,7 +229,7 @@ function DeepfakeInner() {
                 <div className="rounded-xl border border-line bg-surface-1/40 p-3 space-y-2">
                   <audio src={refDataUrl} controls className="w-full" />
                   <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                    <span className="truncate">{refFile?.name || 'recorded clip'}</span>
+                    <span className="truncate" title={refFile?.name || 'recorded clip'}>{refFile?.name || 'recorded clip'}</span>
                     <button onClick={() => { setRefFile(null); setRefDataUrl('') }}
                       className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose">
                       <SyncOutlined className="text-[9px]" /> Replace
@@ -265,7 +265,7 @@ function DeepfakeInner() {
                 <div className="rounded-xl border border-line bg-surface-1/40 p-3 space-y-2">
                   <audio src={melodyDataUrl} controls className="w-full" />
                   <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                    <span className="truncate">{melodyFile?.name || 'hummed melody'}</span>
+                    <span className="truncate" title={melodyFile?.name || 'hummed melody'}>{melodyFile?.name || 'hummed melody'}</span>
                     <button onClick={() => { setMelodyFile(null); setMelodyDataUrl('') }}
                       className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose">
                       <SyncOutlined className="text-[9px]" /> Replace
@@ -457,7 +457,7 @@ function DeepfakeLibrary({ items, filter, setFilter }) {
                 <img src={item.outputUrl} alt="swap" className="w-full h-44 object-cover" />
               ) : item.kind === 'voice-any' && item.outputUrl ? (
                 <div className="p-3 bg-accent-rose/8 h-44 flex flex-col justify-center gap-2">
-                  <p className="text-[11px] text-ink-2 line-clamp-3 leading-snug">
+                  <p className="text-[11px] text-ink-2 line-clamp-3 break-words leading-snug" title={item.prompt}>
                     {item.prompt || '(no text)'}
                   </p>
                   <audio src={item.outputUrl} controls className="w-full" />
@@ -504,7 +504,7 @@ function UploadCard({ label, accent, dataUrl, file, onUpload, onClear, onCapture
         <div className="rounded-lg border border-line bg-surface-1/40 p-3 space-y-2">
           <img src={dataUrl} alt={label} className="w-full max-h-64 object-contain rounded-lg" />
           <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-            <span className="truncate">{file?.name || 'image'}</span>
+            <span className="truncate" title={file?.name || 'image'}>{file?.name || 'image'}</span>
             <button onClick={onClear}
               className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border ${a.btn}`}>
               <SyncOutlined className="text-[9px]" /> Replace

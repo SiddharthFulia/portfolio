@@ -1,0 +1,232 @@
+/* /projects: the filter, the open source cards and the chess picture. */
+
+@property --pj-pick {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+/* ── Marks: one bar per project ─────────────────────────────────── */
+.pj-marks { display: flex; align-items: flex-end; gap: 4px; height: 16px; }
+.pj-marks > i {
+  flex: none;
+  width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--hue);
+  transform-origin: bottom;
+}
+[data-theme="light"] .pj-marks > i { background: color-mix(in srgb, var(--hue) 78%, #000); }
+.pj-marks-on > i { width: 5px; }
+
+/* ── Filter ─────────────────────────────────────────────────────── */
+.pj-filter {
+  --cols: 3;
+  --pj-all: rgb(255 255 255 / 0.42);
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  margin-top: 32px;
+  padding: 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  background: rgb(var(--surface-1-c) / 0.72);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 18px 44px -28px rgb(0 0 0 / 0.6);
+  isolation: isolate;
+}
+[data-theme="light"] .pj-filter { --pj-all: transparent; }
+.pj-marker {
+  --pj-pick: var(--pick);
+  position: absolute;
+  z-index: -1;
+  left: 5px;
+  top: 5px;
+  width: calc((100% - 10px) / var(--cols));
+  height: calc((100% - 10px) / var(--rows));
+  border-radius: 17px;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 95% at 24% 118%, color-mix(in srgb, var(--pj-pick) 34%, transparent), transparent 72%),
+    rgb(var(--ink-1-c) / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-1-c) / 0.12), inset 0 1px 0 rgb(var(--ink-1-c) / 0.1), 0 10px 24px -14px rgb(0 0 0 / 0.7);
+  transform: translate(calc(var(--col) * 100%), calc(var(--row) * 100%));
+  transition: transform 520ms cubic-bezier(0.3, 1.22, 0.4, 1), --pj-pick 420ms ease-out;
+}
+[data-theme="light"] .pj-marker {
+  background:
+    radial-gradient(120% 95% at 24% 118%, color-mix(in srgb, var(--pj-pick) 30%, transparent), transparent 72%),
+    #fff;
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-1-c) / 0.1), 0 8px 20px -12px rgb(20 18 24 / 0.35);
+}
+.pj-filter .pj-option.pj-option.pj-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  min-width: 0 !important;
+  height: auto !important;
+  min-height: 68px !important;
+  padding: 0 12px !important;
+  border: 0;
+  border-radius: 17px;
+  background: transparent !important;
+  color: rgb(var(--ink-2-c)) !important;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  transition: color 200ms;
+}
+.pj-filter .pj-option[aria-checked="true"].pj-option.pj-option { color: rgb(var(--ink-1-c)) !important; }
+.pj-label { display: flex; align-items: baseline; gap: 0.5em; line-height: 1.2; }
+/* The figure belongs to the chosen one only. Phones have no room for it next
+   to the longest label; there the bars say it. */
+.pj-count {
+  display: none;
+  font-variant-numeric: tabular-nums lining-nums;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 140ms, transform 360ms var(--ease-out);
+}
+.pj-option[aria-checked="true"] .pj-count { opacity: 0.78; transform: none; transition-delay: 90ms; }
+
+/* Resting bars are short; the chosen ones stand up one after the other. */
+.pj-option .pj-marks { min-width: 0; }
+.pj-option .pj-marks > i {
+  opacity: 0.42;
+  transform: scaleY(0.42);
+  transition: transform 360ms var(--ease-out), opacity 260ms;
+}
+.pj-option .pj-marks-fine { gap: 1px; }
+.pj-option .pj-marks-fine > i { width: 2px; border-radius: 1px; }
+.pj-filter[data-value="all"] .pj-marks > i { opacity: 1; transform: scaleY(0.6); }
+.pj-option[aria-checked="true"] .pj-marks > i {
+  opacity: 1 !important;
+  transform: scaleY(1) !important;
+  transition: transform 520ms cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--i) * 24ms), opacity 180ms calc(var(--i) * 24ms);
+}
+.pj-option[aria-checked="true"] .pj-marks-fine > i { transition-delay: calc(var(--i) * 9ms); }
+@media (hover: hover) {
+  .pj-filter .pj-option:hover.pj-option.pj-option { color: rgb(var(--ink-1-c)) !important; }
+  .pj-option:hover .pj-marks > i { opacity: 1; transform: scaleY(0.78); }
+}
+/* "All" keeps lit only what is on the page right now. */
+.pj-filter[data-value="flagship"] .pj-marks-fine > i[data-of="flagship"],
+.pj-filter[data-value="ai"] .pj-marks-fine > i[data-of="ai"],
+.pj-filter[data-value="video"] .pj-marks-fine > i[data-of="video"],
+.pj-filter[data-value="3d"] .pj-marks-fine > i[data-of="3d"],
+.pj-filter[data-value="frontend"] .pj-marks-fine > i[data-of="frontend"] { opacity: 1; transform: scaleY(0.78); }
+
+@media (min-width: 860px) {
+  .pj-filter { --cols: var(--n); }
+  .pj-marker { height: calc(100% - 10px); transform: translateX(calc(var(--at) * 100%)); }
+  .pj-filter .pj-option.pj-option.pj-option { min-height: 74px !important; padding: 0 16px !important; font-size: 15px; }
+  .pj-count { display: inline-block; }
+}
+
+/* ── Stack: words with a dot between them. Each word brings its dot along on
+      the left, and the first one on a line is cut off. ───────────── */
+.pj-stack { display: flex; flex-wrap: wrap; min-width: 0; margin-left: -18px; clip-path: inset(0 0 0 18px); color: rgb(var(--ink-2-c)); line-height: 1.5; }
+.pj-stack li { padding-left: 18px; }
+.pj-stack li::before { content: "·"; float: left; width: 18px; margin-left: -18px; text-align: center; opacity: 0.6; }
+
+/* ── Open source ────────────────────────────────────────────────── */
+.oss-group { margin-top: 40px; }
+.oss-group + .oss-group { margin-top: 88px; }
+.oss-head { display: flex; flex-direction: column; gap: 8px; }
+.oss-grid { display: grid; gap: 16px; margin-top: 24px; }
+.oss { min-width: 0; }
+.oss-card { display: flex; flex-direction: column; height: 100%; min-width: 0; }
+.oss-text { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 18px 20px 10px; }
+.oss-name { font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; color: rgb(var(--ink-1-c)); }
+.oss-link svg { display: inline-block; width: 0.95em; height: 0.95em; margin-left: 0.3em; vertical-align: -0.08em; color: rgb(var(--ink-3-c)); transition: transform 320ms var(--ease-out), color 200ms; }
+/* The whole card opens the repository; the share buttons stay on top. */
+.oss-link::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.oss-card:hover .oss-link svg { transform: translate(2px, -2px); color: rgb(var(--accent-c)); }
+.oss-link:focus-visible { outline: none; }
+.oss-link:focus-visible::after { outline: 2px solid rgb(var(--accent-c)); outline-offset: -3px; border-radius: var(--luxe-radius); }
+.oss-about { margin-top: 6px; font-size: 14.5px; line-height: 1.55; color: rgb(var(--ink-2-c)); }
+.oss-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; font-size: 13.5px; }
+.oss-share { position: relative; z-index: 2; flex: none; margin-right: -12px; }
+/* In the 3D view a click on a card brings it close instead. */
+html[data-fly] .oss-link::after { display: none; }
+
+@media (max-width: 639px) {
+  .oss-group + .oss-group { margin-top: 64px; }
+  /* Two of three cards are rows: small picture, name beside it. */
+  .oss-small .oss-card { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-items: center; padding: 12px 16px 4px 12px; }
+  .oss-small .oss-picture { width: 136px; border-radius: 12px; }
+  .oss-small .oss-text { display: contents; }
+  .oss-small .oss-name { padding-left: 14px; font-size: 16px; }
+  .oss-small .oss-about, .oss-small .oss-foot { grid-column: 1 / -1; padding-left: 4px; }
+  .oss-small .oss-about { margin-top: 10px; }
+}
+@media (min-width: 640px) {
+  .oss-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 40px; }
+  .oss-head > p { max-width: 64ch; padding-bottom: 2px; text-align: right; text-wrap: balance; }
+  .oss-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .oss-pair { grid-column: 1 / -1; }
+}
+@media (min-width: 1024px) {
+  .oss-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .oss-third { grid-column: span 4; }
+  .oss-half { grid-column: span 6; }
+  .oss-full, .oss-lead { grid-column: span 12; }
+  .oss-half .oss-text { padding: 22px 24px 12px; }
+  .oss-half .oss-name { font-size: 19px; }
+  .oss-half .oss-about { font-size: 15px; }
+  /* The feature: the picture keeps its shape and sets the height. */
+  .oss-lead .oss-card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .oss-lead-right .oss-card { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .oss-lead-right .oss-picture { order: 2; }
+  .oss-lead .oss-text { padding: 30px 28px 14px; }
+  .oss-lead .oss-name { font-size: 27px; font-weight: 700; line-height: 1.12; letter-spacing: -0.025em; }
+  .oss-lead .oss-about { margin-top: 14px; font-size: 16px; line-height: 1.6; }
+}
+@media (min-width: 1240px) {
+  .oss-lead .oss-name { font-size: 32px; line-height: 1.08; }
+  .oss-lead .oss-about { margin-top: 16px; font-size: 17.5px; }
+  /* Room for what it is built with as a short list. */
+  .oss-lead .oss-foot { flex-direction: column; align-items: stretch; padding-top: 16px; font-size: 15px; }
+  .oss-lead .pj-stack { flex-direction: column; margin-left: 0; clip-path: none; }
+  .oss-lead .pj-stack li { padding: 9px 0; border-top: 1px solid var(--line); color: rgb(var(--ink-1-c)); }
+  .oss-lead .pj-stack li::before { content: none; }
+  .oss-lead .oss-share { margin: 0 0 0 -13px; }
+}
+
+/* ── Chess picture ──────────────────────────────────────────────── */
+.pj-chess {
+  --light: #a9bcc2;
+  --dark: #4a6d79;
+  container-type: size;
+  background: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--cat-eng) 16%, transparent), transparent 70%), rgb(var(--surface-2-c));
+}
+.pj-table { display: flex; align-items: center; justify-content: center; gap: 6cqw; width: 100%; height: 100%; }
+.pj-board {
+  position: relative;
+  flex: none;
+  width: min(84cqh, 60cqw);
+  width: round(down, min(84cqh, 60cqw), 8px); /* whole pixels per square */
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 10px;
+  background: conic-gradient(var(--dark) 25%, var(--light) 0 50%, var(--dark) 0 75%, var(--light) 0) 0 0 / 25% 25%;
+  box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.75), 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+.pj-square, .pj-piece { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; }
+.pj-square { background: rgb(246 178 60 / 0.62); opacity: 0; transition: opacity 260ms; }
+.pj-square[data-on="true"] { opacity: 1; }
+.pj-piece { transition: transform 460ms cubic-bezier(0.5, 0, 0.1, 1), opacity 140ms 320ms; }
+.pj-piece[data-moves] { z-index: 1; }
+.pj-piece[data-mated] { filter: drop-shadow(0 0 6px var(--rose)) drop-shadow(0 0 2px var(--rose)); }
+.pj-sheet { flex: none; font-size: clamp(12px, 2.6cqw, 17px); line-height: 1.4; color: rgb(var(--ink-2-c)); }
+.pj-sheet-title { margin-bottom: 0.7em; font-size: 1.2em; font-weight: 600; letter-spacing: -0.01em; color: rgb(var(--ink-1-c)); }
+.pj-move { display: grid; grid-template-columns: 1.7em 3.3em 3em; padding: 0.25em 0; font-variant-numeric: tabular-nums; }
+.pj-move b { font-weight: 600; opacity: 0.45; transition: opacity 260ms, color 260ms; }
+.pj-move b[data-on="true"] { opacity: 1; color: rgb(var(--ink-1-c)); }
+.pj-sheet-note { margin-top: 0.8em; font-size: 0.86em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pj-marker, .pj-option .pj-marks > i, .pj-count { transition: none !important; }
+}

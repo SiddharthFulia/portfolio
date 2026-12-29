@@ -17,9 +17,7 @@ import MediaPoster from "../media/MediaPoster";
 // size: "xl" (2x2), "wide" (2x1), "tall" (1x2), "sm" (1x1)
 export const PROJECTS = [
   { title: "Chess Platform", tag: "Live · Interactive", size: "xl", href: "/chess", media: "/media/chess.mp4", poster: "/media/chess.jpg",
-    blurb: "Stockfish 17 in WASM, 10 variants, 3,700 openings, 100k puzzles with per-user Elo, online play with clocks.", stack: ["WASM", "Web Workers", "SQLite"] },
-  { title: "Passionfruit", tag: "Production", size: "wide", href: "https://getpassionfruit.com", media: null, poster: "/media/passionfruit.jpg",
-    blurb: "100+ APIs, GA4/GSC pipelines across 200+ sites, RabbitMQ at 10K jobs/day.", stack: ["Node", "RabbitMQ", "BigQuery"] },
+    blurb: "An engine in WASM, 10 variants, 3,700 openings, 100k puzzles with per-user Elo, online play with clocks.", stack: ["WASM", "Web Workers", "SQLite"] },
   { title: "Cinema", tag: "AI · Local 5090", size: "tall", href: "/ai/video?tab=cinema", media: "/media/cinema.mp4", poster: "/media/cinema.jpg",
     blurb: "Prompt → shot list → render queue → stitched film.", stack: ["ComfyUI", "Wan", "FFmpeg"] },
   { title: "GrabPhisher", tag: "Research · Published", size: "sm", href: "https://github.com/", poster: null,
@@ -83,7 +81,7 @@ function Media({ p }) {
 
 export default function BentoProjects({ projects = PROJECTS }) {
   return (
-    <div className="grid auto-rows-[260px] grid-flow-dense grid-cols-1 gap-4 md:grid-cols-4">
+    <div className="grid auto-rows-[minmax(260px,auto)] grid-flow-dense grid-cols-1 gap-4 md:grid-cols-4">
       {projects.map((p, i) => {
         const external = p.href?.startsWith("http");
         return (
@@ -92,7 +90,8 @@ export default function BentoProjects({ projects = PROJECTS }) {
               <Media p={p} />
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg from-25% via-bg/85 via-65% to-transparent" />
               {/* pointer-events-none: hovering the text must reach the poster to play its loop */}
-              <div className="pointer-events-none relative">
+              {/* the shade follows the text, however tall it gets, so no words of the poster show behind it */}
+              <div className="pointer-events-none relative isolate before:absolute before:-inset-x-6 before:-bottom-6 before:-top-8 before:-z-10 before:bg-gradient-to-t before:from-bg/90 before:from-80% before:to-transparent">
                 <span className="eyebrow">{p.tag}</span>
                 <h3 className={`mt-2 font-bold tracking-tight text-ink-1 ${p.size === "xl" ? "text-4xl" : "text-2xl"}`}>{p.title}</h3>
                 <p className={`mt-2 text-ink-2 ${p.size === "sm" ? "text-[14px]" : "max-w-md text-[15px]"}`}>{p.blurb}</p>

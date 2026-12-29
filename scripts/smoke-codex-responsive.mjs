@@ -23,7 +23,8 @@ const BASE = `http://localhost:${PORT}`
 const ALL_GAME_SLUGS = [
   'breakout', 'space-invaders', 'asteroids', 'missile-command', 'frogger',
   'tetris', 'twenty48', 'sudoku', 'minesweeper', 'wordle',
-  'solitaire', 'blackjack', 'poker', 'baccarat', 'rummy',
+  'slitherlink', 'nurikabe', 'nonogram', 'hitori', 'masyu',
+  'kakuro', 'lights-out', 'bridges-hashi', 'peg-solitaire', 'rush-hour',
   'connect-four', 'reversi', 'checkers', 'nine-mens-morris', 'chinese-checkers',
   'pinball', 'golf', 'angry-slings', 'rope-cutter', 'line-rider',
   'flappy', 'doodle-jump', 'icy-tower', 'subway-runner', 'temple-runner',
@@ -60,7 +61,7 @@ const ignorable = (msg) => !msg || IGNORED.some((re) => re.test(msg))
 const outDir = path.resolve(process.cwd(), 'scripts', 'smoke-out')
 fs.mkdirSync(outDir, { recursive: true })
 
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const failures = []
 const startedAt = Date.now()
 

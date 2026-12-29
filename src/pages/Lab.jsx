@@ -1,5 +1,5 @@
-import { useState, useMemo, useRef, lazy, Suspense } from 'react'
-import { Link } from 'react-router-dom'
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import useQueryState from '../hooks/useQueryState'
 import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
@@ -7,8 +7,11 @@ import GlassCard from '../components/redesign/ui/GlassCard'
 import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CountUp from '../components/redesign/ui/CountUp'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
+import { CountLine } from '../components/redesign/ui/CountRoll'
 import { Arrive } from '../components/redesign/motion'
 import LabCluster from '../components/effects/momentum/LabCluster'
+import { LAB_CATEGORIES as CATEGORIES, LAB_DEMOS } from '../data/labDemos'
 
 /* ─────────────────────────────────────────────────────────────────
  * Merged Lab page — was two pages (/lab + /creative). Now one home
@@ -67,64 +70,43 @@ const CUSTOMIZERS = {
   matrix:   MatrixRainCustomizer,
 }
 
-/* ── Category taxonomy (6) — hue is a --cat-* token, used only for
- *    the small identifying dot / label on each tile. ── */
-const CATEGORIES = [
-  { id: 'motion',       label: 'Motion',       desc: 'Animations, marquees, morph & wave',   hue: 'var(--cat-eng)'  },
-  { id: 'effects',      label: 'Effects',      desc: 'Particles, shaders, glow, distortion', hue: 'var(--cat-sim)'  },
-  { id: 'interactions', label: 'Interactions', desc: 'Hover, drag, magnetic, generators',    hue: 'var(--cat-ai)'   },
-  { id: 'simulations',  label: 'Simulations',  desc: 'Physics, gravity, cellular automata',  hue: 'var(--cat-tool)' },
-  { id: 'algorithms',   label: 'Algorithms',   desc: 'Sorting, pathfinding, trees, graphs',  hue: 'var(--cat-game)' },
-  { id: 'games-data',   label: 'Games & Data', desc: 'Games, SQL, code sandboxes',           hue: 'var(--cat-eng)'  },
-]
-
-/* ── Demo registry ──
+/* ── Demos and categories: data/labDemos.js. Here, the component behind each id.
  * Each card shows a picture of the running demo (CardPicture), looked up
  * by id in data/cardPictures. A demo without one gets a tinted tile. */
-const DEMOS = [
-  // Motion (6)
-  { id: 'aurora',      cat: 'motion',       title: 'Aurora Borealis',       desc: 'Pure CSS aurora + starfield · blend-modes · zero JS.',           tags: ['CSS', 'Starfield', 'Blend'],           Comp: AuroraEffect       },
-  { id: 'morphing',    cat: 'motion',       title: 'Morphing Blob',         desc: 'Border-radius blob morphs to the mouse · frosted glass.',        tags: ['Border-radius', 'Glass', 'Mouse'],     Comp: MorphingBlob       },
-  { id: 'marquee',     cat: 'motion',       title: 'Infinite Marquee',      desc: 'Glassmorphic shimmering marquee · hover to pause.',              tags: ['Glass', 'Shimmer', 'Loop'],            Comp: InfiniteMarquee    },
-  { id: 'textanim',    cat: 'motion',       title: 'Text Animator',         desc: '8 effects · type your own text · color + speed controls.',      tags: ['8 effects', 'Custom text', 'Speed'],   Comp: TextAnimator       },
-  { id: 'neon',        cat: 'motion',       title: 'Neon Sign Text',        desc: 'CSS glow · flicker · letter-by-letter reveal.',                  tags: ['CSS Glow', 'Flicker'],                 Comp: NeonText           },
-  { id: 'wave',        cat: 'motion',       title: 'Wave Visualizer',       desc: 'Sine · triangle · square · layered wave engine on canvas.',      tags: ['Canvas', 'Sine/Tri/Sq', 'Layers'],     Comp: WaveGenerator      },
-
-  // Effects (7)
-  { id: 'warp',        cat: 'effects',      title: 'Warp Drive',            desc: 'Starfield warp · blue-shift trails · pure canvas.',              tags: ['Canvas', 'Starfield', 'Blue-shift'],   Comp: WarpSpeed          },
-  { id: 'neural',      cat: 'effects',      title: 'Neural Particles',      desc: 'Particles that repel the cursor · connective lines.',            tags: ['Canvas', 'Mouse repel'],               Comp: ParticleCanvas     },
-  { id: 'particles',   cat: 'effects',      title: 'Particle Playground',   desc: 'Attract / repel · gravity wells · pick a palette.',              tags: ['Canvas', 'Gravity wells', 'Palettes'], Comp: ParticlePlayground },
-  { id: 'glitch',      cat: 'effects',      title: 'Glitch Text',           desc: 'Type text · RGB split · VHS scanline · canvas glitch.',          tags: ['Canvas', 'RGB Split', 'VHS'],          Comp: GlitchText         },
-  { id: 'matrix',      cat: 'effects',      title: 'Matrix Rain',           desc: 'Katakana rain · canvas · that Matrix feeling.',                  tags: ['Katakana', 'Canvas'],                  Comp: MatrixRain         },
-  { id: 'fractal',     cat: 'effects',      title: 'Mandelbrot Fractal',    desc: 'Deep zoom · complex-plane fractal · pan + zoom.',            tags: ['Deep zoom', 'Complex plane'],      Comp: FractalExplorer    },
-  { id: 'holographic', cat: 'effects',      title: 'Holographic Card',      desc: '3D tilt · rainbow foil overlay · mouse tracked.',                tags: ['3D Tilt', 'Rainbow', 'Mouse'],         Comp: HolographicCard    },
-
-  // Interactions (5)
-  { id: 'thinking-orbs', cat: 'interactions', title: 'Thinking Orbs',        desc: 'UI/UX guide for AI loading states · 9 states · 2 sizes · live controls.', tags: ['AI UX', '9 states', 'MIT'],           Comp: ThinkingOrbsGallery },
-  { id: 'magnetic',    cat: 'interactions', title: 'Magnetic Button',       desc: 'Cursor pulls the button · ripple · gradient border.',            tags: ['Cursor', 'Ripple', 'Gradient'],        Comp: MagneticButton     },
-  { id: 'cube',        cat: 'interactions', title: '3D Tech Cube',          desc: 'CSS 3D cube · drag to rotate · touch friendly.',                 tags: ['CSS 3D', 'Drag', 'Touch'],             Comp: Cube3D             },
-  { id: 'gradient',    cat: 'interactions', title: 'Gradient Generator',    desc: 'Color-picker · presets · copy CSS · pick your palette.',         tags: ['Color', 'Presets', 'Copy CSS'],        Comp: GradientGenerator  },
-  { id: 'shadow',      cat: 'interactions', title: 'Shadow Generator',      desc: 'Multi-layer shadow builder · presets · copy CSS · neumorphism.', tags: ['Multi-layer', 'Presets'],              Comp: ShadowGenerator    },
-
-  // Simulations (3)
-  { id: 'solar',       cat: 'simulations',  title: 'Solar System',          desc: 'Three.js · 8 planets on orbital mechanics · rotate & zoom.',        tags: ['Three.js', 'Orbits'],                  Comp: SolarSystem3D      },
-  { id: 'gameoflife',  cat: 'simulations',  title: "Conway's Game of Life", desc: 'Cellular automaton · click cells · watch emergence.',            tags: ['Cellular', 'Emergence', 'Canvas'],     Comp: GameOfLife         },
-  { id: 'gravity',     cat: 'simulations',  title: 'N-Body Gravity',        desc: 'F=Gm₁m₂/r² · drop planets · watch field lines.',                 tags: ['Physics', 'Field lines'],              Comp: GravitySimulator   },
-
-  // Algorithms (7)
-  { id: 'sorting',     cat: 'algorithms',   title: 'Sorting Algorithms',    desc: 'Bubble · Quick · Merge · compare O(n²) with O(n log n).',     tags: ['Bubble', 'Quick', 'Merge'],            Comp: SortingVisualizer  },
-  { id: 'pathfinding', cat: 'algorithms',   title: 'Pathfinding',           desc: 'A* · BFS · DFS · draw walls · watch the shortest path.',         tags: ['A*', 'BFS', 'DFS'],                    Comp: PathfindingVisualizer },
-  { id: 'bst',         cat: 'algorithms',   title: 'Binary Search Tree',    desc: 'Insert · search · in/pre/post-order · SVG rendering.',           tags: ['Insert', 'Search', 'SVG'],             Comp: BSTVisualizer      },
-  { id: 'graph',       cat: 'algorithms',   title: 'Graph Traversal',       desc: 'BFS · DFS · queue vs stack visualised in real time.',            tags: ['BFS', 'DFS', 'Queue'],                 Comp: GraphTraversal     },
-  { id: 'rbtree',      cat: 'algorithms',   title: 'Red-Black Tree',        desc: 'Self-balancing tree · rotations · O(log n) guaranteed.',         tags: ['Self-balancing', 'Rotations'],         Comp: RedBlackTree       },
-  { id: 'heap',        cat: 'algorithms',   title: 'Heap & PQ',             desc: 'Min / max heap · sift-up · sift-down · priority-queue.',         tags: ['Min heap', 'Max heap'],                Comp: HeapVisualizer     },
-  { id: 'dp',          cat: 'algorithms',   title: 'Dynamic Programming',   desc: 'Memoisation · tabulation · LCS · Knapsack, step by step.',        tags: ['Memoise', 'LCS', 'Knapsack'],          Comp: DPVisualizer       },
-
-  // Games & Data (3)
-  { id: 'tictactoe',   cat: 'games-data',   title: 'Minimax Tic-Tac-Toe',   desc: 'Minimax + alpha-beta pruning · unbeatable AI · try to draw.',    tags: ['Minimax', 'Alpha-Beta'],               Comp: TicTacToe          },
-  { id: 'sql',         cat: 'games-data',   title: 'SQL Playground',        desc: 'SELECT · JOIN · GROUP BY · in-browser SQL engine.',              tags: ['SELECT', 'JOIN', 'GROUP BY'],          Comp: SQLPlayground      },
-  { id: 'code',        cat: 'games-data',   title: 'JavaScript REPL',       desc: 'Run JS · console.log · sandboxed · example snippets.',           tags: ['console.log', 'Sandbox'],              Comp: CodeRunner         },
-]
+const COMPONENTS = {
+  aurora:          AuroraEffect,
+  morphing:        MorphingBlob,
+  marquee:         InfiniteMarquee,
+  textanim:        TextAnimator,
+  neon:            NeonText,
+  wave:            WaveGenerator,
+  warp:            WarpSpeed,
+  neural:          ParticleCanvas,
+  particles:       ParticlePlayground,
+  glitch:          GlitchText,
+  matrix:          MatrixRain,
+  fractal:         FractalExplorer,
+  holographic:     HolographicCard,
+  'thinking-orbs': ThinkingOrbsGallery,
+  magnetic:        MagneticButton,
+  cube:            Cube3D,
+  gradient:        GradientGenerator,
+  shadow:          ShadowGenerator,
+  solar:           SolarSystem3D,
+  gameoflife:      GameOfLife,
+  gravity:         GravitySimulator,
+  sorting:         SortingVisualizer,
+  pathfinding:     PathfindingVisualizer,
+  bst:             BSTVisualizer,
+  graph:           GraphTraversal,
+  rbtree:          RedBlackTree,
+  heap:            HeapVisualizer,
+  dp:              DPVisualizer,
+  tictactoe:       TicTacToe,
+  sql:             SQLPlayground,
+  code:            CodeRunner,
+}
+const DEMOS = LAB_DEMOS.map((d) => ({ ...d, Comp: COMPONENTS[d.id] }))
 
 /* ── Loader ── */
 const Loader = () => (
@@ -182,6 +164,8 @@ const DemoFrame = ({ demo, onClose }) => {
   )
 }
 
+const DEMO_UNIT = ['demo', 'demos']
+
 /* ─────────────────────────────────────────────────────────────────
  * Main Lab page
  * ─────────────────────────────────────────────────────────────── */
@@ -199,32 +183,44 @@ const Lab = () => {
   })
   const contentRef = useRef(null)
 
-  const filtered = useMemo(() => {
+  // What the search leaves, over all categories: the row counts these.
+  const matching = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return DEMOS.filter(d => {
-      if (activeCat !== 'all' && d.cat !== activeCat) return false
-      if (!q) return true
-      return d.title.toLowerCase().includes(q) ||
-             d.desc.toLowerCase().includes(q) ||
-             d.tags.some(t => t.toLowerCase().includes(q))
-    })
-  }, [activeCat, query])
+    return DEMOS.filter(d => !q ||
+      d.title.toLowerCase().includes(q) ||
+      d.desc.toLowerCase().includes(q) ||
+      d.tags.some(t => t.toLowerCase().includes(q)))
+  }, [query])
+  const filtered = useMemo(() => matching.filter(d => activeCat === 'all' || d.cat === activeCat), [matching, activeCat])
 
   const activeDemo = openId ? DEMOS.find(d => d.id === openId) : null
 
+  // A link straight to a demo (/lab?exp=matrix, from the Workbench or a share)
+  // lands on it: the open demo sits below the whole grid, far off screen.
+  const { key: visit } = useLocation()
+  const clicked = useRef(0) // a click on a card scrolls by itself, gently
+  useEffect(() => {
+    if (!openId || Date.now() - clicked.current < 1000) return undefined
+    const t = setTimeout(() => contentRef.current?.scrollIntoView({ block: 'start' }), 120)
+    return () => clearTimeout(t)
+  }, [openId, visit])
+
   const openDemo = (id) => {
+    clicked.current = Date.now()
     setOpenId(prev => prev === id ? null : id)
     setTimeout(() => {
       contentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     }, 60)
   }
 
-  // Count per category — used in the filter chips
-  const catCounts = useMemo(() => {
-    const map = { all: DEMOS.length }
-    for (const c of CATEGORIES) map[c.id] = DEMOS.filter(d => d.cat === c.id).length
-    return map
-  }, [])
+  const catOptions = useMemo(() => [
+    { key: 'all', label: 'All', whole: true, count: matching.length, total: DEMOS.length },
+    ...CATEGORIES.map(c => ({
+      key: c.id, label: c.label, hue: c.hue,
+      count: matching.filter(d => d.cat === c.id).length,
+      total: DEMOS.filter(d => d.cat === c.id).length,
+    })),
+  ], [matching])
 
   return (
     <div className='relative isolate min-h-screen bg-bg text-ink-1'>
@@ -278,54 +274,23 @@ const Lab = () => {
               <label htmlFor='lab-search' className='block text-xs font-semibold text-ink-2 mb-1.5'>
                 Search demos
               </label>
-              <input
-                id='lab-search'
-                type='search'
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder='Try "particles", "matrix", "sort"…'
-                className='w-full sm:w-96 min-h-[44px] px-4 rounded-full bg-surface-1 border border-line text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-colors text-sm'
-              />
+              <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4'>
+                <input
+                  id='lab-search'
+                  type='search'
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder='Try "particles", "matrix", "sort"…'
+                  className='w-full sm:w-96 min-h-[44px] px-4 rounded-full bg-surface-1 border border-line text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-colors text-sm'
+                />
+                <CountLine count={filtered.length} total={DEMOS.length} unit={DEMO_UNIT} />
+              </div>
               <p className='text-caption text-ink-3 mt-1.5'>
                 Filter by title, tag or description — instant, no submit.
               </p>
             </div>
 
-            {/* Filter chips */}
-            <div>
-              <div className='block text-xs font-semibold text-ink-2 mb-1.5'>
-                Category
-              </div>
-              <div data-mo-tabs className='flex flex-wrap gap-2'>
-                {[{ id: 'all', label: 'All' }, ...CATEGORIES].map(c => {
-                  const isActive = activeCat === c.id
-                  return (
-                    <button
-                      key={c.id}
-                      type='button'
-                      aria-pressed={isActive}
-                      onClick={() => setActiveCat(c.id)}
-                      className={`inline-flex min-h-[44px] items-center gap-1.5 px-4 rounded-full text-xs font-semibold border transition-colors ${
-                        isActive
-                          ? 'bg-accent text-accent-ink border-transparent'
-                          : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
-                      }`}
-                    >
-                      {c.id !== 'all' && (
-                        <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: isActive ? 'var(--accent-ink)' : c.hue }} />
-                      )}
-                      {c.label}
-                      <span className={`font-mono text-[10px] tabular-nums ${isActive ? 'text-accent-ink/70' : 'text-ink-3'}`}>
-                        {catCounts[c.id]}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-              <p className='text-caption text-ink-3 mt-1.5'>
-                Chips filter the grid in place. Combine with search for tight matches.
-              </p>
-            </div>
+            <CategoryRail label='Category' unit={DEMO_UNIT} options={catOptions} value={activeCat} onChange={setActiveCat} />
           </Reveal>
         </div>
       </header>

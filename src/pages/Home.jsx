@@ -13,6 +13,7 @@ import BentoProjects from "../components/redesign/sections/BentoProjects";
 import FeaturedGrid from "../components/redesign/sections/FeaturedGrid";
 import ExperienceTimeline from "../components/redesign/sections/ExperienceTimeline";
 import WorkbenchIndex from "../components/redesign/sections/WorkbenchIndex";
+import PhotoSpiral from "../components/effects/photo-spiral";
 import { featuredRoutes, toolRoutes } from "../data/routes";
 
 // Stack keywords for the marquee strip under the hero. All real — each one
@@ -22,7 +23,7 @@ const STACK = [
   "Node",
   "Python",
   "Three.js",
-  "Stockfish WASM",
+  "WebAssembly",
   "MediaPipe",
   "ComfyUI",
   "FFmpeg",
@@ -35,7 +36,7 @@ const STACK = [
 // Real counts, matching what the destination pages actually show.
 const STATS = [
   { to: 55, label: "hand-coded games in Codex" },
-  { to: 30, label: "interactive lab demos" },
+  { to: 31, label: "interactive lab demos" },
   { to: 30, label: "algorithm visualisers" },
   { to: 11, label: "live NASA modules" },
 ];
@@ -46,14 +47,14 @@ const STATS = [
 // capture is ever missing.
 const FLAGSHIPS = [
   {
-    title: "Chess Engine",
+    title: "Chess",
     tag: "Live · Interactive",
     size: "xl",
     href: "/chess",
     slug: "chess",
     blurb:
-      "Stockfish 17 in WASM — variants, puzzles, clocks, saved games and piece themes, all running in the browser.",
-    stack: ["Stockfish", "WASM", "Web Workers"],
+      "Play an engine that fits your level, ten variants, puzzles and live games with friends. Then watch your game turn into a shape.",
+    stack: ["WASM", "Web Workers", "Three.js"],
   },
   {
     title: "AI Video Studio",
@@ -171,6 +172,8 @@ const Home = () => {
             ))}
           </RevealGroup>
         </section>
+
+        <PhotoSpiral />
 
         {/* 3 — BEST WORK: bento of flagships */}
         <section className="cv-auto-lg mx-auto max-w-container px-6 pb-24 md:pb-28">

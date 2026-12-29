@@ -160,8 +160,8 @@ const EFFECTS = [
       const held = await page.evaluate(() => window.__fx.frames)
       await page.waitForTimeout(700)
       ok('Pause holds it still', await page.evaluate(() => window.__fx.frames) === held)
-      await page.getByRole('button', { name: 'Geometry' }).click()
-      ok('the filter chips next to it can be clicked', await until(page, () => document.querySelector('button[aria-pressed="true"]')?.textContent === 'Geometry'))
+      await page.getByRole('radio', { name: 'Geometry, 1 topic' }).click()
+      ok('the filter row below it can be clicked', await until(page, () => document.querySelector('[role="radio"][aria-checked="true"]')?.getAttribute('aria-label') === 'Geometry, 1 topic'))
       ok('the shape links to its topic', await follows(page, page.locator('.font-mono a[href^="/algorithms/"]').first()))
     },
     calm: async (page, ok) => ok('a finished shape, nothing to pause', await until(page, () => window.__fx.last !== '') && await page.getByRole('button', { name: /building animation/ }).count() === 0) },
@@ -221,6 +221,42 @@ const EFFECTS = [
       ok('a card opens its page', await follows(page, slots.first().locator('a[href^="/"]').first()))
     },
     calm: async (page, ok) => ok('plain cards, no canvas', await page.locator('[data-genie-slot], canvas[data-genie]').count() === 0) },
+  { name: 'photo-spiral', path: '/', watch: '.ps-canvas',
+    async live(page, ok) {
+      const to = (p) => page.locator('.ps-track').evaluate((el, p) => scrollBy({ top: el.getBoundingClientRect().top + p * (el.offsetHeight - innerHeight), behavior: 'instant' }), p)
+      const size = page.viewportSize()
+      await page.setViewportSize({ width: 2560, height: 1440 }) // the section starts closest to the first screen here
+      await page.waitForTimeout(700)
+      ok('nothing is loaded before the first scroll, also on a large screen', await page.evaluate(() => !document.querySelector('.ps-stage') && !performance.getEntriesByType('resource').some((r) => /\/(Spiral|dark|light)(-small)?-\w+\.(js|webp)/.test(r.name))))
+      await page.setViewportSize(size)
+      await to(0)
+      ok('the mouth turns by itself', await moving(page))
+      ok('pointing at a picture brings it forward with its name', await (async () => {
+        await page.mouse.move(980, 330); await page.mouse.move(1000, 340, { steps: 3 })
+        return until(page, () => document.querySelector('.ps-name[data-on]')?.textContent.trim().length > 1 && document.querySelector('.ps-link').hasAttribute('href'))
+      })())
+      const href = await page.locator('.ps-link').getAttribute('href'), y = await page.evaluate(() => scrollY)
+      await page.waitForTimeout(500)
+      await page.mouse.click(1000, 340)
+      ok('a click opens its page', await until(page, (h) => location.pathname + location.search === h, href), href)
+      await page.goBack()
+      ok('Back returns to the same place', await until(page, (y) => Math.abs(scrollY - y) < 4 && !!document.querySelector('.ps-canvas'), y))
+      const before = await page.evaluate(() => window.__fx.last)
+      await to(0.5)
+      ok('scrolling falls through it', await until(page, (b) => window.__fx.last !== b && +getComputedStyle(document.querySelector('.ps-words')).opacity === 0, before))
+      await to(0.92)
+      ok('the next section shows through the opening', await until(page, () => { const s = getComputedStyle(document.querySelector('.ps-end').nextElementSibling); return +s.opacity === 1 && /radial/.test(s.webkitMaskImage) }))
+      await to(0.5)
+      ok('and is gone again further up', await until(page, () => { const s = getComputedStyle(document.querySelector('.ps-end').nextElementSibling); return +s.opacity === 0 && s.pointerEvents === 'none' }))
+      await page.locator('.ps-skip').click()
+      ok('Skip goes to Selected work', await until(page, () => { const t = document.getElementById('selected-work').getBoundingClientRect().top; return t >= 0 && t < 200 }))
+      await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+      ok('far away it is gone again', await until(page, () => !document.querySelector('.ps-canvas')))
+    },
+    async calm(page, ok) {
+      await show(page.locator('.ps-track'))
+      ok('a still picture, one screen high', await until(page, () => document.querySelector('.ps-still')?.naturalWidth > 0) && await page.evaluate(() => document.querySelector('.ps-track').offsetHeight === innerHeight && !document.querySelector('.ps-canvas')))
+    } },
 ]
 
 /* ── Run: each effect twice, live and calm, a few at a time ── */

@@ -88,7 +88,7 @@ export default function KeepAliveTab() {
       {/* Header + fire button */}
       <div className="rounded-lg border border-line bg-bg/60 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
             <ThunderboltOutlined className="text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]" />
             <h2 className="text-sm font-semibold uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">
               Keep-alive queue
@@ -124,7 +124,7 @@ export default function KeepAliveTab() {
       </div>
 
       {err && (
-        <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs font-mono">{err}</p>
+        <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs font-mono [overflow-wrap:anywhere]">{err}</p>
       )}
 
       {/* City graphs sweep — manual trigger for the monthly cron */}
@@ -132,7 +132,7 @@ export default function KeepAliveTab() {
 
       {/* Recent runs */}
       <div className="rounded-lg border border-line bg-bg/60 overflow-hidden">
-        <header className="px-4 py-2.5 border-b border-line flex items-center justify-between text-xs">
+        <header className="px-4 py-2.5 border-b border-line flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
           <span className="uppercase tracking-wider text-ink-2 font-semibold">
             Recent runs · newest first
           </span>
@@ -155,7 +155,7 @@ export default function KeepAliveTab() {
                   className="rounded-md border border-line bg-surface-1/40 p-3"
                 >
                   <div className="flex items-start justify-between gap-3 mb-2 flex-wrap">
-                    <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
                       {h.ok
                         ? <CheckCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]" />
                         : <CloseCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />}
@@ -166,7 +166,7 @@ export default function KeepAliveTab() {
                       }`}>
                         {h.reason || 'unknown'}
                       </span>
-                      <span className="text-xs font-mono text-ink-2 truncate">
+                      <span className="min-w-0 text-xs font-mono text-ink-2 [overflow-wrap:anywhere]">
                         {h.requestId || '—'}
                       </span>
                     </div>
@@ -181,7 +181,7 @@ export default function KeepAliveTab() {
                       <tbody>
                         {h.probes.map((p) => (
                           <tr key={p.path} className="border-t border-line first:border-0">
-                            <td className="py-1 text-ink-2 truncate">{p.path}</td>
+                            <td className="py-1 text-ink-2 [overflow-wrap:anywhere]">{p.path}</td>
                             <td className="py-1 text-right w-16">
                               <span className={p.ok ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'}>
                                 {p.status || 'err'}
@@ -197,7 +197,7 @@ export default function KeepAliveTab() {
                   )}
 
                   {h.probes?.some(p => !p.ok) && (
-                    <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mt-1.5 font-mono">
+                    <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mt-1.5 font-mono [overflow-wrap:anywhere]">
                       {h.probes.filter(p => !p.ok).map(p => p.error || `HTTP ${p.status}`).join(' · ')}
                     </p>
                   )}
@@ -301,7 +301,7 @@ function CityGraphsCronCard() {
     <div className="rounded-lg border border-line bg-bg/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
             <GlobalOutlined className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]" />
             <h2 className="text-sm font-bold uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
               City-graphs sweep
@@ -343,7 +343,7 @@ function CityGraphsCronCard() {
           No cities cached yet — hit <span className="font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">Run sweep now</span>.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-line">
+        <div className="overflow-x-auto show-scrollbar rounded-md border border-line">
           <table className="w-full text-[11px] font-mono">
             <thead className="bg-surface-1/40 text-ink-3 uppercase tracking-wider text-[10px]">
               <tr>

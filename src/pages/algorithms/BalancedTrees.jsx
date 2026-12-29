@@ -145,7 +145,7 @@ function TreePanel({ root, kind, title, latest }) {
         <span>{title}</span>
         <span className={`font-mono ${TONE.amber}`}>h={heightOf(root)}</span>
       </div>
-      <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
+      <svg viewBox={`0 -8 ${w} ${h + 8}`} className="w-full">
         {edges.map((e, i) => (
           <line key={i} x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y} stroke="#4b5563" strokeWidth={1.4} />
         ))}

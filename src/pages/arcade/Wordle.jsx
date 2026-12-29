@@ -11,8 +11,9 @@
 //        one available in the multiset; else gray
 //     This correctly handles duplicates (e.g. answer=CANAL, guess=NAANA
 //     highlights only the appropriate N's and A's).
-//   • Tile flip: 5 tiles flip left→right with 320ms stagger. Flip
-//     reveals the classification colour at the halfway point.
+//   • Tile flip: 5 tiles flip left→right with 320ms stagger. The colour is
+//     on the back of the tile, so a guessed tile stays turned over for good.
+//     Nothing else (border, keyboard) gives the colour away before that.
 //   • Keyboard state is aggregated across all attempts — a letter
 //     is green if ever green, else yellow if ever yellow, else gray.
 //   • Hard mode: revealed hints must be re-used in subsequent guesses.
@@ -33,7 +34,7 @@ const RULES = [
   { heading: 'Keyboard aggregation', body: 'The on-screen keyboard colours accumulate across attempts. A letter marked green never downgrades. This lets you cross out or lock in letters at a glance.' },
   { heading: 'Streaks & sharing', body: 'Your solve streak persists across sessions. A loss OR a "give up" resets it. The share button produces the classic emoji grid you can paste anywhere.' },
   { heading: 'Hard mode', body: 'When hard mode is on, every green tile MUST appear in the same position in every subsequent guess, and every yellow letter MUST be included. This bans "spam guessing" for information.' },
-  { heading: 'Difficulty', body: 'Easy gives 8 attempts, no hard-mode enforcement, and accepts obscure words. Hard turns on hard mode, only 4 attempts, and rejects any word not in the answer list. Custom exposes attempts, hard mode, and dictionary strictness.' },
+  { heading: 'Difficulty', body: 'Easy gives 8 attempts, Medium 6; both accept obscure words. Hard gives only 4, turns on hard mode, and rejects any word not in the answer list. Custom exposes attempts, hard mode, and dictionary strictness.' },
 ]
 
 const DIFFICULTIES = {
@@ -50,6 +51,7 @@ const CUSTOM_SCHEMA = {
 
 const DEFAULT_ROWS = 6
 const COLS = 5
+const FLIP_MS = 320 // one tile
 
 const KEYBOARD_ROWS = [
   ['q','w','e','r','t','y','u','i','o','p'],
@@ -180,7 +182,7 @@ export default function Wordle() {
     try { localStorage.setItem('arcade.wordle.hard', hardMode ? '1' : '0') } catch {}
   }, [hardMode])
 
-  const kbdState = useMemo(() => keyboardStateFrom(history), [history])
+  const kbdState = useMemo(() => keyboardStateFrom(flippingRow >= 0 ? history.slice(0, flippingRow) : history), [history, flippingRow])
   const hardReq  = useMemo(() => hardModeRequirements(history), [history])
 
   const showFlash = useCallback((text) => {
@@ -215,13 +217,13 @@ export default function Wordle() {
     setHistory(newHistory)
     setCurrent('')
     setFlippingRow(newHistory.length - 1)
-    // Delay outcome so tile flips finish.
-    const flipDur = COLS * 320 + 200
+    // The outcome waits until the last tile has turned.
+    const flipDur = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : COLS * FLIP_MS + 200
     flipTimer.current = setTimeout(() => {
       setFlippingRow(-1)
       if (mark === 'ggggg') {
         setStatus('won')
-        setConfetti(true)
+        setConfetti(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
         sfxRef.current.win()
         const nextStreak = streak + 1
         setStreak(nextStreak)
@@ -241,20 +243,19 @@ export default function Wordle() {
     }, flipDur)
   }, [status, paused, current, hardMode, hardReq, history, answer, showFlash, streak, best, shellCfg, ROWS, flippingRow])
 
+  // Typing goes on while a row turns; only Enter waits for it.
   const type = useCallback((ch) => {
     if (status !== 'playing' || paused) return
-    if (flippingRow >= 0) return
     if (current.length >= COLS) return
     setCurrent((c) => c + ch.toLowerCase())
     sfxRef.current.chirp()
-  }, [status, paused, current, flippingRow])
+  }, [status, paused, current])
 
   const backspace = useCallback(() => {
     if (status !== 'playing' || paused) return
-    if (flippingRow >= 0) return
     setCurrent((c) => c.slice(0, -1))
     sfxRef.current.chirp()
-  }, [status, paused, flippingRow])
+  }, [status, paused])
 
   const reset = useCallback(() => {
     clearTimeout(flipTimer.current) // a row still flipping must not end the new game
@@ -268,14 +269,12 @@ export default function Wordle() {
   }, [])
 
   const giveUp = useCallback(() => {
-    if (status !== 'playing') return
-    clearTimeout(flipTimer.current)
-    setFlippingRow(-1)
+    if (status !== 'playing' || flippingRow >= 0) return // the row may be the right word
     setStatus('over')
     sfxRef.current.death()
     setStreak(0)
     try { localStorage.setItem('arcade.wordle.streak', '0') } catch {}
-  }, [status])
+  }, [status, flippingRow])
 
   useEffect(() => {
     const onKey = (e) => {
@@ -290,7 +289,7 @@ export default function Wordle() {
 
   const shareText = useMemo(() => {
     const attempts = status === 'won' ? history.length : 'X'
-    const lines = [`Wordle · Sid Arcade  ${attempts}/${ROWS}${hardMode ? '*' : ''}`]
+    const lines = [`Wordle · Codex  ${attempts}/${ROWS}${hardMode ? '*' : ''}`]
     for (const { mark } of history) {
       lines.push(mark.split('').map((m) => MARK_TO_EMOJI[m]).join(''))
     }
@@ -358,17 +357,20 @@ export default function Wordle() {
         {/* Toggle rail */}
         <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
           <button
+            type="button"
             onClick={() => setHardMode((v) => !v)}
             disabled={history.length > 0}
+            aria-pressed={hardMode}
             title={history.length > 0 ? 'Cannot switch mid-game' : ''}
-            className={`px-3 py-1.5 rounded-lg font-semibold border transition ${hardMode ? 'bg-rose-500 text-black border-rose-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'} disabled:opacity-40 disabled:cursor-not-allowed`}
+            className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-lg font-semibold border transition ${hardMode ? 'bg-rose-500 text-black border-rose-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'} disabled:opacity-40 disabled:cursor-not-allowed`}
           >
             Hard mode: {hardMode ? 'on' : 'off'}
           </button>
           <button
+            type="button"
             onClick={giveUp}
-            disabled={status !== 'playing'}
-            className="px-3 py-1.5 rounded-lg font-semibold border bg-white/5 text-ink-1/70 border-line hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled={status !== 'playing' || flippingRow >= 0}
+            className="min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-lg font-semibold border bg-white/5 text-ink-1/70 border-line hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Give up
           </button>
@@ -399,7 +401,7 @@ export default function Wordle() {
                         letter={letter}
                         mark={mark}
                         flipping={flipping}
-                        delay={c * 320}
+                        delay={c * FLIP_MS}
                         typing={inputRow && letter && !mark}
                       />
                     )
@@ -497,20 +499,22 @@ export default function Wordle() {
   )
 }
 
+// Dark letters on the bright tiles, light ones on grey: both stay readable.
+const MARK_COLORS = {
+  g: { bg: '#22c55e', ink: '#04170b' },
+  y: { bg: '#eab308', ink: '#1c1403' },
+  x: { bg: '#3b4252', ink: '#fff' },
+}
+const MARK_WORDS = { g: 'right spot', y: 'wrong spot', x: 'not in the word' }
+
 function Tile({ letter, mark, flipping, delay, typing }) {
-  const bg =
-    mark === 'g' ? '#22c55e' :
-    mark === 'y' ? '#eab308' :
-    mark === 'x' ? '#374151' :
-    'transparent'
-  const border =
-    mark ? bg :
-    letter ? '#6b7280' :
-    '#374151'
-  const size = 56
-  const half = mark ? 'wordle-flip' : ''
+  const { bg, ink } = MARK_COLORS[mark] || { bg: 'transparent', ink: '#fff' }
+  // five tiles and their gaps always fit the card, down to a 320px phone
+  const size = 'min(56px, calc((100vw - 90px) / 5))'
   return (
     <div
+      role="img"
+      aria-label={letter ? `${letter}${mark ? `, ${MARK_WORDS[mark]}` : ''}` : 'empty'}
       style={{
         width: size, height: size,
         perspective: 600,
@@ -520,8 +524,8 @@ function Tile({ letter, mark, flipping, delay, typing }) {
         style={{
           width: '100%', height: '100%',
           transformStyle: 'preserve-3d',
-          transition: flipping ? `transform 320ms ease-in-out ${delay}ms` : undefined,
-          transform: flipping ? 'rotateX(180deg)' : 'rotateX(0deg)',
+          transition: flipping ? `transform ${FLIP_MS}ms ease-in-out ${delay}ms` : undefined,
+          transform: mark ? 'rotateX(180deg)' : 'rotateX(0deg)',
           position: 'relative',
         }}
       >
@@ -531,7 +535,7 @@ function Tile({ letter, mark, flipping, delay, typing }) {
             position: 'absolute',
             inset: 0,
             background: 'transparent',
-            border: `2px solid ${border}`,
+            border: `2px solid ${letter ? '#6b7280' : '#374151'}`,
             borderRadius: 4,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontSize: 30, fontWeight: 800, color: '#fff', textTransform: 'uppercase',
@@ -550,7 +554,7 @@ function Tile({ letter, mark, flipping, delay, typing }) {
             border: `2px solid ${bg}`,
             borderRadius: 4,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 30, fontWeight: 800, color: '#fff', textTransform: 'uppercase',
+            fontSize: 30, fontWeight: 800, color: ink, textTransform: 'uppercase',
             transform: 'rotateX(180deg)',
             backfaceVisibility: 'hidden',
             boxShadow: mark ? `0 4px 12px -6px ${bg}` : undefined,
@@ -565,23 +569,22 @@ function Tile({ letter, mark, flipping, delay, typing }) {
 
 function Key({ label, onPress, state }) {
   const wide = label === 'ENTER' || label === 'BACK'
-  const bg =
-    state === 'g' ? '#22c55e' :
-    state === 'y' ? '#eab308' :
-    state === 'x' ? '#374151' :
-    '#525252'
-  const fg = state ? '#fff' : '#e5e7eb'
+  // A letter that is out steps back; every other key stays bright.
+  const { bg, ink: fg } = state === 'x' ? { bg: '#1d212b', ink: '#8b93a5' } : MARK_COLORS[state] || { bg: '#565b6b', ink: '#fff' }
   return (
     <button
+      type="button"
+      aria-label={label === 'BACK' ? 'Delete letter' : label === 'ENTER' ? 'Enter' : `${label}${state ? `, ${MARK_WORDS[state]}` : ''}`}
       onClick={onPress}
-      className="rounded-md font-bold text-xs sm:text-sm select-none active:scale-95 transition-transform"
+      className={`rounded-md font-bold select-none active:scale-95 transition-transform ${wide ? 'text-[0.625rem]' : 'text-xs'} sm:text-sm`}
       style={{
         background: bg,
         color: fg,
-        height: 48,
-        minWidth: wide ? 56 : 30,
-        flex: wide ? '1 0 auto' : '1 1 0',
-        maxWidth: wide ? 80 : 44,
+        height: '3rem',
+        minWidth: 0,
+        padding: 0,
+        flex: wide ? '1.8 1 0' : '1 1 0',
+        maxWidth: wide ? '5rem' : '2.75rem',
         textTransform: label.length === 1 ? 'uppercase' : 'none',
         border: '1px solid rgba(255,255,255,0.06)',
         boxShadow: 'inset 0 -2px 0 rgba(0,0,0,0.25)',

@@ -18,15 +18,15 @@ import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'Slide the numbered tiles until two matching numbers touch, merging into their sum. Keep merging until you build the target tile (default 2048) — reach it and you win, but you can keep playing to chase 4096, 8192 and beyond.' },
-  { heading: 'Controls', body: 'Arrow keys or WASD slide every tile in that direction. On mobile, swipe from anywhere on the board. U or H undo the last move (limited). Space pauses. Every move causes one new 2 (or occasional 4) to spawn on a random empty cell.' },
+  { heading: 'Controls', body: 'Arrow keys or WASD slide every tile in that direction. On mobile, swipe from anywhere on the board. U or Z takes back your last moves (up to 20 on Easy, 5 on Medium, 1 on Hard). Space pauses. Every move causes one new 2 (or occasional 4) to spawn on a random empty cell.' },
   { heading: 'Scoring', body: 'Each merge adds the value of the resulting tile to your score. 4+4=8 earns 8 pts, 512+512=1024 earns 1024 pts. Best scores are tracked separately per grid size.' },
   { heading: 'Game over', body: 'When the board is full AND no adjacent tiles match in any direction, no move can be made — the game ends. Use Undo (if you have any left) or start over.' },
   { heading: 'Spawn probabilities', body: 'After every move, 90% chance the new tile is a 2, 10% chance a 4. Every spawn is on a uniformly-random empty cell.' },
-  { heading: 'Difficulty', body: 'Easy uses a 3×3 grid with generous undo and a low 1024 target. Medium is the classic 4×4 to 2048. Hard is 5×5 with target 4096 and only 1 undo. Custom exposes grid size, undo budget and target tile.' },
+  { heading: 'Difficulty', body: 'Easy uses a 3×3 grid with generous undo and a 256 target. Medium is the classic 4×4 to 2048. Hard is 5×5 with target 4096, and you can take back only one move. Custom exposes grid size, undo budget and target tile.' },
 ]
 
 const DIFFICULTIES = {
-  Easy:   { size: 3, undoBudget: 20, target: 1024 },
+  Easy:   { size: 3, undoBudget: 20, target: 256 },
   Medium: { size: 4, undoBudget: 5,  target: 2048 },
   Hard:   { size: 5, undoBudget: 1,  target: 4096 },
 }
@@ -266,12 +266,12 @@ export default function Twenty48() {
 
   useEffect(() => {
     const onKey = (e) => {
-      if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','w','a','s','d','W','A','S','D','h','H'].includes(e.key)) e.preventDefault()
+      if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','w','a','s','d','W','A','S','D'].includes(e.key)) e.preventDefault()
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') move('left')
       else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') move('right')
       else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') move('up')
       else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') move('down')
-      else if (e.key === 'u' || e.key === 'U' || e.key === 'z') undo()
+      else if (e.key === 'u' || e.key === 'U' || e.key === 'z' || e.key === 'Z') undo()
       else if (e.key === 'p' || e.key === 'P') setPaused((p) => !p)
     }
     window.addEventListener('keydown', onKey, { passive: false })
@@ -317,7 +317,6 @@ export default function Twenty48() {
       category="Puzzle"
       score={score}
       best={best}
-      level={size === 4 ? 1 : 2}
       status={status === 'won' ? 'won' : status === 'over' ? 'over' : (paused ? 'paused' : 'playing')}
       extraStats={
         <>
@@ -354,7 +353,7 @@ export default function Twenty48() {
       ownEndScreen
     >
       <div className="flex flex-col items-center gap-4 p-3 sm:p-6">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2 [&>button]:whitespace-nowrap">
           <button
             onClick={() => newGame(4)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===4 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}

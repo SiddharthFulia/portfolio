@@ -1,7 +1,7 @@
 // A line of large words that the page scroll pushes along. It stands still when
 // the page does, so it never moves next to something being read.
 //
-// <Marquee items={["React", "Three.js", "Stockfish WASM", "RabbitMQ", "ComfyUI"]} />
+// <Marquee items={["React", "Three.js", "WebAssembly", "RabbitMQ", "ComfyUI"]} />
 // <Marquee items={logos} renderItem={(l) => <img src={l.src} alt={l.alt} className="h-6" />} />
 import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "framer-motion";
 import { useRef } from "react";

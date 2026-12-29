@@ -1,20 +1,20 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { useRef, useState, useEffect } from "react";
-import { AnimatePresence, motion, useScroll, useMotionValueEvent } from "framer-motion";
-import { LockOutlined, UnlockOutlined, BulbOutlined, BulbFilled } from "@ant-design/icons";
+import { motion, useScroll, useMotionValueEvent } from "framer-motion";
+import { BulbOutlined, BulbFilled } from "@ant-design/icons";
 import sakura from "../assets/sakura.mp3";
-import { useVault } from "../contexts/VaultContext";
 import { useTheme } from "../hooks/useTheme";
 import { openPalette } from "./redesign/nav/CommandPalette";
-import { AI_HOME, AI_STUDIOS, matchAI } from "../data/aiStudios";
+import { PhoneMenu, WorkbenchMenu } from "./redesign/nav/workbench/Shell";
+import { AI_HOME } from "../data/aiStudios";
+import GlassLens, { GlassEdge, useRimLight } from "./glass/GlassLens";
 
 // Small copy of public/logo-sf.png (2 MB) for the menu bar: 44 px on screen,
 // 192 px wide so it stays sharp on dense screens.
 const LOGO_SRC = "/logo-sf-nav.webp";
 
 const Navbar = () => {
-  const { pathname, search } = useLocation();
-  const openStudio = matchAI(pathname, search).studio?.path;
+  const { pathname } = useLocation();
 
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
@@ -100,6 +100,10 @@ const Navbar = () => {
     setHidden(y > prev && y > 160 && !menuOpen && !moreOpen);
   });
 
+  const headerRef = useRef(null);
+  const linksRef = useRef(null);
+  useRimLight(headerRef);
+
   const toggleMusic = () => {
     if (!audioRef.current) return;
     if (playing) { audioRef.current.pause(); } else { audioRef.current.play(); }
@@ -114,74 +118,9 @@ const Navbar = () => {
     { to: '/contact', label: 'Contact' },
   ];
 
-  // Mega-menu groups — every section of the site. AI is its six studios.
-  // `hue` is a category CSS var from tokens.css — resolves in both themes.
-  const moreGroups = [
-    {
-      title: 'AI Studios',
-      hue: 'var(--cat-ai)',
-      // Six studios; the tools inside them live in the section's own sub-nav.
-      items: AI_STUDIOS.map((s) => ({ to: s.path, label: s.name, desc: s.blurb, active: s.path === openStudio })),
-      more: { to: AI_HOME, label: 'Open AI' },
-    },
-    {
-      title: 'Engineered',
-      hue: 'var(--cat-eng)',
-      items: [
-        { to: '/chess',       label: 'Stockfish',   desc: 'Chess engine · 10 variants · puzzles · online play' },
-        { to: '/qr',          label: 'QR Compiler', desc: 'Reed–Solomon ECC studio · artistic QRs · live scan-test · image bake-in' },
-      ],
-    },
-    {
-      title: 'Simulations',
-      hue: 'var(--cat-sim)',
-      items: [
-        { to: '/physics',     label: 'Double Pendulum', desc: 'Lagrangian chaos · phase portrait · Lyapunov · KaTeX equations' },
-        { to: '/pathfinding', label: 'City Router',     desc: 'Dijkstra · A* · 12 algorithms · 154 Indian cities · POI labels · AI recommender' },
-        { to: '/chernobyl',   label: 'Chernobyl RBMK',  desc: 'Point-kinetics · xenon poison · positive scram · AZ-5 button' },
-        { to: '/atoms',       label: 'Atom Playground', desc: 'Bohr orbits · quantum clouds · α/β/γ decay · U-235 fission · C++ core' },
-      ],
-    },
-    {
-      title: 'Hand Gesture',
-      hue: 'var(--cat-game)',
-      items: [
-        { to: '/runner',         label: 'Hand Runner',   desc: 'Three.js runner · lane by hand, jump by palm' },
-        { to: '/hand',           label: 'Hand Tracking', desc: '50 filters · 2-hand draw · cursor · laser' },
-        { to: '/gesture-memes',  label: 'Gesture Memes', desc: '11 gestures → cat memes · MediaPipe in-browser' },
-        { to: '/gesture-hammy',  label: 'Hammy Hamster', desc: '15 face + hand + pose gestures → hamster memes' },
-      ],
-    },
-    {
-      title: 'Toolbox',
-      hue: 'var(--cat-tool)',
-      items: [
-        { to: '/codex',      label: 'Codex',            desc: '55 hand-coded games · rulebooks · difficulty modes · real AI' },
-        { to: '/osint',      label: 'OSINT Powerhouse', desc: '31 live lookup tools · earthquakes / fires / ISS / weather alerts' },
-        { to: '/lab',        label: 'Lab',              desc: '31 interactive demos · motion · shaders · games · data viz' },
-        { to: '/algorithms', label: 'Algorithms',       desc: '30 interactive visualisers · sort · graphs · DP · trees' },
-        { to: '/science',    label: 'Explore Space',    desc: '11 NASA modules · APOD · Mars · Asteroids' },
-        { to: '/explore',    label: 'Web Playground',   desc: '9 APIs · Pokémon · Memes · Countries · Quotes' },
-        { to: '/yt-dl',      label: 'YouTube DL',       desc: 'Paste a YouTube link · get MP3 or MP4' },
-      ],
-    },
-    {
-      // Vault-gated lanes — every link here passes through <VaultGate>
-      // which prompts for the password on first visit, then keeps a JWT
-      // in localStorage (`sid-vault-token`) until expiry so subsequent
-      // clicks bypass the modal.
-      title: 'Vault',
-      hue: 'var(--fuchsia)',
-      vault: true,
-      items: [
-        { to: '/deepfake', label: 'Persona Studio', desc: 'Face-swap · voice-clone · Vault password required', vault: true },
-        { to: '/settings', label: 'Settings',        desc: "Admin · Sid's monitoring panel · server / DB / queues", vault: true },
-      ],
-    },
-  ];
-
   return (
     <motion.header
+      ref={headerRef}
       layoutScroll layoutRoot // fixed: keeps the nav pill in place when the page is scrolled
       initial={false}
       animate={{ y: hidden ? -110 : 0 }}
@@ -206,8 +145,9 @@ const Navbar = () => {
         </span>
       </NavLink>
 
-      {/* Desktop nav — primary links with a sliding active pill. */}
-      <ul className='hidden lg:flex items-center gap-1 font-medium'>
+      {/* Desktop nav — primary links with a sliding active pill. The lens
+          that follows the pointer is outside the pill (GlassLens, below). */}
+      <ul ref={linksRef} className='nav-links hidden lg:flex items-center gap-1 font-medium'>
         {primaryLinks.map(l => (
           <li key={l.to}>
             <NavLink to={l.to} className="relative block rounded-full px-4 py-2 text-[14px] font-semibold text-ink-2 transition-colors hover:text-ink-1">
@@ -216,7 +156,8 @@ const Navbar = () => {
                   {isActive && (
                     <motion.span
                       layoutId="nav-pill"
-                      className="absolute inset-0 -z-10 rounded-full bg-ink-1/[0.08]"
+                      className="glass-current absolute inset-0 -z-10"
+                      style={{ borderRadius: 999 }}
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     />
                   )}
@@ -232,18 +173,20 @@ const Navbar = () => {
         {/* ⌘K command palette trigger */}
         <button
           onClick={openPalette}
-          className="flex items-center gap-2.5 rounded-full border border-line px-3 py-1.5 text-[13px] text-ink-2 transition-colors hover:border-line-strong hover:text-ink-1"
+          className="glass-btn flex items-center gap-2.5 rounded-full border px-3 py-1.5 text-[13px] text-ink-2"
         >
           <span>Everything</span>
           <kbd className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ink-2">⌘K</kbd>
+          <GlassEdge />
         </button>
 
         <button
           onClick={toggleTheme}
           aria-label='Toggle theme'
           title={theme === 'light' ? 'Switch to dark' : 'Switch to light'}
-          className="text-[13px] w-9 h-9 rounded-full flex items-center justify-center text-ink-2 transition-colors hover:text-accent hover:bg-ink-1/[0.06]">
+          className="glass-btn glass-bulb text-[13px] w-9 h-9 rounded-full flex items-center justify-center text-ink-2">
           {theme === 'light' ? <BulbFilled /> : <BulbOutlined />}
+          <GlassEdge />
         </button>
 
         {/* Mega-menu — every tool lives here now (no inline pills) */}
@@ -251,90 +194,23 @@ const Navbar = () => {
           <button
             onClick={(e) => { toggleRef.current = e.currentTarget; setMoreOpen(o => !o); }}
             aria-expanded={moreOpen}
-            className={`group text-[12px] px-3 py-1.5 rounded-full font-semibold transition-[color,background-color,border-color] flex items-center gap-1 whitespace-nowrap border ${
-              moreOpen
-                ? 'text-ink-1 bg-accent/15 border-accent/40'
-                : 'text-ink-2 hover:text-ink-1 border-line hover:border-accent/40 hover:bg-ink-1/[0.05]'
+            className={`glass-btn group text-[12px] px-3 py-1.5 rounded-full font-semibold flex items-center gap-1 whitespace-nowrap border ${
+              moreOpen ? 'glass-tint text-ink-1' : 'text-ink-2'
             }`}>
             Workbench
             <svg className={`w-3 h-3 transition-transform ${moreOpen ? 'rotate-180' : 'group-hover:translate-y-0.5'}`}
               fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
             </svg>
+            <GlassEdge />
           </button>
-          {/* Full-width horizontal mega-menu — categories side-by-side
-              so the whole surface is visible on one glance. */}
-          {moreOpen && (
-            <div
-              data-nav-menu
-              data-workshop-dropdown
-              data-lenis-prevent
-              className="glass-surface !bg-surface-1 fixed top-[72px] left-1/2 -translate-x-1/2 mt-0 rounded-card z-50 max-h-[calc(100dvh-104px)] overflow-y-auto overscroll-contain w-[min(1280px,96vw)]">
-              <VaultDropdownEntry onAction={() => setMoreOpen(false)} />
-              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-x divide-line">
-              {moreGroups.map((g) => (
-                <div key={g.title} className="p-4 min-w-0">
-                  <div className="flex items-center justify-between mb-3">
-                    <p className="eyebrow !text-[10px] font-bold flex items-center gap-1.5" style={{ color: g.hue }}>
-                      <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: g.hue }} />
-                      {g.title}
-                    </p>
-                    <span className="text-[9px] font-mono text-ink-3">
-                      {g.items.length}
-                    </span>
-                  </div>
-                  <ul className="space-y-0.5">
-                    {g.items.map(it => (
-                      <li key={it.to}>
-                        <NavLink to={it.to} onClick={() => setMoreOpen(false)}
-                          className={({ isActive }) =>
-                            `group flex flex-col px-2.5 py-1.5 rounded-md transition-[background-color,box-shadow] ${
-                              isActive || it.active
-                                ? 'bg-ink-1/[0.06] ring-1 ring-accent/40'
-                                : 'hover:bg-ink-1/[0.04]'
-                            }`}>
-                          {({ isActive }) => (
-                            <>
-                              <span className={`text-[13px] font-semibold transition-colors inline-flex items-start flex-wrap gap-1.5 leading-tight ${
-                                isActive ? 'text-ink-1' : 'text-ink-1/90 group-hover:text-ink-1'
-                              }`}>
-                                {it.label}
-                                {it.vault && (
-                                  <LockOutlined
-                                    className="text-[9px] shrink-0 mt-1"
-                                    style={{ color: 'var(--fuchsia)' }}
-                                    title="Vault password required" />
-                                )}
-                              </span>
-                              <span className="text-[10px] leading-snug text-ink-3">
-                                {it.desc}
-                              </span>
-                            </>
-                          )}
-                        </NavLink>
-                      </li>
-                    ))}
-                    {g.more && (
-                      <li>
-                        <NavLink end to={g.more.to} onClick={() => setMoreOpen(false)}
-                          className="group mt-1.5 inline-flex min-h-[36px] items-center gap-1.5 px-2.5 text-[13px] font-semibold text-accent">
-                          {g.more.label}
-                          <span aria-hidden className="transition-transform duration-200 group-hover:translate-x-1">→</span>
-                        </NavLink>
-                      </li>
-                    )}
-                  </ul>
-                </div>
-              ))}
-              </div>
-            </div>
-          )}
+          <WorkbenchMenu open={moreOpen} onClose={() => setMoreOpen(false)} toggleRef={toggleRef} />
         </div>
 
         <a href="/resume.pdf" target="_blank" rel="noreferrer"
-          className="text-[13px] px-4 py-1.5 rounded-full bg-accent text-accent-ink font-semibold whitespace-nowrap
-                     transition-shadow hover:shadow-[0_0_24px_-6px_var(--accent)]">
+          className="glass-btn glass-amber text-[13px] px-4 py-1.5 rounded-full font-semibold whitespace-nowrap">
           Resume
+          <GlassEdge />
         </a>
         <MusicBtn playing={playing} toggleMusic={toggleMusic} />
       </div>
@@ -344,94 +220,25 @@ const Navbar = () => {
         <MusicBtn playing={playing} toggleMusic={toggleMusic} />
         <button onClick={(e) => { toggleRef.current = e.currentTarget; setMenuOpen(o => !o); }}
           aria-label='Menu' aria-expanded={menuOpen}
-          className="w-11 h-11 flex flex-col items-center justify-center gap-1.5 rounded-full transition-colors border border-line bg-ink-1/[0.04] hover:bg-ink-1/[0.08]">
+          className="glass-btn w-11 h-11 flex flex-col items-center justify-center gap-1.5 rounded-full border">
           <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-transform duration-300 ${menuOpen ? 'rotate-45 translate-y-[4px]' : ''}`} />
           <span className={`block w-5 h-0.5 rounded-full bg-ink-2 transition-transform duration-300 ${menuOpen ? '-rotate-45 -translate-y-[4px]' : ''}`} />
+          <GlassEdge />
         </button>
       </div>
 
-      {/* Mobile menu — slides down from the top with a subtle ease + fades
-          out on close. Every link renders at once (grouped flat list); the
-          panel itself scrolls because 35+ links are taller than a phone. */}
-      <AnimatePresence>
-        {menuOpen && (
-          <motion.div
-            key="menu"
-            data-nav-menu
-            data-lenis-prevent
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="glass-surface !bg-surface-1 fixed top-[72px] left-3 right-3 z-50 py-4 px-5 flex flex-col gap-1 rounded-3xl
-              max-h-[calc(100dvh-88px)] sm:max-h-[calc(100dvh-104px)] overflow-y-auto overscroll-contain">
-
-          {/* Vault control — same as the desktop dropdown entry */}
-          <div className="px-2 pt-2">
-            <VaultDropdownEntry onAction={() => setMenuOpen(false)} />
-          </div>
-
-          {/* Main pages — the only "always visible" links now */}
-          <div className="eyebrow !text-[10px] font-semibold px-2 pt-3 pb-1">Pages</div>
-          {primaryLinks.map(l => (
-            <NavLink key={l.to} to={l.to} onClick={() => setMenuOpen(false)} className={({ isActive }) =>
-              `min-h-[44px] flex items-center py-2.5 px-2 text-sm font-medium rounded-lg ${isActive ? 'text-accent bg-accent/10' : 'text-ink-2'}`}>
-              {l.label}
-            </NavLink>
-          ))}
-
-          {/* AI Studios + Play groups */}
-          {moreGroups.map(g => (
-            <div key={g.title}>
-              <div className="eyebrow !text-[10px] font-bold px-2 pt-3 pb-1 flex items-center gap-1.5" style={{ color: g.hue }}>
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: g.hue }} />
-                {g.title}
-              </div>
-              {g.items.map(it => (
-                <NavLink key={it.to} to={it.to} onClick={() => setMenuOpen(false)} className={({ isActive }) =>
-                  `flex flex-col min-h-[44px] justify-center py-2.5 px-2 rounded-lg ${isActive || it.active
-                    ? 'text-accent bg-accent/10'
-                    : 'text-ink-2'
-                  }`}>
-                  <span className="text-sm font-medium inline-flex items-center gap-1.5">
-                    {it.label}
-                    {it.vault && (
-                      <LockOutlined className="text-[10px]" style={{ color: 'var(--fuchsia)' }}
-                        title="Vault password required" />
-                    )}
-                  </span>
-                  <span className="text-[11px] text-ink-3">{it.desc}</span>
-                </NavLink>
-              ))}
-            </div>
-          ))}
-
-          <div className="flex items-center gap-2 mt-3">
-            <a href="/resume.pdf" target="_blank" rel="noreferrer"
-              className="flex-1 text-sm px-4 py-2.5 rounded-full bg-accent text-accent-ink font-semibold text-center min-h-[44px] flex items-center justify-center">
-              Resume
-            </a>
-            <button
-              onClick={toggleTheme}
-              aria-label='Toggle theme'
-              className="w-11 h-11 rounded-full flex items-center justify-center border border-line text-ink-2">
-              {theme === 'light' ? <BulbFilled /> : <BulbOutlined />}
-            </button>
-          </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <PhoneMenu open={menuOpen} onClose={() => setMenuOpen(false)} toggleRef={toggleRef}
+        pages={primaryLinks} theme={theme} toggleTheme={toggleTheme} />
       </nav>
+      <GlassLens row={linksRef} />
     </motion.header>
   );
 };
 
 const MusicBtn = ({ playing, toggleMusic }) => (
   <button onClick={toggleMusic}
-    className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-[color,background-color,border-color] duration-300 shrink-0 ${
-      playing
-        ? 'bg-accent/15 text-accent'
-        : 'bg-ink-1/[0.04] text-ink-3 hover:text-ink-2 hover:bg-ink-1/[0.08]'
+    className={`glass-btn w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+      playing ? 'glass-tint glass-lit' : 'text-ink-2'
     }`}
     aria-label={playing ? 'Pause music' : 'Play music'}
     title={playing ? 'Pause music' : 'Play music'}>
@@ -450,51 +257,9 @@ const MusicBtn = ({ playing, toggleMusic }) => (
         <circle cx="8" cy="18" r="4" /><path d="M12 18V2l7 4" />
       </svg>
     )}
+    <GlassEdge />
+    <span aria-hidden className="glass-reach lg:hidden" />
   </button>
 );
-
-// Vault state entry rendered at the TOP of the Workshop dropdown.
-// Shows current lock state + a one-click login/logout button.
-// Reads from the global VaultContext so every other component reflects
-// the change without needing its own modal.
-const VaultDropdownEntry = ({ onAction }) => {
-  const { isUnlocked, openLoginModal, logout } = useVault();
-  const hue = isUnlocked ? 'var(--cat-game)' : 'var(--fuchsia)';
-  const tint = (pct) => `color-mix(in srgb, ${hue} ${pct}%, transparent)`;
-  return (
-    <div className="px-4 py-3 border-b border-line"
-      style={{ background: `linear-gradient(to right, ${tint(6)}, transparent)` }}>
-      <div className="flex items-center gap-3">
-        <span className="inline-flex w-9 h-9 rounded-xl items-center justify-center text-base ring-1"
-          style={{ background: tint(14), color: hue, '--tw-ring-color': tint(40) }}>
-          {isUnlocked ? <UnlockOutlined /> : <LockOutlined />}
-        </span>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-ink-1">
-            Vault {isUnlocked ? 'unlocked' : 'locked'}
-          </p>
-          <p className="text-[11px] text-ink-3">
-            {isUnlocked
-              ? 'Editing, deletes & private items visible'
-              : 'Log in for editing, deletes & private items'}
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            if (isUnlocked) logout();
-            else openLoginModal();
-            onAction?.();
-          }}
-          className="text-[11px] font-semibold px-3 py-1.5 min-h-[36px] rounded-lg whitespace-nowrap transition-opacity hover:opacity-85 ring-1"
-          style={isUnlocked
-            ? { background: tint(14), color: hue, '--tw-ring-color': tint(40) }
-            : { background: hue, color: 'var(--surface-1)', '--tw-ring-color': tint(40) }}
-        >
-          {isUnlocked ? 'Log out' : 'Unlock'}
-        </button>
-      </div>
-    </div>
-  );
-};
 
 export default Navbar;

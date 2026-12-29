@@ -4,8 +4,13 @@
 //   SKIP_BUILD=1 node scripts/capture-media.mjs    reuse existing dist/
 //   FILTER=chess node scripts/capture-media.mjs    only targets whose slug matches
 //   POSTERS_ONLY=1 node scripts/capture-media.mjs  skip the video loops
-//   GAME_LOOPS=1 node scripts/capture-media.mjs    also record loops for the
-//                                                  55 Codex games (slow)
+//   GAMES=1 node scripts/capture-media.mjs         also the posters of the
+//                                                  55 Codex games
+//   GAME_LOOPS=1 node scripts/capture-media.mjs    games with loops (slow)
+//
+// Games are left out unless asked for: their pictures in public/media were
+// taken in the middle of real play, and this script only starts a game and taps
+// the arrow keys. Add FILTER=codex-<slug> to do one new game.
 //
 // What it produces (public/media/):
 //   {slug}.dark.webp   1600×1000 poster, dark theme (full settle + game kick)
@@ -20,12 +25,9 @@
 //     has one (so a moved page keeps its files), otherwise a slug of its path
 //   - every science/explore sub-module (posters only)
 //   - every Codex game in src/components/arcade/gameRegistry.js at
-//     /codex/<slug> → codex-<slug>. Posters only by default (GAME_LOOPS=1 to
-//     record); the dark poster is nudged into motion first (Start/Play click,
-//     Enter/Space).
-//   - passionfruit: a still of https://getpassionfruit.com, one theme. If the
-//     site is unreachable the script writes a branded SVG cover instead and
-//     points the manifest at it.
+//     /codex/<slug> → codex-<slug>, with GAMES=1 or GAME_LOOPS=1. The dark
+//     poster is nudged into motion first (Start/Play click, Enter). Never
+//     Space: it is the pause key in most games.
 //
 // Needs ffmpeg on PATH (poster png→webp conversion + loop encoding) and
 // the playwright devDependency (chromium).
@@ -49,6 +51,7 @@ const BASE = `http://localhost:${PORT}`
 const SKIP_BUILD = process.env.SKIP_BUILD === '1'
 const POSTERS_ONLY = process.env.POSTERS_ONLY === '1'
 const GAME_LOOPS = process.env.GAME_LOOPS === '1'
+const GAMES = GAME_LOOPS || process.env.GAMES === '1'
 const FILTER = process.env.FILTER || ''
 const LOOP_SECONDS = 5
 const MAX_VIDEO_BYTES = 1.5 * 1024 * 1024
@@ -70,7 +73,7 @@ const slugify = (p) =>
   p.replace(/^\//, '').replace(/[?=&/]+/g, '-').replace(/-+$/, '') || 'home'
 
 // Detail pages that live behind URL params, so they never appear in
-// routes.js — ids mirror the MODULES tables in Science.jsx / Explore.jsx.
+// routes.js — ids mirror the lists in src/data/modules.js.
 // Posters only: a still is enough for a detail tile, and 20 extra loops
 // would double the runtime.
 const SUB_MODULES = [
@@ -79,12 +82,6 @@ const SUB_MODULES = [
   ...['pokedex', 'rickmorty', 'launches', 'mtg', 'memes', 'food', 'dogs', 'countries', 'quotes']
     .map((id) => ({ path: `/explore/${id}`, title: `Explore · ${id}` })),
 ].map((t) => ({ ...t, postersOnly: true }))
-
-// Off-site surfaces that still get a poster tile (no loop — we don't
-// record third-party sites, just grab a still).
-const EXTERNAL = [
-  { slug: 'passionfruit', url: 'https://getpassionfruit.com', title: 'Passionfruit', postersOnly: true },
-]
 
 function buildTargets() {
   const seen = new Set()
@@ -95,16 +92,11 @@ function buildTargets() {
     seen.add(slug)
     targets.push({ slug, url: r.path, title: r.title, kind: 'route' })
   }
-  for (const g of parseGames()) {
+  for (const g of GAMES ? parseGames() : []) {
     const slug = `codex-${g.slug}`
     if (seen.has(slug)) continue
     seen.add(slug)
     targets.push({ slug, url: `/codex/${g.slug}`, title: g.title, kind: 'game', postersOnly: !GAME_LOOPS })
-  }
-  for (const e of EXTERNAL) {
-    if (seen.has(e.slug)) continue
-    seen.add(e.slug)
-    targets.push({ ...e, kind: 'route', external: true })
   }
   return FILTER ? targets.filter((t) => t.slug.includes(FILTER)) : targets
 }
@@ -169,13 +161,18 @@ async function settle(page, kind) {
   await sleep(kind === 'game' ? 1500 : 2500)
 }
 
-// Nudge a game into motion: visible Start/Play button, else Enter + Space,
-// then hold arrows so attract/record frames aren't a frozen board.
+// Nudge a game into motion: visible Start/Play button and Enter, then arrows so
+// record frames aren't a frozen board. Space would pause most games.
+async function resumeGame(page) {
+  const btn = page.getByRole('button', { name: 'Resume game' })
+  try { if (await btn.isVisible()) await btn.click({ timeout: 800 }) } catch { /* not paused */ }
+}
+
 async function kickGame(page) {
   const btn = page.locator('button', { hasText: /^(start|play|begin|new game)/i }).first()
   try { if (await btn.isVisible({ timeout: 800 })) await btn.click() } catch { /* no button */ }
   await page.keyboard.press('Enter').catch(() => {})
-  await page.keyboard.press('Space').catch(() => {})
+  await resumeGame(page)
 }
 
 async function wiggle(page, ms) {
@@ -184,21 +181,19 @@ async function wiggle(page, ms) {
   let i = 0
   while (Date.now() < end) {
     await page.keyboard.press(keys[i++ % keys.length]).catch(() => {})
+    await resumeGame(page)
     await sleep(350)
   }
 }
 
 async function capturePosters(browser, target) {
   const posters = {}
-  // External sites don't know our theme key — one still is enough, and both
-  // manifest slots point at it so MediaPoster never 404s in light mode.
-  const themes = target.external ? ['dark'] : ['dark', 'light']
-  for (const theme of themes) {
+  for (const theme of ['dark', 'light']) {
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, reducedMotion: 'no-preference' })
-    if (!target.external) await ctx.addInitScript(themeInit(theme))
+    await ctx.addInitScript(themeInit(theme))
     const page = await ctx.newPage()
     try {
-      await page.goto(target.external ? target.url : BASE + target.url, { timeout: 30000 })
+      await page.goto(BASE + target.url, { timeout: 30000 })
       if (theme === 'dark') {
         // full pass: wait out lazy chunks + entrance animations, nudge games
         await settle(page, target.kind)
@@ -219,30 +214,7 @@ async function capturePosters(browser, target) {
       await ctx.close()
     }
   }
-  if (target.external) posters.light = posters.dark
   return posters
-}
-
-// ── branded SVG fallback for external targets that fail to capture ────
-function writeFallbackSvg(target) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-label="${target.title}">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#f59e0b"/>
-      <stop offset=".5" stop-color="#f43f5e"/>
-      <stop offset="1" stop-color="#d946ef"/>
-    </linearGradient>
-  </defs>
-  <rect width="1600" height="1000" fill="#0a0a0e"/>
-  <rect x="2" y="2" width="1596" height="996" fill="none" stroke="#2a2a33" stroke-width="4"/>
-  <text x="110" y="560" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="150" font-weight="800" letter-spacing="-4" fill="url(#g)">${target.title}</text>
-  <text x="114" y="650" font-family="Segoe UI, Inter, system-ui, sans-serif" font-size="44" fill="#9ca3af">${target.url.replace(/^https?:\/\//, '')}</text>
-</svg>
-`
-  const file = path.join(OUT, `${target.slug}.svg`)
-  writeFileSync(file, svg)
-  const href = `/media/${target.slug}.svg`
-  return { title: target.title, poster: { dark: href, light: href } }
 }
 
 async function captureLoop(browser, target) {
@@ -301,14 +273,6 @@ async function main() {
         writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
       } catch (err) {
         console.warn(`  ! ${target.slug} failed: ${err.message}`)
-        // External sites can be offline or block headless browsers — keep
-        // the tile alive with a branded SVG cover (never clobber a poster
-        // from a previous successful run).
-        if (target.external && !manifest[target.slug]?.poster) {
-          manifest[target.slug] = writeFallbackSvg(target)
-          writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
-          console.warn(`  · wrote fallback ${target.slug}.svg`)
-        }
       }
     }
   } finally {

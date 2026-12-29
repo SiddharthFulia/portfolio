@@ -31,8 +31,8 @@ const BEST_KEY = 'sid-arcade-rhythm-best'
 const RULES = [
   { heading: 'Goal', body: 'Tap each falling note when it crosses the hit line at the bottom of the lane. Score is per-note based on how close you were to the perfect moment.' },
   { heading: 'Controls', body: 'Keyboard: D F J K L for the lanes, left to right (3, 4 or 5 of them depending on difficulty).\nTouch: the big lane buttons at the bottom. Down-press registers immediately (no click delay). Chord notes require tapping two lanes at the same instant.' },
-  { heading: 'Timing windows', body: 'Perfect (±40 ms) → 300 pts, builds combo.\nGreat (±80 ms) → 200 pts, builds combo.\nGood (±140 ms) → 100 pts, builds combo.\nMiss (outside window) → 0 pts, combo resets to 0.' },
-  { heading: 'Tracks', body: 'Neon Pulse — 100 BPM, mostly on-beat quarter notes. Easy warmup.\nRush Hour — 132 BPM, syncopated eighths, occasional chords. Medium.\nStorm Front — 156 BPM, dense triplets and fast lane alternation. Hard.' },
+  { heading: 'Timing windows', body: 'Easy / Medium / Hard:\nPerfect (±46 / 40 / 23 ms) → 300 pts.\nGreat (±91 / 80 / 46 ms) → 200 pts.\nGood (±160 / 140 / 80 ms) → 100 pts.\nEach of them builds the combo. A miss pays nothing and resets it to 0.' },
+  { heading: 'Tracks', body: 'Neon Pulse — 100 BPM, mostly on-beat quarter notes. Easy warmup.\nRush Hour — 132 BPM, syncopated eighths, occasional chords. Medium.\nStorm Front — 156 BPM, dense sixteenths and fast lane changes. Hard.\nThese are the Medium tempos. Easy plays them at 80%, Hard at 130%.' },
   { heading: 'Music', body: 'Every track is synthesised in real time via AudioContext — no external audio files. A kick + snare drum pattern on the downbeat plus a per-note melody tone tuned to the pentatonic scale.' },
   { heading: 'Combo bonus', body: 'Every 10 hits in a row on Easy (20 on Medium, 30 on Hard) raises the score multiplier, up to ×4. A single miss drops it back to ×1.' },
   { heading: 'Difficulty', body: 'Easy = slow BPM, 3 lanes, wide ±160 ms hit window, multiplier rises every 10 hits. Hard = fast BPM, 5 lanes, tight ±80 ms window, multiplier rises every 30 hits. Custom exposes BPM multiplier, lane count, hit tolerance, and combo bonus threshold.' },
@@ -69,6 +69,7 @@ const MISS_MARGIN = 40    // this far past the GOOD window = miss auto-registere
 //   0/1/2/3  hit on lane N
 //   AB       chord: hit lanes A and B simultaneously (any two digits joined)
 // Each string is interpreted at `subdiv` ms per step.
+const PENTATONIC = [0, 3, 5, 7, 10, 12, 15, 12, 10, 7, 5, 3] // semitones above the root
 const buildTrack = (rows, subdiv, melodyRoot = 220) => {
   const notes = []
   let t = 2000  // 2s intro
@@ -76,7 +77,7 @@ const buildTrack = (rows, subdiv, melodyRoot = 220) => {
   patternChars.forEach((ch, i) => {
     if (ch === '.') { t += subdiv; return } // rests take time too
     if (/[0-3]/.test(ch)) {
-      notes.push({ lane: Number(ch), t, melody: melodyRoot * Math.pow(1.05946, (i % 12)) })
+      notes.push({ lane: Number(ch), t, melody: melodyRoot * Math.pow(2, PENTATONIC[i % 12] / 12) })
     } else if (ch === '*') {
       // Chord — random two lanes on the same beat
       const a = Math.floor(Math.random() * 4)
@@ -114,7 +115,7 @@ const TRACKS = [
       '2.0.1.3.', '*..*..*.',
       '0.1.2.3.', '3210.123',
       '01.10.23', '.0.1.2.3',
-    ], 110, 261),
+    ], 60000 / 132 / 4, 261),
   },
   {
     id: 'storm',
@@ -128,7 +129,7 @@ const TRACKS = [
       '30201202', '*.1.*.3.',
       '01023012', '32.10.32',
       '01230123', '*..*..*.',
-    ], 88, 330),
+    ], 60000 / 156 / 4, 330),
   },
 ]
 
@@ -136,7 +137,12 @@ const TRACKS = [
 // chosen lane count and BPM multiplier.
 const INTRO_MS = 2000
 const fitTrack = (track, { bpmMult, laneCount }) => {
-  const at = (t) => INTRO_MS + (t - INTRO_MS) / bpmMult
+  // The drums start with the track, so the first note waits for a whole number
+  // of drum bars and every note lands on the beat.
+  const bpm = Math.round(track.bpm * bpmMult)
+  const bar = 120000 / bpm
+  const intro = bar * Math.ceil(1700 / bar)
+  const at = (t) => intro + ((t - INTRO_MS) * track.bpm) / bpm
   const taken = new Set()
   const notes = []
   track.notes.forEach((n, i) => {
@@ -145,7 +151,7 @@ const fitTrack = (track, { bpmMult, laneCount }) => {
     taken.add(`${n.t}:${lane}`)
     notes.push({ ...n, lane, t: at(n.t) })
   })
-  return { ...track, bpm: Math.round(track.bpm * bpmMult), notes, duration: at(track.duration) }
+  return { ...track, bpm, notes, duration: at(track.duration) }
 }
 
 // A note object at runtime: { id, lane, t, hit, judge, melody }
@@ -216,7 +222,8 @@ export default function RhythmTap() {
   useEffect(() => {
     if (status !== 'playing') { if (beatTimer.current) clearInterval(beatTimer.current); return }
     const stepMs = 60_000 / track.bpm / 2 // eighth note
-    let beat = Math.round((performance.now() - startAt.current) / stepMs) % 8 // carries on after a pause
+    // The first tick comes one step from now. Carries on after a pause.
+    let beat = (Math.round((performance.now() - startAt.current) / stepMs) + 1) % 8
     beatTimer.current = setInterval(() => {
       const ctx = ensureAC(); if (!ctx || !soundOn) { beat = (beat + 1) % 8; return }
       const t0 = ctx.currentTime
@@ -374,13 +381,13 @@ export default function RhythmTap() {
   )
 
   const overlay = status === 'ready' ? (
-    <div className="absolute inset-0 z-30 grid place-items-center bg-black/70 backdrop-blur">
-      <div className="text-center px-6 max-w-md">
-        <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
+    <div data-lenis-prevent className="absolute inset-0 z-30 flex overflow-y-auto bg-black/70 backdrop-blur">
+      <div className="m-auto text-center px-4 py-3 sm:px-6 max-w-md">
+        <h2 className="text-2xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
           Feel the beat
         </h2>
-        <p className="text-ink-1/70 mb-4">Tap when notes cross the hit line. {LANES} lanes: {LANE_LABELS.slice(0, LANES).join(' ')}.</p>
-        <div className="grid gap-2 mb-6">
+        <p className="text-ink-1/70 text-[13px] leading-snug sm:text-base mb-3 sm:mb-4">Tap when notes cross the hit line. {LANES} lanes: {LANE_LABELS.slice(0, LANES).join(' ')}.</p>
+        <div className="grid gap-2 mb-3 sm:mb-6">
           {TRACKS.map((t, i) => (
             <button
               key={t.id}
@@ -389,7 +396,7 @@ export default function RhythmTap() {
               className={`px-4 py-2 rounded-lg border text-left transition-colors ${trackIdx === i ? 'border-fuchsia-400 bg-fuchsia-500/20 text-ink-1' : 'border-white/15 bg-white/5 text-ink-1/80 hover:border-white/30'}`}
             >
               <div className="font-bold">{t.name}</div>
-              <div className="text-xs text-ink-1/50">{t.bpm} BPM · {t.notes.length} notes · {'★'.repeat(t.difficulty)}</div>
+              <div className="text-xs text-ink-1/50">{Math.round(t.bpm * cfg.bpmMult)} BPM · {t.notes.length} notes · {'★'.repeat(t.difficulty)}</div>
             </button>
           ))}
         </div>
@@ -399,8 +406,8 @@ export default function RhythmTap() {
       </div>
     </div>
   ) : status === 'over' ? (
-    <div className="absolute inset-0 z-30 grid place-items-center bg-black/85 backdrop-blur">
-      <div className="text-center px-6">
+    <div data-lenis-prevent className="absolute inset-0 z-30 flex overflow-y-auto bg-black/85 backdrop-blur">
+      <div className="m-auto text-center px-4 py-3 sm:px-6">
         <h2 className="text-4xl font-bold text-cyan-300 mb-2">Track complete</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-left">
           <div><div className="text-[10px] uppercase text-ink-1/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>

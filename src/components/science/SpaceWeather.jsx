@@ -127,7 +127,7 @@ const EventCard = ({ event, type }) => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: sev.color, boxShadow: `0 0 6px ${sev.color}` }} />
-            <p className="text-ink-1 text-sm font-semibold truncate">{title}</p>
+            <p className="text-ink-1 text-sm font-semibold truncate" title={title}>{title}</p>
           </div>
           <p className="text-ink-3 text-xs mt-0.5">{meta}</p>
           <p className="text-ink-3 text-[10px] font-mono mt-1">{timeStr}</p>
@@ -236,10 +236,12 @@ const SpaceWeather = () => {
           <div>
             <SectionHeader>Feed selector</SectionHeader>
             <FilterChips
+              label="Feed"
+              unit={['event', 'events']}
               options={[
-                { key: 'flares', label: 'Solar Flares',        count: flares.length },
-                { key: 'storms', label: 'Geomagnetic Storms',  count: storms.length },
-                { key: 'cmes',   label: 'Coronal Mass Ejections', count: cmes.length },
+                { key: 'flares', label: 'Solar Flares',        count: flares.length, hue: 'var(--cat-ai)' },
+                { key: 'storms', label: 'Geomagnetic Storms',  count: storms.length, hue: 'var(--cat-sim)' },
+                { key: 'cmes',   label: 'Coronal Mass Ejections', count: cmes.length, hue: 'var(--cat-eng)' },
               ]}
               value={tab}
               onChange={setTab}

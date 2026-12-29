@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { MinusOutlined, PlusOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
+import GestureHint from '../ui/GestureHint'
 import WebGLBoundary from '../WebGLBoundary'
 
 const PLANETS = [
@@ -18,6 +19,7 @@ const PLANETS = [
 const SolarSystem3D = () => {
   const mountRef = useRef()
   const zoomRef = useRef(1)
+  const nudgeRef = useRef([0, 0]) // the hint turning the system a little
 
   const zoomBy = (factor) => {
     zoomRef.current = Math.min(3, Math.max(0.4, zoomRef.current * factor))
@@ -135,9 +137,10 @@ const SolarSystem3D = () => {
       })
 
       // Smooth camera rotation from drag
-      camera.position.x = 30 * Math.sin(rotY) * Math.cos(rotX)
-      camera.position.y = 30 * Math.sin(rotX) + 10
-      camera.position.z = 30 * Math.cos(rotY) * Math.cos(rotX)
+      const turn = rotY + nudgeRef.current[0] * 0.5, tilt = rotX + nudgeRef.current[1] * 0.35
+      camera.position.x = 30 * Math.sin(turn) * Math.cos(tilt)
+      camera.position.y = 30 * Math.sin(tilt) + 10
+      camera.position.z = 30 * Math.cos(turn) * Math.cos(tilt)
       zoom += (zoomRef.current - zoom) * 0.12
       camera.position.divideScalar(zoom)
       camera.lookAt(0, 0, 0)
@@ -188,6 +191,11 @@ const SolarSystem3D = () => {
     <div className='bg-surface-1 rounded-xl overflow-hidden'>
       <div className='relative'>
         <div ref={mountRef} className='w-full cursor-grab active:cursor-grabbing' style={{ height: '520px', touchAction: 'pan-y' }} />
+        <GestureHint
+          id='lab-solar' of={mountRef} steps={['drag']} over
+          say='Drag to turn the solar system. The buttons zoom.'
+          act={(_, x, y) => { nudgeRef.current = [x, y] }}
+        />
         <div className='absolute bottom-4 right-4 flex gap-2'>
           <Button icon={<MinusOutlined />} aria-label='Zoom out' onClick={() => zoomBy(1 / 1.3)} />
           <Button icon={<PlusOutlined />} aria-label='Zoom in' onClick={() => zoomBy(1.3)} />
@@ -200,7 +208,7 @@ const SolarSystem3D = () => {
             {p.name}
           </span>
         ))}
-        <span className='ml-auto text-xs text-ink-3'>Drag to rotate · +/− to zoom · Real orbital speed ratios</span>
+        <span className='ml-auto text-xs text-ink-3'>Real orbital speed ratios</span>
       </div>
     </div>
   )

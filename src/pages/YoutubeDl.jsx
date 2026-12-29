@@ -329,14 +329,14 @@ export default function YoutubeDl() {
 
         {/* ── Stat strip ── */}
         {history.length > 0 && (
-          <div className='mb-5 grid grid-cols-3 gap-3' style={{ fontVariantNumeric: 'tabular-nums' }}>
+          <div className='mb-5 grid grid-cols-3 gap-2 sm:gap-3' style={{ fontVariantNumeric: 'tabular-nums' }}>
             <StatBubble icon={<FileTextOutlined />} label='Downloads' value={stats.total} />
             <StatBubble icon={<ThunderboltOutlined />} label='Ready'    value={stats.done} accent='emerald' />
             <StatBubble icon={<ClockCircleOutlined />} label='Pulled' value={fmtBytes(stats.bytes)} accent='amber' />
           </div>
         )}
 
-        <div className='grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5'>
+        <div className='grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5'>
           {/* ── Form + active job ── */}
           <div className='space-y-5'>
             <div className='glass-surface rounded-card p-5 sm:p-6 space-y-5'>
@@ -346,7 +346,7 @@ export default function YoutubeDl() {
                   <Input
                     size='large'
                     prefix={<LinkOutlined className='text-ink-3' />}
-                    placeholder='https://www.youtube.com/watch?v=... or https://youtu.be/...'
+                    placeholder='Paste a YouTube link'
                     value={url}
                     onChange={(e) => { setUrl(e.target.value); setFormError('') }}
                     onPressEnter={onSubmit}
@@ -448,7 +448,7 @@ export default function YoutubeDl() {
                           <span>#{j.id}</span><span>·</span><span>{j.format}</span><span>·</span><span>{fmtBytes(j.fileSize)}</span>
                           {j.duration && <><span>·</span><span>{fmtDur(j.duration)}</span></>}
                         </div>
-                        <p className='text-sm text-ink-1 font-mono truncate'>{j.title || j.url}</p>
+                        <p className='text-sm text-ink-1 font-mono line-clamp-2 [overflow-wrap:anywhere]' title={j.title || j.url}>{j.title || j.url}</p>
                       </div>
                       <a
                         href={ytdlFileUrl(j.id)}
@@ -486,7 +486,7 @@ export default function YoutubeDl() {
                         message={
                           <div className='flex items-center justify-between gap-2 flex-wrap'>
                             <span className='font-semibold'>{title}</span>
-                            <span className='text-[10px] font-mono uppercase tracking-wider opacity-70'>#{j.id} · {j.format} · {j.quality}</span>
+                            <span className='min-w-0 text-[10px] font-mono uppercase tracking-wider opacity-70 [overflow-wrap:anywhere]'>#{j.id} · {j.format} · {j.quality}</span>
                           </div>
                         }
                         description={
@@ -534,10 +534,10 @@ export default function YoutubeDl() {
                   {inFlightJobs.map(j => (
                     <li key={j.id} className='rounded-lg border border-line bg-bg/40 p-3'>
                       <div className='flex items-center justify-between gap-2 mb-1.5'>
-                        <span className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format} · {j.quality}</span>
+                        <span className='min-w-0 [overflow-wrap:anywhere] text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format} · {j.quality}</span>
                         <StatusTag status={j.status} />
                       </div>
-                      <p className='text-xs text-ink-1 font-mono truncate'>{j.title || j.url}</p>
+                      <p className='text-xs text-ink-1 font-mono line-clamp-2 [overflow-wrap:anywhere]' title={j.title || j.url}>{j.title || j.url}</p>
                       <Bar pct={j.progress} className='mt-2' />
                       <div className='flex items-center justify-between mt-1.5 text-[10px] font-mono text-ink-3 tabular-nums'>
                         <span>{j.status === 'queued' ? (j.worker === 'home' ? <WorkerWait inline className='font-sans' /> : 'Waiting for a free worker…') : <Roll quiet value={`${j.progress || 0}%`} />}</span>
@@ -609,11 +609,11 @@ export default function YoutubeDl() {
               <ul className='space-y-2'>
                 {history.map(j => (
                   <li key={j.id} className='rounded-lg border border-line bg-bg/40 p-3 hover:border-line-strong transition-colors'>
-                    <div className='flex items-center justify-between mb-1'>
-                      <span className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format}</span>
+                    <div className='flex items-center justify-between gap-2 mb-1'>
+                      <span className='min-w-0 [overflow-wrap:anywhere] text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format}</span>
                       <StatusTag status={j.status} />
                     </div>
-                    <p className='text-xs text-ink-1 font-mono truncate'>{j.title || j.url}</p>
+                    <p className='text-xs text-ink-1 font-mono line-clamp-2 [overflow-wrap:anywhere]' title={j.title || j.url}>{j.title || j.url}</p>
                     {j.status === 'processing' && (
                       <Bar pct={j.progress} className='mt-1.5' />
                     )}
@@ -680,8 +680,8 @@ function StatBubble({ icon, label, value, accent = 'gray' }) {
     amber:   'text-accent',
   }
   return (
-    <div className='rounded-card glass-surface px-3 py-2.5'>
-      <div className='flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-ink-3'>
+    <div className='rounded-card glass-surface px-2 py-2.5 sm:px-3'>
+      <div className='flex items-center gap-1.5 text-[10px] uppercase tracking-normal text-ink-3 sm:tracking-wider'>
         {icon} {label}
       </div>
       <div className={`text-xl font-bold mt-0.5 ${accents[accent]}`}><Roll value={value} /></div>

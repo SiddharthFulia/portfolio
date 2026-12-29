@@ -9,6 +9,8 @@
 // light falls back to dark via manifest and again via onError if the file is
 // missing on disk. The ~5s muted WebM loads lazily and only plays on hover
 // (default) or while in view.
+// `frame` ({ poster, clip }, each [left, top, width] in percent of the picture)
+// brings one part close; give the box the picture's own proportions then.
 // If the manifest or slug is missing it falls back to a typographic tile,
 // so pages stay presentable before the capture script has ever run.
 import { useEffect, useRef, useState } from "react";
@@ -58,7 +60,9 @@ function FallbackTile({ title, className }) {
   );
 }
 
-export default function MediaPoster({ slug, alt = "", title, className = "", play = "hover" }) {
+const closeUp = (f) => f && { left: `${(-100 * f[0]) / f[2]}%`, top: `${(-100 * f[1]) / f[2]}%`, width: `${1e4 / f[2]}%`, height: `${1e4 / f[2]}%`, maxWidth: "none" };
+
+export default function MediaPoster({ slug, alt = "", title, className = "", play = "hover", frame }) {
   const theme = useSiteTheme();
   const reduce = useReducedMotion();
   const { entry, ready } = useMediaEntry(slug);
@@ -113,6 +117,7 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
           decoding="async"
           onError={() => setBrokenSrc(poster)}
           className="absolute inset-0 h-full w-full object-cover"
+          style={closeUp(frame?.poster)}
         />
       )}
       {video && !reduce && active && (
@@ -126,6 +131,7 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
           preload="none"
           aria-hidden
           className="absolute inset-0 h-full w-full object-cover"
+          style={closeUp(frame?.clip)}
         />
       )}
     </div>

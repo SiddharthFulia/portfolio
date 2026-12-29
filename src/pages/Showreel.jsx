@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Canvas } from "@react-three/fiber";
 import { Stars } from "@react-three/drei";
+import GestureHint from "../components/ui/GestureHint";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -213,9 +214,9 @@ export default function Showreel() {
             </button>
           </div>
 
-          <p className="mt-16 text-[10px] font-mono uppercase tracking-[0.28em] text-ink-3 motion-safe:animate-bounce" style={{ animationIterationCount: 3, animationDuration: "2.6s" }}>
-            ↓ scroll to start
-          </p>
+          <div className="mt-12 flex h-16 items-center">
+            <GestureHint id="showreel" of={containerRef} steps={["scroll"]} bare say="Scroll to start." />
+          </div>
         </div>
       </section>
 
@@ -235,12 +236,12 @@ export default function Showreel() {
             <p className="chapter-n text-[10px] font-mono uppercase tracking-[0.32em] text-ink-3 mb-4">
               Chapter <Roll value={c.n} />
             </p>
-            <div className="chapter-title flex items-start gap-4 sm:gap-6">
+            <div className="chapter-title flex flex-col items-start gap-3 sm:flex-row sm:gap-6">
               <div className={`shrink-0 mt-2 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-ink-1/[0.06] ring-1 ring-line-strong grid place-items-center text-2xl sm:text-3xl text-ink-1 ${c.glow}`}>
                 {c.icon}
               </div>
-              <div>
-                <h2 className="font-poppins font-black tracking-tight leading-[1.02] text-4xl sm:text-5xl md:text-6xl text-ink-1">
+              <div className="min-w-0">
+                <h2 className="font-poppins font-black tracking-tight leading-[1.02] text-[clamp(1.75rem,9.4vw,2.25rem)] sm:text-5xl md:text-6xl text-ink-1">
                   {c.title}
                 </h2>
                 <p className="mt-2 text-sm sm:text-base text-ink-2 inline-flex items-center gap-2">

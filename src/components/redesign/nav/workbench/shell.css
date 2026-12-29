@@ -1,0 +1,38 @@
+/* The frame the Workbench opens in. The rest is in workbench.css, which loads
+   with the contents. */
+
+/* ── Frame ──────────────────────────────────────────────────────────── */
+.wb-shade {
+  position: fixed;
+  inset: 0;
+  z-index: 53;
+  background: rgb(var(--bg-c) / 0.72);
+}
+.wb {
+  position: fixed;
+  top: calc(var(--nav-bottom) + 10px);
+  z-index: 54; /* under the header, which keeps its button in reach */
+  margin-inline: auto;
+  color: rgb(var(--ink-1-c));
+  background: rgb(var(--surface-1-c));
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 40px 100px -30px rgb(0 0 0 / 0.7), 0 4px 18px rgb(0 0 0 / 0.18);
+  overscroll-behavior: contain;
+}
+[data-theme="light"] .wb { box-shadow: 0 40px 90px -34px rgb(40 30 20 / 0.42), 0 3px 14px rgb(40 30 20 / 0.08); }
+.wb-panel {
+  left: 16px;
+  right: 16px;
+  max-width: 1560px;
+  max-height: calc(100dvh - var(--nav-bottom) - 24px);
+  overflow-y: auto;
+  border-radius: 28px;
+}
+.wb-sheet {
+  left: 10px;
+  right: 10px;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  border-radius: 26px;
+}
+.wb-wait { height: min(720px, 70dvh); }

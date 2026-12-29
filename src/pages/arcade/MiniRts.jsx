@@ -277,7 +277,9 @@ export default function MiniRts() {
     const b = s.buildings.find((b) => b.id === buildingId); if (!b) return
     const info = UNITS[unitType]
     if (s.goldFloat < info.cost.g || s.woodFloat < info.cost.w) { sfxRef.current.hit(); return }
-    if (pop.used + 1 > pop.cap) { sfxRef.current.hit(); return }
+    // Units still in training count too, or a full queue goes past the cap.
+    const queued = s.buildings.reduce((n, x) => n + (x.side === 'player' ? x.trainQueue.length : 0), 0)
+    if (pop.used + queued + 1 > pop.cap) { sfxRef.current.hit(); return }
     s.goldFloat -= info.cost.g; s.woodFloat -= info.cost.w
     b.trainQueue.push({ type: unitType, remaining: info.buildTime })
     sfxRef.current.chirp()
@@ -379,7 +381,8 @@ export default function MiniRts() {
           }
         }
         const enemyArmy = s.units.filter((u) => u.side === 'enemy' && u.type !== 'peasant')
-        if (enemyArmy.length >= 5) {
+        // A timid AI waits for a bigger army before it marches.
+        if (enemyArmy.length >= Math.max(3, Math.round(8 - cfgRef.current.aiAggro * 3))) {
           const playerTH = s.buildings.find((b) => b.side === 'player' && b.type === 'townhall' && b.hp > 0)
           if (playerTH) {
             for (const u of enemyArmy) {
@@ -803,7 +806,7 @@ export default function MiniRts() {
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Build (click to place)</div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))]">
               {['farm', 'barracks', 'tower'].map((k) => {
                 const info = BUILDINGS[k]
                 return (

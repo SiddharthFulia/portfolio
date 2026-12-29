@@ -1911,7 +1911,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
               <FieldHelp>0 = razor-sharp; 100 = full pill / dot. Applied per module, not to the whole QR.</FieldHelp>
             </Row>
             <Row label='Background image' help='Renders under the QR at a chosen opacity + blend mode. Increases visual richness but eats ECC budget.'>
-              <div className='flex items-center gap-3'>
+              <div className='flex flex-wrap items-center gap-3'>
                 <Switch checked={bgImageOn} onChange={setBgImageOn} />
                 <Upload {...uploadHandler((img) => { setBgImage(img); setBgImageOn(true) })}>
                   <Button size='small' variant='ghost' icon={<UploadOutlined />}>Upload</Button>
@@ -1927,7 +1927,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
             </Row>
 
             <Row label='Logo overlay' help='Centred image, size expressed as a % of the QR box. Beyond the ECC budget = broken scan (the panel tells you).'>
-              <div className='flex items-center gap-3'>
+              <div className='flex flex-wrap items-center gap-3'>
                 <Switch checked={logoOn} onChange={setLogoOn} />
                 <Upload {...uploadHandler((img) => { setLogoImg(img); setLogoOn(true) })}>
                   <Button size='small' variant='ghost' icon={<UploadOutlined />}>Upload</Button>
