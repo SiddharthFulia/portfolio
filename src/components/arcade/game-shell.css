@@ -288,6 +288,9 @@ body:has(> * .game-shell) { overflow-x: clip; }
 }
 .game-play {
   position: relative;
+  /* a drag over the board must not mark the words beside it */
+  -webkit-user-select: none;
+  user-select: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -300,6 +303,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
   container: stage / size;
 }
 .game-play > * { max-width: 100%; }
+.game-play :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 .game-play > :not(canvas, svg) { width: 100%; }
 .game-touch { order: 3; padding: var(--gap) var(--gap) 0; }
 .game-touch[data-off] { visibility: hidden; }
