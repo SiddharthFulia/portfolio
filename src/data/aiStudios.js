@@ -99,7 +99,7 @@ export const AI_STUDIOS = [
         parent: "realism",
         unlisted: true,
         blurb: "Every clip made with Realism, ready to watch or download.",
-        media: "realism",
+        media: "realism-library",
         keywords: "saved clips renders",
       },
       {
@@ -134,7 +134,7 @@ export const AI_STUDIOS = [
         parent: "splice",
         unlisted: true,
         blurb: "A second editor that works only in the browser.",
-        media: "edit",
+        media: "montage",
         keywords: "advanced video editor timeline openreel",
       },
       {
@@ -147,7 +147,7 @@ export const AI_STUDIOS = [
         parent: "splice",
         unlisted: true,
         blurb: "Every video you finished in the editor.",
-        media: "edit",
+        media: "archive",
         keywords: "video editor edited finished videos library exports saved download mp4 webm gif mp3",
       },
       {

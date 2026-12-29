@@ -1238,5 +1238,26 @@
       "dark": "/media/algorithms-topological-sort.dark-400.webp",
       "light": "/media/algorithms-topological-sort.light-400.webp"
     }
+  },
+  "realism-library": {
+    "title": "Realism library",
+    "poster": {
+      "dark": "/media/realism-library.dark.webp",
+      "light": "/media/realism-library.light.webp"
+    }
+  },
+  "archive": {
+    "title": "Archive",
+    "poster": {
+      "dark": "/media/archive.dark.webp",
+      "light": "/media/archive.light.webp"
+    }
+  },
+  "montage": {
+    "title": "Montage",
+    "poster": {
+      "dark": "/media/montage.dark.webp",
+      "light": "/media/montage.light.webp"
+    }
   }
 }
