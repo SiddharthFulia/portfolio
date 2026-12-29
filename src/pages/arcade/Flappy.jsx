@@ -24,10 +24,10 @@ const RULES = [
   { heading: 'Goal', body: 'Tap or press Space to flap; keep the bird alive by threading each pair of pipes. Every pipe passed scores +1. The run only ends when you hit a pipe, the ground, or the ceiling.' },
   { heading: 'Controls', body: 'Space / ↑ / W / left-click / touch — flap. Every flap sets vertical velocity to a fixed upward number; gravity pulls the bird down between flaps. P pauses. R restarts.' },
   { heading: 'Physics', body: 'Gravity accelerates you downward at ~1500 px/s². Each flap resets vertical velocity to a negative (upward) burst. Terminal fall speed is capped at 720 px/s so a long fall is still recoverable if you time the flap.' },
-  { heading: 'Pipes', body: 'Pipes spawn on a timer and scroll left at a constant speed. Every pipe has an opening of fixed height; hitting the pipe body, its rim, the ground, or the ceiling ends the run.' },
+  { heading: 'Pipes', body: 'Pipes spawn on a timer and scroll left, up to 90% faster as your score climbs. Every pipe has an opening of fixed height; hitting the pipe body, its rim, the ground, or the ceiling ends the run.' },
   { heading: 'Scaling & phases', body: 'As your score climbs, pipes come faster (interval shrinks) and the gap tightens. The day / dusk / night / dawn palette also rotates every 100 pipes so long runs stay visually interesting.' },
   { heading: 'Medals', body: 'Bronze at 4, Silver at 12, Gold at 25, Platinum at 40. Beating your local best is celebrated with a "New high score" flag on the game-over screen.' },
-  { heading: 'Difficulty', body: 'Easy widens the pipe gap to 210 px, thins pipes to one every 2 s, softens gravity, and beefs the flap. Hard tightens the gap to 130 px, spawns pipes every 1.2 s, and gives you a heavier bird. Custom exposes gap, spacing, gravity and flap strength directly.' },
+  { heading: 'Difficulty', body: 'Easy widens the pipe gap to 210 px, thins pipes to one every 2 s, and softens both gravity and the flap. Hard tightens the gap to 130 px, spawns pipes every 1.2 s, and gives you a heavier bird. Custom exposes gap, spacing, gravity and flap strength directly.' },
 ]
 
 const DIFFICULTIES = {
@@ -38,7 +38,7 @@ const DIFFICULTIES = {
 
 const CUSTOM_SCHEMA = {
   pipeGap:      { label: 'Pipe gap (px)',       min: 100, max: 260, step: 5,  default: 165 },
-  pipeInterval: { label: 'Pipe spacing (s)',    min: 0.8, max: 3.0, step: 0.1, default: 1.55 },
+  pipeInterval: { label: 'Pipe spacing (s)',    min: 0.9, max: 3.0, step: 0.1, default: 1.55 },
   gravity:      { label: 'Gravity (px/s²)',     min: 800, max: 2400, step: 50, default: 1500 },
   flap:         { label: 'Flap strength',       min: -600, max: -260, step: 10, default: -420 },
 }
@@ -101,6 +101,8 @@ export default function Flappy() {
 
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(readBest())
+  const bestRef = useRef(best)
+  bestRef.current = best
   const [status, setStatus] = useState('ready')
   const [soundOn, setSoundOn] = useState(true)
   const [gameOverInfo, setGameOverInfo] = useState(null)
@@ -271,6 +273,7 @@ export default function Flappy() {
           s.popups = s.popups.filter((p) => p.t < 0.9)
           s.shake = Math.max(0, s.shake - dt * 6)
         } else if (over) {
+          s.shake = Math.max(0, s.shake - dt * 6)
           s.bird.vy = Math.min(WORLD.maxFall, s.bird.vy + cfgRef.current.gravity * dt)
           s.bird.y += s.bird.vy * dt
           if (s.bird.y + WORLD.birdR > LOGICAL_H - WORLD.groundH) {
@@ -373,7 +376,7 @@ export default function Flappy() {
     }))
     const finalScore = s.score
     setStatus('over')
-    setGameOverInfo({ score: finalScore, medal: medalFor(finalScore) })
+    setGameOverInfo({ score: finalScore, medal: medalFor(finalScore), isBest: finalScore > 0 && finalScore > bestRef.current })
     setBest((prev) => { if (finalScore > prev) { writeBest(finalScore); return finalScore } return prev })
   }
 
@@ -393,7 +396,9 @@ export default function Flappy() {
         ) : (
           <div className="text-ink-1/50 text-sm mb-3">Keep going — 4 pipes for Bronze.</div>
         )}
-        <div className="text-ink-1/60 text-xs mb-4">Best: {best.toLocaleString()}</div>
+        <div className={`text-xs mb-4 ${gameOverInfo.isBest ? 'text-amber-300 font-semibold' : 'text-ink-1/60'}`}>
+          {gameOverInfo.isBest ? 'New high score!' : `Best: ${best.toLocaleString()}`}
+        </div>
         <button type="button" onClick={reset}
           className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-amber-400 to-rose-500 text-slate-900 hover:brightness-110 transition">
           Play again
