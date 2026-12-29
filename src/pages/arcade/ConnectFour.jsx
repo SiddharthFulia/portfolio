@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -353,16 +354,10 @@ export default function ConnectFour() {
   const difficultyLabel = depth <= 4 ? 'Easy' : depth <= 6 ? 'Medium' : depth <= 8 ? 'Hard' : 'Master'
 
   const overlay = winner ? (
-    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center pointer-events-none">
-      <div className="text-center">
-        <div className="text-4xl sm:text-5xl font-black mb-2"
-          style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          {winner === HUMAN ? 'You Win!' : winner === AI ? 'AI Wins' : 'Draw'}
-        </div>
-        <div className="text-ink-1/70 text-sm">Press Restart for another round</div>
-      </div>
+    <>
+      <GameOverlay won={winner === HUMAN} title={winner === HUMAN ? 'You win' : winner === AI ? 'The AI wins' : 'A draw'} stats={[['Your wins', wins.human], ['AI wins', wins.ai], ['Draws', wins.draws]]} action="Another round" onAction={() => resetGame(false)} />
       <Confetti active={winner === HUMAN} />
-    </div>
+    </>
   ) : null
 
   return (
