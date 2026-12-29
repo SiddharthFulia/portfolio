@@ -342,6 +342,7 @@ input.ed-track-name { height: 26px; padding: 0 6px; border: 0; border-radius: 6p
 .ed-clip-trans { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(to right, rgb(255 185 56 / 0.62), rgb(255 185 56 / 0.08)); clip-path: polygon(0 0, 100% 0, 0 100%); pointer-events: none; }
 .ed-clip-fades { position: absolute; inset: 0; pointer-events: none; }
 .ed-clip-fades path { fill: rgb(8 8 12 / 0.6); }
+[data-theme="light"] .ed-clip[data-kind="audio"] .ed-clip-fades path { fill: rgb(255 255 255 / 0.72); }
 .ed-clip-key { position: absolute; bottom: 5px; width: 8px; height: 8px; margin-left: -4px; border-radius: 2px; background: #ffb938; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6); transform: rotate(45deg); pointer-events: none; }
 .ed-trim { position: absolute; top: 0; bottom: 0; width: 11px; cursor: ew-resize; touch-action: none; display: grid; place-items: center; background: #ffb938; }
 .ed-trim::before { content: ""; width: 2px; height: 14px; border-radius: 2px; background: rgb(30 20 0 / 0.65); }
