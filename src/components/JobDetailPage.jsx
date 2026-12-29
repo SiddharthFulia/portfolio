@@ -32,9 +32,7 @@ import { Fill, Result, Roll } from './redesign/motion'
 //   backTo       — Library route to return to ("/ai/video", "/ai/video/lipsync", ...)
 //   getStatus    — async (id) => { data, error }; returns the job row
 //   renderOutput — (job) => JSX; lane-specific completed/output card
-//   renderError? — optional (job) => JSX for failed jobs (default: generic)
 //   workerOf?    — (job) => 'local' | 'cloud' | null; which GPU runs it (default: the 5090)
-//   idKey        — id field on the job ('videoId' | 'jobId' | 'imageId' | 'projectId')
 
 // Status tones — token layer only (semantic accent scale), so the chip
 // reads correctly in both themes. queued = neutral, processing = brand
@@ -84,7 +82,7 @@ const FILM = new Set(['video', 'cinema', 'lipsync', 'realism'])
 
 export default function JobDetailPage({
   lane, title, accentClass, backTo,
-  getStatus, renderOutput, renderError, idKey = 'jobId',
+  getStatus, renderOutput,
   workerOf = () => 'local',
   // hideLogs — for lanes whose logs live in a separate stream (e.g.
   // Cinema, where logs are tagged by cinemaRenderId, not the project's
@@ -224,14 +222,12 @@ export default function JobDetailPage({
           {/* hideLogs lanes show their logs (and plan) inside renderOutput, so not only when done */}
           {(status === 'completed' || (hideLogs && job)) && renderOutput && renderOutput(job)}
           {status === 'failed' && (
-            renderError ? renderError(job) : (
-              <div className="rounded-card border border-accent-rose/40 bg-accent-rose/10 p-4">
-                <p className="text-sm font-semibold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-1">{missing ? 'Job not found' : 'Generation failed'}</p>
-                <p className="text-ink-2 text-xs leading-relaxed">
-                  {missing ? 'It may have been deleted, or the link is wrong.' : job?.error || error || 'Unknown error'}
-                </p>
-              </div>
-            )
+            <div className="rounded-card border border-accent-rose/40 bg-accent-rose/10 p-4">
+              <p className="text-sm font-semibold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-1">{missing ? 'Job not found' : 'Generation failed'}</p>
+              <p className="text-ink-2 text-xs leading-relaxed">
+                {missing ? 'It may have been deleted, or the link is wrong.' : job?.error || error || 'Unknown error'}
+              </p>
+            </div>
           )}
           {(status === 'queued' || status === 'processing') && (
             <div className="rounded-card border-2 border-dashed border-line-strong py-12 flex flex-col items-center gap-2">

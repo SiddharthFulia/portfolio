@@ -44,7 +44,6 @@ export default function LipsyncDetail() {
     accentClass="text-ink-1"
     backTo="/ai/video/lipsync"
     getStatus={getLipsyncStatus}
-    idKey="jobId"
     renderOutput={(job) => <LipsyncOutput job={job} />}
   />
 }

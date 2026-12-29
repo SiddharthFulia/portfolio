@@ -83,7 +83,6 @@ export default function AudioDetail() {
     accentClass="text-ink-1"
     backTo="/ai/audio"
     getStatus={getAudioStatus}
-    idKey="jobId"
     renderOutput={(job) => <AudioOutput job={job} />}
   />
 }
