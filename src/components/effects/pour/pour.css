@@ -1,0 +1,49 @@
+/* The layer behind the footer's content (see index.jsx). */
+.pour { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.pour-box { position: sticky; top: 0; height: 100vh; height: 100lvh; max-height: 100%; }
+
+/* The quieter words of the footer stand on liquid too: 4.5:1 on every colour of
+   it and on the bare page. */
+.pour-foot { --line-strong: rgb(var(--line-c) / 0.28); }
+:root .pour-foot, [data-theme="dark"] .pour-foot { --ink-2-c: 236 232 240; --ink-3-c: 236 232 240; }
+[data-theme="light"] .pour-foot { --ink-2-c: 46 36 48; --ink-3-c: 46 36 48; }
+.pour-foot :focus-visible { outline-color: rgb(var(--ink-1-c)); }
+/* In the dark the bright rim of the surface passes behind white words: they keep a little shade of their own. */
+:root:not([data-theme="light"]) .pour-foot { text-shadow: 0 0 2px rgb(24 4 16 / 0.85), 0 0 5px rgb(24 4 16 / 0.7); }
+.pour-foot :is(.text-grad, [aria-hidden]) { text-shadow: none; }
+.pour-foot .text-grad { transition: color 260ms; }
+.pour-foot .text-grad[data-wet] { color: rgb(var(--ink-1-c)); }
+
+/* ── The still sea: the same colours and layers, painted ── */
+.pour-still {
+  --a: color-mix(in srgb, color-mix(in srgb, var(--cat-ai) 38%, var(--rose)) 60%, var(--bg));
+  --b: color-mix(in srgb, var(--rose) 44%, var(--bg));
+  --c: color-mix(in srgb, color-mix(in srgb, var(--rose) 40%, var(--fuchsia)) 32%, var(--bg));
+  --d: color-mix(in srgb, var(--fuchsia) 14%, var(--bg));
+  --rim: color-mix(in srgb, var(--cat-ai) 58%, #fff);
+  --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 60' preserveAspectRatio='none'%3E%3Cpath d='M0 30C150 0 300 0 450 30S750 60 900 30V61H0Z'/%3E%3C/svg%3E");
+  --line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 60'%3E%3Cpath d='M-9 32C150 0 300 0 450 30S750 60 909 28' fill='none' stroke='%23000' stroke-width='5'/%3E%3C/svg%3E");
+}
+[data-theme="light"] .pour-still {
+  --a: color-mix(in srgb, var(--cat-ai) 86%, #fff);
+  --b: color-mix(in srgb, var(--rose) 62%, #fff);
+  --c: color-mix(in srgb, var(--fuchsia) 58%, #fff);
+  --d: color-mix(in srgb, var(--fuchsia) 48%, #fff);
+  --rim: color-mix(in srgb, var(--cat-ai) 14%, #fff);
+}
+.pour-still > i { position: absolute; }
+.pour-sea {
+  --from: 0px;
+  inset: calc(var(--waterline) + 44px) 0 0;
+  background: radial-gradient(90% 520px at 24% 0, color-mix(in srgb, var(--cat-ai) 22%, transparent), transparent), linear-gradient(172deg, var(--a), var(--b) 26%, var(--c) 62%, var(--d) 96%);
+  -webkit-mask: var(--wave) var(--from) 0 / 900px 60px repeat-x, linear-gradient(#000 0 0) 0 60px no-repeat;
+  mask: var(--wave) var(--from) 0 / 900px 60px repeat-x, linear-gradient(#000 0 0) 0 60px no-repeat;
+}
+.pour-sea::before { content: ""; position: absolute; inset: 0 0 auto; height: 60px; background: var(--rim); -webkit-mask: var(--line) var(--from) 0 / 900px 60px repeat-x; mask: var(--line) var(--from) 0 / 900px 60px repeat-x; }
+.pour-sea:nth-of-type(2) { --from: 330px; margin-top: -26px; opacity: 0.35; }
+.pour-sea:nth-of-type(3) { --from: -260px; margin-top: -13px; opacity: 0.5; }
+.pour-stream {
+  top: 0; right: calc(max(0px, (100% - 1200px) / 2) + 24px - min(max(0px, (100% - 1200px) / 4) + 12px, 110px)); width: 11px; height: calc(var(--waterline) + 90px); transform: translateX(50%); border-radius: 0 0 6px 6px;
+  background: linear-gradient(90deg, var(--rim), transparent 34% 70%, var(--rim)), linear-gradient(var(--cat-ai), var(--rose));
+  -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent);
+}
