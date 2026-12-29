@@ -20,7 +20,6 @@ export default function StudioHeader({ title, intro, counts = [], className = ""
       <SplitHeading
         text={title}
         as="h1"
-        animateOnMount
         className="text-h2 sm:text-h1 font-extrabold tracking-tight text-ink-1"
       />
       {intro && <p className="mt-3 max-w-2xl text-body text-ink-2">{intro}</p>}

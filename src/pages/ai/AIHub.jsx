@@ -116,7 +116,6 @@ export default function AIHub() {
         <header className="grid items-end gap-x-4 gap-y-6 lg:grid-cols-12">
           <SplitHeading
             as="h1"
-            animateOnMount
             text={"Ask it, or *make\u00a0it.*"}
             className="text-[clamp(2.6rem,4.4vw,4rem)] font-extrabold leading-[1.02] tracking-tight lg:col-span-4"
           />

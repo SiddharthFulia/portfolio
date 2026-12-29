@@ -232,7 +232,6 @@ const Lab = () => {
             as='h1'
             className='text-h1 font-semibold tracking-tight text-ink-1'
             text='The interactive *lab*'
-            animateOnMount
           />
           <Reveal>
             <p className='text-ink-2 mt-5 text-body max-w-2xl lg:max-w-lg xl:max-w-2xl leading-relaxed'>

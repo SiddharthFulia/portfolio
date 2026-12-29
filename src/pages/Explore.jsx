@@ -31,7 +31,7 @@ const ModuleGrid = () => (
 )
 
 const Title = () => (
-  <SplitHeading as="h1" className="font-semibold text-ink-1" text="Nine ways to *explore*" animateOnMount />
+  <SplitHeading as="h1" className="font-semibold text-ink-1" text="Nine ways to *explore*" />
 )
 
 /* A drum to spin, or the plain grid. The title is part of both. */

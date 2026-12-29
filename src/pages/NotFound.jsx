@@ -42,7 +42,6 @@ export default function NotFound() {
         {/* Header */}
         <SplitHeading
           as="h1"
-          animateOnMount
           text="This room *doesn't exist.*"
           className="text-h1 font-bold tracking-tight"
         />
