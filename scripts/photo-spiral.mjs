@@ -24,6 +24,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ROUTES } from '../src/data/routes.js'
+import { LAB_DEMOS } from '../src/data/labDemos.js'
+import { EXPLORE_MODULES, SCIENCE_MODULES } from '../src/data/modules.js'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = path.join(ROOT, 'public')
@@ -75,10 +77,9 @@ function collect() {
   }
   const games = [...titles('src/components/arcade/gameRegistry.js', 'title')]
     .map(([id, title]) => ({ title, to: `/codex/${id}`, src: poster(`codex-${id}`), kind: 'game' }))
-  const lab = [...titles('src/pages/Lab.jsx', 'title')]
-    .map(([id, title]) => ({ title, to: `/lab?exp=${id}`, src: card('lab', id), kind: 'card' }))
-  const modules = [['science', 'src/pages/Science.jsx'], ['explore', 'src/pages/Explore.jsx']].flatMap(([group, file]) =>
-    [...titles(file, 'label')].map(([id, title]) => ({ title, to: `/${group}/${id}`, src: card(group, id) || poster(`${group}-${id}`), kind: 'card' })))
+  const lab = LAB_DEMOS.map(({ id, title }) => ({ title, to: `/lab?exp=${id}`, src: card('lab', id), kind: 'card' }))
+  const modules = [['science', SCIENCE_MODULES], ['explore', EXPLORE_MODULES]].flatMap(([group, list]) =>
+    list.map(({ id, label: title }) => ({ title, to: `/${group}/${id}`, src: card(group, id) || poster(`${group}-${id}`), kind: 'card' })))
   const repoDir = path.join(PUBLIC, 'cards', 'repos')
   const repos = (existsSync(repoDir) ? readdirSync(repoDir) : []).filter((f) => f.endsWith('-800.webp')).map((f) => {
     const id = f.slice(0, -'-800.webp'.length)
