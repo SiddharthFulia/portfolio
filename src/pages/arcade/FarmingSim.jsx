@@ -309,7 +309,7 @@ export default function FarmingSim() {
       category="Sim"
       score={gold}
       scoreLabel="Gold"
-      bestLabel="Peak gold"
+      bestLabel="Peak"
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
@@ -327,12 +327,12 @@ export default function FarmingSim() {
       extraStats={
         <div className="flex gap-6">
           <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Season</span>
-            <span className="text-lg font-bold text-emerald-300 inline-flex items-center gap-1.5"><season.Icon size={16} aria-hidden="true" />{season.name}</span>
-          </div>
-          <div className="flex flex-col">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Day</span>
             <span className="text-lg font-bold text-ink-1">{seasonDay} / 5</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Season</span>
+            <span className="text-lg font-bold text-emerald-300 inline-flex items-center gap-1.5"><season.Icon size={16} aria-hidden="true" />{season.name}</span>
           </div>
           <div className="flex flex-col">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Weather</span>
