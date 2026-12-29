@@ -11,13 +11,13 @@ import { chromium } from 'playwright';
 
 const HOME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/components/effects/machine');
 const LIT = { power: 1, front: 1, fill: 1 };
-const HERO = [384, 288]; // mm; STILL_MM in Still.jsx
+const HERO = [384, 288], TALL = [384, 352]; // mm; the same sizes stand in Still.jsx
 // name: [cue, screen, millimetres, pixels wide, state, theme]
 const PICTURES = {
   off: [0, 'shot', HERO, 1400, {}],
   on: [0, 'shot', HERO, 1400, LIT],
-  'off-tall': [0, 'tall', HERO, 1100, {}],
-  'on-tall': [0, 'tall', HERO, 1100, LIT],
+  'off-tall': [0, 'tall', TALL, 1100, {}],
+  'on-tall': [0, 'tall', TALL, 1100, LIT],
   close: [1, 'shot', [132, 108], 1100, LIT],
   apart: [3, 'shot', [484, 396], 1100, LIT],
   'blueprint-dark': [3, 'shot', [484, 396], 1100, { ink: 1 }],

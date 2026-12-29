@@ -24,8 +24,8 @@ export function HeroStill({ lit }) {
   for (const [kind, cue] of Object.entries({ shot, tall, low })) place(cue).forEach((v, i) => { style[`--${kind}-${'mxy'[i]}`] = v; });
   return (
     <picture className='mc-hero-still' style={style} aria-hidden>
-      <source media='(max-aspect-ratio: 4/5)' srcSet={lit ? onTall : offTall} />
-      <img src={lit ? on : off} width={STILL_MM * 3} height={STILL_MM * 2.25} alt='' decoding='async' fetchpriority='high' />
+      <source media='(max-aspect-ratio: 4/5)' srcSet={lit ? onTall : offTall} width={STILL_MM * 3} height={352 * 3} />
+      <img src={lit ? on : off} width={STILL_MM * 3} height={288 * 3} alt='' decoding='async' fetchpriority='high' />
     </picture>
   );
 }
