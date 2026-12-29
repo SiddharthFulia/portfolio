@@ -36,7 +36,7 @@ export const hasWebGL = () => {
 
 const Fallback = ({ reason }) => (
   <div className='w-full h-full min-h-[280px] flex items-center justify-center p-6'>
-    <div className='max-w-sm text-center space-y-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-6'>
+    <div className='mo-rise max-w-sm text-center space-y-3 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-6'>
       <div className='inline-flex items-center justify-center w-12 h-12 rounded-xl bg-amber-500/15 text-amber-300 text-lg font-bold'>
         3D
       </div>
