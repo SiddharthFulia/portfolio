@@ -137,6 +137,8 @@ export function createKit(project, { limits, draft, notes }) {
           look(media);
         } catch (err) { notice.error(err.message); }
       }
+      const songs = added.filter((a) => a.placed && a.media.kind === 'audio').map((a) => a.media.id);
+      if (songs.length) edit('Add to the timeline', (d) => ops.endWithPictures(d, songs), { merge: 'add-files' });
       askLimits();
       if (added.some((a) => a.first)) { store.select([]); player.seek(0); requestAnimationFrame(() => kit.ui?.fit()); }
       return added;
@@ -147,7 +149,12 @@ export function createKit(project, { limits, draft, notes }) {
       const best = SHAPES.reduce((a, b) => (Math.abs(Math.log(b.width / b.height / ratio)) < Math.abs(Math.log(a.width / a.height / ratio)) ? b : a));
       edit('Shape', (d) => (d.width === best.width && d.height === best.height ? d : { ...d, width: best.width, height: best.height }), { merge: 'add-files' });
     },
-    place(media, opts) { edit('Add to the timeline', (d) => ops.addMedia(d, media, { playhead: at(), ...opts })); },
+    place(media, opts) {
+      edit('Add to the timeline', (d) => {
+        const r = ops.addMedia(d, media, { playhead: at(), ...opts });
+        return media.kind === 'audio' && !allClips(d).some((c) => c.mediaId === media.id) ? { ...r, doc: ops.endWithPictures(r.doc, [media.id]) } : r;
+      });
+    },
     async removeMedia(media) {
       const used = allClips(get().doc).some((c) => c.mediaId === media.id);
       edit('Remove a file', (d) => ({

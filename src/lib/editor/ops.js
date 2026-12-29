@@ -196,6 +196,17 @@ export function addMedia(doc, media, { t, playhead = 0, trackId, onTop = false }
   return { doc: mapTrack(doc, main.id, (x) => putOn(x, { ...clip, start: end })), ids: [clip.id] };
 }
 
+/**
+ * A song is mostly longer than the film, and would go on over a black picture.
+ * New music ends with the pictures and fades out; its edge can be pulled longer.
+ */
+export function endWithPictures(doc, mediaIds) {
+  const want = new Set(mediaIds);
+  const end = Math.max(0, ...doc.tracks.filter((t) => t.kind === 'visual').flatMap((t) => t.clips).filter((c) => c.type === 'media').map(clipEnd));
+  const long = doc.tracks.filter((t) => t.kind === 'audio').flatMap((t) => t.clips).filter((c) => want.has(c.mediaId) && c.start < end - 1 && clipEnd(c) > end + 0.5);
+  return patchClips(doc, long.map((c) => c.id), (c) => ({ out: round(c.in + (end - c.start) * c.speed, 6), fadeOut: Math.min(1.5, (end - c.start) / 4) }));
+}
+
 /** Puts a text, shape, sticker or caption on top, at `t`. */
 export function addOverlay(doc, clip, { t = 0, prefer, name = 'Text' } = {}) {
   const start = frame(doc, Math.max(0, t));
