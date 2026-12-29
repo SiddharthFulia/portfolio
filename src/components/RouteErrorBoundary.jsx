@@ -69,7 +69,7 @@ export default class RouteErrorBoundary extends Component {
           </p>
 
           {/* Error message — mono diagnostic panel */}
-          <div className="glass-surface mt-8 rounded-card overflow-hidden">
+          <div className="glass-surface mt-8 rounded-card overflow-hidden mo-unfold">
             <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
               <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: 'var(--rose)' }} />
               <span className="eyebrow !text-[11px]">runtime error</span>
