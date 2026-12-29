@@ -1,101 +1,158 @@
-// APODViewer — Astronomy Picture of the Day.
+// APODViewer: NASA's Astronomy Picture of the Day.
 //
-// Composition (matches the Cosmos hub aesthetic):
-//   1. Hero strip with gradient title + subtitle
-//   2. Live stats — image date, media type, copyright, days-since-launch
-//   3. Date navigator — Prev / Next / Today / Random (chips + date picker)
-//   4. Large image (or embedded video) with click-to-zoom
-//   5. Title + copyright chip + explanation
+//   day       back, forward, any date since June 1995, today, or a lucky draw
+//   picture   on a stage lit by its own colours; a click opens it full size,
+//             to zoom and push around
+//   text      what NASA's astronomers wrote about it
+//   before    the four days before, fetched when they come near the screen
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
 import { fetchAPOD } from '../../api/nasa'
-import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FriendlyError } from './ModuleShell'
+import { ModuleHero, Stage, StageWait, SectionHeader, FriendlyError, DayBar, useDialog } from './ModuleShell'
 import { Overlay, Result } from '../redesign/motion'
+import { Bone, Button } from '../ui'
 import GestureHint from '../ui/GestureHint'
 
 const APOD_FIRST = '1995-06-16'
 const APOD_START = Date.parse(APOD_FIRST)
+const DAY = 86_400_000
 
 // NASA publishes on US Eastern time, so "today" follows that clock.
 const apodToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
-const shiftDate = (date, days) =>
-  new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)
+const shiftDate = (date, days) => new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10)
+const nice = (date, opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) => new Date(date).toLocaleDateString(undefined, { ...opts, timeZone: 'UTC' })
+const isClip = (url) => /\.(mp4|webm|mov)(\?|$)/i.test(url || '')
+// NASA's picture server makes smaller ones when asked.
+const smaller = (url, width) => (/\/dynamicimage\//.test(url) ? url.replace(/([?&])w=\d+/, `$1w=${width}`).replace(/&h=\d+/, '') : url)
 
-/* ── Fullscreen modal with wheel-zoom + drag-pan ── */
-const ImageModal = ({ src, title, onClose }) => {
-  const [zoom, setZoom] = useState(1)
-  const [pan, setPan] = useState({ x: 0, y: 0 })
-  const dragging = useRef(false)
-  const lastPos = useRef({ x: 0, y: 0 })
-  const rootRef = useRef(null)
+const between = (n, low, high) => Math.max(low, Math.min(high, n))
+
+/* ── Full size: wheel, pinch or buttons zoom, dragging moves ── */
+const ImageModal = ({ src, preview, title, onClose }) => {
+  const [view, setView] = useState({ zoom: 1, x: 0, y: 0 })
+  const [sharp, setSharp] = useState(false)
+  const root = useRef(null)
+  const fingers = useRef(new Map())
+  const moved = useRef(false)
+  useDialog(root, onClose)
+  const zoomTo = useCallback((next) => setView((v) => {
+    const zoom = between(typeof next === 'function' ? next(v.zoom) : next, 0.5, 5)
+    return { zoom, x: v.x * (zoom / v.zoom), y: v.y * (zoom / v.zoom) }
+  }), [])
 
   // Attached by hand: React's onWheel is passive, so it can't stop the page
   // behind from scrolling.
   useEffect(() => {
-    const el = rootRef.current
-    const onWheel = (e) => {
-      e.preventDefault()
-      setZoom(z => Math.max(0.5, Math.min(5, z + (e.deltaY > 0 ? -0.2 : 0.2))))
-    }
+    const el = root.current
+    const onWheel = (e) => { e.preventDefault(); zoomTo((z) => z * (e.deltaY > 0 ? 0.86 : 1.16)) }
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+  }, [zoomTo])
 
-  useEffect(() => {
-    const handler = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', handler)
-    return () => window.removeEventListener('keydown', handler)
-  }, [onClose])
+  const gap = () => { const [a, b] = [...fingers.current.values()]; return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0 }
+  const onPointerMove = (e) => {
+    const was = fingers.current.get(e.pointerId)
+    if (!was) return
+    const before = gap()
+    fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (before) { const now = gap(); zoomTo((z) => z * (now / before)); moved.current = true; return }
+    const dx = e.clientX - was.x
+    const dy = e.clientY - was.y
+    if (Math.abs(dx) + Math.abs(dy) > 1) moved.current = true
+    setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }))
+  }
+  const drop = (e) => fingers.current.delete(e.pointerId)
 
   return (
     <Overlay>
-    <div
-      ref={rootRef}
-      data-theme="dark"
-      data-lenis-prevent
-      className="!mt-0 fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
-      onClick={onClose}
-    >
-      <button
-        onClick={onClose}
-        aria-label="Close"
-        className="absolute top-4 right-4 z-50 w-10 h-10 rounded-full bg-surface-2/80 text-ink-1 hover:bg-gray-700 flex items-center justify-center text-xl font-bold transition-colors"
-      >
-        ×
-      </button>
-
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-surface-1 rounded-full px-4 py-2 border border-line">
-        <button onClick={(e) => { e.stopPropagation(); setZoom(z => Math.max(0.5, z - 0.3)) }} className="text-ink-1 hover:opacity-80 text-lg font-bold">−</button>
-        <span className="text-ink-2 text-sm min-w-[3rem] text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-        <button onClick={(e) => { e.stopPropagation(); setZoom(z => Math.min(5, z + 0.3)) }} className="text-ink-1 hover:opacity-80 text-lg font-bold">+</button>
-        <button onClick={(e) => { e.stopPropagation(); setZoom(1); setPan({ x: 0, y: 0 }) }} className="text-ink-2 hover:text-ink-1 text-xs ml-2">reset</button>
-      </div>
-
+      <div className="!mt-0 fixed inset-0 z-[60] bg-black" data-theme="dark" data-lenis-prevent>
       <div
-        className="max-w-[92vw] max-h-[92vh] cursor-grab active:cursor-grabbing"
-        onClick={(e) => e.stopPropagation()}
-        onMouseDown={(e) => { dragging.current = true; lastPos.current = { x: e.clientX, y: e.clientY } }}
-        onMouseMove={(e) => {
-          if (!dragging.current) return
-          setPan(p => ({ x: p.x + (e.clientX - lastPos.current.x), y: p.y + (e.clientY - lastPos.current.y) }))
-          lastPos.current = { x: e.clientX, y: e.clientY }
-        }}
-        onMouseUp={() => { dragging.current = false }}
-        onMouseLeave={() => { dragging.current = false }}
+        ref={root}
+        role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
+        className="absolute inset-0 flex touch-none items-center justify-center overflow-hidden !outline-none"
+        onClick={() => { if (!moved.current) onClose(); moved.current = false }}
       >
-        <img
-          src={src}
-          alt={title}
-          className="max-w-full max-h-[88vh] object-contain rounded-lg select-none"
-          style={{ transform: `scale(${zoom}) translate(${pan.x / zoom}px, ${pan.y / zoom}px)` }}
-          draggable={false}
-        />
-      </div>
+        <div
+          className="cursor-grab active:cursor-grabbing"
+          onClick={(e) => e.stopPropagation()}
+          onDoubleClick={() => (view.zoom > 1 ? setView({ zoom: 1, x: 0, y: 0 }) : zoomTo(2.5))}
+          onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY }) }}
+          onPointerMove={onPointerMove} onPointerUp={drop} onPointerCancel={drop}
+          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.zoom})` }}
+        >
+          <div className="relative">
+            <img src={preview} alt={sharp ? '' : title} draggable={false} className="max-h-[100dvh] max-w-[100vw] select-none object-contain" />
+            <img src={src} alt={title} draggable={false} onLoad={() => setSharp(true)} className={`absolute inset-0 h-full w-full select-none object-contain transition-opacity duration-300 ${sharp ? '' : 'opacity-0'}`} />
+          </div>
+        </div>
 
-      <p className="absolute top-4 left-4 text-ink-1/80 text-sm font-medium max-w-xs truncate" title={title}>{title}</p>
-    </div>
+        <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/75 p-1.5 ring-1 ring-white/20" onClick={(e) => e.stopPropagation()}>
+          <Button variant="subtle" aria-label="Zoom out" className="min-h-[44px] !w-11 !rounded-full !p-0 !text-xl" onClick={() => zoomTo((z) => z / 1.35)}>−</Button>
+          <span className="w-16 text-center text-body tabular-nums text-ink-1" aria-live="polite">{Math.round(view.zoom * 100)}%</span>
+          <Button variant="subtle" aria-label="Zoom in" className="min-h-[44px] !w-11 !rounded-full !p-0 !text-xl" onClick={() => zoomTo((z) => z * 1.35)}>+</Button>
+          <Button variant="subtle" className="min-h-[44px] !rounded-full !px-4" onClick={() => setView({ zoom: 1, x: 0, y: 0 })}>Reset</Button>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/75 text-white ring-1 ring-white/20 transition-colors hover:bg-black">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="h-5 w-5"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      </div>
     </Overlay>
+  )
+}
+
+/* ── The days before: asked one after the other, and only when they are near ── */
+const DaysBefore = ({ date, onPick }) => {
+  const root = useRef(null)
+  const [near, setNear] = useState(false)
+  const [found, setFound] = useState({})
+  const days = [1, 2, 3, 4].map((n) => shiftDate(date, -n)).filter((d) => d >= APOD_FIRST)
+  const list = days.join()
+
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect() } }, { rootMargin: '300px 0px' })
+    io.observe(root.current)
+    return () => io.disconnect()
+  }, [])
+  useEffect(() => {
+    if (!near) return undefined
+    const stop = new AbortController()
+    ;(async () => {
+      for (const day of list.split(',').filter(Boolean)) {
+        const { data, error } = await fetchAPOD({ date: day }, { signal: stop.signal })
+        if (stop.signal.aborted) return
+        setFound((f) => ({ ...f, [day]: data || { failed: true } }))
+        if (error && /429|rate/i.test(error)) return
+      }
+    })()
+    return () => stop.abort()
+  }, [near, list])
+
+  const shown = days.filter((d) => !found[d]?.failed)
+  return (
+    <section ref={root}>
+      {shown.length > 0 && (
+        <>
+          <SectionHeader>The days before</SectionHeader>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-7 lg:grid-cols-4">
+            {shown.map((d) => {
+              const a = found[d]
+              return (
+                <button key={d} type="button" disabled={!a} onClick={() => onPick(d)} className="group block min-w-0 self-start rounded-2xl text-left">
+                  <span data-theme="dark" className="relative block aspect-[4/3] overflow-hidden rounded-2xl bg-surface-2">
+                    {!a ? <span aria-hidden className="mo-sweep absolute inset-0" />
+                      : a.media_type === 'image' ? <img src={smaller(a.url, 640)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]" />
+                        : <span className="absolute inset-0 flex items-center justify-center text-ink-1"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="h-10 w-10"><path d="M8 5v14l11-7z" /></svg></span>}
+                  </span>
+                  <span className="mt-3 block text-sm tabular-nums text-ink-2">{nice(d, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                  {a ? <span className="mt-1 line-clamp-2 block text-[1.0625rem] font-semibold leading-snug text-ink-1">{a.title}</span> : <Bone className="mt-2 h-4 w-4/5" />}
+                </button>
+              )
+            })}
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 
@@ -105,10 +162,10 @@ const APODViewer = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [showModal, setShowModal] = useState(false)
-  const pictureRef = useRef(null)
-  const [pictureUp, setPictureUp] = useState(false)
-  const [expanded, setExpanded] = useState(false)
+  const [pictureUp, setPictureUp] = useState(null) // the address that has arrived
   const [updated, setUpdated] = useState(null)
+  const pictureRef = useRef(null)
+  const stageRef = useRef(null)
   const abortRef = useRef(null)
 
   const loadAPOD = useCallback(async (selectedDate) => {
@@ -122,7 +179,7 @@ const APODViewer = () => {
 
     if (controller.signal.aborted) return
     if (err) { setError(err); setLoading(false); return }
-    if (data) { setApod(data); setExpanded(false); setUpdated(new Date()) }
+    if (data) { setApod(data); setUpdated(new Date()) }
     setLoading(false)
   }, [])
 
@@ -131,171 +188,106 @@ const APODViewer = () => {
     return () => { if (abortRef.current) abortRef.current.abort() }
   }, [date, loadAPOD])
 
+  // A picture from the browser's memory is there before React listens for it.
+  useLayoutEffect(() => {
+    const img = pictureRef.current?.querySelector('img[data-main]')
+    if (img?.complete && img.naturalWidth) setPictureUp(apod.url)
+  }, [apod])
+
   const today = apodToday()
-  const goRandom = () => {
-    const days = Math.floor((Date.parse(today) - APOD_START) / 86_400_000)
-    setDate(shiftDate(APOD_FIRST, Math.floor(Math.random() * (days + 1))))
+  const archive = Math.floor((Date.parse(today) - APOD_START) / DAY)
+  const goRandom = () => setDate(shiftDate(APOD_FIRST, Math.floor(Math.random() * (archive + 1))))
+  const pickBefore = (d) => {
+    setDate(d)
+    stageRef.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
-  const goPrev = () => { if (date > APOD_FIRST) setDate(shiftDate(date, -1)) }
-  const goNext = () => { if (date < today) setDate(shiftDate(date, 1)) }
 
-  const daysArchived = useMemo(() => {
-    return Math.floor((Date.now() - APOD_START) / 86_400_000)
-  }, [])
-
-  const first = loading && !apod
-  const isToday = date === today
-  const isFuture = date > today
+  const picture = apod?.media_type === 'image'
+  const open = () => setShowModal(true)
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-8">
       <ModuleHero
-        title="Picture of the Day"
-        subtitle="A different astronomy image or photo, curated by NASA astronomers every day since June 1995. Browse three decades of the universe, one frame at a time."
+        title="Picture of the *day*"
+        subtitle="One picture of the universe a day, chosen and explained by NASA's astronomers since June 1995."
         updated={updated}
-        accent="amber"
+        loading={loading}
+        facts={[{ label: 'days to look back on', value: archive.toLocaleString() }]}
       />
 
-      {/* Telemetry */}
-      <div>
-        <SectionHeader>Live telemetry</SectionHeader>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard
-            tone="amber" label="Selected date"
-            value={date} ctx={isToday ? 'today' : isFuture ? 'future — no data' : 'archive'}
-            loading={first}
-          />
-          <StatCard
-            tone="cyan" label="Media type"
-            value={apod?.media_type ? apod.media_type[0].toUpperCase() + apod.media_type.slice(1) : '—'}
-            ctx={apod?.media_type === 'video' ? 'external video' : 'still image'}
-            loading={first}
-          />
-          <StatCard
-            tone="emerald" label="Credit"
-            value={apod?.copyright ? apod.copyright.split(/[,\n]/)[0].trim().slice(0, 24) : 'Public domain'}
-            ctx="attribution as provided"
-            loading={first}
-          />
-          <StatCard
-            tone="violet" label="Days archived"
-            value={daysArchived.toLocaleString()} ctx="since 1995-06-16"
-            loading={false} live={false}
-          />
-        </div>
+      <div ref={stageRef} className="scroll-mt-24 space-y-6">
+        <DayBar
+          value={date} min={APOD_FIRST} max={today} label="Date of the picture" onPick={setDate}
+          older={date > APOD_FIRST ? shiftDate(date, -1) : null} newer={date < today ? shiftDate(date, 1) : null}
+        >
+          <Button className="min-h-[54px] !rounded-full !px-6" disabled={date === today} onClick={() => setDate(today)}>Today</Button>
+          <Button variant="primary" className="min-h-[54px] !rounded-full !px-6 !font-semibold" onClick={goRandom}>Random</Button>
+        </DayBar>
+
+        <FriendlyError error={error} onRetry={() => loadAPOD(date)} />
+
+        {!error && (
+          <Stage label="Picture of the day" className="!bg-black" aria-busy={loading}>
+            <div ref={pictureRef} className="relative h-[clamp(17rem,78vw,26rem)] sm:h-[min(74vh,42rem)]">
+              {!apod ? <StageWait>Getting the picture</StageWait> : picture ? (
+                <>
+                  <div aria-hidden className="absolute inset-0 overflow-hidden">
+                    <img key={apod.url} src={smaller(apod.url, 480)} alt="" className={`h-full w-full scale-125 object-cover blur-2xl transition-opacity duration-700 ${pictureUp === apod.url ? 'opacity-50' : 'opacity-0'}`} />
+                  </div>
+                  <button type="button" onClick={open} aria-label={`See ${apod.title} full size`} className="group absolute inset-0 flex cursor-zoom-in items-center justify-center p-0 sm:p-6">
+                    <img
+                      key={apod.url} data-main="" src={apod.url} alt={apod.title} onLoad={() => setPictureUp(apod.url)}
+                      className={`max-h-full max-w-full object-contain transition-opacity duration-500 sm:rounded-lg ${pictureUp === apod.url ? 'opacity-100' : 'opacity-0'}`}
+                    />
+                    <span aria-hidden className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-black/65 text-white transition-transform duration-200 group-hover:scale-110">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg>
+                    </span>
+                  </button>
+                  {(loading || pictureUp !== apod.url) && <span aria-hidden className="mo-sweep pointer-events-none absolute inset-0 bg-white/[0.03]" />}
+                  <GestureHint
+                    id="apod-zoom" of={pictureRef} steps={['tap']} over
+                    say="Click the picture to see it full size." sayTouch="Tap the picture to see it full size."
+                    ready={pictureUp === apod.url && !showModal}
+                    act={() => pictureRef.current?.querySelector('img[data-main]')?.animate(
+                      [{ transform: 'none' }, { transform: 'scale(1.03)' }, { transform: 'none' }],
+                      { duration: 900, easing: 'ease-in-out' },
+                    )}
+                  />
+                </>
+              ) : isClip(apod.url) ? (
+                <video key={apod.url} src={apod.url} controls playsInline className="absolute inset-0 h-full w-full bg-black object-contain" />
+              ) : apod.url ? (
+                <iframe key={apod.url} src={apod.url} title={apod.title} className="absolute inset-0 h-full w-full" allow="autoplay; encrypted-media" allowFullScreen />
+              ) : (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 p-8 text-center">
+                  <p className="max-w-md text-lg text-ink-1">This day has something to play with instead of a picture.</p>
+                  <Button variant="primary" className="min-h-[48px] !rounded-full !px-6" href="https://apod.nasa.gov/apod/astropix.html" target="_blank" rel="noopener noreferrer">Open it at NASA</Button>
+                </div>
+              )}
+            </div>
+          </Stage>
+        )}
       </div>
 
-      {/* Date navigator */}
-      <div>
-        <SectionHeader>Browse the archive</SectionHeader>
-        <div className="flex flex-wrap items-center gap-2">
-          <button onClick={goPrev} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors">
-            ← Prev
-          </button>
-          <div className="relative">
-            <input
-              type="date"
-              value={date}
-              min="1995-06-16"
-              max={today}
-              onChange={(e) => e.target.value && setDate(e.target.value)}
-              aria-label="APOD date"
-              className="px-3 py-2 bg-surface-1/60 border border-line rounded-full text-ink-1 text-xs sm:text-sm font-mono focus:outline-none focus:border-amber-500/50 transition-colors"
-            />
-          </div>
-          <button onClick={goNext} disabled={date >= today} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
-            Next →
-          </button>
-          <button onClick={() => setDate(today)} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-amber-500/40 bg-amber-500/10 tone-ai hover:bg-amber-500/20 transition-colors">
-            Today
-          </button>
-          <button onClick={goRandom} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-fuchsia-500/40 bg-fuchsia-500/10 tone-tool hover:bg-fuchsia-500/20 transition-colors">
-            Random
-          </button>
-          <span className="text-[10px] text-ink-3 ml-auto font-mono">tip: pick any day since 1995</span>
-        </div>
-      </div>
-
-      <FriendlyError error={error} onRetry={() => loadAPOD(date)} />
-
-      {first && (
-        <div className="py-16 flex items-center justify-center">
-          <LuxeLoader variant="cosmos" size="lg" label="fetching the cosmos…" />
-        </div>
-      )}
-
-      {!error && apod && (
+      {!error && (apod ? (
         <Result on={Date.parse(apod.date)} how="side" quiet>
-        <div className="luxe-card overflow-hidden" data-mo-wait={loading} aria-busy={loading}>
-          {apod.media_type === 'image' ? (
-            <div ref={pictureRef} className="relative group cursor-zoom-in overflow-hidden" onClick={() => setShowModal(true)}>
-              <Result on={apod.url} how="focus">
-              <img
-                onLoad={() => setPictureUp(true)}
-                src={apod.hdurl || apod.url}
-                alt={apod.title}
-                className="w-full max-h-[70vh] object-contain bg-bg"
-                loading="lazy"
-              />
-              </Result>
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-              <GestureHint
-                id="apod-zoom" of={pictureRef} steps={['tap']} over
-                say="Click the picture to see it full size." sayTouch="Tap the picture to see it full size."
-                ready={pictureUp && !showModal}
-                act={() => pictureRef.current?.querySelector('img').animate(
-                  [{ transform: 'none' }, { transform: 'scale(1.05)' }, { transform: 'none' }],
-                  { duration: 900, easing: 'ease-in-out' },
-                )}
-              />
+          <article data-mo-wait={loading} className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+            <div className="min-w-0">
+              <p className="text-body tabular-nums text-ink-2">{nice(apod.date)}</p>
+              <h2 className="mt-2 text-balance text-[1.75rem] font-semibold leading-[1.1] tracking-tight text-ink-1 sm:text-[2.25rem]">{apod.title}</h2>
+              <p className="mt-4 text-body text-ink-2">{apod.copyright ? `By ${apod.copyright.replace(/\s+/g, ' ').trim()}` : 'Public domain'}</p>
             </div>
-          ) : (
-            <div className="aspect-video bg-bg">
-              <iframe
-                src={apod.url}
-                title={apod.title}
-                className="w-full h-full"
-                allow="autoplay; encrypted-media"
-                allowFullScreen
-              />
-            </div>
-          )}
-
-          <div className="p-5 sm:p-6 space-y-3">
-            <div className="flex items-start justify-between gap-4 flex-wrap">
-              <h2 className="text-xl sm:text-2xl font-bold text-ink-1">{apod.title}</h2>
-              <span className="shrink-0 px-3 py-1 bg-amber-500/10 tone-ai text-xs font-mono rounded-full border border-amber-500/30">
-                {apod.date}
-              </span>
-            </div>
-
-            {apod.copyright && (
-              <p className="text-ink-3 text-xs">Credit: {apod.copyright}</p>
-            )}
-
-            <p className={`text-ink-2 text-sm leading-relaxed ${!expanded && apod.explanation?.length > 300 ? 'line-clamp-4' : ''}`}>
-              {apod.explanation}
-            </p>
-
-            {apod.explanation && apod.explanation.length > 300 && (
-              <button
-                onClick={() => setExpanded(!expanded)}
-                className="tone-ai hover:opacity-80 text-sm font-semibold transition-colors"
-              >
-                {expanded ? 'Show less' : 'Read more'}
-              </button>
-            )}
-          </div>
-        </div>
+            <p className="text-pretty text-[1.0625rem] leading-[1.75] text-ink-1 lg:pt-1">{apod.explanation?.replace(/\s*Tomorrow's picture:.*$/s, '')}</p>
+          </article>
         </Result>
-      )}
+      ) : (
+        <div className="grid gap-x-14 gap-y-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]"><Bone className="h-10 w-4/5" /><div className="space-y-3">{[1, 2, 3, 4].map((i) => <Bone key={i} className="h-4 w-full" />)}</div></div>
+      ))}
 
-      {showModal && apod?.media_type === 'image' && (
-        <ImageModal
-          src={apod.hdurl || apod.url}
-          title={apod.title}
-          onClose={() => setShowModal(false)}
-        />
+      <DaysBefore date={date} onPick={pickBefore} />
+
+      {showModal && picture && (
+        <ImageModal src={apod.hdurl || apod.url} preview={apod.url} title={apod.title} onClose={() => setShowModal(false)} />
       )}
     </div>
   )
