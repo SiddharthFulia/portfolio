@@ -19,11 +19,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Play, Square, X } from "lucide-react";
 import { zipSync } from "fflate";
 import { Button } from "../../components/ui";
-import { SaveButton, saveBlob, sizeOf } from "./actions";
+import { SaveButton, saveBlob } from "./actions";
 import Answer from "./Answer";
 import Compare from "./Compare";
 import DropZone from "./DropZone";
 import Fields from "./Fields";
+import { sizeOf } from "./files";
 import Note, { saying } from "./Note";
 import useUrl from "./useUrl";
 
