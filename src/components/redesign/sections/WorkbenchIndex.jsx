@@ -9,7 +9,7 @@
 // <WorkbenchIndex />
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { Link } from "react-router-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES, searchText, toolRoutes } from "../../../data/routes";
 import Reveal from "../motion/Reveal";
 
@@ -31,9 +31,14 @@ function Peek({ item, visible, x, y }) {
   const sy = useSpring(y, { stiffness: 180, damping: 22, mass: 0.5 });
   const rotate = useTransform([x, sx], ([a, b]) => Math.max(-8, Math.min(8, (a - b) * 0.12)));
   const hue = item ? hueOf(item.cat) : "var(--accent)";
+  // Open where the row is, instead of flying in from the last place (or the corner).
+  useLayoutEffect(() => {
+    if (visible) { sx.jump(x.get()); sy.jump(y.get()); }
+  }, [visible, sx, sy, x, y]);
   return (
     <motion.div
       aria-hidden
+      initial={{ opacity: 0, scale: 0.6 }}
       style={{ x: sx, y: sy, rotate, "--h": hue }}
       animate={{ opacity: visible ? 1 : 0, scale: visible ? 1 : 0.6 }}
       transition={{ opacity: { duration: 0.25 }, scale: { duration: 0.45, ease: [0.16, 1, 0.3, 1] } }}
@@ -82,10 +87,11 @@ export default function WorkbenchIndex() {
   const tabs = [{ id: "all", label: "All", hue: "var(--accent)", count: toolRoutes.length }, ...CATEGORIES.map((c) => ({ ...c, count: toolRoutes.filter((r) => r.cat === c.id).length }))];
   const activeLabel = cat === "all" ? "tools across 5 worlds" : `in ${CATEGORIES.find((c) => c.id === cat)?.label}`;
 
-  const onMove = (e) => {
-    mx.set(e.clientX + 40);
-    my.set(e.clientY - 105);
+  const place = (x, y) => {
+    mx.set(x + 40);
+    my.set(y - 105);
   };
+  const onMove = (e) => place(e.clientX, e.clientY);
 
   return (
     <section id="workbench" className="mx-auto max-w-container scroll-mt-28 px-6 py-28">
@@ -154,8 +160,12 @@ export default function WorkbenchIndex() {
                 >
                   <Link
                     to={r.path}
-                    onPointerEnter={() => setHovered(r)}
-                    onFocus={() => setHovered(r)}
+                    onPointerEnter={(e) => { onMove(e); setHovered(r); }}
+                    onFocus={(e) => {
+                      // Keyboard focus has no pointer: put the card at the end of the row.
+                      if (!e.currentTarget.matches(":hover")) { const b = e.currentTarget.getBoundingClientRect(); place(b.right - 420, b.top + b.height / 2); }
+                      setHovered(r);
+                    }}
                     style={{ "--h": hue }}
                     className="group/row relative isolate grid grid-cols-[36px_minmax(0,1fr)_28px] items-center gap-x-3.5 gap-y-1 overflow-hidden border-b border-line px-1 py-5 md:grid-cols-[44px_minmax(0,1.15fr)_minmax(0,1fr)_28px] md:gap-6 md:px-2.5 md:py-6"
                   >
