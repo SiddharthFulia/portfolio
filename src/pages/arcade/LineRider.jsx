@@ -585,12 +585,16 @@ export default function LineRider() {
       onPause={() => { if (status === 'playing') setPaused(p => !p) }}
       onRestart={reset}
       extraStats={
+        <>
         <div className="flex flex-col items-start">
           <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Mode</span>
-          <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{mode === 'edit' ? 'EDIT' : 'RIDE'}</span>
-          <span className="mt-2 text-[10px] uppercase tracking-widest text-ink-1/40">Lines</span>
+          <span className="text-sm font-bold text-emerald-300">{mode === 'edit' ? 'Drawing' : 'Riding'}</span>
+        </div>
+        <div className="flex flex-col items-start">
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lines</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-sky-300">{numLines}</span>
         </div>
+        </>
       }
       controls={[
         { key: 'Draw', label: 'Drag to sketch a line' },
