@@ -31,7 +31,7 @@ export const COLLECTIONS = {
   science: Object.entries(SCIENCE_LABELS).map(([id, label]) => group(label, SCIENCE_MODULES.filter((m) => m.cat === id).map((m) => ({
     path: `/science/${m.id}`, title: m.label, blurb: m.desc, kind: "NASA", card: `science/${m.id}`, keywords: `nasa space ${m.api}`,
   })))),
-  explore: [group("All nine", EXPLORE_MODULES.map((m) => ({
+  explore: [group("All of them", EXPLORE_MODULES.map((m) => ({
     path: `/explore/${m.id}`, title: m.label, blurb: m.desc, kind: "Web toy", card: `explore/${m.id}`, keywords: "api",
   })))],
 };
