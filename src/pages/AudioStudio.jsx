@@ -306,7 +306,7 @@ export default function AudioStudio() {
                     autoSize={{ minRows: isClone ? 3 : 4, maxRows: 10 }} maxLength={2000} showCount placeholder={k.placeholder}
                     aria-invalid={missing === 'prompt' || undefined} aria-describedby="audio-prompt-note" />
                   {(missing === 'prompt' || k.note) && (
-                    <p id="audio-prompt-note" className={`mt-2 text-[13px] leading-relaxed ${missing === 'prompt' ? 'text-rose-brand' : 'text-ink-2'}`}>
+                    <p id="audio-prompt-note" className={`mt-2 text-[13px] leading-relaxed ${missing === 'prompt' ? 'st-bad' : 'text-ink-2'}`}>
                       {missing === 'prompt' ? 'Write a few words first.' : k.note}
                     </p>
                   )}
@@ -349,7 +349,7 @@ export default function AudioStudio() {
                     <b>I may use this voice</b>
                     <span>It is mine, the person agreed, or it is free to use. No copies of public figures.</span>
                   </Checkbox>
-                  {missing === 'consent' && <p role="alert" className="mt-2 text-[13px] text-rose-brand">Tick this first.</p>}
+                  {missing === 'consent' && <p role="alert" className="mt-2 text-[13px] st-bad">Tick this first.</p>}
                 </div>
               )}
 

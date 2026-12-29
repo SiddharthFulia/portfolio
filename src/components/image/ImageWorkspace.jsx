@@ -112,7 +112,7 @@ export default function ImageWorkspace({
                   autoSize={{ minRows: make ? 4 : 3, maxRows: 9 }} maxLength={2000} showCount
                   aria-invalid={ask || undefined} aria-describedby="image-prompt-note"
                   placeholder={{ t2i: 'A wolf in a misty forest, golden hour, 35mm film', edit: 'Make the shirt red, keep everything else the same' }[wf.family] || 'Sharpen the face, natural skin and light'} />
-                <p id="image-prompt-note" className={`mt-2 text-[13px] leading-relaxed ${ask ? 'text-rose-brand' : 'text-ink-2'}`}>
+                <p id="image-prompt-note" className={`mt-2 text-[13px] leading-relaxed ${ask ? 'st-bad' : 'text-ink-2'}`}>
                   {ask ? 'Write a few words first.' : FAMILY_TIPS[family]?.blurb}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">

@@ -64,7 +64,7 @@ export default function PromptCoach({
               autoSize={{ minRows: 2, maxRows: 5 }} placeholder={placeholder}
               onChange={(e) => setCoach({ ...coach, idea: e.target.value, error: '' })}
               onPressEnter={(e) => { if (!e.shiftKey) { e.preventDefault(); ask() } }} />
-            {error && <p key={error} role="alert" className="mo-nudge text-sm text-rose-brand">{error}</p>}
+            {error && <p key={error} role="alert" className="mo-nudge text-sm st-bad">{error}</p>}
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="primary" className="min-h-[44px] !px-5 font-semibold" loading={busy} disabled={!idea.trim()} onClick={ask}>
                 {busy ? 'Writing' : 'Write it for me'}

@@ -7,7 +7,7 @@ import { Button } from '../ui'
 
 // The worker starts its lines with a sign for what kind of line it is.
 const logTone = (text = '') => {
-  if (/^✗/.test(text)) return 'text-rose-brand'
+  if (/^✗/.test(text)) return 'st-bad'
   if (/^(🖼|✓)/u.test(text)) return 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
   if (/^(⚡|→|↑)/u.test(text)) return 'text-accent'
   return 'text-ink-2'

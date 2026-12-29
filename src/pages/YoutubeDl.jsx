@@ -303,7 +303,7 @@ export default function YoutubeDl() {
             ? <Button variant='subtle' className='st-tool' icon={<CloseOutlined />} aria-label='Clear the link' title='Clear the link' onClick={() => change('')} />
             : <Button className='min-h-[48px] !px-5 font-semibold' onClick={handlePaste}>Paste</Button>}
         </div>
-        <p id='yt-link-note' role={wrong || formError ? 'alert' : undefined} className='mt-2 min-h-[22px] pl-1 text-sm leading-relaxed text-rose-brand break-words'>
+        <p id='yt-link-note' role={wrong || formError ? 'alert' : undefined} className='mt-2 min-h-[22px] pl-1 text-sm leading-relaxed st-bad break-words'>
           {wrong ? (url.trim() ? 'That is not a YouTube link.' : 'Paste a YouTube link first.') : formError}
         </p>
       </div>
@@ -350,7 +350,7 @@ export default function YoutubeDl() {
             )}
           </div>
         </div>
-        {feed.stale && <p role='alert' className='mb-3 text-sm text-rose-brand'>Couldn&apos;t load the list. Trying again.</p>}
+        {feed.stale && <p role='alert' className='mb-3 text-sm st-bad'>Couldn&apos;t load the list. Trying again.</p>}
         <AutoLoad
           feed={feed} as='ul' how='right' unit={['download', 'downloads']} first={2} className='space-y-3'
           skeleton={<Bone className='!h-[132px] w-full !rounded-[22px]' />}

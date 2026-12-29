@@ -69,9 +69,9 @@ export default function DownloadRow({ job, mine, busy, onSave, onRetry, onDismis
           </div>
         )}
         {failed && mine && (
-          <p className="mt-1.5 text-sm leading-relaxed text-ink-2 [overflow-wrap:anywhere]"><b className="font-semibold text-rose-brand">{why}.</b> {detail}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink-2 [overflow-wrap:anywhere]"><b className="font-semibold st-bad">{why}.</b> {detail}</p>
         )}
-        {failed && !mine && <p className="mt-1.5 text-sm text-rose-brand">{why}</p>}
+        {failed && !mine && <p className="mt-1.5 text-sm st-bad">{why}</p>}
         {state === 'saved' && <p className="mt-1.5 text-sm text-ink-2">Saved, the file is off the server.</p>}
       </div>
       <div className="yt-acts">

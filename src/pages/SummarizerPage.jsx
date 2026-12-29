@@ -110,7 +110,7 @@ export default function SummarizerPage() {
           <Input.TextArea id="sum-text" data-lenis-prevent className="sm-text" value={text} onChange={(e) => change(e.target.value)}
             placeholder="Paste or type it here" aria-invalid={ask || undefined} aria-describedby="sum-note"
             onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) summarize() }} />
-          <p id="sum-note" className={`st-note ${ask ? '!text-rose-brand' : ''}`}>
+          <p id="sum-note" className={`st-note ${ask ? 'st-bad' : ''}`}>
             {ask ? 'Paste a text first, or try the example.'
               : text.length > READS ? `Only the first ${READS.toLocaleString('en')} characters are read. This text has ${text.length.toLocaleString('en')}.`
                 : ''}
