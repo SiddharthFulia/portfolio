@@ -91,6 +91,23 @@
 }
 .wb-vault .ant-btn { margin-left: 6px; }
 
+/* Opens a page at random; pointing at it shows which one. */
+.wb-lucky {
+  flex-shrink: 0;
+  min-height: 50px;
+  margin-left: -8px;
+  padding: 0 18px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: rgb(var(--ink-1-c));
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  transition: border-color 160ms, background-color 160ms;
+}
+.wb-lucky:hover { border-color: var(--rose); background: color-mix(in srgb, var(--rose) 10%, transparent); }
+.wb .wb-lucky:focus-visible { border-radius: 999px; }
+
 /* ── Shelves ────────────────────────────────────────────────────────── */
 .wb-shelves {
   position: relative;

@@ -67,7 +67,7 @@ export default function Bench({ onClose }) {
     point(entry, el, now);
   };
   const offShelf = () => { delete glide.current?.dataset.on; };
-  const dealOne = (el, now) => { lucky.current = deal(); onShelf(lucky.current, el, now); };
+  const dealOne = (el, now) => { lucky.current = deal(); point(lucky.current, el, now); };
 
   const { entry } = shown;
   return (
@@ -85,6 +85,14 @@ export default function Bench({ onClose }) {
           />
           {best && <kbd className="wb-enter">Enter opens {best.title}</kbd>}
         </label>
+        <button
+          type="button" data-wb-item className="wb-lucky"
+          onPointerEnter={(e) => e.pointerType === "mouse" && dealOne(e.currentTarget)}
+          onFocus={(e) => { if (!e.currentTarget.matches(":hover")) dealOne(e.currentTarget, true); }}
+          onClick={() => open((lucky.current ?? deal()).path)}
+        >
+          Surprise me
+        </button>
         <VaultLine isHere={isHere} onPoint={point} onClose={onClose} />
       </div>
 
@@ -92,18 +100,6 @@ export default function Bench({ onClose }) {
         <div className="wb-shelves" inert={covered ? "" : undefined} data-covered={covered || undefined} onPointerLeave={offShelf} onBlur={offShelf}>
           <span ref={glide} aria-hidden className="wb-glide" />
           {SHELVES.map((s) => <Shelf key={s.id} shelf={s} isHere={isHere} onPoint={onShelf} onClose={onClose} />)}
-          <section aria-label="Surprise me" className="wb-shelf" style={{ "--n": 1, "--h": "var(--rose)" }}>
-            <p className="wb-label">Can’t decide?</p>
-            <button
-              type="button" data-wb-item className="wb-tool w-full text-left"
-              onPointerEnter={(e) => e.pointerType === "mouse" && dealOne(e.currentTarget)}
-              onFocus={(e) => { if (!e.currentTarget.matches(":hover")) dealOne(e.currentTarget, true); }}
-              onClick={() => open((lucky.current ?? deal()).path)}
-            >
-              <span className="wb-name">Surprise me</span>
-              <span className="wb-what">Opens one at random</span>
-            </button>
-          </section>
         </div>
         {results && <Results query={query} results={results} isHere={isHere} onPoint={point} onClose={onClose} />}
         {!results && pulled && <DrawerInside key={pulled.id} drawer={pulled} isHere={isHere} onPoint={point} onClose={onClose} onBack={back} />}
