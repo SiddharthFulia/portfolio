@@ -1,0 +1,13 @@
+/* The list of levels: cards with a small map each, all in one view. */
+.sk-levels { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; overflow: hidden auto; background: radial-gradient(90% 70% at 50% 0, #2c3e52, #0f1720); }
+.sk-head { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sk-head h2 { font: 800 1.625rem/1.15 Poppins, sans-serif; }
+.sk-list { display: grid; flex: 1; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: minmax(96px, 1fr); gap: 10px; min-height: 0; }
+.sk-card { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); gap: 6px; min-height: 0; padding: 10px 12px; border: 1px solid rgb(255 255 255 / 0.13); border-radius: 14px; background: rgb(255 255 255 / 0.055); transition: transform 0.15s, border-color 0.15s, background-color 0.15s; }
+.sk-card:hover, .sk-card:focus-visible { border-color: var(--accent); background: rgb(255 255 255 / 0.1); transform: translateY(-2px); }
+.sk-card > svg { width: 100%; height: 100%; min-height: 0; }
+.sk-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.sk-line b { font: 800 1.0625rem/1 Poppins, sans-serif; color: rgb(var(--ink-1-c)); }
+@media (max-width: 639px) { .sk-levels { padding: 12px; } .sk-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; } .sk-card { padding: 6px; } .sk-par { display: none; } }
+@media (max-height: 540px) and (orientation: landscape) { .sk-list { grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(78px, 1fr); gap: 6px; } .sk-card { padding: 5px 7px; } .sk-par { display: none; } .sk-levels { gap: 8px; padding: 8px; } }
+@media (prefers-reduced-motion: reduce) { .sk-card { transition: none; } .sk-card:hover { transform: none; } }

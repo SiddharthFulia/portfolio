@@ -71,6 +71,8 @@
   .tool-dock .tool-price { gap: 4px; }
   .tool-dock .game-tools { gap: 5px; }
   .tool-dock .game-tools button { padding-inline: 4px; }
+  .tool-dock .game-tools[data-list] { grid-template-columns: minmax(0, 1fr); }
+  .tool-dock .game-tools[data-list] > * { grid-column: auto; }
   .tool-dock .game-tools[data-pairs] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   /* Six things or more go in pairs, and there the picture and the price say it. */
   .tool-dock .tools[data-pairs] { grid-template-columns: repeat(2, minmax(0, 1fr)); }

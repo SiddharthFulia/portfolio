@@ -6,14 +6,20 @@
 // bail on the largest levels for perf). Custom level via ?lvl= query
 // string, plus a small level editor.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { Grid3x3, Lightbulb, PencilRuler, RotateCcw, Undo2 } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import Stars from '../../components/arcade/Stars'
+import fillCanvas from '../../components/arcade/fillCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { fillStage } from '../../components/arcade/stageCanvas'
+import useWide from '../../components/arcade/useWide'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import { drawCrate, drawHint, drawWorker, paintRoom } from './sokoban/art'
+import '../../components/arcade/tools.css'
+import './sokoban/sokoban.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Push every box (brown) onto a target (orange ring). A box on a target turns bright orange. When every box is on a target the level is cleared (some levels have spare targets).' },
@@ -287,7 +293,25 @@ function decodeLevel(b64) {
 // solution. Check a level with a solver before adding or changing one.
 const PAR = [10, 22, 30, 39, 67, 44, 30, 60, 74, 40, 60, 90, 32, 120, 50, 39, 25, 120, 70, 60]
 
+// A level as a small map, for its card in the list.
+const LevelMap = memo(function LevelMap({ raw }) {
+  const { grid, boxes, player, cols, rows } = parseLevel(raw)
+  const tiles = (mark) => grid.map((row, y) => row.map((t, x) => (t === mark ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('')
+  return (
+    <svg viewBox={`0 0 ${cols} ${rows}`} aria-hidden="true">
+      <path d={tiles('#')} fill="#7d93ab" stroke="#7d93ab" strokeWidth="0.04" />
+      {grid.map((row, y) => row.map((t, x) => t === '.' && <circle key={`${x}-${y}`} cx={x + 0.5} cy={y + 0.5} r="0.27" fill="none" stroke="#ff7a5c" strokeWidth="0.16" />))}
+      {boxes.map(([x, y]) => <rect key={`${x}-${y}`} x={x + 0.12} y={y + 0.12} width="0.76" height="0.76" rx="0.12" fill="#e39a3f" />)}
+      <circle cx={player[0] + 0.5} cy={player[1] + 0.5} r="0.32" fill="#4aa3e8" />
+    </svg>
+  )
+})
+
 export default function Sokoban() {
+  const wide = useWide()
+  const placeRef = useRef(null)           // where the room is on the canvas
+  const walkRef = useRef(null)            // where the worker is drawn, between tiles
+  const drawRef = useRef(null)
   const canvasRef = useRef(null)
   const sfxRef = useRef(getSfx())
 
@@ -447,116 +471,57 @@ export default function Sokoban() {
     }, 20)
   }
 
-  useEffect(() => {
-    const canvas = canvasRef.current; if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    const dpr = Math.max(1, window.devicePixelRatio || 1)
-    const cellPx = 40
-    const cw = Math.round(state.cols * cellPx * dpr), ch = Math.round(state.rows * cellPx * dpr)
-    if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+  useEffect(() => fillCanvas(canvasRef.current, (w, h, k) => { placeRef.current = { w, h, k }; drawRef.current?.() }), [])
 
+  useEffect(() => {
+    const ctx = canvasRef.current?.getContext('2d')
+    if (!ctx) return
     let raf = 0
     let last = performance.now()
 
     const draw = () => {
-      const now = performance.now()
+      const place = placeRef.current
+      if (!place) return
+      if (place.grid !== state.grid) {
+        // The room does not change while it is played, so it is painted once.
+        const u = Math.floor(Math.min((place.w - 16) / state.cols, (place.h - 16) / state.rows))
+        Object.assign(place, { grid: state.grid, u, left: Math.round((place.w - u * state.cols) / 2), top: Math.round((place.h - u * state.rows) / 2) })
+        place.room = document.createElement('canvas')
+        place.room.width = Math.round(place.w * place.k)
+        place.room.height = Math.round(place.h * place.k)
+        const g = place.room.getContext('2d')
+        g.scale(place.k, place.k)
+        paintRoom(g, place.w, place.h, state, place)
+      }
+      const { u, left, top } = place, now = performance.now()
       const dt = Math.min(0.05, (now - last) / 1000)
       last = now
-      for (const s of boxSlideRef.current) s.t += dt * 6
+      for (const s of boxSlideRef.current) s.t += dt * 8
       boxSlideRef.current = boxSlideRef.current.filter((s) => s.t < 1)
 
-      ctx.fillStyle = '#0a0a0e'
-      ctx.fillRect(0, 0, state.cols * cellPx, state.rows * cellPx)
-      for (let r = 0; r < state.rows; r++) {
-        for (let c = 0; c < state.cols; c++) {
-          const tile = state.grid[r][c]
-          if (tile === '#') {
-            ctx.fillStyle = '#57534e'
-            ctx.fillRect(c * cellPx, r * cellPx, cellPx, cellPx)
-            ctx.strokeStyle = '#292524'
-            ctx.strokeRect(c*cellPx + 0.5, r*cellPx + 0.5, cellPx - 1, cellPx - 1)
-            ctx.fillStyle = '#78716c'
-            for (let bi = 0; bi < 3; bi++) {
-              const y = r*cellPx + bi * 13 + 3
-              const off = bi % 2 === 0 ? 0 : cellPx / 2
-              ctx.fillRect(c*cellPx + off + 2, y, cellPx / 2 - 4, 10)
-            }
-          } else {
-            const shade = (c + r) % 2 === 0 ? '#1e293b' : '#293548'
-            ctx.fillStyle = shade
-            ctx.fillRect(c*cellPx, r*cellPx, cellPx, cellPx)
-          }
-          if (tile === '.') {
-            ctx.strokeStyle = '#f97316'
-            ctx.lineWidth = 2
-            ctx.beginPath(); ctx.arc(c*cellPx + cellPx/2, r*cellPx + cellPx/2, cellPx*0.28, 0, Math.PI*2); ctx.stroke()
-            ctx.strokeStyle = '#fed7aa'
-            ctx.beginPath(); ctx.arc(c*cellPx + cellPx/2, r*cellPx + cellPx/2, cellPx*0.12, 0, Math.PI*2); ctx.stroke()
-          }
-        }
-      }
-
-      if (hint?.next) {
-        const [hx, hy] = hint.next
-        ctx.strokeStyle = '#fbbf24'
-        ctx.lineWidth = 3
-        ctx.setLineDash([4, 3])
-        ctx.strokeRect(hx*cellPx + 3, hy*cellPx + 3, cellPx - 6, cellPx - 6)
-        ctx.setLineDash([])
-      }
-
-      for (const box of state.boxes) {
-        const [bx, by] = box
-        const slide = boxSlideRef.current.find((s) => s.to[0] === bx && s.to[1] === by)
-        const t = slide ? Math.max(0, 1 - slide.t) : 0
-        const dx = slide ? (slide.from[0] - slide.to[0]) * t : 0
-        const dy = slide ? (slide.from[1] - slide.to[1]) * t : 0
-        const px = (bx + dx) * cellPx
-        const py = (by + dy) * cellPx
-        const onTarget = state.grid[by]?.[bx] === '.'
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'
-        ctx.fillRect(px + 6, py + 8, cellPx - 6, cellPx - 6)
-        ctx.fillStyle = onTarget ? '#f59e0b' : '#a16207'
-        ctx.fillRect(px + 4, py + 4, cellPx - 8, cellPx - 8)
-        ctx.strokeStyle = onTarget ? '#7c2d12' : '#451a03'
-        ctx.lineWidth = 2
-        ctx.strokeRect(px + 4, py + 4, cellPx - 8, cellPx - 8)
-        ctx.strokeStyle = onTarget ? '#78350f' : '#3d1500'
-        ctx.lineWidth = 1.5
-        ctx.beginPath()
-        ctx.moveTo(px + 6, py + 6); ctx.lineTo(px + cellPx - 6, py + cellPx - 6)
-        ctx.moveTo(px + cellPx - 6, py + 6); ctx.lineTo(px + 6, py + cellPx - 6)
-        ctx.stroke()
-        if (onTarget) {
-          const mx = px + cellPx/2, my = py + cellPx/2, u = cellPx * 0.14
-          ctx.strokeStyle = '#fef3c7'
-          ctx.lineWidth = Math.max(2.5, cellPx * 0.08)
-          ctx.lineCap = ctx.lineJoin = 'round'
-          ctx.beginPath()
-          ctx.moveTo(mx - u * 1.3, my); ctx.lineTo(mx - u * 0.3, my + u); ctx.lineTo(mx + u * 1.4, my - u)
-          ctx.stroke()
-          ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'
-        }
-      }
+      ctx.drawImage(place.room, 0, 0, place.w, place.h)
+      if (hint?.next) drawHint(ctx, left + hint.next[0] * u, top + hint.next[1] * u, u)
 
       const [px, py] = state.player
-      const cx = px * cellPx + cellPx/2
-      const cy = py * cellPx + cellPx/2
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'
-      ctx.beginPath(); ctx.ellipse(cx, cy + 12, 10, 4, 0, 0, Math.PI*2); ctx.fill()
-      ctx.fillStyle = '#f472b6'
-      ctx.beginPath(); ctx.arc(cx, cy, cellPx*0.32, 0, Math.PI*2); ctx.fill()
-      ctx.strokeStyle = '#831843'; ctx.lineWidth = 1.5; ctx.stroke()
-      ctx.fillStyle = '#fce7f3'
-      const eyes = { up: [[-3,-3],[3,-3]], down: [[-3,3],[3,3]], left: [[-4,0],[-2,-3]], right: [[4,0],[2,-3]] }[playerFacing] || [[-3,0],[3,0]]
-      ctx.fillRect(cx + eyes[0][0] - 1, cy + eyes[0][1] - 1, 2, 2)
-      ctx.fillRect(cx + eyes[1][0] - 1, cy + eyes[1][1] - 1, 2, 2)
+      let walk = walkRef.current
+      if (!walk || Math.abs(walk.x - px) + Math.abs(walk.y - py) > 1.6) walk = walkRef.current = { x: px, y: py, stride: 0 }
+      const dx = px - walk.x, dy = py - walk.y, far = Math.hypot(dx, dy)
+      if (far > 0) {
+        const go = Math.min(1, dt * 8 / far)
+        walk.x += dx * go; walk.y += dy * go; walk.stride += dt * 20
+      } else walk.stride = 0
 
-      raf = requestAnimationFrame(draw)
+      for (const [bx, by] of state.boxes) {
+        const slide = boxSlideRef.current.find((s) => s.to[0] === bx && s.to[1] === by), t = slide ? 1 - slide.t : 0
+        const x = bx + (slide ? (slide.from[0] - bx) * t : 0), y = by + (slide ? (slide.from[1] - by) * t : 0)
+        drawCrate(ctx, left + x * u, top + y * u, u, !slide && state.grid[by]?.[bx] === '.')
+      }
+      drawWorker(ctx, left + walk.x * u, top + walk.y * u, u, playerFacing, walk.stride)
     }
 
-    raf = requestAnimationFrame(draw)
+    drawRef.current = draw
+    const loop = () => { draw(); raf = requestAnimationFrame(loop) }
+    loop()
     return () => cancelAnimationFrame(raf)
   }, [state, hint, playerFacing])
 
@@ -587,6 +552,22 @@ export default function Sokoban() {
   // The stars are counted against this one, so it is the one to show.
   const par = (i) => Math.round(PAR[i] * cfg.parLenience)
 
+  const tools = (
+    <>
+      <div className="game-tools" data-list style={{ '--cols': 6 }}>
+        {[['Undo', Undo2, undo, wide ? 'col-span-3' : 'col-span-2'], ...(wide ? [] : [['Restart', RotateCcw, restart, 'col-span-2']]), ['Hint', Lightbulb, runHint, wide ? 'col-span-3' : 'col-span-2'], ['Levels', Grid3x3, () => setShowLevelSelect(true), 'col-span-3'], ['Editor', PencilRuler, () => setShowEditor(true), 'col-span-3']].map(([name, Icon, go, span]) => (
+          <Button key={name} className={`${span} !px-1`} icon={<Icon size={16} aria-hidden="true" />} onClick={go}>{name}</Button>
+        ))}
+      </div>
+      {wide && levelIdx >= 0 && (
+        <div className="flex items-center justify-between gap-2 text-sm text-ink-2">
+          <span>Level {levelIdx + 1} of 20, par {par(levelIdx)}</span><Stars value={stars[levelIdx] || 0} size={14} />
+        </div>
+      )}
+    </>
+  )
+  const note = hint?.err ?? (hint?.loading ? 'Thinking…' : hint?.next ? `Next move: ${hint.dir}` : null)
+
   return (
     <GameShell
       title="Sokoban"
@@ -614,51 +595,22 @@ export default function Sokoban() {
         { key: 'H', label: 'Hint' },
         { key: 'Esc', label: 'Level select' },
       ]}
-      footer={
-        <div className="mt-3 grid gap-2">
-          <div className="game-tools" style={{ '--cols': 6 }}>
-            {[['Undo', Undo2, undo, 'col-span-2'], ['Restart', RotateCcw, restart, 'col-span-2'], ['Hint', Lightbulb, runHint, 'col-span-2'], ['Levels', Grid3x3, () => setShowLevelSelect(true), 'col-span-3'], ['Editor', PencilRuler, () => setShowEditor(true), 'col-span-3']].map(([name, Icon, go, span]) => (
-              <Button key={name} className={span} icon={<Icon size={16} aria-hidden="true" />} onClick={go}>{name}</Button>
-            ))}
-          </div>
-          {hint?.err && <div className="text-sm text-rose-300">{hint.err}</div>}
-          {hint?.loading && <div className="text-sm text-ink-2">Thinking…</div>}
-          {hint?.next && <div className="text-sm text-amber-300">Next move: {hint.dir}</div>}
-          {levelIdx >= 0 && (
-            <div className="mt-1 flex items-center gap-2 text-sm text-ink-2">
-              Level {levelIdx + 1} of 20, par {par(levelIdx)} moves <Stars value={stars[levelIdx] || 0} size={14} />
-            </div>
-          )}
-        </div>
-      }
+      footer={wide && <div className="tool-group">{tools}</div>}
       overlay={
         <>
           {showLevelSelect && (
-            <div className="absolute inset-0 bg-black/85 backdrop-blur-sm p-4 overflow-auto" data-lenis-prevent>
-              <div className="max-w-3xl mx-auto">
-                <div className="text-2xl font-bold bg-gradient-to-r from-amber-300 to-fuchsia-400 bg-clip-text text-transparent mb-4">
-                  Select Level
-                </div>
-                <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
-                  {RAW_LEVELS.map((_, i) => {
-                    const s = stars[i] || 0
-                    return (
-                      <button
-                        type="button"
-                        key={i}
-                        onClick={() => loadLevel(i)}
-                        className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30 p-3 text-left"
-                      >
-                        <div className="text-lg font-bold text-ink-1">{i + 1}</div>
-                        <div className="text-xs text-ink-2 mb-1">Par {par(i)}</div>
-                        <Stars value={s} size={12} />
-                      </button>
-                    )
-                  })}
-                </div>
-                <div className="mt-4 flex gap-2">
-                  <Button size="large" className="!h-11" onClick={() => setShowEditor(true)}>Make a level</Button>
-                </div>
+            <div className="sk-levels" data-lenis-prevent>
+              <div className="sk-head">
+                <h2>Pick a level</h2>
+                <Button className="!h-11" icon={<PencilRuler size={16} aria-hidden="true" />} onClick={() => setShowEditor(true)}>Make a level</Button>
+              </div>
+              <div className="sk-list">
+                {RAW_LEVELS.map((raw, i) => (
+                  <button type="button" key={i} className="sk-card" onClick={() => loadLevel(i)} aria-label={`Level ${i + 1}, par ${par(i)}, ${stars[i] || 0} of 3 stars`}>
+                    <LevelMap raw={raw} />
+                    <span className="sk-line"><b>{i + 1}</b><span className="sk-par">par {par(i)}</span><Stars value={stars[i] || 0} size={12} /></span>
+                  </button>
+                ))}
               </div>
             </div>
           )}
@@ -704,27 +656,32 @@ export default function Sokoban() {
         </>
       }
     >
-      <div className={`w-full flex items-center justify-center bg-bg py-4 ${showLevelSelect || showEditor ? 'min-h-[27rem]' : ''}`}>
-        <canvas
-          ref={canvasRef}
-          onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, moved: false } }}
-          onPointerMove={(e) => {
-            const d = drag.current; if (!d) return
-            const dx = e.clientX - d.x, dy = e.clientY - d.y
-            if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return
-            push(dx, dy)
-            drag.current = { x: e.clientX, y: e.clientY, moved: true } // go on for the next step
-          }}
-          onPointerUp={(e) => {
-            const d = drag.current; drag.current = null
-            if (!d || d.moved) return
-            const r = e.currentTarget.getBoundingClientRect(), cell = r.width / state.cols
-            push(e.clientX - r.left - (state.player[0] + 0.5) * cell, e.clientY - r.top - (state.player[1] + 0.5) * cell)
-          }}
-          onPointerCancel={() => { drag.current = null }}
-          tabIndex={0}
-          style={{ maxWidth: '100%', maxHeight: '68vh', display: 'block', imageRendering: 'pixelated', touchAction: 'none' }}
-        />
+      <div className="stage-col tool-stage">
+        <div className="stage-board">
+          <canvas
+            ref={canvasRef}
+            onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, moved: false } }}
+            onPointerMove={(e) => {
+              const d = drag.current; if (!d) return
+              const dx = e.clientX - d.x, dy = e.clientY - d.y
+              if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return
+              push(dx, dy)
+              drag.current = { x: e.clientX, y: e.clientY, moved: true } // go on for the next step
+            }}
+            onPointerUp={(e) => {
+              const d = drag.current; drag.current = null
+              if (!d || d.moved || !placeRef.current) return
+              const r = e.currentTarget.getBoundingClientRect(), { u, left, top } = placeRef.current
+              push(e.clientX - r.left - left - (state.player[0] + 0.5) * u, e.clientY - r.top - top - (state.player[1] + 0.5) * u)
+            }}
+            onPointerCancel={() => { drag.current = null }}
+            tabIndex={0}
+            aria-label="The room with crates"
+            style={fillStage}
+          />
+          {note && <p className="board-note" role="status">{note}</p>}
+        </div>
+        {!wide && <div className="tool-dock">{tools}</div>}
       </div>
     </GameShell>
   )
