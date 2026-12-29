@@ -104,7 +104,7 @@
 
   /* Type — size-adjusted local fallbacks (declared at the end of this
      file) so text doesn't shift when the web fonts arrive. */
-  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Instrument Serif", "Instrument Serif Fallback", ui-serif, Georgia, serif;
   --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
 
@@ -445,14 +445,6 @@ html { overscroll-behavior-x: none; }
 
 /* Size-adjusted fallback faces — text renders at web-font metrics from
    the first frame, so the swap doesn't shift layout. */
-@font-face {
-  font-family: "Geist Fallback";
-  src: local("Arial");
-  size-adjust: 104%;
-  ascent-override: 96%;
-  descent-override: 24%;
-  line-gap-override: 0%;
-}
 @font-face {
   font-family: "Geist Mono Fallback";
   src: local("Courier New");
