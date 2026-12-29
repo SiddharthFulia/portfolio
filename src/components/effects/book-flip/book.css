@@ -52,7 +52,7 @@
 }
 .bk-stack-left { right: 100%; transform-origin: right; border-radius: 2px 0 0 3px; }
 .bk-stack-right { left: 100%; transform-origin: left; border-radius: 0 2px 3px 0; }
-.bk-shelf { position: absolute; inset: 0; display: flex; overflow: auto hidden; scrollbar-width: none; outline: none; background: var(--paper); }
+.bk-shelf { position: absolute; inset: 0; display: flex; overflow: auto hidden; scrollbar-width: none; outline: none; touch-action: pan-y; background: var(--paper); }
 .bk-shelf::-webkit-scrollbar { display: none; }
 .bk-shelf[data-firm] { overflow: hidden; }
 .bk-shelf > .bk-page { scroll-margin: calc(var(--pin-top) + var(--edge)) 0 0; }
@@ -175,7 +175,7 @@
 /* ── One page at a time ── */
 @media (max-width: 899px), (max-height: 519px) {
   .book-track {
-    --per: 1; --spreads: 10; --step: clamp(260px, 40svh, 400px); --edge: 6px; --closed-shift: 0%;
+    --per: 1; --spreads: 10; --step: clamp(260px, 56svh, 520px); --edge: 6px; --closed-shift: 0%;
     --pw: min(calc(100vw - 2.25rem), 30rem);
     --ph: min(var(--room), calc(var(--pw) * 1.85));
   }
@@ -191,7 +191,7 @@
   .bk-skip { white-space: nowrap; }
   .bk-stack-left { display: none; }
   .bk-back { background: color-mix(in srgb, var(--paper) 94%, black); }
-  .bk-note { font-size: 14px; }
+  .bk-note { font-size: 14.5px; }
   .bk-corner[data-way='-1'] { display: none; }
   .bk-place { min-width: 4.5rem; }
   .bk-place > span { position: absolute; clip-path: inset(50%); }
@@ -209,6 +209,7 @@
   .bk-page:has(.bk-contents) > .bk-text { flex: 0 1 78%; }
   .bk-contents { display: grid; grid-template-columns: repeat(3, auto); gap: 0 1.25rem; }
   .bk-dots { display: none; }
+  .bk-note, .bk-num { font-size: 16px; }
   .bk-folio { bottom: 0.25rem; }
 }
 
