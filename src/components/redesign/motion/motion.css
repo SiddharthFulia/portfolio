@@ -51,10 +51,6 @@
 svg :is([data-grow], [data-pop]) { transform-box: fill-box; }
 svg [data-pop] { transform-origin: center; }
 
-/* The line of a list that is happening right now (a gesture that was seen). */
-.mo-hits > li { transition: translate 260ms var(--ease-out), color 200ms, box-shadow 200ms; }
-.mo-hits > li[data-hit] { translate: 8px 0; color: rgb(var(--ink-1-c)); box-shadow: -10px 0 0 -7px rgb(var(--accent-c)); }
-
 /* Placeholders while a page loads: a light passes over them. */
 .mo-sweep { position: relative; overflow: hidden; }
 .mo-sweep::after { content: ""; position: absolute; inset: 0; translate: -100% 0; background: linear-gradient(100deg, transparent 30%, rgb(var(--ink-1-c) / 0.07) 50%, transparent 70%); animation: mo-sweep 1500ms ease-in-out infinite; }
@@ -106,7 +102,7 @@ html[data-tier="low"] :is(.ant-tabs-tabpane, .mo-rise, .mo-unfold, .mo-pop, .mo-
   }
 }
 html[data-tier="low"] :is(.mo-chain::before, .mo-sweep::after) { animation: none; }
-@media (prefers-reduced-motion: reduce) { .mo-chain::before, .mo-sweep::after { animation: none; } .mo-hits > li { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .mo-chain::before, .mo-sweep::after { animation: none; } }
 @keyframes mo-rail { from { transform: scaleY(0); } }
 @keyframes mo-stop { from { transform: scale(0.35); opacity: 0.4; } 60% { transform: scale(1.35); } }
 
