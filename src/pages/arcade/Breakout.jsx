@@ -602,18 +602,6 @@ export default function Breakout() {
       }
       ctx.globalAlpha = 1
 
-      // Lives + level chrome.
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'
-      ctx.font = '13px system-ui'; ctx.textAlign = 'left'
-      ctx.fillText('LIVES', 20, 30)
-      for (let i = 0; i < lives; i++) {
-        ctx.fillStyle = '#f43f5e'
-        ctx.beginPath(); ctx.arc(72 + i * 22, 26, 6, 0, Math.PI * 2); ctx.fill()
-      }
-      ctx.textAlign = 'right'
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'
-      ctx.fillText(`Level ${level} / ${LEVELS.length}`, W - 20, 30)
-
       if (s.flashT > 0.02) {
         ctx.globalAlpha = s.flashT * 0.35
         ctx.fillStyle = '#fef3c7'
@@ -642,7 +630,7 @@ export default function Breakout() {
       title="Breakout"
       category="Arcade"
       score={score}
-      level={level}
+      level={`${level}/${LEVELS.length}`}
       status={status}
       extraStats={<div className="flex flex-col items-start"><span className="text-[10px] uppercase tracking-widest text-ink-1/40 font-mono">Lives</span><span className="font-poppins font-black tabular-nums text-lg sm:text-xl text-emerald-300">{lives}</span></div>}
       soundOn={soundOn}
