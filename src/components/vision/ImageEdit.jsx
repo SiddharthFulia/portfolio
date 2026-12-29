@@ -4,16 +4,21 @@ import { Button, Slider } from '../ui'
 import { CameraOutlined, UploadOutlined, DownloadOutlined, EditOutlined } from '@ant-design/icons'
 import { editImage } from '../../api/ai'
 import { Result, send } from '../redesign/motion'
+import CameraPermission from './CameraPermission'
+import Compare from './Compare'
+import { Bench, Panel, Stage } from './Stage'
+
+const SAMPLE_URL = '/samples/pearl.webp'
 
 const PROMPT_PRESETS = [
-  'add sunglasses',
-  'change background to a beach at sunset',
-  'make it look like an oil painting',
-  'add a Christmas hat',
-  'turn it into a watercolor sketch',
-  'change clothing to a tuxedo',
-  'add neon cyberpunk lighting',
-  'make it look like a Pixar 3D render',
+  ['Sunglasses', 'add sunglasses'],
+  ['Beach at sunset', 'change background to a beach at sunset'],
+  ['Oil painting', 'make it look like an oil painting'],
+  ['Christmas hat', 'add a Christmas hat'],
+  ['Watercolor', 'turn it into a watercolor sketch'],
+  ['Tuxedo', 'change clothing to a tuxedo'],
+  ['Neon light', 'add neon cyberpunk lighting'],
+  ['3D cartoon', 'make it look like a Pixar 3D render'],
 ]
 
 const ImageEdit = () => {
@@ -24,6 +29,7 @@ const ImageEdit = () => {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [cameraOn, setCameraOn] = useState(false)
+  const [cameraError, setCameraError] = useState(null)
   const fileRef = useRef(null)
   const videoRef = useRef(null)
   const captureCanvasRef = useRef(null)
@@ -33,7 +39,7 @@ const ImageEdit = () => {
   useEffect(() => () => streamRef.current?.getTracks().forEach(t => t.stop()), [])
 
   const startCamera = async () => {
-    setError(null)
+    setError(null); setCameraError(null)
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
@@ -45,9 +51,7 @@ const ImageEdit = () => {
       setTimeout(() => {
         if (videoRef.current) videoRef.current.srcObject = stream
       }, 0)
-    } catch {
-      setError('Camera access denied. Allow it for this site in your browser, or upload a photo instead.')
-    }
+    } catch (err) { setCameraError(err.message) }
   }
 
   const stopCamera = () => {
@@ -68,30 +72,32 @@ const ImageEdit = () => {
     stopCamera()
   }
 
+  // Compress to max 768px to keep payload small + speed up CF inference
+  const take = (src) => {
+    const img = new Image()
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      const max = 768
+      let w = img.width, h = img.height
+      if (w > max || h > max) {
+        const scale = max / Math.max(w, h)
+        w = Math.round(w * scale); h = Math.round(h * scale)
+      }
+      canvas.width = w; canvas.height = h
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h)
+      setImage(canvas.toDataURL('image/jpeg', 0.85)); setResult(null)
+    }
+    img.onerror = () => setError('That file is not an image this browser can open.')
+    img.src = src
+  }
+
   const handleUpload = (e) => {
     const file = e.target.files?.[0]
     e.target.value = ''   // so the same file can be picked again
     if (!file) return
-    setError(null)
+    setError(null); setCameraError(null)
     const reader = new FileReader()
-    reader.onload = () => {
-      // Compress to max 768px to keep payload small + speed up CF inference
-      const img = new Image()
-      img.onload = () => {
-        const canvas = document.createElement('canvas')
-        const max = 768
-        let w = img.width, h = img.height
-        if (w > max || h > max) {
-          const scale = max / Math.max(w, h)
-          w = Math.round(w * scale); h = Math.round(h * scale)
-        }
-        canvas.width = w; canvas.height = h
-        canvas.getContext('2d').drawImage(img, 0, 0, w, h)
-        setImage(canvas.toDataURL('image/jpeg', 0.85))
-      }
-      img.onerror = () => setError('That file is not an image this browser can open.')
-      img.src = reader.result
-    }
+    reader.onload = () => take(reader.result)
     reader.readAsDataURL(file)
   }
 
@@ -115,112 +121,93 @@ const ImageEdit = () => {
     setImage(null); setResult(null); setPrompt(''); setError(null)
   }
 
-  return (
-    <div className="space-y-6 max-w-3xl mx-auto">
-      <div className="rounded-xl border border-line-strong bg-surface-1/40 p-4">
-        <p className="text-ink-2 text-xs">
-          Upload a photo and describe how you want it changed.
-        </p>
-      </div>
+  const upload = () => fileRef.current?.click()
+  const dock = cameraOn ? (
+    <>
+      <Button variant="primary" onClick={capturePhoto} icon={<CameraOutlined />} className="min-h-[48px] px-6 text-base font-semibold">Take the photo</Button>
+      <Button variant="ghost" onClick={stopCamera} className="min-h-[44px] px-4">Cancel</Button>
+    </>
+  ) : image ? (
+    <>
+      {result && (
+        <Button variant="primary" onClick={() => download(result, 'edited.png')} icon={<DownloadOutlined />} className="min-h-[48px] px-6 text-base font-semibold">Save the edit</Button>
+      )}
+      <Button variant="secondary" onClick={reset} disabled={loading} className="min-h-[44px] px-5">New photo</Button>
+      {result && <p className="px-1 text-[13px] text-ink-3">Drag the line to compare.</p>}
+    </>
+  ) : (
+    <>
+      <Button variant="primary" onClick={upload} icon={<UploadOutlined />} className="min-h-[48px] px-6 text-base font-semibold">Upload a photo</Button>
+      <Button variant="secondary" onClick={startCamera} icon={<CameraOutlined />} className="min-h-[44px] px-5">Take one</Button>
+      <Button variant="ghost" onClick={() => take(SAMPLE_URL)} className="min-h-[44px] px-4">Use this painting</Button>
+    </>
+  )
 
-      {/* Step 1: source image */}
-      {!image ? (
-        <div className="space-y-4">
+  return (
+    <Bench
+      stage={
+        <Stage aria-label={result ? 'Before and after' : image ? 'Your photo' : 'Example picture'} dock={dock}>
           {cameraOn ? (
-            <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative mx-auto" style={{ width: '100%', maxWidth: 480 }}>
-              <div style={{ position: 'relative', width: '100%', paddingBottom: '75%' }}>
-                <video ref={videoRef} autoPlay playsInline muted
-                  style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
-              </div>
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">
-                <Button variant="primary" onClick={capturePhoto} icon={<CameraOutlined />}>Capture</Button>
-                <Button onClick={stopCamera}>Cancel</Button>
-              </div>
-            </div>
+            <video ref={videoRef} autoPlay playsInline muted className="object-cover" style={{ transform: 'scaleX(-1)' }} />
+          ) : result ? (
+            <Compare before={image} after={result} altBefore="Your photo" altAfter="The edited photo" />
           ) : (
-            <div className="flex gap-3 flex-wrap">
-              <Button size="large" icon={<CameraOutlined />} onClick={startCamera}>Take Photo</Button>
-              <Button size="large" icon={<UploadOutlined />} onClick={() => fileRef.current?.click()}>Upload Photo</Button>
-            </div>
+            <Result on={image || SAMPLE_URL} how="focus" quiet>
+              <img src={image || SAMPLE_URL} alt={image ? 'Your photo' : 'Girl with a Pearl Earring by Johannes Vermeer'} className={image ? 'object-contain' : 'object-cover'} />
+            </Result>
           )}
+          {loading && <div aria-hidden className="mo-sweep sight-fill" />}
+          {loading && <p role="status" className="sight-note">Repainting. This takes a few seconds.</p>}
+          {!image && !cameraOn && !cameraError && <p className="sight-note">{prompt.trim() ? `“${prompt.trim()}”` : 'What would you change about her?'}</p>}
+          {cameraError && <CameraPermission icon="face" error={cameraError} onStart={startCamera} />}
           <input ref={fileRef} type="file" accept="image/*" onChange={handleUpload} className="hidden" />
           <canvas ref={captureCanvasRef} className="hidden" />
-        </div>
-      ) : (
-        <>
-          {/* Side-by-side comparison */}
-          <Result on={image} how="lines">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
-              <img src={image} alt="Original" className="w-full max-h-80 object-contain" />
-              <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-white">Original</div>
-            </div>
+        </Stage>
+      }
+      panel={
+        <Panel aria-label="The change">
+          <label htmlFor="edit-prompt" className="text-[22px] font-bold tracking-tight text-ink-1">What should change?</label>
+          <Input.TextArea
+            id="edit-prompt"
+            value={prompt}
+            onChange={e => setPrompt(e.target.value)}
+            placeholder="Add sunglasses and a beach behind her"
+            autoSize={{ minRows: 3, maxRows: 6 }}
+            className="!mt-3 !rounded-2xl !p-4 !text-[16px]"
+          />
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Ideas">
+            {PROMPT_PRESETS.map(([name, p]) => (
+              <li key={name}>
+                <Button variant="subtle" onClick={(e) => { setPrompt(p); send(e.currentTarget, document.getElementById('edit-prompt'), { nudge: false }) }}
+                  className="min-h-[40px] !rounded-full !bg-ink-1/[0.06] !px-3.5 !text-[14px] hover:!bg-ink-1/[0.12]">
+                  {name}
+                </Button>
+              </li>
+            ))}
+          </ul>
 
-            {result ? (
-              <div className="rounded-xl overflow-hidden border border-line-strong bg-bg relative">
-                <Result on={result} how="scan"><img src={result} alt="Edited" className="w-full max-h-80 object-contain" /></Result>
-                <div className="absolute top-2 left-2 px-2 py-1 bg-black/60 rounded text-[10px] text-white">Edited</div>
-                <Button size="small" icon={<DownloadOutlined />} className="!absolute top-2 right-2"
-                  onClick={() => download(result, 'edited.png')}>Save</Button>
-              </div>
-            ) : (
-              <div className="rounded-xl border-2 border-dashed border-line-strong bg-surface-1/40 flex items-center justify-center min-h-[200px]">
-                <span className="text-ink-3 text-sm">{loading ? 'Generating edit...' : 'Edited image will appear here'}</span>
-              </div>
-            )}
-          </div>
-          </Result>
-
-          {/* Prompt + presets */}
-          <div className="space-y-3">
-            <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider">Edit Prompt</p>
-            <Input.TextArea
-              id="edit-prompt"
-              value={prompt}
-              onChange={e => setPrompt(e.target.value)}
-              placeholder="Describe the change — e.g. 'add sunglasses and a beach background'"
-              autoSize={{ minRows: 2, maxRows: 4 }}
-            />
-            <div className="flex flex-wrap gap-2">
-              {PROMPT_PRESETS.map(p => (
-                <button key={p} onClick={(e) => { setPrompt(p); send(e.currentTarget, document.getElementById('edit-prompt'), { nudge: false }) }}
-                  className="px-3 py-1.5 min-h-[44px] sm:min-h-[36px] bg-surface-2 hover:bg-surface-1 text-ink-2 text-xs rounded-lg transition-colors">
-                  {p}
-                </button>
-              ))}
+          <div className="mt-6">
+            <div className="flex items-baseline justify-between gap-3 text-[15px]">
+              <span id="edit-strength" className="text-ink-2">How much may change</span>
+              <span className="font-semibold tabular-nums text-ink-1">{Math.round(strength * 100)}%</span>
             </div>
-          </div>
-
-          {/* Strength slider */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider">Strength: how much to change</p>
-              <span className="text-accent text-xs font-semibold">{Math.round(strength * 100)}%</span>
-            </div>
-            <Slider min={0.1} max={0.95} step={0.05} value={strength} onChange={setStrength}
+            <Slider min={0.1} max={0.95} step={0.05} value={strength} onChange={setStrength} ariaLabelledByForHandle="edit-strength"
               tooltip={{ formatter: v => `${Math.round(v * 100)}%` }} />
-            <p className="text-ink-3 text-[10px]">
-              Lower = closer to original. Higher = more creative interpretation.
-            </p>
+            <p className="flex justify-between text-[13px] text-ink-3"><span>Stays close to the photo</span><span>Free hand</span></p>
           </div>
 
-          {/* Actions */}
-          <div className="flex gap-2 flex-wrap">
-            <Button variant="primary" icon={<EditOutlined />} onClick={generate}
-              loading={loading} disabled={!prompt.trim()}>
-              {loading ? 'Editing...' : 'Generate Edit'}
+          {error && <p role="alert" className="mo-unfold mt-5 rounded-2xl bg-accent-rose/10 px-4 py-3 text-[15px] leading-snug text-ink-1">{error}</p>}
+
+          <div className="mt-auto pt-6">
+            <Button variant={image ? 'primary' : 'secondary'} block icon={<EditOutlined />} onClick={generate}
+              loading={loading} disabled={!image || !prompt.trim()} className="min-h-[48px] text-base font-semibold">
+              {loading ? 'Repainting' : 'Repaint the photo'}
             </Button>
-            <Button onClick={reset}>New Photo</Button>
+            {!image && <p className="mt-2 text-center text-[13px] text-ink-3">Pick a photo first.</p>}
           </div>
-        </>
-      )}
-
-      {error && (
-        <div role="alert" className="mo-unfold p-3 bg-surface-2/60 border border-line-strong rounded-lg">
-          <p className="text-rose-brand text-sm">{error}</p>
-        </div>
-      )}
-    </div>
+        </Panel>
+      }
+    />
   )
 }
 
