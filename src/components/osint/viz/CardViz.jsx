@@ -20,7 +20,7 @@ export default function CardViz({ data }) {
           <div className='flex items-start justify-between gap-3 mb-6'>
             <div>
               <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Bank</div>
-              <div className='text-ink-1 font-bold text-sm truncate max-w-[16rem]'>{bank}</div>
+              <div className='text-ink-1 font-bold text-sm break-words max-w-[16rem]'>{bank}</div>
             </div>
             <div className='text-right'>
               <div className='text-2xl font-bold text-ink-1'>{brand || '—'}</div>
