@@ -12,6 +12,7 @@ import { useSearchParams } from 'react-router-dom'
 import { fetchMediaSearch, fetchMediaAsset, debounce } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
+import { Arrive, Overlay } from '../redesign/motion'
 
 const SUGGESTIONS = ['nebula', 'mars', 'hubble', 'earth', 'saturn', 'jupiter', 'astronaut', 'apollo', 'galaxy', 'space station']
 
@@ -50,6 +51,7 @@ const DetailModal = ({ item, onClose }) => {
   if (!data) return null
 
   return (
+    <Overlay>
     <div className="!mt-0 fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={onClose}>
       <div className="luxe-card max-w-4xl w-full max-h-[92vh] overflow-y-auto relative" data-lenis-prevent onClick={(e) => e.stopPropagation()}>
         <button
@@ -123,6 +125,7 @@ const DetailModal = ({ item, onClose }) => {
         </div>
       </div>
     </div>
+    </Overlay>
   )
 }
 
@@ -268,6 +271,7 @@ const NASAMediaSearch = () => {
 
       {results.length > 0 && (
         <>
+          <Arrive how="photo" watch={results}>
           <div className="columns-2 sm:columns-3 lg:columns-4 gap-3 space-y-3">
             {results.map((item, i) => {
               const data = item.data?.[0]
@@ -288,7 +292,7 @@ const NASAMediaSearch = () => {
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   <div data-theme="dark" className="absolute bottom-0 inset-x-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <p className="text-ink-1 text-xs font-semibold line-clamp-2">{data.title}</p>
+                    <p className="text-ink-1 text-xs font-semibold line-clamp-2" title={data.title}>{data.title}</p>
                     {data.date_created && (
                       <p className="text-ink-2 text-[10px] mt-1 font-mono">{new Date(data.date_created).getFullYear()}</p>
                     )}
@@ -297,6 +301,7 @@ const NASAMediaSearch = () => {
               )
             })}
           </div>
+          </Arrive>
 
           {results.length < totalHits && (
             <div className="text-center pt-4">

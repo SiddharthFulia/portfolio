@@ -27,6 +27,7 @@ import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import PromptHelper from '../PromptHelper'
 import useQueryState from '../../hooks/useQueryState'
 import { WorkerPulse, WorkerWait } from '../ui'
+import { Arrive, Result, Roll, send } from '../redesign/motion'
 import MeshViewerCanvas, {
   MATERIAL_MODES, ENV_PRESETS, BACKGROUND_PRESETS, CAMERA_VIEWS,
 } from './MeshViewerCanvas'
@@ -131,7 +132,7 @@ function Chip({ active, onClick, children, disabled, tint = 'amber' }) {
   }
   return (
     <button
-      type="button" onClick={onClick} disabled={disabled}
+      type="button" onClick={onClick} disabled={disabled} aria-pressed={active}
       className={`max-sm:min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] font-semibold border transition-[background-color,border-color,color,box-shadow] ${
         active
           ? `${tintMap[tint]} ring-1`
@@ -180,7 +181,7 @@ function Section({ title, eyebrow, children, collapsible = false, defaultOpen = 
         )}
       </button>
       {title && <h3 className="text-sm font-semibold text-ink-1 mt-1">{title}</h3>}
-      {open && <div className="mt-2">{children}</div>}
+      {open && <div className={collapsible ? 'mo-unfold mt-2' : 'mt-2'}>{children}</div>}
     </div>
   )
 }
@@ -220,7 +221,7 @@ function CanvasOverlay({ kind, progressMessage, elapsedMs, error, status }) {
   if (kind === 'error') {
     return (
       <div className="absolute inset-0 bg-black/65 backdrop-blur-sm flex items-center justify-center">
-        <div className="luxe-card border border-rose-500/40 p-4 max-w-sm text-center">
+        <div className="mo-rise luxe-card border border-rose-500/40 p-4 max-w-sm text-center">
           <p className="text-rose-brand text-sm font-medium mb-1">Generation failed</p>
           <p className="text-[12px] text-ink-2 break-words">{error}</p>
         </div>
@@ -528,7 +529,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
 
               {/* ── Floating toolbar (top-right) ── */}
               {glbUrl && !overlayKind && (
-                <div className="absolute top-3 right-3 flex flex-col items-end gap-2">
+                <div className="mo-rise absolute top-3 right-3 flex flex-col items-end gap-2">
                   <div className="luxe-card px-2 py-1.5 flex items-center gap-1">
                     {CAMERA_VIEWS.map(v => (
                       <button key={v.id}
@@ -572,7 +573,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
               {/* ── Stats pill (bottom-right) ── */}
               {glbUrl && stats && (
                 <div className="!absolute bottom-3 right-3 luxe-card px-3 py-1.5 text-[10px] text-ink-2 font-mono pointer-events-none">
-                  {stats.vertices.toLocaleString()} v · {stats.triangles.toLocaleString()} t · {stats.meshes} mesh
+                  <Roll quiet value={stats.vertices.toLocaleString()} /> v · <Roll quiet value={stats.triangles.toLocaleString()} /> t · {stats.meshes} mesh
                 </div>
               )}
             </div>
@@ -580,10 +581,10 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
 
           {/* ── Studio strip — material / env / background ── */}
           {glbUrl && (
-            <div className="luxe-card p-3 space-y-3">
+            <div className="mo-unfold luxe-card p-3 space-y-3">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-accent mb-1.5">Material</p>
-                <div className="flex flex-wrap gap-1.5">
+                <div data-mo-tabs="frame" className="flex flex-wrap gap-1.5">
                   {MATERIAL_MODES.map(m => (
                     <Chip key={m.id}
                       active={materialMode === m.id}
@@ -598,7 +599,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
 
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5">Environment</p>
-                <div className="flex flex-wrap gap-1.5">
+                <div data-mo-tabs="frame" className="flex flex-wrap gap-1.5">
                   {ENV_PRESETS.map(e => (
                     <Chip key={e.id} active={envPreset === e.id} onClick={() => setEnvPreset(e.id)} tint="violet">
                       {e.label}
@@ -718,6 +719,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                 </button>
               </div>
               <textarea
+                id="mesh-prompt"
                 value={prompt}
                 onChange={e => setPrompt(e.target.value)}
                 onKeyDown={onKey}
@@ -734,11 +736,11 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                 <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5 block">
                   Engine
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   {MODELS.map(m => {
                     const active = model === m.id
                     return (
-                      <button key={m.id} type="button"
+                      <button key={m.id} type="button" aria-pressed={active}
                         onClick={() => setModel(m.id)}
                         disabled={isWorking}
                         className={`text-left p-2.5 rounded-lg border transition-colors ${
@@ -808,12 +810,12 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   </div>
                   {referenceImageUrl && (
                     <div className="mt-2 rounded-md overflow-hidden border border-line bg-surface-1/40 inline-block max-w-[160px]">
-                      <img
+                      <Result on={referenceImageUrl} how="focus"><img
                         src={referenceImageUrl}
                         alt="Reference"
                         className="w-full h-auto block"
                         onError={(e) => { e.currentTarget.style.display = 'none' }}
-                      />
+                      /></Result>
                     </div>
                   )}
                 </div>
@@ -873,9 +875,9 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5 block">
                       Texture map resolution
                     </label>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <div data-mo-tabs="frame" className="grid grid-cols-3 gap-1.5">
                       {TEXTURE_RES_OPTIONS.map(res => (
-                        <button key={res} type="button"
+                        <button key={res} type="button" aria-pressed={textureResolution === res}
                           onClick={() => setTextureResolution(res)}
                           disabled={isWorking}
                           className={`text-center p-1.5 rounded-md border text-[11px] font-semibold font-mono transition-colors ${
@@ -893,9 +895,9 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5 block">
                       Polygon target
                     </label>
-                    <div className="grid grid-cols-4 gap-1.5">
+                    <div data-mo-tabs="frame" className="grid grid-cols-4 gap-1.5">
                       {POLYGON_PRESETS.map(p => (
-                        <button key={p.value} type="button"
+                        <button key={p.value} type="button" aria-pressed={polygonTarget === p.value}
                           onClick={() => setPolygonTarget(p.value)}
                           disabled={isWorking}
                           className={`text-center p-1.5 rounded-md border text-[10.5px] font-semibold transition-colors ${
@@ -920,9 +922,9 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   <label className="text-[11px] font-semibold uppercase tracking-wider text-ink-2 mb-1.5 block">
                     Quality preset
                   </label>
-                  <div className="grid grid-cols-4 gap-1.5">
+                  <div data-mo-tabs="frame" className="grid grid-cols-4 gap-1.5">
                     {QUALITY_PRESETS.map(q => (
-                      <button key={q.id}
+                      <button key={q.id} aria-pressed={activeQuality === q.id}
                         onClick={() => applyQualityPreset(q.id)}
                         disabled={isWorking}
                         className={`text-center p-1.5 rounded-md border text-[10.5px] font-semibold transition-[background-color,border-color,color,box-shadow] ${
@@ -1021,7 +1023,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                 <div className="flex flex-wrap gap-1.5">
                   {SAMPLE_PROMPTS.map(s => (
                     <button key={s}
-                      onClick={() => { setPrompt(s) }}
+                      onClick={(e) => { setPrompt(s); send(e.currentTarget, document.getElementById('mesh-prompt'), { nudge: false }) }}
                       className="luxe-btn luxe-btn-ghost text-[11px] px-2.5 py-1.5">
                       {s}
                     </button>
@@ -1033,11 +1035,13 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
             {/* History */}
             {history.length > 0 && (
               <Section eyebrow={`Recent meshes (${history.length})`} tint="fuchsia">
+                <Arrive how="row" watch={history.map((h) => h.jobId).join()}>
                 <ul className="space-y-1.5">
                   {history.map((h) => (
                     <li key={h.jobId}>
                       <button
                         onClick={() => restoreFromHistory(h)}
+                        title={h.prompt}
                         disabled={isWorking}
                         className="max-sm:min-h-[44px] w-full text-left text-xs text-ink-2 hover:text-ink-1 truncate px-2 py-1.5 rounded-md hover:bg-ink-1/[0.04] transition-colors disabled:opacity-50">
                         <span className="text-accent mr-1.5">●</span>
@@ -1049,6 +1053,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                     </li>
                   ))}
                 </ul>
+                </Arrive>
               </Section>
             )}
           </div>

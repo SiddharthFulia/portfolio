@@ -72,7 +72,7 @@ export default function VaultModal() {
           status={err ? "error" : ""}
           visibilityToggle={{ visible: showPw, onVisibleChange: setShowPw }}
         />
-        {err && <p className="text-xs text-rose-brand">{err}</p>}
+        {err && <p role="alert" className="mo-nudge text-xs text-rose-brand">{err}</p>}
         <button
           onClick={submit}
           disabled={!password || submitting}

@@ -10,6 +10,7 @@ import { Input, Tag, Modal, Descriptions, Select, Pagination } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import { Arrive, Result } from '../redesign/motion'
 import { fetchRickMorty } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
@@ -23,7 +24,7 @@ const STATUS_DOT = {
 // The API allows about 30 pictures every 10 seconds, so turning pages quickly
 // gets some refused. Those are asked for again; until then the name stands in.
 const RETRY_MS = [5000, 9000, 15000]
-const Avatar = ({ src, name, className, lazy }) => {
+const Avatar = ({ src, name, className, lazy, how }) => {
   const [tries, setTries] = useState(0)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -38,7 +39,11 @@ const Avatar = ({ src, name, className, lazy }) => {
       </div>
     )
   }
-  return <img key={tries} src={src} alt={name} className={`${className} aspect-square object-cover`} loading={lazy ? 'lazy' : undefined} onError={() => setFailed(true)} />
+  return (
+    <Result on={how ? src : null} how={how}>
+      <img key={tries} src={src} alt={name} className={`${className} aspect-square object-cover`} loading={lazy ? 'lazy' : undefined} onError={() => setFailed(true)} />
+    </Result>
+  )
 }
 
 const RickMorty = () => {
@@ -140,15 +145,15 @@ const RickMorty = () => {
         Filter by any combination of name, status, or species. Click a card for origin, location, and episode count.
       </p>
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3">
           {total > 0 ? `${total} characters` : loading ? '' : 'No characters found'}
         </span>
-        {error && <span className="tone-rose">{error}</span>}
+        {error && <span className="min-w-0 tone-rose [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
       {/* Grid */}
-      {loading ? (
+      {loading && !characters.length ? (
         <div className="flex justify-center py-14">
           <LuxeLoader variant="cosmos" size="lg" label="Loading characters…" />
         </div>
@@ -157,7 +162,8 @@ const RickMorty = () => {
           <p className="text-ink-2 text-sm">No characters match those filters.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <Arrive watch={characters}>
+        <div data-mo-wait={loading} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
           {characters.map(c => (
             <AnimatedCard
               key={c.id}
@@ -173,15 +179,16 @@ const RickMorty = () => {
                 </div>
               </div>
               <div className="p-3">
-                <p className="text-ink-1 text-sm font-semibold line-clamp-1">{c.name}</p>
+                <p className="text-ink-1 text-sm font-semibold leading-snug break-words">{c.name}</p>
                 <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                   <Tag color="blue" className="text-[10px] m-0">{c.species}</Tag>
-                  {c.type && <Tag className="text-[10px] m-0 max-w-full truncate">{c.type}</Tag>}
+                  {c.type && <Tag className="text-[10px] m-0 max-w-full !whitespace-normal leading-snug">{c.type}</Tag>}
                 </div>
               </div>
             </AnimatedCard>
           ))}
         </div>
+        </Arrive>
       )}
 
       {/* Pagination */}
@@ -208,8 +215,8 @@ const RickMorty = () => {
         destroyOnClose
       >
         {selected && (
-          <div className="flex flex-col items-center">
-            <Avatar key={selected.id} src={selected.image} name={selected.name} className="w-full max-w-[280px] rounded-xl mb-4 ring-1 ring-white/10" />
+          <div className="relative flex flex-col items-center overflow-hidden" style={{ '--mo-hue': '#97ce4c' }}>
+            <Avatar how="iris" key={selected.id} src={selected.image} name={selected.name} className="w-full max-w-[280px] rounded-xl mb-4 ring-1 ring-white/10" />
             <h2 className="text-xl font-bold text-ink-1 mb-2">{selected.name}</h2>
             <div className="flex gap-2 mb-4 flex-wrap justify-center">
               <Tag color={STATUS_COLORS[selected.status]}>{selected.status}</Tag>

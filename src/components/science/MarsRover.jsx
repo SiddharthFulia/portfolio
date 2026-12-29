@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { fetchMarsPhotos, formatNumber } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
+import { Arrive, Overlay } from '../redesign/motion'
 
 const ROVERS = [
   { key: 'curiosity',    label: 'Curiosity',    place: 'Gale Crater',   landed: '6 Aug 2012' },
@@ -23,6 +24,7 @@ const PhotoModal = ({ photo, onClose }) => {
   }, [onClose])
 
   return (
+    <Overlay>
     <div className="!mt-0 fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={photo.title} className="luxe-card max-w-4xl w-full max-h-[92vh] overflow-y-auto relative" data-lenis-prevent onClick={(e) => e.stopPropagation()}>
         <button
@@ -39,6 +41,7 @@ const PhotoModal = ({ photo, onClose }) => {
         </div>
       </div>
     </div>
+    </Overlay>
   )
 }
 
@@ -113,6 +116,7 @@ const MarsRover = () => {
 
       {photos.length > 0 && (
         <>
+          <Arrive how="photo" watch={photos}>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {photos.map(p => (
               <button
@@ -128,6 +132,7 @@ const MarsRover = () => {
               </button>
             ))}
           </div>
+          </Arrive>
 
           {photos.length < total && (
             <div className="text-center pt-2">

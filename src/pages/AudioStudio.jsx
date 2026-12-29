@@ -15,6 +15,8 @@ import { aiError } from '../lib/aiError'
 import { saveFile } from '../lib/saveFile'
 import { Button, Slider, WorkerPulse, WorkerWait } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import { Arrive } from '../components/redesign/motion'
+import Wave from '../components/redesign/motion/Wave'
 
 const KINDS = [
   { value: 'fast-tts',     label: 'Fast TTS',          icon: <ThunderboltOutlined />, blurb: 'Instant TTS via Browser voice or Cloud — no queue, sub-second.',       defaultModel: 'browser-or-cloud' },
@@ -413,7 +415,7 @@ export default function AudioStudio() {
             on smaller breakpoints. */}
         <section className="mb-6">
           <h2 className="eyebrow text-[10px] mb-2">Type</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 [perspective:1200px]">
+          <div data-mo-tabs="frame" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 [perspective:1200px]">
             {KINDS.map(k => (
               <KindCard key={k.value} kind={k} active={kind === k.value}
                 onSelect={() => setKind(k.value)} />
@@ -421,6 +423,7 @@ export default function AudioStudio() {
           </div>
         </section>
 
+        <Arrive watch={kind} plain>
         <section className="mb-6 space-y-4">
           {MODELS[kind] && <div>
             <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Model</label>
@@ -459,9 +462,9 @@ export default function AudioStudio() {
                         does proper magic-byte detection downstream. */}
                     {sttFile?.type?.startsWith('video/')
                       ? <video src={sttDataUrl} controls className="w-full max-h-48 rounded-lg" />
-                      : <audio src={sttDataUrl} controls className="w-full" />}
+                      : <Wave src={sttDataUrl}><audio src={sttDataUrl} controls className="w-full" /></Wave>}
                     <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                      <span className="truncate">{sttFile?.name || 'uploaded song'}</span>
+                      <span className="truncate" title={sttFile?.name || 'uploaded song'}>{sttFile?.name || 'uploaded song'}</span>
                       <button onClick={() => { setSttFile(null); setSttDataUrl(''); setSepResult(null) }}
                         className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
@@ -504,14 +507,14 @@ export default function AudioStudio() {
                   don't name the cloud provider — keeps the brand neutral. */}
               <div>
                 <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Engine</label>
-                <div className="grid grid-cols-2 gap-2">
+                <div data-mo-tabs="frame" className="grid grid-cols-2 gap-2">
                   {[
                     { id: 'cloud', label: 'Cloud',     icon: <ThunderboltOutlined />, desc: 'Fast · sub-2s · Whisper auto-fallback' },
                     { id: '5090',  label: 'Studio Max', icon: <DesktopOutlined />,    desc: 'Local · ~5-15s · Whisper-large-v3 quality' },
                   ].map(p => {
                     const active = sttProvider === p.id
                     return (
-                      <button key={p.id} type="button" onClick={() => setSttProvider(p.id)}
+                      <button key={p.id} type="button" aria-pressed={active} onClick={() => setSttProvider(p.id)}
                         className={`p-2.5 rounded-lg border text-left transition-colors ${
                           active
                             ? 'border-accent/60 bg-accent/10'
@@ -524,7 +527,7 @@ export default function AudioStudio() {
                   })}
                 </div>
                 {sttProvider === '5090' && (
-                  <p className="text-[10px] text-ink-3 mt-1.5 leading-snug">
+                  <p className="mo-unfold text-[10px] text-ink-3 mt-1.5 leading-snug">
                     Runs on the Studio Max RTX 5090 — best quality, fully local. First call downloads ~3 GB once.
                   </p>
                 )}
@@ -533,9 +536,9 @@ export default function AudioStudio() {
                 <label className="text-[10px] uppercase tracking-wider text-ink-3 mb-1 block">Audio</label>
                 {sttDataUrl ? (
                   <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
-                    <audio src={sttDataUrl} controls className="w-full" />
+                    <Wave src={sttDataUrl}><audio src={sttDataUrl} controls className="w-full" /></Wave>
                     <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                      <span className="truncate">{sttFile?.name || 'recorded audio'}</span>
+                      <span className="truncate" title={sttFile?.name || 'recorded audio'}>{sttFile?.name || 'recorded audio'}</span>
                       <button onClick={() => { setSttFile(null); setSttDataUrl(''); setSttResult(null) }}
                         className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
@@ -583,9 +586,9 @@ export default function AudioStudio() {
                 </label>
                 {vcRefDataUrl ? (
                   <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
-                    <audio src={vcRefDataUrl} controls className="w-full" />
+                    <Wave src={vcRefDataUrl}><audio src={vcRefDataUrl} controls className="w-full" /></Wave>
                     <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                      <span className="truncate">{vcRefFile?.name || 'recorded clip'}</span>
+                      <span className="truncate" title={vcRefFile?.name || 'recorded clip'}>{vcRefFile?.name || 'recorded clip'}</span>
                       <button onClick={() => { setVcRefFile(null); setVcRefDataUrl('') }}
                         className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
@@ -620,9 +623,9 @@ export default function AudioStudio() {
                   </label>
                   {vcMelodyDataUrl ? (
                     <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
-                      <audio src={vcMelodyDataUrl} controls className="w-full" />
+                      <Wave src={vcMelodyDataUrl}><audio src={vcMelodyDataUrl} controls className="w-full" /></Wave>
                       <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                        <span className="truncate">{vcMelodyFile?.name || 'hummed melody'}</span>
+                        <span className="truncate" title={vcMelodyFile?.name || 'hummed melody'}>{vcMelodyFile?.name || 'hummed melody'}</span>
                         <button onClick={() => { setVcMelodyFile(null); setVcMelodyDataUrl('') }}
                           className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                           <SyncOutlined className="text-[9px]" /> Replace
@@ -739,6 +742,7 @@ export default function AudioStudio() {
             </>
           )}
         </section>
+        </Arrive>
 
         {/* Output — hidden for fast-tts and lipsync (those don't go through
             the audio queue). */}
@@ -748,6 +752,7 @@ export default function AudioStudio() {
           {/* Stem-separation result — 4 audio players + optional lyrics */}
           {kind === 'separate' && sepResult ? (
             <>
+              <Arrive how="deal" watch={sepResult}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
                 {[
                   { key: 'vocals', label: 'Vocals', tint: 'border-accent/40 bg-accent/5' },
@@ -764,13 +769,14 @@ export default function AudioStudio() {
                       )}
                     </div>
                     {sepResult.stems?.[s.key] ? (
-                      <audio src={sepResult.stems[s.key]} controls className="w-full" />
+                      <Wave src={sepResult.stems[s.key]} className="h-10 mb-2"><audio src={sepResult.stems[s.key]} controls className="w-full" /></Wave>
                     ) : (
                       <p className="text-[10px] text-ink-3">not produced</p>
                     )}
                   </div>
                 ))}
               </div>
+              </Arrive>
               {sepResult.stems?.lyrics ? (
                 <details className="rounded-lg border border-line bg-surface-elevated p-3 mb-3">
                   <summary className="text-xs font-semibold text-accent cursor-pointer inline-flex items-center gap-1.5">
@@ -792,7 +798,7 @@ export default function AudioStudio() {
           /* STT result — synchronous, no job row */
           kind === 'stt' && sttResult ? (
             <>
-              <div className="rounded-lg bg-surface-elevated border border-line p-3 mb-3 max-h-72 overflow-y-auto">
+              <div className="mo-unfold rounded-lg bg-surface-elevated border border-line p-3 mb-3 max-h-72 overflow-y-auto">
                 <p className="text-sm text-ink-1 leading-relaxed whitespace-pre-wrap">{sttResult.text || '(empty)'}</p>
               </div>
               {Array.isArray(sttResult.chunks) && sttResult.chunks.length > 0 && (
@@ -818,7 +824,7 @@ export default function AudioStudio() {
             </>
           ) : job?.outputUrl ? (
             <>
-              <audio src={job.outputUrl} controls className="w-full" />
+              <Wave src={job.outputUrl}><audio src={job.outputUrl} controls className="w-full" /></Wave>
               <div className="mt-3 flex items-center justify-between">
                 <span className="text-[10px] text-ink-3 font-mono">{job.jobId}</span>
                 <Button icon={<DownloadOutlined />} onClick={() => saveAudio(job.outputUrl, job.jobId || 'audio')}>Download</Button>
@@ -853,7 +859,7 @@ export default function AudioStudio() {
               )}
             </div>
           ) : error ? (
-            <Alert
+            <Alert className="mo-unfold"
               type="error"
               showIcon
               message="Generation failed"
@@ -962,7 +968,7 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
     }`} onClick={handleClick}>
       <div className="flex items-center gap-2 mb-2">
         <span className="text-base text-accent">{kindIcon}</span>
-        <span className="min-w-0 truncate text-[10px] uppercase tracking-wider text-ink-3 font-mono">{item.model}</span>
+        <span className="min-w-0 truncate text-[10px] uppercase tracking-wider text-ink-3 font-mono" title={item.model}>{item.model}</span>
         <span className="text-[10px] text-ink-3 ml-auto whitespace-nowrap">
           {item.kind === 'separate' && stemsObj ? `${Object.keys(stemsObj).filter(k => k !== 'lyrics').length} stems`
            : item.kind === 'stt' && item.transcript ? `${item.transcript.length} ch`
@@ -998,7 +1004,7 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       ) :
       /* STT completed cards: show the transcript snippet inline */
       item.kind === 'stt' && item.transcript ? (
-        <div className="rounded-md border border-line bg-surface-elevated p-2 text-[11px] text-ink-2 leading-snug line-clamp-3"
+        <div className="rounded-md border border-line bg-surface-elevated p-2 text-[11px] text-ink-2 leading-snug line-clamp-3" title={item.transcript}
           onClick={e => e.stopPropagation()}>
           {item.transcript}
         </div>
@@ -1020,12 +1026,12 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       )}
       {/* Lyrics teaser line on stem-split cards */}
       {item.kind === 'separate' && stemsObj?.lyrics && (
-        <p className="text-[10px] text-accent/70 mt-2 line-clamp-2 leading-snug italic">
+        <p className="text-[10px] text-accent/70 mt-2 line-clamp-2 leading-snug italic" title={stemsObj.lyrics}>
           <EditOutlined /> {stemsObj.lyrics.slice(0, 100)}{stemsObj.lyrics.length > 100 ? '…' : ''}
         </p>
       )}
       {!(item.kind === 'separate' || item.kind === 'stt') && (
-        <p className="text-[10px] text-ink-3 mt-2 line-clamp-2 leading-snug">{item.prompt}</p>
+        <p className="text-[10px] text-ink-3 mt-2 line-clamp-2 [overflow-wrap:anywhere] leading-snug" title={item.prompt}>{item.prompt}</p>
       )}
       {item.status === 'failed' && item.error && (
         <p className="text-[10px] text-rose-brand mt-1 line-clamp-2 leading-snug break-words" title={item.error}>{item.error}</p>
@@ -1045,14 +1051,14 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
 // Flat audio-kind picker card.
 function KindCard({ kind: k, active, onSelect }) {
   return (
-    <button type="button" onClick={onSelect}
+    <button type="button" aria-pressed={active} onClick={onSelect}
       className={`relative p-3 rounded-lg text-left border-2 transition-colors overflow-hidden group ${
         active
           ? 'border-accent/70 bg-accent/10'
           : 'border-line bg-surface-1 hover:border-line-strong hover:bg-surface-2'
       }`}>
       {active && (
-        <span aria-hidden className="absolute top-0 right-0 w-5 h-5 rounded-bl-lg bg-accent flex items-center justify-center text-accent-ink z-10">
+        <span aria-hidden className="mo-pop absolute top-0 right-0 w-5 h-5 rounded-bl-lg bg-accent flex items-center justify-center text-accent-ink z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </span>
       )}

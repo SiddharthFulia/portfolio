@@ -12,6 +12,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { fetchFlares, fetchStorms, fetchCMEs, daysAgo, todayStr } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
+import { Arrive, Draw, Roll } from '../redesign/motion'
 
 /* ── Severity buckets ── */
 const severityFromFlare = (c = '') => {
@@ -60,8 +61,9 @@ const Timeline = ({ events, accent }) => {
     <div className="luxe-card p-4">
       <div className="flex items-center justify-between mb-3">
         <div className="text-[11px] text-ink-3 uppercase tracking-widest font-bold">30-day cadence</div>
-        <div className="text-[10px] text-ink-3 font-mono">{events.length} events</div>
+        <div className="text-[10px] text-ink-3 font-mono"><Roll quiet value={events.length} /> events</div>
       </div>
+      <Draw on={events}>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-24 sm:h-32">
         {/* Baseline */}
         <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#1f2937" strokeWidth="1" />
@@ -73,6 +75,7 @@ const Timeline = ({ events, accent }) => {
           return (
             <rect
               key={i}
+              data-grow={count > 0 ? '' : undefined}
               x={x + 1} y={y}
               width={Math.max(1, barW - 2)}
               height={barH}
@@ -85,6 +88,7 @@ const Timeline = ({ events, accent }) => {
         {/* Today marker */}
         <line x1={W - PAD - barW / 2} y1={PAD} x2={W - PAD - barW / 2} y2={H - PAD} stroke={accent} strokeWidth="0.5" strokeDasharray="2 2" opacity="0.5" />
       </svg>
+      </Draw>
       <div className="flex items-center justify-between mt-1 text-[10px] text-ink-3 font-mono">
         <span>30 d ago</span>
         <span>today</span>
@@ -122,7 +126,7 @@ const EventCard = ({ event, type }) => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-1">
             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: sev.color, boxShadow: `0 0 6px ${sev.color}` }} />
-            <p className="text-ink-1 text-sm font-semibold truncate">{title}</p>
+            <p className="text-ink-1 text-sm font-semibold truncate" title={title}>{title}</p>
           </div>
           <p className="text-ink-3 text-xs mt-0.5">{meta}</p>
           <p className="text-ink-3 text-[10px] font-mono mt-1">{timeStr}</p>
@@ -259,11 +263,13 @@ const SpaceWeather = () => {
                 </p>
               </div>
             ) : (
+              <Arrive watch={tab}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {sortedEvents.slice(0, 30).map((ev, i) => (
                   <EventCard key={`${tab}-${i}`} event={ev} type={tab === 'flares' ? 'flare' : tab === 'storms' ? 'storm' : 'cme'} />
                 ))}
               </div>
+              </Arrive>
             )}
           </div>
         </>

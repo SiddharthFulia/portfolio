@@ -14,6 +14,10 @@ body {
   overflow-x: hidden;
 }
 
+/* A file name, id or link too long for its line breaks instead of sticking out
+ * of the card. Running text and errors only: titles and labels are never split. */
+:where(p, dd, [role="alert"]) { overflow-wrap: break-word; }
+
 html {
   overflow-x: hidden;
   /* Always reserve room for a vertical scrollbar so that toggling
@@ -252,6 +256,37 @@ body::-webkit-scrollbar {
 *::-webkit-scrollbar-thumb,
 *::-webkit-scrollbar-corner {
   background: transparent;
+}
+
+/* ── Edge fade on sideways scrollers ──
+ * With scrollbars hidden, a row that goes on past its edge looked cut off.
+ * The side with more to see fades out over 28px (same look as the AI rail).
+ * The scroll position drives it, so a box that doesn't overflow gets nothing,
+ * and browsers without scroll timelines simply keep the hard edge.
+ */
+@property --fade-start { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fade-end { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  .overflow-x-auto,
+  .overflow-auto,
+  .ant-segmented {
+    animation: edge-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@keyframes edge-fade {
+  0% {
+    --fade-start: 0px;
+    --fade-end: 28px;
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  }
+  15% { --fade-start: 28px; }
+  85% { --fade-end: 28px; }
+  100% {
+    --fade-start: 28px;
+    --fade-end: 0px;
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  }
 }
 
 /* ── Opt-in visible scrollbar ──

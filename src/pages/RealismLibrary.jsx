@@ -31,6 +31,7 @@ import { pollBeside, watchJobEvents } from "../lib/jobWatcher";
 import { Button } from "../components/ui";
 import VideoLightbox from "../components/aiVideo/VideoLightbox";
 import saveVideo from "../components/aiVideo/saveVideo";
+import { Arrive, Roll } from "../components/redesign/motion";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";   // local in-flight tracker, same key Realism uses
@@ -148,13 +149,13 @@ export default function RealismLibrary() {
               My <span className="serif-accent text-grad">renders</span>
             </h1>
             <p className="mt-2 text-sm text-ink-2 flex items-center gap-3 flex-wrap">
-              <span>{total} on disk</span>
+              <span><Roll value={total} /> on disk</span>
               <span>·</span>
-              <span>{publicCount} public</span>
+              <span><Roll value={publicCount} /> public</span>
               {isUnlocked ? (
                 <>
                   <span>·</span>
-                  <span className="text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]">{vaultCount} private (vault)</span>
+                  <span className="text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]"><Roll value={vaultCount} /> private (vault)</span>
                 </>
               ) : (
                 <span className="inline-flex items-center gap-1 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]">
@@ -195,7 +196,7 @@ export default function RealismLibrary() {
             <ThinkOrb state="searching" label="Loading library…" />
           </div>
         ) : error ? (
-          <div className="rounded-2xl border border-line bg-surface-1/60 p-6 text-center">
+          <div className="mo-unfold rounded-2xl border border-line bg-surface-1/60 p-6 text-center">
             <p className="text-sm font-semibold text-ink-1">Couldn’t load your renders</p>
             <p className="mt-1 mb-4 text-sm text-ink-2">{error}</p>
             <Button size="large" onClick={fetchList} loading={refreshing}>Try again</Button>
@@ -208,6 +209,7 @@ export default function RealismLibrary() {
             example={'Try: "golden-hour portrait, shallow depth of field, 35mm"'}
           />
         ) : (
+          <Arrive how="photo" watch={[...inFlight.map((h) => h.jobId), ...items.map((i) => i.id)]}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {inFlight.map((h) => (
               <PendingTile key={h.jobId} entry={h} onOpen={() => navigate(`/ai/video/realism/job/${h.jobId}`)} />
@@ -222,6 +224,7 @@ export default function RealismLibrary() {
               />
             ))}
           </div>
+          </Arrive>
         )}
       </div>
 
@@ -241,7 +244,7 @@ function PendingTile({ entry, onOpen }) {
       </div>
       <div className="px-3 py-2.5">
         <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={entry.title}>{entry.title}</p>
-        <p className="text-[11px] text-accent/80 truncate font-mono">{entry.progressMessage || "Worker is processing…"}</p>
+        <p className="text-[11px] text-accent/80 truncate font-mono" title={entry.progressMessage || "Worker is processing…"}>{entry.progressMessage || "Worker is processing…"}</p>
       </div>
     </button>
   );
@@ -265,6 +268,7 @@ function Tile({ item, onView, onLogs, onDelete }) {
 
   return (
     <div
+      data-mo-card
       className={`group relative rounded-2xl overflow-hidden ring-1 transition-[box-shadow] ring-line hover:ring-line-strong`}
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
@@ -293,7 +297,7 @@ function Tile({ item, onView, onLogs, onDelete }) {
       <div className="px-3 py-2.5 bg-bg/40 backdrop-blur-sm">
         <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={item.title}>{item.title}</p>
         <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="text-[11px] text-ink-3 truncate flex-1 min-w-0">
+          <p className="text-[11px] text-ink-3 leading-snug flex-1 min-w-0">
             {[item.resolution, item.steps ? `${item.steps} steps` : null, fmtDate(item.createdAt)].filter(Boolean).join(" · ")}
           </p>
           <div className="shrink-0 flex items-center gap-0.5">

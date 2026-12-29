@@ -7,6 +7,7 @@ import { Input, Segmented, Switch } from 'antd'
 import { Button } from '../../ui'
 import AmbientBackdrop from '../../redesign/ui/AmbientBackdrop'
 import SplitHeading from '../../redesign/motion/SplitHeading'
+import { Roll } from '../../redesign/motion'
 import { useGameState, DIFFICULTIES } from './hooks/useGameState'
 
 export default function StartMenu({ onPlay, onLeaderboard }) {
@@ -37,7 +38,7 @@ export default function StartMenu({ onPlay, onLeaderboard }) {
           </p>
           {highScore > 0 && (
             <p className='mt-3 text-caption font-mono text-ink-3'>
-              🏆 Best · <span className='tabular-nums text-accent'>{highScore.toLocaleString()}</span>
+              🏆 Best · <span className='tabular-nums text-accent'><Roll value={highScore.toLocaleString()} /></span>
             </p>
           )}
         </header>
@@ -69,7 +70,7 @@ export default function StartMenu({ onPlay, onLeaderboard }) {
               }))}
             />
             <p className='mt-1 text-[10px] text-ink-3 font-mono'>
-              Start speed {DIFFICULTIES[diff].speed} m/s · accel {DIFFICULTIES[diff].accel.toFixed(2)}/s²
+              Start speed <Roll quiet value={DIFFICULTIES[diff].speed} /> m/s · accel <Roll quiet value={DIFFICULTIES[diff].accel.toFixed(2)} />/s²
               {DIFFICULTIES[diff].maxSpeed !== Infinity && <> · cap {DIFFICULTIES[diff].maxSpeed}</>}
             </p>
           </div>
@@ -85,7 +86,7 @@ export default function StartMenu({ onPlay, onLeaderboard }) {
               <Switch checked={handOn} onChange={setHandOn} aria-label='Enable hand tracking' />
             </div>
             {handOn && (
-              <p className='mt-2 pt-2 border-t border-line text-[11px] text-ink-3 leading-relaxed'>
+              <p className='mo-unfold mt-2 pt-2 border-t border-line text-[11px] text-ink-3 leading-relaxed'>
                 Your browser will ask for camera access when the run starts. Frames are
                 processed locally by MediaPipe — nothing is uploaded or stored.
               </p>

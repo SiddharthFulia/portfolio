@@ -10,6 +10,7 @@ import { ReloadOutlined, DownloadOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import { Arrive, Roll } from '../redesign/motion'
 import { fetchRandomDog, fetchDogBreeds, fetchDogBreed } from '../../api/nasa'
 
 const DogExplorer = () => {
@@ -103,10 +104,10 @@ const DogExplorer = () => {
 
       {/* Selected breed info */}
       {selectedBreed && (
-        <div className="rounded-xl border border-white/5 bg-gradient-to-r from-amber-500/10 to-rose-500/5 p-4 flex items-center justify-between gap-3">
+        <div className="mo-unfold rounded-xl border border-white/5 bg-gradient-to-r from-amber-500/10 to-rose-500/5 p-4 flex items-center justify-between gap-3">
           <div>
             <div className="text-[11px] text-ink-3 uppercase tracking-wide mb-0.5">Currently viewing</div>
-            <div className="text-ink-1 font-bold text-sm capitalize">
+            <div key={selectedBreed} className="mo-rise text-ink-1 font-bold text-sm capitalize">
               {selectedBreed.replace('/', ' · ').replace(/\b\w/g, m => m.toUpperCase())}
             </div>
             <div className="text-ink-3 text-[11px] mt-0.5">
@@ -120,19 +121,20 @@ const DogExplorer = () => {
         </div>
       )}
 
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-ink-3">{images.length} photos</span>
-        {error && <span className="tone-rose">{error}</span>}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+        <span className="text-ink-3"><Roll quiet value={images.length} /> photos</span>
+        {error && <span className="min-w-0 tone-rose [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
-      {loading ? (
+      {loading && !images.length ? (
         <div className="flex justify-center py-14">
           <LuxeLoader variant="cosmos" size="lg" label="Fetching dogs…" />
         </div>
       ) : images.length === 0 ? (
         <Empty description={<span className="text-ink-3">No photos to show.</span>} />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <Arrive how="deal" watch={images}>
+        <div data-mo-wait={loading} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {images.map((url, i) => (
             <AnimatedCard key={`${url}-${i}`} tiltAmount={10} onClick={() => setSelected(url)}
               className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors">
@@ -140,6 +142,7 @@ const DogExplorer = () => {
             </AnimatedCard>
           ))}
         </div>
+        </Arrive>
       )}
 
       <Modal open={!!selected} onCancel={() => setSelected(null)} footer={null} width={640} centered destroyOnClose>

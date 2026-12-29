@@ -2,6 +2,8 @@
 // buttons. Absolutely positioned over the GameCanvas. Pure presentation;
 // every interaction is forwarded to the page shell.
 
+import { useEffect, useRef } from 'react'
+import { play } from '../../redesign/motion'
 import { useGameState } from './hooks/useGameState'
 
 const fmtScore = (n) => Math.floor(n || 0).toLocaleString()
@@ -14,6 +16,12 @@ export default function HUD({
   showTouchControls,
 }) {
   const { score, coins, distance, speed, status, highScore } = useGameState()
+
+  // The purse jumps with every coin.
+  const purse = useRef(null)
+  useEffect(() => {
+    if (coins > 0) play(purse.current, [{ scale: 1.35 }, { scale: 1 }], { duration: 260 })
+  }, [coins])
 
   return (
     <>
@@ -29,7 +37,7 @@ export default function HUD({
             {fmtScore(score)}
           </div>
           <div className='mt-1.5 flex items-center gap-3 text-[11px] sm:text-xs text-ink-2'>
-            <span className='inline-flex items-center gap-1'><span aria-hidden>🪙</span> {coins}</span>
+            <span ref={purse} className='inline-flex items-center gap-1'><span aria-hidden>🪙</span> {coins}</span>
             <span className='text-ink-3'>{fmtMeters(distance)}</span>
           </div>
           {highScore > 0 && (

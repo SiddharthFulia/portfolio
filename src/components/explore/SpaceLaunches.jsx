@@ -12,6 +12,7 @@ import { RocketOutlined, SearchOutlined, ClockCircleOutlined } from '@ant-design
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import { Arrive, Roll } from '../redesign/motion'
 import { fetchLaunches } from '../../api/nasa'
 
 const STATUS_COLORS = { 1: 'green', 2: 'orange', 3: 'blue', 4: 'red', 5: 'purple', 6: 'cyan' }
@@ -122,10 +123,10 @@ const SpaceLaunches = () => {
       </p>
 
       {/* Stats strip */}
-      <div className="flex items-center gap-4 text-xs">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
         <span className="flex items-center gap-1.5 text-ink-2">
           <RocketOutlined className="tone-eng" />
-          {filtered.length} upcoming
+          <Roll quiet value={filtered.length} /> upcoming
         </span>
         {imminentCount > 0 && (
           <span className="flex items-center gap-1.5 tone-rose">
@@ -133,7 +134,7 @@ const SpaceLaunches = () => {
             {imminentCount} within 24h
           </span>
         )}
-        {error && <span className="tone-rose ml-auto">{error}</span>}
+        {error && <span className="min-w-0 tone-rose ml-auto [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
       {/* List */}
@@ -147,6 +148,7 @@ const SpaceLaunches = () => {
         </div>
       ) : (
         <>
+          <Arrive how="row" watch={filtered.slice(0, visible)}>
           <div className="space-y-3">
             {filtered.slice(0, visible).map(l => {
               const cd = countdownParts(l.net, now)
@@ -159,18 +161,18 @@ const SpaceLaunches = () => {
                     <img src={img} alt="" className="w-28 sm:w-40 h-28 sm:h-40 object-cover shrink-0" loading="lazy" />
                   )}
                   <div className="p-4 flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2 mb-1">
-                      <h3 className="text-ink-1 text-sm font-bold line-clamp-2 leading-tight">{l.name}</h3>
+                    <div className="flex flex-col items-start justify-between gap-x-2 gap-y-1 mb-1 sm:flex-row">
+                      <h3 className="text-ink-1 text-sm font-bold break-words leading-tight">{l.name}</h3>
                       {cd && (
                         <span className={`shrink-0 px-2 py-0.5 text-[10px] font-mono font-bold rounded ${
                           cd.isImminent ? 'bg-rose-500/20 tone-rose ring-1 ring-rose-500/30' : 'bg-cyan-500/15 tone-eng ring-1 ring-cyan-500/25'
-                        }`}>{cd.text}</span>
+                        }`}><Roll quiet value={cd.text} /></span>
                       )}
                     </div>
                     <p className="text-ink-3 text-xs mb-2">{l.launch_service_provider?.name || '—'}</p>
                     <div className="flex flex-wrap gap-1.5">
                       <Tag color={STATUS_COLORS[l.status?.id] || 'default'} className="text-[10px] m-0">{l.status?.name || 'Unknown'}</Tag>
-                      {l.pad?.location?.name && <Tag className="text-[10px] m-0 max-w-full truncate">{l.pad.location.name}</Tag>}
+                      {l.pad?.location?.name && <Tag className="text-[10px] m-0 max-w-full !whitespace-normal leading-snug">{l.pad.location.name}</Tag>}
                     </div>
                     <div className="text-ink-3 text-[10px] mt-2 flex items-center gap-1">
                       <ClockCircleOutlined /> {formatDate(l.net)}
@@ -181,6 +183,7 @@ const SpaceLaunches = () => {
               )
             })}
           </div>
+          </Arrive>
 
           {visible < filtered.length && (
             <div className="flex justify-center pt-2">
@@ -216,7 +219,7 @@ const SpaceLaunches = () => {
                 return cd ? (
                   <span className={`shrink-0 px-2 py-1 text-xs font-mono font-bold rounded ${
                     cd.isImminent ? 'bg-rose-500/20 tone-rose' : 'bg-cyan-500/15 tone-eng'
-                  }`}>{cd.text}</span>
+                  }`}><Roll quiet value={cd.text} /></span>
                 ) : null
               })()}
             </div>

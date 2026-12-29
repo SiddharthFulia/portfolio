@@ -4,6 +4,7 @@ import JobDetailPage from '../components/JobDetailPage'
 import { getAudioStatus } from '../api/ai'
 import { saveFile } from '../lib/saveFile'
 import { notice } from '../lib/notice'
+import Wave from '../components/redesign/motion/Wave'
 
 const extOf = (url) => url.split('?')[0].match(/\.(\w{2,4})$/)?.[1] || 'wav'
 
@@ -34,7 +35,7 @@ function StemsOutput({ job }) {
               <span className="text-xs font-semibold capitalize text-ink-2">{name}</span>
               <Button onClick={() => saveFile(url, `${job.jobId}-${name}.${extOf(url)}`)} icon={<DownloadOutlined />}>Save</Button>
             </div>
-            <audio src={url} controls className="w-full" />
+            <Wave src={url} className="h-10"><audio src={url} controls className="w-full" /></Wave>
           </div>
         ))}
       </div>
@@ -61,14 +62,14 @@ function AudioOutput({ job }) {
         <span className="text-[10px] uppercase tracking-wider text-ink-3 font-mono">{job.model}</span>
         {job.duration && <span className="text-[10px] text-ink-3 ml-auto">{job.duration}s</span>}
       </div>
-      <audio src={job.outputUrl} controls className="w-full" />
+      <Wave src={job.outputUrl} className="h-14"><audio src={job.outputUrl} controls className="w-full" /></Wave>
       {job.prompt && <p className="text-ink-2 text-sm leading-relaxed">{job.prompt}</p>}
       <div className="flex flex-wrap gap-2 pt-1">
         <Button onClick={() => saveFile(job.outputUrl, `${job.jobId || 'audio'}.${extOf(job.outputUrl)}`)}
           icon={<DownloadOutlined />}>Download</Button>
         <a href={job.outputUrl} target="_blank" rel="noreferrer"
           className="inline-flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent transition-colors break-all">
-          <LinkOutlined /><span className="truncate max-w-[300px]">{job.outputUrl}</span>
+          <LinkOutlined /><span className="truncate max-w-[300px]" title={job.outputUrl}>{job.outputUrl}</span>
         </a>
       </div>
     </div>

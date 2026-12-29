@@ -181,7 +181,7 @@ export function OperationLog({ frames = [], activeFrame = 0, maxHeight = 160, cl
           <div
             key={i}
             ref={(el) => { rowRefs.current[i] = el }}
-            className={`flex items-baseline gap-2 px-3 py-1 border-l-2 ${
+            className={`flex items-baseline gap-2 px-3 py-1 border-l-2 transition-colors duration-150 ${
               active
                 ? 'bg-accent/10 border-accent text-ink-1'
                 : err

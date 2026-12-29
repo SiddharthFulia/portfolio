@@ -1,7 +1,7 @@
 // /ai — the front door of the AI section. One question box that opens the
 // chat, and the six studios with every tool one click away. Everything shown
 // comes from src/data/aiStudios.js.
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRightOutlined, ArrowUpOutlined } from "@ant-design/icons";
 import Button from "../../components/ui/Button";
@@ -12,7 +12,16 @@ import { prefetchRoute } from "../../lib/routePrefetch";
 
 const byId = Object.fromEntries(AI_STUDIOS.map((s) => [s.id, s]));
 
-function Composer() {
+// The studios a question is about, by the words people use for their tools.
+const WORDS = AI_STUDIOS.map((s) => [s.id, `${s.name} ${s.tools.map((t) => `${t.name} ${t.keywords || ""}`).join(" ")}`.toLowerCase().split(/[^a-z0-9]+/)]);
+const SKIP = new Set(["the", "and", "for", "you", "your", "with", "from", "that", "this", "can", "make", "turn", "into", "ask", "any"]);
+
+function studiosFor(text) {
+  const asked = text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => (w.length > 2 || w === "3d") && !SKIP.has(w));
+  return WORDS.filter(([, words]) => asked.some((w) => words.some((k) => k === w || (w.length > 3 && k.startsWith(w)) || `${k}s` === w))).map(([id]) => id);
+}
+
+function Composer({ onText }) {
   const navigate = useNavigate();
   const [text, setText] = useState("");
   const field = useRef(null);
@@ -32,7 +41,7 @@ function Composer() {
       <textarea
         ref={field}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => { setText(e.target.value); onText(e.target.value); }}
         onKeyDown={onKeyDown}
         onFocus={() => prefetchRoute("/ai/chat")}
         rows={2}
@@ -61,9 +70,9 @@ function ToolLink({ tool }) {
 }
 
 /** A studio with several tools: drawing, name, then the tools themselves. */
-function StudioCard({ studio, className = "", art, columns = "" }) {
+function StudioCard({ studio, lit, className = "", art, columns = "" }) {
   return (
-    <section aria-labelledby={`studio-${studio.id}`} style={{ "--h": studio.hue }} className={`ai-card flex flex-col p-2.5 ${className}`}>
+    <section aria-labelledby={`studio-${studio.id}`} data-lit={lit || undefined} style={{ "--h": studio.hue }} className={`ai-card flex flex-col p-2.5 ${className}`}>
       <Link to={studio.path} className="flex flex-1 flex-col rounded-2xl">
         <StudioArt id={studio.id} className={`ai-art ${art}`} />
         <h2 id={`studio-${studio.id}`} className="mt-auto px-3 pt-4 text-[26px] font-bold leading-none tracking-tight text-ink-1">{studio.name}</h2>
@@ -77,10 +86,10 @@ function StudioCard({ studio, className = "", art, columns = "" }) {
 }
 
 /** A studio that is one tool: the whole card is the link. */
-function SoloCard({ studio, className = "" }) {
+function SoloCard({ studio, lit, className = "" }) {
   const tool = studio.tools[0];
   return (
-    <Link to={studio.path} style={{ "--h": studio.hue }} className={`ai-card group/tool flex items-center gap-4 p-5 pl-[22px] ${className}`}>
+    <Link to={studio.path} data-lit={lit || undefined} style={{ "--h": studio.hue }} className={`ai-card group/tool flex items-center gap-4 p-5 pl-[22px] ${className}`}>
       <span className="min-w-0 flex-1 self-stretch">
         <span className="flex h-full flex-col">
           <h2 className="text-[26px] font-bold leading-none tracking-tight text-ink-1">{studio.name}</h2>
@@ -97,6 +106,10 @@ function SoloCard({ studio, className = "" }) {
 }
 
 export default function AIHub() {
+  const [asked, setAsked] = useState("");
+  const about = useMemo(() => studiosFor(asked), [asked]);
+  const card = (id) => ({ studio: byId[id], lit: about.includes(id) });
+
   return (
     <div className="page-top bg-bg pb-24 text-ink-1">
       <div className="mx-auto max-w-container px-4 sm:px-6">
@@ -108,20 +121,20 @@ export default function AIHub() {
             className="text-[clamp(2.6rem,4.4vw,4rem)] font-extrabold leading-[1.02] tracking-tight lg:col-span-4"
           />
           <div className="min-w-0 lg:col-span-8">
-            <Composer />
+            <Composer onText={setAsked} />
           </div>
         </header>
 
         <div className="mt-6 grid gap-4 sm:mt-8 lg:grid-cols-12">
-          <StudioCard studio={byId.chat} className="ai-rise lg:col-span-4" art="mx-auto h-[140px] w-full max-w-[320px] lg:my-auto" />
-          <StudioCard studio={byId.video} className="ai-rise lg:col-span-8" art="h-[112px] overflow-hidden rounded-xl sm:h-[124px]" columns="sm:grid-cols-2" />
+          <StudioCard {...card("chat")} className="ai-rise lg:col-span-4" art="mx-auto h-[140px] w-full max-w-[320px] lg:my-auto" />
+          <StudioCard {...card("video")} className="ai-rise lg:col-span-8" art="h-[112px] overflow-hidden rounded-xl sm:h-[124px]" columns="sm:grid-cols-2" />
           <div className="ai-rise grid gap-4 md:grid-cols-2 lg:col-span-4 lg:grid-cols-1">
-            <SoloCard studio={byId.image} />
-            <SoloCard studio={byId.audio} />
+            <SoloCard {...card("image")} />
+            <SoloCard {...card("audio")} />
           </div>
           <div className="ai-rise grid gap-4 md:grid-cols-2 lg:col-span-8">
-            <StudioCard studio={byId["3d"]} art="mx-auto h-[150px] w-[150px] lg:my-auto" />
-            <StudioCard studio={byId.vision} art="mx-auto h-[150px] w-[150px] lg:my-auto" />
+            <StudioCard {...card("3d")} art="mx-auto h-[150px] w-[150px] lg:my-auto" />
+            <StudioCard {...card("vision")} art="mx-auto h-[150px] w-[150px] lg:my-auto" />
           </div>
         </div>
       </div>

@@ -97,7 +97,7 @@ function CodeBlock({ className, children }) {
           {copied ? <CheckOutlined style={{ fontSize: 12 }} /> : <CopyOutlined style={{ fontSize: 12 }} />}
         </button>
       </div>
-      <pre className="p-3 bg-bg overflow-x-auto text-xs leading-relaxed"><code>{code}</code></pre>
+      <pre className="p-3 bg-bg overflow-x-auto show-scrollbar text-xs leading-relaxed"><code>{code}</code></pre>
     </div>
   )
 }
@@ -133,7 +133,7 @@ const MarkdownText = ({ content }) => (
 function MarkdownTable({ text }) {
   const { head, rows } = parseTable(text)
   return (
-    <div className="overflow-x-auto my-2">
+    <div className="overflow-x-auto show-scrollbar my-2">
       <table className="min-w-full text-xs border border-line">
         <thead><tr>{head.map((h, i) => <th key={i} className="px-2 py-1 bg-surface-2 border border-line text-left font-semibold"><MarkdownText content={h} /></th>)}</tr></thead>
         <tbody>{rows.map((row, r) => {
@@ -525,7 +525,7 @@ export default function AgentsTab() {
               The Oracle sees a live snapshot of the server before each answer.
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             <Segmented
               size="small"
               value={model}
@@ -559,7 +559,7 @@ export default function AgentsTab() {
         items={[{
           key: 'ctx',
           label: (
-            <span className="text-sm font-bold inline-flex items-center gap-2">
+            <span className="text-sm font-bold inline-flex flex-wrap items-center gap-x-2">
               <DatabaseOutlined className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]" />
               What the Oracle knows right now
               {ctxSummary && (
@@ -586,7 +586,7 @@ export default function AgentsTab() {
                 </Button>
               </div>
               {ctxError && (
-                <p className="text-xs font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">
+                <p className="text-xs font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2 [overflow-wrap:anywhere]">
                   {ctxError}
                 </p>
               )}
@@ -606,7 +606,7 @@ export default function AgentsTab() {
                     <summary className="px-3 py-2 text-xs font-mono cursor-pointer text-ink-2 hover:text-ink-1 select-none">
                       Full snapshot (JSON)
                     </summary>
-                    <pre className="p-3 text-[10.5px] leading-relaxed text-ink-2 overflow-x-auto max-h-80">
+                    <pre className="p-3 text-[10.5px] leading-relaxed text-ink-2 overflow-y-auto show-scrollbar max-h-80 whitespace-pre-wrap [overflow-wrap:anywhere]" data-lenis-prevent>
                       {JSON.stringify(context, null, 2)}
                     </pre>
                   </details>
@@ -623,7 +623,8 @@ export default function AgentsTab() {
             is the classic "let inner flex child scroll" trick. */}
         <div
           ref={scrollRef}
-          className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 space-y-3"
+          className="flex-1 min-h-0 overflow-y-auto show-scrollbar p-3 sm:p-4 space-y-3"
+          data-lenis-prevent
           style={{ maxHeight: '60vh' }}
         >
           {messages.length === 0 && (
@@ -648,7 +649,7 @@ export default function AgentsTab() {
 
         {error && (
           <div className="px-3 sm:px-4 py-2 border-t border-rose-500/30 bg-rose-500/10">
-            <p className="text-xs font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">{error}</p>
+            <p className="text-xs font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] [overflow-wrap:anywhere]">{error}</p>
           </div>
         )}
 

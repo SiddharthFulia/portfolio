@@ -12,6 +12,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { fetchAsteroids, formatNumber, formatDistance, todayStr, daysAgo } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
+import { Arrive, Draw } from '../redesign/motion'
 
 const AU_KM = 149_597_870.7
 const LD_KM = 384_400 // 1 lunar distance
@@ -48,7 +49,7 @@ const AsteroidCard = ({ asteroid, maxDiam }) => {
     }`}>
       <div className={`absolute inset-x-0 top-0 h-0.5 opacity-70 ${hazardous ? 'bg-red-500' : 'bg-cyan-500'}`} />
       <div className="flex items-start justify-between gap-2 mb-3">
-        <h4 className="text-ink-1 font-bold text-sm leading-tight truncate flex-1">{asteroid.name.replace(/[()]/g, '')}</h4>
+        <h4 className="text-ink-1 font-bold text-sm leading-tight break-words min-w-0 flex-1">{asteroid.name.replace(/[()]/g, '')}</h4>
         <DangerBadge hazardous={hazardous} />
       </div>
 
@@ -62,9 +63,11 @@ const AsteroidCard = ({ asteroid, maxDiam }) => {
           <span className="text-ink-3 uppercase tracking-wider">Diameter</span>
           <span className="tone-eng font-mono">{diam.toFixed(0)} m</span>
         </div>
+        <Draw>
         <div className="w-full bg-surface-2 rounded-full h-1.5 overflow-hidden">
-          <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" style={{ width: `${sizePct}%` }} />
+          <div data-grow="x" className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" style={{ width: `${sizePct}%` }} />
         </div>
+        </Draw>
       </div>
 
       {/* Miss distance triple readout */}
@@ -92,8 +95,10 @@ const AsteroidCard = ({ asteroid, maxDiam }) => {
 }
 
 /* ── Approach orbit visualisation (canvas) ── */
-const OrbitViz = ({ asteroids }) => {
+const OrbitViz = ({ asteroids, onlyHazardous }) => {
   const canvasRef = useRef(null)
+  const only = useRef(false)
+  only.current = onlyHazardous
   const rafRef = useRef(null)
 
   useEffect(() => {
@@ -118,9 +123,13 @@ const OrbitViz = ({ asteroids }) => {
     }))
 
     let t = 0
-    let alive = true
+    let safe = 1 // how clearly the safe ones show
+    let alive = false
     const draw = () => {
       if (!alive) return
+      // They fall in from outside and settle on their paths.
+      const fall = 1 + 2.4 * Math.pow(1 - Math.min(1, t / 40), 3)
+      safe += ((only.current ? 0.14 : 1) - safe) * 0.12
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, w(), h())
       const cx = w() / 2, cy = h() / 2
@@ -144,26 +153,36 @@ const OrbitViz = ({ asteroids }) => {
       }
 
       rocks.forEach((r) => {
-        const x = cx + Math.cos(r.angle + t * r.speed) * r.dist
-        const y = cy + Math.sin(r.angle + t * r.speed) * r.dist
+        const x = cx + Math.cos(r.angle + t * r.speed) * r.dist * fall
+        const y = cy + Math.sin(r.angle + t * r.speed) * r.dist * fall
         const size = Math.min(r.size, 5)
         ctx.beginPath(); ctx.arc(x, y, size, 0, Math.PI * 2)
+        ctx.globalAlpha = Math.min(1, t / 24) * (r.hazardous ? 1 : safe)
         ctx.fillStyle = r.hazardous ? '#ef4444' : '#94a3b8'
         ctx.shadowBlur = r.hazardous ? 8 : 0
         ctx.shadowColor = r.hazardous ? '#ef4444' : 'transparent'
         ctx.fill()
         ctx.shadowBlur = 0
+        ctx.globalAlpha = 1
       })
 
       t++
       rafRef.current = requestAnimationFrame(draw)
     }
-    draw()
+    // Only while it can be seen.
+    const seen = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting === alive) return
+      alive = entry.isIntersecting
+      if (alive) draw()
+      else cancelAnimationFrame(rafRef.current)
+    })
+    seen.observe(canvas)
 
     const onResize = () => resize()
     window.addEventListener('resize', onResize)
     return () => {
       alive = false
+      seen.disconnect()
       cancelAnimationFrame(rafRef.current)
       window.removeEventListener('resize', onResize)
     }
@@ -296,7 +315,7 @@ const AsteroidTracker = () => {
             <div>
               <SectionHeader>Approach visualisation</SectionHeader>
               <div className="luxe-card p-4">
-                <OrbitViz asteroids={allAsteroids} />
+                <OrbitViz asteroids={allAsteroids} onlyHazardous={showHazardousOnly} />
                 <div className="flex items-center gap-4 mt-2 text-[10px] text-ink-3">
                   <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />Earth</span>
                   <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-slate-400" />Safe pass</span>
@@ -335,11 +354,13 @@ const AsteroidTracker = () => {
           </div>
 
           {/* Grid */}
+          <Arrive watch={filteredSorted}>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             {filteredSorted.slice(0, 36).map((a) => (
               <AsteroidCard key={a.id} asteroid={a} maxDiam={maxDiam} />
             ))}
           </div>
+          </Arrive>
 
           {filteredSorted.length === 0 && (
             <div className="luxe-card p-6 text-center">

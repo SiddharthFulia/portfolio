@@ -10,6 +10,7 @@ import {
 } from '@ant-design/icons'
 import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
 import { WorkerWait } from './ui'
+import { Fill, Result, Roll } from './redesign/motion'
 
 // Shared detail page for any single job/asset in the studio stack. URL pattern:
 //   <tool>/:id    →  /ai/video/<videoId>, /ai/image/<imageId>, /ai/audio/<jobId>,
@@ -77,6 +78,9 @@ const fmtSec = (s) => {
   const r = Math.floor(s % 60)
   return m > 0 ? `${m}m ${r}s` : `${r}s`
 }
+
+// These render frame by frame, so their progress is shown as frames.
+const FILM = new Set(['video', 'cinema', 'lipsync', 'realism'])
 
 export default function JobDetailPage({
   lane, title, accentClass, backTo,
@@ -190,7 +194,7 @@ export default function JobDetailPage({
             <h1 className={`text-2xl sm:text-3xl font-bold leading-tight pb-1 ${accentClass}`}>
               {title}
             </h1>
-            <span className={`px-3 py-1 rounded-full border text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 ${tone}`}>
+            <span key={status} className={`mo-pop px-3 py-1 rounded-full border text-[11px] font-semibold uppercase tracking-wider flex items-center gap-1.5 ${tone}`}>
               {STATUS_ICON[status]} {missing ? 'not found' : status}
             </span>
           </div>
@@ -202,12 +206,11 @@ export default function JobDetailPage({
           <section className="glass-surface rounded-card p-4 mb-5">
             <div className="flex items-center justify-between text-[10px] font-mono text-ink-3 mb-2">
               <span>elapsed {fmtSec(elapsed)}</span>
-              <span className="text-ink-1 text-xs font-semibold tabular-nums">{pct}%</span>
+              <span className="text-ink-1 text-xs font-semibold tabular-nums"><Roll quiet value={pct} />%</span>
               <span>{remaining != null ? `~${fmtSec(remaining)} left` : 'done'}</span>
             </div>
-            <div className="w-full h-1.5 rounded-full bg-surface-2 overflow-hidden">
-              <div className={`h-full ${pct === 100 ? 'bg-accent-emerald' : ''} transition-[width,background-color] duration-1000 ease-linear`}
-                style={{ width: `${pct}%`, ...(pct === 100 ? {} : { backgroundImage: 'var(--grad)' }) }} />
+            <div className={`w-full h-1.5 rounded-full bg-surface-2 overflow-hidden ${FILM.has(lane) ? 'mo-frames' : ''}`}>
+              <Fill pct={pct} className={pct === 100 ? 'bg-accent-emerald' : ''} style={pct === 100 ? undefined : { backgroundImage: 'var(--grad)' }} />
             </div>
             {job?.progressMessage && (
               <p className="text-[11px] text-ink-2 mt-2 leading-relaxed">{job.progressMessage}</p>
@@ -216,6 +219,7 @@ export default function JobDetailPage({
         )}
 
         {/* Output / Error / In-flight body */}
+        <Result on={status} quiet how={status === 'completed' && FILM.has(lane) ? 'letterbox' : 'develop'}>
         <section className="mb-5">
           {/* hideLogs lanes show their logs (and plan) inside renderOutput, so not only when done */}
           {(status === 'completed' || (hideLogs && job)) && renderOutput && renderOutput(job)}
@@ -250,6 +254,7 @@ export default function JobDetailPage({
             </div>
           )}
         </section>
+        </Result>
 
         {/* Live log feed — always rendered when there are any logs */}
         {!hideLogs && (
@@ -264,7 +269,7 @@ export default function JobDetailPage({
               <span className="text-[10px] uppercase tracking-wider font-semibold text-ink-2">
                 {status === 'completed' || status === 'failed'
                   ? 'Worker transcript'
-                  : (paused ? 'paused' : 'live')} · {allLogs.length} {allLogs.length === 1 ? 'event' : 'events'}
+                  : (paused ? 'paused' : 'live')} · <Roll quiet value={allLogs.length} /> {allLogs.length === 1 ? 'event' : 'events'}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
@@ -302,7 +307,7 @@ export default function JobDetailPage({
                 <ul className="space-y-1">
                   {allLogs.slice(-30).map((entry, i) => (
                     <li key={`${entry?.ts || i}-${i}`}
-                        className={`text-[11px] font-mono leading-relaxed break-all ${logTone(entry?.msg || '')}`}>
+                        className={`text-[11px] font-mono leading-relaxed break-all ${i === Math.min(30, allLogs.length) - 1 ? 'mo-rise' : ''} ${logTone(entry?.msg || '')}`}>
                       {entry?.msg || ''}
                     </li>
                   ))}

@@ -49,7 +49,7 @@ const ChatRow = memo(function ChatRow({ chat, current, onOpen, onDelete }) {
           onOpen(chat.chatId);
         }}
       >
-        <span>{chat.title || 'New chat'}</span>
+        <span title={chat.title || undefined}>{chat.title || 'New chat'}</span>
         {chat.activeRunId && <i className="sw-working" role="img" aria-label="Working" />}
       </a>
       <Menu

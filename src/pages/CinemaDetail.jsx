@@ -5,6 +5,7 @@ import { notice } from '../lib/notice'
 import { pollBeside, watchJobEvents } from '../lib/jobWatcher'
 import JobDetailPage from '../components/JobDetailPage'
 import { Button } from '../components/ui'
+import { Arrive, Roll } from '../components/redesign/motion'
 import { getCinemaStatus, listCinemaRenders, getCinemaRenderLogs } from '../api/ai'
 
 // CinemaDetail renders /ai/video/cinema/:projectId. The cinema project itself
@@ -152,9 +153,10 @@ function CinemaOutput({ job }) {
               {job.masterPrompt}
             </p>
           )}
-          <ol className="space-y-2">
+          <Arrive how="right">
+          <ol className="mo-chain space-y-2">
             {shots.map((p, i) => (
-              <li key={i} className="rounded-lg border border-line bg-surface-elevated p-3 hover:border-accent/40 transition-colors">
+              <li key={i} className="relative rounded-lg border border-line bg-surface-elevated p-3 hover:border-accent/40 transition-colors">
                 <div className="flex items-center justify-between mb-1 gap-2 flex-wrap">
                   <span className="text-[10px] font-mono text-accent font-bold">SHOT {i + 1}</span>
                   <div className="flex items-center gap-1">
@@ -172,6 +174,7 @@ function CinemaOutput({ job }) {
               </li>
             ))}
           </ol>
+          </Arrive>
         </div>
       )}
 
@@ -189,7 +192,7 @@ function CinemaOutput({ job }) {
                 : 'bg-accent motion-safe:animate-pulse'
               }`} />
               <span className="text-[10px] uppercase tracking-wider font-semibold text-ink-2">
-                Combined logs · {logs.length} {logs.length === 1 ? 'event' : 'events'}
+                Combined logs · <Roll quiet value={logs.length} /> {logs.length === 1 ? 'event' : 'events'}
               </span>
             </div>
             <button onClick={refreshLogs}
@@ -212,7 +215,7 @@ function CinemaOutput({ job }) {
                     ? 'text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]'
                     : (line.shotIndex != null ? 'text-accent' : 'text-ink-3')
                   return (
-                    <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_1fr] gap-2 items-baseline">
+                    <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_minmax(0,1fr)] gap-2 items-baseline">
                       <span className={`${shotTone} text-[9px] uppercase tracking-wider`}>{shotLabel}</span>
                       <span className="text-ink-2 break-words">{line.msg}</span>
                     </li>

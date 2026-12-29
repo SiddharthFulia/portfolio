@@ -229,7 +229,7 @@ export default function PromptHelper({
             disabled={coachLoading} maxLength={500} showCount
             onPressEnter={(e) => { if (!e.shiftKey) { e.preventDefault(); askCoach() } }}
           />
-          {coachError && <p className="text-rose-brand text-xs mt-2">{coachError}</p>}
+          {coachError && <p className="mo-nudge text-rose-brand text-xs mt-2">{coachError}</p>}
           <div className="flex items-center justify-between gap-2 mt-2">
             <p className="text-[10px] text-ink-3">
               Press <span className="font-mono text-ink-2">Enter</span> to ask · Shift+Enter for newline
@@ -247,7 +247,7 @@ export default function PromptHelper({
           </div>
 
           {coachResult && (
-            <div className="mt-3 rounded-xl border border-accent/40 bg-accent/[0.08] p-3 space-y-3">
+            <div className="mo-unfold mt-3 rounded-xl border border-accent/40 bg-accent/[0.08] p-3 space-y-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Tuned prompt</span>
@@ -302,7 +302,7 @@ export default function PromptHelper({
                   <li key={i} className="rounded-xl border border-line bg-surface-1/40 hover:border-accent-cyan/40 transition-colors p-3 group">
                     <div className="flex items-center justify-between mb-1.5 gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[12px] font-semibold text-ink-1 line-clamp-2 leading-tight">{s.title}</span>
+                        <span className="text-[12px] font-semibold text-ink-1 line-clamp-2 leading-tight" title={s.title}>{s.title}</span>
                         <div className="flex gap-1 shrink-0">
                           {(s.tags || []).map(t => (
                             <span key={t} className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-surface-2 text-ink-3">{t}</span>

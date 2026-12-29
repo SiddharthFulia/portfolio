@@ -35,6 +35,7 @@ import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { MenuOutlined, CloseOutlined, ArrowLeftOutlined } from '@ant-design/icons'
 import { TOPICS, TOPICS_BY_SLUG, CATEGORIES } from './topics'
+import { Arrive } from '../redesign/motion'
 
 function SidebarLinks({ slug, onNavigate }) {
   return (
@@ -62,7 +63,7 @@ function SidebarLinks({ slug, onNavigate }) {
                       className={({ isActive: navActive }) =>
                         `flex max-lg:min-h-[44px] items-center gap-2 pl-3 pr-2 py-1.5 rounded-md text-[12.5px] transition-colors border-l-2 ${
                           navActive || isActive
-                            ? 'bg-accent/15 text-accent border-accent'
+                            ? 'mo-vt-topic bg-accent/15 text-accent border-accent'
                             : 'text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.03] border-transparent'
                         }`
                       }
@@ -70,7 +71,7 @@ function SidebarLinks({ slug, onNavigate }) {
                       <span aria-hidden className={`w-1 h-1 rounded-full shrink-0 ${
                         isActive ? 'bg-accent' : 'bg-line-strong'
                       }`} />
-                      <span className="truncate">{t.title}</span>
+                      <span className="min-w-0 leading-snug">{t.title}</span>
                     </NavLink>
                   </li>
                 )
@@ -191,7 +192,7 @@ export default function TopicShell({
             {/* Hero */}
             <header className="mt-3 lg:mt-0 mb-6">
               <h1 className="font-semibold tracking-tight leading-[1.05] text-3xl sm:text-4xl md:text-5xl text-ink-1">
-                <span className="serif-accent text-grad">{displayTitle}</span>
+                <span className="mo-vt-title serif-accent text-grad">{displayTitle}</span>
               </h1>
               {displayIntro && (
                 <p className="mt-3 max-w-3xl text-[15px] sm:text-base text-ink-2 leading-relaxed">
@@ -226,7 +227,7 @@ export default function TopicShell({
             {/* Children — the page's freeform body. Sections stack with
                 consistent vertical rhythm. */}
             {children && (
-              <div className="space-y-6">{children}</div>
+              <Arrive><div className="space-y-6">{children}</div></Arrive>
             )}
 
             {/* Slotted below-fold blocks (kept after children so a caller
@@ -262,6 +263,7 @@ export default function TopicShell({
                   <Link
                     to={`/algorithms/${nextPrev.prev.slug}`}
                     className="rounded-xl glass-surface p-4 hover:border-accent/40 transition-colors"
+                    data-mo-side="left"
                   >
                     <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-3">← Previous</p>
                     <p className="mt-1 text-sm font-semibold text-ink-1">{nextPrev.prev.title}</p>
@@ -271,6 +273,7 @@ export default function TopicShell({
                   <Link
                     to={`/algorithms/${nextPrev.next.slug}`}
                     className="rounded-xl glass-surface p-4 hover:border-accent/40 transition-colors text-right"
+                    data-mo-side="right"
                   >
                     <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-3">Next →</p>
                     <p className="mt-1 text-sm font-semibold text-ink-1">{nextPrev.next.title}</p>

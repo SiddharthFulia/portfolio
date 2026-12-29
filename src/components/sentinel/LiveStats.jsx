@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AreaChart, Area, ResponsiveContainer, YAxis } from 'recharts'
 import { TeamOutlined, FireOutlined, DashboardOutlined, SmileOutlined, AimOutlined } from '@ant-design/icons'
 import { fmtPts } from './constants'
+import { Arrive, Fill, Roll } from '../redesign/motion'
 
 const ALERT_FRESH_MS = 5000
 
@@ -72,12 +73,12 @@ export default function LiveStats({ feed, chosenPreset }) {
         </div>
       )}
 
-      <div className='grid grid-cols-1 md:grid-cols-[220px_1fr] gap-4'>
+      <div className='grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4'>
         <div className='glass-surface rounded-card p-4'>
           <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono inline-flex items-center gap-1.5'>
             <TeamOutlined aria-hidden /> People in frame
           </p>
-          <p className='text-5xl font-extrabold text-ink-1 tabular-nums mt-1'>{count}</p>
+          <p className='text-5xl font-extrabold text-ink-1 tabular-nums mt-1'><Roll quiet value={count} /></p>
         </div>
 
         <div className='glass-surface rounded-card p-4'>
@@ -115,6 +116,7 @@ export default function LiveStats({ feed, chosenPreset }) {
           <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-2 inline-flex items-center gap-1.5'>
             <SmileOutlined aria-hidden /> Recognised
           </p>
+          <Arrive watch={names.join()}>
           <div className='flex flex-wrap gap-1.5'>
             {names.map(n => (
               <span key={n} className='px-2.5 py-1 rounded-full border border-accent-rose/40 bg-accent-rose/10 text-xs font-semibold text-rose-brand'>
@@ -122,6 +124,7 @@ export default function LiveStats({ feed, chosenPreset }) {
               </span>
             ))}
           </div>
+          </Arrive>
         </div>
       )}
 
@@ -130,6 +133,7 @@ export default function LiveStats({ feed, chosenPreset }) {
           <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-2 inline-flex items-center gap-1.5'>
             <AimOutlined aria-hidden /> Custom objects · {last.custom.length}
           </p>
+          <Arrive watch={customGroups.map(g => g.label).join()}>
           <div className='flex flex-wrap gap-1.5'>
             {customGroups.map(({ label, n }) => (
               <span key={label} className='px-2.5 py-1 rounded-full border border-violet-400/40 bg-violet-500/10 text-xs font-semibold text-violet-500 tabular-nums'>
@@ -137,17 +141,19 @@ export default function LiveStats({ feed, chosenPreset }) {
               </span>
             ))}
           </div>
+          </Arrive>
         </div>
       )}
 
       {alerts.length > 0 && (
         <div className='glass-surface rounded-card p-4'>
           <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-2 inline-flex items-center gap-1.5'>
-            <FireOutlined aria-hidden /> Alert timeline · {alerts.length}
+            <FireOutlined aria-hidden /> Alert timeline · <Roll quiet value={alerts.length} />
           </p>
+          <Arrive how='row' watch={alerts.length}>
           <ul className='space-y-1.5'>
             {alerts.slice(0, 20).map((a, i) => (
-              <li key={`${a.pts}-${a.type}-${i}`} className='flex items-center gap-3 text-xs'>
+              <li key={`${a.pts}-${a.type}-${alerts.length - i}`} className='flex items-center gap-3 text-xs'>
                 <span className='font-mono text-ink-3 tabular-nums w-10 shrink-0'>{fmtPts(a.pts)}</span>
                 <span className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider ${
                   a.type === 'fire'
@@ -160,6 +166,7 @@ export default function LiveStats({ feed, chosenPreset }) {
               </li>
             ))}
           </ul>
+          </Arrive>
           {alerts.length > 20 && (
             <p className='text-[10px] text-ink-3 mt-2'>+ {alerts.length - 20} earlier — all land in the recording's event log.</p>
           )}
@@ -184,10 +191,7 @@ export default function LiveStats({ feed, chosenPreset }) {
           </div>
           {typeof progress.pct === 'number' && (
             <div className='h-2 w-full rounded-full bg-ink-1/10 overflow-hidden mb-2'>
-              <div
-                className='h-full bg-gradient-to-r from-accent to-accent-rose transition-[width] duration-300'
-                style={{ width: `${Math.round(progress.pct * 100)}%` }}
-              />
+              <Fill pct={progress.pct * 100} className='bg-gradient-to-r from-accent to-accent-rose' />
             </div>
           )}
           <div className='grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] font-mono text-ink-2 tabular-nums'>
@@ -201,11 +205,11 @@ export default function LiveStats({ feed, chosenPreset }) {
             </div>
             <div>
               <p className='text-[10px] uppercase tracking-wider text-ink-3'>peak</p>
-              <p>{progress.peakPeople} ppl</p>
+              <p><Roll quiet value={progress.peakPeople} /> ppl</p>
             </div>
             <div>
               <p className='text-[10px] uppercase tracking-wider text-ink-3'>alerts</p>
-              <p>{progress.alerts}</p>
+              <p><Roll quiet value={progress.alerts} /></p>
             </div>
           </div>
         </div>

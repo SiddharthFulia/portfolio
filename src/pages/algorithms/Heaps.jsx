@@ -97,7 +97,7 @@ function HeapTree({ frame }) {
   const w = 340, h = Math.max(120, (Math.floor(Math.log2(frame.arr.length)) + 1) * 52 + 20)
   const pos = raw.map(p => ({ ...p, x: p.x * w }))
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="w-full">
+    <svg viewBox={`0 -8 ${w} ${h + 8}`} className="w-full">
       {pos.map(p => {
         const l = 2 * p.i + 1, r = 2 * p.i + 2
         return (

@@ -242,7 +242,7 @@ export default function CinemaRenderPage() {
             </span>
           </button>
           {unifiedLogsOpen && (
-            <div className="mt-3 max-h-[480px] overflow-y-auto rounded-md border border-line bg-surface-elevated p-2">
+            <div className="mo-unfold mt-3 max-h-[480px] overflow-y-auto rounded-md border border-line bg-surface-elevated p-2">
               {unifiedLogs.length === 0 ? (
                 <p className="text-xs text-ink-3 py-6 text-center">
                   No logs yet — they stream in as each shot runs.
@@ -257,7 +257,7 @@ export default function CinemaRenderPage() {
                       ? 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'
                       : (line.shotIndex != null ? 'text-accent' : 'text-ink-3')
                     return (
-                      <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_1fr] gap-2 items-baseline">
+                      <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_minmax(0,1fr)] gap-2 items-baseline">
                         <span className={`${shotTone} text-[9px] uppercase tracking-wider`}>{shotLabel}</span>
                         <span className="text-ink-2 break-words">{line.msg}</span>
                       </li>
@@ -310,7 +310,7 @@ function RenderSpecsModal({ open, onClose, project, render }) {
 
   // — small read-only key/value row used throughout the modal.
   const KV = ({ k, v, mono = true }) => (
-    <div className="grid grid-cols-[120px_1fr] gap-2 items-baseline">
+    <div className="grid grid-cols-[120px_minmax(0,1fr)] gap-2 items-baseline">
       <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">{k}</span>
       <span className={`text-[12px] text-ink-2 ${mono ? 'font-mono' : ''} break-words`}>
         {v != null && v !== '' ? String(v) : <span className="text-ink-3 italic">—</span>}

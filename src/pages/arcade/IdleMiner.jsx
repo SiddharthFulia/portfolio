@@ -389,7 +389,7 @@ export default function IdleMiner() {
                     <span className="text-2xl leading-none">{t.icon}</span>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-baseline">
-                        <span className="font-semibold text-sm truncate">{t.name}</span>
+                        <span className="font-semibold text-sm truncate" title={t.name}>{t.name}</span>
                         <span className="text-[11px] text-ink-1/50 shrink-0 ml-2">×{have}</span>
                       </div>
                       <div className="flex justify-between text-[11px]">

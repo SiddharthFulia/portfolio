@@ -12,6 +12,8 @@ import { OrbitControls, Stars, Float } from '@react-three/drei'
 import { sendGroq } from '../../api/ai'
 import notify from '../../utils/notify'
 import { Slider } from '../ui'
+import Born from './Born'
+import { Arrive, send } from '../redesign/motion'
 
 // ── Whitelisted geometry constructors ──────────────────────────────
 const GEOMETRIES = {
@@ -144,7 +146,7 @@ function Animated({ animation, basePosition, baseRotation, baseScale, onClick, c
   )
 }
 
-function MeshFromSpec({ spec, selected, onSelect }) {
+function MeshFromSpec({ spec, order, selected, onSelect }) {
   const geom = GEOMETRIES[spec.geometry](spec.args)
   const mat  = (
     <meshStandardMaterial
@@ -161,7 +163,7 @@ function MeshFromSpec({ spec, selected, onSelect }) {
   // Selection: render a wireframe duplicate slightly larger so the user
   // sees which mesh they picked without the colour shift confusing them.
   const meshNode = (
-    <group>
+    <Born delay={Math.min(order, 8) * 0.06}>
       <mesh scale={spec.scale} castShadow receiveShadow onClick={handleClick}>
         {geom}
         {mat}
@@ -172,7 +174,7 @@ function MeshFromSpec({ spec, selected, onSelect }) {
           <meshBasicMaterial color="#fbbf24" wireframe transparent opacity={0.7} />
         </mesh>
       )}
-    </group>
+    </Born>
   )
   if (spec.animation === 'float') {
     return (
@@ -204,7 +206,7 @@ function SceneRoot({ scene, selectedIndex, onSelect }) {
         return <pointLight key={i} position={l.position} intensity={l.intensity} color={l.color} />
       })}
       {scene.meshes.map((m, i) => (
-        <MeshFromSpec key={i} spec={m}
+        <MeshFromSpec key={`${scene.born}-${i}`} spec={m} order={i < scene.count ? i : 0}
           selected={selectedIndex === i}
           onSelect={() => onSelect(i)} />
       ))}
@@ -227,6 +229,9 @@ const DEFAULT_SCENE = sanitiseScene({
   ],
 })
 
+// Another scene builds itself up shape by shape; edits to it don't.
+const fresh = (scene) => ({ ...scene, born: Date.now(), count: scene.meshes.length })
+
 const SAMPLE_PROMPTS = [
   'a coiled crystal dragon with glowing red eyes',
   'cyberpunk neon city in the rain',
@@ -238,7 +243,7 @@ const SAMPLE_PROMPTS = [
 
 export default function PromptToThree() {
   const [prompt, setPrompt]   = useState('')
-  const [scene, setScene]     = useState(DEFAULT_SCENE)
+  const [scene, setScene]     = useState(() => fresh(DEFAULT_SCENE))
   const [loading, setLoading] = useState(false)
   const [history, setHistory] = useState([])     // [{prompt, scene}]
   const [selectedIndex, setSelectedIndex] = useState(-1)
@@ -295,9 +300,9 @@ export default function PromptToThree() {
       }
       const safe = sanitiseScene(parsed)
       if (!safe || !safe.meshes.length) throw new Error('Scene came back empty')
-      setScene(safe)
+      setScene(fresh(safe))
       setSelectedIndex(-1)
-      setHistory(h => [{ prompt: text, scene: safe }, ...h].slice(0, 8))
+      setHistory(h => [{ prompt: text, scene: safe, at: Date.now() }, ...h].slice(0, 8))
       notify.success(`${safe.meshes.length} mesh${safe.meshes.length === 1 ? '' : 'es'} · click any to edit`, { title: 'Scene generated' })
     } catch (e) {
       notify.error(e.message || 'Generation failed')
@@ -325,8 +330,8 @@ export default function PromptToThree() {
 
           {/* Selection hint */}
           <div className="!absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-ink-2 pointer-events-none">
-            <span className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-violet-400 animate-pulse" />
+            <span key={selectedIndex} className="mo-rise flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-violet-400" />
               {sel ? `Selected mesh #${selectedIndex + 1} · edit in sidebar →` : 'Click any mesh to edit · drag empty space to orbit'}
             </span>
           </div>
@@ -349,6 +354,7 @@ export default function PromptToThree() {
         <div className="luxe-card p-4">
           <p className="luxe-eyebrow text-ink-2 mb-2">Describe a scene</p>
           <textarea
+            id="scene-prompt"
             value={prompt}
             onChange={e => setPrompt(e.target.value)}
             onKeyDown={onKey}
@@ -389,9 +395,9 @@ export default function PromptToThree() {
             </div>
             <div className="flex flex-wrap gap-1.5">
               {SAMPLE_PROMPTS.map(s => (
-                <button key={s} onClick={() => { setPrompt(s); generate(s) }}
+                <button key={s} onClick={(e) => { setPrompt(s); send(e.currentTarget, document.getElementById('scene-prompt'), { nudge: false }); generate(s) }}
                   disabled={loading}
-                  className="luxe-btn luxe-btn-ghost text-[11px] px-2.5 py-1.5">
+                  className="luxe-btn luxe-btn-ghost text-[11px] px-2.5 py-1.5 !whitespace-normal text-left">
                   {s}
                 </button>
               ))}
@@ -401,18 +407,20 @@ export default function PromptToThree() {
 
         {/* Recent */}
         {history.length > 0 && (
-          <div className="luxe-card p-4">
+          <div className="mo-rise luxe-card p-4">
             <p className="luxe-eyebrow text-ink-2 mb-2">Recent</p>
+            <Arrive how="row" watch={history}>
             <ul className="space-y-1.5">
-              {history.map((h, i) => (
-                <li key={i}>
-                  <button onClick={() => { setScene(h.scene); setSelectedIndex(-1) }}
+              {history.map((h) => (
+                <li key={h.at}>
+                  <button onClick={() => { setScene(fresh(h.scene)); setSelectedIndex(-1) }} title={h.prompt}
                     className="w-full text-left text-xs text-ink-2 hover:text-ink-1 truncate px-2 py-1.5 rounded-md hover:bg-ink-1/[0.04] transition-colors">
                     {h.prompt}
                   </button>
                 </li>
               ))}
             </ul>
+            </Arrive>
           </div>
         )}
       </div>
@@ -432,7 +440,7 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
     onPatch({ [key]: v })
   }
   return (
-    <div className="luxe-card p-4 space-y-3">
+    <div className="mo-unfold luxe-card p-4 space-y-3">
       <div className="flex items-center justify-between">
         <p className="luxe-eyebrow text-accent">
           — Editing mesh #{index + 1} / {total}

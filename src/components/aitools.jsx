@@ -12,6 +12,8 @@ import ReactMarkdown from 'react-markdown'
 import CameraCapture from './CameraCapture'
 import { notice } from '../lib/notice'
 import { aiError } from '../lib/aiError'
+import { Result, Roll, send } from './redesign/motion'
+import Wave from './redesign/motion/Wave'
 
 const P = 'animate-pulse bg-surface-2 rounded-xl'
 
@@ -54,9 +56,9 @@ export function FastImageGen() {
     <div className="space-y-5">
       <div>
         <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">Provider</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {PROVIDERS.map(p => (
-            <button key={p.id} onClick={() => setProvider(p.id)}
+            <button key={p.id} aria-pressed={provider === p.id} onClick={() => setProvider(p.id)}
               className={`p-3 rounded-lg border text-left transition-colors ${
                 provider === p.id
                   ? 'border-fuchsia-500 bg-fuchsia-500/10'
@@ -70,7 +72,7 @@ export function FastImageGen() {
       </div>
 
       <div className="flex gap-2">
-        <Input.TextArea value={prompt} onChange={e => setPrompt(e.target.value)}
+        <Input.TextArea id="fast-prompt" value={prompt} onChange={e => setPrompt(e.target.value)}
           placeholder="A futuristic city at sunset, cyberpunk style, neon lights..."
           autoSize={{ minRows: 2, maxRows: 4 }} className="flex-1" />
         <Button variant="primary" onClick={generate} loading={loading} disabled={!prompt.trim()}
@@ -81,7 +83,7 @@ export function FastImageGen() {
 
       <div className="flex flex-wrap gap-2">
         {['A majestic dragon in space', 'Cute robot reading a book', 'Abstract colorful fluid art', 'Cyberpunk Tokyo street', 'Watercolor mountain landscape'].map(s => (
-          <button key={s} onClick={() => setPrompt(s)}
+          <button key={s} onClick={(e) => { setPrompt(s); send(e.currentTarget, document.getElementById('fast-prompt'), { nudge: false }) }}
             className="max-sm:min-h-[44px] px-3 py-1.5 bg-surface-2 hover:bg-surface-1 text-ink-2 text-xs rounded-lg transition-colors">{s}</button>
         ))}
       </div>
@@ -102,9 +104,9 @@ export function FastImageGen() {
 
       {image && (
         <div className="rounded-2xl overflow-hidden border border-line-strong">
-          <img src={image} alt={prompt} className="w-full max-h-[500px] object-contain bg-bg" />
+          <Result on={image} how="scan"><img src={image} alt={prompt} className="w-full max-h-[500px] object-contain bg-bg" /></Result>
           <div className="flex items-center justify-between p-3 bg-surface-2/60">
-            <span className="text-ink-2 text-xs truncate max-w-[70%]">{prompt}</span>
+            <span className="text-ink-2 text-xs truncate max-w-[70%]" title={prompt}>{prompt}</span>
             <Button icon={<DownloadOutlined />} onClick={download} size="small">Download</Button>
           </div>
         </div>
@@ -200,7 +202,7 @@ export function VisionAI() {
               </p>
             </div>
           )}
-          {error && !isOffline && <div className="p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{error}</div>}
+          {error && !isOffline && <div role="alert" className="p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{error}</div>}
           {result && (
             <div className="p-4 bg-surface-1 border border-line-strong rounded-xl max-h-80 overflow-y-auto">
               <div className="text-sm text-ink-1 leading-relaxed">
@@ -325,7 +327,7 @@ export function FastTTS() {
           <div className="flex gap-2">
             <Button variant="primary" onClick={speakBrowser} disabled={!text.trim() || speaking}
               icon={<SoundOutlined />}>{speaking ? 'Speaking…' : 'Speak'}</Button>
-            {speaking && <Button onClick={stop} variant="danger">Stop</Button>}
+            {speaking && <Button onClick={stop} variant="danger" className="mo-from-right">Stop</Button>}
           </div>
         </>
       ) : (
@@ -345,8 +347,8 @@ export function FastTTS() {
             </div>
           )}
           {audio && (
-            <div className="p-4 bg-surface-1 border border-line-strong rounded-xl">
-              <audio controls src={audio} className="w-full" />
+            <div className="mo-unfold p-4 bg-surface-1 border border-line-strong rounded-xl">
+              <Wave src={audio}><audio controls src={audio} className="w-full" /></Wave>
               <Button size="small" className="mt-2" icon={<DownloadOutlined />}
                 onClick={() => { const a = document.createElement('a'); a.href = audio; a.download = 'speech.mp3'; a.click() }}>
                 Download MP3
@@ -359,18 +361,29 @@ export function FastTTS() {
   )
 }
 
+// Counts from the length of the original down to the length of the summary.
+function Shorter({ from, to }) {
+  const [n, setN] = useState(from)
+  useEffect(() => { setN(to) }, [to])
+  return <Roll quiet value={n.toLocaleString()} />
+}
+
+const words = (s) => s.trim().split(/\s+/).filter(Boolean).length
+const sentences = (s) => s.match(/[^.!?\n]*[.!?\n]+\s*|[^.!?\n]+$/g) || [s]
+
 // ─── Summarizer ───
 export function Summarizer() {
   const [text, setText] = useState('')
   const [summary, setSummary] = useState('')
   const [cutAt, setCutAt] = useState(0)
+  const [length, setLength] = useState(0) // words of the text that was sent
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [copied, setCopied] = useState(false)
 
   const summarize = async () => {
     if (!text.trim()) return
-    setLoading(true); setError(null); setSummary('')
+    setLoading(true); setError(null); setSummary(''); setLength(words(text))
     const { data, error: err } = await summarizeText(text.trim())
     if (err) setError(err)
     else if (data?.summary) { setSummary(data.summary); setCutAt(data.truncated ? data.readChars : 0) }
@@ -393,16 +406,22 @@ export function Summarizer() {
         icon={<FileTextOutlined />}>
         {loading ? 'Summarizing…' : 'Summarize'}
       </Button>
-      {error && <div role="alert" className="p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{aiError(error)}</div>}
+      {error && <div role="alert" className="mo-unfold p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{aiError(error)}</div>}
       {summary && (
-        <div className="p-4 bg-surface-1 border border-line-strong rounded-xl">
+        <div className="mo-unfold p-4 bg-surface-1 border border-line-strong rounded-xl">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-ink-3 font-semibold uppercase">Summary</span>
-            <Button size="small" icon={copied ? <CheckOutlined /> : <CopyOutlined />} onClick={copy}>
+            <span className="text-xs text-ink-3 font-semibold uppercase">
+              Summary
+              <span className="font-normal normal-case tabular-nums"> · <Shorter from={length} to={words(summary)} /> words from {length.toLocaleString()}</span>
+            </span>
+            <Button size="small" icon={copied ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />} onClick={copy}>
               {copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
-          <p className="text-ink-1 text-sm leading-relaxed whitespace-pre-wrap break-words">{summary}</p>
+          {/* Sentence by sentence. */}
+          <Result on={summary} how="lines">
+            <p className="text-ink-1 text-sm leading-relaxed whitespace-pre-wrap break-words">{sentences(summary).map((s, i) => <span key={i}>{s}</span>)}</p>
+          </Result>
           {cutAt > 0 && <p className="text-ink-3 text-xs mt-3">This covers only the first {cutAt.toLocaleString()} characters of your text.</p>}
         </div>
       )}

@@ -20,6 +20,7 @@ import { Button, WorkerPanel } from "../components/ui";
 import { useWorkerBusy } from "../hooks/useWorkerStatus";
 import { workerForProvider } from "../lib/workerStatus";
 import saveVideo from "../components/aiVideo/saveVideo";
+import { Result, Roll } from "../components/redesign/motion";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 const HISTORY_KEY = "sid-realism-jobs";
@@ -132,6 +133,7 @@ export default function RealismJob() {
         </header>
 
         {/* Status banner */}
+        <Result on={isDone ? "done" : isFailed ? "failed" : "active"} how="lines" quiet>
         <div className={`mb-5 rounded-card px-5 py-4 ring-1 ${
           isDone   ? "ring-accent-emerald/40 bg-accent-emerald/10" :
           isFailed ? "ring-accent-rose/40 bg-accent-rose/10"       :
@@ -175,11 +177,12 @@ export default function RealismJob() {
           </div>
           {err && <p className="mt-2 text-[11px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">{err}</p>}
         </div>
+        </Result>
 
         {/* Video result */}
         {isDone && videoUrl && (
           <div className="mb-5 glass-surface rounded-card overflow-hidden">
-            <video src={videoUrl} controls autoPlay muted loop playsInline className="w-full aspect-video bg-bg" />
+            <Result on={videoUrl} how="letterbox"><video src={videoUrl} controls autoPlay muted loop playsInline className="w-full aspect-video bg-bg" /></Result>
             <div className="px-4 py-3 flex items-center gap-3 text-xs">
               <Button variant="primary" size="large" icon={<DownloadOutlined />}
                 onClick={() => saveVideo(videoUrl, `${jobId}.mp4`).catch((e) => notice.error(e.message))}>
@@ -200,7 +203,7 @@ export default function RealismJob() {
         <div data-theme="dark" className="rounded-card border border-line-strong bg-surface-1 p-4">
           <div className="flex items-center gap-2 mb-3">
             <div className={`w-1.5 h-1.5 rounded-full ${isDone ? "bg-accent-emerald" : isFailed ? "bg-accent-rose" : "bg-accent motion-safe:animate-pulse"}`} />
-            <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-ink-2">Live · worker · {logs.length} lines</p>
+            <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-ink-2">Live · worker · <Roll quiet value={logs.length} /> lines</p>
             <button
               onClick={fetchOnce}
               className="ml-auto text-[10px] font-mono uppercase tracking-[0.18em] text-ink-3 hover:text-ink-1 min-h-[44px]"
@@ -217,7 +220,7 @@ export default function RealismJob() {
                 const ts  = typeof line === "object" && line?.ts ? new Date(line.ts) : null;
                 const isErr = /error|failed|exception/i.test(msg);
                 return (
-                  <div key={i} className={`flex gap-2 ${isErr ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-2"}`}>
+                  <div key={i} className={`flex gap-2 ${i === logs.length - 1 ? "mo-rise" : ""} ${isErr ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-2"}`}>
                     {ts && (
                       <span className="text-ink-3 shrink-0">
                         {ts.toLocaleTimeString([], { hour12: false }).slice(3)}

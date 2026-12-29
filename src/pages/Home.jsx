@@ -215,7 +215,7 @@ const Home = () => {
                     to={v.to}
                     className="group inline-flex min-h-[44px] min-w-0 items-center gap-3 rounded-full border border-line px-5 py-2.5 transition-colors hover:border-line-strong"
                   >
-                    <LockOutlined className="shrink-0 text-[12px] text-accent" />
+                    <LockOutlined className="mo-unlock shrink-0 text-[12px] text-accent" />
                     <span className="min-w-0">
                       <span className="block text-[15px] font-semibold text-ink-1 transition-colors group-hover:text-accent">
                         {v.label}

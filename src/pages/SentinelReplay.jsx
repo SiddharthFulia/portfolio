@@ -25,6 +25,7 @@ import { loadEvents, createOverlay } from '../lib/sentinel'
 import { notice } from '../lib/notice'
 import { Button } from '../components/ui'
 import LuxeLoader from '../components/loaders/LuxeLoader'
+import { Arrive, Roll } from '../components/redesign/motion'
 
 // BE row columns are snake_case (§7) but the worker's `end` message is
 // camelCase (§3) — accept both until B2 confirms the response shape
@@ -68,7 +69,7 @@ function Stat({ icon, label, value }) {
       <span className="text-accent text-sm">{icon}</span>
       <div className="leading-tight">
         <div className="text-[10px] uppercase tracking-wider text-ink-3">{label}</div>
-        <div className="text-sm font-mono text-ink-1">{value}</div>
+        <div className="text-sm font-mono text-ink-1"><Roll value={value} /></div>
       </div>
     </div>
   )
@@ -395,6 +396,7 @@ export default function SentinelReplay() {
               <AlertOutlined /> Alerts ({alerts.length})
             </div>
             {alerts.length > 0 ? (
+              <Arrive how="right">
               <ul className="space-y-1 max-h-[180px] overflow-y-auto pr-1">
                 {alerts.map((a, i) => (
                   <li key={`${a.pts}-${i}`}>
@@ -413,6 +415,7 @@ export default function SentinelReplay() {
                   </li>
                 ))}
               </ul>
+              </Arrive>
             ) : (
               <div className="h-[180px] flex items-center justify-center text-xs text-ink-3">
                 No fire or smoke alerts. All clear.

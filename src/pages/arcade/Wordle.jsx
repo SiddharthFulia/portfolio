@@ -509,7 +509,8 @@ const MARK_WORDS = { g: 'right spot', y: 'wrong spot', x: 'not in the word' }
 
 function Tile({ letter, mark, flipping, delay, typing }) {
   const { bg, ink } = MARK_COLORS[mark] || { bg: 'transparent', ink: '#fff' }
-  const size = 56
+  // five tiles and their gaps always fit the card, down to a 320px phone
+  const size = 'min(56px, calc((100vw - 90px) / 5))'
   return (
     <div
       role="img"
@@ -575,13 +576,14 @@ function Key({ label, onPress, state }) {
       type="button"
       aria-label={label === 'BACK' ? 'Delete letter' : label === 'ENTER' ? 'Enter' : `${label}${state ? `, ${MARK_WORDS[state]}` : ''}`}
       onClick={onPress}
-      className="rounded-md font-bold text-xs sm:text-sm select-none active:scale-95 transition-transform"
+      className={`rounded-md font-bold select-none active:scale-95 transition-transform ${wide ? 'text-[0.625rem]' : 'text-xs'} sm:text-sm`}
       style={{
         background: bg,
         color: fg,
         height: 48,
         minWidth: 0,
-        flex: wide ? '1.6 1 0' : '1 1 0',
+        padding: 0,
+        flex: wide ? '1.8 1 0' : '1 1 0',
         maxWidth: wide ? 80 : 44,
         textTransform: label.length === 1 ? 'uppercase' : 'none',
         border: '1px solid rgba(255,255,255,0.06)',

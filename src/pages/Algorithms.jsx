@@ -33,6 +33,7 @@ import CategoryRail from '../components/redesign/ui/CategoryRail'
 import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import AgenticBuild from '../components/effects/agentic-build'
+import { Arrive } from '../components/redesign/motion'
 
 /* ── Category hue — marks and dots only, per the --cat-* convention ── */
 const CATEGORY_HUES = {
@@ -195,7 +196,7 @@ export default function Algorithms() {
                 allowClear
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search topics — dijkstra, sorting, DP…"
+                placeholder="Search topics, e.g. dijkstra"
                 prefix={<SearchOutlined className="text-ink-3" />}
                 className="!min-h-[44px] !max-w-md !bg-surface-1 !border-line !text-ink-1 !rounded-full"
                 aria-label="Search topics"
@@ -218,13 +219,15 @@ export default function Algorithms() {
                 <p className="count-line"><span className="font-semibold text-ink-1">{featured.length}</span> to start with</p>
               </div>
             </Reveal>
+            <Arrive>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {featured.map((t, i) => (
-                <Reveal key={t.slug} delay={(i % 3) * 0.06} className="h-full">
+              {featured.map((t) => (
+                <div key={t.slug} className="h-full">
                   <FeaturedCard topic={t} />
-                </Reveal>
+                </div>
               ))}
             </div>
+            </Arrive>
           </section>
         )}
 
@@ -245,20 +248,22 @@ export default function Algorithms() {
                   hue={cat === 'Algorithms' ? FILTER_HUES.algos : FILTER_HUES.ds}
                 />
               </Reveal>
+              <Arrive watch={items}>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {items.map((t, i) => (
-                  <Reveal key={t.slug} delay={(i % 4) * 0.05} className="h-full">
+                {items.map((t) => (
+                  <div key={t.slug} className="h-full">
                     <TopicCard topic={t} />
-                  </Reveal>
+                  </div>
                 ))}
               </div>
+              </Arrive>
             </section>
           )
         })}
 
         {/* ── Empty state ── */}
         {shown === 0 && (
-          <div className="text-center py-16 rounded-card border border-line bg-surface-1">
+          <div className="mo-rise text-center py-16 rounded-card border border-line bg-surface-1">
             <p className="text-ink-2 text-body mb-3">
               No topics match <span className="text-ink-1">"{query}"</span>.
             </p>

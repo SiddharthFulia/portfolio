@@ -11,6 +11,7 @@ import { SearchOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import { Arrive, Draw, Result, Roll } from '../redesign/motion'
 import { fetchPokemonList, fetchPokemonDetail } from '../../api/nasa'
 
 const TYPE_COLORS = {
@@ -79,7 +80,7 @@ const Pokedex = () => {
       {/* Controls */}
       <div className="flex flex-col sm:flex-row gap-3">
         <Input
-          placeholder="Search by name or Pokedex number..."
+          placeholder="Name or number…"
           prefix={<SearchOutlined className="text-ink-3" />}
           allowClear size="large"
           value={search}
@@ -97,14 +98,14 @@ const Pokedex = () => {
         Search matches on English name or number (e.g. "pikachu", "25"). Type badges appear on the detail card.
       </p>
 
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3">
-          {filtered.length} of {pokemon.length} in {gen}
+          <Roll quiet value={filtered.length} /> of <Roll quiet value={pokemon.length} /> in {gen}
         </span>
-        {error && <span className="tone-rose">{error}</span>}
+        {error && <span className="min-w-0 tone-rose [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
-      {loading ? (
+      {loading && !pokemon.length ? (
         <div className="flex justify-center py-14">
           <LuxeLoader variant="orbital" size="lg" label="Waking Pokemon…" />
         </div>
@@ -114,19 +115,21 @@ const Pokedex = () => {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+          <Arrive watch={filtered.slice(0, visible)}>
+          <div data-mo-wait={loading} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3">
             {filtered.slice(0, visible).map(p => (
               <AnimatedCard key={p.id} onClick={() => loadDetail(p.id)} tiltAmount={12}
                 className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors">
-                <div className="p-2 text-center">
+                <div className="px-1 py-2 text-center sm:px-2">
                   <img src={spriteUrl(p.id)} alt={p.name} className="w-16 h-16 mx-auto object-contain drop-shadow-lg" loading="lazy"
                     onError={(e) => { e.currentTarget.style.opacity = '0.3' }} />
                   <div className="text-[9px] text-ink-3 font-mono">#{String(p.id).padStart(3, '0')}</div>
-                  <div className="text-ink-1 text-[11px] font-semibold capitalize line-clamp-2 leading-tight">{p.name}</div>
+                  <div className="text-ink-1 text-[11px] font-semibold capitalize break-words leading-tight">{p.name}</div>
                 </div>
               </AnimatedCard>
             ))}
           </div>
+          </Arrive>
 
           {visible < filtered.length && (
             <div className="flex justify-center pt-2">
@@ -148,7 +151,9 @@ const Pokedex = () => {
           </div>
         ) : (
           <div className="text-center">
+            <Result on={detail.id} how="silhouette">
             <img src={spriteUrl(detail.id)} alt={detail.name} className="w-36 h-36 mx-auto mb-2" />
+            </Result>
             <div className="text-ink-3 text-xs font-mono">#{String(detail.id).padStart(3, '0')}</div>
             <h2 className="text-2xl font-black capitalize mb-2 text-ink-1">{detail.name}</h2>
 
@@ -164,13 +169,15 @@ const Pokedex = () => {
               <div><span className="font-bold text-ink-1">{detail.base_experience || '—'}</span><span className="text-ink-3"> XP</span></div>
             </div>
 
+            <Draw on={detail.id}>
             <div className="text-left space-y-2 mb-4">
               <h4 className="text-xs font-semibold text-ink-2">BASE STATS</h4>
               {detail.stats?.map(s => (
                 <div key={s.stat.name} className="flex items-center gap-2">
                   <span className="text-[10px] text-ink-3 w-14 text-right font-mono">{STAT_LABELS[s.stat.name] || s.stat.name}</span>
-                  <span className="text-xs font-bold w-7 text-right text-ink-1">{s.base_stat}</span>
+                  <span className="text-xs font-bold w-7 text-right text-ink-1"><Roll value={s.base_stat} /></span>
                   <Progress
+                    data-grow="x"
                     percent={Math.round((s.base_stat / 255) * 100)}
                     showInfo={false}
                     size="small"
@@ -181,6 +188,7 @@ const Pokedex = () => {
                 </div>
               ))}
             </div>
+            </Draw>
 
             <div className="text-left">
               <h4 className="text-xs font-semibold text-ink-2 mb-1">ABILITIES</h4>

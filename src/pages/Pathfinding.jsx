@@ -43,12 +43,16 @@ import { notify } from '../utils/notify'
 import { LuxeLoader } from '../components/loaders'
 import { useSiteTheme, cssVar, cssRgb, currentTheme } from '../components/redesign/theme'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
+import { Arrive, Roll } from '../components/redesign/motion'
 
 // Reduced-motion — evaluated once at module load. Every fancy animation
 // gates on this so we never fire vestibular/seizure-risky motion on
 // users who've opted out at the OS level.
 const REDUCE_MOTION = typeof window !== 'undefined'
   && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+// A found route draws itself for this long; heavier work waits until then.
+const DRAW_MS = 650
 
 // ─── Map palette — resolved from design tokens so the canvas renders a
 //     night map in dark mode and a paper map in light mode, and repaints
@@ -59,7 +63,8 @@ function pfRgbChannels(color, fallback = '246,178,60') {
     const n = parseInt(color.slice(1), 16)
     return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`
   }
-  const m = color.match(/\(([^)]+)\)/)
+  // also inside "oklch(from rgb(R G B) l c h)", which is how --accent is written
+  const m = color.match(/rgba?\((\s*[\d.][^)]*)\)/)
   if (m) return m[1].split('/')[0].trim().replace(/,/g, ' ').split(/\s+/).slice(0, 3).join(',')
   return fallback
 }
@@ -1870,11 +1875,14 @@ export default function Pathfinding() {
         const runId = ++altRunIdRef.current
         setAltPaths([])
         setTimeout(() => {
-          if (runId !== altRunIdRef.current) return
+          // cleared, run again or left in the meantime
+          if (runId !== altRunIdRef.current || pathRef.current !== path) return
           const alts = computeAlternateRoutes(g, revAdj, src, dst, path, 2)
           if (runId !== altRunIdRef.current) return
+          // This held up the page for a moment: the light starts after it.
+          traceStartRef.current = performance.now() - DRAW_MS
           setAltPaths(alts)
-        }, 40)
+        }, DRAW_MS + 20)
       } else {
         setAltPaths([])
       }
@@ -1906,13 +1914,17 @@ export default function Pathfinding() {
         cancelAnimationFrame(rafRef.current)
         rafRef.current = null
       }
-      if (traceRafRef.current) {
-        cancelAnimationFrame(traceRafRef.current)
-        traceRafRef.current = null
-      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running])
+
+  // The route draws itself after the search has stopped, so only leaving the
+  // page ends it.
+  useEffect(() => () => {
+    pathRef.current = null
+    if (traceRafRef.current) cancelAnimationFrame(traceRafRef.current)
+    traceRafRef.current = null
+  }, [])
 
   useEffect(() => {
     if (status === 'ready') draw()
@@ -2053,6 +2065,14 @@ export default function Pathfinding() {
     // between two moving parametric endpoints.
     if (pathRef.current) {
       const p = pathRef.current
+      // A route that was just found draws itself from the start to the goal,
+      // is run through once by a light, and then rests: no frames after that.
+      const now = performance.now()
+      if (!traceStartRef.current) traceStartRef.current = now
+      const age = REDUCE_MOTION ? Infinity : now - traceStartRef.current
+      const TRACE_MS = 1500
+      const drawn = age >= DRAW_MS ? 1 : 1 - (1 - age / DRAW_MS) ** 3
+      const last = Math.max(1, Math.round(drawn * (p.length - 1)))
       // Base line — amber with a soft glow underneath for depth.
       ctx.save()
       ctx.shadowColor = P.pathGlow
@@ -2062,23 +2082,25 @@ export default function Pathfinding() {
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'
       ctx.beginPath()
-      for (let i = 0; i < p.length; i++) {
+      let tip = null
+      for (let i = 0; i <= last && i < p.length; i++) {
         const n = g.nodes.get(p[i])
         if (!n) continue
         const x = baseXOf(n.lng), y = baseYOf(n.lat)
         if (i === 0) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
+        tip = [x, y]
       }
       ctx.stroke()
+      if (drawn < 1 && tip) {
+        ctx.fillStyle = P.traceCore
+        ctx.beginPath(); ctx.arc(tip[0], tip[1], 4.5 / zoom, 0, Math.PI * 2); ctx.fill()
+      }
       ctx.restore()
 
-      // Trace animation — a moving bright segment that races src → dst,
-      // loops with a small gap. Skipped for reduced-motion users.
-      if (!REDUCE_MOTION && tele.done && tele.found) {
-        const now = performance.now()
-        if (!traceStartRef.current) traceStartRef.current = now
-        const TRACE_MS = 2200
-        const t = ((now - traceStartRef.current) % TRACE_MS) / TRACE_MS
+      // A bright segment races src → dst, once.
+      if (age < DRAW_MS + TRACE_MS) {
+        const t = Math.max(0, age - DRAW_MS) / TRACE_MS
         const segFrac = 0.18   // 18% of the path is bright at any time
         const head = t
         const tail = Math.max(0, t - segFrac)
@@ -2532,7 +2554,8 @@ export default function Pathfinding() {
     const dur = 300
     const ease = (t) => 1 - Math.pow(1 - t, 3)   // easeOutCubic
     const step = (now) => {
-      // The first frame can carry a time from just before t0.
+      // On a busy page a frame can carry a time from before the start; below 0
+      // the zoom would turn negative and the map could not be drawn.
       const raw = Math.max(0, Math.min(1, (now - t0) / dur))
       const k = ease(raw)
       setTransform({
@@ -3454,7 +3477,7 @@ export default function Pathfinding() {
       citiesCount: list.length,
     }
   }, [cities, citySlug])
-  const fetchedIso = cityMeta?.fetched_at ? new Date(cityMeta.fetched_at).toISOString() : null
+  const fetchedIso = cityMeta?.fetched_at ? `${new Date(cityMeta.fetched_at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : null
   const currentCenterLabel = cityMeta?.center
     ? `${cityMeta.center.lat.toFixed(4)}°N · ${cityMeta.center.lng.toFixed(4)}°E`
     : '—'
@@ -3758,7 +3781,7 @@ export default function Pathfinding() {
                               className='rounded-sm shrink-0'
                               onError={(e) => { e.currentTarget.style.display = 'none' }}
                             />
-                            <span className='truncate'>{host}</span>
+                            <span className='truncate' title={host}>{host}</span>
                           </a>
                         )
                       })}
@@ -4061,7 +4084,7 @@ export default function Pathfinding() {
                     className='max-w-[150px] min-h-[44px] sm:min-h-[36px]'
                     title='Change city (⌘K)'
                   >
-                    <span className='truncate'>{currentCityLabel || 'Pick city'}</span>
+                    <span className='truncate' title={currentCityLabel || 'Pick city'}>{currentCityLabel || 'Pick city'}</span>
                   </Button>
                   <select
                     value={algo}
@@ -4257,7 +4280,7 @@ export default function Pathfinding() {
               )}
 
               {batchProgress && (
-                <div className='mt-2'>
+                <div className='mo-unfold mt-2'>
                   <div className='flex items-center justify-between text-[11px] font-mono text-fg-muted mb-1'>
                     <span>
                       Running <span className='text-accent'>{batchProgress.current + 1}/{batchProgress.total}</span>
@@ -4338,11 +4361,13 @@ export default function Pathfinding() {
                 </motion.div>
               )}
 
-              <div className='flex flex-wrap gap-1'>
+              <Arrive watch={filteredAlgos.map((a) => a.key).join()}>
+              <div data-mo-tabs className='flex flex-wrap gap-1'>
                 {filteredAlgos.map((a) => (
                   <button
                     key={a.key}
                     type='button'
+                    aria-pressed={algo === a.key}
                     onClick={() => { setAlgo(a.key); setAutoPickReason('') }}
                     className={`px-2 py-1 rounded-md text-[11px] font-mono border transition ${
                       algo === a.key
@@ -4356,12 +4381,13 @@ export default function Pathfinding() {
                   </button>
                 ))}
               </div>
+              </Arrive>
 
               {/* Per-algo one-line description — plain-English tagline from
                   ALGO_META. Sits below the picker so it's always in view
                   when the user picks a new algo. */}
               {infoMeta?.tagline && (
-                <div className='mt-2 px-2 py-1.5 rounded-md bg-cyan-500/5 border border-cyan-400/20 text-[11px] leading-snug text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>
+                <div key={algo} className='mo-rise mt-2 px-2 py-1.5 rounded-md bg-cyan-500/5 border border-cyan-400/20 text-[11px] leading-snug text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>
                   {infoMeta.tagline}
                 </div>
               )}
@@ -4500,8 +4526,8 @@ export default function Pathfinding() {
                 <Metric label='Time complexity' value={info.tc} color='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' mono />
                 <Metric label='Nodes visited' value={tele.visited.toLocaleString()} color='text-ink-1' />
                 <Metric label='Elapsed' value={`${tele.ms} ms`} color='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' />
-                <Metric label='Path length' value={tele.pathKm ? `${tele.pathKm.toFixed(2)} km` : '—'} color='text-accent' />
-                <Metric label='Path nodes' value={tele.pathN ? tele.pathN.toLocaleString() : '—'} color='text-ink-1' />
+                <Metric label='Path length' value={tele.pathKm ? <Roll value={`${tele.pathKm.toFixed(2)} km`} /> : '—'} color='text-accent' />
+                <Metric label='Path nodes' value={tele.pathN ? <Roll value={tele.pathN.toLocaleString()} /> : '—'} color='text-ink-1' />
               </div>
               {/* Ambient details — surface only once a route is found. Gives
                   the map a "Google-Maps card" feel: est. drive minutes,
@@ -4517,14 +4543,14 @@ export default function Pathfinding() {
                     <CarOutlined />
                     <span className='font-bold'>{tele.pathKm.toFixed(1)} km</span>
                     <span className='text-accent'>·</span>
-                    <span>~{tele.minutes || estimateDriveMinutes(tele.pathKm)} min drive</span>
+                    <span>~<Roll value={tele.minutes || estimateDriveMinutes(tele.pathKm)} /> min drive</span>
                   </span>
                   <span className='inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-cyan-400/10 border border-cyan-400/30 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'>
                     <BranchesOutlined />
-                    <span>{tele.turns || 0} turns</span>
+                    <span><Roll value={tele.turns || 0} /> turns</span>
                   </span>
                   {altPaths.length > 0 && (
-                    <span className='inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-400/10 border border-slate-400/30 text-slate-300'>
+                    <span className='mo-pop inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-400/10 border border-slate-400/30 text-slate-300'>
                       <span className='w-2 h-2 rounded-full bg-slate-400/60' style={{ boxShadow: 'inset 0 0 0 1px rgba(148,163,184,0.9)' }} />
                       <span>{altPaths.length} alternate {altPaths.length === 1 ? 'route' : 'routes'}</span>
                     </span>
@@ -4553,7 +4579,7 @@ export default function Pathfinding() {
 
               {/* Export & navigation — appears once a path has been found. */}
               {tele.found && pathRef.current && (
-                <div className='mt-3 pt-3 border-t border-line/60'>
+                <div className='mo-rise mt-3 pt-3 border-t border-line/60'>
                   <p className='eyebrow-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold mb-2 text-[10.5px]'>
                     Take this route with you
                   </p>
@@ -4612,6 +4638,7 @@ export default function Pathfinding() {
                     <th className='text-left px-2 py-1.5'>Verdict</th>
                   </tr>
                 </thead>
+                <Arrive how='row' watch={sortedRows.map((r) => r.key).join()}>
                 <tbody>
                   {sortedRows.map((r) => {
                     const isHidden = !!hidden[r.key]
@@ -4646,6 +4673,7 @@ export default function Pathfinding() {
                     )
                   })}
                 </tbody>
+                </Arrive>
               </table>
             </div>
             <p className='text-[11px] text-fg-muted leading-snug mt-2'>
@@ -4660,8 +4688,8 @@ export default function Pathfinding() {
             <p className='eyebrow-mono mb-2 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold'>Current city</p>
             <div className='grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs'>
               <Metric label='Name'        value={cityMeta.name} color='text-accent' />
-              <Metric label='Nodes'       value={cityMeta.node_count?.toLocaleString?.() ?? '—'} color='text-ink-1' />
-              <Metric label='Edges'       value={cityMeta.edge_count?.toLocaleString?.() ?? '—'} color='text-ink-1' />
+              <Metric label='Nodes'       value={<Roll quiet value={cityMeta.node_count?.toLocaleString?.() ?? '—'} />} color='text-ink-1' />
+              <Metric label='Edges'       value={<Roll quiet value={cityMeta.edge_count?.toLocaleString?.() ?? '—'} />} color='text-ink-1' />
               <Metric label='Cache size'  value={cityMeta.kb ? `${cityMeta.kb.toLocaleString()} KB` : '—'} color='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' mono />
               <Metric label='Fetched at'  value={fetchedIso ?? '—'} color='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' mono />
             </div>
@@ -4721,7 +4749,7 @@ function Metric({ label, value, color, mono }) {
   return (
     <div className='rounded-lg border border-line bg-surface-elevated px-3 py-2'>
       <div className='text-[10px] uppercase tracking-widest text-fg-muted'>{label}</div>
-      <div className={`text-sm ${mono ? 'font-mono' : 'font-mono font-semibold'} ${color} tabular-nums truncate`}>{value}</div>
+      <div className={`text-sm ${mono ? 'font-mono' : 'font-mono font-semibold'} ${color} tabular-nums [overflow-wrap:anywhere]`}>{value}</div>
     </div>
   )
 }
@@ -4847,7 +4875,7 @@ function ComposerRow({
       </div>
       {showList && rect && typeof document !== 'undefined' && createPortal(
         <div
-          className='max-h-80 overflow-y-auto rounded-lg border border-line bg-bg/95 backdrop-blur shadow-2xl'
+          className='mo-unfold max-h-80 overflow-y-auto rounded-lg border border-line bg-bg/95 backdrop-blur shadow-2xl'
           style={{
             position: 'fixed',
             left: rect.left,
@@ -5019,7 +5047,7 @@ function SuggestionRow({ p, q, active, onMouseEnter, onMouseDown, srcNodeLatLng 
     >
       <span className='text-base leading-none shrink-0 w-6 text-center'>{iconForKind(p.kind)}</span>
       <span className='flex-1 min-w-0'>
-        <span className='block text-sm text-fg-primary truncate'>
+        <span className='block text-sm text-fg-primary break-words'>
           <HighlightedName name={p.name} q={q} />
         </span>
         <span className='block text-[11px] text-fg-muted truncate'>

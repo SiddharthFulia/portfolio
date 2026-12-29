@@ -430,7 +430,7 @@ export default function ConnectFour() {
             <div className="w-full sm:w-56">
               <Slider min={2} max={9} value={depth} onChange={setDepth} accent="rose" />
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="ghost" onClick={undo} disabled={Boolean(winner) || aiThinking || !history.length || !undosLeft}>Undo ({undosLeft})</Button>
             <Button variant="ghost" onClick={() => resetGame(true)}>AI starts</Button>
               <Button variant="primary" onClick={() => resetGame(false)}>New game</Button>

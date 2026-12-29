@@ -81,8 +81,8 @@ export default function DifficultySelect({
           {Object.entries(customSchema).map(([key, spec]) => {
             const v = customValues[key] ?? spec.default
             return (
-              <div key={key} className="grid grid-cols-[minmax(0,1fr)_140px] items-center gap-3">
-                <label className="text-xs text-ink-2 truncate">
+              <div key={key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,140px)] items-center gap-3">
+                <label className="text-xs text-ink-2 leading-snug">
                   {spec.label || key}
                 </label>
                 <div className="flex items-center gap-2">

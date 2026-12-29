@@ -159,7 +159,7 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
             prefix={<SearchOutlined />}
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1) }}
-            className="!w-64"
+            className="!w-64 max-w-full"
           />
         </div>
       </div>
@@ -167,7 +167,7 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
       {sorted.length === 0 ? (
         <Empty description={<span className="text-xs text-ink-3 font-bold">No endpoints match.</span>} />
       ) : (
-        <div className="overflow-auto max-h-[55vh] rounded-lg border border-line">
+        <div className="overflow-auto show-scrollbar max-h-[55vh] rounded-lg border border-line" data-lenis-prevent>
           <table className="w-full text-[11px]">
             <thead className="bg-ink-1/[0.03] border-b border-line sticky top-0 z-10 backdrop-blur">
               <tr>
@@ -236,7 +236,7 @@ export default function ApisTable({ rows = [], onSelect, selectedPath }) {
                         {row.category || '—'}
                       </Tag>
                     </td>
-                    <td className="px-2 py-1.5 align-middle text-ink-2 font-mono text-[10px] truncate max-w-[140px]">
+                    <td className="px-2 py-1.5 align-middle text-ink-2 font-mono text-[10px] truncate max-w-[140px]" title={hostOnly(row.upstream)}>
                       {hostOnly(row.upstream)}
                     </td>
                     <td className="px-2 py-1.5 align-middle text-[10px] font-mono">

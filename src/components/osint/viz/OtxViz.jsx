@@ -27,7 +27,7 @@ export default function OtxViz({ data }) {
       {pulses.length > 0 && (
         <ul className='mt-2 max-h-40 overflow-y-auto divide-y divide-line text-xs' data-lenis-prevent>
           {pulses.map((p) => (
-            <li key={p.id} className='py-1 text-ink-2 truncate' title={p.name}>{p.name}</li>
+            <li key={p.id} className='py-1 text-ink-2 break-words [overflow-wrap:anywhere]'>{p.name}</li>
           ))}
         </ul>
       )}

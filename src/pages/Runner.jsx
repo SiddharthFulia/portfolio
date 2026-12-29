@@ -14,6 +14,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { CaretRightOutlined, RollbackOutlined } from '@ant-design/icons'
 import { GameStateProvider, useGameState } from '../components/runner/v2/hooks/useGameState'
+import { Overlay } from '../components/redesign/motion'
 import useInput from '../components/runner/v2/hooks/useInput'
 import GameCanvas from '../components/runner/v2/GameCanvas'
 import StartMenu from '../components/runner/v2/StartMenu'
@@ -108,6 +109,7 @@ function RunnerInner() {
 
       {/* Paused overlay — gentle dim + resume CTA. */}
       {status === 'paused' && (
+        <Overlay>
         <div className='absolute inset-0 z-30 bg-bg/60 backdrop-blur-sm flex items-center justify-center p-4'>
           <div className='glass-surface rounded-card p-6 text-center max-w-xs w-full'>
             <p className='eyebrow font-mono'>Paused</p>
@@ -126,6 +128,7 @@ function RunnerInner() {
             </div>
           </div>
         </div>
+        </Overlay>
       )}
 
       {/* Game-over modal — submits score on Play Again / Leaderboard /

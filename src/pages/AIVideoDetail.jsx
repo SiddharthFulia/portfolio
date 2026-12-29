@@ -25,7 +25,7 @@ function VideoOutput({ job }) {
             onClick={() => saveVideo(url, `${job.videoId || 'ai-video'}.mp4`).catch((e) => notice.error(e.message))}>Save MP4</Button>
           <a href={url} target="_blank" rel="noreferrer"
             className="inline-flex min-h-[44px] items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent transition-colors break-all">
-            <LinkOutlined /><span className="truncate max-w-[300px]">{url}</span>
+            <LinkOutlined /><span className="truncate max-w-[300px]" title={url}>{url}</span>
           </a>
         </div>
         <div className="flex flex-wrap gap-1.5 pt-1">

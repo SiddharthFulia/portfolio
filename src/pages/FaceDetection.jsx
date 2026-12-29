@@ -3,6 +3,7 @@ import useQueryState from '../hooks/useQueryState'
 import ThinkOrb from '../components/loaders/ThinkOrb'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
+import { Result } from '../components/redesign/motion'
 
 const FaceAI = lazy(() => import('../components/vision/FaceAI'))
 const ImageEdit = lazy(() => import('../components/vision/ImageEdit'))
@@ -102,7 +103,7 @@ const FaceDetection = () => {
 
       <div className="relative z-10 max-w-6xl mx-auto px-5 sm:px-6 pb-24">
         {/* Tool switcher — all five tabs visible, hue-coded per tool */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 mb-8" role="tablist" aria-label="Vision tools">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-3 mb-8" data-mo-tabs="frame" role="tablist" aria-label="Vision tools">
           {TOOLS.map(t => {
             const isActive = mode === t.id
             return (
@@ -123,7 +124,7 @@ const FaceDetection = () => {
                 <div className={`text-xs sm:text-sm font-bold ${isActive ? 'text-ink-1' : 'text-ink-2'}`}>
                   {t.label}
                 </div>
-                <div className="text-[10px] sm:text-[11px] text-ink-3 mt-0.5 leading-snug line-clamp-2">
+                <div className="text-[10px] sm:text-[11px] text-ink-3 mt-0.5 leading-snug">
                   {t.blurb}
                 </div>
               </button>
@@ -132,6 +133,7 @@ const FaceDetection = () => {
         </div>
 
         {/* Section header for active tool */}
+        <Result on={TOOLS.indexOf(active)} how="side" quiet>
         <div className="flex items-center gap-3 mb-5">
           <div className="w-1 h-8 rounded-lg" style={{ background: active.hue }} />
           <div>
@@ -139,6 +141,7 @@ const FaceDetection = () => {
             <div className="text-[11px] text-ink-3">{active.blurb}</div>
           </div>
         </div>
+        </Result>
 
         <Suspense fallback={<Skeleton />}>
           {mode === 'face' && <FaceAI />}

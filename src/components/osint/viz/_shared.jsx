@@ -24,7 +24,7 @@ export function KV({ label, value, mono = false }) {
   return (
     <>
       <div className='text-ink-3 text-[11px] uppercase tracking-widest'>{label}</div>
-      <div className={`text-ink-1 text-xs truncate ${mono ? 'font-mono' : ''}`}>
+      <div className={`text-ink-1 text-xs break-words [overflow-wrap:anywhere] ${mono ? 'font-mono' : ''}`}>
         {value ?? <span className='text-ink-3'>—</span>}
       </div>
     </>
@@ -33,7 +33,7 @@ export function KV({ label, value, mono = false }) {
 
 // KVGrid — the enclosing 2-col grid.
 export function KVGrid({ children, cols = 2 }) {
-  const gridCols = cols === 3 ? 'grid-cols-[auto_1fr_auto_1fr_auto_1fr]' : 'grid-cols-[auto_1fr]'
+  const gridCols = cols === 3 ? 'grid-cols-[auto_1fr_auto_1fr_auto_1fr]' : 'grid-cols-[fit-content(45%)_minmax(0,1fr)]'
   return (
     <div className={`grid ${gridCols} gap-x-3 gap-y-1.5 items-baseline`}>
       {children}
@@ -47,7 +47,7 @@ export function HeroLine({ eyebrow, value, sub, right }) {
     <div className='flex items-start justify-between gap-3 mb-3'>
       <div className='min-w-0'>
         <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>{eyebrow}</div>
-        <div className='text-ink-1 font-bold text-lg sm:text-xl leading-tight truncate'>{value}</div>
+        <div className='text-ink-1 font-bold text-lg sm:text-xl leading-tight break-words [overflow-wrap:anywhere]'>{value}</div>
         {sub && <div className='text-ink-2 text-xs mt-0.5'>{sub}</div>}
       </div>
       {right && <div className='shrink-0'>{right}</div>}
@@ -82,7 +82,7 @@ export function Bar({ pct, tone = 'amber' }) {
   }[tone] || 'from-amber-400'
   return (
     <div className='h-1.5 bg-ink-1/[0.08] rounded-full overflow-hidden'>
-      <div className={`h-full bg-gradient-to-r ${from} to-rose-500`} style={{ width: `${clamped}%` }} />
+      <div data-grow='x' className={`h-full bg-gradient-to-r ${from} to-rose-500`} style={{ width: `${clamped}%` }} />
     </div>
   )
 }
@@ -109,7 +109,7 @@ export function CollapseRawJson({ data }) {
         Raw JSON
       </button>
       {open && (
-        <pre className='mt-2 p-2 text-[10px] text-ink-2 bg-surface-2 rounded-lg overflow-auto max-h-56 leading-snug whitespace-pre-wrap break-all' data-lenis-prevent>
+        <pre className='mo-unfold mt-2 p-2 text-[10px] text-ink-2 bg-surface-2 rounded-lg overflow-auto max-h-56 leading-snug whitespace-pre-wrap break-all' data-lenis-prevent>
           {text}
         </pre>
       )}
@@ -144,8 +144,8 @@ export function MiniWorldMap({ lat, lng }) {
       </g>
       {ok && (
         <>
-          <circle cx={x} cy={y} r='18' fill='url(#miniDotGlow)' />
-          <circle cx={x} cy={y} r='4' fill='#fbbf24' stroke='#fff' strokeWidth='1' />
+          <circle data-pop cx={x} cy={y} r='18' fill='url(#miniDotGlow)' />
+          <circle data-pop cx={x} cy={y} r='4' fill='#fbbf24' stroke='#fff' strokeWidth='1' />
         </>
       )}
     </svg>

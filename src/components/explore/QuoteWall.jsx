@@ -19,6 +19,7 @@ import { Input, Tag, Tooltip, message } from 'antd'
 import { HeartOutlined, HeartFilled, CopyOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
+import { Arrive, Roll } from '../redesign/motion'
 import { fetchQuotes } from '../../api/nasa'
 
 const COLORS = [
@@ -152,12 +153,12 @@ const QuoteWall = () => {
       </p>
 
       {/* Counter */}
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3">
-          {filtered.length} of {showFavsOnly ? favs.size : quotes.length} quotes
+          <Roll quiet value={filtered.length} /> of {showFavsOnly ? favs.size : quotes.length} quotes
           {favs.size > 0 && ` · ${favs.size} favourited`}
         </span>
-        {error && <span className="tone-rose">{error}</span>}
+        {error && <span className="min-w-0 tone-rose [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
       {/* Content */}
@@ -173,6 +174,7 @@ const QuoteWall = () => {
           </p>
         </div>
       ) : (
+        <Arrive watch={filtered}>
         <div className="columns-1 sm:columns-2 lg:columns-3 gap-4 space-y-4">
           {filtered.map((q, i) => {
             const key = sig(q)
@@ -200,7 +202,7 @@ const QuoteWall = () => {
                           isFav ? 'tone-rose' : 'text-ink-3 hover:opacity-80'
                         }`}
                         aria-label={isFav ? 'Remove favourite' : 'Add favourite'}>
-                        {isFav ? <HeartFilled /> : <HeartOutlined />}
+                        {isFav ? <HeartFilled className="mo-pop" /> : <HeartOutlined />}
                       </button>
                     </Tooltip>
                   </div>
@@ -209,6 +211,7 @@ const QuoteWall = () => {
             )
           })}
         </div>
+        </Arrive>
       )}
 
       {/* Load more */}

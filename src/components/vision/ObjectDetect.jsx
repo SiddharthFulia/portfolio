@@ -3,6 +3,7 @@ import { detectObjects, checkFaceHealth } from '../../api/face'
 import { Slider } from '../ui'
 import { cssVar, onThemeChange } from '../redesign/theme'
 import CameraPermission from './CameraPermission'
+import { Arrive, Result, Roll, still } from '../redesign/motion'
 
 const CLASS_EMOJIS = {
   person: '🧑', cat: '🐱', dog: '🐶', car: '🚗', bottle: '🍶', cup: '☕',
@@ -35,6 +36,7 @@ const ObjectDetect = () => {
   const colorMapRef = useRef({})
   const colorIdxRef = useRef(0)
   const smoothedRef = useRef([])  // smoothed bounding boxes
+  const drawingRef = useRef(0)    // frame of a box that is still being drawn
 
   const [started, setStarted] = useState(false)
   const [serviceOnline, setServiceOnline] = useState(null)
@@ -122,17 +124,24 @@ const ObjectDetect = () => {
               const lerp = 0.4 // smoothing factor (0=frozen, 1=instant)
               return {
                 ...obj,
+                since: prev.since,
                 bbox: obj.bbox.map((v, i) => Math.round(prev.bbox[i] + (v - prev.bbox[i]) * lerp)),
               }
             }
-            return { ...obj }
+            return { ...obj, since: still() ? 0 : performance.now() }
           })
           smoothedRef.current = newSmoothed
-          drawBoxes(newSmoothed, data.imageSize?.width || canvas.width, data.imageSize?.height || canvas.height)
+          // A new find is drawn from its corners, boxes that stay just move.
+          cancelAnimationFrame(drawingRef.current)
+          const show = () => {
+            if (!drawBoxes(newSmoothed, data.imageSize?.width || canvas.width, data.imageSize?.height || canvas.height)) return
+            drawingRef.current = requestAnimationFrame(show)
+          }
+          show()
         }
       }).catch(() => {}).finally(() => { pendingRef.current = false })
     }, 400)
-    return () => clearInterval(intervalRef.current)
+    return () => { clearInterval(intervalRef.current); cancelAnimationFrame(drawingRef.current) }
   }, [started, paused, serviceOnline, threshold])
 
   // Draw bounding boxes (mirrored to match selfie video)
@@ -143,21 +152,28 @@ const ObjectDetect = () => {
     const ctx = overlay.getContext('2d')
     ctx.clearRect(0, 0, w, h)
     const scaleX = w / imgW, scaleY = h / imgH
+    let growing = false
 
     objects.forEach(obj => {
       const [bx, by, bw, bh] = obj.bbox
       // Mirror X to match the scaleX(-1) on the video
       const x = w - (bx + bw) * scaleX, y = by * scaleY, ow = bw * scaleX, oh = bh * scaleY
       const color = getColor(obj.class)
-      const corner = Math.min(14, ow * 0.15, oh * 0.15)
+      const k = Math.min(1, (performance.now() - (obj.since || 0)) / 380)
+      const ease = 1 - (1 - k) ** 3
+      if (k < 1) growing = true
+      const rest = Math.min(14, ow * 0.15, oh * 0.15)
+      // The four corners reach along the sides until they meet, then settle back.
+      const reach = k < 1 ? Math.sin(ease * Math.PI) : 0
+      const cx = rest + (ow / 2 - rest) * reach, cy = rest + (oh / 2 - rest) * reach
 
-      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.globalAlpha = 0.6; ctx.strokeRect(x, y, ow, oh); ctx.globalAlpha = 1
-      ctx.fillStyle = color; ctx.globalAlpha = 0.06; ctx.fillRect(x, y, ow, oh); ctx.globalAlpha = 1
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.globalAlpha = 0.6 * ease; ctx.strokeRect(x, y, ow, oh); ctx.globalAlpha = 1
+      ctx.fillStyle = color; ctx.globalAlpha = 0.06 + 0.3 * (1 - ease); ctx.fillRect(x, y, ow, oh); ctx.globalAlpha = 1
       ctx.lineWidth = 3
-      ctx.beginPath(); ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y); ctx.stroke()
-      ctx.beginPath(); ctx.moveTo(x + ow - corner, y); ctx.lineTo(x + ow, y); ctx.lineTo(x + ow, y + corner); ctx.stroke()
-      ctx.beginPath(); ctx.moveTo(x, y + oh - corner); ctx.lineTo(x, y + oh); ctx.lineTo(x + corner, y + oh); ctx.stroke()
-      ctx.beginPath(); ctx.moveTo(x + ow - corner, y + oh); ctx.lineTo(x + ow, y + oh); ctx.lineTo(x + ow, y + oh - corner); ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(x, y + cy); ctx.lineTo(x, y); ctx.lineTo(x + cx, y); ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(x + ow - cx, y); ctx.lineTo(x + ow, y); ctx.lineTo(x + ow, y + cy); ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(x, y + oh - cy); ctx.lineTo(x, y + oh); ctx.lineTo(x + cx, y + oh); ctx.stroke()
+      ctx.beginPath(); ctx.moveTo(x + ow - cx, y + oh); ctx.lineTo(x + ow, y + oh); ctx.lineTo(x + ow, y + oh - cy); ctx.stroke()
 
       const emoji = CLASS_EMOJIS[obj.class] || '📦'
       const label = `${emoji} ${obj.class} ${Math.round(obj.score * 100)}%`
@@ -166,6 +182,7 @@ const ObjectDetect = () => {
       ctx.fillStyle = paletteRef.current.chip; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.roundRect(x, y - 24, tw + 12, 22, 4); ctx.fill(); ctx.globalAlpha = 1
       ctx.fillStyle = color; ctx.fillText(label, x + 6, y - 8)
     })
+    return growing
   }
 
   // Resize overlay
@@ -183,13 +200,15 @@ const ObjectDetect = () => {
   return (
     <div className='flex flex-wrap justify-center gap-6 max-w-[900px] mx-auto'>
       <div className='w-full max-w-[640px] flex-none'>
-        <div className={`relative rounded-card overflow-hidden border border-line-strong bg-surface-1 ${!started || cameraError ? 'min-h-[30rem]' : ''}`} style={{ aspectRatio: '4/3' }}>
+        <div className={`relative w-full rounded-card overflow-hidden border border-line-strong bg-surface-1 ${!started || cameraError ? 'min-h-[30rem]' : ''}`} style={{ aspectRatio: '4/3' }}>
+          <Result on={started && videoDims.w > 0} how='shutter'>
           <video ref={videoRef} autoPlay playsInline muted onLoadedMetadata={() => { const v = videoRef.current; if (v) setVideoDims({ w: v.videoWidth, h: v.videoHeight }) }}
             className='w-full h-full object-cover' style={{ transform: 'scaleX(-1)' }} />
+          </Result>
           <canvas ref={overlayRef} className='absolute inset-0 w-full h-full pointer-events-none' />
           <canvas ref={canvasRef} className='hidden' />
 
-          {(!started || cameraError) && (
+          {(!started || cameraError) && serviceOnline !== false && (
             <CameraPermission
               icon='face'
               hue='var(--cat-eng)'
@@ -241,10 +260,11 @@ const ObjectDetect = () => {
       </div>
 
       <div className='flex-1 basis-[240px] max-w-[300px] flex flex-col gap-3'>
-        <GlassCard title={`Detected (${predictions.length})`}>
+        <GlassCard title={<>Detected (<Roll quiet value={predictions.length} />)</>}>
           {predictions.length === 0 ? (
             <p className='text-ink-3 text-xs'>{failed ? 'The detection service stopped answering. Retrying…' : 'Point camera at objects...'}</p>
           ) : (
+            <Arrive how='row' watch={predictions.length}>
             <div className='space-y-2 max-h-80 overflow-y-auto'>
               {predictions.map((p, i) => (
                 <div key={i} className='flex items-center gap-2 p-2 rounded-lg border border-line bg-surface-2/60'>
@@ -254,6 +274,7 @@ const ObjectDetect = () => {
                 </div>
               ))}
             </div>
+            </Arrive>
           )}
         </GlassCard>
         <GlassCard>

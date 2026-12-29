@@ -23,6 +23,7 @@ import {
 } from '../api/nasa'
 import { LuxeLoader } from '../components/loaders'
 import Reveal from '../components/redesign/motion/Reveal'
+import { Arrive, Roll } from '../components/redesign/motion'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import CardPicture from '../components/redesign/ui/CardPicture'
@@ -140,13 +141,13 @@ const StatCard = ({ tone = 'amber', label, icon, value, ctx, loading, href }) =>
     <div className="relative h-full min-w-0 rounded-card border border-line bg-surface-1 p-3 sm:p-4 transition-colors hover:border-line-strong">
       <div className="flex items-center gap-2 mb-1.5 min-w-0">
         <span className="shrink-0 text-ink-3 [&_svg]:w-4 [&_svg]:h-4">{icon}</span>
-        <span className="truncate text-[10px] uppercase tracking-[0.18em] text-ink-3 font-mono font-semibold">{label}</span>
+        <span className="min-w-0 break-words leading-snug text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.18em] text-ink-3 font-mono font-semibold">{label}</span>
         <span aria-hidden className="ml-auto shrink-0 w-1.5 h-1.5 rounded-full animate-pulse motion-reduce:animate-none" style={{ background: dot }} title="live" />
       </div>
       {loading ? (
         <div className='py-1'><LuxeLoader variant='cosmos' size='sm' /></div>
       ) : (
-        <div className="text-ink-1 font-semibold text-base sm:text-lg leading-tight truncate" title={typeof value === 'string' ? value : undefined}>{value ?? '—'}</div>
+        <div className="text-ink-1 font-semibold text-base sm:text-lg leading-tight truncate" title={typeof value === 'string' ? value : undefined}><Roll value={value ?? '—'} /></div>
       )}
       {ctx && <div className="text-caption text-ink-3 mt-1 leading-snug break-words">{ctx}</div>}
     </div>
@@ -424,13 +425,15 @@ const Science = () => {
           <CategoryRail label="Filter feeds" unit={FEED_UNIT} options={FEED_OPTIONS} value={filter} onChange={setFilter} className="mb-8" />
         </Reveal>
 
+        <Arrive watch={filtered}>
         <div className="cv-auto-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filtered.map((m, i) => (
-            <Reveal key={m.id} delay={(i % 3) * 0.06} className="h-full">
+          {filtered.map((m) => (
+            <div key={m.id} className="h-full">
               <ModuleCard m={m} live={live[m.id]} />
-            </Reveal>
+            </div>
           ))}
         </div>
+        </Arrive>
 
         {filtered.length === 0 && (
           <div className="text-center py-20 rounded-card border border-line bg-surface-1 mt-6 p-8">
@@ -459,7 +462,7 @@ const Science = () => {
               { n: '10 min', l: 'cache TTL',       sub: 'stale fallback on 429' },
             ].map(({ n, l, sub }) => (
               <div key={l} className="rounded-card border border-line bg-surface-1 p-4 sm:p-5 min-w-0">
-                <div className="text-2xl sm:text-3xl font-semibold tabular-nums text-ink-1">{n}</div>
+                <div className="text-2xl sm:text-3xl font-semibold tabular-nums text-ink-1"><Roll value={n} /></div>
                 <div className="text-caption text-ink-3 uppercase tracking-[0.18em] font-mono mt-1">{l}</div>
                 <div className="text-caption text-ink-3 mt-1 leading-snug break-words">{sub}</div>
               </div>

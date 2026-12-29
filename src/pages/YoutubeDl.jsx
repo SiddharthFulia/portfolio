@@ -6,7 +6,7 @@
 // over after 48h.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Input, Segmented, Select, Progress, Modal, Alert, Tag, Tooltip } from 'antd'
+import { Input, Segmented, Select, Modal, Alert, Tag, Tooltip } from 'antd'
 import { LinkOutlined, DownloadOutlined, DeleteOutlined, ReloadOutlined, FileTextOutlined, ClockCircleOutlined, ThunderboltOutlined, VideoCameraOutlined, CustomerServiceOutlined, CopyOutlined, CloudOutlined, CheckOutlined, CloseOutlined, LockOutlined, ClockCircleFilled } from '@ant-design/icons'
 import { ytdlCreate, ytdlStatus, ytdlList, ytdlDelete, ytdlFileUrl } from '../api/ai'
 import useQueryState from '../hooks/useQueryState'
@@ -16,6 +16,7 @@ import { Button, WorkerPulse, WorkerWait } from '../components/ui'
 import { useWorkerBusy } from '../hooks/useWorkerStatus'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
+import { Arrive, Fill, Roll } from '../components/redesign/motion'
 
 // Locally-tracked job IDs we care about. Persisted so a page refresh
 // keeps us showing the jobs the user submitted in this browser even
@@ -328,14 +329,14 @@ export default function YoutubeDl() {
 
         {/* ── Stat strip ── */}
         {history.length > 0 && (
-          <div className='mb-5 grid grid-cols-3 gap-3' style={{ fontVariantNumeric: 'tabular-nums' }}>
+          <div className='mb-5 grid grid-cols-3 gap-2 sm:gap-3' style={{ fontVariantNumeric: 'tabular-nums' }}>
             <StatBubble icon={<FileTextOutlined />} label='Downloads' value={stats.total} />
             <StatBubble icon={<ThunderboltOutlined />} label='Ready'    value={stats.done} accent='emerald' />
             <StatBubble icon={<ClockCircleOutlined />} label='Pulled' value={fmtBytes(stats.bytes)} accent='amber' />
           </div>
         )}
 
-        <div className='grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5'>
+        <div className='grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-5'>
           {/* ── Form + active job ── */}
           <div className='space-y-5'>
             <div className='glass-surface rounded-card p-5 sm:p-6 space-y-5'>
@@ -345,7 +346,7 @@ export default function YoutubeDl() {
                   <Input
                     size='large'
                     prefix={<LinkOutlined className='text-ink-3' />}
-                    placeholder='https://www.youtube.com/watch?v=... or https://youtu.be/...'
+                    placeholder='Paste a YouTube link'
                     value={url}
                     onChange={(e) => { setUrl(e.target.value); setFormError('') }}
                     onPressEnter={onSubmit}
@@ -360,7 +361,7 @@ export default function YoutubeDl() {
                   </Tooltip>
                 </div>
                 {url && !isYtUrl(url) && (
-                  <p className='mt-1.5 text-[10px] font-mono text-rose-brand'>That doesn't look like a YouTube URL.</p>
+                  <p className='mo-rise mt-1.5 text-[10px] font-mono text-rose-brand'>That doesn't look like a YouTube URL.</p>
                 )}
               </div>
 
@@ -428,7 +429,7 @@ export default function YoutubeDl() {
                   }} />
                 </div>
               )}
-              {formError && <p role='alert' className='text-xs text-rose-brand text-center break-words'>{formError}</p>}
+              {formError && <p key={formError} role='alert' className='mo-nudge text-xs text-rose-brand text-center break-words'>{formError}</p>}
               <p className='text-[11px] text-ink-3 text-center inline-flex items-center justify-center gap-1.5 w-full'>
                 <LockOutlined aria-hidden /> File deletes from the server the moment you save it.
               </p>
@@ -436,8 +437,9 @@ export default function YoutubeDl() {
 
             {/* Ready-to-grab jobs (completed but the user hasn't saved yet) */}
             {readyJobs.length > 0 && (
-              <div className='glass-surface rounded-card p-5 sm:p-6'>
+              <div className='mo-rise glass-surface rounded-card p-5 sm:p-6'>
                 <p className='text-[10px] uppercase tracking-wider text-ink-2 font-mono mb-3 inline-flex items-center gap-1.5'><CheckOutlined className='text-accent-emerald' /> Ready · click to save</p>
+                <Arrive how='row' watch={readyJobs.map((j) => j.id).join()}>
                 <ul className='space-y-2'>
                   {readyJobs.map(j => (
                     <li key={j.id} className='flex items-center justify-between gap-2 rounded-lg border border-accent-emerald/30 bg-accent-emerald/5 p-3 flex-wrap'>
@@ -446,7 +448,7 @@ export default function YoutubeDl() {
                           <span>#{j.id}</span><span>·</span><span>{j.format}</span><span>·</span><span>{fmtBytes(j.fileSize)}</span>
                           {j.duration && <><span>·</span><span>{fmtDur(j.duration)}</span></>}
                         </div>
-                        <p className='text-sm text-ink-1 font-mono truncate'>{j.title || j.url}</p>
+                        <p className='text-sm text-ink-1 font-mono line-clamp-2 [overflow-wrap:anywhere]' title={j.title || j.url}>{j.title || j.url}</p>
                       </div>
                       <a
                         href={ytdlFileUrl(j.id)}
@@ -457,6 +459,7 @@ export default function YoutubeDl() {
                     </li>
                   ))}
                 </ul>
+                </Arrive>
               </div>
             )}
 
@@ -471,6 +474,7 @@ export default function YoutubeDl() {
                     <DeleteOutlined /> Clear all
                   </button>
                 </div>
+                <Arrive how='row' watch={failedJobs.map((j) => j.id).join()}>
                 <div className='space-y-2'>
                   {failedJobs.map(j => {
                     const { title, detail } = humaniseError(j.error)
@@ -482,7 +486,7 @@ export default function YoutubeDl() {
                         message={
                           <div className='flex items-center justify-between gap-2 flex-wrap'>
                             <span className='font-semibold'>{title}</span>
-                            <span className='text-[10px] font-mono uppercase tracking-wider opacity-70'>#{j.id} · {j.format} · {j.quality}</span>
+                            <span className='min-w-0 text-[10px] font-mono uppercase tracking-wider opacity-70 [overflow-wrap:anywhere]'>#{j.id} · {j.format} · {j.quality}</span>
                           </div>
                         }
                         description={
@@ -510,6 +514,7 @@ export default function YoutubeDl() {
                     )
                   })}
                 </div>
+                </Arrive>
               </div>
             )}
 
@@ -524,24 +529,18 @@ export default function YoutubeDl() {
                     <DeleteOutlined /> Cancel all
                   </button>
                 </div>
+                <Arrive watch={inFlightJobs.map((j) => j.id).join()}>
                 <ul className='space-y-3'>
                   {inFlightJobs.map(j => (
                     <li key={j.id} className='rounded-lg border border-line bg-bg/40 p-3'>
                       <div className='flex items-center justify-between gap-2 mb-1.5'>
-                        <span className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format} · {j.quality}</span>
+                        <span className='min-w-0 [overflow-wrap:anywhere] text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format} · {j.quality}</span>
                         <StatusTag status={j.status} />
                       </div>
-                      <p className='text-xs text-ink-1 font-mono truncate'>{j.title || j.url}</p>
-                      <Progress
-                        percent={j.progress || 0}
-                        size='small'
-                        showInfo={false}
-                        strokeColor='var(--accent)'
-                        trailColor='rgb(var(--surface-2-c))'
-                        className='!mb-0 !mt-2'
-                      />
+                      <p className='text-xs text-ink-1 font-mono line-clamp-2 [overflow-wrap:anywhere]' title={j.title || j.url}>{j.title || j.url}</p>
+                      <Bar pct={j.progress} className='mt-2' />
                       <div className='flex items-center justify-between mt-1.5 text-[10px] font-mono text-ink-3 tabular-nums'>
-                        <span>{j.status === 'queued' ? (j.worker === 'home' ? <WorkerWait inline className='font-sans' /> : 'Waiting for a free worker…') : `${j.progress || 0}%`}</span>
+                        <span>{j.status === 'queued' ? (j.worker === 'home' ? <WorkerWait inline className='font-sans' /> : 'Waiting for a free worker…') : <Roll quiet value={`${j.progress || 0}%`} />}</span>
                         <button onClick={() => requestDelete(j)} className='min-h-[44px] sm:min-h-[28px] text-rose-brand/80 hover:text-rose-brand inline-flex items-center gap-1'>
                           <DeleteOutlined /> cancel
                         </button>
@@ -549,6 +548,7 @@ export default function YoutubeDl() {
                     </li>
                   ))}
                 </ul>
+                </Arrive>
               </div>
             )}
           </div>
@@ -605,23 +605,17 @@ export default function YoutubeDl() {
                   <p className='text-xs text-ink-3'>Nothing yet — paste a YouTube link above.</p>
                 </div>
               )}
+              <Arrive how='right' watch={history.map((j) => j.id).join()}>
               <ul className='space-y-2'>
                 {history.map(j => (
                   <li key={j.id} className='rounded-lg border border-line bg-bg/40 p-3 hover:border-line-strong transition-colors'>
-                    <div className='flex items-center justify-between mb-1'>
-                      <span className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format}</span>
+                    <div className='flex items-center justify-between gap-2 mb-1'>
+                      <span className='min-w-0 [overflow-wrap:anywhere] text-[10px] uppercase tracking-wider text-ink-3 font-mono'>#{j.id} · {j.format}</span>
                       <StatusTag status={j.status} />
                     </div>
-                    <p className='text-xs text-ink-1 font-mono truncate'>{j.title || j.url}</p>
+                    <p className='text-xs text-ink-1 font-mono line-clamp-2 [overflow-wrap:anywhere]' title={j.title || j.url}>{j.title || j.url}</p>
                     {j.status === 'processing' && (
-                      <Progress
-                        percent={j.progress || 0}
-                        size='small'
-                        showInfo={false}
-                        strokeColor='var(--accent)'
-                        trailColor='rgb(var(--surface-2-c))'
-                        className='!mb-0 !mt-1.5'
-                      />
+                      <Bar pct={j.progress} className='mt-1.5' />
                     )}
                     <div className='flex items-center justify-between gap-2 mt-2'>
                       <span className='text-[10px] font-mono text-ink-3 tabular-nums'>
@@ -651,11 +645,20 @@ export default function YoutubeDl() {
                   </li>
                 ))}
               </ul>
+              </Arrive>
             </div>
           </aside>
         </div>
       </div>
     </section>
+  )
+}
+
+function Bar({ pct = 0, className = '' }) {
+  return (
+    <div role='progressbar' aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct || 0} className={`h-1.5 rounded-full overflow-hidden bg-surface-2 ${className}`}>
+      <Fill pct={pct} className='bg-accent' />
+    </div>
   )
 }
 
@@ -667,7 +670,7 @@ function StatusTag({ status }) {
     failed:     { color: 'error', label: 'Failed' },
   }
   const m = map[status] || { color: 'default', label: status || 'Unknown' }
-  return <Tag color={m.color} className='!text-[10px] !uppercase !tracking-wider !m-0 !text-ink-1'>{m.label}</Tag>
+  return <Tag key={status} color={m.color} className='mo-pop !text-[10px] !uppercase !tracking-wider !m-0 !text-ink-1'>{m.label}</Tag>
 }
 
 function StatBubble({ icon, label, value, accent = 'gray' }) {
@@ -677,11 +680,11 @@ function StatBubble({ icon, label, value, accent = 'gray' }) {
     amber:   'text-accent',
   }
   return (
-    <div className='rounded-card glass-surface px-3 py-2.5'>
-      <div className='flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-ink-3'>
+    <div className='rounded-card glass-surface px-2 py-2.5 sm:px-3'>
+      <div className='flex items-center gap-1.5 text-[10px] uppercase tracking-normal text-ink-3 sm:tracking-wider'>
         {icon} {label}
       </div>
-      <div className={`text-xl font-bold mt-0.5 ${accents[accent]}`}>{value}</div>
+      <div className={`text-xl font-bold mt-0.5 ${accents[accent]}`}><Roll value={value} /></div>
     </div>
   )
 }

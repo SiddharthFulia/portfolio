@@ -11,6 +11,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { fetchEPIC, fetchEPICByDate, fetchEPICDates } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FriendlyError } from './ModuleShell'
+import { Arrive, Result, Roll } from '../redesign/motion'
 
 // NASA sends "YYYY-MM-DD hh:mm:ss" in UTC without saying so; read as local time
 // it lands on the wrong day (and the wrong image folder) outside UTC.
@@ -154,12 +155,14 @@ const EPICViewer = () => {
           {/* Hero frame */}
           <div className="luxe-card overflow-hidden">
             <div className="relative bg-bg">
+              <Result on={selectedIdx} how="side">
               <img
                 src={buildImageUrl(current)}
                 alt={`Earth from DSCOVR · ${current.date}`}
                 className="w-full max-h-[70vh] object-contain mx-auto"
                 loading="lazy"
               />
+              </Result>
               <div data-theme="dark" className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/40 bg-black/70 text-[11px] tone-eng font-mono">
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
                 Full-disk · natural colour
@@ -169,7 +172,7 @@ const EPICViewer = () => {
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <h2 className="text-lg sm:text-xl font-bold text-ink-1">DSCOVR / EPIC Earth capture</h2>
                 <span className="shrink-0 px-3 py-1 bg-cyan-500/10 tone-eng text-xs font-mono rounded-full border border-cyan-500/30">
-                  frame {selectedIdx + 1} / {images.length}
+                  frame <Roll quiet value={selectedIdx + 1} /> / {images.length}
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
@@ -201,10 +204,12 @@ const EPICViewer = () => {
             <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">{images.length} frames</span>}>
               Filmstrip
             </SectionHeader>
-            <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-thin">
+            <Arrive how="photo" watch={images}>
+            <div data-mo-tabs="frame" className="flex gap-3 overflow-x-auto px-1 -mx-1 pt-1.5 pb-2 snap-x snap-mandatory scrollbar-thin">
               {images.map((img, i) => (
                 <button
                   key={img.identifier || i}
+                  aria-pressed={selectedIdx === i}
                   onClick={() => setSelectedIdx(i)}
                   className={`shrink-0 snap-start relative rounded-xl overflow-hidden transition-[box-shadow,transform,opacity,border-color] duration-300 ${
                     selectedIdx === i
@@ -227,6 +232,7 @@ const EPICViewer = () => {
                 </button>
               ))}
             </div>
+            </Arrive>
           </div>
         </>
       ) : null}

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { analyzeFace, checkFaceHealth } from '../../api/face'
 import { cssVar, onThemeChange } from '../redesign/theme'
 import CameraPermission from './CameraPermission'
+import { Arrive, Result, Roll } from '../redesign/motion'
 
 // Landmark groups reference palette keys — resolved colors live in a
 // theme-aware ref (canvas can't read CSS vars per-frame cheaply).
@@ -270,12 +271,17 @@ const FaceAI = () => {
       {/* Camera */}
       <div className='w-full max-w-[400px] flex-none'>
         <div className='relative w-full rounded-card overflow-hidden border border-line-strong bg-surface-1' style={{ paddingBottom: '133.33%' }}>
+          <Result on={started && videoDims.w > 0} how='shutter'>
           <video ref={videoRef} autoPlay playsInline muted onLoadedMetadata={handleVideoReady}
             className='absolute top-0 left-0 w-full h-full object-cover' style={{ transform: 'scaleX(-1)' }} />
+          </Result>
           <canvas ref={canvasRef} className='hidden' />
+          {/* The first face is read from top to bottom. */}
+          <Result on={moodHistory.length > 0} how='scan'>
           <canvas ref={overlayRef} className='absolute top-0 left-0 w-full h-full pointer-events-none' />
+          </Result>
 
-          {(!started || cameraError) && (
+          {(!started || cameraError) && serviceOnline !== false && (
             <CameraPermission
               icon='face'
               hue='var(--cat-ai)'
@@ -289,7 +295,7 @@ const FaceAI = () => {
 
           {started && (noFace || failed) && serviceOnline && (
             <div className='absolute bottom-4 inset-x-0 flex justify-center px-3'>
-              <div role='status' className='glass-surface rounded-full px-4 py-2 text-[13px] text-ink-1 text-center'>
+              <div role='status' className='mo-rise glass-surface rounded-full px-4 py-2 text-[13px] text-ink-1 text-center'>
                 {failed ? 'The face service stopped answering. Retrying…' : 'No face detected — look at the camera!'}
               </div>
             </div>
@@ -316,6 +322,7 @@ const FaceAI = () => {
       </div>
 
       {/* Stats */}
+      <Arrive how='right' watch={showAge}>
       <div className='flex-1 basis-[280px] max-w-[420px] flex flex-col gap-3' style={{ fontVariantNumeric: 'tabular-nums' }}>
         <GlassCard title='Confidence'>
           <div className='flex items-baseline gap-2 mb-2'>
@@ -329,7 +336,7 @@ const FaceAI = () => {
 
         <GlassCard title='Mood'>
           <div className='flex items-center gap-3 mb-3'>
-            <span className='text-4xl' aria-hidden>{moodLabel ? (MOOD_EMOJIS[moodLabel] || '😐') : '—'}</span>
+            <span key={moodLabel} className='mo-pop text-4xl' aria-hidden>{moodLabel ? (MOOD_EMOJIS[moodLabel] || '😐') : '—'}</span>
             <div>
               <div className='text-base font-semibold capitalize' style={{ color: moodLabel ? (MOOD_COLORS[moodLabel] || 'rgb(var(--ink-1-c))') : 'rgb(var(--ink-3-c))' }}>{moodLabel || 'Unknown'}</div>
               <div className='text-xs text-ink-3'>{moodLabel ? `${moodConf}% confident` : 'Waiting...'}</div>
@@ -392,7 +399,7 @@ const FaceAI = () => {
 
         <div className='flex gap-3'>
           <GlassCard title='Face Count' className='flex-1'>
-            <span className='text-[28px] font-bold text-ink-1'>{faceCount}</span>
+            <span className='text-[28px] font-bold text-ink-1'><Roll quiet value={faceCount} /></span>
           </GlassCard>
           <GlassCard title='Processing' className='flex-1'>
             <span className='text-[28px] font-bold text-ink-1'>{processMs}</span>
@@ -400,6 +407,7 @@ const FaceAI = () => {
           </GlassCard>
         </div>
       </div>
+      </Arrive>
     </div>
   )
 }
