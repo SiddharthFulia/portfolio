@@ -697,6 +697,7 @@
 }
 .ant-tabs-nav {
   overflow-x: auto;
+  overflow-y: hidden; /* or the strip itself scrolls up and down by a few pixels */
   scrollbar-width: thin;
 }
 /* Opt out of the global scrollbar-hide (index.css) for the tab strip —
