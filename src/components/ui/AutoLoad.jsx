@@ -88,6 +88,7 @@ export default function AutoLoad({
   const marker = useRef(null)
   const foot = useRef(null)
   const pressed = useRef(null)
+  const asked = useRef(false)    // the last part was asked for by scrolling
   const [cols, setCols] = useState(1)
 
   // The page can filter everything away while there is still more to look through.
@@ -118,17 +119,29 @@ export default function AutoLoad({
   useEffect(() => {
     if (status !== 'idle' || feed.old) return undefined
     // Watching starts anew after every part, so one that does not fill the
-    // screen is followed by the next.
+    // screen is followed by the next. A quick flick can end below the list while
+    // a part is on its way: then the next one comes in under the visitor, who
+    // would sit in the footer of a half finished list otherwise. Not when the
+    // focus is down there: that is where the visitor wants to be.
+    const root = scrollerOf(marker.current)
+    const page = root || document.documentElement
     const io = new IntersectionObserver((seen) => {
-      if (!seen[seen.length - 1].isIntersecting) return
+      const { isIntersecting, boundingClientRect: at, rootBounds } = seen[seen.length - 1]
+      const past = asked.current && at.bottom < (rootBounds?.top ?? 0)
+        && !(foot.current.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING)
+      asked.current = isIntersecting || past
+      page.style.overflowAnchor = past ? 'none' : ''
+      if (!asked.current) return
       io.disconnect()
       measure()
       next()
-    }, { root: scrollerOf(marker.current), rootMargin: '0px 0px 100% 0px' })
+    }, { root, rootMargin: '0px 0px 100% 0px' })
     io.observe(marker.current)
     return () => io.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, feed.old, feed.items, count, next])
+
+  useEffect(() => () => { document.documentElement.style.overflowAnchor = '' }, [])
 
   // Another search or filter is another list: it is read from its first card.
   const shown = useRef(feed.key)
