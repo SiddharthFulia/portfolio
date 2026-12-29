@@ -30,6 +30,7 @@
 //   grayed until earned.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Construction, Drill, Earth, Factory, HardHat, Mountain, Pickaxe, Star, Wrench } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -60,18 +61,18 @@ const CUSTOM_SCHEMA = {
 
 // ── Upgrade tiers ── 12 tiers. Costs scale on purchase via 1.15^owned.
 const TIERS = [
-  { id: 'wooden',   name: 'Wooden Pickaxe',   baseCost: 15,        cps: 0.1,     icon: '⛏️' },
-  { id: 'stone',    name: 'Stone Pickaxe',    baseCost: 100,       cps: 1,       icon: '🪨' },
-  { id: 'iron',     name: 'Iron Pickaxe',     baseCost: 1100,      cps: 8,       icon: '🔩' },
-  { id: 'gold',     name: 'Gold Pickaxe',     baseCost: 12000,     cps: 47,      icon: '🏆' },
-  { id: 'diamond',  name: 'Diamond Pickaxe',  baseCost: 130000,    cps: 260,     icon: '💎' },
-  { id: 'shaft-1',  name: 'Small Shaft Crew', baseCost: 1.4e6,     cps: 1400,    icon: '👷' },
-  { id: 'shaft-2',  name: 'Big Shaft Crew',   baseCost: 20e6,      cps: 7800,    icon: '🚧' },
-  { id: 'shaft-3',  name: 'Mining Rig',       baseCost: 330e6,     cps: 44000,   icon: '🛠️' },
-  { id: 'drill',    name: 'Auto-Drill',       baseCost: 5.1e9,     cps: 260000,  icon: '🌀' },
-  { id: 'quarry',   name: 'Quarry',           baseCost: 75e9,      cps: 1.6e6,   icon: '🏔️' },
-  { id: 'refinery', name: 'Refinery',         baseCost: 1e12,      cps: 10e6,    icon: '🏭' },
-  { id: 'core',     name: 'Planetary Core',   baseCost: 14e12,     cps: 65e6,    icon: '🌋' },
+  { id: 'wooden',   name: 'Wooden Pickaxe',   baseCost: 15,        cps: 0.1,     Icon: Pickaxe, tint: '#d6a676' },
+  { id: 'stone',    name: 'Stone Pickaxe',    baseCost: 100,       cps: 1,       Icon: Pickaxe, tint: '#a8b0bd' },
+  { id: 'iron',     name: 'Iron Pickaxe',     baseCost: 1100,      cps: 8,       Icon: Pickaxe, tint: '#dbe4f0' },
+  { id: 'gold',     name: 'Gold Pickaxe',     baseCost: 12000,     cps: 47,      Icon: Pickaxe, tint: '#fbbf24' },
+  { id: 'diamond',  name: 'Diamond Pickaxe',  baseCost: 130000,    cps: 260,     Icon: Pickaxe, tint: '#67e8f9' },
+  { id: 'shaft-1',  name: 'Small Shaft Crew', baseCost: 1.4e6,     cps: 1400,    Icon: HardHat, tint: '#fbbf24' },
+  { id: 'shaft-2',  name: 'Big Shaft Crew',   baseCost: 20e6,      cps: 7800,    Icon: Construction, tint: '#fb923c' },
+  { id: 'shaft-3',  name: 'Mining Rig',       baseCost: 330e6,     cps: 44000,   Icon: Wrench, tint: '#cbd5e1' },
+  { id: 'drill',    name: 'Auto-Drill',       baseCost: 5.1e9,     cps: 260000,  Icon: Drill, tint: '#67e8f9' },
+  { id: 'quarry',   name: 'Quarry',           baseCost: 75e9,      cps: 1.6e6,   Icon: Mountain, tint: '#c4b5fd' },
+  { id: 'refinery', name: 'Refinery',         baseCost: 1e12,      cps: 10e6,    Icon: Factory, tint: '#fda4af' },
+  { id: 'core',     name: 'Planetary Core',   baseCost: 14e12,     cps: 65e6,    Icon: Earth, tint: '#f0abfc' },
 ]
 
 // ── Achievements ──
@@ -359,7 +360,7 @@ export default function IdleMiner() {
               className="absolute top-2 left-2 right-2 sm:right-auto p-3 rounded-lg bg-black/70 border border-amber-400/40 text-amber-100 text-sm cursor-pointer"
               onClick={() => setOffline(0)}
             >
-              💤 Welcome back — you earned <b className="text-amber-200">{fmt(offlineMsg)}</b> gold while away. <span className="text-ink-1/50">(tap to dismiss)</span>
+              Welcome back. You earned <b className="text-amber-200">{fmt(offlineMsg)}</b> gold while away. <span className="text-ink-1/50">(tap to dismiss)</span>
             </div>
           )}
         </div>
@@ -386,7 +387,7 @@ export default function IdleMiner() {
                     disabled={!canAfford}
                     className={`w-full text-left px-3 py-2 rounded-lg border transition-colors flex items-center gap-3 ${canAfford ? 'bg-amber-500/10 border-amber-400/30 hover:bg-amber-500/20 text-ink-1' : 'bg-white/5 border-line text-ink-1/40 cursor-not-allowed'}`}
                   >
-                    <span className="text-2xl leading-none">{t.icon}</span>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg" style={{ color: t.tint, background: `color-mix(in srgb, ${t.tint} 16%, transparent)` }}><t.Icon size={22} aria-hidden="true" /></span>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-baseline">
                         <span className="font-semibold text-sm truncate" title={t.name}>{t.name}</span>
@@ -427,7 +428,7 @@ export default function IdleMiner() {
                 const got = !!unlocked[a.id]
                 return (
                   <div key={a.id} className={`text-[11px] flex gap-2 items-start ${got ? 'text-emerald-300' : 'text-ink-1/40'}`}>
-                    <span>{got ? '★' : '☆'}</span>
+                    <Star size={14} className="mt-0.5 shrink-0" fill={got ? 'currentColor' : 'none'} aria-label={got ? 'Done' : 'Open'} />
                     <div>
                       <div className="font-semibold">{a.name}</div>
                       <div className="text-ink-1/50">{a.desc}</div>
