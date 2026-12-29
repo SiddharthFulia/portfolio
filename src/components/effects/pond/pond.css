@@ -1,0 +1,21 @@
+/* The layer behind the page (see index.jsx). */
+.pond { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
+.pond-box { position: sticky; top: 0; height: 100vh; height: 100lvh; max-height: 100%; }
+.pond-water { display: block; width: 100%; height: 100%; animation: pond-in 500ms ease-out; }
+@keyframes pond-in { from { opacity: 0; } }
+
+/* While the water carries the heading, the real one is only invisible: it can
+   be selected, found and read out as before. */
+.pond-over[data-under] { color: transparent; }
+.pond-over[data-under] .text-grad { background-image: none; }
+.pond-over[data-under] ::selection { color: rgb(var(--accent-ink-c)); }
+
+/* ── Rings carved in stone ── */
+.pond-still { position: absolute; top: -9rem; right: max(-6rem, calc((100% - 1200px) / 2 - 6rem)); width: 44rem; max-width: none; -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent); }
+.pond-dark { stroke: rgb(0 0 0 / 0.75); }
+.pond-light { stroke: color-mix(in srgb, var(--cat-ai) 30%, rgb(var(--ink-1-c) / 0.14)); }
+.pond-hi { stop-color: color-mix(in srgb, var(--cat-ai) 46%, var(--surface-2)); }
+.pond-lo { stop-color: color-mix(in srgb, var(--rose) 22%, var(--bg)); }
+[data-theme="light"] .pond-dark { stroke: color-mix(in srgb, var(--rose) 16%, rgb(var(--ink-1-c) / 0.13)); }
+[data-theme="light"] .pond-light { stroke: #fff; }
+@media (max-width: 639px) { .pond-still { width: 30rem; top: -5rem; right: -11rem; } }
