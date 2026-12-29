@@ -34,7 +34,7 @@ export default function ChessViz() {
         <div className='mb-8 sm:mb-10'>
           <SplitHeading
             as='h1'
-            className='text-h1 font-semibold tracking-tight'
+            className='text-h1'
             text='A chess engine, *visualized.*'
           />
           <p className='text-ink-3 text-xs sm:text-sm mt-2'>Live visualization of the engine running in your browser</p>

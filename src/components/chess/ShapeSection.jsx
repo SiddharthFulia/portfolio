@@ -113,7 +113,7 @@ export default function ShapeSection({ own, orientation, pieceSet }) {
   return (
     <section ref={ref} aria-labelledby="chess-shape" className="mt-14 grid items-center gap-6 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-10">
       <div>
-        <h2 id="chess-shape" className="text-[clamp(1.9rem,3.6vw,3rem)] font-semibold leading-[1.05] tracking-tight text-ink-1">Every game has a shape</h2>
+        <h2 id="chess-shape" className="text-h2 text-ink-1">Every game has a shape</h2>
         <p className="mt-3 max-w-md text-[15px] leading-relaxed text-ink-2">
           Time runs upwards. Each thread is one piece: it bends where the piece moved and ends in a spark where it was taken.
           No two games look the same.

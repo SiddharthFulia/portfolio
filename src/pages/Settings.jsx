@@ -289,7 +289,7 @@ function SettingsInner() {
       <div className="max-w-6xl mx-auto">
         <header className="mb-6">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <h1 className="text-2xl sm:text-4xl font-bold leading-tight tracking-tight pb-1 text-ink-1">
+            <h1 className="text-title font-semibold text-ink-1">
               Settings
             </h1>
             <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border border-cyan-500/40 bg-cyan-500/10 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
