@@ -297,11 +297,11 @@ export const projects = [
     },
     {
         name: 'prompt-arena',
-        description: 'Side-by-side prompt evaluation harness. Runs the same prompt across N models, scores with rubrics, exports diff reports.',
+        description: 'A/B testing for video prompts. Makes clips with Wan, Hunyuan or LTX, scores their frames, and turns your votes into an Elo ranking.',
         link: 'https://github.com/SiddharthFulia/prompt-arena',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
-        stack: ['Eval harness', 'Rubrics', 'Diff reports'],
+        stack: ['A/B votes', 'Elo ranking', 'Frame scores'],
     },
     {
         name: 'face-consistency-toolkit',
