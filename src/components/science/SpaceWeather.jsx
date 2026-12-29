@@ -1,144 +1,246 @@
-// SpaceWeather — solar activity feeds for the last 30 days (flares from NOAA
-// SWPC, storms and CMEs from NASA DONKI).
+// SpaceWeather: what the Sun did in the last 30 days.
 //
-// Composition:
-//   1. Hero strip
-//   2. Telemetry — flare / storm / CME counts + strongest event
-//   3. Tabs — Solar Flares · Geomagnetic Storms · Coronal Mass Ejections
-//   4. SVG timeline chart under the active tab (30-day density)
-//   5. Card list of the top events for the active tab
+//   flares   the Sun as NASA's SDO photographed it minutes ago, with a ring on
+//            every region that flared, where it has turned to by now
+//   storms   NOAA's aurora forecast for the next half hour
+//   CMEs     the newest frame of SOHO's coronagraph, which blots out the disc
+//   chart    30 days, one bar a day; a bar shows only that day in the list
+//
+// Flares come from NOAA SWPC, storms and ejections from NASA DONKI.
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { fetchFlares, fetchStorms, fetchCMEs, daysAgo, todayStr } from '../../api/nasa'
-import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Draw, Roll } from '../redesign/motion'
-import { AutoLoad, useReveal } from '../ui'
+import { ModuleHero, Stage, StageWait, FilterChips, FriendlyError, Notice, SectionHeader } from './ModuleShell'
+import { Draw, Result } from '../redesign/motion'
+import { AutoLoad, Button, useReveal } from '../ui'
+
+const DAY = 86_400_000
 
 /* ── Severity buckets ── */
 const severityFromFlare = (c = '') => {
   const u = c.toUpperCase()
-  if (u.startsWith('X')) return { level: 3, label: 'Severe',  color: '#ef4444' }
-  if (u.startsWith('M')) return { level: 2, label: 'Strong',  color: '#f97316' }
-  if (u.startsWith('C')) return { level: 1, label: 'Moderate', color: '#eab308' }
-  return { level: 0, label: 'Minor', color: '#22d3ee' }
+  if (u.startsWith('X')) return { level: 3, label: 'Severe',   color: '#ff4d4d' }
+  if (u.startsWith('M')) return { level: 2, label: 'Strong',   color: '#ff8a3c' }
+  if (u.startsWith('C')) return { level: 1, label: 'Moderate', color: '#f5c542' }
+  return { level: 0, label: 'Minor', color: '#5cc8e8' }
 }
 const severityFromKp = (kp) => {
   const n = parseFloat(kp) || 0
-  if (n >= 8) return { level: 3, label: 'G4/G5', color: '#ef4444' }
-  if (n >= 6) return { level: 2, label: 'G2/G3', color: '#f97316' }
-  if (n >= 5) return { level: 1, label: 'G1',    color: '#eab308' }
-  return { level: 0, label: 'Quiet', color: '#22d3ee' }
+  if (n >= 8) return { level: 3, label: 'Severe storm',   color: '#ff4d4d' }
+  if (n >= 6) return { level: 2, label: 'Strong storm',   color: '#ff8a3c' }
+  if (n >= 5) return { level: 1, label: 'Minor storm',    color: '#f5c542' }
+  return { level: 0, label: 'Quiet', color: '#5cc8e8' }
 }
 const severityFromCmeSpeed = (spd) => {
   const s = parseFloat(spd) || 0
-  if (s >= 1500) return { level: 3, label: 'Fast', color: '#ef4444' }
-  if (s >= 800)  return { level: 2, label: 'Moderate', color: '#f97316' }
-  if (s >= 400)  return { level: 1, label: 'Slow', color: '#eab308' }
-  return { level: 0, label: 'Gentle', color: '#22d3ee' }
+  if (s >= 1500) return { level: 3, label: 'Very fast', color: '#ff4d4d' }
+  if (s >= 800)  return { level: 2, label: 'Fast',      color: '#ff8a3c' }
+  if (s >= 400)  return { level: 1, label: 'Average',   color: '#f5c542' }
+  return { level: 0, label: 'Slow', color: '#5cc8e8' }
 }
 
-/* ── 30-day timeline chart (SVG) ── */
-const Timeline = ({ events, accent }) => {
-  const days = 30
-  const now = Date.now()
+/* ── The three feeds: how an event is read, and the picture that goes with it ── */
+const fluxOf = (c = '') => 10 ** 'ABCMX'.indexOf(c[0]) * (parseFloat(c.slice(1)) || 1)
+const FEEDS = {
+  flares: {
+    label: 'Solar flares', unit: ['flare', 'flares'], hue: 'var(--cat-ai)',
+    read: (e) => ({ value: e.classType || '–', power: fluxOf(e.classType), sev: severityFromFlare(e.classType),
+      where: e.activeRegionNum ? `Region ${e.activeRegionNum}` : 'Region unknown' }),
+    src: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_1024_0171.jpg',
+    small: 'https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0171.jpg',
+    alt: 'The Sun in extreme ultraviolet light, photographed by the Solar Dynamics Observatory',
+    says: 'The Sun a few minutes ago, from NASA SDO. The rings mark where it flared.',
+  },
+  storms: {
+    label: 'Geomagnetic storms', unit: ['storm', 'storms'], hue: 'var(--cat-sim)',
+    read: (e) => {
+      // A storm carries one reading per 3 hours; its strength is the peak.
+      const kp = e.allKpIndex?.length ? Math.max(...e.allKpIndex.map(k => k.kpIndex)) : undefined
+      return { value: kp ? `Kp ${kp.toFixed(1)}` : 'Kp –', power: kp || 0, sev: severityFromKp(kp), where: 'Whole Earth' }
+    },
+    src: 'https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg',
+    alt: "NOAA's forecast of the aurora around the North Pole",
+    says: 'Where the aurora should be visible in the next half hour, from NOAA.',
+    crop: 'scale-[1.42] [transform-origin:49%_42%]',
+  },
+  cmes: {
+    label: 'Mass ejections', unit: ['ejection', 'ejections'], hue: 'var(--cat-eng)',
+    read: (e) => {
+      const best = e.cmeAnalyses?.find(a => a.isMostAccurate) || e.cmeAnalyses?.[0]
+      return { value: best?.speed ? `${Math.round(best.speed)} km/s` : 'No speed', power: best?.speed || 0, sev: severityFromCmeSpeed(best?.speed),
+        where: e.sourceLocation || (e.activeRegionNum ? `Region ${e.activeRegionNum}` : 'Far side or unknown') }
+    },
+    src: 'https://soho.nascom.nasa.gov/data/realtime/c2/1024/latest.jpg',
+    small: 'https://soho.nascom.nasa.gov/data/realtime/c2/512/latest.jpg',
+    alt: "The Sun's outer atmosphere, seen by the SOHO coronagraph with the bright disc covered",
+    says: 'Gas streaming off the Sun, from SOHO. A disc covers the Sun itself; the white circle is its size.',
+  },
+}
 
-  // Bucket events by day-index (0 = 30 days ago, 29 = today)
-  const buckets = useMemo(() => {
-    const b = Array(days).fill(0)
-    events.forEach(ev => {
-      const t = new Date(ev.date).getTime()
-      const idx = days - 1 - Math.floor((now - t) / 86_400_000)
-      if (idx >= 0 && idx < days) b[idx]++
+const timeOf = (date) => new Date(date).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const dayOf = (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+
+/* ── Where a flare is on the disc today ──
+ * "N17E55" is the place at the time of the flare. The Sun turns 13.2 degrees a
+ * day, and its axis leans towards us by up to 7.25 degrees over the year. */
+const DISC = 0.3966 // radius of the Sun in SDO's square picture
+const onDisc = (loc) => {
+  const m = /^([NS])(\d+)([EW])(\d+)/.exec(loc || '')
+  return m && { lat: (m[1] === 'S' ? -1 : 1) * m[2], lon: (m[3] === 'E' ? -1 : 1) * m[4] }
+}
+const rad = (d) => (d * Math.PI) / 180
+function placeOnDisc({ lat, lon }, time) {
+  const turned = lon + ((Date.now() - time) / DAY) * 13.2
+  if (Math.abs(turned) > 86) return null // on the far side by now
+  const lean = rad(7.25 * Math.sin((2 * Math.PI * (Date.now() / DAY - 157 - 0.8)) / 365.25 ))
+  const up = Math.sin(rad(lat)) * Math.cos(lean) - Math.cos(rad(lat)) * Math.cos(rad(turned)) * Math.sin(lean)
+  return { x: 50 + 100 * DISC * Math.cos(rad(lat)) * Math.sin(rad(turned)), y: 50 - 100 * DISC * up }
+}
+
+/** One entry per active region that still faces us, strongest last so it lies on top. */
+function regionsOf(flares) {
+  const by = {}
+  flares.forEach((f) => {
+    if (!f.activeRegionNum) return
+    const r = (by[f.activeRegionNum] ||= { id: f.activeRegionNum, count: 0, best: '', at: null, time: 0 })
+    r.count += 1
+    if (!r.best || fluxOf(f.classType) > fluxOf(r.best)) r.best = f.classType
+    const at = onDisc(f.sourceLocation)
+    const time = Date.parse(f.beginTime)
+    if (at && time > r.time) { r.at = at; r.time = time }
+  })
+  return Object.values(by)
+    .map((r) => ({ ...r, spot: r.at && placeOnDisc(r.at, r.time) }))
+    .filter((r) => r.spot)
+    .sort((a, b) => fluxOf(a.best) - fluxOf(b.best))
+}
+
+/* ── The live picture ── */
+const Sun = ({ feed, regions, region, onRegion }) => {
+  const { src, small, alt, crop = '' } = FEEDS[feed]
+  const [up, setUp] = useState(null)
+  const [bad, setBad] = useState({})
+  return (
+    <div className="relative mx-auto aspect-square w-full max-w-[36rem]">
+      {bad[feed] ? (
+        <p className="absolute inset-0 flex items-center justify-center p-10 text-center text-body text-ink-2">The live picture is not available right now. The numbers are.</p>
+      ) : (
+        <Result on={feed} how="focus" quiet>
+          <div className="sw-disc absolute inset-0 overflow-hidden" data-feed={feed}>
+            <img
+              key={feed} src={src} srcSet={small && `${small} 512w, ${src} 1024w`} sizes="(min-width: 1024px) 560px, 92vw"
+              width={1024} height={1024} alt={alt} onLoad={() => setUp(feed)} onError={() => setBad((b) => ({ ...b, [feed]: true }))}
+              className={`h-full w-full object-cover transition-opacity duration-500 ${crop} ${up === feed ? 'opacity-100' : 'opacity-0'}`}
+            />
+          </div>
+        </Result>
+      )}
+      {feed === 'flares' && !bad.flares && regions.map((r) => {
+        const { color } = severityFromFlare(r.best)
+        const on = region?.id === r.id
+        return (
+          <button
+            key={r.id}
+            type="button"
+            onClick={() => onRegion(r.id)}
+            aria-pressed={on}
+            aria-label={`Region ${r.id}: ${r.count} flares, strongest ${r.best}`}
+            className="mo-pop group absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
+            style={{ left: `${r.spot.x}%`, top: `${r.spot.y}%` }}
+          >
+            <span aria-hidden className="absolute inset-1.5 rounded-full border-2 transition-transform duration-200 group-hover:scale-110" style={{ borderColor: on ? '#fff' : color, boxShadow: on ? `0 0 0 3px ${color}` : 'none' }} />
+            <span aria-hidden className={`absolute left-full top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md bg-black/75 px-1.5 text-sm font-semibold leading-6 tabular-nums text-white transition-opacity ${on ? '' : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`}>{r.best}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+/* ── 30 days, one bar a day, in the colour of its strongest event ── */
+const Timeline = ({ events, feed, day, onDay }) => {
+  const [over, setOver] = useState(null)
+  const days = useMemo(() => {
+    const list = Array.from({ length: 30 }, (_, i) => ({ ago: 29 - i, count: 0, top: null }))
+    events.forEach((ev) => {
+      const at = 29 - Math.floor((Date.now() - Date.parse(ev.date)) / DAY)
+      if (!list[at]) return
+      const r = FEEDS[feed].read(ev)
+      list[at].count += 1
+      if (!list[at].top || r.power > list[at].top.power) list[at].top = r
     })
-    return b
-  }, [events, now])
+    return list
+  }, [events, feed])
+  const max = Math.max(...days.map((d) => d.count), 1)
+  const shown = days[over ?? day]
+  const [one, many] = FEEDS[feed].unit
 
-  const max = Math.max(...buckets, 1)
-  const W = 800, H = 120, PAD = 12
-  const barW = (W - PAD * 2) / days
+  // One stop for Tab, arrows go from day to day.
+  const stop = day ?? days.findLastIndex((d) => d.count)
+  const onKeyDown = (e) => {
+    const way = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (!way) return
+    e.preventDefault()
+    let el = e.target
+    do el = way > 0 ? el.nextElementSibling : el.previousElementSibling
+    while (el?.disabled)
+    el?.focus()
+  }
 
   return (
-    <div className="luxe-card p-4">
-      <div className="flex items-center justify-between mb-3">
-        <div className="text-[11px] text-ink-3 uppercase tracking-widest font-bold">30-day cadence</div>
-        <div className="text-[10px] text-ink-3 font-mono"><Roll quiet value={events.length} /> events</div>
-      </div>
+    <div>
+      <p className="mb-4 min-h-[1.5rem] text-body text-ink-2" aria-live="polite">
+        {shown ? <><span className="font-semibold text-ink-1">{dayOf(Date.now() - shown.ago * DAY)}</span>: {shown.count} {shown.count === 1 ? one : many}{shown.top ? `, strongest ${shown.top.value}` : ''}</>
+          : 'The last 30 days. Pick a day to see only that one.'}
+      </p>
       <Draw on={events}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-24 sm:h-32">
-        {/* Baseline */}
-        <line x1={PAD} y1={H - PAD} x2={W - PAD} y2={H - PAD} stroke="#1f2937" strokeWidth="1" />
-        {/* Bars */}
-        {buckets.map((count, i) => {
-          const barH = (count / max) * (H - PAD * 2)
-          const x = PAD + i * barW
-          const y = H - PAD - barH
-          return (
-            <rect
-              key={i}
-              data-grow={count > 0 ? '' : undefined}
-              x={x + 1} y={y}
-              width={Math.max(1, barW - 2)}
-              height={barH}
-              fill={accent}
-              opacity={count > 0 ? 0.85 : 0.15}
-              rx={1}
-            />
-          )
-        })}
-        {/* Today marker */}
-        <line x1={W - PAD - barW / 2} y1={PAD} x2={W - PAD - barW / 2} y2={H - PAD} stroke={accent} strokeWidth="0.5" strokeDasharray="2 2" opacity="0.5" />
-      </svg>
+        <div className="flex h-36 items-end sm:h-44" role="group" aria-label="The last 30 days" onKeyDown={onKeyDown} onMouseLeave={() => setOver(null)}>
+          {days.map((d, i) => (
+            <button
+              key={d.ago}
+              type="button"
+              disabled={!d.count}
+              tabIndex={i === stop ? 0 : -1}
+              onMouseEnter={() => setOver(i)}
+              onFocus={() => setOver(i)}
+              onBlur={() => setOver(null)}
+              onClick={() => onDay(day === i ? null : i)}
+              aria-pressed={day === i}
+              aria-label={`${dayOf(Date.now() - d.ago * DAY)}, ${d.count} ${d.count === 1 ? one : many}`}
+              className="group flex h-full min-w-0 flex-1 items-end px-px sm:px-[2px]"
+            >
+              <span
+                data-grow={d.count ? '' : undefined}
+                className={`block w-full rounded-t-[4px] transition-opacity duration-150 ${day != null && day !== i ? 'opacity-30' : 'group-hover:opacity-80'}`}
+                style={{ height: d.count ? `${Math.max(5, (d.count / max) * 100)}%` : 2, background: d.top ? d.top.sev.color : 'rgb(var(--line-c) / 0.18)' }}
+              />
+            </button>
+          ))}
+        </div>
       </Draw>
-      <div className="flex items-center justify-between mt-1 text-[10px] text-ink-3 font-mono">
-        <span>30 d ago</span>
-        <span>today</span>
+      <div className="mt-2 flex justify-between border-t border-line-strong pt-2 text-sm tabular-nums text-ink-2">
+        <span>{dayOf(Date.now() - 29 * DAY)}</span><span>{dayOf(Date.now() - 14 * DAY)}</span><span>Today</span>
       </div>
     </div>
   )
 }
 
-/* ── Event card ── */
-const EventCard = ({ event, type }) => {
-  let title, meta, sev, timeStr
-  const rawDate = event.beginTime || event.startTime || event.startDate || event.date
-  timeStr = rawDate ? new Date(rawDate).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
-
-  if (type === 'flare') {
-    title = `Solar flare ${event.classType || ''}`.trim()
-    meta = `Source region: ${event.sourceLocation || 'unknown'}`
-    sev = severityFromFlare(event.classType)
-  } else if (type === 'storm') {
-    // A storm carries one reading per 3 hours; its strength is the peak.
-    const kp = event.allKpIndex?.length ? Math.max(...event.allKpIndex.map(k => k.kpIndex)) : undefined
-    title = 'Geomagnetic storm'
-    meta = `Peak Kp index ${kp ?? '?'}`
-    sev = severityFromKp(kp)
-  } else {
-    const spd = (event.cmeAnalyses?.find(a => a.isMostAccurate) || event.cmeAnalyses?.[0])?.speed
-    title = 'Coronal mass ejection'
-    meta = `Speed ${spd ? Math.round(spd) + ' km/s' : 'unknown'}`
-    sev = severityFromCmeSpeed(spd)
-  }
-
+/* ── One event ── */
+const EventLine = ({ event, feed }) => {
+  const { value, sev, where } = FEEDS[feed].read(event)
   return (
-    <div className="luxe-card p-4 hover:border-cyan-500/30 transition-colors">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: sev.color, boxShadow: `0 0 6px ${sev.color}` }} />
-            <p className="text-ink-1 text-sm font-semibold truncate" title={title}>{title}</p>
-          </div>
-          <p className="text-ink-3 text-xs mt-0.5">{meta}</p>
-          <p className="text-ink-3 text-[10px] font-mono mt-1">{timeStr}</p>
-        </div>
-        <span
-          className="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border"
-          style={{ color: sev.color, backgroundColor: sev.color + '20', borderColor: sev.color + '60' }}
-        >
+    <div className="flex min-h-[4.25rem] items-center gap-4 border-b border-line py-3">
+      <span className="w-[6.5rem] shrink-0 text-xl font-semibold leading-none tracking-tight tabular-nums text-ink-1">{value}</span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2 text-[0.9375rem] font-medium leading-snug text-ink-1">
+          <span aria-hidden className="flex shrink-0 gap-[3px]">
+            {[0, 1, 2, 3].map((i) => <i key={i} className="block h-3 w-[5px] rounded-[2px]" style={{ background: i <= sev.level ? sev.color : 'rgb(var(--line-c) / 0.16)' }} />)}
+          </span>
           {sev.label}
         </span>
-      </div>
+        <span className="mt-1 block break-words text-sm leading-snug text-ink-2">{where}</span>
+      </span>
+      <span className="shrink-0 text-right text-sm tabular-nums text-ink-2">{event.date ? timeOf(event.date) : '–'}</span>
     </div>
   )
 }
@@ -151,6 +253,8 @@ const SpaceWeather = () => {
   const [error, setError] = useState(null)
   const [failed, setFailed] = useState({}) // which of the three feeds didn't answer
   const [tab, setTab] = useState('flares')
+  const [day, setDay] = useState(null)       // index of the chosen bar
+  const [regionId, setRegionId] = useState(null)
   const [updated, setUpdated] = useState(null)
   const abortRef = useRef(null)
 
@@ -186,93 +290,94 @@ const SpaceWeather = () => {
     return () => { if (abortRef.current) abortRef.current.abort() }
   }, [fetchAll])
 
-  // Normalise each event set to have a `date` field
-  const flaresD = useMemo(() => flares.map(f => ({ ...f, date: f.beginTime })), [flares])
-  const stormsD = useMemo(() => storms.map(s => ({ ...s, date: s.startTime })), [storms])
-  const cmesD   = useMemo(() => cmes.map(c => ({ ...c, date: c.startTime || (c.activityID?.slice(0, 19)) })), [cmes])
+  // Normalise each event set to have a `date` field, newest first
+  const lists = useMemo(() => {
+    const sort = (list) => list.sort((a, b) => new Date(b.date) - new Date(a.date))
+    return {
+      flares: sort(flares.map(f => ({ ...f, date: f.beginTime }))),
+      storms: sort(storms.map(s => ({ ...s, date: s.startTime }))),
+      cmes: sort(cmes.map(c => ({ ...c, date: c.startTime || (c.activityID?.slice(0, 19)) }))),
+    }
+  }, [flares, storms, cmes])
+  const events = lists[tab]
+  const strong = useMemo(() => flares.filter(f => /^[MX]/i.test(f.classType || '')).length, [flares])
+  const regions = useMemo(() => regionsOf(flares), [flares])
+  const region = regions.find((r) => r.id === regionId) || regions[regions.length - 1]
 
-  const severeFlares = useMemo(
-    () => flares.filter(f => /^[MX]/i.test(f.classType || '')).length,
-    [flares]
-  )
+  const top = useMemo(() => events.reduce((best, e) => {
+    const r = FEEDS[tab].read(e)
+    return !best || r.power > best.power ? { ...r, date: e.date } : best
+  }, null), [events, tab])
 
-  const activeEvents = tab === 'flares' ? flaresD : tab === 'storms' ? stormsD : cmesD
-  const activeAccent = tab === 'flares' ? '#f97316' : tab === 'storms' ? '#a855f7' : '#22d3ee'
-
-  const sortedEvents = useMemo(() => {
-    return [...activeEvents].sort((a, b) => new Date(b.date) - new Date(a.date))
-  }, [activeEvents])
-  const shown = useReveal(sortedEvents, { key: tab, step: 30 })
+  const listed = useMemo(() => (day == null ? events : events.filter((e) => 29 - Math.floor((Date.now() - Date.parse(e.date)) / DAY) === day)), [events, day])
+  const shown = useReveal(listed, { key: `${tab}|${day}`, step: 30 })
+  const pickTab = (key) => { setTab(key); setDay(null) }
+  const { unit, says } = FEEDS[tab]
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-8">
       <ModuleHero
-        title="Space Weather"
-        subtitle="Thirty days of the Sun-Earth interaction — solar flares, geomagnetic storms, and coronal mass ejections. Flares come from NOAA's Space Weather Prediction Center, storms and ejections from NASA's DONKI database."
+        title="Space *weather*"
+        subtitle="What the Sun threw at us in the last 30 days: flares, clouds of gas, and the storms they set off here."
         updated={updated}
-        accent="yellow"
+        loading={loading}
+        facts={[
+          { label: 'flares', value: failed.flares ? null : flares.length },
+          { label: 'strong ones', value: failed.flares ? null : strong, title: 'Class M and X' },
+          { label: 'mass ejections', value: failed.cmes ? null : cmes.length },
+          { label: storms.length === 1 ? 'storm on Earth' : 'storms on Earth', value: failed.storms ? null : storms.length },
+        ]}
       />
-
-      {/* Telemetry */}
-      <div>
-        <SectionHeader>Live telemetry</SectionHeader>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard tone="orange" label="Solar flares" value={failed.flares ? '—' : flares.length} ctx={failed.flares ? 'feed offline' : `${severeFlares} severe (M/X)`} loading={loading} />
-          <StatCard tone="violet" label="Geomag storms" value={failed.storms ? '—' : storms.length} ctx={failed.storms ? 'feed offline' : 'last 30 days'} loading={loading} />
-          <StatCard tone="cyan"   label="CMEs"          value={failed.cmes ? '—' : cmes.length} ctx={failed.cmes ? 'feed offline' : 'Sun ejecta detected'} loading={loading} />
-          <StatCard tone="yellow" label="Total events"  value={flares.length + storms.length + cmes.length} ctx="all three feeds" loading={loading} />
-        </div>
-      </div>
 
       <FriendlyError error={error} onRetry={fetchAll} />
 
-      {loading ? (
-        <div className="py-16 flex items-center justify-center">
-          <LuxeLoader variant="cosmos" size="lg" label="reading the Sun…" />
-        </div>
-      ) : (
-        <>
-          {/* Tabs */}
-          <div>
-            <SectionHeader>Feed selector</SectionHeader>
-            <FilterChips
-              label="Feed"
-              unit={['event', 'events']}
-              options={[
-                { key: 'flares', label: 'Solar Flares',        count: flares.length, hue: 'var(--cat-ai)' },
-                { key: 'storms', label: 'Geomagnetic Storms',  count: storms.length, hue: 'var(--cat-sim)' },
-                { key: 'cmes',   label: 'Coronal Mass Ejections', count: cmes.length, hue: 'var(--cat-eng)' },
-              ]}
-              value={tab}
-              onChange={setTab}
-            />
-            <p className="text-[10px] text-ink-3 mt-2 font-mono">tip: pick a feed to see its 30-day cadence and top events</p>
-          </div>
+      <FilterChips
+        label="Feed" unit={['event', 'events']} value={tab} onChange={pickTab}
+        options={Object.entries(FEEDS).map(([key, f]) => ({ key, label: f.label, hue: f.hue, ...(!loading && { count: lists[key].length }) }))}
+      />
 
-          {/* Timeline */}
-          <Timeline events={activeEvents} accent={activeAccent} />
-
-          {/* Event list */}
-          <div>
-            <SectionHeader>Latest events</SectionHeader>
-            {sortedEvents.length === 0 ? (
-              <div className="luxe-card p-6 text-center">
-                <p className="text-ink-2 font-semibold mb-1">{failed[tab] ? 'This feed is offline' : 'Quiet Sun'}</p>
-                <p className="text-ink-3 text-sm">
-                  {failed[tab]
-                    ? 'The other two feeds still work. Try again in a moment.'
-                    : `No ${tab === 'flares' ? 'flares' : tab === 'storms' ? 'storms' : 'CMEs'} recorded in the last 30 days.`}
-                </p>
-              </div>
-            ) : (
-              <AutoLoad feed={shown} unit={['event', 'events']} className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {shown.items.map((ev, i) => (
-                  <EventCard key={`${tab}-${i}`} event={ev} type={tab === 'flares' ? 'flare' : tab === 'storms' ? 'storm' : 'cme'} />
-                ))}
-              </AutoLoad>
+      <Stage label={FEEDS[tab].label} className="bg-black">
+        <div className="grid items-center lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Sun feed={tab} regions={regions} region={region} onRegion={setRegionId} />
+          <div className="min-w-0 space-y-8 p-5 pt-2 sm:p-8 lg:pl-4 lg:pr-10">
+            {loading ? <div className="relative h-72 overflow-hidden rounded-2xl"><StageWait>Reading the last 30 days</StageWait></div> : (
+              <>
+                <div>
+                  <p className="text-body text-ink-2">{top ? `Strongest in 30 days, ${dayOf(top.date)}` : failed[tab] ? 'This feed is not answering' : 'Nothing in 30 days'}</p>
+                  {top && (
+                    <p className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                      <span className="text-5xl font-semibold leading-none tracking-tight tabular-nums sm:text-6xl" style={{ color: top.sev.color }}>{top.value}</span>
+                      <span className="text-lg text-ink-1">{top.sev.label}</span>
+                    </p>
+                  )}
+                  <p className="mt-4 max-w-md text-body text-ink-2">
+                    {tab === 'flares' && region
+                      ? <>Region <span className="font-semibold text-ink-1">{region.id}</span> faces us now: {region.count} {region.count === 1 ? 'flare' : 'flares'}, the strongest {region.best}. {says}</>
+                      : says}
+                  </p>
+                </div>
+                <Timeline events={events} feed={tab} day={day} onDay={setDay} />
+              </>
             )}
           </div>
-        </>
+        </div>
+      </Stage>
+
+      {!loading && (
+        <section>
+          <SectionHeader trailing={day != null && <Button className="!h-11 !rounded-full !px-5" onClick={() => setDay(null)}>Show all 30 days</Button>}>
+            {day == null ? `Latest ${unit[1]}` : `${FEEDS[tab].label} on ${dayOf(Date.now() - (29 - day) * DAY)}`}
+          </SectionHeader>
+          {listed.length === 0 ? (
+            <Notice title={failed[tab] ? 'This feed is not answering' : 'A quiet month'}>
+              {failed[tab] ? 'The other two still work. Try again in a moment.' : `No ${unit[1]} in the last 30 days.`}
+            </Notice>
+          ) : (
+            <AutoLoad feed={shown} unit={unit} how="row" className="grid grid-cols-1 gap-x-10 lg:grid-cols-2">
+              {shown.items.map((ev, i) => <EventLine key={`${tab}-${i}`} event={ev} feed={tab} />)}
+            </AutoLoad>
+          )}
+        </section>
       )}
     </div>
   )
