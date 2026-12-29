@@ -42,19 +42,6 @@ export const CATEGORY_ACCENTS = {
   Sim:      { chip: 'text-lime-300 bg-lime-500/15 border-lime-500/30',      dot: 'bg-lime-400',    ring: 'hover:border-lime-500/50' },
 }
 
-// Category → gradient preview for game cards without a custom thumbnail.
-export const CATEGORY_GRADIENTS = {
-  Arcade:   'linear-gradient(135deg,#f59e0b,#ef4444,#7c3aed)',
-  Puzzle:   'linear-gradient(135deg,#0ea5e9,#22d3ee,#0f172a)',
-  Board:    'linear-gradient(135deg,#10b981,#0d9488,#0f172a)',
-  Physics:  'linear-gradient(135deg,#8b5cf6,#ec4899,#0f172a)',
-  Runner:   'linear-gradient(135deg,#d946ef,#f97316,#7c3aed)',
-  Retro:    'linear-gradient(135deg,#eab308,#f97316,#0f172a)',
-  Strategy: 'linear-gradient(135deg,#0284c7,#0ea5e9,#0f172a)',
-  Reflex:   'linear-gradient(135deg,#f97316,#ef4444,#0f172a)',
-  Sim:      'linear-gradient(135deg,#84cc16,#10b981,#0f172a)',
-}
-
 export const GAMES = [
   // Arcade Pack (5)
   { slug: 'breakout',        title: 'Breakout',            category: 'Arcade',   icon: '🧱', difficulty: 2, estMinutes: 5, desc: 'Bounce the ball, break the bricks, don\'t drop it.' },
