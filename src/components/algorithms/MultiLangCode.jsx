@@ -34,6 +34,7 @@ import { Button } from '../ui'
 import { runCode } from '../../api/codeRun'
 import { THEMES, DEFAULT_THEME_ID } from './monacoThemes'
 import { TAP } from './tap'
+import { Result } from '../redesign/motion'
 
 // Monaco is heavy (~500KB gzipped) — code-split it out of the main
 // bundle. Only algorithms-page visitors download this chunk.
@@ -521,14 +522,14 @@ export default function MultiLangCode({
             }`}
             aria-label="Copy code"
           >
-            {copied ? <CheckOutlined /> : <CopyOutlined />}
+            {copied ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
       </div>
 
       {/* Language tabs */}
-      <div className="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-line bg-ink-1/[0.015]">
+      <div data-mo-tabs className="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-line bg-ink-1/[0.015]">
         {available.map(t => {
           const on = t.key === lang
           return (
@@ -783,8 +784,9 @@ export default function MultiLangCode({
 
       {/* Output panel */}
       {runnable && !analyzeOn && runResult && (
+        <Result on={runResult} how="open" quiet={runPhase === 'idle' && !runElapsed}>
         <div className="border-t border-line">
-          <div className={`flex items-center gap-1 px-3 py-2 border-b ${outputHeaderClass}`}>
+          <div data-mo-tabs className={`flex items-center gap-1 px-3 py-2 border-b ${outputHeaderClass}`}>
             <p className="text-[11px] uppercase tracking-[0.2em] font-bold mr-2">
               Output
             </p>
@@ -831,6 +833,7 @@ export default function MultiLangCode({
             {outputBody || <span className="text-ink-3">(empty)</span>}
           </pre>
         </div>
+        </Result>
       )}
 
       {comments && (
