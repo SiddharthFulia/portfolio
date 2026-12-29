@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { fetchJobLogs } from '../api/ai'
 import AgentPlan from './luxe/AgentPlan'
+import { plainLog } from './aiVideo/logText'
 
 /**
  * JobLogsAgentPlan — polls /api/job-logs/:lane/:jobId and renders the stream
@@ -155,8 +156,8 @@ export default function JobLogsAgentPlan({
         const stillStreaming = isLastInBucket && !groupComplete
         return {
           id: `${entry?.ts || 'log'}-${idx}`,
-          title: truncate(entry?.msg || '', 80),
-          description: entry?.msg || '',
+          title: truncate(plainLog(entry?.msg || ''), 80),
+          description: plainLog(entry?.msg || ''),
           status: stillStreaming ? 'in-progress' : 'completed',
         }
       })
