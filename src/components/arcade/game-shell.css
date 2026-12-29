@@ -9,8 +9,8 @@ body:has(> * .game-shell) { overflow-x: clip; }
    their row. Games hand in their own numbers as plain columns, at times
    wrapped in one more row, so the look is set here and not in each game. */
 .game-stats { display: flex; flex-wrap: wrap; gap: 6px; }
-.game-stats-more, .game-stats-more > .flex.items-center { display: contents; }
-.game-stat, .game-stats-more .flex-col.items-start {
+.game-stats-more, .game-stats-more > .flex:not(.flex-col) { display: contents; }
+.game-stat, .game-stats-more .flex-col {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -24,7 +24,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
   border-radius: 10px;
   background: rgb(var(--surface-2-c) / 0.6);
 }
-.game-stat > :first-child, .game-stats-more .flex-col.items-start > :first-child {
+.game-stat > :first-child, .game-stats-more .flex-col > :first-child {
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.1em;
@@ -32,9 +32,9 @@ body:has(> * .game-shell) { overflow-x: clip; }
   white-space: nowrap;
   color: color-mix(in srgb, rgb(var(--ink-3-c)) 35%, rgb(var(--ink-2-c)));
 }
-.game-stats-more .flex-col.items-start > :last-child { line-height: 1.25; }
+.game-stats-more .flex-col > :last-child { line-height: 1.25; }
 @media (min-width: 1024px) {
-  .game-stat, .game-stats-more .flex-col.items-start { flex-basis: calc(50% - 3px); padding: 8px 12px; }
+  .game-stat, .game-stats-more .flex-col { flex-basis: calc(50% - 3px); padding: 8px 12px; }
   .game-stat-big { flex-basis: 100%; }
 }
 
