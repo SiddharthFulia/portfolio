@@ -15,7 +15,7 @@ const IGNORED = [
 ]
 const ignorable = (msg) => !msg || IGNORED.some((re) => re.test(msg))
 
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } })
 const page = await ctx.newPage()
 const errors = []

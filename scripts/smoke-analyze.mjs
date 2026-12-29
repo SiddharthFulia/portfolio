@@ -15,7 +15,7 @@ import { chromium } from 'playwright'
 const BASE = process.env.SMOKE_BASE || 'http://localhost:3000'
 const ROUTE = '/algorithms/dp-knapsack'
 
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const context = await browser.newContext({
   viewport: { width: 1400, height: 900 },
 })

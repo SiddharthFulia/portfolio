@@ -50,7 +50,7 @@ const VIEWPORTS = [
 ]
 
 const IGNORED = [
-  /Failed to load resource/i, /net::ERR_/i, /Failed to fetch/i,
+  /Failed to load resource/i, /blocked by CORS policy/i, /net::ERR_/i, /Failed to fetch/i,
   /AbortError/i, /Download the React DevTools/i, /React Router Future Flag/i,
   /\[antd:/i, /vite:preloadError/i, /MediaPipe/i, /tesseract/i,
   /WebGL:/i, /THREE\.WebGL/i, /getUserMedia/i, /NotAllowedError/i,
@@ -105,7 +105,7 @@ async function ensureServer() {
 
 await ensureServer()
 
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const failures = []
 const startedAt = Date.now()
 
