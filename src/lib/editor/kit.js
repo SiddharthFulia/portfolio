@@ -164,9 +164,9 @@ export function createKit(project, { limits, draft, notes }) {
         bin: d.bin.filter((x) => x !== media.id),
       }));
       if (uploads.busy(new Set([media.id])).length) {
-        try { await uploads.cancel(media.id); store.dropMedia(media.id); } catch (err) { notice.error(err.message); }
+        try { await uploads.cancel(media.id); store.forgetMedia(media.id); } catch (err) { notice.error(err.message); }
       } else {
-        try { await saver.flush(); await api.deleteMedia(media.id); store.dropMedia(media.id); } catch (err) { if (err.code !== 'IN_USE' && err.status !== 404) notice.error(err.message); }
+        try { await saver.flush(); await api.deleteMedia(media.id); store.forgetMedia(media.id); } catch (err) { if (err.status === 404) store.forgetMedia(media.id); else if (err.code !== 'IN_USE') notice.error(err.message); }
       }
       askLimits();
       return used;

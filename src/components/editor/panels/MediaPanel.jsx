@@ -85,7 +85,7 @@ function Card({ media, upload, used }) {
           )}
       </div>
       <Confirm open={ask} onClose={() => setAsk(false)} title={upload ? 'Cancel this upload?' : 'Remove this file?'} action={upload ? 'Cancel upload' : 'Remove'} onConfirm={() => actions.removeMedia(media)}>
-        {used ? `"${media.name}" is on the timeline. Its clips go too.` : `"${media.name}" is removed from this project.`}
+        {used ? `"${media.name}" is on the timeline. Its clips go too, and undo can't bring them back.` : `"${media.name}" is removed from this project.`}
       </Confirm>
     </li>
   );

@@ -2,7 +2,7 @@
 // read it with useEditor(selector); everything that moves with every frame
 // (the playhead, meters) stays out of here, in the player.
 import { allClips, clamp, findClip } from './doc';
-import { dropEmptyTracks, settle } from './ops';
+import { dropEmptyTracks, removeClips, settle } from './ops';
 import { bake } from './bake';
 
 const HISTORY = 200;
@@ -144,6 +144,20 @@ export function createStore(initial) {
       const { [id]: _, ...uploads } = state.uploads;
       set({ media, uploads });
       return gone;
+    },
+    /** The server deleted this file: undo must not bring back clips that have no picture any more. */
+    forgetMedia(id) {
+      store.dropMedia(id);
+      const without = (doc) => {
+        const list = allClips(doc).filter((c) => c.mediaId === id).map((c) => c.id);
+        if (!list.length && !doc.bin.includes(id)) return doc;
+        return { ...finish(removeClips(doc, list), doc), bin: doc.bin.filter((x) => x !== id) };
+      };
+      const clean = (steps) => steps.map((s) => { const doc = without(s.doc); return doc === s.doc ? s : { ...s, doc }; });
+      const past = clean(state.past);
+      // The step that took the file out changes nothing now.
+      if (past.length && JSON.stringify(past[past.length - 1].doc) === JSON.stringify(state.doc)) past.pop();
+      set({ past, future: clean(state.future) });
     },
     putUpload(id, patch) {
       set({ uploads: { ...state.uploads, [id]: { ...state.uploads[id], ...patch } } });
