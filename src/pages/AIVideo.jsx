@@ -28,6 +28,7 @@ import { workerForProvider } from '../lib/workerStatus'
 import { AutoLoad, Bone, WorkerPulse, WorkerPanel, WorkerWait, useAutoLoad } from '../components/ui'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
+import StudioTheme from '../components/aiVideo/StudioTheme'
 import { ThinkingOrb } from 'thinking-orbs'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
@@ -1866,6 +1867,15 @@ const LibraryTab = ({ refreshKey }) => {
 }
 
 // ─── Page ─────────────────────────────────────────────────
+const TABS = [
+  { key: 'generate', label: 'Generate' },
+  { key: 'library', label: 'Library' },
+  { key: 'cinema', label: 'Cinema' },
+  { key: 'cinema-library', label: 'Cinema Library' },
+  { key: 'combine', label: 'Combine' },
+  { key: 'jobs', label: 'Jobs' },
+]
+
 const AIVideo = () => {
   const [today, setToday] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -1895,43 +1905,46 @@ const AIVideo = () => {
   const onCompleted = () => setRefreshKey(k => k + 1)
 
   return (
+    <StudioTheme>
     <div className="relative min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
-      <div className="relative overflow-hidden">
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 page-top pb-8 min-w-0">
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-tight text-ink-1 mb-2 break-words">
-            {activeKey.startsWith('cinema')
-              ? <>Cinema · <span className="serif-accent text-grad">multi-shot</span></>
-              : <>Prompt to <span className="serif-accent text-grad">motion</span></>}
-          </h1>
-          <p className="text-ink-2 text-[15px] sm:text-base max-w-xl leading-relaxed">
-            {activeKey.startsWith('cinema')
-              ? 'One master prompt becomes a shot list, each shot is rendered, then stitched into one film.'
-              : 'Type a prompt, get a Reel-style video. ZSky answers in about a minute. Studio Turbo and Studio Max render on my own RTX 5090.'
-            }
-          </p>
-        </div>
-      </div>
+      <header className="max-w-6xl mx-auto px-4 sm:px-6 page-top min-w-0 lg:flex lg:items-end lg:justify-between lg:gap-12">
+        <h1 className="shrink-0 text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold tracking-tight leading-none text-ink-1">
+          {activeKey.startsWith('cinema')
+            ? <>One idea, many <span className="serif-accent text-grad">shots</span></>
+            : <>Prompt to <span className="serif-accent text-grad">motion</span></>}
+        </h1>
+        <p className="mt-3 max-w-md text-base leading-relaxed text-ink-2 lg:mt-0 lg:pb-1">
+          {activeKey.startsWith('cinema')
+            ? 'Describe the film. It becomes a shot list, every shot is rendered and all of them are joined.'
+            : 'Write a sentence, get a clip. Rendered in the cloud or on the RTX 5090 at my desk.'}
+        </p>
+      </header>
 
-      <div className={`max-w-6xl mx-auto px-4 sm:px-6 pb-24 min-w-0 ${TOUCH}`}>
+      <div className={`max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-24 min-w-0 ${TOUCH}`}>
+        {/* antd keeps every opened tab mounted, so a render goes on being followed
+            from the other tabs. Only its bar is replaced. */}
         <Tabs
+          id="video"
           activeKey={activeKey}
           onChange={onTabChange}
-          size="large"
+          renderTabBar={() => (
+            <CategoryRail kind="tabs" label="Video studio" panelId={`video-panel-${activeKey}`} options={TABS} value={activeKey} onChange={onTabChange} className="mb-6 sm:mb-8" />
+          )}
           items={[
             {
               key: 'generate',
-              label: <span><ThunderboltOutlined /> Generate</span>,
+              label: 'Generate',
               children: <GenerateTab today={today} setToday={setToday} onJobCompleted={onCompleted} />,
             },
             {
               key: 'library',
-              label: <span><AppstoreOutlined /> Library</span>,
+              label: 'Library',
               children: <LibraryTab refreshKey={refreshKey} />,
             },
             {
               key: 'cinema',
-              label: <span><VideoCameraOutlined /> Cinema</span>,
+              label: 'Cinema',
               children: (
                 <Suspense fallback={
                   <div className="py-10 flex items-center justify-center text-ink-3 text-sm">
@@ -1944,7 +1957,7 @@ const AIVideo = () => {
             },
             {
               key: 'cinema-library',
-              label: <span><VideoCameraOutlined /> Cinema Library</span>,
+              label: 'Cinema Library',
               children: (
                 <Suspense fallback={
                   <div className="py-10 flex items-center justify-center text-ink-3 text-sm">
@@ -1957,18 +1970,19 @@ const AIVideo = () => {
             },
             {
               key: 'combine',
-              label: <span><ToolOutlined /> Combine</span>,
+              label: 'Combine',
               children: <VideoCombiner refreshKey={refreshKey} />,
             },
             {
               key: 'jobs',
-              label: <span><InfoCircleOutlined /> Jobs</span>,
+              label: 'Jobs',
               children: <JobsTab refreshKey={refreshKey} />,
             },
           ]}
         />
       </div>
     </div>
+    </StudioTheme>
   )
 }
 
