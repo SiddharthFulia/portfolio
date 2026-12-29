@@ -1,0 +1,25 @@
+/* Sudoku: nine blocks of slate, clues in white and your own digits in cyan.
+   Every measure follows the size of the board. */
+.sdk {
+  --s: min(100cqw, 100cqh); --box: calc(var(--s) * 0.0085); --cell: calc(var(--s) / 9.45);
+  position: relative; display: grid; gap: max(1px, calc(var(--s) * 0.002)); width: var(--s); height: var(--s); padding: calc(var(--s) * 0.0125); border-radius: calc(var(--s) * 0.028);
+  grid-template: repeat(3, minmax(0, 1fr)) var(--box) repeat(3, minmax(0, 1fr)) var(--box) repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)) var(--box) repeat(3, minmax(0, 1fr)) var(--box) repeat(3, minmax(0, 1fr));
+  background: linear-gradient(160deg, #101722, #0a0c12); box-shadow: inset 0 0 0 1px rgb(150 215 235 / 0.2), 0 0 70px -24px rgb(34 211 238 / 0.45), 0 26px 50px -30px #000;
+  touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+/* Nothing leaves the cell: a line taller than it used to take taps meant for the cell above. */
+.sdk-cell { position: relative; display: grid; place-items: center; overflow: hidden; border-radius: 9%; background: linear-gradient(165deg, #232936, #1c212c); font: 600 calc(var(--cell) * 0.56) / 1 Poppins, var(--font-sans); font-variant-numeric: tabular-nums; color: #67e8f9; transition: background-color 120ms ease; outline: none; }
+.sdk-cell[data-ink='given'] { font-weight: 700; color: #eef1f6; }
+.sdk-cell[data-ink='wrong'] { color: #fda4af; }
+.sdk-cell[data-look='line'] { background: linear-gradient(165deg, #2f3747, #28303e); }
+.sdk-cell[data-look='same'] { background: linear-gradient(165deg, #4a3a70, #3d3060); }
+.sdk-cell[data-look='clash'] { background: linear-gradient(165deg, #6b2437, #581d2e); color: #fecdd3; }
+.sdk-cell[data-look='chosen'] { background: linear-gradient(165deg, #1c6f82, #175a6b); box-shadow: inset 0 0 0 max(2px, calc(var(--cell) * 0.045)) #22d3ee; }
+.sdk-cell:focus-visible:not([data-look='chosen']) { box-shadow: inset 0 0 0 2px rgb(var(--ink-1-c) / 0.6); }
+@media (hover: hover) { .sdk-cell:not([data-look]):hover { background: linear-gradient(165deg, #2a3140, #232a37); } }
+.sdk-notes { position: absolute; inset: 7%; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; font-size: max(9px, calc(var(--cell) * 0.24)); font-weight: 500; line-height: 1; color: rgb(var(--ink-1-c) / 0.78); }
+.sdk-notes i { font-style: normal; }
+.sdk-cover { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: inherit; background: rgb(8 10 15 / 0.8); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-size: 15px; font-weight: 600; color: rgb(var(--ink-1-c) / 0.85); }
+.sdk-cover[data-dense] { background: #0f141d; }
+.sdk-status { min-height: 26px; }
+@media (prefers-reduced-motion: reduce) { .sdk-cell { transition: none; } .sdk-confetti { display: none; } }
