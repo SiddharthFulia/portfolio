@@ -9,6 +9,7 @@
 //   table  { head: [...], rows: [[...]], file: "name.csv" }
 //   chart  see Charts.jsx      chips [[text, to copy?], …]
 //   colors ["#aabbcc", …]      node  any React element      note  a sentence
+//   lead   any React element, above everything else: a verdict before the details
 import { Suspense, lazy, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { CopyButton, SaveButton, copyText } from "./actions";
@@ -65,9 +66,10 @@ export function TextOut({ text, label = "Result", file = "result.txt", mono, now
   );
 }
 
-export default function Answer({ big, picture, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, nowrap, lang, type, actions }) {
+export default function Answer({ lead, big, picture, text, stats, rows, table, chart, chips, colors, node, note, label, file, mono, nowrap, lang, type, actions }) {
   return (
     <div className="tl-answer" aria-live="polite">
+      {lead}
       {big && (
         <div className="tl-big">
           {big.label && <p className="tl-label">{big.label}</p>}
