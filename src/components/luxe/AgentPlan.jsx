@@ -158,9 +158,9 @@ export default function AgentPlan({
   }
 
   return (
-    <div className={`bg-bg text-ink-1 h-full overflow-auto p-2 ${className}`}>
+    <div className={`text-ink-1 h-full overflow-auto ${className}`}>
       <motion.div
-        className="bg-surface-1 border border-line rounded-lg shadow overflow-hidden"
+        className="overflow-hidden"
         initial={{ opacity: 0, y: 10 }}
         animate={{
           opacity: 1,
@@ -169,7 +169,7 @@ export default function AgentPlan({
         }}
       >
         <LayoutGroup>
-          <div className="p-4 overflow-hidden">
+          <div className="p-2 sm:p-3 overflow-hidden">
             <ul className="space-y-1 overflow-hidden">
               {tasks.map((task, index) => {
                 const isExpanded = expandedTasks.includes(task.id)
@@ -223,7 +223,7 @@ export default function AgentPlan({
                         <div className="mr-2 flex-1 truncate">
                           <span
                             className={`text-sm ${
-                              isCompleted ? 'text-ink-3 line-through' : 'text-ink-1'
+                              isCompleted ? 'text-ink-2' : 'text-ink-1'
                             }`}
                           >
                             {task.title}
@@ -317,7 +317,7 @@ export default function AgentPlan({
                                     <span
                                       className={`text-xs font-mono leading-snug break-all ${
                                         subtask.status === 'completed'
-                                          ? 'text-ink-3 line-through'
+                                          ? 'text-ink-3'
                                           : 'text-ink-2'
                                       }`}
                                     >
