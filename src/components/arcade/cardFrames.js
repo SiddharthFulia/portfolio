@@ -9,7 +9,7 @@
 // as long as the game's layout stays the same.
 const FRAMES = {
   breakout: [27.8, 14.3, 60.6, 27.7, 16.8, 65],
-  'space-invaders': [27.8, 10.7, 60.6, 27.7, 12.8, 65],
+  'space-invaders': [27.8, 16.6, 60.6, 27.7, 19.3, 65],
   asteroids: [28.4, 13.9, 49.7, 28.3, 16.4, 53.3],
   'missile-command': [27.8, 14.3, 60.6, 27.7, 16.8, 65],
   frogger: [33.8, 16.6, 48.8, 35.8, 18.6, 48.8],
