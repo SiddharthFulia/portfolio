@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { HandLandmarker, FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
+import PhotoTrail from '../components/effects/photo-trail/PhotoTrail'
 import GestureBoard from '../components/vision/GestureBoard'
 
 const MEDIAPIPE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
@@ -41,6 +42,8 @@ const GESTURES = [
   { id: 'handStretchedOut', name: 'High five', how: 'Open hand, all fingers out.', pose: { hands: [null, [312, 172, 0]], fingers: OPEN, face: happy } },
   { id: 'sideEyeCat', name: 'Side eye', how: 'Turn your head to the side.', pose: { turn: 1 } },
 ].map((g) => ({ ...g, src: memeUrl(GESTURE_MEMES[g.id][0]) }))
+// The same ten cats, small, for the trail behind the heading.
+const TRAIL = GESTURES.slice(1).map((g) => `/gesture-memes/small/${g.id}.webp`)
 
 const STABLE_FRAMES_REQUIRED = 5
 const DEFAULT_FALLBACK_MS = 600
@@ -241,16 +244,20 @@ export default function GestureMemes() {
   return (
     <div className='relative min-h-screen overflow-hidden bg-bg pb-24 page-top text-ink-1'>
       <AmbientBackdrop hues={['var(--cat-game)', 'var(--accent)']} />
-      <div className='sight-font relative mx-auto max-w-container px-5 sm:px-6'>
+      <div className='sight-font mx-auto max-w-container px-5 sm:px-6'>
         <header className='mb-6'>
-          <SplitHeading as='h1' className='text-h1' text='Pull a face, *summon a cat*' />
-          <p className='mt-3 text-[16px] leading-snug text-ink-2'>Ten gestures, ten cats. Your camera picture stays on this device.</p>
+          <PhotoTrail pictures={TRAIL}>
+            <SplitHeading as='h1' className='text-h1' text='Pull a face, *summon a cat*' />
+            <p className='mt-3 text-[16px] leading-snug text-ink-2'>Ten gestures, ten cats. Your camera picture stays on this device.</p>
+          </PhotoTrail>
         </header>
-        <GestureBoard
-          gestures={GESTURES} seen={gesture} pictureOf={(id) => (id === gesture && running ? currentMeme : GESTURES.find(g => g.id === id).src)}
-          videoRef={videoRef} running={running} starting={starting} error={error} onStart={start} onStop={stop} onForget={() => setError(null)}
-          showNumbers={showHud} onNumbers={setShowHud} numbers={`Head turned ${yaw >= 0 ? '+' : ''}${yaw.toFixed(1)}°, side eye from ${SIDE_EYE_YAW_DEG}°`}
-        />
+        <div className='relative'>
+          <GestureBoard
+            gestures={GESTURES} seen={gesture} pictureOf={(id) => (id === gesture && running ? currentMeme : GESTURES.find(g => g.id === id).src)}
+            videoRef={videoRef} running={running} starting={starting} error={error} onStart={start} onStop={stop} onForget={() => setError(null)}
+            showNumbers={showHud} onNumbers={setShowHud} numbers={`Head turned ${yaw >= 0 ? '+' : ''}${yaw.toFixed(1)}°, side eye from ${SIDE_EYE_YAW_DEG}°`}
+          />
+        </div>
       </div>
     </div>
   )
