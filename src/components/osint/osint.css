@@ -119,6 +119,33 @@
 select.osint-input { appearance: none; padding-right: 2.5rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-size: 6px 6px; background-position: right 1.25rem top 52%, right 0.92rem top 52%; background-repeat: no-repeat; }
 select.osint-input option { background: rgb(var(--surface-1-c)); color: var(--text-1); }
 
+/* ── Drawings inside the reports ── */
+.osint-ping { transform-box: fill-box; transform-origin: center; animation: osint-ping 1.6s var(--ease-out) 3 both; }
+@keyframes osint-ping { from { transform: scale(0.2); opacity: 1; } to { transform: scale(2.6); opacity: 0; } }
+.osint-card {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; width: min(100%, 25rem); aspect-ratio: 1.586; padding: clamp(1.1rem, 5vw, 1.6rem); border-radius: 1.25rem;
+  background: radial-gradient(120% 140% at 0% 0%, #1f6f58, transparent 60%), radial-gradient(120% 140% at 100% 100%, #35307a, transparent 60%), #101623;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 30px 50px -28px rgb(0 0 0 / 0.7);
+}
+.osint-chip { width: 3rem; height: 2.25rem; border-radius: 0.5rem; background: linear-gradient(90deg, transparent 32%, #8a6d2f 32% 35%, transparent 35% 65%, #8a6d2f 65% 68%, transparent 68%), linear-gradient(transparent 47%, #8a6d2f 47% 53%, transparent 53%), linear-gradient(135deg, #f3dc9b, #c39a45); }
+.osint-id { display: flex; gap: 1.5rem; width: min(100%, 34rem); padding: 1.25rem; border-radius: 1.25rem; background: radial-gradient(120% 160% at 100% 0%, #7a3a24, transparent 60%), radial-gradient(120% 160% at 0% 100%, #45275c, transparent 60%), #17131c; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 30px 50px -28px rgb(0 0 0 / 0.7); }
+.osint-sky { overflow: hidden; border-radius: 1.25rem; background: linear-gradient(180deg, color-mix(in srgb, var(--cat-eng) 16%, rgb(var(--surface-2-c))), color-mix(in srgb, var(--cat-ai) 8%, rgb(var(--surface-2-c)))); }
+.osint-space { position: relative; height: 20rem; overflow: hidden; border-radius: 1.25rem; background: radial-gradient(60% 90% at 0% 50%, #12305c, transparent 70%), #05060a; }
+.osint-earth { position: absolute; left: -9rem; top: 50%; width: 13rem; height: 13rem; border-radius: 50%; transform: translateY(-50%); background: url("/media/earth/day-1024.webp") 42% 40% / 420% auto; box-shadow: inset -22px 0 40px rgb(0 0 0 / 0.7), 0 0 50px rgb(80 150 255 / 0.4); }
+.osint-rock { position: absolute; top: 0; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 46% 54% 58% 42% / 52% 44% 56% 48%; background: radial-gradient(circle at 32% 30%, #e7dcd0, #7d7168 60%, #453e39); }
+.osint-rock-watch { background: radial-gradient(circle at 32% 30%, #ffd9a8, #ef6a3a 60%, #7d2817); box-shadow: 0 0 16px #ef6a3a99; }
+[data-theme="dark"] .osint-streets img { filter: invert(0.92) hue-rotate(180deg) brightness(0.95) contrast(0.88) saturate(0.7); }
+.osint-needle { position: absolute; left: 50%; top: 50%; width: 1.5rem; height: 1.5rem; margin: -1.9rem 0 0 -0.75rem; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--rose); box-shadow: inset 0 0 0 7px var(--rose), inset 0 0 0 1rem #fff, -3px 3px 8px rgb(0 0 0 / 0.4); }
+.osint-zoom.ant-btn { width: 2.75rem; min-height: 2.75rem; padding: 0; border-radius: 0.875rem; background: rgb(var(--surface-1-c)) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .osint-ping { animation: none; opacity: 0; }
+  .osint-cap, .osint-lamp, .osint-halo, .osint-cap > * { transition: none; }
+}
+
+.osint-go.ant-btn { min-height: 3.25rem; width: 100%; padding: 0 1.75rem; border-radius: 1rem; font-size: 1.0625rem; font-weight: 600; }
+@media (min-width: 640px) { .osint-go.ant-btn { width: auto; } }
+
 /* ── What stands in for a picture that does not come ── */
 .osint-initials { display: grid; place-items: center; container-type: size; color: #fff; }
 .osint-face .osint-initials > span { margin-bottom: 5rem; }
@@ -130,3 +157,6 @@ select.osint-input option { background: rgb(var(--surface-1-c)); color: var(--te
 .osint-spine b { font-size: clamp(0.75rem, 13cqw, 1.75rem); font-weight: 600; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; }
 .osint-spine span { font-size: clamp(0.7rem, 7cqw, 0.95rem); line-height: 1.3; }
 .osint-nophoto { display: grid; place-items: center; padding-bottom: 1.25rem; color: #c9c6d6; background: linear-gradient(150deg, #3b3a4c, #1d1c28); }
+
+/* The p and y of the italic word reach below the line that cuts them. */
+.osint h1 :is(.overflow-hidden, .text-grad) { padding-bottom: 0.22em; margin-bottom: -0.22em; }
