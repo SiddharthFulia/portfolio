@@ -286,7 +286,7 @@ export default function ImageEnhancer() {
   return (
     <Studio>
       <Heading title="Fix a photo, *or make a new one*"
-        intro="Upscale, polish or edit a picture, or describe one that doesn't exist yet. It all runs on my own graphics card." />
+        intro="Upscale, polish or edit a picture, or describe one that doesn't exist yet. Quick asks a hosted model, the rest runs on my own graphics card." />
 
       <div className="mb-6 mt-7 flex flex-wrap items-center gap-3 sm:mb-8">
         <CategoryRail kind="tabs" label="Image tools" options={TABS} value={tab} onChange={openTab} panelId="image-panel" />
