@@ -1,13 +1,13 @@
-// Shared AI tool components, embedded by the Audio and Summarizer pages.
+// Shared AI tool components, embedded by the Summarizer page.
 
 import { useState, useRef, useEffect } from 'react'
-import { Input, Select } from 'antd'
-import { Button, Slider } from './ui'
+import { Input } from 'antd'
+import { Button } from './ui'
 import {
-  PictureOutlined, SoundOutlined, FileTextOutlined, EyeOutlined,
-  DownloadOutlined, CopyOutlined, CheckOutlined,
+  PictureOutlined, FileTextOutlined, EyeOutlined,
+  CopyOutlined, CheckOutlined,
 } from '@ant-design/icons'
-import { geminiVision, summarizeText, textToSpeech } from '../api/ai'
+import { geminiVision, summarizeText } from '../api/ai'
 import ReactMarkdown from 'react-markdown'
 import CameraCapture from './CameraCapture'
 import { notice } from '../lib/notice'
@@ -113,146 +113,6 @@ export function VisionAI() {
           )}
         </div>
       </div>
-    </div>
-  )
-}
-
-// ─── Fast TTS (Browser + Cloud) ───
-const CLOUD_VOICES = [
-  { value: 'en-US-Standard-A', label: 'US Female A' },
-  { value: 'en-US-Standard-B', label: 'US Male B' },
-  { value: 'en-US-Standard-C', label: 'US Female C' },
-  { value: 'en-US-Standard-D', label: 'US Male D' },
-  { value: 'en-GB-Standard-A', label: 'UK Female A' },
-  { value: 'en-GB-Standard-B', label: 'UK Male B' },
-  { value: 'en-IN-Standard-A', label: 'India Female A' },
-  { value: 'en-IN-Standard-B', label: 'India Male B' },
-  { value: 'hi-IN-Standard-A', label: 'Hindi Female' },
-  { value: 'hi-IN-Standard-B', label: 'Hindi Male' },
-]
-
-export function FastTTS() {
-  const [text, setText] = useState('')
-  const [mode, setMode] = useState('browser')
-  const [speaking, setSpeaking] = useState(false)
-  const [voices, setVoices] = useState([])
-  const [selectedVoice, setSelectedVoice] = useState('')
-  const [rate, setRate] = useState(1)
-  const [pitch, setPitch] = useState(1)
-  const [cloudVoice, setCloudVoice] = useState('en-US-Standard-D')
-  const [audio, setAudio] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
-
-  useEffect(() => {
-    const loadVoices = () => {
-      const v = window.speechSynthesis?.getVoices() || []
-      setVoices(v)
-      if (v.length && !selectedVoice) setSelectedVoice(v[0].name)
-    }
-    loadVoices()
-    window.speechSynthesis?.addEventListener('voiceschanged', loadVoices)
-    return () => window.speechSynthesis?.removeEventListener('voiceschanged', loadVoices)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // Leaving the page must not leave the voice talking
-  useEffect(() => () => window.speechSynthesis?.cancel(), [])
-
-  const speakBrowser = () => {
-    if (!text.trim()) return
-    if (!window.speechSynthesis) { notice.error('This browser has no built-in voice. Use Cloud Voice instead.'); return }
-    window.speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(text.trim())
-    const voice = voices.find(v => v.name === selectedVoice)
-    if (voice) u.voice = voice
-    u.rate = rate; u.pitch = pitch
-    u.onstart = () => setSpeaking(true)
-    u.onend = () => setSpeaking(false)
-    u.onerror = () => setSpeaking(false)
-    window.speechSynthesis.speak(u)
-  }
-
-  const speakCloud = async () => {
-    if (!text.trim()) return
-    setLoading(true); setError(null); setAudio(null)
-    const { data, error: err } = await textToSpeech(text.trim(), { voice: cloudVoice })
-    if (err) setError(err)
-    else if (data?.audio) setAudio(data.audio)
-    else setError('No audio came back')
-    setLoading(false)
-  }
-
-  const switchMode = (m) => { stop(); setMode(m) }
-
-  const stop = () => { window.speechSynthesis?.cancel(); setSpeaking(false) }
-
-  return (
-    <div className="space-y-5">
-      <div className="flex gap-2">
-        <Button size="small" variant={mode === 'browser' ? 'primary' : 'secondary'}
-          onClick={() => switchMode('browser')}>🌐 Browser Voice</Button>
-        <Button size="small" variant={mode === 'cloud' ? 'primary' : 'secondary'}
-          onClick={() => switchMode('cloud')}>☁ Cloud Voice</Button>
-      </div>
-
-      <Input.TextArea value={text} onChange={e => setText(e.target.value)}
-        placeholder="Type text to hear it spoken…"
-        autoSize={{ minRows: 3, maxRows: 6 }}
-        maxLength={mode === 'cloud' ? 200 : undefined}
-        showCount={mode === 'cloud'} />
-
-      {mode === 'browser' ? (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="text-xs text-ink-2 mb-1 block">Voice</label>
-              <Select value={selectedVoice} onChange={setSelectedVoice} size="small" style={{ width: '100%' }}
-                showSearch filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
-                options={voices.map(v => ({ value: v.name, label: `${v.name} (${v.lang})` }))} />
-            </div>
-            <div>
-              <label className="text-xs text-ink-2 mb-1 block">Speed: {rate}×</label>
-              <Slider accent="fuchsia" min={0.5} max={2} step={0.1} value={rate} onChange={setRate} />
-            </div>
-            <div>
-              <label className="text-xs text-ink-2 mb-1 block">Pitch: {pitch}</label>
-              <Slider accent="fuchsia" min={0.5} max={2} step={0.1} value={pitch} onChange={setPitch} />
-            </div>
-          </div>
-          <div className="flex gap-2">
-            <Button variant="primary" onClick={speakBrowser} disabled={!text.trim() || speaking}
-              icon={<SoundOutlined />}>{speaking ? 'Speaking…' : 'Speak'}</Button>
-            {speaking && <Button onClick={stop} variant="danger" className="mo-from-right">Stop</Button>}
-          </div>
-        </>
-      ) : (
-        <>
-          <div>
-            <label className="text-xs text-ink-2 mb-1 block">Voice</label>
-            <Select value={cloudVoice} onChange={setCloudVoice} size="small" style={{ width: 220 }} options={CLOUD_VOICES} />
-          </div>
-          <Button variant="primary" onClick={speakCloud} loading={loading} disabled={!text.trim()}
-            icon={<SoundOutlined />}>{loading ? 'Generating…' : 'Generate Audio'}</Button>
-          {error && (
-            <div className="p-4 bg-surface-2/60 border border-line-strong rounded-xl">
-              <p className="text-accent text-sm font-medium">Cloud TTS unavailable</p>
-              <p className="text-ink-3 text-xs mt-1 break-words">{error}</p>
-              <p className="text-ink-3 text-xs mt-1">Browser Voice always works: instant, no setup.</p>
-              <Button size="small" className="mt-2" onClick={() => setMode('browser')}>Switch to Browser Voice</Button>
-            </div>
-          )}
-          {audio && (
-            <div className="mo-unfold p-4 bg-surface-1 border border-line-strong rounded-xl">
-              <Wave src={audio}><audio controls src={audio} className="w-full" /></Wave>
-              <Button size="small" className="mt-2" icon={<DownloadOutlined />}
-                onClick={() => { const a = document.createElement('a'); a.href = audio; a.download = 'speech.mp3'; a.click() }}>
-                Download MP3
-              </Button>
-            </div>
-          )}
-        </>
-      )}
     </div>
   )
 }
