@@ -4,6 +4,7 @@
 // drawing takes its place.
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
+import { cardFrame } from "../../../arcade/cardFrames";
 import { CARD_PICTURES } from "../../../../data/cardPictures";
 import { mediaSlug } from "../../../../data/routes";
 import { FOCUS, hueFor } from "../../../../data/workbench";
@@ -12,11 +13,15 @@ import Drawn from "../../ui/Drawn";
 import { useSiteTheme } from "../../theme";
 import "./pictures.css";
 
-const isGame = (slug) => slug.startsWith("codex-");
-
-// Whole pages start with the site's own menu bar: cut it off. Games sit right of a score column.
+// The preview of a game is the game itself, framed as on its card.
+const gameView = (slug) => {
+  if (!slug.startsWith("codex-")) return null;
+  const { poster: [left, top, width] } = cardFrame(slug.slice(6)) ?? { poster: [0, 0, 100] };
+  const rest = 100 - width || 1;
+  return [(100 * left) / rest, (100 * top) / rest, 100 / width];
+};
+// Whole pages start with the site's own menu bar: cut it off.
 const wholeView = (slug) => {
-  if (isGame(slug)) return [66, 30, 1.32];
   const [x, y, zoom] = FOCUS[slug] ?? [50, 100, 1];
   return [x, y, Math.max(1.1, zoom * 0.62)];
 };
@@ -37,7 +42,7 @@ async function resolve(entry, theme, { small = false } = {}) {
     still: found.poster?.[theme] ?? found.poster?.dark,
     // Clips are filmed in the dark theme; next to a light still they would flash.
     clip: theme === "light" && found.poster?.light ? null : found.video,
-    style: cut(small ? FOCUS[slug] ?? (isGame(slug) ? [62, 38, 1.9] : [50, 45, 1.25]) : wholeView(slug)),
+    style: cut(gameView(slug) ?? (small ? FOCUS[slug] ?? [50, 45, 1.25] : wholeView(slug))),
   };
 }
 
