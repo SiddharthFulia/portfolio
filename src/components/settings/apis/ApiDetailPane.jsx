@@ -51,10 +51,10 @@ function InfoPill({ icon, label, value, tint = 'gray' }) {
     rose:    'bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-rose-400/30',
   }[tint]
   return (
-    <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-[10px] ${tintMap}`}>
+    <div className={`inline-flex max-w-full items-start gap-1.5 px-2.5 py-1 rounded-lg border font-mono text-[10px] ${tintMap}`}>
       {icon}
-      <span className="text-ink-3 uppercase tracking-wider font-bold">{label}</span>
-      <span className="text-ink-1">{value}</span>
+      <span className="shrink-0 text-ink-3 uppercase tracking-wider font-bold">{label}</span>
+      <span className="min-w-0 text-ink-1 [overflow-wrap:anywhere]">{value}</span>
     </div>
   )
 }
@@ -218,7 +218,7 @@ export default function ApiDetailPane({ endpoint, hours = [], onBack }) {
           />
         </div>
         {endpoint.description && (
-          <p className="text-xs text-ink-2 mt-3 leading-relaxed">
+          <p className="text-xs text-ink-2 mt-3 leading-relaxed [overflow-wrap:anywhere]">
             {endpoint.description}
           </p>
         )}
@@ -233,7 +233,7 @@ export default function ApiDetailPane({ endpoint, hours = [], onBack }) {
           {params.length === 0 ? (
             <div className="text-[11px] text-ink-3 py-4 text-center font-mono">No params</div>
           ) : (
-            <div className="space-y-2 max-h-[280px] overflow-auto">
+            <div className="space-y-2 max-h-[280px] overflow-y-auto show-scrollbar pr-1 [overflow-wrap:anywhere]" data-lenis-prevent>
               {params.map((p, i) => (
                 <div key={p.name || i} className="rounded-lg border border-line bg-ink-1/[0.05] p-2">
                   <div className="flex items-center gap-1.5 flex-wrap">
@@ -295,7 +295,7 @@ export default function ApiDetailPane({ endpoint, hours = [], onBack }) {
           <Tag color={errors ? 'red' : 'green'} className="!text-[10px] !font-mono !m-0">{errors || 'clean'}</Tag>
         }
       >
-        <div className="text-[11px] text-ink-3 py-4 text-center font-mono">
+        <div className="text-[11px] text-ink-3 py-4 text-center font-mono [overflow-wrap:anywhere]">
           {!calls
             ? 'No calls in the last 24 hours.'
             : errors
@@ -318,7 +318,7 @@ export default function ApiDetailPane({ endpoint, hours = [], onBack }) {
           }
         >
           {testError ? (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs font-mono">
+            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-2 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs font-mono [overflow-wrap:anywhere]">
               <WarningOutlined className="mr-1" /> {testError}
             </div>
           ) : (
