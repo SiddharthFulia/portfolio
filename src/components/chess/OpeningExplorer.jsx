@@ -1,34 +1,24 @@
-// OpeningExplorer — ECO opening database browser.
+// The opening book: search 3,700 openings by name or ECO code, open one and
+// watch it being played on a small board.
 //
-// Three-layer lazy fetch lane:
-//   1. List view — server-paginated table of openings (ECO + name + slug).
-//      ~50 per page. Cheap row payload (no PGN, no FEN) so the wire
-//      stays small even when the user paginates 70+ pages deep.
-//   2. Detail view — on row click, fetch the full record (PGN + SAN
-//      moves + computed FEN). Shown inline as an accordion expansion.
-//   3. Master games (Lichess Opening Explorer) — fired in parallel with
-//      detail fetch using the FEN from layer 2. Free public API, no key,
-//      no BE proxy. Shows top continuations from the masters DB so users
-//      can see "what do GMs actually play in this position?" without us
-//      shipping a 50 MB opening book.
-//
-// Collapsed by default — the analysis board is the page's primary focus
-// and the openings panel is tucked underneath as a "browse the canon"
-// supplement. Lazy fetches the first list page only when the user opens
-// the panel; nothing is fired on /chess mount.
+// Nothing is fetched until the book is opened. Then, one step at a time:
+//   1. the list, 40 openings a page
+//   2. the full record of the opening that is opened (moves, position)
+//   3. what masters played next, from the Lichess explorer. This is the only
+//      part that needs a service outside our own server, so it has a switch.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Input, Pagination, message } from 'antd'
-import {
-  BookOutlined, CloseOutlined, CopyOutlined,
-  LoadingOutlined, SearchOutlined, RightOutlined,
-} from '@ant-design/icons'
+import { useCallback, useEffect, useState } from 'react'
+import { Switch } from 'antd'
+import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Search } from 'lucide-react'
 import { Button } from '../ui'
+import MiniBoard from './MiniBoard'
+import { renderPairs } from './OpeningHeading'
+import { positionsOf, sanToUci } from '../../lib/chessTrack'
 import { chessListOpenings, chessGetOpening, lichessMasters } from '../../api/ai'
 
-// Debounce hook — used so the search query doesn't fire a request on
-// every keystroke. 250ms is the same value used by the analyze pane.
-function useDebounced(value, delay = 250) {
+const PAGE = 40
+
+function useDebounced(value, delay) {
   const [v, setV] = useState(value)
   useEffect(() => {
     const id = setTimeout(() => setV(value), delay)
@@ -37,394 +27,169 @@ function useDebounced(value, delay = 250) {
   return v
 }
 
-// Render a SAN move list as numbered pairs (1. e4 c5 2. Nf3 d6 …).
-function renderPgnPairs(moves) {
-  if (!Array.isArray(moves) || moves.length === 0) return null
-  const pairs = []
-  for (let i = 0; i < moves.length; i += 2) {
-    const num = Math.floor(i / 2) + 1
-    const w = moves[i]
-    const b = moves[i + 1]
-    pairs.push(
-      <span key={num} className="inline-block mr-2 whitespace-nowrap">
-        <span className="text-ink-3 tabular-nums">{num}.</span>{' '}
-        <span className="text-ink-1">{w}</span>
-        {b && <> <span className="text-ink-2">{b}</span></>}
-      </span>
-    )
+function CopyButton({ text, children }) {
+  const [state, setState] = useState(null)
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setState('Copied') } catch { setState('Copying is blocked here') }
+    setTimeout(() => setState(null), 1600)
   }
-  return pairs
+  return <Button variant="ghost" onClick={copy} icon={state === 'Copied' ? <Check size={15} /> : <Copy size={15} />} className="!min-h-[44px] !rounded-xl">{state || children}</Button>
 }
 
-// Apply a Lichess Opening Explorer move's UCI into the FEN's move number
-// so we can display "Mxx.yyy" or pluralised move number. We just need
-// the visible total games for the bar — game/win/draw stats come back
-// already populated on each move object.
-function gamesTotal(m) {
-  return (m.white || 0) + (m.draws || 0) + (m.black || 0)
-}
+const total = (m) => (m.white || 0) + (m.draws || 0) + (m.black || 0)
 
-// Win-rate strip — white / draws / black as horizontal bands. Lichess
-// returns absolute counts; convert to percentages locally.
-function WinBar({ move }) {
-  const total = gamesTotal(move)
-  if (total === 0) return <div className="h-2 bg-surface-2 rounded" />
-  const w = (move.white / total) * 100
-  const d = (move.draws / total) * 100
-  const b = (move.black / total) * 100
+// White wins, draws, black wins, as one bar.
+function Score({ move }) {
+  const all = total(move) || 1
+  const share = [move.white, move.draws, move.black].map(n => Math.round(((n || 0) / all) * 100))
   return (
-    <div className="h-2 flex rounded overflow-hidden bg-surface-2" title={`White ${w.toFixed(0)}% · Draws ${d.toFixed(0)}% · Black ${b.toFixed(0)}%`}>
-      <div style={{ width: `${w}%` }} className="bg-ink-1" />
-      <div style={{ width: `${d}%` }} className="bg-ink-3" />
-      <div style={{ width: `${b}%` }} className="bg-surface-1 border-l border-r border-line-strong" />
-    </div>
+    <span className="flex h-3 overflow-hidden rounded-full border border-line-strong" role="img"
+      aria-label={`White won ${share[0]} percent, ${share[1]} percent draws, Black won ${share[2]} percent`}
+      title={`White ${share[0]}%, draws ${share[1]}%, Black ${share[2]}%`}>
+      <i className="bg-[#f4ead7]" style={{ width: `${share[0]}%` }} />
+      <i className="bg-[#9a8f86]" style={{ width: `${share[1]}%` }} />
+      <i className="flex-1 bg-[#2b211b]" />
+    </span>
   )
 }
 
-// Single row + accordion content for one opening.
-// `offline` skips the Lichess masters fetch entirely (the openings
-// list + detail are FE cached on the BE anyway, but the masters panel
-// is the only thing that hits an external network upstream).
-function OpeningRow({ row, expanded, onToggle, offline = false }) {
-  const [detail, setDetail] = useState(null)        // BE detail record
-  const [detailErr, setDetailErr] = useState(null)
-  const [masters, setMasters] = useState(null)      // Lichess explorer payload
-  const [mastersErr, setMastersErr] = useState(null)
-  const [mastersRateLimited, setMastersRateLimited] = useState(false)
-  const [loadingDetail, setLoadingDetail] = useState(false)
-  const [loadingMasters, setLoadingMasters] = useState(false)
+function Detail({ row, showMasters }) {
+  const [detail, setDetail] = useState(null)
+  const [error, setError] = useState(null)
+  const [masters, setMasters] = useState(null)       // { moves, … } or { error }
 
-  // Lazy-fetch detail on first expand. A row collapsed before the response
-  // lands just retries on the next expand.
   useEffect(() => {
-    if (!expanded || detail) return
-    let cancelled = false
-    setLoadingDetail(true); setDetailErr(null)
-    chessGetOpening(row.slug).then(({ data, error }) => {
-      if (cancelled) return
-      setLoadingDetail(false)
-      if (error) setDetailErr(error)
+    let gone = false
+    chessGetOpening(row.slug).then(({ data, error: err }) => {
+      if (gone) return
+      if (err) setError(err)
       else setDetail(data)
     })
-    return () => { cancelled = true }
-  }, [expanded, row.slug, detail])
-
-  // Then the masters games for the resulting FEN — unless Offline mode is on.
+    return () => { gone = true }
+  }, [row.slug])
   useEffect(() => {
-    if (!expanded || offline || masters || !detail?.fen) return
-    let cancelled = false
-    setLoadingMasters(true); setMastersErr(null); setMastersRateLimited(false)
-    lichessMasters(detail.fen, { moves: 5 }).then(({ data, error, status }) => {
-      if (cancelled) return
-      setLoadingMasters(false)
-      // 429 is shown as a friendly inline pill — the BE has already
-      // proxied + cached, so a moment later the same FEN serves out
-      // of cache and the panel populates.
-      if (error && status === 429) setMastersRateLimited(true)
-      else if (error) setMastersErr(error)
-      else setMasters(data)
+    if (!showMasters || masters || !detail?.fen) return
+    let gone = false
+    lichessMasters(detail.fen, { moves: 5 }).then(({ data, error: err, status }) => {
+      if (!gone) setMasters(err ? { error: status === 429 ? 'Lichess is busy. Open this again in a moment.' : 'Lichess did not answer.' } : data || { moves: [] })
     })
-    return () => { cancelled = true }
-  }, [expanded, offline, masters, detail])
+    return () => { gone = true }
+  }, [showMasters, masters, detail])
 
-  const copyPgn = async () => {
-    try {
-      await navigator.clipboard.writeText(detail?.pgn || '')
-      message.success('PGN copied')
-    } catch { message.error('Clipboard unavailable') }
-  }
-  const copyFen = async () => {
-    try {
-      await navigator.clipboard.writeText(detail?.fen || '')
-      message.success('FEN copied')
-    } catch { message.error('Clipboard unavailable') }
-  }
-
+  const film = useCallback(() => positionsOf({ mode: 'standard', moves: sanToUci(detail?.moves || []) }), [detail])
+  if (error) return <p role="alert" className="px-4 pb-5 text-[13.5px] text-ink-2">This opening could not be loaded: {error}</p>
+  if (!detail) return <div className="h-[220px]" aria-label="Loading the opening" />
   return (
-    <div className="border-b border-line/60 last:border-b-0">
-      <button
-        type="button"
-        onClick={onToggle}
-        className="w-full flex items-center gap-3 px-3 py-2 hover:bg-accent/[0.04] transition-colors text-left"
-      >
-        <RightOutlined
-          className={`text-[10px] text-ink-3 transition-transform ${expanded ? 'rotate-90 text-accent' : ''}`}
-        />
-        <span className="text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20 shrink-0">
-          {row.eco}
-        </span>
-        <span className="text-xs sm:text-sm text-ink-1 flex-1 min-w-0 truncate">
-          {row.name}
-        </span>
-        <span className="text-[10px] text-ink-3 tabular-nums shrink-0">
-          {row.plyCount} ply
-        </span>
-      </button>
-
-      {expanded && (
-        <div className="px-3 sm:px-5 pb-4 pt-1 bg-bg/40">
-          {loadingDetail && (
-            <div className="py-4 text-center text-xs text-ink-3">
-              <LoadingOutlined className="mr-2" />
-              Loading opening details…
-            </div>
-          )}
-          {detailErr && (
-            <div className="text-[11px] text-accent-rose font-mono px-2 py-1.5 rounded border border-accent-rose/30 bg-accent-rose/10">
-              {detailErr}
-            </div>
-          )}
-
-          {detail && (
-            <div className="space-y-3">
-              {/* Move sequence */}
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <p className="text-[10px] uppercase tracking-wider text-ink-3">Move sequence</p>
-                  <Button size="small" variant="subtle" icon={<CopyOutlined />} onClick={copyPgn}>
-                    Copy PGN
-                  </Button>
-                </div>
-                <div className="font-mono text-[12px] leading-relaxed px-2.5 py-2 rounded border border-line bg-bg">
-                  {renderPgnPairs(detail.moves)}
-                </div>
-              </div>
-
-              {/* FEN */}
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <p className="text-[10px] uppercase tracking-wider text-ink-3">Resulting FEN</p>
-                  <Button size="small" variant="subtle" icon={<CopyOutlined />} onClick={copyFen}>
-                    Copy FEN
-                  </Button>
-                </div>
-                <div className="font-mono text-[10px] sm:text-[11px] text-ink-2 px-2.5 py-2 rounded border border-line bg-bg break-all">
-                  {detail.fen}
-                </div>
-              </div>
-
-              {/* Master games (Lichess Opening Explorer) — hidden when
-                  Offline mode is on since the masters DB is fetched
-                  upstream via Lichess explorer (BE proxy → network). */}
-              {!offline && (
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-1.5">
-                  Master games · top continuations
-                </p>
-                {loadingMasters && (
-                  <div className="py-3 text-center text-xs text-ink-3">
-                    <LoadingOutlined className="mr-2" />
-                    Fetching from Lichess…
-                  </div>
-                )}
-                {mastersRateLimited && (
-                  <div className="text-[11px] text-accent font-mono px-2 py-1.5 rounded border border-accent/30 bg-accent/10">
-                    Master games rate-limited, retry in a moment.
-                  </div>
-                )}
-                {mastersErr && !mastersRateLimited && (
-                  <div className="text-[11px] text-accent-rose font-mono px-2 py-1.5 rounded border border-accent-rose/30 bg-accent-rose/10">
-                    Lichess explorer unavailable: {mastersErr}
-                  </div>
-                )}
-                {masters && Array.isArray(masters.moves) && masters.moves.length > 0 && (
-                  <div className="rounded border border-line bg-bg divide-y divide-line">
-                    {masters.moves.slice(0, 5).map((mv, i) => {
-                      const total = gamesTotal(mv)
-                      return (
-                        <div key={`${mv.uci}-${i}`} className="grid grid-cols-[60px_1fr_70px] sm:grid-cols-[80px_1fr_90px] items-center gap-2 sm:gap-3 px-2.5 py-2">
-                          <span className="font-mono text-xs sm:text-sm text-ink-1 font-semibold">
-                            {mv.san}
-                          </span>
-                          <WinBar move={mv} />
-                          <span className="text-[10px] sm:text-[11px] text-ink-3 tabular-nums text-right">
-                            {total.toLocaleString()}
-                          </span>
-                        </div>
-                      )
-                    })}
-                    <div className="px-2.5 py-1.5 text-[10px] text-ink-3 italic">
-                      Total master games in DB: {(masters.white + masters.draws + masters.black).toLocaleString()}
-                    </div>
-                  </div>
-                )}
-                {masters && (!masters.moves || masters.moves.length === 0) && (
-                  <div className="text-[11px] text-ink-3 italic px-2 py-1.5">
-                    No master continuations recorded for this position.
-                  </div>
-                )}
-              </div>
-              )}
-            </div>
-          )}
+    <div className="gb-rise grid gap-5 px-4 pb-5 pt-1 sm:grid-cols-[220px_minmax(0,1fr)]">
+      <MiniBoard fen={detail.fen} load={film} tail={40} play />
+      <div className="min-w-0">
+        <p className="text-[14px] leading-relaxed text-ink-1">{renderPairs(detail.moves)}</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <CopyButton text={detail.pgn || renderPairs(detail.moves)}>Copy the moves</CopyButton>
+          <CopyButton text={detail.fen}>Copy the position</CopyButton>
         </div>
-      )}
+        {showMasters && (
+          <div className="mt-5">
+            <p className="text-[13px] font-semibold text-ink-1">What masters play next</p>
+            {!masters ? <p className="mt-2 text-[13px] text-ink-2">Asking Lichess</p>
+              : masters.error ? <p className="mt-2 text-[13px] text-ink-2">{masters.error}</p>
+              : !masters.moves?.length ? <p className="mt-2 text-[13px] text-ink-2">No master games from here.</p>
+              : (
+                <ul className="mt-2 space-y-2">
+                  {masters.moves.slice(0, 5).map(m => (
+                    <li key={m.uci} className="grid grid-cols-[3.4rem_minmax(0,1fr)_4.6rem] items-center gap-3">
+                      <span className="text-[14px] font-semibold text-ink-1">{m.san}</span>
+                      <Score move={m} />
+                      <span className="text-right text-[12.5px] tabular-nums text-ink-2">{total(m).toLocaleString()}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
 
 export default function OpeningExplorer({ defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen)
-  const [items, setItems] = useState([])
+  const [data, setData] = useState(null)             // { items, total }
+  const [error, setError] = useState(null)
   const [page, setPage] = useState(1)
-  const [total, setTotal] = useState(0)
-  const [limit] = useState(50)
   const [query, setQuery] = useState('')
-  const debouncedQuery = useDebounced(query, 300)
-  const [loading, setLoading] = useState(false)
-  const [err, setErr] = useState(null)
-  const [expandedSlug, setExpandedSlug] = useState(null)
-  // Offline toggle — when on, the row accordion skips the Lichess
-  // masters fetch (the only upstream network call in this panel).
-  // The opening list + detail still load (they're proxied + cached by
-  // our own BE) but the "Master games" subsection is suppressed.
-  const [offline, setOffline] = useState(false)
-
-  // Fetch list when (a) panel is opened, (b) page changes, (c) query changes.
-  const load = useCallback(async (signal) => {
-    setLoading(true); setErr(null)
-    const { data, error } = await chessListOpenings({ page, limit, q: debouncedQuery })
-    if (signal?.aborted) return
-    setLoading(false)
-    if (error) { setErr(error); return }
-    setItems(Array.isArray(data?.items) ? data.items : [])
-    setTotal(data?.total || 0)
-  }, [page, limit, debouncedQuery])
+  const q = useDebounced(query.trim(), 300)
+  const [picked, setPicked] = useState(null)
+  const [showMasters, setShowMasters] = useState(true)
 
   useEffect(() => {
     if (!open) return
-    const ctl = new AbortController()
-    load(ctl.signal)
-    return () => ctl.abort()
-  }, [open, load])
-
-  // Reset to page 1 whenever the search query changes — otherwise a
-  // search would land us on the last viewed page of the unfiltered list.
-  useEffect(() => { setPage(1) }, [debouncedQuery])
-
-  // Collapse any expanded row when paginating — the row goes off-screen
-  // anyway, and keeping it open would leak its detail-fetch state into
-  // the next page's render.
-  useEffect(() => { setExpandedSlug(null) }, [page, debouncedQuery])
-
-  const headerSummary = useMemo(() => {
-    if (loading) return 'Loading…'
-    if (!open) return 'Browse 3,700+ ECO-classified openings'
-    if (debouncedQuery) return `${total.toLocaleString()} match${total === 1 ? '' : 'es'} for "${debouncedQuery}"`
-    return `${total.toLocaleString()} openings · ECO A–E`
-  }, [loading, open, total, debouncedQuery])
+    let gone = false
+    setError(null); setPicked(null)
+    chessListOpenings({ page, limit: PAGE, q }).then(({ data: d, error: err }) => {
+      if (gone) return
+      if (err) setError(err)
+      else setData({ items: Array.isArray(d?.items) ? d.items : [], total: d?.total || 0 })
+    })
+    return () => { gone = true }
+  }, [open, page, q])
 
   return (
-    <section className="glass-surface rounded-2xl mt-5">
-      {/* Header — click to expand/collapse */}
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between gap-3 p-3 sm:p-4 text-left"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <BookOutlined className="text-accent text-base shrink-0" />
-          <div className="min-w-0">
-            <h2 className="text-base sm:text-lg font-semibold tracking-tight text-ink-1 leading-tight">
-              Chess <span className="serif-accent text-grad">openings</span>
-            </h2>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <span className="hidden sm:inline text-[11px] text-ink-3">{headerSummary}</span>
-          <span className="text-xs text-ink-2">{open ? 'Hide' : 'Open'}</span>
-          <RightOutlined className={`text-[10px] text-ink-3 transition-transform ${open ? 'rotate-90' : ''}`} />
-        </div>
+    <section className="glass-card mt-4 overflow-hidden rounded-2xl" aria-labelledby="chess-openings">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+        className="flex min-h-[72px] w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-surface-2/40">
+        <BookOpen size={20} aria-hidden className="shrink-0 text-accent" />
+        <span className="min-w-0">
+          <span id="chess-openings" role="heading" aria-level={2} className="block text-lg font-semibold leading-tight tracking-tight">The opening book</span>
+          <span className="mt-0.5 block text-[13px] text-ink-2">More than 3,700 named openings, each one played out on a board.</span>
+        </span>
+        <ChevronDown size={18} aria-hidden className={`ml-auto shrink-0 text-ink-2 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
-        <div className="border-t border-line/60">
-          {/* Search bar + offline toggle */}
-          <div className="px-3 sm:px-4 py-3 border-b border-line/60 flex items-center gap-2 flex-wrap">
-            <Input
-              prefix={<SearchOutlined className="text-ink-3" />}
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Search by name or ECO (e.g. Najdorf, B90, Catalan)…"
-              allowClear
-              size="middle"
-              className="!bg-bg max-w-md"
-            />
-            {/* Offline mode — hides the Lichess masters subsection so the
-                row accordion never hits the upstream network call. The
-                opening list + detail are served by our own BE proxy. */}
-            <button
-              type="button"
-              onClick={() => setOffline(o => !o)}
-              title={offline ? 'Show master games panel' : 'Hide master games panel (no upstream network)'}
-              className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-lg border inline-flex items-center gap-1.5 ${
-                offline
-                  ? 'border-accent-emerald/40 bg-accent-emerald/10 text-accent-emerald'
-                  : 'border-line bg-surface-1/60 text-ink-2 hover:text-ink-1'
-              }`}
-            >
-              Offline{' '}
-              <span className={`font-mono ${offline ? 'text-accent-emerald' : 'text-ink-3'}`}>
-                {offline ? 'ON' : 'OFF'}
-              </span>
-            </button>
-            <span className="sm:hidden text-[11px] text-ink-3 ml-auto">{headerSummary}</span>
+        <div className="gb-rise border-t border-line">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
+            <label className="relative w-full sm:w-80">
+              <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-2" />
+              <input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1) }}
+                placeholder="Najdorf, B90, Catalan" aria-label="Find an opening by name or code"
+                className="h-11 w-full rounded-xl border border-line bg-surface-elevated pl-9 pr-3 text-[14px] text-ink-1 placeholder:text-ink-2 focus:border-accent/60 focus:outline-none" />
+            </label>
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-[13px] text-ink-2">
+              <Switch size="small" checked={showMasters} onChange={setShowMasters} aria-label="Show what masters play next" />
+              Show what masters play next
+            </label>
+            {data && !error && <p className="text-[13px] text-ink-2 sm:ml-auto" role="status">{data.total.toLocaleString()} {data.total === 1 ? 'opening' : 'openings'}</p>}
           </div>
 
-          {/* Error banner */}
-          {err && (
-            <div className="m-3 text-[11px] text-accent-rose font-mono px-2 py-1.5 rounded border border-accent-rose/30 bg-accent-rose/10">
-              {err}
-            </div>
-          )}
-
-          {/* List body */}
-          <div className="max-h-[60vh] overflow-y-auto">
-            {loading && items.length === 0 && (
-              <div className="py-10 text-center text-xs text-ink-3">
-                <LoadingOutlined className="mr-2" />
-                Loading openings…
-              </div>
+          {error ? <p role="alert" className="px-5 pb-6 text-[14px] text-ink-2">The book could not be opened: {error}</p>
+            : !data ? <div className="h-[420px]" aria-label="Loading the openings" />
+            : !data.items.length ? <p className="px-5 pb-8 text-[14px] text-ink-2">{q ? 'No opening with that name or code.' : 'The book is empty on this server.'}</p>
+            : (
+              <ul className="border-t border-line md:columns-2 md:gap-0">
+                {data.items.map(row => {
+                  const on = picked === row.slug
+                  return (
+                    <li key={row.slug} className={`break-inside-avoid border-b border-line/70 ${on ? 'bg-surface-2/30 md:[column-span:all]' : ''}`}>
+                      <button type="button" onClick={() => setPicked(on ? null : row.slug)} aria-expanded={on}
+                        className="flex min-h-[44px] w-full items-center gap-3 px-5 text-left transition-colors hover:bg-surface-2/50">
+                        <span className="w-9 shrink-0 font-mono text-[12.5px] font-semibold text-accent">{row.eco}</span>
+                        <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink-1">{row.name}</span>
+                        <span className="shrink-0 text-[12.5px] tabular-nums text-ink-2">{Math.ceil(row.plyCount / 2)} {row.plyCount > 2 ? 'moves' : 'move'}</span>
+                      </button>
+                      {on && <Detail row={row} showMasters={showMasters} />}
+                    </li>
+                  )
+                })}
+              </ul>
             )}
-            {!loading && !err && items.length === 0 && (
-              <div className="py-10 text-center text-xs text-ink-3">
-                No openings match that search.
-              </div>
-            )}
-            {items.map(row => (
-              <OpeningRow
-                key={row.slug}
-                row={row}
-                expanded={expandedSlug === row.slug}
-                onToggle={() => setExpandedSlug(s => s === row.slug ? null : row.slug)}
-                offline={offline}
-              />
-            ))}
-          </div>
-
-          {/* Pagination footer */}
-          {total > limit && (
-            <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-3 border-t border-line/60 flex-wrap">
-              <span className="text-[10px] text-ink-3 tabular-nums">
-                Page {page} · {((page - 1) * limit + 1).toLocaleString()}–{Math.min(page * limit, total).toLocaleString()} of {total.toLocaleString()}
-              </span>
-              <Pagination
-                size="small"
-                current={page}
-                pageSize={limit}
-                total={total}
-                onChange={setPage}
-                showSizeChanger={false}
-                showLessItems
-              />
-            </div>
+          {data?.total > PAGE && !error && (
+            <nav aria-label="Pages of the book" className="flex items-center justify-center gap-3 px-4 py-4">
+              <Button variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)} icon={<ChevronLeft size={16} />} className="!min-h-[44px] !rounded-xl">Back</Button>
+              <span className="min-w-[7.5rem] text-center text-[13px] tabular-nums text-ink-2">Page {page} of {Math.ceil(data.total / PAGE)}</span>
+              <Button variant="ghost" disabled={page * PAGE >= data.total} onClick={() => setPage(page + 1)} icon={<ChevronRight size={16} />} iconPlacement="end" className="!min-h-[44px] !rounded-xl">Next</Button>
+            </nav>
           )}
-
-          {/* Footer — credit + license */}
-          <div className="px-3 sm:px-4 py-2 border-t border-line/60 text-[10px] text-ink-3 italic flex items-center justify-between gap-2 flex-wrap">
-            <span>Opening data: lichess-org/chess-openings (CC0)</span>
-            <span>Master games: explorer.lichess.ovh (CC-BY)</span>
-          </div>
         </div>
       )}
     </section>
