@@ -286,7 +286,7 @@ function UpNext({ games }) {
               className="aspect-[8/5]"
               frame={cardFrame(g.slug)}
             />
-            <span className="block px-2 py-2 text-[11px] font-medium leading-tight text-ink-2 group-hover/next:text-ink-1 break-words">
+            <span className="block px-1.5 lg:px-1 py-2 text-[11px] lg:text-[10.5px] lg:tracking-tight font-medium leading-tight text-ink-2 group-hover/next:text-ink-1">
               {g.title}
             </span>
           </Link>
