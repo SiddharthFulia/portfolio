@@ -68,7 +68,7 @@ const FLAGSHIPS = [
   {
     title: "Cinema",
     tag: "AI Director",
-    size: "tall",
+    size: "sm",
     href: "/ai/video?tab=cinema",
     slug: "ai-video-tab-cinema",
     blurb: "Multi-shot AI cinema: prompt → shot planner → render queue → stitched film.",
@@ -95,7 +95,7 @@ const FLAGSHIPS = [
   {
     title: "Room Designer",
     tag: "AI Pipeline",
-    size: "sm",
+    size: "wide",
     href: "/ai/3d/room",
     slug: "room",
     blurb: "Room video → analysis → furniture → rendered MP4.",
