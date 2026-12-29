@@ -14,7 +14,9 @@ import FeaturedGrid from "../components/redesign/sections/FeaturedGrid";
 import ExperienceTimeline from "../components/redesign/sections/ExperienceTimeline";
 import WorkbenchIndex from "../components/redesign/sections/WorkbenchIndex";
 import PhotoSpiral from "../components/effects/photo-spiral";
-import { featuredRoutes, toolRoutes } from "../data/routes";
+import { COUNTS } from "../data/counts";
+import { VAULT_PAGES, featuredRoutes, toolRoutes } from "../data/routes";
+import { inWords } from "../lib/inWords";
 
 // Stack keywords for the marquee strip under the hero. All real — each one
 // is load-bearing somewhere on this site or in production work.
@@ -33,12 +35,11 @@ const STACK = [
   "Docker",
 ];
 
-// Real counts, matching what the destination pages actually show.
 const STATS = [
-  { to: 55, label: "hand-coded games in Codex" },
-  { to: 31, label: "interactive lab demos" },
-  { to: 30, label: "algorithm visualisers" },
-  { to: 11, label: "live NASA modules" },
+  { to: COUNTS.codex, label: "hand-coded games in Codex" },
+  { to: COUNTS.lab, label: "interactive lab demos" },
+  { to: COUNTS.algorithms, label: "algorithm visualisers" },
+  { to: COUNTS.science, label: "live NASA modules" },
 ];
 
 // Flagship work for the bento. `slug` points at the captured surface in
@@ -53,7 +54,7 @@ const FLAGSHIPS = [
     href: "/chess",
     slug: "chess",
     blurb:
-      "Play an engine that fits your level, ten variants, puzzles and live games with friends. Then watch your game turn into a shape.",
+      `Play an engine that fits your level, ${inWords(COUNTS.chess).toLowerCase()} modes, puzzles and live games with friends. Then watch your game turn into a shape.`,
     stack: ["WASM", "Web Workers", "Three.js"],
   },
   {
@@ -85,11 +86,11 @@ const FLAGSHIPS = [
   },
   {
     title: "Codex",
-    tag: "55 games",
+    tag: `${COUNTS.codex} games`,
     size: "wide",
     href: "/codex",
     slug: "codex",
-    blurb: "55 hand-coded browser games with rulebooks, difficulty modes and real AI opponents.",
+    blurb: `${COUNTS.codex} hand-coded browser games with rulebooks, difficulty modes and real AI opponents.`,
     stack: ["React", "Canvas", "Minimax"],
   },
   {
@@ -101,13 +102,6 @@ const FLAGSHIPS = [
     blurb: "Room video → analysis → furniture → rendered MP4.",
     stack: ["YOLO", "Groq"],
   },
-];
-
-// Vault-gated pages are deliberately excluded from routes.js, so they get a
-// discreet strip of their own — keeps every old Home link reachable.
-const VAULT = [
-  { to: "/deepfake", label: "Persona Studio", desc: "Face-swap · voice-clone" },
-  { to: "/settings", label: "Settings", desc: "Admin · monitoring · queues" },
 ];
 
 const Home = () => {
@@ -195,22 +189,22 @@ const Home = () => {
               <div className="min-w-0">
                 <p className="eyebrow">Vault</p>
                 <p className="mt-2 text-[15px] text-ink-2">
-                  Two gated rooms — password required at the door.
+                  {inWords(VAULT_PAGES.length)} gated rooms — password required at the door.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">
-                {VAULT.map((v) => (
+                {VAULT_PAGES.map((v) => (
                   <Link
-                    key={v.to}
-                    to={v.to}
+                    key={v.path}
+                    to={v.path}
                     className="group inline-flex min-h-[44px] min-w-0 items-center gap-3 rounded-full border border-line px-5 py-2.5 transition-colors hover:border-line-strong"
                   >
                     <LockOutlined className="mo-unlock shrink-0 text-[12px] text-accent" />
                     <span className="min-w-0">
                       <span className="block text-[15px] font-semibold text-ink-1 transition-colors group-hover:text-accent">
-                        {v.label}
+                        {v.title}
                       </span>
-                      <span className="block break-words text-[12px] text-ink-3">{v.desc}</span>
+                      <span className="block break-words text-[12px] text-ink-3">{v.what}</span>
                     </span>
                   </Link>
                 ))}

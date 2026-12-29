@@ -1300,8 +1300,6 @@ function FuelBurnupCard() {
 
 // ─── The page ───────────────────────────────────────────────────
 export default function Chernobyl() {
-  useEffect(() => { document.title = 'Chernobyl RBMK · Sid' }, [])
-
   // rod position + coolant flow survive reload — the two knobs anyone
   // would want to share via URL to reproduce a scenario.
   const [rod, setRod]           = useQueryState('rod',  60,   { parse: parseNumChernobyl, serialize: serializeNumChernobyl })

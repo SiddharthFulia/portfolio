@@ -32,6 +32,7 @@ import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import Disintegrate from '../components/effects/disintegrate'
 import { Button } from '../components/ui'
 import { SCIENCE_MODULES as MODULES } from '../data/modules'
+import { inWords } from '../lib/inWords'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 
@@ -197,7 +198,7 @@ const Hero = ({ t }) => {
 
         <Reveal>
           <p className="text-ink-2 mt-5 text-body sm:text-lg max-w-2xl leading-relaxed">
-            A single portal into eleven live space feeds — daily astronomy imagery,
+            A single portal into {inWords(MODULES.length).toLowerCase()} live space feeds — daily astronomy imagery,
             near-Earth objects, solar weather, Earth events from orbit, and the
             full NASA image archive. Every feed is cached, and no key ever
             reaches your browser.

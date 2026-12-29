@@ -94,7 +94,7 @@ const FaceDetection = () => {
             Real-time face analysis, AI image editing, object detection & OCR — Tesseract in your browser, MediaPipe and YOLOv8 on my server.
           </p>
           <div className="mt-4 flex flex-wrap gap-2 text-[10px] font-mono text-ink-3">
-            <span className="px-2.5 py-1 rounded-full border border-line bg-surface-2/60">5 tools</span>
+            <span className="px-2.5 py-1 rounded-full border border-line bg-surface-2/60">{TOOLS.length} tools</span>
             <span className="px-2.5 py-1 rounded-full border border-line bg-surface-2/60">468 face landmarks</span>
             <span className="px-2.5 py-1 rounded-full border border-line bg-surface-2/60">80 YOLO classes</span>
           </div>
