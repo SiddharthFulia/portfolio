@@ -16,9 +16,10 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog, readInt,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  RealWorldCard, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { BIT_CODE, BIT_SAMPLES } from './code/FenwickTrees'
@@ -77,20 +78,20 @@ function BitChart({ bit, arr, activeSet, takeSet }) {
     const lo = i - lb, hi = i - 1
     bars.push({ i, lo, hi, val: bit[i], width: lb })
   }
-  const W = 460, H_ROW = 20
+  const W = 460, H_ROW = 24
   const cellW = W / n
   const yPos = (i) => {
     // Sort bars: higher lowbit = higher row so shorter bars sit at bottom.
     const order = [...bars].sort((a, b) => a.width - b.width || a.i - b.i)
-    return order.findIndex(b => b.i === i) * H_ROW + 14
+    return order.findIndex(b => b.i === i) * H_ROW + 18
   }
   return (
     <svg viewBox={`0 0 ${W + 32} ${bars.length * H_ROW + 40}`} className="w-full">
       {/* index labels along the top */}
       {arr.map((v, i) => (
         <g key={`hdr-${i}`}>
-          <text x={i * cellW + cellW / 2 + 16} y={10} fontSize={9} textAnchor="middle" fill="rgb(var(--ink-2-c))" fontFamily="ui-monospace">{i}</text>
-          <text x={i * cellW + cellW / 2 + 16} y={bars.length * H_ROW + 32} fontSize={9} textAnchor="middle" fill="rgb(var(--ink-1-c))" fontFamily="ui-monospace">{v}</text>
+          <text x={i * cellW + cellW / 2 + 16} y={10} fontSize={11} textAnchor="middle" fill="rgb(var(--ink-2-c))" fontFamily="var(--font-mono)">{i}</text>
+          <text x={i * cellW + cellW / 2 + 16} y={bars.length * H_ROW + 32} fontSize={11} textAnchor="middle" fill="rgb(var(--ink-1-c))" fontFamily="var(--font-mono)">{v}</text>
         </g>
       ))}
       {bars.map((b) => {
@@ -99,13 +100,13 @@ function BitChart({ bit, arr, activeSet, takeSet }) {
         const y = yPos(b.i)
         const isActive = activeSet.has(b.i)
         const isTake = takeSet.has(b.i)
-        const bg = isActive ? '#78350f' : isTake ? '#064e3b' : '#111827'
-        const stroke = isActive ? '#fbbf24' : isTake ? '#34d399' : '#4b5563'
+        const bg = isActive ? 'var(--hot)' : isTake ? 'var(--good)' : 'var(--cell)'
+        const stroke = isActive ? 'var(--accent)' : isTake ? 'var(--cat-game)' : 'var(--cell-line)'
         return (
           <motion.g key={`b-${b.i}`} initial={false} animate={{ y }} transition={{ type: 'spring', stiffness: 220, damping: 24 }}>
-            <rect x={x} width={w - 2} height={H_ROW - 4} fill={bg} stroke={stroke} rx={3} />
-            <text x={x + w / 2} y={H_ROW / 2 + 3} fontSize={9} textAnchor="middle" fill="#fef3c7" fontFamily="ui-monospace">
-              i={b.i} val={b.val}
+            <rect x={x} width={w - 2} height={H_ROW - 4} fill={bg} stroke={stroke} rx={7} />
+            <text x={x + w / 2} y={H_ROW / 2 + 4} fontSize={12} textAnchor="middle" fill="var(--cell-ink)" fontFamily="var(--font-mono)">
+              {b.i}: {b.val}
             </text>
           </motion.g>
         )
@@ -128,7 +129,7 @@ export default function FenwickTrees() {
   const [mode, setMode] = useState('update')
   const [pendingBit, setPendingBit] = useState(null)
   const [pendingArr, setPendingArr] = useState(null)
-  const engine = useStepEngine({ frameCount: frames.length })
+  const engine = useStepEngine({ frames, demo: () => doRange() })
   const current = frames[engine.i]
 
   const activeSet = useMemo(() => {
@@ -201,7 +202,48 @@ export default function FenwickTrees() {
   }, [current, mode])
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <BitChart bit={current?.bit || bit} arr={current?.arr || arr} activeSet={activeSet} takeSet={takeSet} />
+          <Facts>
+            <Fact label="Values">{arr.length}</Fact>
+            <Fact label="Steps at most">{Math.ceil(Math.log2(arr.length))}</Fact>
+            <Fact label="Result" tone="emerald">{current?.result ?? '–'}</Fact>
+          </Facts>
+          <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
+          <OperationLog frames={frames} activeFrame={engine.i} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="Point update" quiet>
+            <div className="grid grid-cols-2 gap-2">
+              <TextInput value={ui} onChange={setUi} name="index" />
+              <TextInput value={ud} onChange={setUd} name="add" />
+            </div>
+            <Button onClick={doUpdate}>Update</Button>
+            <Button onClick={commit} disabled={!pendingArr}>Keep the change</Button>
+          </Field>
+
+          <Field label="Prefix sum" quiet>
+            <TextInput value={pr} onChange={setPr} name="to" />
+            <Button onClick={doPrefix}>Prefix Sum</Button>
+          </Field>
+
+          <Field label="Range sum" quiet>
+            <div className="grid grid-cols-2 gap-2">
+              <TextInput value={rl} onChange={setRl} name="from" />
+              <TextInput value={rr} onChange={setRr} name="to" />
+            </div>
+            <Button onClick={doRange}>Range Sum</Button>
+          </Field>
+
+          <Button variant="subtle" onClick={doReset}>Start over</Button>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A <b>Binary Indexed Tree</b> (Fenwick) is a compact structure for
           prefix sums with point updates: both O(log n). It uses only <b>n + 1</b>{' '}
@@ -214,9 +256,8 @@ export default function FenwickTrees() {
           <b>Interpretation:</b> bit[i] stores the sum of arr[i - low(i) + 1 ..
           i], counting the array from 1. That range is exactly 2<sup>k</sup> long, where k is the position
           of the low bit. So bit[6] (=110b) covers 2 elements; bit[8] (=1000b)
-          covers 8; bit[3] (=11b) covers 1. The chart below draws each bit
-          index as a bar over its covered range so this responsibility
-          hierarchy is visible at a glance.
+          covers 8; bit[3] (=11b) covers 1. The chart above draws each bit
+          index as a bar over the range it covers.
         </p>
         <p>
           <b>Update</b> walks upward, adding lowbit each time — that's how it
@@ -225,50 +266,6 @@ export default function FenwickTrees() {
           accounted-for ranges. Both paths visit at most ⌊log₂ n⌋ + 1 nodes.
         </p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <BitChart bit={current?.bit || bit} arr={current?.arr || arr} activeSet={activeSet} takeSet={takeSet} />
-          <div className="mt-3 flex gap-2 flex-wrap justify-center">
-            <Chip tone="amber">n = {arr.length}</Chip>
-            <Chip tone="fuchsia">log₂ n ≈ {Math.ceil(Math.log2(arr.length))}</Chip>
-            {current?.result != null && <Chip tone="emerald">result = {current.result}</Chip>}
-          </div>
-          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
-          <div className="mt-3">
-            <OperationLog frames={frames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-
-          <Field label="Point update" helper="Adds delta to arr[idx]. A preview until you commit; the next operation commits it too.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={ui} onChange={setUi} placeholder="idx" />
-              <TextInput value={ud} onChange={setUd} placeholder="delta" />
-            </div>
-            <Button variant="primary" size="small" onClick={doUpdate} className="mt-1.5 w-full">Update</Button>
-            <Button variant="success" size="small" onClick={commit} disabled={!pendingArr} className="mt-1.5 w-full">Commit Update</Button>
-          </Field>
-
-          <Field label="Prefix sum" helper="Sum from 0..r.">
-            <TextInput value={pr} onChange={setPr} placeholder="r" />
-            <Button variant="ghost" size="small" onClick={doPrefix} className="mt-1.5 w-full">Prefix Sum</Button>
-          </Field>
-
-          <Field label="Range sum" helper="prefix(r) - prefix(l-1).">
-            <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={rl} onChange={setRl} placeholder="l" />
-              <TextInput value={rr} onChange={setRr} placeholder="r" />
-            </div>
-            <Button variant="accent" size="small" onClick={doRange} className="mt-1.5 w-full">Range Sum</Button>
-          </Field>
-
-          <Button variant="subtle" size="small" onClick={doReset}>Reset Array</Button>
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode
         title="Implementation — BIT update / prefix"
@@ -293,6 +290,7 @@ export default function FenwickTrees() {
           ("how many players score above x?"), cumulative histograms, and the
           adaptive arithmetic coders that Peter Fenwick designed them for.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }
