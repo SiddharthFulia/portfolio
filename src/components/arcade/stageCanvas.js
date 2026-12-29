@@ -1,0 +1,93 @@
+// A canvas over the whole stage, with the world of a game in it as large as it
+// fits and sharp at any size. The scenery goes on to the edge of the stage;
+// the world keeps its own units, so a big window makes no game easier.
+//
+//   const view = stageCanvas(canvas, W, H, { box: [x, y, w, h], up: 0.5, redraw })
+//   <canvas ref={canvasRef} style={fillStage} />
+//
+// `box` is the part of the world that must be seen (all of it by default) and
+// `up` the share of spare height that goes above it. The game draws in its own
+// units, from view.left to view.right and view.top to view.bottom, and never
+// calls setTransform(). Resizing clears a canvas: `redraw` fills it at once.
+
+export const fillStage = { display: 'block', flexShrink: 0, width: '100cqw', height: '100cqh', touchAction: 'none' }
+
+const MOST = 2.4e6 // pixels: a 4K window must not cost more than it shows
+
+export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5, redraw } = {}) {
+  const [bx, by, bw, bh] = box
+  const layers = {}
+  const aim = (g) => {
+    const kx = canvas.width / view.w, ky = canvas.height / view.h
+    g.setTransform(kx, 0, 0, ky, -view.left * kx, -view.top * ky)
+  }
+  const view = {
+    left: 0, top: 0, right: W, bottom: H, w: W, h: H,
+    dot: 1, // one CSS pixel in the units of the game
+    // Where a mouse or a finger is, in the units of the game.
+    at(e) {
+      const p = e.touches?.[0] ?? e, r = canvas.getBoundingClientRect()
+      return [view.left + (p.clientX - r.left) * view.dot, view.top + (p.clientY - r.top) * view.dot]
+    },
+    // A still picture under the moving things: painted once, and again only
+    // when `key` or the size of the stage changes.
+    stamp(ctx, name, key, paint) {
+      const layer = layers[name] ??= { c: document.createElement('canvas') }
+      if (layer.key !== key) {
+        layer.key = key
+        layer.c.width = canvas.width
+        layer.c.height = canvas.height
+        const g = layer.c.getContext('2d')
+        aim(g)
+        paint(g)
+      }
+      ctx.drawImage(layer.c, view.left, view.top, view.w, view.h)
+    },
+    stop: () => seen.disconnect(),
+  }
+  const fit = (later) => {
+    const wide = canvas.clientWidth, high = canvas.clientHeight
+    if (!wide || !high) return
+    const sharp = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST / (wide * high)))
+    const w = Math.round(wide * sharp), h = Math.round(high * sharp)
+    if (view.fitted && canvas.width === w && canvas.height === h) return
+    view.fitted = true
+    canvas.width = w
+    canvas.height = h
+    view.dot = 1 / Math.min(wide / bw, high / bh)
+    view.w = wide * view.dot
+    view.h = high * view.dot
+    view.left = bx - (view.w - bw) / 2
+    view.top = by - (view.h - bh) * up
+    view.right = view.left + view.w
+    view.bottom = view.top + view.h
+    for (const name in layers) layers[name].key = undefined
+    aim(canvas.getContext('2d'))
+    if (later) redraw?.()
+  }
+  const seen = new ResizeObserver(fit)
+  fit()
+  seen.observe(canvas)
+  return view
+}
+
+// Shade over the scenery left and right of the world, for games whose world
+// ends at its sides: what counts is in the light.
+export function shadeSides(ctx, view, W, rgb = '6, 9, 22') {
+  if (view.left >= 0) return
+  for (const [edge, out] of [[0, view.left], [W, view.right]]) {
+    const dir = Math.sign(out - edge)
+    const g = ctx.createLinearGradient(edge, 0, out, 0)
+    g.addColorStop(0, `rgba(${rgb}, 0.42)`)
+    g.addColorStop(1, `rgba(${rgb}, 0.78)`)
+    ctx.fillStyle = g
+    ctx.fillRect(Math.min(edge, out), view.top, Math.abs(out - edge), view.h)
+    const near = ctx.createLinearGradient(edge, 0, edge + dir * 16, 0)
+    near.addColorStop(0, `rgba(${rgb}, 0.5)`)
+    near.addColorStop(1, `rgba(${rgb}, 0)`)
+    ctx.fillStyle = near
+    ctx.fillRect(Math.min(edge, edge + dir * 16), view.top, 16, view.h)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)'
+    ctx.fillRect(edge - (dir < 0 ? view.dot : 0), view.top, view.dot, view.h)
+  }
+}
