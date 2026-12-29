@@ -95,7 +95,7 @@ function Recorder() {
   );
 }
 
-const pick = (s) => ({ doc: s.doc, media: s.media, one: selected(s).find(({ clip }) => clip.type === 'media' && s.media[clip.mediaId]?.kind !== 'image') });
+const pick = (s) => ({ doc: s.doc, media: s.media, one: selected(s).some(({ clip }) => clip.type === 'media' && s.media[clip.mediaId]?.kind !== 'image') });
 export default function SoundPanel() {
   const { actions, ui } = useKit();
   const { doc, media, one } = useEditor(pick);
