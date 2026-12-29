@@ -15,7 +15,7 @@ export default function RealWorldCard({ children }) {
         <span className="text-[10px] uppercase tracking-[0.2em] text-ink-3">Where you see it</span>
       </div>
 
-      <div className="algorithms-prose text-ink-2 leading-relaxed space-y-3">
+      <div className="text-ink-2 leading-relaxed space-y-3">
         {children}
       </div>
     </section>

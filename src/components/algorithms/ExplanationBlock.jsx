@@ -4,9 +4,6 @@
 //     <p>An <b>array</b> is …</p>
 //     <p>Trade-off: <TeX tex="O(n)" /> insert …</p>
 //   </ExplanationBlock>
-//
-// `.algorithms-prose` styles <p>, <ul>, <b> and <code>, so the caller does
-// not have to style every element.
 
 import { useMemo } from 'react'
 import katex from 'katex'
@@ -22,7 +19,7 @@ export default function ExplanationBlock({ children }) {
         <span className="text-[10px] uppercase tracking-[0.2em] text-ink-3">How it works</span>
       </div>
 
-      <div className="algorithms-prose text-ink-2 leading-relaxed space-y-3">
+      <div className="text-ink-2 leading-relaxed space-y-3">
         {children}
       </div>
     </section>
