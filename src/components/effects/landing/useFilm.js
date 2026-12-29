@@ -44,6 +44,7 @@ export default function useFilm({ mode, refs, progressRef, lenis }) {
   const framesRef = useRef([])
   const drawRef = useRef(() => {})
   const updateRef = useRef(() => {})
+  const warmRef = useRef(async () => {})
 
   // ── Scroll position → picture ───────────────────────────────────
   useLayoutEffect(() => {
@@ -157,8 +158,28 @@ export default function useFilm({ mode, refs, progressRef, lenis }) {
       draw()
     }
 
+    // The first time a layer is see-through, clipped or enlarged, the graphics
+    // driver builds a program for it, and that can hold a frame for 50 ms or
+    // more. So go through those states once, too faint to see, right after the
+    // first paint, and not under the visitor's first scroll.
+    const warm = async () => {
+      const step = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)) })
+      const states = [
+        () => { stage.style.clipPath = 'inset(0.5px round 2px)'; name.style.transform = 'scale(1.001)' },
+        () => { [...leaving, liquid, sign].forEach((el) => { el.style.opacity = 0.99 }) },
+        () => { shades.forEach((el) => { el.style.opacity = 0.99 * el.dataset.full }); dock.style.opacity = 0.01 },
+      ]
+      for (const state of states) {
+        if (q !== 0) return
+        state()
+        await step()
+      }
+      if (q === 0) { q = -1; updateRef.current() }
+    }
+
     drawRef.current = draw
     updateRef.current = update
+    warmRef.current = warm
     const refit = () => { measure(); update() }
     refit()
     // Heights are in svh and lvh, so a phone's address bar sliding away changes nothing here.
@@ -170,7 +191,7 @@ export default function useFilm({ mode, refs, progressRef, lenis }) {
       forget()
       sizes.disconnect()
       window.removeEventListener('scroll', update)
-      drawRef.current = updateRef.current = () => {}
+      drawRef.current = updateRef.current = warmRef.current = () => {}
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode])
@@ -205,6 +226,7 @@ export default function useFilm({ mode, refs, progressRef, lenis }) {
       if (progressRef.current > 0) await loadOne(Math.round(progressRef.current * (count - 1)))
       if (cancelled) return
       draw()
+      requestAnimationFrame(() => setTimeout(() => warmRef.current(), 0))
       await Promise.all(Array.from({ length: eager - 1 }, (_, k) => loadOne(k + 1)))
       const scheduleNext = (cursor) => {
         if (cancelled || cursor >= count) return

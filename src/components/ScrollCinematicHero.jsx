@@ -49,6 +49,9 @@ body:has(.film-run) { overflow: clip visible !important; }
 [data-theme="light"] .film-dock { box-shadow: 0 18px 60px -22px rgb(90 20 40 / 0.55); }
 .film-stage { position: absolute; inset: 0 0 auto; height: 100lvh; overflow: hidden; background: #07070b; }
 .film-fore { position: absolute; inset: 0 0 auto; z-index: 10; height: 100svh; }
+/* Layers of their own from the start: fading must not redraw the picture around them. */
+.film-title [data-leaves], .film-stage > [data-full] { will-change: opacity; }
+.film-title h1 { will-change: transform, opacity; }
 .film-run { height: max(90svh, 480px); }
 @media (min-width: 768px) { .film-pin { padding-top: 24px; } .film-dock { --w: min(100vw - 48px, var(--container) - 48px); width: min(100% - 48px, var(--container) - 48px); } }
 @media (max-aspect-ratio: 1/1) { .film-dock { height: 56svh; } .film-run { height: 80svh; } }
