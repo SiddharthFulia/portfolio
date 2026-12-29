@@ -11,6 +11,7 @@ import { ModuleHero, Stage, FilterChips, FriendlyError, Field, fieldClass } from
 import WorldMap, { Pin, x, y } from './WorldMap'
 import { Result } from '../redesign/motion'
 import { Button, Slider } from '../ui'
+import { DrawnGround } from './drawn'
 
 const PRESETS = [
   { key: 'ny',      label: 'New York',        lat: 40.7128,   lon: -74.006 },
@@ -108,12 +109,14 @@ const EarthImagery = () => {
         <Stage label="Satellite picture" aria-busy={loading}>
           <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
             <div className="relative aspect-square overflow-hidden bg-surface-1 lg:aspect-auto lg:min-h-[36rem]">
+              {/* where it will be, on the map, until the satellite picture is here */}
+              {!shot && valid && <div aria-hidden className={`absolute inset-0 ${loading ? '' : 'opacity-30'}`}><DrawnGround at={[+lon, +lat]} span={9} /></div>}
               {shot && (
                 <Result on={shot.url} how="scan">
                   <img src={shot.url} alt={`${place || degrees(+shot.lat, +shot.lon)} from space`} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${loading ? 'opacity-40' : ''}`} />
                 </Result>
               )}
-              {loading && <div role="status" className="mo-sweep absolute inset-0 flex items-end p-6 sm:p-8"><p className="text-body text-ink-1">Looking for the last clear pass</p></div>}
+              {loading && <div role="status" className="mo-sweep absolute inset-0 flex items-end p-4 sm:p-6"><p className="rounded-xl bg-black/70 px-3.5 py-2 text-body text-white">Looking for the last clear pass</p></div>}
               {error && !loading && !shot && <div className="absolute inset-0 flex items-center p-5 sm:p-10"><FriendlyError error={error} onRetry={() => fetchImage()} className="w-full" /></div>}
               {shot && !loading && (
                 <p className="absolute bottom-4 left-4 rounded-xl bg-black/70 px-3.5 py-2 text-sm text-white sm:bottom-6 sm:left-6">
