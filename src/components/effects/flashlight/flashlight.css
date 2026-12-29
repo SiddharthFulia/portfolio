@@ -1,0 +1,12 @@
+/* Lights out. The layer is above everything but the switch and the notices. */
+.lamp { position: fixed; inset: 0; z-index: 9990; overflow: hidden; contain: strict; pointer-events: none; }
+.lamp-beam { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.lamp-beam canvas { position: absolute; left: calc(-1 * var(--reach)); top: calc(-1 * var(--reach)); width: calc(2 * var(--reach)); height: calc(2 * var(--reach)); max-width: none; }
+/* Black walls on all four sides. They overlap the beam's black rim, so that no seam lets light through. */
+.lamp-beam i { position: absolute; background: #000; width: 300vmax; height: 300vmax; }
+.lamp-beam i:nth-of-type(1) { left: -150vmax; bottom: calc(var(--reach) - 4px); }
+.lamp-beam i:nth-of-type(2) { left: -150vmax; top: calc(var(--reach) - 4px); }
+.lamp-beam i:nth-of-type(3) { top: -150vmax; right: calc(var(--reach) - 4px); }
+.lamp-beam i:nth-of-type(4) { top: -150vmax; left: calc(var(--reach) - 4px); }
+.lamp-off { position: absolute; inset: 0; background: #000; opacity: 0; }
+@media print { .lamp { display: none; } }

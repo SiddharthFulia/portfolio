@@ -15,6 +15,7 @@
 import { useEffect } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "react-router-dom";
+import { isDark } from "./effects/flashlight/lights";
 import { loadShatter, shatter } from "./effects/shatter";
 
 const reducedMotion = () => {
@@ -44,7 +45,7 @@ export default function ViewTransitionNav() {
 
       const go = () => flushSync(() => navigate(to));
       if (a.hasAttribute("data-shatter") && shatter(a, e, go)) { e.preventDefault(); return; }
-      if (!document.startViewTransition) return;
+      if (!document.startViewTransition || isDark()) return; // the crossfade would be drawn above the dark
 
       e.preventDefault();
 

@@ -18,6 +18,7 @@ import SmoothScroll from './components/redesign/motion/SmoothScroll';
 import ScrollProgress from './components/redesign/ui/ScrollProgress';
 import CommandPalette from './components/redesign/nav/CommandPalette';
 import ViewTransitionNav from './components/ViewTransitionNav';
+import Flashlight from './components/effects/flashlight/Flashlight';
 import { installRoutePrefetch } from './lib/routePrefetch';
 import { installPerfTier } from './lib/perfTier';
 import { installScrollPerf } from './lib/scrollPerf';
@@ -510,6 +511,7 @@ const App = () => {
         <ViewTransitionNav />
         <ConditionalNavbar />
         <CommandPalette />
+        <Flashlight />
         <ScrollProgress />
         <SmoothScroll>
         <PageFade>
