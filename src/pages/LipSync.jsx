@@ -9,7 +9,7 @@ import AudioRecorder from '../components/AudioRecorder'
 import CameraCapture from '../components/CameraCapture'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
-import { Button, WorkerPulse, WorkerWait } from '../components/ui'
+import { Button, NearVideo, WorkerPulse, WorkerWait } from '../components/ui'
 import saveVideo from '../components/aiVideo/saveVideo'
 import { TOUCH } from '../components/aiVideo/touch'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -368,7 +368,7 @@ function LipsyncCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       <Linker {...linkerProps} onClick={handleClick} aria-label={selectMode ? 'Toggle selection' : url ? 'Open video' : 'Open job page'}
         className={`block w-full h-full ${selectMode ? 'cursor-pointer' : ''}`}>
         {url ? (
-          <video src={url} muted playsInline preload="metadata"
+          <NearVideo src={url} muted playsInline preload="metadata"
             className={`w-full h-full object-cover ${selectMode && !checked ? 'opacity-60' : ''}`} />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-bg">
