@@ -98,7 +98,7 @@ for (const tool of tools) {
     } catch (e) { if (!mendable(e)) fail(tool, `${what}: threw ${e.name}: ${e.message}`) }
   }
   const start = reset(def, tool)
-  const fields = def.fields ?? []
+  const fields = (typeof def.fields === 'function' ? def.fields('', '') : def.fields) ?? []
   if (kind === 'text') for (const odd of ODD) await attempt(brief(odd), odd, start, def.second ? 'the other\ntext' : '')
   if (def.second) for (const odd of ODD) await attempt(`second ${brief(odd)}`, 'one\ntext', start, odd)
   const sample = def.input?.sample ?? 'one two\nthree 4'

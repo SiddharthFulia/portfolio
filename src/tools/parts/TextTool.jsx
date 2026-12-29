@@ -10,9 +10,11 @@
 //   }
 //
 // `run` may be async, and throws problem("…") for something the visitor can
-// mend. It is not called while the input is empty, unless `empty: true`.
-import { useEffect, useRef, useState } from "react";
-import { ClipboardPaste, FileUp, Sparkles, X } from "lucide-react";
+// mend. problem("…", [from, to]) offers to show the place in the text. It is not
+// called while the input is empty, unless `empty: true`. Fields can also be a
+// function of the texts: fields: (text, second) => [...], for columns to choose from.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ClipboardPaste, FileUp, LocateFixed, Sparkles, X } from "lucide-react";
 import { Button } from "../../components/ui";
 import { notice } from "../../lib/notice";
 import Answer from "./Answer";
@@ -21,7 +23,15 @@ import Note, { saying } from "./Note";
 
 const BIG = 20 * 1024 * 1024;
 
-function TextIn({ input, value, onChange, tool }) {
+/** Marks a part of a text field and brings it into view. */
+function showPlace(field, [from, to]) {
+  field.focus();
+  field.setSelectionRange(from, Math.max(to ?? from + 1, from + 1));
+  const lines = field.value.split("\n").length, before = field.value.slice(0, from).split("\n").length - 1;
+  field.scrollTop = Math.max(0, (before / lines) * field.scrollHeight - field.clientHeight / 2);
+}
+
+export function TextIn({ input, value, onChange, tool }) {
   const file = useRef(null);
   const [over, setOver] = useState(false);
   const read = async (f) => {
@@ -71,7 +81,8 @@ export default function TextTool({ def, tool, work }) {
     return () => { here = false; clearTimeout(id); };
   }, [def, input, second, values, has]);
 
-  const fields = def.fields?.length > 0 && <Fields fields={def.fields} values={values} onChange={(v) => work.set({ values: v })} />;
+  const list = useMemo(() => (typeof def.fields === "function" ? def.fields(input, second) : def.fields), [def, input, second]);
+  const fields = list?.length > 0 && <Fields fields={list} values={values} onChange={(v) => work.set({ values: v })} />;
   return (
     <div className="tl-bench" data-two={def.wide ? undefined : true}>
       {fields && <div className="tl-panel tl-span">{fields}</div>}
@@ -79,6 +90,7 @@ export default function TextTool({ def, tool, work }) {
         <TextIn input={def.input ?? {}} tool={tool} value={input} onChange={(v) => work.set({ input: v })} />
         {def.second && <TextIn input={{ id: "second", ...def.second }} tool={tool} value={second} onChange={(v) => work.set({ second: v })} />}
         {error && <Note kind="error">{saying(error)}</Note>}
+        {error?.at && <Button variant="secondary" className="!min-h-[44px] self-start" onClick={() => showPlace(document.getElementById(`${tool.slug}-in`), error.at)} icon={<LocateFixed size={16} aria-hidden />}>Show the place</Button>}
       </div>
       <div className="tl-panel" data-empty={(!has || !!error) || undefined}>
         {has && !error ? <Answer {...def.output} {...out} /> : <p className="tl-nothing">{def.nothing ?? "The result appears here while you type."}</p>}

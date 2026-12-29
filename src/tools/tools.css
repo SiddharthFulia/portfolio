@@ -66,6 +66,8 @@
 .tl-with-unit { display: flex; align-items: center; position: relative; }
 .tl-unit { position: absolute; right: 1rem; color: var(--text-2); pointer-events: none; }
 .tl-with-unit:has(.tl-unit) .tl-input { padding-right: 4rem; }
+.tl-eye { position: absolute; right: 2px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; color: var(--text-2); }
+.tl-eye:hover { color: var(--text-1); }
 .tl-color { display: flex; gap: 0.5rem; }
 .tl-color input[type="color"] { flex: none; width: 52px; height: 48px; border: 1px solid var(--line-strong); border-radius: 14px; padding: 4px; background: none; cursor: pointer; }
 .tl-color input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 9px; }

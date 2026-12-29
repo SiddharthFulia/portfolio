@@ -8,9 +8,11 @@
 //
 // type   choice   a few options side by side (up to five), or a list when there are more
 //        slider, number, text, area, switch, color, date, time, datetime, month, file
+//        password: with a button that shows it
 // when   shows the field only while it matters
 // wide   takes the whole row; hint is a line under it
-import { useId, useRef } from "react";
+import { useId, useRef, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Slider } from "../../components/ui";
 
 const MOST_SIDE_BY_SIDE = 5;
@@ -42,8 +44,20 @@ function Choice({ field, value, set, id }) {
   );
 }
 
+export function Password({ id, value, set, label = "Password", placeholder }) {
+  const [open, setOpen] = useState(false);
+  const Icon = open ? EyeOff : Eye;
+  return (
+    <span className="tl-with-unit">
+      <input id={id} className="tl-input !pr-14" type={open ? "text" : "password"} value={value} placeholder={placeholder} autoComplete="new-password" autoCapitalize="off" spellCheck={false} onChange={(e) => set(e.target.value)} />
+      <button type="button" className="tl-eye" aria-pressed={open} aria-label={`Show ${label.toLowerCase()}`} onClick={() => setOpen(!open)}><Icon size={18} aria-hidden /></button>
+    </span>
+  );
+}
+
 function Control({ field, value, set, id }) {
   const { type, min, max, step, placeholder, unit } = field;
+  if (type === "password") return <Password id={id} value={value} set={set} label={field.label} placeholder={placeholder} />;
   if (type === "choice") return <Choice field={field} value={value} set={set} id={id} />;
   if (type === "slider") return <Slider min={min} max={max} step={step ?? 1} value={Number(value)} onChange={set} aria-label={field.label} />;
   if (type === "area") return <textarea id={id} className="tl-input tl-area" rows={field.rows ?? 4} value={value} placeholder={placeholder} spellCheck={false} onChange={(e) => set(e.target.value)} />;
