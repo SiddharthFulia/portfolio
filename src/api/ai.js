@@ -526,9 +526,9 @@ export async function getDeepfakeStatus(jobId) {
     return { data: data?.data || null, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function listDeepfakeJobs({ status, kind, limit = 24 } = {}) {
+export async function listDeepfakeJobs({ status, kind, page = 1, limit = 24 } = {}) {
   try {
-    const data = await get(ENDPOINTS.DEEPFAKE_LIST, { status, kind, limit }, { timeout: 8000 });
+    const data = await get(ENDPOINTS.DEEPFAKE_LIST, { status, kind, page, limit }, { timeout: 8000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -581,9 +581,9 @@ export async function chessSaveGame(payload) {
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function chessListGames({ limit = 50, result } = {}) {
+export async function chessListGames({ limit = 50, offset = 0, result } = {}) {
   try {
-    const data = await get(ENDPOINTS.CHESS_GAMES, { limit, result }, { timeout: 8000 });
+    const data = await get(ENDPOINTS.CHESS_GAMES, { limit, offset, result }, { timeout: 8000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
@@ -864,9 +864,9 @@ export async function ytdlStatus(id) {
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function ytdlList(limit = 30) {
+export async function ytdlList({ page = 1, limit = 30 } = {}) {
   try {
-    const data = await get(ENDPOINTS.YTDL_LIST, { limit }, mine(8000));
+    const data = await get(ENDPOINTS.YTDL_LIST, { page, limit }, mine(8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }

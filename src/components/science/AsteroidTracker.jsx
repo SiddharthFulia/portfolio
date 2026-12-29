@@ -12,7 +12,8 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { fetchAsteroids, formatNumber, formatDistance, todayStr, daysAgo } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Arrive, Draw } from '../redesign/motion'
+import { Draw } from '../redesign/motion'
+import { AutoLoad, useReveal } from '../ui'
 
 const AU_KM = 149_597_870.7
 const LD_KM = 384_400 // 1 lunar distance
@@ -263,6 +264,7 @@ const AsteroidTracker = () => {
     })
     return list
   }, [allAsteroids, sortBy, showHazardousOnly])
+  const shown = useReveal(filteredSorted, { key: `${sortBy}|${showHazardousOnly}`, step: 36 })
 
   const maxDiam = useMemo(
     () => Math.max(...allAsteroids.map(a => a.estimated_diameter?.meters?.estimated_diameter_max || 0), 1),
@@ -354,13 +356,11 @@ const AsteroidTracker = () => {
           </div>
 
           {/* Grid */}
-          <Arrive watch={filteredSorted}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-            {filteredSorted.slice(0, 36).map((a) => (
+          <AutoLoad feed={shown} unit={['asteroid', 'asteroids']} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
+            {shown.items.map((a) => (
               <AsteroidCard key={a.id} asteroid={a} maxDiam={maxDiam} />
             ))}
-          </div>
-          </Arrive>
+          </AutoLoad>
 
           {filteredSorted.length === 0 && (
             <div className="luxe-card p-6 text-center">

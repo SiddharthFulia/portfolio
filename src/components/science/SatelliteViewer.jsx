@@ -9,10 +9,12 @@
 //   5. Satellite search + expandable TLE detail
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { fetchISS as fetchISSPosition, fetchAstros, fetchTLE, debounce } from '../../api/nasa'
+import { fetchISS as fetchISSPosition, fetchAstros, fetchTLE } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
+import { ModuleHero, StatCard, SectionHeader, FilterChips } from './ModuleShell'
 import { Arrive, Draw } from '../redesign/motion'
+import { AutoLoad, Bone, useAutoLoad } from '../ui'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 const FAMOUS_SATS = ['ISS', 'HUBBLE', 'TESS', 'LANDSAT 8', 'STARLINK', 'GOES']
 // The catalogue lists the Hubble telescope as HST; "HUBBLE" only finds cubesats.
@@ -149,14 +151,11 @@ const SatelliteViewer = () => {
   const [issPos, setIssPos] = useState(null)
   const [trail, setTrail] = useState([])
   const [people, setPeople] = useState([])
-  const [satellites, setSatellites] = useState([])
   const [searchQuery, setSearchQuery] = useState('HUBBLE')
+  const [asked, setAsked] = useState('HUBBLE')
   const [loading, setLoading] = useState(true)
-  const [satLoading, setSatLoading] = useState(false)
-  const [error, setError] = useState(null)
   const [selectedSat, setSelectedSat] = useState(null)
   const [updated, setUpdated] = useState(null)
-  const abortRef = useRef(null)
   const issTimerRef = useRef(null)
 
   // Fetch ISS position every 5s
@@ -179,40 +178,30 @@ const SatelliteViewer = () => {
     if (data?.people) setPeople(data.people)
   }, [])
 
-  const searchSats = useCallback(async (q) => {
-    if (!q.trim()) return
-    if (abortRef.current) abortRef.current.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
-    setSatLoading(true)
-    setError(null)
-
-    const { data, error: err } = await fetchTLE(
-      { search: catalogueTerm(q), page_size: 20 },
-      { signal: controller.signal }
-    )
-    if (controller.signal.aborted) return
-    if (err) { setError(err); setSatLoading(false); return }
-    if (data?.member) setSatellites(data.member)
-    setSatLoading(false)
-  }, [])
-
-  const debouncedSearch = useMemo(() => debounce(searchSats, 400), [searchSats])
+  const catalogue = useAutoLoad({
+    key: asked, id: (sat) => sat.satelliteId, gap: 800,
+    load: async ({ page, signal }) => {
+      const params = { search: catalogueTerm(asked), page_size: 20 }
+      const { data, error } = await fetchTLE(page > 1 ? { ...params, page } : params, { signal })
+      if (!data?.member) return { error: error || 'No answer' }
+      // A server that does not pass `page` on answers with the first page again.
+      const again = page > 1 && data.parameters?.page !== page
+      return { items: again ? [] : data.member, total: data.totalItems, done: again || page * 20 >= data.totalItems }
+    },
+  })
+  const satellites = catalogue.items
 
   useEffect(() => {
-    Promise.all([fetchISSTick(), fetchPeople(), searchSats('HUBBLE')]).finally(() => setLoading(false))
+    Promise.all([fetchISSTick(), fetchPeople()]).finally(() => setLoading(false))
     issTimerRef.current = setInterval(fetchISSTick, 5000)
-    return () => {
-      clearInterval(issTimerRef.current)
-      if (abortRef.current) abortRef.current.abort()
-    }
-  }, [fetchISSTick, fetchPeople, searchSats])
+    return () => clearInterval(issTimerRef.current)
+  }, [fetchISSTick, fetchPeople])
 
-  const onSearchInput = (e) => {
-    setSearchQuery(e.target.value)
-    debouncedSearch(e.target.value)
-  }
-  const onQuickPick = (q) => { setSearchQuery(q); searchSats(q) }
+  // Searches while typing; Enter and the famous ones do not wait.
+  const ask = (q) => { if (q.trim()) setAsked(q.trim()) }
+  const typed = useDebouncedValue(searchQuery, 400)
+  useEffect(() => { ask(typed) }, [typed])
+  const onQuickPick = (q) => { setSearchQuery(q); ask(q) }
 
   const craftBreakdown = useMemo(() => {
     const m = {}
@@ -260,8 +249,6 @@ const SatelliteViewer = () => {
         </div>
       </div>
 
-      <FriendlyError error={error} onRetry={() => searchSats(searchQuery)} />
-
       {loading ? (
         <div className="py-16 flex items-center justify-center">
           <LuxeLoader variant="cosmos" size="lg" label="pinging low-Earth orbit…" />
@@ -302,12 +289,12 @@ const SatelliteViewer = () => {
           {/* Satellite search */}
           <div>
             <SectionHeader>Satellite catalogue</SectionHeader>
-            <form onSubmit={(e) => { e.preventDefault(); searchSats(searchQuery) }} className="space-y-3">
+            <form onSubmit={(e) => { e.preventDefault(); ask(searchQuery) }} className="space-y-3">
               <div className="relative">
                 <input
                   type="search"
                   value={searchQuery}
-                  onChange={onSearchInput}
+                  onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search Hubble, TESS, Landsat, GOES…"
                   aria-label="Search satellites"
                   className="w-full px-4 py-3 pl-10 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm placeholder-gray-500 focus:outline-none focus:border-violet-500/50 transition-colors"
@@ -328,15 +315,17 @@ const SatelliteViewer = () => {
               />
             </div>
 
-            {satLoading && (
-              <div className="py-8 flex items-center justify-center">
-                <LuxeLoader variant="cosmos" size="md" label="reading NORAD elements…" />
-              </div>
-            )}
-
-            {!satLoading && satellites.length > 0 && (
-              <Arrive how="row" watch={satellites}>
-              <div className="mt-4 space-y-2 max-h-[520px] overflow-y-auto pr-1" data-lenis-prevent>
+              <div className="mt-4 max-h-[520px] overflow-y-auto pr-1" data-lenis-prevent>
+              <AutoLoad
+                feed={catalogue} how="row" className="space-y-2" first={6} unit={['satellite', 'satellites']}
+                skeleton={<div className="space-y-2 p-3"><Bone className="h-4 w-2/5" /><Bone className="h-2.5 w-3/5" /></div>}
+                empty={
+                  <div className="luxe-card p-6 text-center">
+                    <p className="text-ink-2 font-semibold mb-1">No satellites match "{asked}"</p>
+                    <p className="text-ink-3 text-sm">Try one of the preset chips.</p>
+                  </div>
+                }
+              >
                 {satellites.map((sat) => {
                   const elements = parseTLE(sat.line2)
                   const facts = orbitFacts(elements)
@@ -396,16 +385,8 @@ const SatelliteViewer = () => {
                     </button>
                   )
                 })}
+              </AutoLoad>
               </div>
-              </Arrive>
-            )}
-
-            {!satLoading && satellites.length === 0 && searchQuery && (
-              <div className="luxe-card p-6 text-center mt-4">
-                <p className="text-ink-2 font-semibold mb-1">No satellites match "{searchQuery}"</p>
-                <p className="text-ink-3 text-sm">Try one of the preset chips.</p>
-              </div>
-            )}
           </div>
         </>
       )}

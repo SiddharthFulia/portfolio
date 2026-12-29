@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Modal, Upload, Tabs, Input, Select, Switch, Tooltip, Alert, Pagination } from 'antd'
+import { Modal, Upload, Tabs, Input, Select, Switch, Tooltip, Alert } from 'antd'
 import { notice } from '../lib/notice'
+import { bulk } from '../lib/bulk'
 import CameraCapture, { transformImage } from '../components/CameraCapture'
 import {
   UploadOutlined, ExpandAltOutlined, DownloadOutlined,
@@ -23,7 +24,7 @@ import { saveFile } from '../lib/saveFile'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import EmptyState from '../components/redesign/studio/EmptyState'
-import { Button, WorkerPulse, WorkerWait } from '../components/ui'
+import { AutoLoad, Bone, WorkerPulse, WorkerWait, useAutoLoad } from '../components/ui'
 import { useWorkerBusy } from '../hooks/useWorkerStatus'
 import { Arrive, Result, Roll } from '../components/redesign/motion'
 
@@ -1433,7 +1434,8 @@ function GenerateSection({
                   </div>
                 )}
                 {/* Live log feed — Atelier path streams entries via /image-progress.
-                    Click the panel or the Expand button to open the full-history modal. */}
+                    Every line, opened at the newest (col-reverse); the Expand button opens
+                    the large window with timestamps. */}
                 {logsView === 'flat' && Array.isArray(job?.logs) && job.logs.length > 0 && (
                   <div className="mt-1">
                     <div className="flex items-center justify-between mb-1 px-1">
@@ -1446,24 +1448,19 @@ function GenerateSection({
                         <ExpandAltOutlined className="text-[9px]" /> Expand
                       </button>
                     </div>
-                    <button type="button" onClick={() => setLogsModalOpen(true)}
-                      className="block w-full text-left rounded-lg bg-surface-elevated border border-line/60 hover:border-accent-cyan/40 transition-colors overflow-hidden">
-                      <div className="max-h-40 sm:max-h-48 overflow-y-auto p-2">
+                    <div className="w-full text-left rounded-lg bg-surface-elevated border border-line/60 overflow-hidden">
+                      <div className="flex max-h-40 sm:max-h-48 flex-col-reverse overflow-y-auto p-2" data-lenis-prevent
+                        role="region" aria-label="Worker log" tabIndex={0}>
                         <ul className="space-y-0.5">
-                          {job.logs.slice(-12).map((entry, i) => (
+                          {job.logs.map((entry, i) => (
                             <li key={`${entry?.ts || i}-${i}`}
-                                className={`text-[10px] sm:text-[11px] font-mono leading-snug break-all ${i === Math.min(12, job.logs.length) - 1 ? 'mo-rise' : ''} ${logTone(entry?.msg || '')}`}>
+                                className={`text-[10px] sm:text-[11px] font-mono leading-snug break-all ${i === job.logs.length - 1 ? 'mo-rise' : ''} ${logTone(entry?.msg || '')}`}>
                               {entry?.msg || ''}
                             </li>
                           ))}
                         </ul>
-                        {job.logs.length > 12 && (
-                          <p className="text-[9px] text-ink-3 mt-1 text-center">
-                            + {job.logs.length - 12} earlier — click to see all
-                          </p>
-                        )}
                       </div>
-                    </button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -1783,33 +1780,25 @@ function GenerateSection({
 function ImageLibrary({ refreshKey }) {
   const [filter, setFilter] = useState('completed')
   const [visibility, setVisibility] = useState('public')   // public | vault
-  const [page, setPage] = useState(1)
-  const [data, setData] = useState({ items: [], total: 0, pages: 1, counts: {} })
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
-  const [internalReload, setInternalReload] = useState(0)
   // Bulk selection state. selectMode toggles the checkbox overlay on each
   // card; selected is a Set of imageIds. Cleared on tab/filter switch.
   const [selectMode, setSelectMode] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
 
-  useEffect(() => { setPage(1); setSelected(new Set()) }, [filter, visibility, refreshKey])
+  useEffect(() => { setSelected(new Set()) }, [filter, visibility, refreshKey])
   useEffect(() => { if (!selectMode) setSelected(new Set()) }, [selectMode])
 
-  useEffect(() => {
-    let cancelled = false
-    setLoading(prev => (data.items.length === 0 ? true : prev))
-    listEnhancedImages({ status: filter, visibility, page, limit: 24 }).then(({ data: result, error: err }) => {
-      if (cancelled) return
-      if (result) setData(result)
-      setLoadError(result ? '' : (err || 'Could not load the library'))
-      setLoading(false)
-      // Deleting the last item of the last page leaves an empty page behind.
-      if (result?.items?.length === 0 && page > 1) setPage(result.pages || 1)
-    })
-    return () => { cancelled = true }
-  }, [filter, visibility, page, refreshKey, internalReload])
+  const feed = useAutoLoad({
+    key: `${visibility}|${filter}`, id: (it) => it.imageId, size: 24, again: refreshKey, remember: 'image library',
+    load: async ({ page, limit }) => {
+      const { data, error } = await listEnhancedImages({ status: filter, visibility, page, limit })
+      return data ? { items: data.items, total: data.total, meta: data.counts } : { error: error || 'No answer' }
+    },
+  })
+  const { items, meta: counts } = feed
+  // Deleted, or moved to the other side: out of this list, and new counts.
+  const forget = (ids) => { feed.remove(ids); feed.refresh() }
 
   const toggleSelect = (imageId) => {
     setSelected(prev => {
@@ -1819,9 +1808,7 @@ function ImageLibrary({ refreshKey }) {
       return next
     })
   }
-  const selectAllOnPage = () => {
-    setSelected(new Set(data.items.map(it => it.imageId)))
-  }
+  const selectAll = () => setSelected(new Set(items.map(it => it.imageId)))
   const clearSelection = () => setSelected(new Set())
 
   const askDelete = (img) => {
@@ -1846,7 +1833,7 @@ function ImageLibrary({ refreshKey }) {
           return
         }
         notice.success('Deleted')
-        setInternalReload(n => n + 1)
+        forget(img.imageId)
       },
     })
   }
@@ -1862,7 +1849,7 @@ function ImageLibrary({ refreshKey }) {
       return
     }
     notice.success(moveToVault ? 'Moved to Vault' : 'Made public')
-    setInternalReload(n => n + 1)
+    forget(img.imageId)
   }
 
   // Bulk action wrapper. Action is one of 'move-to-vault' | 'make-public' | 'delete'.
@@ -1885,8 +1872,9 @@ function ImageLibrary({ refreshKey }) {
       centered: true,
       onOk: async () => {
         setBulkBusy(true)
-        const { data: result, error: err } = await imageBulkAction(action, ids)
+        const { data: result, error: err, done } = await bulk(imageBulkAction, action, ids)
         setBulkBusy(false)
+        if (done.length) forget(done)
         if (err) {
           notice.error(err.includes('login') ? 'Unlock the vault first' : `Failed: ${err}`)
           return
@@ -1894,17 +1882,16 @@ function ImageLibrary({ refreshKey }) {
         notice.success(`${verb}: ${result?.affected ?? ids.length} done`)
         setSelected(new Set())
         setSelectMode(false)
-        setInternalReload(n => n + 1)
       },
     })
   }
 
   const filters = [
-    { key: 'completed',  label: 'Completed',  count: data.counts?.completed },
-    { key: 'processing', label: 'Processing', count: data.counts?.processing, hue: 'var(--cat-eng)' },
-    { key: 'queued',     label: 'Queued',     count: data.counts?.queued },
-    { key: 'failed',     label: 'Failed',     count: data.counts?.failed, hue: 'var(--rose)' },
-    { key: 'all',        label: 'All',        count: data.counts?.completed == null ? undefined : ['completed', 'processing', 'queued', 'failed'].reduce((n, s) => n + (data.counts[s] || 0), 0) },
+    { key: 'completed',  label: 'Completed',  count: counts?.completed },
+    { key: 'processing', label: 'Processing', count: counts?.processing, hue: 'var(--cat-eng)' },
+    { key: 'queued',     label: 'Queued',     count: counts?.queued },
+    { key: 'failed',     label: 'Failed',     count: counts?.failed, hue: 'var(--rose)' },
+    { key: 'all',        label: 'All',        count: counts?.completed == null ? undefined : ['completed', 'processing', 'queued', 'failed'].reduce((n, s) => n + (counts[s] || 0), 0) },
   ]
 
   const loggedIn = !!getVaultToken()
@@ -1950,9 +1937,9 @@ function ImageLibrary({ refreshKey }) {
         </button>
         {selectMode && (
           <>
-            <button onClick={selectAllOnPage}
+            <button onClick={selectAll}
               className="max-sm:min-h-[44px] px-2 py-1.5 text-[10px] rounded-lg bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
-              All on page
+              All
             </button>
             <button onClick={clearSelection}
               className="max-sm:min-h-[44px] px-2 py-1.5 text-[10px] rounded-lg bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
@@ -1964,30 +1951,19 @@ function ImageLibrary({ refreshKey }) {
 
       <CategoryRail small marks={false} label="Image status" unit={['image', 'images']} options={filters} value={filter} onChange={setFilter} />
 
-      {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {[1,2,3,4,5,6,7,8].map(i => (
-            <div key={i} className="aspect-square rounded-lg bg-surface-1/40 motion-safe:animate-pulse" />
-          ))}
-        </div>
-      ) : loadError && data.items.length === 0 ? (
-        <EmptyState
-          icon={<PictureOutlined />}
-          title="Couldn't load the library"
-          hint={loadError}
-          action={<Button onClick={() => setInternalReload(n => n + 1)} icon={<ReloadOutlined />}>Try again</Button>}
-        />
-      ) : data.items.length === 0 ? (
-        <EmptyState
-          icon={<PictureOutlined />}
-          title={filter === 'all' ? 'No enhancements yet' : `No ${filter} enhancements yet`}
-          hint="Upload a photo above and run an enhancement — finished images land here with before/after previews."
-          example={filter === 'all' ? 'Try: "restore this old family photo, 4x upscale"' : undefined}
-        />
-      ) : (
-        <Arrive how="photo" watch={data.items.map(it => it.imageId).join()}>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {data.items.map(it => (
+      <AutoLoad
+        feed={feed} how="photo" unit={['image', 'images']} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
+        skeleton={<><Bone className="aspect-square w-full !rounded-none" /><div className="space-y-1.5 p-2.5"><Bone className="h-3 w-full" /><Bone className="h-3 w-1/2" /></div></>}
+        empty={
+          <EmptyState
+            icon={<PictureOutlined />}
+            title={filter === 'all' ? 'No enhancements yet' : `No ${filter} enhancements yet`}
+            hint="Upload a photo above and run an enhancement — finished images land here with before/after previews."
+            example={filter === 'all' ? 'Try: "restore this old family photo, 4x upscale"' : undefined}
+          />
+        }
+      >
+          {items.map(it => (
             <LibraryCard key={it.imageId} image={it} onDelete={askDelete}
               selectMode={selectMode}
               checked={selected.has(it.imageId)}
@@ -1997,14 +1973,7 @@ function ImageLibrary({ refreshKey }) {
               onMakePublic={() => setSingleVault(it, false)}
             />
           ))}
-        </div>
-        </Arrive>
-      )}
-
-      {data.total > 24 && (
-        <Pagination align="center" current={page} pageSize={24} total={data.total}
-          showSizeChanger={false} onChange={setPage} />
-      )}
+      </AutoLoad>
 
       {/* Sticky bulk toolbar — appears when select-mode is on and at least
           one card is selected. Move/Public actions require vault auth; the
