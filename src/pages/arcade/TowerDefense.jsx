@@ -8,6 +8,7 @@
 // snapshot pushed once per animation frame.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
@@ -772,21 +773,7 @@ export default function TowerDefense() {
         </div>
       }
       overlay={status === 'over' ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className="text-center">
-            <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-300 bg-clip-text text-transparent mb-2">
-              Game Over
-            </div>
-            <div className="text-ink-1/70 mb-4">Reached wave {wave}</div>
-            <button
-              type="button"
-              onClick={onRestart}
-              className="px-5 py-2 rounded-lg bg-white text-black font-semibold hover:bg-white/90"
-            >
-              Try again
-            </button>
-          </div>
-        </div>
+        <GameOverlay title="They got through" stats={[['Wave', wave], ['Best wave', best]]} action="Try again" onAction={onRestart} />
       ) : null}
     >
       <canvas
