@@ -182,7 +182,7 @@ export async function createSky(canvas, gone) {
       gl.uniform1f(u.uStars, ramp(0.62, 0.9, at))
       gl.uniform1f(u.uLamps, ramp(dark ? 0.1 : 0.44, 0.66, at) * mix(1, 0.75, ramp(0.7, 1, at)))
       gl.uniform1f(u.uMoon, ramp(0.72, 0.9, at))
-      gl.uniform3f(u.uMoonAt, (wide ? 0.55 : 0.3) * canvas.width / canvas.height, mix(wide ? 0.3 : 0.14, wide ? 0.45 : 0.26, ramp(0.72, 1, at)), wide ? 0.021 : 0.017)
+      gl.uniform3f(u.uMoonAt, (wide ? 0.63 : 0.3) * canvas.width / canvas.height, mix(wide ? 0.3 : 0.14, wide ? 0.45 : 0.26, ramp(0.72, 1, at)), wide ? 0.021 : 0.017)
       gl.uniform1f(u.uTime, seconds)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     },
