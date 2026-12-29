@@ -1,0 +1,6 @@
+/* The frame around every Codex game (GameShell.jsx). */
+
+/* `html` and `body` both hide sideways overflow, which turns the body into a
+   scroll box of its own that never scrolls, so nothing in it can stick. On a
+   game page the title bar has to: pause and mute are in it. */
+body:has(> * .game-shell) { overflow-x: clip; }

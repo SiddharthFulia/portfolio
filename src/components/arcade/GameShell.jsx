@@ -54,6 +54,7 @@ import DifficultySelect from './DifficultySelect'
 import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
 import MediaPoster from '../redesign/media/MediaPoster'
 import { cardFrame } from './cardFrames'
+import './game-shell.css'
 
 /* ── localStorage helpers ──────────────────────────────
  * All Codex high scores share a common `codex.*` namespace so we can
@@ -445,7 +446,7 @@ export default function GameShell({
       ref={wrapRef}
       data-theme="dark"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="min-h-screen bg-bg text-ink-1 flex flex-col"
+      className="game-shell min-h-screen bg-bg text-ink-1 flex flex-col"
     >
       {/* ── Top bar ───────────────────────────────── */}
       <header className="sticky top-0 z-40 backdrop-blur-md bg-bg/70 border-b border-line">
