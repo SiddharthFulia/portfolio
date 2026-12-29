@@ -1,8 +1,5 @@
-// Time control picker — Lichess-style presets + a custom option.
-// Returns {baseMs, incMs} from onChange.
-//
-// Presets follow Lichess conventions (1+0 bullet, 3+2 blitz, 15+10 rapid,
-// 30+0 classical, etc). 'None' disables the clocks entirely.
+// Time control picker — the usual presets, minutes plus seconds per move.
+// 'none' plays without clocks.
 
 export const TIME_CONTROLS = [
   { id: 'none',     label: 'No clock', short: '∞',     baseMs: null,   incMs: 0   },
@@ -18,23 +15,24 @@ export const TIME_CONTROLS = [
 
 export default function TimeControlPicker({ value, onChange }) {
   return (
-    <div className="glass-surface rounded-2xl p-3">
-      <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">Time control</p>
-      <div className="grid grid-cols-3 gap-1.5">
-        {TIME_CONTROLS.map(t => (
+    <div role="radiogroup" aria-label="Time control" className="grid grid-cols-5 gap-1.5">
+      {TIME_CONTROLS.map(t => {
+        const on = value?.id === t.id
+        return (
           <button key={t.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
             onClick={() => onChange(t)}
+            aria-label={t.baseMs ? `${t.label}, ${t.short}` : 'No clock'}
             title={t.label}
-            className={`px-2 py-1.5 rounded-lg border text-center transition-[border-color,background-color,color] ${
-              value?.id === t.id
-                ? 'border-accent/70 bg-accent/15 text-accent'
-                : 'border-line bg-surface-1/40 text-ink-2 hover:border-line-strong hover:text-ink-1'
-            }`}>
-            <div className="text-[10px] font-bold leading-tight">{t.short}</div>
-            <div className="text-[9px] uppercase tracking-wider opacity-70">{t.label}</div>
+            className={`min-h-[34px] rounded-lg border text-[12.5px] font-semibold tabular-nums transition-colors [@media(pointer:coarse)]:min-h-[44px] ${
+              t.id === 'none' ? 'col-span-2' : ''
+            } ${on ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-surface-1/40 text-ink-2 hover:border-line-strong hover:text-ink-1'}`}>
+            {t.id === 'none' ? 'No clock' : t.short}
           </button>
-        ))}
-      </div>
+        )
+      })}
     </div>
   )
 }
