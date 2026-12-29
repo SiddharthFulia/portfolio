@@ -23,6 +23,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -390,20 +391,18 @@ export default function ChineseCheckers() {
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
-  const overlay = state.winner ? (
-    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center pointer-events-none">
-      <div className="text-center">
-        <div className="text-3xl sm:text-5xl font-black mb-2"
-          style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          {vsAI ? (state.winner === 'human' ? 'You Win!' : 'AI Wins') : (state.winner === 'human' ? 'Blue Wins!' : 'Red Wins!')}
-        </div>
-      </div>
-    </div>
-  ) : null
-
   // Progress = number of pieces of each side already in their goal triangle.
   const humanProgress = BOARD.topTriangle.reduce((n, i) => n + (state.board[i] === HUMAN ? 1 : 0), 0)
   const aiProgress    = BOARD.bottomTriangle.reduce((n, i) => n + (state.board[i] === AI ? 1 : 0), 0)
+
+  const overlay = state.winner ? (
+    <GameOverlay
+      won={state.winner === 'human' || !vsAI}
+      title={vsAI ? (state.winner === 'human' ? 'You win' : 'The AI wins') : (state.winner === 'human' ? 'Blue wins' : 'Red wins')}
+      stats={[[vsAI ? 'You home' : 'Blue home', `${humanProgress}/10`], [vsAI ? 'AI home' : 'Red home', `${aiProgress}/10`]]}
+      action="New game" onAction={resetGame}
+    />
+  ) : null
 
   const difficultyLabel = depth === 1 ? 'Easy' : depth === 2 ? 'Medium' : depth === 3 ? 'Hard' : 'Master'
 
