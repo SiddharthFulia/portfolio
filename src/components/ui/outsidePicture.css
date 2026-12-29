@@ -1,0 +1,19 @@
+/* The box has its size from the start and both layers fill it: what stands in
+   below, the picture above. No weight of their own, so classes on the box win. */
+:where(.op) { position: relative; display: block; aspect-ratio: var(--op-shape, auto); }
+.op > img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: inherit; object-position: inherit; border-radius: inherit; opacity: 0; transition: opacity 360ms ease-out; }
+.op-under { position: absolute; inset: 0; display: block; overflow: hidden; border-radius: inherit; transition: opacity 360ms ease-out 120ms, visibility 0s 480ms; }
+
+.op[data-op="up"] > img { opacity: 1; }
+.op[data-op="up"] > .op-under { opacity: 0; visibility: hidden; }
+.op[data-now] > * { transition: none; }
+
+/* A dialog that opens from a card shows the card's picture until the large one is here. */
+.op > img[style*="url("] { opacity: 1; }
+
+/* In the fallback: .mo-sweep moves only while the picture is awaited, .op-late
+   is for words that make sense only once it did not come. */
+.op:not([data-op="wait"]) > .op-under .mo-sweep::after { content: none; }
+.op:not([data-op="gone"]) > .op-under .op-late { visibility: hidden; }
+
+@media (prefers-reduced-motion: reduce) { .op > * { transition: none; } }
