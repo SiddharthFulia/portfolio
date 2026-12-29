@@ -1,0 +1,35 @@
+/* The broken pane. Its pieces hold copies of the page, so nothing in here may
+   run, blur what is behind it or take part in the next page change. */
+.shatter {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none; /* and inert, for what is inside */
+  perspective: 1300px;
+  --shine: 255 255 255; /* light on the face of a piece */
+  --ray: 255 255 255;   /* the star and the splinters */
+}
+/* White light does not show on paper: there it is the shade of the glass. */
+[data-theme="light"] .shatter { --shine: 52 92 100; --ray: 84 116 118; }
+.shatter-page * {
+  animation: none !important;
+  transition: none !important;
+  will-change: auto !important;
+  content-visibility: visible !important;
+  view-transition-name: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.shatter-piece, .shatter-shade, .shatter-glint, .shatter-star, .shatter-chip { position: absolute; will-change: transform, opacity; }
+.shatter-page { position: absolute; inset: 0; background: rgb(var(--bg-c)); }
+/* The header lets the page shine through its blur; without the blur it needs a denser fill. */
+.shatter-page .glass-surface { --glass-alpha: 0.94 !important; }
+.shatter-shade { filter: blur(16px); opacity: 0.45; }
+.shatter-shade > div { position: absolute; inset: 0; translate: 6px 18px; background: #000; }
+.shatter-glint { inset: 0; will-change: opacity; }
+.shatter-glint svg { display: block; }
+.shatter-star { width: 0; height: 0; }
+.shatter-star svg { position: absolute; left: -80px; top: -80px; max-width: none; }
+.shatter-chip { background: linear-gradient(150deg, #fff, rgb(200 232 230 / 0.35) 45%, rgb(var(--ray) / 0.8)); }

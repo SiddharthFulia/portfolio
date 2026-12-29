@@ -177,7 +177,8 @@ export function createStage({ el, games, start, theme, calm, onShow, onSettle, o
     [grab, 'pointerdown', down], [grab, 'pointermove', drag], [grab, 'pointerup', up], [grab, 'pointercancel', up],
     [grab, 'pointerenter', enter], [grab, 'pointerleave', leave],
   ]
-  if (!calm) on.push([window, 'scroll', scroll])
+  // 'still': the page is about to be copied, and WebGL only keeps a picture until it was shown.
+  if (!calm) on.push([window, 'scroll', scroll], [canvas, 'still', paint])
   on.forEach(([t, n, fn]) => t.addEventListener(n, fn, n === 'keydown' ? undefined : { passive: true }))
   measure(); io.observe(root); ro.observe(root)
 
