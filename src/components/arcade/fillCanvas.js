@@ -11,12 +11,14 @@ const MOST = 2.4e6 // pixels: a 4K window must not cost more than it shows
 
 export default function fillCanvas(canvas, onSize) {
   if (!canvas) return undefined
+  let told = false // a new drawing on the same canvas has to hear the size too
   const fit = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight
     if (!w || !h) return
     const k = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MOST / (w * h)))
     const across = Math.round(w * k), down = Math.round(h * k)
-    if (canvas.width === across && canvas.height === down) return
+    if (told && canvas.width === across && canvas.height === down) return
+    told = true
     canvas.width = across
     canvas.height = down
     canvas.getContext('2d').setTransform(across / w, 0, 0, down / h, 0, 0)
