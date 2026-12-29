@@ -14,8 +14,10 @@
 //   - Save/load track to localStorage under 'linerider-track'.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { Eraser, Move, Pencil } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import { Button } from '../../components/ui'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -548,12 +550,6 @@ export default function LineRider() {
       ctx.globalAlpha = 1
 
       ctx.restore()
-
-      // HUD
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, 26)
-      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px monospace'
-      const modeText = s.mode === 'edit' ? 'EDIT · ' + s.tool.toUpperCase() : 'RIDING'
-      ctx.fillText(`${modeText}  ·  LINES ${s.tracks.reduce((a,t)=>a+t.pts.length-1,0)}  ·  DISTANCE ${Math.floor(s.distance)}px  ·  BEST ${best}`, 10, 18)
     }
 
     const steps = fixedSteps()
@@ -566,12 +562,7 @@ export default function LineRider() {
     return () => cancelAnimationFrame(raf)
   }, [paused, status, best, saveBest, beep])
 
-  const toggleTool = () => {
-    const s = stateRef.current
-    const next = { draw: 'erase', erase: 'pan', pan: 'draw' }[s.tool]
-    s.tool = next
-    setTool(next)
-  }
+  const pickTool = (next) => { stateRef.current.tool = next; setTool(next) }
 
   return (
     <GameShell
@@ -609,24 +600,18 @@ export default function LineRider() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       footer={
-        <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          <button type="button" onClick={toggleTool} disabled={mode !== 'edit'}
-            className={`px-3 py-1.5 rounded-lg border ${tool === 'draw' ? 'bg-amber-500 text-black border-amber-300' : 'bg-white/5 border-white/20 text-ink-1'} disabled:opacity-40`}>
-            {{ draw: 'Drawing', erase: 'Erasing', pan: 'Panning' }[tool]}
-          </button>
-          {mode === 'edit' ? (
-            <button type="button" onClick={startPlay}
-              className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-bold border border-emerald-300">Play</button>
-          ) : (
-            <button type="button" onClick={stopPlay}
-              className="px-3 py-1.5 rounded-lg bg-rose-500 text-ink-1 font-bold border border-rose-300">Stop</button>
-          )}
-          <button type="button" onClick={clearTrack} disabled={mode !== 'edit'}
-            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">Clear</button>
-          <button type="button" onClick={seedTrack} disabled={mode !== 'edit'}
-            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">Seed demo track</button>
-          <button type="button" onClick={() => { saveTrack(); setSaved(true) }} disabled={mode !== 'edit'}
-            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">{saved ? 'Saved' : 'Save'}</button>
+        <div className="mt-3 grid gap-2 sm:max-w-xl">
+          <div className="game-tools" style={{ '--cols': 3 }}>
+            {[['draw', 'Draw', Pencil], ['erase', 'Erase', Eraser], ['pan', 'Move view', Move]].map(([id, name, Icon]) => (
+              <Button key={id} variant={tool === id ? 'tonal' : 'secondary'} aria-pressed={tool === id} disabled={mode !== 'edit'} icon={<Icon size={16} aria-hidden="true" />} onClick={() => pickTool(id)}>{name}</Button>
+            ))}
+          </div>
+          <div className="game-tools" style={{ '--cols': 4 }}>
+            {mode === 'edit' ? <Button variant="primary" onClick={startPlay}>Play</Button> : <Button variant="danger" onClick={stopPlay}>Stop</Button>}
+            <Button onClick={clearTrack} disabled={mode !== 'edit'}>Clear</Button>
+            <Button onClick={seedTrack} disabled={mode !== 'edit'}>Demo</Button>
+            <Button onClick={() => { saveTrack(); setSaved(true) }} disabled={mode !== 'edit'}>{saved ? 'Saved' : 'Save'}</Button>
+          </div>
         </div>
       }
       overlay={status === 'over' ? (
