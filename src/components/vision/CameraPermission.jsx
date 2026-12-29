@@ -4,12 +4,13 @@
 // only invoked when the user presses Start. Shows a designed denied state
 // with re-enable instructions when `error` is set.
 import { Button } from '../ui'
+import { Draw } from '../redesign/motion'
 
 // CSS/SVG outline illustrations — no image files.
 function HandOutline({ hue }) {
   return (
     <svg viewBox="0 0 120 120" className="w-24 h-24 sm:w-28 sm:h-28" fill="none" aria-hidden>
-      <path
+      <path data-draw
         d="M38 104c-6-8-16-24-19-33-2-6 6-10 10-5l8 10V34c0-7 10-7 10 0v28-40c0-7 11-7 11 0v38-34c0-7 11-7 11 0v36-26c0-7 10-7 10 0v40c0 10-4 18-9 24"
         stroke={hue} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity="0.9"
       />
@@ -21,12 +22,12 @@ function HandOutline({ hue }) {
 function FaceOutline({ hue }) {
   return (
     <svg viewBox="0 0 120 120" className="w-24 h-24 sm:w-28 sm:h-28" fill="none" aria-hidden>
-      <path
+      <path data-draw
         d="M60 18c20 0 32 14 32 34 0 8-2 14-4 19-3 8-12 27-28 27S35 79 32 71c-2-5-4-11-4-19 0-20 12-34 32-34Z"
         stroke={hue} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity="0.9"
       />
-      <path d="M44 56h2M74 56h2" stroke={hue} strokeWidth="4" strokeLinecap="round" />
-      <path d="M50 74c3 3 7 4 10 4s7-1 10-4" stroke={hue} strokeWidth="3" strokeLinecap="round" />
+      <path data-pop d="M44 56h2M74 56h2" stroke={hue} strokeWidth="4" strokeLinecap="round" />
+      <path data-draw d="M50 74c3 3 7 4 10 4s7-1 10-4" stroke={hue} strokeWidth="3" strokeLinecap="round" />
       <circle cx="60" cy="60" r="56" stroke="var(--line-strong, currentColor)" strokeWidth="1" opacity="0.25" strokeDasharray="4 6" />
     </svg>
   )
@@ -53,9 +54,11 @@ export default function CameraPermission({
         {error ? (
           <>
             <div className="mx-auto mb-4 grid place-items-center w-16 h-16 rounded-full border border-line-strong">
+              <Draw on={String(error)}>
               <svg viewBox="0 0 24 24" className="w-7 h-7" fill="none" stroke="var(--rose)" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                <path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /><path d="M2 2l20 20" />
+                <path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /><path data-draw d="M2 2l20 20" />
               </svg>
+              </Draw>
             </div>
             <h3 className="text-ink-1 font-semibold text-lg">{denied ? 'Camera blocked' : "Couldn't start"}</h3>
             <p className="text-ink-3 text-sm mt-2 leading-relaxed">{String(error)}</p>
@@ -74,7 +77,7 @@ export default function CameraPermission({
         ) : (
           <>
             <div className="mx-auto mb-3 grid place-items-center">
-              <Illustration hue={hue} />
+              <Draw><span className="contents"><Illustration hue={hue} /></span></Draw>
             </div>
             <h3 className="text-ink-1 font-semibold text-lg">{title}</h3>
             <p className="text-ink-3 text-sm mt-2 leading-relaxed">{note}</p>
