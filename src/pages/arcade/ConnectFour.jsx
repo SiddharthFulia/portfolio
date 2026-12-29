@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -353,16 +354,10 @@ export default function ConnectFour() {
   const difficultyLabel = depth <= 4 ? 'Easy' : depth <= 6 ? 'Medium' : depth <= 8 ? 'Hard' : 'Master'
 
   const overlay = winner ? (
-    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center pointer-events-none">
-      <div className="text-center">
-        <div className="text-4xl sm:text-5xl font-black mb-2"
-          style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          {winner === HUMAN ? 'You Win!' : winner === AI ? 'AI Wins' : 'Draw'}
-        </div>
-        <div className="text-ink-1/70 text-sm">Press Restart for another round</div>
-      </div>
+    <>
+      <GameOverlay won={winner === HUMAN} title={winner === HUMAN ? 'You win' : winner === AI ? 'The AI wins' : 'A draw'} stats={[['Your wins', wins.human], ['AI wins', wins.ai], ['Draws', wins.draws]]} action="Another round" onAction={() => resetGame(false)} />
       <Confetti active={winner === HUMAN} />
-    </div>
+    </>
   ) : null
 
   return (
@@ -374,6 +369,7 @@ export default function ConnectFour() {
       scoreLabel="Your wins"
       bestLabel="AI wins"
       trackBest={false}
+      levelLabel="Look-ahead"
       level={depth}
       status={status}
       soundOn={soundOn}
@@ -424,8 +420,8 @@ export default function ConnectFour() {
         <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
+              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· looks {depth} moves ahead</span></p>
             </div>
             <div className="w-full sm:w-56">
               <Slider min={2} max={9} value={depth} onChange={setDepth} accent="rose" />
@@ -436,7 +432,7 @@ export default function ConnectFour() {
               <Button variant="primary" onClick={() => resetGame(false)}>New game</Button>
             </div>
           </div>
-          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
             Alpha-beta minimax with iterative deepening + transposition table. At depth 8 the engine evaluates tens of thousands of positions per move — beating it requires forcing a double threat.
           </p>
         </div>

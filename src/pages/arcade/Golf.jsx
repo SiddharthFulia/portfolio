@@ -11,6 +11,7 @@
 // Drag-to-aim UI: drag from ball to set direction + power. Release to strike.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { fitBoard } from '../../components/arcade/fitBoard'
@@ -166,6 +167,7 @@ export default function Golf() {
   const [paused, setPaused] = useState(false)
   const [soundOn, setSoundOn] = useState(true)
   const [best, setBest] = useState(999)
+  const [record, setRecord] = useState(null)
 
   const audioRef = useRef(null)
   const beep = useCallback((f, d, t = 'sine', v = 0.05) => {
@@ -205,7 +207,7 @@ export default function Golf() {
   const reset = useCallback(() => {
     clearTimeout(nextHoleTimer.current)
     stateRef.current.totalStrokes = 0
-    setTotalStrokes(0); setStatus('playing')
+    setTotalStrokes(0); setStatus('playing'); setRecord(null)
     loadHole(0)
   }, [loadHole])
 
@@ -376,6 +378,7 @@ export default function Golf() {
             setStatus('won')
             if (s.totalStrokes < best) {
               setBest(s.totalStrokes)
+              setRecord({ label: 'New best round', was: best === 999 ? null : `${best} strokes` })
               try { localStorage.setItem('golf-best', String(s.totalStrokes)) } catch {}
             }
           }
@@ -486,10 +489,8 @@ export default function Golf() {
       ctx.globalAlpha = 1
 
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, 30)
-      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 14px monospace'
-      ctx.fillText(`HOLE ${s.holeIndex + 1}/9 · ${HOLES[s.holeIndex].name}`, 12, 20)
-      ctx.fillStyle = '#fff'
-      ctx.fillText(`PAR ${HOLES[s.holeIndex].par}  STROKES ${s.strokes}  TOTAL ${s.totalStrokes}`, W - 340, 20)
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 18px system-ui'
+      ctx.fillText(HOLES[s.holeIndex].name, 12, 20)
       ctx.restore()
     }
 
@@ -512,7 +513,9 @@ export default function Golf() {
       scoreLabel="Strokes"
       bestLabel="Best round"
       trackBest={false}
-      level={holeIdx + 1}
+      newBest={record}
+      levelLabel="Hole"
+      level={`${holeIdx + 1}/${HOLES.length}`}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
@@ -531,9 +534,8 @@ export default function Golf() {
         </>
       }
       controls={[
-        { key: 'Drag from ball', label: 'Pull back to aim + power' },
+        { key: 'Drag from ball', touch: 'Drag', label: 'Pull back to aim + power' },
         { key: 'Release', label: 'Strike ball' },
-        { key: 'Touch', label: 'Drag on mobile' },
       ]}
       rules={RULES}
       difficulty={shellDifficulty}
@@ -543,11 +545,7 @@ export default function Golf() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       overlay={status === 'won' ? (
-        <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
-          <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-400 bg-clip-text text-transparent">Tournament complete!</div>
-          <div className="text-ink-1/70 text-sm">Total {totalStrokes} strokes · Best {best === 999 ? '—' : best}</div>
-          <button type="button" onClick={reset} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Play again</button>
-        </div>
+        <GameOverlay won title="All nine holes played" stats={[['Strokes', totalStrokes], ['Best round', best === 999 ? '—' : best]]} action="Play again" onAction={reset} />
       ) : null}
     >
       <canvas

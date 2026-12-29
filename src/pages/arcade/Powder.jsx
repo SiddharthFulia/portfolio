@@ -30,10 +30,11 @@
 // Persistence:
 //   Save / load canvas as base64 to localStorage. Two slots.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { Slider } from '../../components/ui'
+import { strokeCells } from '../../components/arcade/strokeCells'
+import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -41,7 +42,7 @@ const RULES = [
   { heading: 'Controls', body: 'Left-click / drag — paint the currently selected material.\nRight-click / drag — erase.\nMaterial palette in the panel — pick one.\nBrush slider — 1-12 px paint radius.\nSpace pauses; R clears the grid.' },
   { heading: 'Materials', body: 'Sand — falls, piles at rest angle, displaces water.\nWater — falls, spreads sideways.\nFire — rises, decays with age, ignites plants/powder, evaporates water into steam.\nSteam — rises, occasionally condenses back into water.\nPlant — static, grows into adjacent damp cells.\nSalt — falls like sand, dissolves when touching water.\nWall — indestructible.\nPowder — lightweight sand, ignites on contact with fire.' },
   { heading: 'Interactions', body: 'Fire + water → steam. Steam ceiling → drops back as water. Salt + water → the salt dissolves. Fire + plant → plant burns. Fire + powder → explosive burn (fast propagation).' },
-  { heading: 'Persistence', body: 'You can save the current canvas as base64 to localStorage — two named slots. Handy for building a complex fire-water-plant scene once and reloading it whenever.' },
+  { heading: 'Saving', body: 'Save 1 and Save 2 keep two pictures in this browser. Build a scene of fire, water and plants once and load it whenever you like.' },
   { heading: 'Perf', body: 'The simulation writes to an ImageData buffer at 1 px-per-cell then blits once per frame with putImageData, scaled up by the browser for the visible view. That\'s vastly cheaper than 16,000 fillRect calls.' },
   { heading: 'Difficulty', body: 'Sim games don\'t really "get harder" — treat presets as sandbox modes. Easy = big brush, full palette, half-speed. Hard = tiny brush, small palette, 2× sim speed. Custom exposes brush size, gravity strength, palette breadth, and simulation speed.' },
 ]
@@ -79,6 +80,22 @@ const MATERIALS = [
 const MAT_BY_ID = MATERIALS.reduce((m, x) => { m[x.id] = x; return m }, {})
 
 const idx = (x, y) => y * COLS + x
+
+// What a visitor finds: sand running out of a funnel beside a pond with plants.
+function startScene(g) {
+  g.fill(EMPTY)
+  const put = (x0, y0, x1, y1, m) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) g[idx(x, y)] = m }
+  put(0, ROWS - 1, COLS - 1, ROWS - 1, WALL)
+  put(10, 60, 12, ROWS - 1, WALL)
+  put(72, 60, 74, ROWS - 1, WALL)
+  put(13, 74, 71, ROWS - 2, WATER)
+  for (const [x, h] of [[24, 10], [27, 17], [31, 7], [54, 13], [58, 20], [61, 9]]) put(x, ROWS - 1 - h, x + 1, ROWS - 2, PLANT)
+  for (let i = 0; i < 26; i++) {
+    put(92 + i, 14 + i, 94 + i, 15 + i, WALL)
+    put(150 - i, 14 + i, 152 - i, 15 + i, WALL)
+    if (i > 3) put(95 + i, 14 + i, 149 - i, 14 + i, SAND)
+  }
+}
 
 // Per-cell shading. Deterministic seed keeps still cells from flickering.
 function shade(mat, i, tick) {
@@ -121,11 +138,7 @@ export default function Powder() {
   const sfx = useMemo(() => getSfx(), [])
   useEffect(() => sfx.setEnabled(soundOn), [soundOn, sfx])
 
-  // Wall floor so materials don't fall off the bottom.
-  useEffect(() => {
-    const g = gridRef.current
-    for (let x = 0; x < COLS; x++) g[idx(x, ROWS - 1)] = WALL
-  }, [])
+  useEffect(() => { startScene(gridRef.current) }, [])
 
   // ── Render ──
   const paint = useCallback(() => {
@@ -361,14 +374,15 @@ export default function Powder() {
   const onDown = (e) => {
     e.preventDefault()
     const p = posFromEvent(e); if (!p) return
-    drawRef.current = { erase: e.button === 2 || e.ctrlKey }
+    drawRef.current = { erase: e.button === 2 || e.ctrlKey, at: p }
     paintBrush(p.x, p.y, drawRef.current.erase ? EMPTY : material)
   }
   const onMove = (e) => {
     if (!drawRef.current) return
     e.preventDefault()
     const p = posFromEvent(e); if (!p) return
-    paintBrush(p.x, p.y, drawRef.current.erase ? EMPTY : material)
+    for (const c of strokeCells(drawRef.current.at, p)) paintBrush(c.x, c.y, drawRef.current.erase ? EMPTY : material)
+    drawRef.current.at = p
   }
   const onUp = () => { drawRef.current = null }
 
@@ -380,6 +394,7 @@ export default function Powder() {
     for (let x = 0; x < COLS; x++) g[idx(x, ROWS - 1)] = WALL
     tickRef.current = 0
   }
+  const restart = () => { clearAll(); startScene(gridRef.current) }
   const saveCanvas = (slot = 1) => {
     try {
       const bin = String.fromCharCode.apply(null, gridRef.current)
@@ -416,7 +431,7 @@ export default function Powder() {
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
       onPause={() => setRunning(r => !r)}
-      onRestart={clearAll}
+      onRestart={restart}
       onModeRestart={() => {
         // Presets apply live — keep the drawing, but not a material the palette no longer has.
         if (!palette.some((m) => m.id === material) && material !== EMPTY) setMaterial(SAND)
@@ -469,8 +484,8 @@ export default function Powder() {
 
         <div className="w-full lg:w-72 shrink-0 space-y-3">
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Materials</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Materials</div>
+            <div className="game-tools">
               {palette.map((m) => {
                 const active = material === m.id
                 const [r, g, b] = m.base
@@ -479,7 +494,8 @@ export default function Powder() {
                     key={m.id}
                     type="button"
                     onClick={() => setMaterial(m.id)}
-                    className={`px-2 py-2 rounded-lg border text-xs flex items-center gap-2 transition-colors ${active ? 'bg-white/15 border-white/40 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
+                    aria-pressed={active}
+                    className="game-tool flex items-center gap-2"
                   >
                     <span
                       className="w-4 h-4 rounded-sm border border-white/20"
@@ -492,7 +508,8 @@ export default function Powder() {
               <button
                 type="button"
                 onClick={() => setMaterial(EMPTY)}
-                className={`px-2 py-2 rounded-lg border text-xs flex items-center gap-2 col-span-2 ${material === EMPTY ? 'bg-white/15 border-white/40 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
+                aria-pressed={material === EMPTY}
+                className="game-tool flex items-center gap-2 col-span-2"
               >
                 <span className="w-4 h-4 rounded-sm border border-white/20 bg-[#0b0b12]" />
                 <span>Eraser</span>
@@ -501,19 +518,21 @@ export default function Powder() {
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Canvas</div>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => saveCanvas(1)} className="px-3 py-2 rounded-lg font-semibold border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-xs">Save 1</button>
-              <button type="button" onClick={() => loadCanvas(1)} className="px-3 py-2 rounded-lg font-semibold border border-white/15 bg-white/5 hover:bg-white/10 text-xs">Load 1</button>
-              <button type="button" onClick={() => saveCanvas(2)} className="px-3 py-2 rounded-lg font-semibold border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-xs">Save 2</button>
-              <button type="button" onClick={() => loadCanvas(2)} className="px-3 py-2 rounded-lg font-semibold border border-white/15 bg-white/5 hover:bg-white/10 text-xs">Load 2</button>
-              <button type="button" onClick={clearAll} className="col-span-2 px-3 py-2 rounded-lg font-semibold border border-rose-400/40 bg-rose-500/15 text-rose-100 hover:bg-rose-500/25 text-xs">Clear canvas</button>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Canvas</div>
+            <div className="game-tools">
+              {[1, 2].map((n) => (
+                <Fragment key={n}>
+                  <Button onClick={() => saveCanvas(n)}>Save {n}</Button>
+                  <Button onClick={() => loadCanvas(n)}>Load {n}</Button>
+                </Fragment>
+              ))}
+              <Button variant="danger" className="col-span-2" onClick={clearAll}>Clear</Button>
             </div>
-            {flash && <div className="mt-2 text-[11px] text-emerald-300">{flash}</div>}
+            {flash && <div className="mt-2 text-xs text-emerald-300">{flash}</div>}
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Interactions</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Interactions</div>
             <ul className="space-y-1">
               <li>· fire + water → steam</li>
               <li>· water + salt → salt dissolves</li>

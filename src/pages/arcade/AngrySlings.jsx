@@ -17,6 +17,7 @@
 // Score: rubble points (each falling block) + unused birds bonus.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { fitBoard } from '../../components/arcade/fitBoard'
@@ -719,9 +720,6 @@ export default function AngrySlings() {
       })
       ctx.globalAlpha = 1
 
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, 26)
-      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px monospace'
-      ctx.fillText(`LEVEL ${level + 1}/10  ·  PIGS ${pigsLeft}  ·  BIRDS ${birdsLeft}  ·  SCORE ${score}`, 10, 18)
       ctx.restore()
     }
 
@@ -742,7 +740,7 @@ export default function AngrySlings() {
       category="Physics"
       score={score}
       best={best}
-      level={level + 1}
+      level={`${level + 1}/${LEVELS.length}`}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
@@ -761,9 +759,8 @@ export default function AngrySlings() {
         </>
       }
       controls={[
-        { key: 'Drag from sling', label: 'Aim + set power' },
+        { key: 'Drag from sling', touch: 'Drag', label: 'Aim + set power' },
         { key: 'Release', label: 'Launch bird' },
-        { key: 'Touch', label: 'Drag on mobile' },
       ]}
       rules={RULES}
       difficulty={shellDifficulty}
@@ -773,17 +770,9 @@ export default function AngrySlings() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       overlay={status === 'won' ? (
-        <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
-          <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-400 bg-clip-text text-transparent">All levels cleared!</div>
-          <div className="text-ink-1/70 text-sm">Score {score.toLocaleString()} · Best {best.toLocaleString()}</div>
-          <button type="button" onClick={reset} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Play again</button>
-        </div>
+        <GameOverlay won title="All levels cleared" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Play again" onAction={reset} />
       ) : status === 'over' ? (
-        <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
-          <div className="text-4xl font-bold text-rose-300">Out of birds!</div>
-          <div className="text-ink-1/70 text-sm">Score {score.toLocaleString()}</div>
-          <button type="button" onClick={() => loadLevel(level)} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Retry level</button>
-        </div>
+        <GameOverlay title="Out of birds" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Retry level" onAction={() => loadLevel(level)} />
       ) : null}
     >
       <canvas
