@@ -45,6 +45,13 @@ const Card = memo(function Card({ module: m, index, isFront, loaded }) {
   );
 });
 
+/* ── The dial: the drum seen from above, one mark per module ── */
+const arc = (i, n) => {
+  const [mid, half] = [90 - (i * 360) / n, 180 / n - 6.5];
+  const p = (a) => `${(50 + 42 * Math.cos((a * Math.PI) / 180)).toFixed(2)} ${(50 + 42 * Math.sin((a * Math.PI) / 180)).toFixed(2)}`;
+  return `M${p(mid - half)}A42 42 0 0 1 ${p(mid + half)}`;
+};
+
 const Cap = ({ d }) => (
   <svg aria-hidden="true" className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
     <path d={d < 0 ? 'M19 12H5m6-6-6 6 6 6' : 'M5 12h14m-6-6 6 6-6 6'} />
@@ -56,6 +63,7 @@ export default function ModuleWheel({ modules, title, switcher }) {
   const stage = useRef(null);
   const ring = useRef(null);
   const names = useRef(null);
+  const dial = useRef(null);
   const deck = useRef(null);
   const drum = useRef(null);
   const [front, setFront] = useState(Math.max(0, lastFront));
@@ -84,6 +92,7 @@ export default function ModuleWheel({ modules, title, switcher }) {
       dim = 1 - parseFloat(css.getPropertyValue('--aside'));
     };
     const onTurn = (at) => {
+      dial.current.style.transform = `rotateX(58deg) rotate(${((at * 360) / n).toFixed(2)}deg)`;
       plates.forEach((el, i) => {
         const d = i + n * Math.round((at - i) / n) - at;
         const a = Math.abs(d);
@@ -151,6 +160,16 @@ export default function ModuleWheel({ modules, title, switcher }) {
       <div ref={deck} className="mw-deck">
         <div className="mw-turn">
           {back}
+          <span aria-hidden="true" className="mw-dial">
+            <svg ref={dial} viewBox="0 0 100 100">
+              {modules.map((m, i) => (
+                <g key={m.id} stroke={m.hue}>
+                  <path d={arc(i, n)} />
+                  <path d={arc(i, n)} data-on={i === front || undefined} />
+                </g>
+              ))}
+            </svg>
+          </span>
           {next}
         </div>
         {switcher}

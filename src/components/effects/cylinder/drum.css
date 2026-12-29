@@ -252,6 +252,11 @@
 .mw .mw-key.mw-key:hover { border-color: var(--hue) !important; }
 .mw .mw-key.mw-key[data-pressed],
 .mw .mw-key.mw-key:active { transform: translateY(2px); box-shadow: 0 0 0 rgb(var(--ink-1-c) / 0.16); border-color: var(--hue) !important; }
+.mw-dial { width: 92px; height: 52px; perspective: 260px; display: grid; place-items: center; }
+.mw-dial svg { width: 92px; height: 92px; margin: -20px 0; overflow: visible; will-change: transform; }
+.mw-dial path { fill: none; stroke-width: 7; stroke-linecap: round; opacity: 0.32; }
+.mw-dial path + path { stroke-width: 13; opacity: 0; transition: opacity 240ms; }
+.mw-dial path[data-on] { opacity: 1; }
 
 @media (max-width: 767px) {
   .mw {
@@ -273,6 +278,7 @@
 @media (max-width: 380px) {
   .mw-deck { padding-inline: 16px; }
   .mw-turn { gap: 8px; }
+  .mw-dial, .mw-dial svg { width: 76px; }
 }
 
 /* ── Wheel or grid ── */
