@@ -36,13 +36,14 @@
 //   canvas needed — 36 tiles is trivial to render at 60fps.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Cloud, CloudRain, Coins, Droplets, Flower2, Leaf, Shovel, ShoppingBasket, Snowflake, Sprout, Sun, Trash2 } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'Grow crops, harvest them, sell them, buy more seeds. There\'s no fixed win state — best score is peak gold total. The clock only runs while the page is open.' },
-  { heading: 'Controls', body: 'Click a tool from the tool bar. Click a tile to apply it.\n⛏️ Hoe — tills grass into soil.\n💧 Watering — waters a tilled tile.\n🌱 Plant — sows selected seed on a watered tile.\n🧺 Harvest — picks a ripe crop into inventory.\n🗑️ Clear — returns any tile to grass.' },
+  { heading: 'Controls', body: 'Click a tool from the tool bar. Click a tile to apply it.\nHoe — tills grass into soil.\nWatering — waters a tilled tile.\nPlant — sows selected seed on a watered tile.\nHarvest — picks a ripe crop into inventory.\nClear — returns any tile to grass.' },
   { heading: 'Crops', body: 'Seven crops with their own season / cost / growth time / sell price:\nTomato (spring/summer) — 8 → 22 in 12 h.\nCorn (summer) — 12 → 36 in 18 h.\nWheat (spring/autumn) — 5 → 14 in 8 h.\nPumpkin (autumn) — 20 → 80 in 30 h.\nBlueberry (summer/autumn) — 14 → 40 in 20 h.\nCarrot (spring) — 6 → 18 in 10 h.\nSunflower (summer) — 10 → 30 in 14 h.' },
   { heading: 'Seasons', body: 'Spring → Summer → Autumn → Winter, each 5 in-game days. Winter is fallow (growth multiplier 0). Different crops only accept plants in their allowed seasons.' },
   { heading: 'Weather', body: 'Rolled once per in-game day. Sunny (default) — normal growth. Rain — automatically waters every tile that day. Cloudy — 15% slower growth.' },
@@ -80,25 +81,25 @@ const CROPS = {
 const CROP_IDS = Object.keys(CROPS)
 
 const SEASONS = [
-  { id: 'spring', name: 'Spring', tint: 'from-emerald-500/30 to-lime-500/10',   emoji: '🌸', grow: 1.0 },
-  { id: 'summer', name: 'Summer', tint: 'from-amber-500/30 to-orange-500/10',   emoji: '☀️', grow: 1.2 },
-  { id: 'autumn', name: 'Autumn', tint: 'from-orange-500/30 to-rose-500/10',    emoji: '🍂', grow: 0.9 },
-  { id: 'winter', name: 'Winter', tint: 'from-sky-500/30 to-slate-500/10',      emoji: '❄️', grow: 0 },
+  { id: 'spring', name: 'Spring', tint: 'from-emerald-500/30 to-lime-500/10',   Icon: Flower2, grow: 1.0 },
+  { id: 'summer', name: 'Summer', tint: 'from-amber-500/30 to-orange-500/10',   Icon: Sun, grow: 1.2 },
+  { id: 'autumn', name: 'Autumn', tint: 'from-orange-500/30 to-rose-500/10',    Icon: Leaf, grow: 0.9 },
+  { id: 'winter', name: 'Winter', tint: 'from-sky-500/30 to-slate-500/10',      Icon: Snowflake, grow: 0 },
 ]
 
 const WEATHERS = [
-  { id: 'sun',   name: 'Sunny',  emoji: '☀️',  waters: false, growMult: 1.0 },
-  { id: 'rain',  name: 'Rain',   emoji: '🌧️', waters: true,  growMult: 1.0 },
-  { id: 'cloud', name: 'Cloudy', emoji: '☁️',  waters: false, growMult: 0.85 },
+  { id: 'sun',   name: 'Sunny',  Icon: Sun,  waters: false, growMult: 1.0 },
+  { id: 'rain',  name: 'Rain',   Icon: CloudRain, waters: true,  growMult: 1.0 },
+  { id: 'cloud', name: 'Cloudy', Icon: Cloud,  waters: false, growMult: 0.85 },
 ]
 
 // Tools
 const TOOLS = [
-  { id: 'hoe',    name: 'Hoe',       icon: '⛏️', desc: 'Till grass → tillable soil' },
-  { id: 'water', name: 'Watering',   icon: '💧', desc: 'Water a tilled tile' },
-  { id: 'seed',   name: 'Plant',     icon: '🌱', desc: 'Plant selected seed on watered tile' },
-  { id: 'harvest',name: 'Harvest',   icon: '🧺', desc: 'Collect ripe crops → inventory' },
-  { id: 'sell',   name: 'Clear',     icon: '🗑️', desc: 'Return a tile to grass' },
+  { id: 'hoe',    name: 'Hoe',       Icon: Shovel, desc: 'Turns grass into soil' },
+  { id: 'water', name: 'Watering',   Icon: Droplets, desc: 'Waters tilled soil' },
+  { id: 'seed',   name: 'Plant',     Icon: Sprout, desc: 'Sows the picked seed on watered soil' },
+  { id: 'harvest',name: 'Harvest',   Icon: ShoppingBasket, desc: 'Collects ripe crops' },
+  { id: 'sell',   name: 'Clear',     Icon: Trash2, desc: 'Turns a tile back into grass' },
 ]
 
 const STORAGE_KEY = 'sid-farming-sim-v1'
@@ -327,7 +328,7 @@ export default function FarmingSim() {
         <div className="flex gap-6">
           <div className="flex flex-col">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Season</span>
-            <span className="text-lg font-bold text-emerald-300">{season.emoji} {season.name}</span>
+            <span className="text-lg font-bold text-emerald-300 inline-flex items-center gap-1.5"><season.Icon size={16} aria-hidden="true" />{season.name}</span>
           </div>
           <div className="flex flex-col">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Day</span>
@@ -335,7 +336,7 @@ export default function FarmingSim() {
           </div>
           <div className="flex flex-col">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Weather</span>
-            <span className="text-lg font-bold text-cyan-300">{weatherObj.emoji} {weatherObj.name}</span>
+            <span className="text-lg font-bold text-cyan-300 inline-flex items-center gap-1.5"><weatherObj.Icon size={16} aria-hidden="true" />{weatherObj.name}</span>
           </div>
         </div>
       }
@@ -365,8 +366,8 @@ export default function FarmingSim() {
                 className={`p-2 rounded-lg border text-xs flex flex-col items-center gap-0.5 transition-colors ${tool === tl.id ? 'bg-amber-500/25 border-amber-400/60 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
                 title={tl.desc}
               >
-                <span className="text-xl leading-none">{tl.icon}</span>
-                <span className="text-[10px]">{tl.name}</span>
+                <tl.Icon size={20} aria-hidden="true" />
+                <span className="text-xs">{tl.name}</span>
               </button>
             ))}
           </div>
@@ -382,7 +383,7 @@ export default function FarmingSim() {
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="flex items-center justify-between mb-2">
               <div className="text-[11px] uppercase tracking-widest text-ink-1/40">Seeds</div>
-              <span className="text-xs text-amber-300 font-mono">💰 {gold}g</span>
+              <span className="text-sm text-amber-300 font-mono inline-flex items-center gap-1.5"><Coins size={16} aria-hidden="true" />{gold}g</span>
             </div>
             <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
               {CROP_IDS.filter((id, i) => i < cfg.cropCount || seeds[id] > 0).map((id) => {
@@ -456,7 +457,7 @@ export default function FarmingSim() {
                 onClick={sellAll}
                 className="mt-2 w-full px-3 py-2 rounded-lg font-semibold border border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30 text-sm"
               >
-                Sell all → +{invTotal.value}g
+                Sell all for {invTotal.value}g
               </button>
             )}
           </div>
@@ -464,8 +465,8 @@ export default function FarmingSim() {
           <div className="p-3 rounded-xl bg-white/5 border border-line text-[11px] text-ink-1/60 leading-relaxed">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Loop</div>
             <ol className="list-decimal pl-4 space-y-0.5">
-              <li>Hoe grass → tilled soil</li>
-              <li>Water tilled → watered</li>
+              <li>Hoe the grass</li>
+              <li>Water the soil</li>
               <li>Plant a seed matching this season</li>
               <li>Wait — rain waters the whole field</li>
               <li>Harvest ripe crops, sell for gold</li>
@@ -504,7 +505,7 @@ function Tile({ tile, onClick, tool }) {
           filter: ready ? 'drop-shadow(0 0 8px rgba(251,191,36,0.6))' : `saturate(${0.4 + stage * 0.2})`,
         }}
       >
-        {crop?.icon || '🌱'}
+        {crop?.icon || <Sprout size={28} />}
       </span>
     )
   }
