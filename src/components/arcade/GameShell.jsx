@@ -52,6 +52,7 @@ import GameRules from './GameRules'
 import DifficultySelect from './DifficultySelect'
 import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
 import MediaPoster from '../redesign/media/MediaPoster'
+import { cardFrame } from './cardFrames'
 
 /* ── localStorage helpers ──────────────────────────────
  * All Codex high scores share a common `codex.*` namespace so we can
@@ -261,6 +262,7 @@ function UpNext({ games }) {
               title={g.title}
               alt={`${g.title} gameplay`}
               className="aspect-[8/5]"
+              frame={cardFrame(g.slug)}
             />
             <span className="block px-2 py-2 text-[11px] font-medium leading-tight text-ink-2 group-hover/next:text-ink-1 break-words">
               {g.title}
