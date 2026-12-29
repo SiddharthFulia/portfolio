@@ -42,7 +42,7 @@ export default function PhotoSpiral() {
 
   const empty = (
     <>
-      <div ref={room} className="ps-track" style={{ height: calm ? '100vh' : '290vh' }} />
+      <div ref={room} className="ps-track" style={{ height: calm ? '100vh' : 'calc(200vh + var(--nav-bottom) + 1.5rem)' }} />
       <div className="ps-end" />
     </>
   );

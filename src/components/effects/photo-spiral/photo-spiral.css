@@ -4,8 +4,10 @@
    stops position: sticky. clip cuts sideways overflow without that. */
 body:has(.ps-track:not([data-calm])) { overflow: clip visible !important; }
 
-/* Together 290vh: the placeholder in index.jsx holds the same room. */
-.ps-track { position: relative; height: 350vh; margin-bottom: -60vh; }
+/* The next section is pulled up over the stage, far enough to stand in its
+   resting place (where Skip goes) at the moment the stage lets go. Together
+   200vh and that offset: the placeholder in index.jsx holds the same room. */
+.ps-track { position: relative; height: 300vh; margin-bottom: calc(var(--nav-bottom) + 1.5rem - 100vh); }
 .ps-track[data-calm] { height: auto; margin-bottom: 0; }
 
 /* lvh, so that no gap opens under it when a phone's address bar goes away. */
@@ -38,20 +40,18 @@ body:has(.ps-track:not([data-calm])) { overflow: clip visible !important; }
   height: 60vmin;
   margin: -30vmin 0 0 -30vmin;
   opacity: 0;
-  background: radial-gradient(closest-side, rgb(244 63 94 / 0.5), rgb(244 63 94 / 0.36) 45%, rgb(217 70 239 / 0.16) 74%, transparent);
+  background: radial-gradient(closest-side, #fffaf0, #fff3da 24%, #ffd98f 46%, #f9a94a 60%, rgb(244 63 94 / 0.55) 74%, rgb(217 70 239 / 0.16) 86%, transparent);
   will-change: transform, opacity;
 }
-.ps-glow::before, .ps-glow::after { content: ""; position: absolute; inset: 14%; border-radius: 50%; }
-.ps-glow::before {
-  opacity: var(--amber, 1);
-  background: radial-gradient(closest-side, #ffc766, #f9b04a 45%, rgb(246 140 60 / 0.75) 72%, rgb(244 80 80 / 0));
+[data-theme="light"] .ps-glow { background: radial-gradient(closest-side, #fff 40%, #fff1d6 56%, rgb(255 205 140 / 0.7) 68%, rgb(255 214 190 / 0.25) 82%, transparent); }
+/* Where the light has cleared: the page again. The rim of the tube is at two thirds. */
+.ps-iris {
+  position: absolute;
+  inset: 17%;
+  opacity: 0;
+  background: radial-gradient(closest-side, var(--bg) 74%, rgb(var(--bg-c) / 0));
+  will-change: transform;
 }
-.ps-glow::after {
-  opacity: var(--white, 1);
-  background: radial-gradient(closest-side, #fffaf0, #fff3da 34%, rgb(255 226 168 / 0.75) 58%, rgb(255 200 110 / 0));
-}
-[data-theme="light"] .ps-glow, [data-theme="light"] .ps-glow::after { background: radial-gradient(closest-side, #fff 55%, rgb(255 255 255 / 0)); }
-[data-theme="light"] .ps-glow::before { background: none; }
 
 /* Keeps the words readable over any picture. */
 .ps-scrim {
@@ -130,5 +130,6 @@ body:has(.ps-track:not([data-calm])) { overflow: clip visible !important; }
 
 .ps-end { scroll-margin-top: calc(var(--nav-bottom) + 1.5rem); }
 .ps-end:focus { outline: none; }
-/* The next section slides over the last, empty stretch of the stage. */
+/* The next section lies over the end of the stage; engine.js shows it through
+   the opening. */
 .ps-end + * { position: relative; z-index: 1; }

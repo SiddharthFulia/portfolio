@@ -55,7 +55,7 @@ export default function Spiral() {
       if (wanted) return;
       wanted = true;
       import('./engine')
-        .then((m) => { if (wanted && !stop) stop = m.mount({ track: track.current, ...els.current }, { onFail: giveUp }); })
+        .then((m) => { if (wanted && !stop) stop = m.mount({ track: track.current, next: end.current.nextElementSibling, ...els.current }, { onFail: giveUp }); })
         .catch(() => { if (wanted) giveUp(); });
     };
     // Gives the context back soon after leaving, also when the page rests at the
@@ -98,7 +98,7 @@ export default function Spiral() {
     <>
       <section ref={track} className="ps-track" data-calm={calm || undefined} aria-labelledby="spiral-title">
         <div ref={el('stage')} className="ps-stage">
-          <div ref={el('glow')} className="ps-glow" aria-hidden />
+          <div ref={el('glow')} className="ps-glow" aria-hidden><div ref={el('iris')} className="ps-iris" /></div>
           {calm && <Still />}
           <div ref={el('host')} className="ps-host" aria-hidden />
           <div ref={el('scrim')} className="ps-scrim" aria-hidden />

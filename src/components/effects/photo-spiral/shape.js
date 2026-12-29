@@ -100,8 +100,9 @@ export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export const unit = (a) => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 export const OUT = 0.76; // progress at which you are through
+export const END = 0.8;  // and at which the stage lets go of the page
 
-// Camera for progress p, 0 at the mouth and OUT at the far end. `length` is
+// Camera for progress p, 0 at the mouth, OUT at the far end, END at most. `length` is
 // the tube, `tall` how upright the screen is (0 wide, 1 phone), `look` a small
 // turn of the head [x, y], `rise` 1 → 0 while the section is still arriving.
 export function camera(p, { length, tall, look, rise = 0 }) {
