@@ -63,34 +63,15 @@ const ModuleGrid = () => (
   </div>
 )
 
+const Title = () => (
+  <SplitHeading as="h1" className="font-semibold text-ink-1" text="Nine ways to *explore*" animateOnMount />
+)
+
+/* A drum to spin, or the plain grid. The title is part of both. */
 const Explore = () => (
   <div className="relative isolate min-h-screen bg-bg text-ink-1">
     <AmbientBackdrop hues={['var(--accent)', 'var(--cat-game)', 'var(--cat-tool)']} />
-    {/* ── Header ── */}
-    <header className="mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-12">
-      <SplitHeading
-        as="h1"
-        className="text-h1 font-semibold tracking-tight text-ink-1"
-        text="Nine ways to *explore*"
-        animateOnMount
-      />
-      <Reveal>
-        <p className="mt-5 max-w-2xl text-body text-ink-2 leading-relaxed">
-          Interactive live modules — Pokemon, rockets, food, memes, card games, and more.
-        </p>
-        <div className="mt-7">
-          <Link
-            to="/explore/pokedex"
-            className="inline-flex min-h-[44px] items-center rounded-full bg-accent px-6 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90"
-          >
-            Open Pokedex →
-          </Link>
-        </div>
-      </Reveal>
-    </header>
-
-    {/* ── Modules: a drum to spin, or the plain grid ── */}
-    <ModulePicker modules={MODULES} grid={<ModuleGrid />} />
+    <ModulePicker modules={MODULES} title={<Title />} grid={<ModuleGrid />} />
   </div>
 )
 

@@ -1,47 +1,83 @@
-/* ModuleWheel: cards on the outside of a large upright cylinder, seen from
-   slightly above. Every size follows from the card width --w. A card covers
-   18.6 degrees, so the radius is w / 0.32463 and the card's top and bottom
-   edges bend with the drum. */
-.drum {
-  --w: clamp(min(72vw, 340px), 36vw, 640px);
-  --h: calc(var(--w) * 0.58);
+/* ModuleWheel: the first screen of /explore. Every size follows from the height
+   of a picture, --h, which is what is left of the window. A card covers 18.6
+   degrees of the drum, so its radius is w / 0.32463 and the pictures bend. */
+.mw {
+  --h: clamp(190px, min(100svh - 456px, 26vw), 520px);
+  --w: calc(var(--h) * 16 / 9);
   --r: calc(var(--w) * 3.0804);
-  --cap: 112px;
-  --top: calc(var(--w) * 0.1);
+  --name: clamp(2.5rem, min(5.4vw, 9svh), 5.25rem);
+  --gap: min(39vw, 40rem);
+  --aside: 0.62;
+  --shade: 0.72;
   position: relative;
-  height: calc(var(--top) + var(--h) + var(--cap) + 20px);
-  overflow: hidden;
-  overflow: clip;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: max(100svh, 580px);
+  padding: calc(var(--nav-bottom) + clamp(10px, 2.6svh, 34px)) 0 clamp(16px, 3svh, 34px);
+  overflow-x: clip;
+}
+
+/* ── Light: the colour of the module in front ── */
+.mw-light { position: absolute; inset: 0 0 -120px; z-index: -1; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.mw-light i {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 150vmax;
+  height: 110vmax;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(closest-side, color-mix(in srgb, var(--hue) 34%, transparent), color-mix(in srgb, var(--hue) 13%, transparent) 42%, transparent);
+  opacity: 0;
+  transition: opacity 900ms var(--ease-out);
+}
+.mw-light i[data-on] { opacity: 1; }
+[data-theme="light"] .mw { --shade: 0.34; }
+[data-theme="light"] .mw-light i { background: radial-gradient(closest-side, color-mix(in srgb, var(--hue) 46%, transparent), color-mix(in srgb, var(--hue) 18%, transparent) 42%, transparent); }
+
+/* ── Title: large, and the drum passes in front of its feet ── */
+.mw-title { position: relative; padding: 0 16px; text-align: center; }
+.mw-title h1 {
+  font-size: clamp(3.3rem, min(8.4vw, 15svh), 8.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+
+/* ── The drum ── */
+.mw-stage {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(var(--h) * -0.075);
+  touch-action: pan-y pinch-zoom;
   overscroll-behavior-x: contain;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.drum {
+  --top: calc(var(--w) * 0.05);
+  position: relative;
+  height: calc(var(--top) + var(--h) + 40px);
   perspective: calc(var(--w) * 2.7);
   perspective-origin: 50% calc(var(--w) * -0.16);
-  touch-action: pan-y pinch-zoom;
-  cursor: grab;
 }
 /* While dragging the stage holds the pointer, so its cursor is the one shown.
-   The ring sets its own, or the change would restyle every drawing below it. */
-.drum[data-dragging] { cursor: grabbing; }
+   The ring sets its own, or the change would restyle everything below it. */
+.mw-stage { cursor: grab; }
+.mw-stage[data-dragging] { cursor: grabbing; }
 .drum-ring { cursor: grab; }
 
 .drum-ring,
 .drum-slot,
 .drum-card,
 .drum-art { transform-style: preserve-3d; }
-
-.drum-ring {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  will-change: transform;
-}
+.drum-ring { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; will-change: transform; }
 .drum-slot {
   position: absolute;
   top: var(--top);
   left: 50%;
   width: var(--w);
-  height: calc(var(--h) + var(--cap));
+  height: var(--h);
   margin-left: calc(var(--w) / -2);
   pointer-events: none;
 }
@@ -56,61 +92,231 @@
   -webkit-tap-highlight-color: transparent;
 }
 .drum-card:focus-visible { outline: none; } /* the ring is drawn on the curved edge below */
+.drum-card[aria-current] { cursor: pointer; }
 
-/* A piece of the curved surface: swung about the drum's axis to its angle. */
-.drum-strip,
-.drum-cap {
+/* A piece of the curved surface, swung about the drum's axis to its angle. It
+   reaches below the picture, where the rim with its marks runs. */
+.drum-art { position: absolute; inset: 0; display: block; }
+.drum-strip {
   position: absolute;
+  top: 0;
+  left: 50%;
+  width: calc(var(--w) / 8 + 2px); /* the overlap closes the seams */
+  height: calc(var(--h) + 24px);
+  margin-left: calc((var(--w) / 8 + 2px) / -2);
   transform: translateZ(calc(var(--r) * -1)) rotateY(var(--a)) translateZ(var(--r));
   backface-visibility: hidden;
   will-change: transform;
 }
-.drum-art { position: absolute; inset: 0 0 auto; height: var(--h); display: block; }
-.drum-strip {
-  top: 0;
-  height: 100%;
-  left: 50%;
-  width: calc(var(--w) / var(--n) + 0.8px); /* a hair of overlap closes the seams */
-  margin-left: calc((var(--w) / var(--n) + 0.8px) / -2);
-  overflow: hidden;
+.drum-strip > i { position: absolute; top: 0; left: 0; width: 100%; height: var(--h); }
+.drum-strip > i {
+  --wide: calc(var(--h) * 16 / 9);
+  background: #0a0a0c no-repeat;
+  background-size: var(--wide) 100%;
+  background-position: calc((var(--wide) - var(--w)) * -1 * var(--focus) - var(--w) * var(--j) / 8 + 1px) 0;
 }
-.drum-strip svg { display: block; width: 100%; height: 100%; color: var(--hue); }
-.drum-strip::after {
+.drum-strip:first-child > * { border-radius: 16px 0 0 16px; }
+.drum-strip:last-child > * { border-radius: 0 16px 16px 0; }
+/* the hairline around the picture */
+.drum-strip::before {
   content: "";
   position: absolute;
-  inset: 0;
-  border: 0 solid var(--line-strong);
+  z-index: 1;
+  inset: 0 0 24px;
+  border: 0 solid rgb(var(--line-c) / 0.18);
   border-block-width: 1px;
   transition: border-color 200ms;
 }
-.drum-strip:first-child, .drum-strip:first-child::after { border-radius: 14px 0 0 14px; }
-.drum-strip:last-child, .drum-strip:last-child::after { border-radius: 0 14px 14px 0; }
-.drum-strip:first-child::after { border-left-width: 1px; }
-.drum-strip:last-child::after { border-right-width: 1px; }
-.drum-card[aria-current]:hover .drum-strip::after { border-color: var(--hue); }
-.drum-card:focus-visible .drum-strip::after { border-color: var(--accent); border-block-width: 3px; }
-.drum-card:focus-visible .drum-strip:first-child::after { border-left-width: 3px; }
-.drum-card:focus-visible .drum-strip:last-child::after { border-right-width: 3px; }
+.drum-strip:first-child::before { border-left-width: 1px; border-radius: 16px 0 0 16px; }
+.drum-strip:last-child::before { border-right-width: 1px; border-radius: 0 16px 16px 0; }
+.drum-card[aria-current]:hover .drum-strip::before { border-color: var(--hue); }
+.drum-card:focus-visible .drum-strip::before { border-color: var(--accent); border-block-width: 3px; }
+.drum-card:focus-visible .drum-strip:first-child::before { border-left-width: 3px; }
+.drum-card:focus-visible .drum-strip:last-child::before { border-right-width: 3px; }
+/* the marks on the rim */
+.drum-strip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 9px;
+  background: repeating-linear-gradient(90deg, rgb(var(--ink-1-c) / 0.34) 0 1px, transparent 1px calc(var(--w) / 32));
+}
 
-/* Captions: two flat columns, each facing out at its own angle. */
-.drum-cap { top: calc(var(--h) + 14px); left: 50%; height: calc(var(--cap) - 14px); }
-.drum-cap-main { --a: -3.16deg; width: 66%; margin-left: -33%; }
-.drum-cap-side { --a: 6.32deg; width: 32%; margin-left: -16%; text-align: right; }
-.drum-arrow { transition: transform 300ms var(--ease-out), color 200ms; }
-.drum-card[aria-current]:hover .drum-arrow,
-.drum-card:focus-visible .drum-arrow { transform: translateX(4px); color: var(--accent); }
+/* ── Open: sits on the picture in front ── */
+.drum-open {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--h) * 0.055);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 16px 0 20px;
+  border-radius: 999px;
+  background: var(--hue);
+  color: #0c0b10;
+  font-size: 16px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translate3d(-22px, 8px, 10px) scale(0.92);
+  transition: opacity 180ms, transform 320ms var(--ease-out);
+}
+.drum-open svg { width: 19px; height: 19px; transition: transform 320ms var(--ease-out); }
+.drum[data-rest] .drum-card[aria-current] .drum-open { opacity: 1; transform: translate3d(-22px, 0, 10px); }
+.drum[data-rest] .drum-card[aria-current]:hover .drum-open,
+.drum[data-rest] .drum-card[aria-current]:focus-visible .drum-open { transform: translate3d(-22px, 0, 10px) scale(1.06); }
+.drum-card[aria-current]:hover .drum-open svg { transform: translateX(4px); }
 
 /* The surface turns away from the light towards both sides. */
+.drum::before,
 .drum::after {
   content: "";
   position: absolute;
-  inset: 0;
+  z-index: 1;
+  top: -12%;
+  bottom: -6%;
+  width: 30%;
   pointer-events: none;
-  background: linear-gradient(90deg, rgb(var(--bg-c) / 0.4), transparent 22%, transparent 78%, rgb(var(--bg-c) / 0.4));
 }
+.drum::before { left: 0; background: radial-gradient(100% 50% at 0 50%, rgb(var(--bg-c) / var(--shade)), transparent); }
+.drum::after { right: 0; background: radial-gradient(100% 50% at 100% 50%, rgb(var(--bg-c) / var(--shade)), transparent); }
+
+/* ── The names turn with the drum ── */
+.mw-names { position: relative; column-gap: var(--gap); height: calc(var(--name) * 1.16); margin-top: clamp(2px, 1svh, 12px); }
+.mw-name {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 30ch;
+  margin-left: -15ch;
+  font-size: var(--name);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.035em;
+  text-align: center;
+  white-space: nowrap;
+  color: rgb(var(--ink-1-c));
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+/* No inherited decoration: it would restyle the link on every frame its name moves. */
+.mw-name a { display: inline-block; color: inherit; text-decoration: none; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mw-facts { display: grid; padding: 0 24px; margin-top: clamp(2px, 0.8svh, 8px); }
+.mw-facts p {
+  grid-area: 1 / 1;
+  justify-self: center;
+  max-width: 62ch;
+  font-size: clamp(1rem, 1.25vw, 1.1875rem);
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+  color: rgb(var(--ink-2-c));
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 140ms, transform 0s 140ms;
+}
+.mw-facts p[data-on] { opacity: 1; transform: none; transition: opacity 420ms 60ms, transform 520ms 60ms var(--ease-out); }
+
+/* ── Deck: the arrow keys, the dial between them, and the view switch ── */
+.mw-deck {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+  max-width: 1200px;
+  margin: auto auto 0;
+  padding: clamp(10px, 1.8svh, 22px) 24px 0;
+}
+.mw-turn { grid-column: 2; display: flex; align-items: center; gap: 20px; }
+.mw-turn + * { grid-column: 3; justify-self: end; }
+.mw .mw-key.mw-key {
+  width: 52px;
+  min-width: 52px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 13px;
+  border-color: rgb(var(--ink-1-c) / 0.22) !important;
+  background: rgb(var(--surface-2-c)) !important;
+  color: rgb(var(--ink-1-c)) !important;
+  box-shadow: 0 4px 0 rgb(var(--ink-1-c) / 0.16);
+  transform: translateY(-2px);
+  transition: transform 110ms, box-shadow 110ms, border-color 180ms;
+}
+.mw .mw-key.mw-key:hover { border-color: var(--hue) !important; }
+.mw .mw-key.mw-key[data-pressed],
+.mw .mw-key.mw-key:active { transform: translateY(2px); box-shadow: 0 0 0 rgb(var(--ink-1-c) / 0.16); border-color: var(--hue) !important; }
 
 @media (max-width: 767px) {
-  .drum { --h: calc(var(--w) * 0.8); --cap: 120px; }
-  .drum-cap-main { --a: 0deg; width: 100%; margin-left: -50%; }
-  .drum-cap-side { display: none; }
+  .mw {
+    --h: clamp(180px, min(100svh - 438px, 84vw), 400px);
+    --w: min(84vw, calc(var(--h) * 1.25));
+    --name: clamp(2.2rem, 11vw, 3.4rem);
+    --gap: 96vw;
+    --aside: 0;
+  }
+  .mw-title { margin-top: auto; }
+  .mw-names { margin-top: clamp(2px, 4svh - 22px, 12px); }
+  .mw-stage { margin-top: calc(var(--h) * -0.02); }
+  .drum::before, .drum::after { width: 8%; }
+  .mw-title h1 { font-size: clamp(2.9rem, 15.4vw, 5.5rem); line-height: 0.94; }
+  .mw-deck { grid-template-columns: auto auto; justify-content: space-between; }
+  .mw-turn { grid-column: 1; gap: 14px; }
+  .mw-turn + * { grid-column: 2; }
+}
+@media (max-width: 380px) {
+  .mw-deck { padding-inline: 16px; }
+  .mw-turn { gap: 8px; }
+}
+
+/* ── Wheel or grid ── */
+.view-switch {
+  position: relative;
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgb(var(--surface-1-c) / 0.7);
+}
+.view-switch::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgb(var(--ink-1-c));
+  transition: transform 420ms var(--ease-out);
+}
+.view-switch[data-view="grid"]::before { transform: translateX(44px); }
+.view-switch .view-switch-btn.view-switch-btn {
+  position: relative;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent !important;
+}
+.view-switch-btn svg { width: 22px; height: 22px; }
+.view-switch .view-switch-btn[aria-pressed="true"] { color: rgb(var(--bg-c)) !important; }
+
+/* ── The grid ── */
+.mg { position: relative; max-width: 1248px; margin: 0 auto; padding: calc(var(--nav-bottom) + clamp(18px, 4svh, 44px)) 24px 96px; }
+.mg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 24px; }
+.mg-head .view-switch { margin-bottom: 0.35rem; }
+.mg h1 { font-size: clamp(3.3rem, min(7.4vw, 15svh), 7.5rem); line-height: 0.98; letter-spacing: -0.045em; }
+@media (max-width: 639px) {
+  .mg h1 { font-size: clamp(2.9rem, 15.4vw, 5.5rem); line-height: 0.94; }
 }
