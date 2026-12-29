@@ -23,6 +23,7 @@ import notify from '../../utils/notify'
 import useQueryState from '../../hooks/useQueryState'
 import { saveFile } from '../../lib/saveFile'
 import { resolveGlbUrl } from './MeshViewerCanvas'
+import { Arrive, Roll } from '../redesign/motion'
 
 const PAGE_SIZE_OPTIONS = ['10', '20', '30', '50', '100']
 const DEFAULT_PAGE_SIZE = 20
@@ -63,7 +64,7 @@ function StatusTag({ status }) {
     failed:     { color: 'error',      label: 'Failed' },
   }
   const meta = map[status] || { color: 'default', label: status || '—' }
-  return <Tag color={meta.color} className="!text-[10px] !uppercase !tracking-wider !m-0">{meta.label}</Tag>
+  return <Tag key={status} color={meta.color} className="mo-pop !text-[10px] !uppercase !tracking-wider !m-0">{meta.label}</Tag>
 }
 
 // Single library card. Click toggles the inputs panel so the user can
@@ -157,7 +158,7 @@ function MeshCard({ row, onView, onDelete }) {
           Live progress message included so a processing card answers
           "what's happening right now" without an extra modal hop. */}
       {open && (
-        <div className="border-t border-line bg-bg/40 px-3 py-2 text-[11px] font-mono space-y-1">
+        <div className="mo-unfold border-t border-line bg-bg/40 px-3 py-2 text-[11px] font-mono space-y-1">
           <div><span className="text-ink-3">jobId · </span>{row.jobId}</div>
           <div><span className="text-ink-3">created · </span>{row.createdAt}</div>
           {row.completedAt && (
@@ -198,6 +199,9 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
   })
   const [loading, setLoading]   = useState(true)
   const [error, setError]       = useState('')
+  // Which list is on screen: the old one dims while another one is fetched.
+  const query = `${statusFilter} ${page} ${pageSize}`
+  const [shown, setShown]       = useState(query)
   // Consecutive refresh failures — one friendly message at 5 instead of
   // failing silently forever; resets on the next successful refresh.
   const failsRef = useRef(0)
@@ -214,6 +218,7 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
       failsRef.current = 0
       setItems(Array.isArray(data?.items) ? data.items : [])
       setTotal(Number(data?.total || 0))
+      setShown(`${statusFilter} ${page} ${pageSize}`)
       // Deleting the last row of the last page leaves an empty page behind.
       if (data?.total > 0 && !data.items?.length && page > 1) setPage(Math.ceil(data.total / pageSize))
     }
@@ -269,12 +274,12 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
             Mesh library
           </h3>
           <span className="text-[10px] text-ink-3 font-mono">
-            {total.toLocaleString()} job{total === 1 ? '' : 's'}
+            <Roll quiet value={total.toLocaleString()} /> job{total === 1 ? '' : 's'}
           </span>
         </div>
-        <div className="flex items-center gap-1 flex-wrap">
+        <div data-mo-tabs="frame" className="flex items-center gap-1 flex-wrap">
           {STATUSES.map(s => (
-            <button key={s}
+            <button key={s} aria-pressed={statusFilter === s}
               onClick={() => { setStatusFilter(s); setPage(1) }}
               className={`max-sm:min-h-[44px] text-[10px] px-2 py-1 rounded-md border transition-colors ${
                 statusFilter === s
@@ -293,17 +298,18 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
 
       {loading && !items.length && <p className="text-xs text-ink-3">Loading…</p>}
       {!loading && !items.length && error && (
-        <p role="alert" className="text-xs text-accent-rose py-10 text-center">
+        <p role="alert" className="mo-rise text-xs text-accent-rose py-10 text-center">
           Couldn't load the library: {error}. Retrying in the background.
         </p>
       )}
       {!loading && !items.length && !error && (
-        <p className="text-xs text-ink-3 py-10 text-center">
+        <p className="mo-rise text-xs text-ink-3 py-10 text-center">
           No mesh jobs{statusFilter !== 'all' ? ` with status "${statusFilter}"` : ''} yet.
         </p>
       )}
 
-      <ul className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+      <Arrive how="photo" watch={items.map(r => r.jobId).join()}>
+      <ul data-mo-wait={(loading && shown !== query) || undefined} className="grid grid-cols-1 lg:grid-cols-2 gap-2">
         {items.map(row => (
           <MeshCard key={row.jobId}
             row={row}
@@ -311,6 +317,7 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
             onDelete={requestDelete} />
         ))}
       </ul>
+      </Arrive>
 
       <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-line">
         <Pagination
