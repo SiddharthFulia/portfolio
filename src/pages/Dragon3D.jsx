@@ -101,9 +101,8 @@ export default function Dragon3D() {
                 <div className="bg-surface-1 border border-line rounded-card overflow-hidden p-0">
                   <IslandFlyScene heightClass="h-[72vh]" />
                   <div className="px-5 py-4 text-[12px] text-ink-3 border-t border-line">
-                    Drag left / right to fly through the four stages — the original
-                    homepage island scene, kept here on /ai/3d so the new cinematic hero
-                    can lead the landing page.
+                    This island used to open the homepage. Stop at About, Projects or
+                    Contact and it takes you there.
                   </div>
                 </div>
               ),

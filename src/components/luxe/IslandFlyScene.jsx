@@ -8,29 +8,26 @@ import { Suspense, useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { HomeInfo, Loader } from "../index.js";
 import { Bird, Island, Plane, Sky } from "../../models/index.js";
+import GestureHint from "../ui/GestureHint";
 
 const STAGE_ROUTES = { 2: "/about", 3: "/projects", 4: "/contact" };
 const AUTO_NAV_DELAY = 3000;
 
+// Inside the Suspense: runs once the models are there.
+const Loaded = ({ onLoad }) => { useEffect(() => onLoad(true), [onLoad]); return null; };
+
 export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
   const [currentStage, setCurrentStage] = useState(1);
   const [isRotating, setIsRotating] = useState(false);
-  const [showHint, setShowHint] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const sectionRef = useRef(null);
+  const swayRef = useRef(null); // turns with the hint, around the island's own middle
   const [navProgress, setNavProgress] = useState(0);
   const navigate = useNavigate();
   const timerRef = useRef(null);
   const progressRef = useRef(null);
   const stageRef = useRef(currentStage);
   stageRef.current = currentStage;
-
-  useEffect(() => {
-    if (isRotating && showHint) setShowHint(false);
-  }, [isRotating, showHint]);
-
-  useEffect(() => {
-    const t = setTimeout(() => setShowHint(false), 8000);
-    return () => clearTimeout(t);
-  }, []);
 
   // Auto-navigate timer when stopped on a stage with a route
   useEffect(() => {
@@ -79,7 +76,7 @@ export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
   const route = STAGE_ROUTES[currentStage];
 
   return (
-    <section className={`luxe-card relative w-full ${heightClass} overflow-hidden`}>
+    <section ref={sectionRef} className={`luxe-card relative w-full ${heightClass} overflow-hidden`}>
       <div className="absolute top-6 left-0 right-0 z-10 flex items-center justify-center px-4">
         {currentStage && <HomeInfo currentStage={currentStage} />}
       </div>
@@ -97,14 +94,16 @@ export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
 
           <Bird />
           <Sky isRotating={isRotating} />
-          <Island
-            isRotating={isRotating}
-            setIsRotating={setIsRotating}
-            setCurrentStage={setCurrentStage}
-            position={islandPosition}
-            rotation={[0.1, 4.7077, 0]}
-            scale={islandScale}
-          />
+          <group ref={swayRef} position={islandPosition}>
+            <Island
+              isRotating={isRotating}
+              setIsRotating={setIsRotating}
+              setCurrentStage={setCurrentStage}
+              rotation={[0.1, 4.7077, 0]}
+              scale={islandScale}
+            />
+          </group>
+          <Loaded onLoad={setLoaded} />
           <Plane
             isRotating={isRotating}
             position={biplanePosition}
@@ -114,20 +113,17 @@ export default function IslandFlyScene({ heightClass = "h-[72vh]" }) {
         </Suspense>
       </Canvas>
 
-      {showHint && (
-        <div className="absolute bottom-24 left-0 right-0 z-10 flex justify-center pointer-events-none px-4">
-          <div
-            className="flex items-center gap-3 bg-white/90 backdrop-blur-sm px-5 py-3 rounded-lg shadow-sm animate-bounce max-w-[90vw]"
-            style={{ animationDuration: "2s" }}
-          >
-            <div className="text-sm text-gray-700">
-              <span className="font-semibold">Drag left or right</span> to explore
-              <br />
-              <span className="text-gray-600 text-xs">Stop at each station to learn more</span>
-            </div>
-          </div>
-        </div>
-      )}
+      <GestureHint
+        id="island-fly"
+        of={sectionRef}
+        steps={["drag-x", "keys"]}
+        over
+        className="!bottom-12"
+        say="Drag left or right, or use the arrow keys, to fly around the island. Stop at a station and it takes you to that page."
+        sayTouch="Drag left or right to fly around the island. Stop at a station and it takes you to that page."
+        ready={loaded}
+        act={(_, x) => { if (swayRef.current) swayRef.current.rotation.y = x * 0.16; }}
+      />
 
       {route && !isRotating && navProgress > 0 && (
         <div className="absolute bottom-12 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-2 pointer-events-none">
