@@ -5,13 +5,13 @@
 // details on card click. Sprites are pulled from GitHub CDN — pokeapi
 // itself doesn't serve them.
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useCallback, useMemo } from 'react'
 import { Input, Tag, Progress, Modal, Segmented } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
-import { Button } from '../ui'
+import { AutoLoad, Bone, useAutoLoad, useReveal } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
-import { Arrive, Draw, Result, Roll } from '../redesign/motion'
+import { Draw, Result, Roll } from '../redesign/motion'
 import { fetchPokemonList, fetchPokemonDetail } from '../../api/nasa'
 
 const TYPE_COLORS = {
@@ -26,32 +26,25 @@ const STAT_LABELS = { hp: 'HP', attack: 'ATK', defense: 'DEF', 'special-attack':
 
 const spriteUrl = (id) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`
 
+const GEN_MAP = { 'Gen 1': [1, 151], 'Gen 2': [152, 251], 'Gen 3': [252, 386], 'All': [1, 386] }
+
 const Pokedex = () => {
-  const [pokemon, setPokemon] = useState([])
   const [selected, setSelected] = useState(null)
   const [detail, setDetail] = useState(null)
-  const [loading, setLoading] = useState(true)
   const [detailLoading, setDetailLoading] = useState(false)
   const [search, setSearch] = useState('')
   const [gen, setGen] = useState('Gen 1')
-  const [visible, setVisible] = useState(48)
-  const [error, setError] = useState(null)
   const [detailError, setDetailError] = useState(null)
 
-  const GEN_MAP = { 'Gen 1': [1, 151], 'Gen 2': [152, 251], 'Gen 3': [252, 386], 'All': [1, 386] }
-
-  useEffect(() => {
-    let cancelled = false
-    setLoading(true)
-    const [start, end] = GEN_MAP[gen] || [1, 151]
-    fetchPokemonList({ limit: end - start + 1, offset: start - 1 }).then(({ data, error: err }) => {
-      if (cancelled) return
-      setError(err)
-      if (data?.results) setPokemon(data.results.map((p, i) => ({ ...p, id: start + i })))
-      setLoading(false)
-    })
-    return () => { cancelled = true }
-  }, [gen])
+  const feed = useAutoLoad({
+    key: gen,
+    load: async ({ signal }) => {
+      const [start, end] = GEN_MAP[gen]
+      const { data, error } = await fetchPokemonList({ limit: end - start + 1, offset: start - 1 }, { signal })
+      return data?.results ? { items: data.results.map((p, i) => ({ ...p, id: start + i })), done: true } : { error: error || 'No answer' }
+    },
+  })
+  const pokemon = feed.items
 
   const loadDetail = useCallback(async (id) => {
     setSelected(id)
@@ -74,6 +67,7 @@ const Pokedex = () => {
     }
     return list
   }, [pokemon, search])
+  const shown = useReveal(filtered, { key: `${feed.key}|${search}`, step: 48, from: feed })
 
   return (
     <div className="space-y-6">
@@ -84,13 +78,13 @@ const Pokedex = () => {
           prefix={<SearchOutlined className="text-ink-3" />}
           allowClear size="large"
           value={search}
-          onChange={e => { setSearch(e.target.value); setVisible(48) }}
+          onChange={e => setSearch(e.target.value)}
           className="flex-1"
         />
         <Segmented
           options={['Gen 1', 'Gen 2', 'Gen 3', 'All']}
           value={gen}
-          onChange={v => { setGen(v); setVisible(48) }}
+          onChange={setGen}
           size="large"
         />
       </div>
@@ -102,22 +96,19 @@ const Pokedex = () => {
         <span className="text-ink-3">
           <Roll quiet value={filtered.length} /> of <Roll quiet value={pokemon.length} /> in {gen}
         </span>
-        {error && <span className="min-w-0 tone-rose [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
-      {loading && !pokemon.length ? (
-        <div className="flex justify-center py-14">
-          <LuxeLoader variant="orbital" size="lg" label="Waking Pokemon…" />
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
-          <p className="text-ink-2 text-sm">{error ? 'The Pokedex did not load. Pick a generation to try again.' : `No Pokemon match "${search}".`}</p>
-        </div>
-      ) : (
-        <>
-          <Arrive watch={filtered.slice(0, visible)}>
-          <div data-mo-wait={loading} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3">
-            {filtered.slice(0, visible).map(p => (
+      <AutoLoad
+        feed={shown} unit={['Pokemon', 'Pokemon']} first={24}
+        className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3"
+        skeleton={<div className="flex flex-col items-center gap-1.5 p-2"><Bone className="h-16 w-16 !rounded-full" /><Bone className="h-2 w-8" /><Bone className="h-3 w-16 max-w-full" /></div>}
+        empty={
+          <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
+            <p className="text-ink-2 text-sm">{`No Pokemon match "${search}".`}</p>
+          </div>
+        }
+      >
+            {shown.items.map(p => (
               <AnimatedCard key={p.id} onClick={() => loadDetail(p.id)} tiltAmount={12}
                 className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors">
                 <div className="px-1 py-2 text-center sm:px-2">
@@ -128,18 +119,7 @@ const Pokedex = () => {
                 </div>
               </AnimatedCard>
             ))}
-          </div>
-          </Arrive>
-
-          {visible < filtered.length && (
-            <div className="flex justify-center pt-2">
-              <Button variant="secondary" onClick={() => setVisible(v => v + 48)}>
-                Show more ({filtered.length - visible} remaining)
-              </Button>
-            </div>
-          )}
-        </>
-      )}
+      </AutoLoad>
 
       {/* Detail modal */}
       <Modal open={!!selected} onCancel={() => { setSelected(null); setDetail(null) }} footer={null} width={440} centered destroyOnClose>

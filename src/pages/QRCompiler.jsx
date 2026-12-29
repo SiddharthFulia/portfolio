@@ -15,7 +15,7 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { Segmented, Switch, Tooltip, InputNumber, Input, Progress, Upload } from 'antd'
-import { Slider, Button } from '../components/ui'
+import { AutoLoad, Bone, Slider, Button, useAutoLoad } from '../components/ui'
 import {
   ScanOutlined, ThunderboltFilled, ReloadOutlined, DownloadOutlined,
   UploadOutlined, InfoCircleOutlined, CheckCircleFilled, CloseCircleFilled,
@@ -36,7 +36,7 @@ import VisionStudio from '../components/qr/VisionStudio'
 import useQueryState from '../hooks/useQueryState'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { cssVar } from '../components/redesign/theme'
-import { Arrive, Roll, play } from '../components/redesign/motion'
+import { Roll, play } from '../components/redesign/motion'
 import { beforeSweep } from '../components/qr/sweep'
 
 // URL-safe slug helpers for the top-level tab + payload kind. Segmented
@@ -939,23 +939,17 @@ export default function QRCompiler() {
   const drawnRef  = useRef([])     // what the picture on screen was made of
   const sweepRef  = useRef(null)   // small chart
 
-  // History — BE-backed. `history` mirrors the caller's rows from
-  // /api/qr-saves; refreshHistory refetches. `saving` disables the
-  // Save-to-Library button while a request is in flight.
-  const [history, setHistory] = useState([])
-  const [historyLoading, setHistoryLoading] = useState(false)
-  const [historyErr, setHistoryErr] = useState('')
+  // History — BE-backed: the caller's rows from /api/qr-saves. `saving`
+  // disables the Save-to-Library button while a request is in flight.
+  const saves = useAutoLoad({
+    key: 'saves', size: 30,
+    load: async ({ page, limit }) => {
+      const data = await listQrSaves({ limit, offset: (page - 1) * limit })
+      return { items: data?.items || [], total: data?.total }
+    },
+  })
+  const { refresh: refreshHistory } = saves
   const [saving, setSaving] = useState(false)
-  const refreshHistory = useCallback(async () => {
-    setHistoryLoading(true); setHistoryErr('')
-    try {
-      const data = await listQrSaves({ limit: 30 })
-      setHistory(Array.isArray(data?.items) ? data.items : [])
-    } catch (e) {
-      setHistoryErr(e.message || 'Could not load library')
-    } finally { setHistoryLoading(false) }
-  }, [])
-  useEffect(() => { refreshHistory() }, [refreshHistory])
 
   // Canvas size — responsive within 320..640
   const [pxSize, setPxSize] = useState(520)
@@ -1447,7 +1441,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
   const deleteHistory = async (id) => {
     try {
       await deleteQrSave(id)
-      setHistory((prev) => prev.filter((h) => h.id !== id))
+      saves.remove(id)
       notice.success('Deleted')
     } catch (e) { notice.error(e.message || 'Could not delete') }
   }
@@ -1455,7 +1449,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
     try {
       const res = await patchQrSave(id, { public: next })
       const isPublic = res?.item?.public ?? next
-      setHistory((prev) => prev.map((h) => h.id === id ? { ...h, public: isPublic } : h))
+      saves.change(id, { public: isPublic })
       notice.success(isPublic ? 'Now public' : 'Now private')
     } catch (e) { notice.error(e.message || 'Could not update') }
   }
@@ -2242,7 +2236,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
               </FieldHelp>
             </div>
             <div className='flex gap-2'>
-              <Button variant='ghost' icon={<ReloadOutlined />} loading={historyLoading} onClick={refreshHistory}>
+              <Button variant='ghost' icon={<ReloadOutlined />} onClick={() => refreshHistory()}>
                 Refresh
               </Button>
               <Button variant='primary' loading={saving} disabled={!payload || saving} onClick={saveToLibrary}>
@@ -2250,19 +2244,16 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
               </Button>
             </div>
           </div>
-          {historyErr && (
-            <div className='mo-unfold text-sm text-rose-brand bg-rose-brand/10 border border-rose-brand/30 rounded-lg px-3 py-2 mb-3'>
-              {historyErr}
-            </div>
-          )}
-          {!historyLoading && !history.length && !historyErr && (
-            <div className='text-sm text-ink-2 py-6 text-center'>
-              Nothing saved yet. Hit "Save current" or "Save to my library" (in the Export panel) to create your first shareable QR.
-            </div>
-          )}
-          <Arrive watch={history.map((h) => h.id).join()}>
-          <div data-mo-wait={historyLoading || undefined} className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
-            {history.map((h) => (
+          <AutoLoad
+            feed={saves} unit={['QR code', 'QR codes']} first={3} className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'
+            skeleton={<div className='space-y-2.5 p-3'><Bone className='h-2.5 w-1/5' /><Bone className='h-3.5 w-3/5' /><Bone className='h-3 w-full' /><Bone className='h-6 w-4/5' /></div>}
+            empty={
+              <div className='text-sm text-ink-2 py-6 text-center'>
+                Nothing saved yet. Hit "Save current" or "Save to my library" (in the Export panel) to create your first shareable QR.
+              </div>
+            }
+          >
+            {saves.items.map((h) => (
               <div key={h.id} className='glass-surface rounded-card p-3 flex flex-col gap-2 group'>
                 <div className='flex items-start justify-between gap-2'>
                   <div className='min-w-0'>
@@ -2311,8 +2302,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
                 </div>
               </div>
             ))}
-          </div>
-          </Arrive>
+          </AutoLoad>
         </div>
       </div>
 

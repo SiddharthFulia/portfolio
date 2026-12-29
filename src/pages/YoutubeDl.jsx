@@ -12,7 +12,7 @@ import { ytdlCreate, ytdlStatus, ytdlList, ytdlDelete, ytdlFileUrl } from '../ap
 import useQueryState from '../hooks/useQueryState'
 import { sseSupported, watchJobEvents, pollBeside } from '../lib/jobWatcher'
 import { notice } from '../lib/notice'
-import { Button, WorkerPulse, WorkerWait } from '../components/ui'
+import { AutoLoad, Bone, Button, WorkerPulse, WorkerWait, useAutoLoad } from '../components/ui'
 import { useWorkerBusy } from '../hooks/useWorkerStatus'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
@@ -73,8 +73,6 @@ export default function YoutubeDl() {
   const [worker, setWorker] = useQueryState('worker', 'home', { allowed: ['home', 'cobalt'] })
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
-  const [listError, setListError] = useState(false)
-  const [history, setHistory] = useState([])
   // Job IDs submitted from THIS browser. Persisted in localStorage so a
   // refresh shows the user's own in-flight downloads without surfacing
   // jobs submitted by anyone else who happens to hit the BE.
@@ -82,35 +80,35 @@ export default function YoutubeDl() {
   // Remembers which terminal job IDs we've already toasted about so a
   // re-poll after refresh doesn't spam a fresh toast for each.
   const notifiedRef = useRef(new Set())
-  const bootedRef = useRef(false)
 
   useEffect(() => { document.title = 'YouTube Downloader · Sid' }, [])
 
   // Persist tracked IDs.
   useEffect(() => { saveTracked(trackedIds) }, [trackedIds])
 
-  // The full history list (everybody's recent jobs) — we cross-reference
-  // against trackedIds to know which rows are "ours".
-  const loadHistory = async () => {
-    const { data, error } = await ytdlList(30)
-    setListError(!!error)
-    if (error) return   // keep what is on screen; the next poll tries again
-    const items = Array.isArray(data?.items) ? data.items : []
-    setHistory(items)
-    // No toasts on terminal transitions — the job card flips to its
-    // "Save" / "Failed + Retry" state visually, which is enough signal.
-    // Still mark notified so any future logic that depends on it works.
-    for (const j of items) {
-      if (!trackedIds.includes(j.id)) continue
-      if (notifiedRef.current.has(j.id)) continue
-      if (j.status === 'completed' || j.status === 'failed') {
-        notifiedRef.current.add(j.id)
+  // This browser's jobs, newest first — we cross-reference against trackedIds
+  // to know which rows are "ours".
+  const feed = useAutoLoad({
+    key: 'downloads', size: 30, maxSize: 1000, live: (j) => j.status === 'queued' || j.status === 'processing',
+    load: async ({ page, limit }) => {
+      const { data, error } = await ytdlList({ page, limit })
+      if (error) return { error }
+      const items = Array.isArray(data?.items) ? data.items : []
+      // No toasts on terminal transitions — the job card flips to its
+      // "Save" / "Failed + Retry" state visually, which is enough signal.
+      // Still mark notified so any future logic that depends on it works.
+      for (const j of items) {
+        if (!trackedIds.includes(j.id)) continue
+        if (j.status === 'completed' || j.status === 'failed') notifiedRef.current.add(j.id)
       }
-    }
-  }
+      return { items, total: data?.total }
+    },
+  })
+  const { items: history, refresh } = feed
+  const loadHistory = () => refresh()
 
   useEffect(() => {
-    if (!bootedRef.current) { bootedRef.current = true; loadHistory() }
+    const poll = () => refresh({ quiet: true })
     // Faster polling while we have an in-flight job; slow down once
     // everything's terminal so we don't hammer the BE for no reason.
     // When SSE is available we also subscribe to each in-flight job's
@@ -122,12 +120,12 @@ export default function YoutubeDl() {
     let pingId = null
     const ping = () => {
       if (pingId) clearTimeout(pingId)
-      pingId = setTimeout(loadHistory, 300)
+      pingId = setTimeout(poll, 300)
     }
     const subs = (inFlight.length && sseSupported())
       ? inFlight.map(j => watchJobEvents(j.id, ping)).filter(Boolean)
       : []
-    const stopPolling = inFlight.length ? pollBeside(subs, loadHistory, 1000, 15000) : pollBeside([], loadHistory, 4000, 4000)
+    const stopPolling = inFlight.length ? pollBeside(subs, poll, 1000, 15000) : pollBeside([], poll, 4000, 4000)
     return () => {
       stopPolling()
       if (pingId) clearTimeout(pingId)
@@ -596,17 +594,20 @@ export default function YoutubeDl() {
                   </div>
                 )
               })()}
-              {listError && (
+              {feed.stale && (
                 <p role='alert' className='py-3 text-xs text-rose-brand text-center'>Couldn&apos;t load the list. Trying again…</p>
               )}
-              {!history.length && !listError && (
-                <div className='py-6 text-center'>
-                  <VideoCameraOutlined aria-hidden className='text-2xl text-ink-3 mb-1.5' />
-                  <p className='text-xs text-ink-3'>Nothing yet — paste a YouTube link above.</p>
-                </div>
-              )}
-              <Arrive how='right' watch={history.map((j) => j.id).join()}>
-              <ul className='space-y-2'>
+              <div className='lg:-mx-2 lg:max-h-[70vh] lg:overflow-y-auto lg:px-2' data-lenis-prevent>
+              <AutoLoad
+                feed={feed} as='ul' how='right' unit={['download', 'downloads']} first={4} className='space-y-2'
+                skeleton={<div className='space-y-2 p-3'><Bone className='h-2.5 w-1/4' /><Bone className='h-3 w-4/5' /><Bone className='h-2.5 w-1/3' /></div>}
+                empty={
+                  <div className='py-6 text-center'>
+                    <VideoCameraOutlined aria-hidden className='text-2xl text-ink-3 mb-1.5' />
+                    <p className='text-xs text-ink-3'>Nothing yet — paste a YouTube link above.</p>
+                  </div>
+                }
+              >
                 {history.map(j => (
                   <li key={j.id} className='rounded-lg border border-line bg-bg/40 p-3 hover:border-line-strong transition-colors'>
                     <div className='flex items-center justify-between gap-2 mb-1'>
@@ -644,8 +645,8 @@ export default function YoutubeDl() {
                     </div>
                   </li>
                 ))}
-              </ul>
-              </Arrive>
+              </AutoLoad>
+              </div>
             </div>
           </aside>
         </div>

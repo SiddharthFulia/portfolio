@@ -31,7 +31,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Upload, Progress, Tag } from 'antd'
-import { Button } from '../ui'
+import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 import {
   InboxOutlined, ExperimentOutlined, ThunderboltFilled,
   ReloadOutlined, DownloadOutlined, DeleteOutlined,
@@ -128,19 +128,14 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
 
   // Gallery — filtered on the BE side by source_kind=tattoo. See
   // api/qrSaves.js + the qrSaves controller.
-  const [gallery, setGallery] = useState([])
-  const [galleryLoading, setGalleryLoading] = useState(false)
-  const [galleryError, setGalleryError] = useState('')
-  const refreshGallery = async () => {
-    setGalleryLoading(true); setGalleryError('')
-    try {
-      const data = await listQrSaves({ limit: 30, source_kind: 'tattoo' })
-      setGallery(Array.isArray(data?.items) ? data.items : [])
-    } catch (e) {
-      setGalleryError(e.message || 'Could not load gallery')
-    } finally { setGalleryLoading(false) }
-  }
-  useEffect(() => { refreshGallery() }, [])
+  const gallery = useAutoLoad({
+    key: 'tattoo', size: 30,
+    load: async ({ page, limit }) => {
+      const data = await listQrSaves({ limit, offset: (page - 1) * limit, source_kind: 'tattoo' })
+      return { items: data?.items || [], total: data?.total }
+    },
+  })
+  const { refresh: refreshGallery } = gallery
 
   // ─── Upload wiring ────────────────────────────────────────────
   const uploadProps = {
@@ -395,7 +390,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
   const deleteGalleryItem = async (id) => {
     try {
       await deleteQrSave(id)
-      setGallery((prev) => prev.filter((g) => g.id !== id))
+      gallery.remove(id)
       notice.success('Deleted')
     } catch (e) { notice.error(e.message || 'Could not delete') }
   }
@@ -726,25 +721,21 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
           <Button
             variant='ghost'
             icon={<ReloadOutlined />}
-            loading={galleryLoading}
-            onClick={refreshGallery}>
+            onClick={() => refreshGallery()}>
             Refresh
           </Button>
         </div>
 
-        {galleryError && (
-          <div className='text-sm text-rose-brand bg-rose-brand/10 border border-rose-brand/30 rounded-lg px-3 py-2 mb-3'>
-            {galleryError}
-          </div>
-        )}
-        {!galleryLoading && !gallery.length && !galleryError && (
-          <div className='text-sm text-ink-2 py-6 text-center'>
-            Nothing saved yet. Analyze a tattoo above, then hit "Save this tattoo QR".
-          </div>
-        )}
-        <Arrive watch={gallery.map((g) => g.id).join()}>
-        <div data-mo-wait={galleryLoading || undefined} className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
-          {gallery.map((g) => (
+        <AutoLoad
+          feed={gallery} unit={['tattoo QR', 'tattoo QRs']} first={3} className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'
+          skeleton={<div className='space-y-2.5 p-3'><Bone className='h-2.5 w-1/5' /><Bone className='h-3.5 w-3/5' /><Bone className='h-3 w-full' /><Bone className='h-6 w-2/5' /></div>}
+          empty={
+            <div className='text-sm text-ink-2 py-6 text-center'>
+              Nothing saved yet. Analyze a tattoo above, then hit "Save this tattoo QR".
+            </div>
+          }
+        >
+          {gallery.items.map((g) => (
             <div key={g.id} className='luxe-card p-3 flex flex-col gap-2'>
               <div className='flex items-start justify-between gap-2'>
                 <div className='min-w-0'>
@@ -795,8 +786,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
               </div>
             </div>
           ))}
-        </div>
-        </Arrive>
+        </AutoLoad>
       </div>
     </div>
   )

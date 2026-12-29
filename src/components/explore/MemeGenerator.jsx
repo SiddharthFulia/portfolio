@@ -8,13 +8,12 @@
 // The template list comes from api.imgflip.com/get_memes via the sid-be
 // proxy; 100 stable slugs, sorted by popularity.
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Input, Modal, message } from 'antd'
 import { SearchOutlined, DownloadOutlined, CopyOutlined, EditOutlined } from '@ant-design/icons'
-import { Button } from '../ui'
-import { LuxeLoader } from '../loaders'
+import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
 import AnimatedCard from './AnimatedCard'
-import { Arrive, Roll, play } from '../redesign/motion'
+import { Roll, play } from '../redesign/motion'
 import { fetchMemes } from '../../api/nasa'
 
 // Render a captioned meme onto a <canvas> at native resolution.
@@ -70,31 +69,27 @@ function drawMeme(canvas, img, top, bottom) {
   paint(bottom, bottomY)
 }
 
+const loadMemes = async ({ signal }) => {
+  const { data, error } = await fetchMemes({}, { signal })
+  return data?.data?.memes ? { items: data.data.memes, done: true } : { error: error || 'No templates' }
+}
+
 const MemeGenerator = () => {
-  const [memes, setMemes] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const feed = useAutoLoad({ key: 'templates', load: loadMemes })
+  const memes = feed.items
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState(null)
   const [topText, setTopText] = useState('')
   const [bottomText, setBottomText] = useState('')
-  const [visible, setVisible] = useState(24)
   const [imgFailed, setImgFailed] = useState(false)
 
   const imgRef = useRef(null)
   const canvasRef = useRef(null)
 
-  useEffect(() => {
-    fetchMemes().then(({ data, error }) => {
-      if (data?.data?.memes) setMemes(data.data.memes)
-      else if (error) setError(error)
-      setLoading(false)
-    })
-  }, [])
-
-  const filtered = search
+  const filtered = useMemo(() => (search
     ? memes.filter(m => m.name.toLowerCase().includes(search.toLowerCase()))
-    : memes
+    : memes), [memes, search])
+  const shown = useReveal(filtered, { key: search, from: feed })
 
   // Re-render the meme canvas whenever text or template changes.
   const render = useCallback(() => {
@@ -143,7 +138,7 @@ const MemeGenerator = () => {
         prefix={<SearchOutlined className="text-ink-3" />}
         allowClear size="large"
         value={search}
-        onChange={e => { setSearch(e.target.value); setVisible(24) }}
+        onChange={e => setSearch(e.target.value)}
       />
       <p className="text-xs text-ink-3 -mt-3">
         Pick any template, add top and bottom captions, then download the finished PNG.
@@ -151,22 +146,19 @@ const MemeGenerator = () => {
 
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="text-ink-3"><Roll quiet value={filtered.length} /> templates</span>
-        {error && <span className="min-w-0 tone-rose [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
-      {loading ? (
-        <div className="flex justify-center py-14">
-          <LuxeLoader variant="cosmos" size="lg" label="Loading templates…" />
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
-          <p className="text-ink-2 text-sm">No templates match that filter.</p>
-        </div>
-      ) : (
-        <>
-          <Arrive how="photo" watch={filtered.slice(0, visible)}>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-            {filtered.slice(0, visible).map(m => (
+      <AutoLoad
+        feed={shown} how="photo" unit={['template', 'templates']}
+        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
+        skeleton={<><Bone className="aspect-square w-full !rounded-none" /><div className="space-y-1.5 p-2"><Bone className="h-3 w-3/4" /><Bone className="h-2 w-1/3" /></div></>}
+        empty={
+          <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
+            <p className="text-ink-2 text-sm">No templates match that filter.</p>
+          </div>
+        }
+      >
+            {shown.items.map(m => (
               <AnimatedCard key={m.id} tiltAmount={10} onClick={() => openEditor(m)}
                 className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors">
                 <div className="relative">
@@ -184,17 +176,7 @@ const MemeGenerator = () => {
                 </div>
               </AnimatedCard>
             ))}
-          </div>
-          </Arrive>
-          {visible < filtered.length && (
-            <div className="flex justify-center pt-2">
-              <Button variant="secondary" onClick={() => setVisible(v => v + 24)}>
-                Show more ({filtered.length - visible} remaining)
-              </Button>
-            </div>
-          )}
-        </>
-      )}
+      </AutoLoad>
 
       {/* Editor modal */}
       <Modal

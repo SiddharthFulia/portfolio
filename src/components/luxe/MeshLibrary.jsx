@@ -1,6 +1,5 @@
-// MeshLibrary — paginated grid of every mesh-generation job on the
-// account. Mirrors VideoCombiner's Library tab: antd Pagination with
-// pageSizeOptions + custom-up-to-1000 InputNumber, status filter chips,
+// MeshLibrary — grid of every mesh-generation job on the account, filled
+// while scrolling. Mirrors VideoCombiner's Library tab: status filter chips,
 // per-row card with thumbnail (reference image if present), prompt,
 // engine + params, download button for the generated GLB, and a click
 // to expand the full param set.
@@ -11,12 +10,11 @@
 // 2s when any job is in flight, slows to 15s otherwise.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Modal, Pagination, InputNumber, Progress, Tag } from 'antd'
+import { Modal, Progress, Tag } from 'antd'
 import { notice } from '../../lib/notice'
 import { sseSupported, watchJobEvents, pollBeside } from '../../lib/jobWatcher'
 import {
-  DownloadOutlined, DeleteOutlined, ReloadOutlined,
-  CheckOutlined, EyeOutlined,
+  DownloadOutlined, DeleteOutlined, ReloadOutlined, EyeOutlined,
 } from '@ant-design/icons'
 import { listMeshJobs, deleteMeshJob } from '../../api/ai'
 import notify from '../../utils/notify'
@@ -25,10 +23,10 @@ import { saveFile } from '../../lib/saveFile'
 import { resolveGlbUrl } from './MeshViewerCanvas'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { CountLine } from '../redesign/ui/CountRoll'
-import { Arrive } from '../redesign/motion'
+import { AutoLoad, Bone, useAutoLoad } from '../ui'
 
-const PAGE_SIZE_OPTIONS = ['10', '20', '30', '50', '100']
-const DEFAULT_PAGE_SIZE = 20
+const PAGE_SIZE = 20
+const isLiveRow = (r) => r.status === 'queued' || r.status === 'processing'
 const STATUSES = [
   { key: 'all', label: 'All' },
   { key: 'queued', label: 'Queued' },
@@ -41,27 +39,6 @@ function fmtBytes(n) {
   if (!n) return '—'
   const mb = n / (1024 * 1024)
   return mb < 1 ? `${(n / 1024).toFixed(0)} KB` : `${mb.toFixed(1)} MB`
-}
-
-function PageSizeStrip({ pageSize, setPageSize }) {
-  const [draft, setDraft] = useState(pageSize)
-  useEffect(() => { setDraft(pageSize) }, [pageSize])
-  const apply = () => {
-    const n = Math.max(1, Math.min(1000, parseInt(draft, 10) || pageSize))
-    setPageSize(n)
-  }
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className="text-[10px] uppercase tracking-wider text-ink-3">Custom</span>
-      <InputNumber size="small" min={1} max={1000} value={draft}
-        onChange={setDraft} onPressEnter={apply}
-        style={{ width: 80 }} />
-      <button onClick={apply}
-        className="max-sm:min-h-[44px] text-[10px] px-2 py-1 rounded border border-gray-700 hover:border-gray-500 text-ink-2 inline-flex items-center">
-        <CheckOutlined />
-      </button>
-    </span>
-  )
 }
 
 function StatusTag({ status }) {
@@ -194,45 +171,26 @@ function MeshCard({ row, onView, onDelete }) {
 }
 
 export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
-  const [items, setItems]       = useState([])
-  const [total, setTotal]       = useState(0)
-  // Pagination + status filter mirrored to URL so refresh keeps the
-  // user on the same page of the library (e.g. "page 3 of failed jobs").
-  // Prefixed keys (libPage / libPageSize / libStatus) avoid collisions
-  // with parent state on the same route (Dragon3D's `tab`, etc.).
-  const [page, setPage]         = useQueryState('libPage',     1, { parse: Number })
-  const [pageSize, setPageSize] = useQueryState('libPageSize', DEFAULT_PAGE_SIZE, { parse: Number })
+  // Status filter mirrored to URL so refresh keeps it. The prefix (libStatus)
+  // avoids collisions with parent state on the same route (Dragon3D's `tab`, etc.).
   const [statusFilter, setStatusFilter] = useQueryState('libStatus', 'all', {
     allowed: ['all', 'queued', 'processing', 'completed', 'failed'],
   })
-  const [loading, setLoading]   = useState(true)
-  const [error, setError]       = useState('')
-  // Which list is on screen: the old one dims while another one is fetched.
-  const query = `${statusFilter} ${page} ${pageSize}`
-  const [shown, setShown]       = useState(query)
   // Consecutive refresh failures — one friendly message at 5 instead of
   // failing silently forever; resets on the next successful refresh.
   const failsRef = useRef(0)
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    const { data, error: err } = await listMeshJobs({ status: statusFilter, page, pageSize })
-    setLoading(false)
-    setError(err || '')
-    if (err) {
-      failsRef.current += 1
+  const feed = useAutoLoad({
+    key: statusFilter, id: (r) => r.jobId, size: PAGE_SIZE, live: isLiveRow, maxSize: 1000, again: refreshKey,
+    load: async ({ page, limit }) => {
+      const { data, error } = await listMeshJobs({ status: statusFilter, page, pageSize: limit })
+      failsRef.current = error ? failsRef.current + 1 : 0
       if (failsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
-    } else {
-      failsRef.current = 0
-      setItems(Array.isArray(data?.items) ? data.items : [])
-      setTotal(Number(data?.total || 0))
-      setShown(`${statusFilter} ${page} ${pageSize}`)
-      // Deleting the last row of the last page leaves an empty page behind.
-      if (data?.total > 0 && !data.items?.length && page > 1) setPage(Math.ceil(data.total / pageSize))
-    }
-  }, [statusFilter, page, pageSize])
-
-  useEffect(() => { load() }, [load, refreshKey])
+      return error ? { error } : { items: Array.isArray(data?.items) ? data.items : [], total: Number(data?.total || 0) }
+    },
+  })
+  const { items, refresh } = feed
+  const total = feed.total ?? 0
+  const load = useCallback(() => refresh({ quiet: true }), [refresh])
 
   // Auto-poll: fast when anything's in flight, slower otherwise. This
   // way the library acts as the live-jobs feed too — no separate panel.
@@ -240,7 +198,7 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
   // stream and refresh (debounced) on every event — so the fast interval
   // can relax from 2s → 15s; it stays only as a safety net.
   useEffect(() => {
-    const live = items.filter(r => r.status === 'queued' || r.status === 'processing')
+    const live = items.filter(isLiveRow)
     const anyLive = live.length > 0
     let pingId = null
     const ping = () => {
@@ -268,7 +226,7 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
         const { error } = await deleteMeshJob(row.jobId)
         if (error) { notice.error(error); return }
         notify.success('Deleted')
-        load()
+        feed.remove(row.jobId)
       },
     })
   }
@@ -284,52 +242,35 @@ export default function MeshLibrary({ onPickRow, refreshKey = 0 }) {
           <CountLine count={total} unit={['job', 'jobs']} />
         </div>
         <div className="flex min-w-0 items-center gap-2 flex-wrap">
-          <CategoryRail small label="Mesh status" options={STATUSES} value={statusFilter} onChange={(s) => { setStatusFilter(s); setPage(1) }} />
-          <button onClick={load}
+          <CategoryRail small label="Mesh status" options={STATUSES} value={statusFilter} onChange={(s) => setStatusFilter(s)} />
+          <button onClick={() => refresh()}
             className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded-md border border-line hover:border-gray-700 text-ink-2 inline-flex items-center gap-1">
             <ReloadOutlined /> Refresh
           </button>
         </div>
       </div>
 
-      {loading && !items.length && <p className="text-xs text-ink-3">Loading…</p>}
-      {!loading && !items.length && error && (
-        <p role="alert" className="mo-rise text-xs text-accent-rose py-10 text-center">
-          Couldn't load the library: {error}. Retrying in the background.
-        </p>
-      )}
-      {!loading && !items.length && !error && (
-        <p className="mo-rise text-xs text-ink-3 py-10 text-center">
-          No mesh jobs{statusFilter !== 'all' ? ` with status "${statusFilter}"` : ''} yet.
-        </p>
-      )}
-
-      <Arrive how="photo" watch={items.map(r => r.jobId).join()}>
-      <ul data-mo-wait={(loading && shown !== query) || undefined} className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+      <AutoLoad
+        feed={feed} as="ul" how="photo" className="grid grid-cols-1 lg:grid-cols-2 gap-2" first={6} unit={['job', 'jobs']}
+        skeleton={
+          <div className="flex flex-col gap-3 p-3 sm:flex-row">
+            <Bone className="aspect-square w-full shrink-0 sm:w-32" />
+            <div className="flex-1 space-y-2"><Bone className="h-3 w-1/4" /><Bone className="h-3 w-full" /><Bone className="h-3 w-2/3" /><Bone className="h-5 w-1/2" /></div>
+          </div>
+        }
+        empty={
+          <p className="mo-rise text-xs text-ink-3 py-10 text-center">
+            No mesh jobs{statusFilter !== 'all' ? ` with status "${statusFilter}"` : ''} yet.
+          </p>
+        }
+      >
         {items.map(row => (
           <MeshCard key={row.jobId}
             row={row}
             onView={onPickRow}
             onDelete={requestDelete} />
         ))}
-      </ul>
-      </Arrive>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-line">
-        <Pagination
-          current={page}
-          pageSize={pageSize}
-          total={total}
-          showSizeChanger
-          pageSizeOptions={PAGE_SIZE_OPTIONS}
-          size="small"
-          showQuickJumper
-          showTotal={(t, [a, b]) => `${a}-${b} of ${t.toLocaleString()}`}
-          onChange={(p, s) => { setPage(p); if (s !== pageSize) setPageSize(s) }}
-          onShowSizeChange={(_p, s) => { setPageSize(s); setPage(1) }}
-        />
-        <PageSizeStrip pageSize={pageSize} setPageSize={(n) => { setPageSize(n); setPage(1) }} />
-      </div>
+      </AutoLoad>
     </div>
   )
 }

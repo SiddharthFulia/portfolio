@@ -13,13 +13,12 @@
 // — a static CDN with SVG + PNG in every ratio. Emoji flag is also
 // available on each country and shown as a fallback in the card.
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { Input, Select, Tag, Modal, Descriptions, Statistic, Segmented } from 'antd'
 import { SearchOutlined, GlobalOutlined } from '@ant-design/icons'
-import { Button } from '../ui'
-import { LuxeLoader } from '../loaders'
+import { AutoLoad, Bone, useAutoLoad, useReveal } from '../ui'
 import AnimatedCard from './AnimatedCard'
-import { Arrive, Roll } from '../redesign/motion'
+import { Roll } from '../redesign/motion'
 import { fetchCountries } from '../../api/nasa'
 
 const REGIONS = ['All', 'Africa', 'Americas', 'Asia', 'Europe', 'Oceania']
@@ -67,44 +66,24 @@ const normalise = (raw) => {
   })
 }
 
+const codeOf = (c) => c.cca3 || c.name?.common
+
+// Try the BE proxy first; if it returns the deprecation error (or
+// any non-array), fall back to the mledoze dataset on jsDelivr.
+const loadCountries = async ({ signal }) => {
+  const { data } = await fetchCountries({}, { signal })
+  if (Array.isArray(data) && data.length > 0) return { items: normalise(data), done: true }
+  const res = await fetch(MLEDOZE_URL, { headers: { Accept: 'application/json' }, signal })
+  return res.ok ? { items: normalise(await res.json()), done: true } : { error: 'Could not load country data' }
+}
+
 const CountryExplorer = () => {
-  const [countries, setCountries] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const feed = useAutoLoad({ key: 'world', load: loadCountries, id: codeOf })
+  const countries = feed.items
   const [search, setSearch] = useState('')
   const [region, setRegion] = useState('All')
   const [sortBy, setSortBy] = useState('name')
   const [selected, setSelected] = useState(null)
-  const [visible, setVisible] = useState(60)
-
-  useEffect(() => {
-    let cancelled = false
-    ;(async () => {
-      setLoading(true)
-      setError(null)
-
-      // Try the BE proxy first; if it returns the deprecation error (or
-      // any non-array), fall back to the mledoze dataset on jsDelivr.
-      let list = null
-      try {
-        const { data } = await fetchCountries()
-        if (Array.isArray(data) && data.length > 0) list = data
-      } catch {}
-
-      if (!list) {
-        try {
-          const res = await fetch(MLEDOZE_URL, { headers: { Accept: 'application/json' } })
-          if (res.ok) list = await res.json()
-        } catch (e) {
-          if (!cancelled) setError('Could not load country data')
-        }
-      }
-      if (cancelled) return
-      setCountries(normalise(list || []))
-      setLoading(false)
-    })()
-    return () => { cancelled = true }
-  }, [])
 
   const filtered = useMemo(() => {
     let list = [...countries]
@@ -124,6 +103,7 @@ const CountryExplorer = () => {
     })
     return list
   }, [countries, search, region, sortBy])
+  const shown = useReveal(filtered, { key: `${search}|${region}|${sortBy}`, step: 60, from: feed })
 
   // Neighbour lookup (cca3 → country) for the detail modal.
   const byCca3 = useMemo(() => {
@@ -143,18 +123,18 @@ const CountryExplorer = () => {
           prefix={<SearchOutlined className="text-ink-3" />}
           allowClear size="large"
           value={search}
-          onChange={e => { setSearch(e.target.value); setVisible(60) }}
+          onChange={e => setSearch(e.target.value)}
           className="flex-1"
         />
         <Select
           value={region}
-          onChange={v => { setRegion(v); setVisible(60) }}
+          onChange={setRegion}
           size="large" style={{ minWidth: 140 }}
           options={REGIONS.map(r => ({ value: r, label: r }))}
         />
         <Select
           value={sortBy}
-          onChange={v => { setSortBy(v); setVisible(60) }}
+          onChange={setSortBy}
           size="large" style={{ minWidth: 170 }}
           options={[
             { value: 'name', label: 'Sort · A → Z' },
@@ -172,23 +152,26 @@ const CountryExplorer = () => {
           <GlobalOutlined className="mr-1.5" />
           <Roll quiet value={filtered.length} /> of {countries.length} countries
         </span>
-        {error && <span className="min-w-0 tone-rose [overflow-wrap:anywhere]">{error}</span>}
       </div>
 
       {/* Grid */}
-      {loading ? (
-        <div className="flex justify-center py-16">
-          <LuxeLoader variant="cosmos" size="lg" label="Loading world atlas…" />
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
-          <p className="text-ink-2 text-sm">No countries match that filter.</p>
-        </div>
-      ) : (
-        <>
-          <Arrive watch={filtered.slice(0, visible)}>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {filtered.slice(0, visible).map(c => (
+      <AutoLoad
+        feed={shown} unit={['country', 'countries']} first={20}
+        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"
+        skeleton={
+          <div className="p-3">
+            <div className="mb-2 flex items-center gap-2"><Bone className="h-7 w-10" /><Bone className="h-3 flex-1" /></div>
+            <Bone className="h-2.5 w-1/2" />
+            <div className="mt-2.5 flex justify-between"><Bone className="h-3 w-10" /><Bone className="h-3 w-12" /></div>
+          </div>
+        }
+        empty={
+          <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
+            <p className="text-ink-2 text-sm">No countries match that filter.</p>
+          </div>
+        }
+      >
+            {shown.items.map(c => (
               <AnimatedCard key={c.cca3 || c.name?.common} tiltAmount={8} onClick={() => setSelected(c)}
                 className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] p-3 hover:border-white/20 transition-colors">
                 <div className="mb-2 flex flex-col items-start gap-1.5 min-[380px]:flex-row min-[380px]:items-center min-[380px]:gap-2">
@@ -207,18 +190,7 @@ const CountryExplorer = () => {
                 </div>
               </AnimatedCard>
             ))}
-          </div>
-          </Arrive>
-
-          {visible < filtered.length && (
-            <div className="flex justify-center pt-2">
-              <Button variant="secondary" onClick={() => setVisible(v => v + 60)}>
-                Show more ({filtered.length - visible} remaining)
-              </Button>
-            </div>
-          )}
-        </>
-      )}
+      </AutoLoad>
 
       {/* Detail modal */}
       <Modal

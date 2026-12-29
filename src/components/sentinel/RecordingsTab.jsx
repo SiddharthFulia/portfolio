@@ -2,19 +2,17 @@
 // the synced replay (B4's page). Every card gets a Delete per the
 // contract's "every session/recording has Delete" rule.
 
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Modal } from 'antd'
 import {
   PlayCircleOutlined, DeleteOutlined, TeamOutlined, FireOutlined,
   ClockCircleOutlined, VideoCameraOutlined, ReloadOutlined,
 } from '@ant-design/icons'
-import Button from '../ui/Button'
-import LuxeLoader from '../loaders/LuxeLoader'
+import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 import { notice } from '../../lib/notice'
 import { listRecordings, deleteRecording } from './api'
 import { fmtDuration } from './constants'
-import { Arrive, Roll } from '../redesign/motion'
+import { Roll } from '../redesign/motion'
 
 const fmtDate = (iso) => {
   if (!iso) return '—'
@@ -25,30 +23,18 @@ const fmtDate = (iso) => {
   } catch { return String(iso) }
 }
 
-const PAGE = 60
+const PAGE = 24
 
 export default function RecordingsTab() {
-  const [items, setItems] = useState(null)
-  const [failed, setFailed] = useState(false)
-  const [hasMore, setHasMore] = useState(false)
-  const [busy, setBusy] = useState(false)
-
-  const load = async (offset = 0) => {
-    setBusy(true)
-    try {
-      const rows = await listRecordings(PAGE, offset)
-      setItems(prev => (offset ? [...prev, ...rows.filter(r => !prev.some(p => p.id === r.id))] : rows))
-      setHasMore(rows.length === PAGE)
-      setFailed(false)
-    } catch (e) {
-      if (items?.length) notice.error(e.message || 'Could not load recordings')
-      else { setItems([]); setFailed(true) }
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  useEffect(() => { load() }, [])
+  // The server sends no total: a part that is not full is the last one.
+  const feed = useAutoLoad({
+    key: 'recordings', size: PAGE, remember: 'recordings',
+    load: async ({ page, limit }) => {
+      const items = await listRecordings(limit, (page - 1) * PAGE)
+      return { items, done: items.length < limit }
+    },
+  })
+  const { items } = feed
 
   const requestDelete = (rec) => {
     Modal.confirm({
@@ -63,7 +49,7 @@ export default function RecordingsTab() {
       onOk: async () => {
         try {
           await deleteRecording(rec.id)
-          setItems(prev => prev.filter(r => r.id !== rec.id))
+          feed.remove(rec.id)
         } catch (e) {
           notice.error(e.message || 'Delete failed')
         }
@@ -71,43 +57,26 @@ export default function RecordingsTab() {
     })
   }
 
-  if (items === null) {
-    return (
-      <div className='py-16 flex justify-center'>
-        <LuxeLoader variant='orbital' size='lg' label='Loading recordings…' />
-      </div>
-    )
-  }
-
-  if (failed) {
-    return (
-      <div className='glass-surface rounded-card py-14 px-6 text-center'>
-        <VideoCameraOutlined aria-hidden className='text-3xl text-ink-3 mb-2' />
-        <p className='text-sm text-ink-2'>Couldn&apos;t load the recordings.</p>
-        <Button onClick={() => load()} loading={busy} icon={<ReloadOutlined />} className='mt-4 min-h-[44px]'>Try again</Button>
-      </div>
-    )
-  }
-
-  if (!items.length) {
-    return (
-      <div className='glass-surface rounded-card py-14 px-6 text-center'>
-        <VideoCameraOutlined aria-hidden className='text-3xl text-ink-3 mb-2' />
-        <p className='text-sm text-ink-2'>No recordings yet.</p>
-        <p className='text-xs text-ink-3 mt-1'>Process an upload or run a live session — every run lands here, replayable.</p>
-      </div>
-    )
-  }
-
   return (
     <div className='space-y-4'>
-      <div className='flex items-center justify-between gap-2'>
-        <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'><Roll quiet value={items.length} />{hasMore ? '+' : ''} recording{items.length === 1 ? '' : 's'}</p>
-        <Button icon={<ReloadOutlined />} onClick={() => load()} loading={busy} className='min-h-[44px]'>Refresh</Button>
-      </div>
+      {items.length > 0 && (
+        <div className='flex items-center justify-between gap-2'>
+          <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'><Roll quiet value={items.length} />{feed.status === 'done' ? '' : '+'} recording{items.length === 1 ? '' : 's'}</p>
+          <Button icon={<ReloadOutlined />} onClick={() => feed.refresh()} className='min-h-[44px]'>Refresh</Button>
+        </div>
+      )}
 
-      <Arrive watch={items.map(r => r.id).join()}>
-      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
+      <AutoLoad
+        feed={feed} unit={['recording', 'recordings']} first={6} className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'
+        skeleton={<div className='space-y-3 p-4'><Bone className='h-3.5 w-1/2' /><Bone className='h-2.5 w-1/3' /><Bone className='h-3 w-2/5' /><Bone className='h-11 w-full' /></div>}
+        empty={
+          <div className='glass-surface rounded-card py-14 px-6 text-center'>
+            <VideoCameraOutlined aria-hidden className='text-3xl text-ink-3 mb-2' />
+            <p className='text-sm text-ink-2'>No recordings yet.</p>
+            <p className='text-xs text-ink-3 mt-1'>Process an upload or run a live session — every run lands here, replayable.</p>
+          </div>
+        }
+      >
         {items.map(rec => (
           <div key={rec.id} className='glass-surface rounded-card p-4 flex flex-col gap-3'>
             <div className='flex items-start justify-between gap-2'>
@@ -149,14 +118,7 @@ export default function RecordingsTab() {
             </div>
           </div>
         ))}
-      </div>
-      </Arrive>
-
-      {hasMore && (
-        <div className='flex justify-center'>
-          <Button onClick={() => load(items.length)} loading={busy} className='min-h-[44px]'>Load more</Button>
-        </div>
-      )}
+      </AutoLoad>
     </div>
   )
 }

@@ -3,17 +3,10 @@
 // Two sub-tabs:
 //   • Build   — pick 2-12 clips, see a pre-flight estimate, fire the
 //               ffmpeg-concat job, watch the live log tail.
-//   • Library — every past combine (paginated, vault-aware). Replays
+//   • Library — every past combine (vault-aware). Replays
 //               status + offers Download / Delete.
 //
-// Pagination model (used by BOTH the source picker AND the library):
-//   • Default page size 20.
-//   • antd Pagination's size dropdown lists 10 / 20 / 30 / 40 / 50 / 100.
-//   • An inline "Custom" field accepts any integer 1..1000 and applies
-//     it on Enter — for the times when the user just wants to see all
-//     243 clips at once and scroll.
-//   • Both list endpoints are server-paginated (BE clamps to 1000) so
-//     "page size 1000" is real, not a FE-only trick.
+// Both the source picker and the library fill themselves while scrolling.
 //
 // Vault inheritance: the BE flags the combined row as vault=1 whenever
 // ANY of the source videos was already in the Vault. The Library tab
@@ -21,7 +14,7 @@
 // (handled server-side via maybeVault).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Modal, Progress, Tag, Input, InputNumber, Pagination, Tabs } from 'antd'
+import { Modal, Progress, Tag, Input, Tabs } from 'antd'
 import { notice } from '../../lib/notice'
 import { DownloadOutlined, DeleteOutlined, ReloadOutlined, CheckOutlined, LockOutlined, GlobalOutlined, ToolOutlined, BookOutlined, ThunderboltOutlined, RocketOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import {
@@ -31,11 +24,11 @@ import {
 } from '../../api/ai'
 import useQueryState from '../../hooks/useQueryState'
 import { Arrive, Roll, send } from '../redesign/motion'
+import { AutoLoad, Bone, NearVideo, useAutoLoad } from '../ui'
 
 const POLL_MS = 1500
 const TRACKED_KEY = 'sid-combine-tracked'
-const PAGE_SIZE_OPTIONS = ['10', '20', '30', '40', '50', '100']
-const DEFAULT_PAGE_SIZE = 20
+const PAGE_SIZE = 20
 
 // Resolve a stored video URL to an absolute one. listVideos() can return
 // either fully-qualified Cloudinary URLs (`https://res.cloudinary.com/…`)
@@ -77,33 +70,6 @@ const fmtSeconds = (s) => {
   if (s < 60) return `~${s}s`
   const m = Math.floor(s / 60), sec = s % 60
   return `~${m}m ${sec}s`
-}
-
-// ── reusable page-size strip ─────────────────────────────────────────
-// antd's Pagination only knows about a fixed pageSizeOptions list. This
-// adds a "Custom (≤ 1000)" InputNumber alongside so the user can punch in
-// any value the server still accepts. Applies on Enter or on the ✓ button.
-function PageSizeStrip({ pageSize, setPageSize }) {
-  const [draft, setDraft] = useState(pageSize)
-  useEffect(() => { setDraft(pageSize) }, [pageSize])
-  const apply = () => {
-    const n = Math.max(1, Math.min(1000, parseInt(draft, 10) || pageSize))
-    setPageSize(n)
-  }
-  return (
-    <span className='inline-flex items-center gap-1.5'>
-      <span className='text-[10px] uppercase tracking-wider text-fg-muted'>Custom</span>
-      <InputNumber
-        size='small' min={1} max={1000} value={draft}
-        onChange={setDraft} onPressEnter={apply}
-        style={{ width: 80 }}
-      />
-      <button onClick={apply} aria-label='Apply page size'
-        className='text-[10px] px-2 py-1 justify-center rounded border border-line hover:border-line-strong text-fg-muted inline-flex items-center'>
-        <CheckOutlined />
-      </button>
-    </span>
-  )
 }
 
 // ── status pill (shared by Build right-rail + Library) ──────────────
@@ -174,15 +140,14 @@ function CombineCard({ job, logs, onDelete }) {
 function BuildTab({
   trackedIds, onQueued, history, logsByJob, onDelete, refreshHistory,
 }) {
-  // ── library picker pagination ──
-  const [libItems, setLibItems]         = useState([])
-  const [libTotal, setLibTotal]         = useState(0)
-  const [libPage, setLibPage]           = useState(1)
-  const [libPageSize, setLibPageSize]   = useState(DEFAULT_PAGE_SIZE)
-  const [libLoading, setLibLoading]     = useState(false)
-  const [libError, setLibError]         = useState('')
-
-  const [libReload, setLibReload]       = useState(0)
+  // ── library picker ──
+  const lib = useAutoLoad({
+    key: 'videos', id: (v) => v.videoId, size: PAGE_SIZE,
+    load: async ({ page, limit }) => {
+      const { data, error } = await listVideos({ page, limit })
+      return error ? { error } : { items: data.items, total: data.total }
+    },
+  })
 
   // ── selection (ordered) ──
   const [picked, setPicked] = useState([])
@@ -196,26 +161,14 @@ function BuildTab({
   const fileInputRef = useRef(null)
 
   // ── combined-library picker (chain combines together) ──
-  const [combinedItems, setCombinedItems] = useState([])
-  const [combinedLoading, setCombinedLoading] = useState(false)
   const [showCombined, setShowCombined] = useState(false)
-
-  // Load library page whenever pagination changes.
-  useEffect(() => {
-    let cancelled = false
-    setLibLoading(true)
-    listVideos({ page: libPage, limit: libPageSize }).then(({ data, error }) => {
-      if (cancelled) return
-      setLibLoading(false)
-      setLibError(error || '')
-      if (error) return
-      setLibItems(data?.items || [])
-      setLibTotal(data?.total || 0)
-    })
-    return () => { cancelled = true }
-  }, [libPage, libPageSize, libReload])
-
-  const refreshLib = () => setLibReload(n => n + 1)
+  const combined = useAutoLoad({
+    key: showCombined ? 'completed' : null, size: PAGE_SIZE,
+    load: async ({ page, limit }) => {
+      const { data, error } = await combineList({ status: 'completed', page, pageSize: limit })
+      return error ? { error } : { items: data?.items || [], total: Number(data?.total || 0) }
+    },
+  })
 
   // ── selection ops ──
   const toggleSelect = (item) => {
@@ -286,17 +239,6 @@ function BuildTab({
     onPickFile(f)
   }
 
-  // ── chain-combine picker — load the combine library once on expand.
-  const loadCombined = useCallback(async () => {
-    setCombinedLoading(true)
-    const { data, error } = await combineList({ status: 'completed', page: 1, pageSize: 100 })
-    setCombinedLoading(false)
-    if (error) { notice.error(`Couldn't load combines: ${error}`); return }
-    setCombinedItems(Array.isArray(data?.items) ? data.items : [])
-  }, [])
-  useEffect(() => {
-    if (showCombined) loadCombined()
-  }, [showCombined, loadCombined])
   const addCombined = (row) => {
     if (picked.find(p => p.combineId === row.id)) {
       notice.info(`Combine #${row.id} is already in your selection`)
@@ -364,25 +306,23 @@ function BuildTab({
             <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary'>Library</h3>
             <div className='flex items-center gap-2'>
               <span className='text-[10px] text-fg-muted font-mono'>
-                {libTotal.toLocaleString()} videos · page {libPage}/{Math.max(1, Math.ceil(libTotal / libPageSize))}
+                {(lib.total ?? 0).toLocaleString()} videos
               </span>
-              <button onClick={refreshLib}
+              <button onClick={() => lib.refresh()}
                 className='text-[10px] font-semibold px-2 py-1 rounded-full border border-line hover:border-line-strong text-fg-muted inline-flex items-center gap-1'>
                 <ReloadOutlined /> Refresh
               </button>
             </div>
           </div>
 
-          {libLoading && !libItems.length && <p className='text-xs text-fg-muted'>Loading…</p>}
-          {!libLoading && libError && (
-            <p className='mb-3 text-xs text-ink-1'>Couldn’t load your videos: {libError}. Use Refresh to try again.</p>
-          )}
-          {!libLoading && !libError && !libItems.length && (
-            <p className='text-xs text-fg-muted py-6 text-center'>No videos in the library yet — generate some on the Generate tab first.</p>
-          )}
-
-          <div className='grid grid-cols-2 sm:grid-cols-3 gap-3'>
-            {libItems.map((item) => {
+          {/* Its own scroll area: the selection and the other sources stay in reach. */}
+          <div className='-m-1 max-h-[60vh] overflow-y-auto p-1' data-lenis-prevent>
+          <AutoLoad
+            feed={lib} how='photo' unit={['video', 'videos']} first={9} className='grid grid-cols-2 sm:grid-cols-3 gap-3'
+            skeleton={<Bone className='aspect-video w-full' />}
+            empty={<p className='text-xs text-fg-muted py-6 text-center'>No videos in the library yet — generate some on the Generate tab first.</p>}
+          >
+            {lib.items.map((item) => {
               const isPicked = !!picked.find(p => p.videoId === item.videoId)
               // listVideos() returns either an absolute Cloudinary URL or a
               // BE-relative path — both need resolving. The poster gives the
@@ -406,7 +346,7 @@ function BuildTab({
                     ${isPicked ? 'border-amber-400 ring-2 ring-amber-400/40' : 'border-line hover:border-line-strong'}`}
                 >
                   {src ? (
-                    <video
+                    <NearVideo
                       src={src}
                       poster={poster || undefined}
                       className='w-full h-full object-cover pointer-events-none'
@@ -431,23 +371,7 @@ function BuildTab({
                 </button>
               )
             })}
-          </div>
-
-          {/* Pagination row — antd Pagination + custom-size strip */}
-          <div className='flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-line'>
-            <Pagination
-              current={libPage}
-              pageSize={libPageSize}
-              total={libTotal}
-              showSizeChanger
-              pageSizeOptions={PAGE_SIZE_OPTIONS}
-              size='small'
-              showQuickJumper
-              showTotal={(t, [a, b]) => `${a}-${b} of ${t.toLocaleString()}`}
-              onChange={(p, s) => { setLibPage(p); if (s !== libPageSize) setLibPageSize(s) }}
-              onShowSizeChange={(_p, s) => { setLibPageSize(s); setLibPage(1) }}
-            />
-            <PageSizeStrip pageSize={libPageSize} setPageSize={(n) => { setLibPageSize(n); setLibPage(1) }} />
+          </AutoLoad>
           </div>
         </div>
 
@@ -512,13 +436,13 @@ function BuildTab({
           </div>
           {showCombined && (
             <>
-              {combinedLoading && !combinedItems.length && <p className='text-xs text-fg-muted'>Loading…</p>}
-              {!combinedLoading && combinedItems.length === 0 && (
-                <p className='text-xs text-fg-muted py-2'>No completed combines yet.</p>
-              )}
-              <Arrive how='row' watch={combinedItems}>
-              <ul className='space-y-1.5 max-h-64 overflow-y-auto'>
-                {combinedItems.map(row => (
+              <div className='max-h-64 overflow-y-auto' data-lenis-prevent>
+              <AutoLoad
+                feed={combined} as='ul' how='row' unit={['combine', 'combines']} first={4} className='space-y-1.5'
+                skeleton={<div className='space-y-1.5 p-2.5'><Bone className='h-3 w-1/2' /><Bone className='h-2.5 w-1/4' /></div>}
+                empty={<p className='text-xs text-fg-muted py-2'>No completed combines yet.</p>}
+              >
+                {combined.items.map(row => (
                   <li key={row.id}
                     className='flex items-center justify-between gap-2 p-2 rounded-lg bg-surface-elevated border border-line'>
                     <div className='min-w-0 flex-1'>
@@ -531,8 +455,8 @@ function BuildTab({
                     </button>
                   </li>
                 ))}
-              </ul>
-              </Arrive>
+              </AutoLoad>
+              </div>
             </>
           )}
         </div>
@@ -642,34 +566,22 @@ function BuildTab({
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// Library tab — every past combine across all sessions (paginated,
-// vault-aware). Independent state from the Build tab's `history` so the
+// Library tab — every past combine across all sessions (vault-aware). Independent state from the Build tab's `history` so the
 // user can browse without losing the live-tail context.
 // ─────────────────────────────────────────────────────────────────────
 function LibraryTab({ onDelete, refreshKey }) {
-  const [items, setItems]       = useState([])
-  const [total, setTotal]       = useState(0)
-  // Pagination + filters mirrored to URL so refresh keeps the user on
-  // page 3 of completed combines (etc.). `cl` (combine library) prefix
+  // Filters mirrored to URL so refresh keeps them. `cl` (combine library) prefix
   // avoids collisions with parent useQueryState keys like AIVideo's tab.
-  const [page, setPage]         = useQueryState('clPage',     1,                  { parse: Number })
-  const [pageSize, setPageSize] = useQueryState('clSize',     DEFAULT_PAGE_SIZE,  { parse: Number })
   const [visibility, setVisibility] = useQueryState('clVis',  'public',           { allowed: ['public', 'vault'] })
   const [status, setStatus]     = useQueryState('clStatus',   '',                 { allowed: ['', 'queued', 'processing', 'completed', 'failed'] })
-  const [loading, setLoading]   = useState(false)
-  const [error, setError]       = useState('')
-
-  const load = useCallback(async () => {
-    setLoading(true)
-    const { data, error: err } = await combineList({ visibility, status: status || undefined, page, pageSize })
-    setLoading(false)
-    setError(err || '')
-    if (err) return
-    setItems(Array.isArray(data?.items) ? data.items : [])
-    setTotal(Number(data?.total || 0))
-  }, [visibility, status, page, pageSize])
-
-  useEffect(() => { load() }, [load, refreshKey])
+  const feed = useAutoLoad({
+    key: `${visibility}|${status}`, size: PAGE_SIZE, again: refreshKey,
+    load: async ({ page, limit }) => {
+      const { data, error } = await combineList({ visibility, status: status || undefined, page, pageSize: limit })
+      return error ? { error } : { items: data?.items || [], total: Number(data?.total || 0) }
+    },
+  })
+  const total = feed.total ?? 0
 
   return (
     <div className='space-y-4'>
@@ -688,7 +600,7 @@ function LibraryTab({ onDelete, refreshKey }) {
             <div data-mo-tabs className='flex items-center gap-1'>
               {['public', 'vault'].map(v => (
                 <button key={v} aria-pressed={visibility === v}
-                  onClick={() => { setVisibility(v); setPage(1) }}
+                  onClick={() => setVisibility(v)}
                   className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg border transition-colors inline-flex items-center gap-1 ${
                     visibility === v
                       ? 'border-amber-400/60 bg-amber-500/15 text-accent'
@@ -702,7 +614,7 @@ function LibraryTab({ onDelete, refreshKey }) {
             <div data-mo-tabs className='flex flex-wrap items-center gap-1'>
               {['', 'queued', 'processing', 'completed', 'failed'].map(s => (
                 <button key={s || 'all'} aria-pressed={status === s}
-                  onClick={() => { setStatus(s); setPage(1) }}
+                  onClick={() => setStatus(s)}
                   className={`text-[10px] px-2 py-1 rounded-lg border transition-colors ${
                     status === s
                       ? 'border-amber-400/60 bg-amber-500/15 text-accent'
@@ -712,46 +624,26 @@ function LibraryTab({ onDelete, refreshKey }) {
                 </button>
               ))}
             </div>
-            <button onClick={load}
+            <button onClick={() => feed.refresh()}
               className='text-[10px] font-semibold px-2 py-1 rounded-full border border-line hover:border-line-strong text-fg-muted inline-flex items-center gap-1'>
               <ReloadOutlined /> Refresh
             </button>
           </div>
         </div>
 
-        {loading && !items.length && <p className='text-xs text-fg-muted'>Loading…</p>}
-        {!loading && error && (
-          <p className='mb-3 text-xs text-ink-1'>Couldn’t load the combines: {error}. Use Refresh to try again.</p>
-        )}
-        {!loading && !error && !items.length && (
-          <p className='text-xs text-fg-muted py-10 text-center'>
-            No combines{status ? ` with status “${status}”` : ''}{visibility === 'vault' ? ' in the Vault' : ''} yet.
-          </p>
-        )}
-
-        <Arrive watch={items.map(j => j.id).join()}>
-        <ul data-mo-wait={loading} className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3'>
-          {items.map(j => (
-            <CombineCard key={j.id} job={j} logs={null} onDelete={onDelete} />
+        <AutoLoad
+          feed={feed} as='ul' unit={['combine', 'combines']} first={6} className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3'
+          skeleton={<div className='space-y-2.5 p-3'><Bone className='h-3 w-2/5' /><Bone className='h-3 w-4/5' /><Bone className='h-6 w-full' /></div>}
+          empty={
+            <p className='text-xs text-fg-muted py-10 text-center'>
+              No combines{status ? ` with status “${status}”` : ''}{visibility === 'vault' ? ' in the Vault' : ''} yet.
+            </p>
+          }
+        >
+          {feed.items.map(j => (
+            <CombineCard key={j.id} job={j} logs={null} onDelete={(job) => onDelete(job, () => feed.remove(job.id))} />
           ))}
-        </ul>
-        </Arrive>
-
-        <div className='flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-line'>
-          <Pagination
-            current={page}
-            pageSize={pageSize}
-            total={total}
-            showSizeChanger
-            pageSizeOptions={PAGE_SIZE_OPTIONS}
-            size='small'
-            showQuickJumper
-            showTotal={(t, [a, b]) => `${a}-${b} of ${t.toLocaleString()}`}
-            onChange={(p, s) => { setPage(p); if (s !== pageSize) setPageSize(s) }}
-            onShowSizeChange={(_p, s) => { setPageSize(s); setPage(1) }}
-          />
-          <PageSizeStrip pageSize={pageSize} setPageSize={(n) => { setPageSize(n); setPage(1) }} />
-        </div>
+        </AutoLoad>
       </div>
     </div>
   )
@@ -839,7 +731,7 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
   }, [history.map(h => `${h.id}:${h.status}`).join(',')])
 
   // Two-step destructive delete — shared by both tabs.
-  const onDelete = (job) => {
+  const onDelete = (job, removed) => {
     Modal.confirm({
       title: `Remove combine #${job.id}?`,
       content: 'Removes the row + on-disk file. Can\'t be undone.',
@@ -853,6 +745,7 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
         const { error } = await combineDelete(job.id)
         if (error) { notice.error(error); return }
         notice.success('Removed')
+        removed?.()
         setTrackedIds(prev => prev.filter(x => x !== job.id))
         setLogsByJob(prev => { const c = { ...prev }; delete c[job.id]; return c })
         refreshHistory()
