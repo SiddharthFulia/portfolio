@@ -24,8 +24,8 @@ import { registerAlgoThemes } from './monacoThemes'
 //   - Tab size 2 which matches the canonical algorithm strings we ship
 //   - Bracket pair colourization so nested loops read well
 const BASE_OPTIONS = {
-  fontFamily: '"JetBrains Mono", "Fira Code", Menlo, Consolas, monospace',
-  fontSize: 13,
+  fontFamily: '"Geist Mono", "JetBrains Mono", Menlo, Consolas, monospace',
+  fontSize: 14,
   lineHeight: 20,
   minimap: { enabled: false },
   scrollBeyondLastLine: false,
@@ -114,8 +114,8 @@ export default function MonacoEditorPanel({
       // scroll + wheel semantics (code navigation, context menus, etc).
       wrapperProps={{ 'data-lenis-prevent': '' }}
       loading={
-        <div className="w-full h-full flex items-center justify-center text-[11px] font-mono text-ink-3">
-          Loading editor…
+        <div className="w-full h-full flex items-center justify-center text-sm text-ink-2">
+          Loading the editor
         </div>
       }
     />

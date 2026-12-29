@@ -1,7 +1,6 @@
 // MultiLangCode — one algorithm, six views, a real Monaco IDE.
 //
-// Segmented tab bar across the top: Pseudocode / C / C++ / Python /
-// Java / Rust. Each tab loads a Monaco editor (lazy-loaded — the
+// Tabs across the top: Pseudocode / C / C++ / Python / Java / Rust. Each loads a Monaco editor (lazy-loaded — the
 // ~500KB Monaco chunk only ships to `/algorithms/*` visitors) with:
 //   - Editable source code (persisted per-topic-per-language)
 //   - 8 hand-picked themes (default VS Code Dark+)
@@ -12,8 +11,6 @@
 //
 // Props:
 //   title        — panel title (bold)
-//   active       — legacy prop, forwarded to activeLines.pseudo if that
-//                  slot isn't explicitly set
 //   code         — { pseudo, c, cpp, python, java, rust } — strings, one
 //                  language per key. Missing keys just skip that tab.
 //   activeLines  — { pseudo?, c?, cpp?, python?, java?, rust? } — 0-indexed
@@ -21,19 +18,15 @@
 //                  editor value matches the canonical source — otherwise
 //                  the user is editing and highlighting the wrong line
 //                  would be misleading).
-//   comments     — optional footer legend
-//   className    — extra classes on the outer card
-//   runnable     — bool (default true). Set false on read-only pages
-//                  (Learn tutorials, etc.) to hide the Run + editor
-//                  controls; falls back to a read-only Monaco view.
+//   samples      — optional [{ name, description, stdin, expected }]
 
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Tooltip, Switch } from 'antd'
-import { CopyOutlined, CheckOutlined } from '@ant-design/icons'
+import { Select, Switch } from 'antd'
+import { BugOutlined, CaretRightFilled, CheckOutlined, CloseOutlined, CopyOutlined, DownloadOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { runCode } from '../../api/codeRun'
 import { THEMES, DEFAULT_THEME_ID } from './monacoThemes'
-import { TAP } from './tap'
+import CategoryRail from '../redesign/ui/CategoryRail'
 import { Result } from '../redesign/motion'
 
 // Monaco is heavy (~500KB gzipped) — code-split it out of the main
@@ -173,9 +166,9 @@ function infoLine(payload) {
 }
 
 const RUN_TABS = [
-  { key: 'stdout', label: 'Stdout' },
-  { key: 'stderr', label: 'Stderr' },
-  { key: 'info',   label: 'Info'   },
+  { key: 'stdout', label: 'Output' },
+  { key: 'stderr', label: 'Errors' },
+  { key: 'info',   label: 'Details' },
 ]
 
 function prefersReducedMotion() {
@@ -212,13 +205,9 @@ function downloadTextFile(filename, text) {
 
 export default function MultiLangCode({
   title = 'Implementation',
-  active = null,       // legacy → maps to activeLines.pseudo
   code = {},
   activeLines = {},
-  comments,
-  className = '',
-  runnable = true,
-  samples = null,      // optional [{ name, description, stdin, expected }]
+  samples = null,
 }) {
   const available = TABS.filter(t => typeof code[t.key] === 'string' && code[t.key].length > 0)
   const fallback = available[0]?.key || 'pseudo'
@@ -239,6 +228,8 @@ export default function MultiLangCode({
   const canonical = code[lang] || ''
   const slot = useMemo(() => snippetSlot(topic, canonical), [topic, canonical])
   const stdinId = useId()
+  const panelId = useId()
+  const outId = useId()
 
   // The editor's current value. Seeded from localStorage first, falling
   // back to canonical.
@@ -263,6 +254,9 @@ export default function MultiLangCode({
   // Analyze mode — swaps the Monaco editor + Run panels for the
   // step-through debugger. Stays off by default (opt-in on click).
   const [analyzeOn, setAnalyzeOn] = useState(false)
+
+  // As tall as the original code needs, within limits; typing never moves the page.
+  const editorHeight = Math.min(460, Math.max(200, String(canonical).split('\n').length * 20 + 44))
 
   // ─── viewport tracking (for auto-disabling auto-run on mobile) ──
   useEffect(() => {
@@ -317,9 +311,8 @@ export default function MultiLangCode({
   const activeIdx = useMemo(() => {
     if (source !== canonical) return -1
     if (activeLines && typeof activeLines[lang] === 'number') return activeLines[lang]
-    if (lang === 'pseudo' && typeof active === 'number') return active
     return -1
-  }, [source, canonical, activeLines, lang, active])
+  }, [source, canonical, activeLines, lang])
 
   const onCopy = useCallback(async () => {
     try {
@@ -340,7 +333,7 @@ export default function MultiLangCode({
     } catch { /* clipboard blocked */ }
   }, [source])
 
-  const isRunnable = runnable && RUNNABLE.has(lang) && source.trim().length > 0
+  const isRunnable = RUNNABLE.has(lang) && source.trim().length > 0
 
   // Core run function — used by both the Run button and auto-run. The
   // `silent` flag lets auto-run avoid stealing the output-tab focus.
@@ -451,20 +444,31 @@ export default function MultiLangCode({
     setSource(canonical)
   }, [slot, lang, canonical])
 
+  // The debugger knows Python and JavaScript. From any other language it opens
+  // with the Python version of the same code.
+  const canTrace = ANALYZE_SUPPORTED.has(lang) || available.some(t => t.key === 'python')
+  const toggleTrace = () => {
+    if (!analyzeOn && !ANALYZE_SUPPORTED.has(lang)) setLang('python')
+    setAnalyzeOn(v => !v)
+  }
+
+  const plain = title.replace(/^Implementation( — )?/, '').replace(/ — /g, ', ')
+  const name = plain && plain[0].toUpperCase() + plain.slice(1)
   const currentTab = TABS.find(t => t.key === lang)
-  const currentName = currentTab?.name || lang
   const monacoLang = currentTab?.monacoLang || 'plaintext'
   const running = runPhase !== 'idle'
   const isDirty = source !== canonical
   const exitOk = runResult?.exit_code === 0 || ranWithWarnings(runResult)
-  const tracksLine = typeof activeLines?.[lang] === 'number'
-    || (lang === 'pseudo' && typeof active === 'number')
   const sample = Array.isArray(samples) ? samples.find(s => s.name === activeSample) : null
-  const outputHeaderClass = runResult
-    ? exitOk
-      ? 'bg-emerald-500/10 border-emerald-400/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-      : 'bg-rose-500/10 border-rose-400/40 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
-    : 'bg-ink-1/[0.02] border-line text-ink-2'
+  const verdict = sample?.expected && runResult
+    ? (runResult.stdout || '').trim() === String(sample.expected).trim() ? 'match' : 'differs'
+    : null
+  const pickSample = (name) => {
+    const s = samples.find(x => x.name === name)
+    setActiveSample(s ? s.name : null)
+    if (s?.stdin) { setStdin(s.stdin); setShowStdin(true) }
+    else if (sample?.stdin) { setStdin(''); setShowStdin(false) }
+  }
 
   const outputBody = useMemo(() => {
     if (!runResult) return ''
@@ -487,360 +491,141 @@ export default function MultiLangCode({
     return ''
   }, [runResult, runTab])
 
-  const editorReadOnly = !runnable
 
   return (
-    <div className={`luxe-card rounded-2xl border border-line overflow-hidden ${className}`}>
-      {/* Header */}
-      <div className="flex items-start sm:items-center justify-between gap-3 px-4 py-2.5 border-b border-line bg-ink-1/[0.02] flex-wrap">
-        <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-ink-1">{title}</p>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono text-ink-3 hidden sm:inline uppercase tracking-widest">{currentTab?.label || currentName}</span>
-          {/* Theme picker */}
-          <Tooltip title="Editor theme — remembered per browser.">
-            <select
-              value={theme}
-              onChange={e => pickTheme(e.target.value)}
-              aria-label="Editor theme"
-              className="max-md:min-h-[44px] text-[10px] font-mono px-2 py-1 rounded border border-line bg-ink-1/[0.03] text-ink-1 hover:bg-ink-1/[0.06] focus:outline-none focus:border-amber-400/50"
-            >
-              {THEMES.map(t => (
-                <option key={t.id} value={t.id} className="bg-bg text-ink-1">
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </Tooltip>
-          <button
-            type="button"
-            onClick={onCopy}
-            data-success={copied ? 'true' : undefined}
-            className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-1 rounded border transition-colors ${TAP} ${
-              copied
-                ? 'border-emerald-400/60 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-                : 'border-line bg-ink-1/[0.03] text-ink-2 hover:bg-ink-1/[0.06] hover:text-ink-1'
-            }`}
-            aria-label="Copy code"
-          >
-            {copied ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />}
-            <span>{copied ? 'Copied' : 'Copy'}</span>
-          </button>
-        </div>
+    <section aria-label={title}>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <h2 className="text-h2 font-semibold">{name ? `${name} in ` : 'The '}<span className="serif-accent text-grad">code</span></h2>
+        <CategoryRail
+          label="Language" kind="tabs" panelId={panelId} marks={false} small
+          options={available.map(t => ({ key: t.key, label: t.label }))}
+          value={lang}
+          onChange={(key) => { setLang(key); if (analyzeOn) setAnalyzeOn(false) }}
+        />
       </div>
 
-      {/* Language tabs */}
-      <div data-mo-tabs className="flex flex-wrap items-center gap-1 px-3 py-2 border-b border-line bg-ink-1/[0.015]">
-        {available.map(t => {
-          const on = t.key === lang
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => { setLang(t.key); if (analyzeOn) setAnalyzeOn(false) }}
-              className={`text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors ${TAP} ${
-                on && !analyzeOn
-                  ? t.key === 'pseudo'
-                    ? 'bg-amber-500/20 text-accent border border-amber-400/40'
-                    : 'bg-ink-1/10 text-ink-1 border border-line-strong'
-                  : 'text-ink-2 border border-transparent hover:bg-ink-1/[0.04] hover:text-ink-1'
-              }`}
-              aria-pressed={on && !analyzeOn}
-            >
-              {t.label}
-            </button>
-          )
-        })}
-        {/* Vertical divider + Analyze tab */}
-        <span className="mx-1 h-4 w-px bg-line hidden sm:inline-block" aria-hidden="true" />
-        <Tooltip title={
-          ANALYZE_SUPPORTED.has(lang)
-            ? 'Step through the code line-by-line and inspect variables at each step.'
-            : `Step-through for ${currentTab?.name || lang} is coming soon — try Python for now.`
-        }>
-          <button
-            type="button"
-            onClick={() => setAnalyzeOn(v => !v)}
-            className={`text-[11px] font-bold px-2.5 py-1 rounded-md transition-colors inline-flex items-center gap-1 ${TAP} ${
-              analyzeOn
-                ? 'bg-fuchsia-500/20 text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] border border-fuchsia-400/40'
-                : 'text-ink-2 border border-transparent hover:bg-ink-1/[0.04] hover:text-ink-1'
-            }`}
-            aria-pressed={analyzeOn}
-          >
-            <span aria-hidden="true">🔍</span> Analyze
-          </button>
-        </Tooltip>
-      </div>
-
-      {/* Body: Monaco editor OR Analyze step-through */}
-      {analyzeOn ? (
-        <div className="p-3 bg-ink-1/[0.02]">
-          <Suspense fallback={
-            <div className="h-[240px] flex items-center justify-center text-[11px] font-mono text-ink-3">
-              Loading Analyze…
-            </div>
-          }>
-            <Analyze code={source} lang={lang} topicSlug={topic} />
-          </Suspense>
-        </div>
-      ) : (
-      <div data-theme="dark" className="bg-[#08080b]/80" style={{ minHeight: 360 }}>
-        <Suspense fallback={
-          <div className="h-[360px] flex items-center justify-center text-[11px] font-mono text-ink-3">
-            Loading editor…
-          </div>
-        }>
-          <MonacoEditorPanel
-            value={source}
-            language={monacoLang}
-            theme={theme}
-            onChange={onEdit}
-            activeLine={activeIdx}
-            height="360px"
-            readOnly={editorReadOnly}
-            reducedMotion={reducedMotion}
+      <div id={panelId} role="tabpanel" className="mt-5 overflow-hidden rounded-3xl bg-surface-1 shadow-[inset_0_0_0_1px_var(--line)]">
+        <div className="flex flex-wrap items-center gap-2 p-3">
+          {canTrace && (
+            <Button className="!min-h-[44px]" variant={analyzeOn ? 'tonal' : 'secondary'} icon={<BugOutlined />} onClick={toggleTrace} aria-pressed={analyzeOn} title="Run the code line by line and watch every variable">
+              {analyzeOn ? 'Back to the editor' : 'Step through'}
+            </Button>
+          )}
+          <Select
+            className="ml-auto h-[44px] min-w-[150px] max-sm:flex-1" popupMatchSelectWidth={false}
+            value={theme} onChange={pickTheme} aria-label="Editor colours"
+            options={THEMES.map(t => ({ value: t.id, label: t.label }))}
           />
-        </Suspense>
-        {tracksLine && (
-          <div className="px-4 py-1 text-[10px] font-mono text-amber-300/80 bg-amber-500/5 border-t border-amber-400/20">
-            active line: {activeIdx >= 0 ? activeIdx + 1 : isDirty ? 'off while the code is edited' : '—'}
+          <Button className="!min-h-[44px]" onClick={onCopy} data-success={copied ? 'true' : undefined} icon={copied ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />} aria-label="Copy code">
+            {copied ? 'Copied' : 'Copy'}
+          </Button>
+          <Button className="!min-h-[44px] !min-w-[44px] !px-0" onClick={onExport} disabled={!source.trim()} icon={<DownloadOutlined />} title={`Save as .${currentTab?.ext || 'txt'}`} aria-label="Export code as file" />
+        </div>
+
+        {analyzeOn ? (
+          <div className="border-t border-line p-4 sm:p-6">
+            <Suspense fallback={<p className="grid h-[240px] place-items-center text-sm text-ink-2">Getting the debugger</p>}>
+              <Analyze code={source} lang={lang} topicSlug={topic} />
+            </Suspense>
+          </div>
+        ) : (
+          <div data-theme={theme === 'algo-github-light' ? 'light' : 'dark'} className="bg-bg" style={{ minHeight: editorHeight }}>
+            <Suspense fallback={<p className="grid place-items-center text-sm text-ink-2" style={{ height: editorHeight }}>Loading the editor</p>}>
+              <MonacoEditorPanel
+                value={source}
+                language={monacoLang}
+                theme={theme}
+                onChange={onEdit}
+                activeLine={activeIdx}
+                height={editorHeight}
+                reducedMotion={reducedMotion}
+              />
+            </Suspense>
           </div>
         )}
-      </div>
-      )}
 
-      {/* Run controls + auto-run + export + reset */}
-      {runnable && !analyzeOn && (
-        <div className="flex flex-col gap-2 px-3 py-2 border-b border-line bg-ink-1/[0.015]">
-          {/* Test cases. None of the reference programs read stdin, so a
-              chip explains the case; stdin is only filled when it has one. */}
-          {Array.isArray(samples) && samples.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-bold text-ink-2 uppercase tracking-widest mr-1">
-                Cases to try
-              </span>
-              {samples.map((s) => {
-                const on = activeSample === s.name
-                return (
-                  <button
-                    key={s.name}
-                    type="button"
-                    onClick={() => {
-                      setActiveSample(on ? null : s.name)
-                      if (s.stdin) { setStdin(on ? '' : s.stdin); setShowStdin(!on) }
-                    }}
-                    className={`text-[11px] font-bold px-2 py-0.5 rounded border transition-colors ${TAP} ${
-                      on
-                        ? 'bg-amber-500/20 text-accent border-amber-400/40'
-                        : 'text-ink-2 border-line bg-ink-1/[0.03] hover:bg-ink-1/[0.06] hover:text-ink-1'
-                    }`}
-                    aria-pressed={on}
-                  >
-                    {s.name}
-                  </button>
-                )
-              })}
-            </div>
-          )}
-          {sample && (
-            <p className="text-[11px] leading-relaxed text-ink-2">
-              <span className="font-bold text-ink-1">{sample.name}</span>
-              {sample.description ? `: ${sample.description}. ` : '. '}
-              {!sample.stdin && 'To try it, change the input in the code and press Run.'}
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            {isRunnable ? (
+        {!analyzeOn && (
+          <div className="space-y-4 p-4 sm:p-6">
+            {/* None of the reference programs read stdin, so a case is explained;
+                stdin is only filled when the case has some. */}
+            {Array.isArray(samples) && samples.length > 0 && (
+              <div>
+                <CategoryRail
+                  label="Cases to try" marks={false} small
+                  options={[{ key: '', label: 'As written' }, ...samples.map(s => ({ key: s.name, label: s.name }))]}
+                  value={activeSample ?? ''} onChange={pickSample}
+                />
+                {sample && (
+                  <p className="mt-3 text-sm text-ink-2">
+                    {sample.description ? `${sample.description}. ` : ''}
+                    {!sample.stdin && 'Change the input in the code, then run it.'}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
               <Button
-                variant="primary"
-                size="small"
-                className={TAP}
-                onClick={onRun}
-                loading={running && runPhase !== 'auto'}
-                disabled={running}
-                aria-label="Run code in a sandbox"
+                variant="primary" className="!min-h-[48px] min-w-[140px]" icon={<CaretRightFilled />}
+                onClick={onRun} loading={running && runPhase !== 'auto'} disabled={!isRunnable || running}
+                title={lang === 'pseudo' ? 'Pick a language to run the code' : undefined}
               >
-                {runPhase === 'compiling' && `Compiling… ${(runElapsed / 1000).toFixed(1)}s`}
-                {runPhase === 'running'   && `Running… ${(runElapsed / 1000).toFixed(1)}s`}
-                {runPhase === 'auto'      && 'Run'}
-                {runPhase === 'idle'      && 'Run'}
+                {runPhase === 'compiling' ? `Compiling ${(runElapsed / 1000).toFixed(1)} s` : runPhase === 'running' ? `Running ${(runElapsed / 1000).toFixed(1)} s` : 'Run'}
               </Button>
-            ) : (
-              <Tooltip title={lang === 'pseudo'
-                ? 'Pseudo-code — pick a language to run'
-                : 'This tab has nothing to run'}>
-                <span>
-                  <Button variant="secondary" size="small" className={TAP} disabled aria-disabled="true">
-                    Run
-                  </Button>
-                </span>
-              </Tooltip>
-            )}
-
-            {/* Auto-run toggle — hidden on mobile to save BE quota */}
-            {!mobile && (
-              <Tooltip title="Runs 800ms after you stop typing. Rate-limited to 10 runs/min.">
-                <label className="flex items-center gap-2 text-[11px] font-bold text-ink-2 cursor-pointer px-2 py-1 rounded border border-line bg-ink-1/[0.03] hover:bg-ink-1/[0.06]">
-                  <Switch
-                    size="small"
-                    checked={autoRun}
-                    onChange={setAutoRun}
-                    disabled={!RUNNABLE.has(lang)}
-                    aria-label="Auto-run on change"
-                  />
-                  <span>Auto-run</span>
+              <Button variant="ghost" className="!min-h-[48px]" onClick={() => setShowStdin(v => !v)} aria-expanded={showStdin} aria-controls={stdinId}>
+                {showStdin ? 'Remove input' : 'Add input'}
+              </Button>
+              <Button variant="ghost" className="!min-h-[48px]" onClick={onReset} disabled={!isDirty} aria-label="Reset to reference implementation" title="Back to the original code">
+                Undo my edits
+              </Button>
+              {!mobile && (
+                <label className="ml-auto flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-ink-1">
+                  Run while I type
+                  <Switch checked={autoRun} onChange={setAutoRun} disabled={!RUNNABLE.has(lang)} aria-label="Auto-run on change" />
                 </label>
-              </Tooltip>
-            )}
-
-            <Tooltip title={`Downloads the current code as a .${currentTab?.ext || 'txt'} file.`}>
-              <span>
-                <Button
-                  variant="ghost"
-                  size="small"
-                  className={TAP}
-                  onClick={onExport}
-                  disabled={!source.trim()}
-                  aria-label="Export code as file"
-                >
-                  Export
-                </Button>
-              </span>
-            </Tooltip>
-
-            <Tooltip title="Reverts to the reference implementation.">
-              <span>
-                <Button
-                  variant="subtle"
-                  size="small"
-                  className={TAP}
-                  onClick={onReset}
-                  disabled={!isDirty}
-                  aria-label="Reset to reference implementation"
-                >
-                  Reset
-                </Button>
-              </span>
-            </Tooltip>
-
-            <button
-              type="button"
-              onClick={() => setShowStdin(v => !v)}
-              className={`text-[11px] font-bold text-ink-2 hover:text-ink-1 px-2 py-1 rounded border border-transparent hover:border-line transition-colors ${TAP}`}
-              aria-expanded={showStdin}
-              aria-controls={stdinId}
-            >
-              {showStdin ? 'Hide Stdin' : 'Add Stdin'}
-            </button>
-
-            {isDirty && (
-              <span className="text-[10px] font-mono text-accent hidden sm:inline">
-                Edited · saved locally
-              </span>
-            )}
-
-            {runPhase === 'auto' && !reducedMotion && (
-              <span className="text-[10px] font-mono text-ink-2 hidden sm:inline">
-                Auto-running…
-              </span>
-            )}
-
-            {reducedMotion
-              ? null
-              : (running && runPhase !== 'auto') && (
-                <span className="text-[10px] font-mono text-ink-3 hidden sm:inline">
-                  Sandbox active — this is safe
-                </span>
               )}
-          </div>
-
-          {/* Stdin */}
-          {showStdin && (
-            <div>
-              <label htmlFor={stdinId} className="text-[10px] font-bold text-ink-2 uppercase tracking-widest block mb-1">
-                Stdin
-              </label>
-              <textarea
-                id={stdinId}
-                value={stdin}
-                onChange={e => setStdin(e.target.value.slice(0, 4096))}
-                rows={2}
-                placeholder="One line per input the program reads…"
-                spellCheck={false}
-                className="w-full text-[12px] font-mono bg-surface-2/60 border border-line rounded-md px-2 py-1.5 text-ink-1 placeholder-ink-3 focus:outline-none focus:border-amber-400/50 resize-y"
-              />
-              <p className="text-[10px] text-ink-3 mt-1">
-                Piped to the program on stdin. Max 4 KB.
-              </p>
             </div>
-          )}
 
-          <p className="text-[10px] leading-relaxed text-ink-3">
-            <span className="font-bold text-ink-2 uppercase tracking-widest">Run Limits</span>{' '}
-            &nbsp;5s runtime · 15s compile · 256MB memory · 20KB source · 10 runs/min.
-          </p>
-        </div>
-      )}
+            {showStdin && (
+              <div className="mo-unfold">
+                <label htmlFor={stdinId} className="mb-1.5 block text-sm font-medium">Input for the program, one line each</label>
+                <textarea
+                  id={stdinId}
+                  value={stdin}
+                  onChange={e => setStdin(e.target.value.slice(0, 4096))}
+                  rows={3}
+                  spellCheck={false}
+                  className="w-full resize-y rounded-xl border border-line-strong bg-ink-1/[0.03] px-3.5 py-2.5 font-mono text-base text-ink-1 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/30"
+                />
+              </div>
+            )}
 
-      {/* Output panel */}
-      {runnable && !analyzeOn && runResult && (
-        <Result on={runResult} how="open" quiet={runPhase === 'idle' && !runElapsed}>
-        <div className="border-t border-line">
-          <div data-mo-tabs className={`flex items-center gap-1 px-3 py-2 border-b ${outputHeaderClass}`}>
-            <p className="text-[11px] uppercase tracking-[0.2em] font-bold mr-2">
-              Output
+            <p className="text-sm text-ink-2" role="status">
+              {lang === 'pseudo' ? 'Pseudocode is for reading. Pick a language to run it.'
+                : isDirty ? 'Your edits stay in this browser.'
+                : 'Runs in a sandbox: 5 seconds, 256 MB, ten runs a minute.'}
             </p>
-            {RUN_TABS.map(t => {
-              const on = t.key === runTab
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setRunTab(t.key)}
-                  className={`text-[11px] font-bold px-2 py-0.5 rounded transition-colors ${TAP} ${
-                    on ? 'bg-ink-1/10 text-ink-1' : 'text-ink-2 hover:text-ink-1'
-                  }`}
-                  aria-pressed={on}
-                >
-                  {t.label}
-                </button>
-              )
-            })}
-            {/* Expected-output match indicator */}
-            {(() => {
-              if (!activeSample || !Array.isArray(samples) || !runResult) return null
-              const s = samples.find(x => x.name === activeSample)
-              if (!s || !s.expected) return null
-              const actual = (runResult.stdout || '').trim()
-              const expected = String(s.expected).trim()
-              const ok = actual === expected
-              return (
-                <Tooltip title={ok
-                  ? `Output matches expected for "${s.name}"`
-                  : `Output differs from expected for "${s.name}"`}>
-                  <span className={`text-[11px] font-bold ml-1 ${ok ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'}`}>
-                    {ok ? '✓ match' : '✗ diff'}
-                  </span>
-                </Tooltip>
-              )
-            })()}
-            <span className="ml-auto text-[10px] font-mono opacity-80 hidden sm:inline">
-              {infoLine(runResult)}
-            </span>
           </div>
+        )}
 
-          <pre className="bg-surface-2/60 text-[12px] leading-6 font-mono text-ink-1 px-4 py-3 max-h-64 overflow-auto whitespace-pre-wrap break-words">
-            {outputBody || <span className="text-ink-3">(empty)</span>}
-          </pre>
-        </div>
-        </Result>
-      )}
-
-      {comments && (
-        <div className="px-4 py-2 border-t border-line bg-ink-1/[0.015] text-[11px] text-ink-2">
-          {comments}
-        </div>
-      )}
-    </div>
+        {!analyzeOn && runResult && (
+          <Result on={runResult} how="open" quiet={runPhase === 'idle' && !runElapsed}>
+            <div className="border-t border-line p-4 sm:p-6">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <p className={`flex items-center gap-2 text-h3 font-semibold ${exitOk ? 'tone-game' : 'tone-rose'}`}>
+                  {exitOk ? <CheckOutlined /> : <CloseOutlined />}
+                  {verdict === 'match' ? 'As expected' : verdict === 'differs' ? 'Not what the case expects' : exitOk ? 'It ran' : 'It stopped'}
+                </p>
+                <CategoryRail label="Output" kind="tabs" panelId={outId} marks={false} small options={RUN_TABS} value={runTab} onChange={setRunTab} />
+                <span className="ml-auto text-sm text-ink-2">{infoLine(runResult)}</span>
+              </div>
+              <pre id={outId} role="tabpanel" tabIndex={0} data-lenis-prevent className="mt-4 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-2xl bg-ink-1/[0.05] px-5 py-4 font-mono text-sm leading-6 text-ink-1">
+                {outputBody || <span className="text-ink-2">Nothing here.</span>}
+              </pre>
+            </div>
+          </Result>
+        )}
+      </div>
+    </section>
   )
 }

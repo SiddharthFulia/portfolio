@@ -9,6 +9,7 @@
 // highlighted amber for one render, so the eye tracks change.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Button } from '../../ui'
 
 const VALUE_KIND_RE = {
   bool: /^(True|False|true|false)$/,
@@ -27,7 +28,7 @@ function kindOf(repr) {
 
 const KIND_COLOR = {
   bool:  'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]',
-  none:  'text-ink-3 italic',
+  none:  'text-ink-2 italic',
   num:   'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]',
   str:   'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]',
   list:  'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]',
@@ -41,17 +42,13 @@ function ValueChip({ repr, changed }) {
   const long = repr && repr.length > 32
   const shown = expanded || !long ? repr : repr.slice(0, 30) + '…'
   const color = KIND_COLOR[k] || KIND_COLOR.other
+  const cls = `w-full rounded-lg px-2 py-1 text-left font-mono text-sm transition-colors ${color} ${changed ? 'bg-accent/20' : 'bg-ink-1/[0.05]'}`
+  const text = <span className="break-all">{shown || '·'}</span>
+  if (!long) return <span className={`block ${cls}`}>{text}</span>
   return (
-    <button
-      type="button"
-      onClick={long ? () => setExpanded(v => !v) : undefined}
-      className={`text-left w-full font-mono text-[11px] px-1.5 py-0.5 rounded transition-colors ${color} ${
-        changed ? 'bg-amber-500/15 ring-1 ring-amber-400/40' : 'bg-ink-1/[0.03]'
-      } ${long ? 'cursor-pointer hover:bg-ink-1/[0.06]' : 'cursor-default'}`}
-      title={long ? (expanded ? 'Click to collapse' : 'Click to expand') : undefined}
-    >
-      {shown || <span className="text-ink-3">·</span>}
-    </button>
+    <Button variant="bare" onClick={() => setExpanded(v => !v)} aria-expanded={expanded} title={expanded ? 'Shorten' : 'Show all of it'} className={`${cls} hover:bg-ink-1/[0.1]`}>
+      {text}
+    </Button>
   )
 }
 
@@ -62,7 +59,6 @@ export default function VariablesPanel({
   returnValue,
   exception,
   step = 0,
-  total = 0,
 }) {
   const scrollRef = useRef(null)
   // Sort keys stably. Deltas (new + changed) float to the top; unchanged
@@ -88,46 +84,22 @@ export default function VariablesPanel({
     if (scrollRef.current) scrollRef.current.scrollTop = 0
   }, [step])
 
-  const isEmpty = rows.length === 0
-
   return (
-    <div className="flex flex-col h-full bg-surface-2/60 border border-line rounded-lg overflow-hidden">
-      <div className="px-3 py-2 border-b border-line bg-ink-1/[0.02] flex items-center justify-between">
-        <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-ink-1">Variables</span>
-        <span className="text-[10px] font-mono text-ink-3">
-          {total > 0 ? `${step + 1} / ${total}` : '—'}
-        </span>
-      </div>
+    <div className="flex h-full flex-col rounded-2xl bg-ink-1/[0.035] p-4">
+      <p className="flex items-baseline justify-between text-base font-semibold">
+        Variables
+        {event === 'call' && <span className="tone-eng text-sm font-medium">function starts</span>}
+      </p>
+      {event === 'return' && <p className="tone-game mt-2 break-all font-mono text-sm"><b className="font-medium">returns</b> {returnValue}</p>}
+      {event === 'exception' && <p className="tone-rose mt-2 break-all font-mono text-sm"><b className="font-medium">error</b> {exception}</p>}
 
-      {event === 'return' && (
-        <div className="px-3 py-1.5 border-b border-line bg-emerald-500/10 text-[11px] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] font-mono">
-          <span className="font-bold">return</span> {returnValue}
-        </div>
-      )}
-      {event === 'exception' && (
-        <div className="px-3 py-1.5 border-b border-line bg-rose-500/10 text-[11px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono">
-          <span className="font-bold">exception</span> {exception}
-        </div>
-      )}
-      {event === 'call' && (
-        <div className="px-3 py-1.5 border-b border-line bg-cyan-500/10 text-[11px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-mono">
-          <span className="font-bold">call</span> entered
-        </div>
-      )}
-
-      <div ref={scrollRef} className="flex-1 overflow-auto p-2 space-y-1 min-h-[8rem]">
-        {isEmpty ? (
-          <p className="text-[11px] text-ink-3 italic px-2 py-3">
-            No locals yet. Advance a step to see variables appear.
-          </p>
+      <div ref={scrollRef} data-lenis-prevent className="mt-3 min-h-[8rem] flex-1 space-y-1.5 overflow-auto lg:max-h-[440px]">
+        {rows.length === 0 ? (
+          <p className="text-sm text-ink-2">None yet. Go on a step.</p>
         ) : (
           rows.map(r => (
-            <div key={r.key} className="grid grid-cols-[auto,1fr] gap-2 items-start">
-              <span className={`font-mono text-[11px] font-bold pt-0.5 ${
-                r.isNew ? 'text-accent' : 'text-ink-2'
-              }`}>
-                {r.key}
-              </span>
+            <div key={r.key} className="grid grid-cols-[minmax(0,0.6fr)_minmax(0,1fr)] items-start gap-3">
+              <span className={`break-all pt-1 font-mono text-sm ${r.isNew ? 'font-medium text-accent' : 'text-ink-1'}`}>{r.key}</span>
               <ValueChip repr={r.repr} changed={r.changed} />
             </div>
           ))
