@@ -5,10 +5,11 @@
 
 import { useState, useEffect } from 'react'
 import { Select } from 'antd'
-import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
+import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad } from '../ui'
 import { Result } from '../redesign/motion'
 import { Dialog, FilterChips, Notice, SearchField, Stage } from '../science/ModuleShell'
 import Tile from './Tile'
+import { DrawnGuest } from './drawn'
 import { fetchRickMorty } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 import './explore.css'
@@ -26,7 +27,7 @@ const knownOf = (text) => (text && text !== 'unknown' ? text : 'nobody knows')
 const lifeOf = (c) => (c.status === 'unknown' ? 'fate unknown' : c.status.toLowerCase())
 
 // The API allows about 30 pictures every 10 seconds, so scrolling quickly
-// gets some refused. Those are asked for again; until then the name stands in.
+// gets some refused. Those are asked for again; until then a drawing stands in.
 const RETRY_MS = [5000, 9000, 15000]
 const Avatar = ({ src, name, className, lazy, how }) => {
   const [tries, setTries] = useState(0)
@@ -36,16 +37,9 @@ const Avatar = ({ src, name, className, lazy, how }) => {
     const t = setTimeout(() => { setTries(tries + 1); setFailed(false) }, RETRY_MS[tries] + Math.random() * 1500)
     return () => clearTimeout(t)
   }, [failed, tries])
-  if (failed) {
-    return (
-      <span role="img" aria-label={name} className={`${className} grid aspect-square place-items-center bg-surface-2 text-4xl font-semibold text-ink-3`}>
-        {name.split(/\s+/).slice(0, 2).map(w => w[0]).join('')}
-      </span>
-    )
-  }
   return (
     <Result on={how ? src : null} how={how}>
-      <img key={tries} src={src} alt={name} width={300} height={300} className={`${className} aspect-square object-cover`} loading={lazy ? 'lazy' : undefined} onError={() => setFailed(true)} />
+      <OutsidePicture key={tries} src={src} alt={name} width={300} height={300} className={`${className} aspect-square object-cover`} loading={lazy ? 'lazy' : undefined} onError={() => setFailed(true)} fallback={<DrawnGuest name={name} />} />
     </Result>
   )
 }
