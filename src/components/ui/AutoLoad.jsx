@@ -81,7 +81,8 @@ export default function AutoLoad({
   first = 8, empty = null, children, ...rest
 }) {
   const { status, host, next, batches } = feed
-  const count = Children.count(children)
+  let count = 0
+  Children.forEach(children, (c) => { if (c) count += 1 })
   const marker = useRef(null)
   const foot = useRef(null)
   const pressed = useRef(null)
@@ -138,6 +139,20 @@ export default function AutoLoad({
     const above = el.getBoundingClientRect().top - (box ? box.getBoundingClientRect().top : 0)
     if (above < 0) (box || window).scrollBy({ top: above - (box ? 0 : 120), behavior: 'instant' })
   }, [feed.key, host])
+
+  // Back from a detail page: the card that was clicked is where it was. Cards
+  // above it are drawn for the first time now and may change their height.
+  useEffect(() => {
+    const { place } = feed
+    if (!place) return undefined
+    const go = () => {
+      const card = host.current?.children[place.index]
+      if (card) (scrollerOf(host.current) || window).scrollBy({ top: card.getBoundingClientRect().top - place.top, behavior: 'instant' })
+    }
+    const soon = requestAnimationFrame(go)
+    const later = [120, 400].map((ms) => setTimeout(go, ms))
+    return () => { cancelAnimationFrame(soon); later.forEach(clearTimeout) }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The button that asked for more is gone when the answer is here: the keyboard
   // goes on with the first new card.

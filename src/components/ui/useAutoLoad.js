@@ -13,6 +13,7 @@
 //            the next page skip one, and refresh() works.
 //   gap      least time between two requests, in ms.
 //   endless  sources without a reachable end stop after ten batches until asked.
+//   again    another value asks for the newest rows again, like refresh().
 //   live     (item) => true while it still changes; refresh() covers these rows.
 //   remember a name: Back from a detail page finds the list where it was left.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -39,7 +40,7 @@ function merge(old, top, id, whole) {
 }
 
 export function useAutoLoad(options) {
-  const { key, remember } = options
+  const { key, remember, again } = options
   const opts = useRef(options)
   opts.current = options
 
@@ -85,7 +86,7 @@ export function useAutoLoad(options) {
     if (!quiet) set({ status: first ? 'first' : 'more', error: '' })
 
     const count = first ? 0 : now.current.items.length
-    const page = !first && size ? Math.floor(count / size) + 1 : mine.page + 1
+    const page = !first && size && !mine.dry ? Math.floor(count / size) + 1 : mine.page + 1
     const answer = await ask(mine, { page, count, limit: size }, first ? 250 : gap)
     if (!answer) return
     mine.busy = false
@@ -162,6 +163,13 @@ export function useAutoLoad(options) {
   }, [ask, go, set])
   refreshRef.current = refresh
 
+  const lastAgain = useRef(again)
+  useEffect(() => {
+    if (lastAgain.current === again) return
+    lastAgain.current = again
+    refreshRef.current()
+  }, [again])
+
   const remove = useCallback((ids) => {
     const { id = byId } = opts.current
     const gone = new Set([].concat(ids))
@@ -190,13 +198,19 @@ export function useAutoLoad(options) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, go])
 
-  // Called with the card that was clicked, before the click leads away.
+  // Called with the card that was clicked, before the click leads away. A click
+  // that does not is forgotten when the page is left later on.
   const keep = useCallback((card) => {
     const { remember: name } = opts.current
     if (!name || !card || !host.current) return
     const { place, ...rest } = now.current
-    places.set(name, { state: rest, place: { index: [...host.current.children].indexOf(card), top: card.getBoundingClientRect().top } })
+    if (rest.key === undefined) return
+    if (rest.status === 'more') rest.status = 'idle'
+    places.set(name, { at: Date.now(), state: rest, place: { index: [...host.current.children].indexOf(card), top: card.getBoundingClientRect().top } })
   }, [])
+  useEffect(() => () => {
+    if (Date.now() - places.get(remember)?.at > 3000) places.delete(remember)
+  }, [remember])
 
   return useMemo(() => ({
     ...state,
