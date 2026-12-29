@@ -60,6 +60,8 @@ export function createExporter({ store, id, saver, clean: askClean, drawings = [
         const running = uploads.all().filter((u) => ids.has(u.id));
         step({ step: open.length ? 'uploads' : 'clean', files: open.length, sent: running.reduce((n, u) => n + u.sent, 0), bytes: running.reduce((n, u) => n + u.bytes, 0) });
       };
+      // An upload somebody paused would keep the export waiting.
+      for (const u of uploads.all()) if (u.state === 'paused' && allClips(store.get().doc).some((c) => c.mediaId === u.id)) uploads.resume(u.id);
       const off = store.subscribe(later);
       const off2 = uploads.subscribe(later);
       look();
