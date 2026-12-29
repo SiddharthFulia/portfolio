@@ -23,7 +23,7 @@ const PAGES = [
   { path: "/contact", title: "Contact", blurb: "Email, socials, form", primary: true },
 
   // Engineered
-  { path: "/chess", title: "Stockfish", blurb: "Full chess engine — 10 variants, puzzles, online play", cat: "eng", featured: true },
+  { path: "/chess", title: "Chess", blurb: "Play the engine or a friend, 10 variants, puzzles", cat: "eng", featured: true, keywords: "stockfish engine analysis openings fen pgn 960 atomic crazyhouse" },
   { path: "/qr", title: "QR Compiler", blurb: "Reed–Solomon QR studio, artistic and scan-tested", cat: "eng" },
   { path: "/pathfinding", title: "City Pathfinding", blurb: "A* and Dijkstra on real OpenStreetMap cities", cat: "eng" },
 
