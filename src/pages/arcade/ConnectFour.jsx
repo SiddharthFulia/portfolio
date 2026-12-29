@@ -1,8 +1,8 @@
 // Connect Four — 7×6 grid, alpha-beta minimax AI up to depth 8.
 //
 // Design notes:
-//   - Board: navy panel with drilled holes revealing pieces. Pieces
-//     drop with a spring bounce (framer-motion) to the resting row.
+//   - Board: navy panel with drilled holes. The discs fall behind it from
+//     the top edge to their row (connect-four.css).
 //   - AI: negamax with alpha-beta pruning, iterative deepening up to the
 //     configured depth. Move ordering prefers centre columns first (huge
 //     alpha-beta boost). Transposition table stores exact / lower / upper
@@ -12,13 +12,17 @@
 //   - Winning line glows amber-rose on victory + confetti burst.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
+import BoardTable, { BoardTools, DISCS, RailSet, tray } from '../../components/arcade/BoardTable'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
+import useLater from '../../components/arcade/useLater'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import './connect-four.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Be the first to line up four of your discs in a row — horizontally, vertically or diagonally — on the 7-column, 6-row board.' },
@@ -212,6 +216,25 @@ function Confetti({ active }) {
   )
 }
 
+// The picture: CELL units per hole, one free row on top for the disc in the
+// hand, and the edge of the frame around it.
+const CELL = 56
+const EDGE = 12
+const VIEW = { x: -EDGE, y: 0, w: COLS * CELL + EDGE * 2, h: (ROWS + 1) * CELL + EDGE }
+const midX = (c) => c * CELL + CELL / 2
+const midY = (r) => (r + 1) * CELL + CELL / 2
+const FALL_MS = 420 // the longest fall
+
+function Disc({ player, r, c, won }) {
+  return (
+    <g className="cf-disc" data-won={won || undefined} style={{ '--r': r + 1, transformOrigin: `${midX(c)}px ${midY(r)}px` }}>
+      <circle cx={midX(c)} cy={midY(r)} r={CELL * 0.43} fill={`url(#cf-${player})`} />
+      <circle cx={midX(c)} cy={midY(r)} r={CELL * 0.27} fill="none" stroke="rgb(0 0 0 / 0.22)" strokeWidth="2.2" />
+      <circle cx={midX(c)} cy={midY(r) + 1.2} r={CELL * 0.27} fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="1" />
+    </g>
+  )
+}
+
 export default function ConnectFour() {
   const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('connect-four'))
   const [customValues, setCustomValues] = useState(() => savedCustom('connect-four', CUSTOM_SCHEMA))
@@ -237,7 +260,7 @@ export default function ConnectFour() {
   const [analysis, setAnalysis] = useState(null)      // { col, score } of the AI's last search
   const [timeLeft, setTimeLeft] = useState(0)
   const sfxRef = useRef(getSfx())
-  const reduce = useReducedMotion()
+  const ended = useLater(Boolean(winner), 1300)
 
   const status = winner ? (winner === HUMAN ? 'won' : 'over') : 'playing'
   const undosLeft = Math.max(0, (shellCfg.undoCount ?? 0) - undosUsed)
@@ -289,6 +312,7 @@ export default function ConnectFour() {
   useEffect(() => {
     if (winner || turn !== AI) return
     setAiThinking(true)
+    // Your disc lands first: the search holds the page up.
     const t = setTimeout(() => {
       const pick = pickAiMove(board, depth)
       setAnalysis({ col: pick.move + 1, score: pick.score })
@@ -307,7 +331,7 @@ export default function ConnectFour() {
         setTurn(HUMAN)
       }
       setAiThinking(false)
-    }, 40)
+    }, FALL_MS)
     return () => clearTimeout(t)
   }, [turn, winner, board, depth, drop, soundOn])
 
@@ -337,23 +361,20 @@ export default function ConnectFour() {
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
-  const cellSize = 56
-  const boardWidth = cellSize * COLS
-  const boardHeight = cellSize * ROWS
+  const mine = turn === HUMAN && !winner && !aiThinking
+  const cells = Array.from(board, (v, i) => ({ i, v, r: Math.floor(i / COLS), c: i % COLS }))
+  const columns = Array.from({ length: COLS }, (_, c) => c)
+  const used = cells.filter((d) => d.v !== EMPTY)
 
-  const boardCells = []
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const i = idx(r, c)
-      const v = board[i]
-      const inWin = winLine?.includes(i)
-      boardCells.push({ r, c, i, v, inWin })
-    }
-  }
+  const buttons = (
+    <>
+      <Button onClick={() => resetGame(false)}>New game</Button>
+      <Button onClick={undo} disabled={Boolean(winner) || aiThinking || !history.length || !undosLeft}>Undo ({undosLeft})</Button>
+      <Button onClick={() => resetGame(true)}>AI starts</Button>
+    </>
+  )
 
-  const difficultyLabel = depth <= 4 ? 'Easy' : depth <= 6 ? 'Medium' : depth <= 8 ? 'Hard' : 'Master'
-
-  const overlay = winner ? (
+  const overlay = ended ? (
     <>
       <GameOverlay won={winner === HUMAN} title={winner === HUMAN ? 'You win' : winner === AI ? 'The AI wins' : 'A draw'} stats={[['Your wins', wins.human], ['AI wins', wins.ai], ['Draws', wins.draws]]} action="Another round" onAction={() => resetGame(false)} />
       <Confetti active={winner === HUMAN} />
@@ -376,6 +397,7 @@ export default function ConnectFour() {
       onSoundToggle={() => setSoundOn((s) => !s)}
       onRestart={() => resetGame(false)}
       overlay={overlay}
+      ownEndScreen
       extraStats={
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-start">
@@ -385,7 +407,7 @@ export default function ConnectFour() {
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
             <span className={`text-sm font-bold ${turn === HUMAN ? 'text-amber-300' : 'text-rose-300'}`}>
-              {aiThinking ? 'AI thinking…' : turn === HUMAN ? 'Yours' : 'AI'}
+              {turn === HUMAN ? 'You' : 'AI'}
             </span>
           </div>
           {moveTimer > 0 && (
@@ -416,184 +438,82 @@ export default function ConnectFour() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
+      mobile={<BoardTools at="board" cols={3}>{buttons}</BoardTools>}
       footer={
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· looks {depth} moves ahead</span></p>
-            </div>
-            <div className="w-full sm:w-56">
-              <Slider min={2} max={9} value={depth} onChange={setDepth} accent="rose" />
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="ghost" onClick={undo} disabled={Boolean(winner) || aiThinking || !history.length || !undosLeft}>Undo ({undosLeft})</Button>
-            <Button variant="ghost" onClick={() => resetGame(true)}>AI starts</Button>
-              <Button variant="primary" onClick={() => resetGame(false)}>New game</Button>
-            </div>
-          </div>
-          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
-            Alpha-beta minimax with iterative deepening + transposition table. At depth 8 the engine evaluates tens of thousands of positions per move — beating it requires forcing a double threat.
-          </p>
-        </div>
+        <>
+          <BoardTools at="rail">{buttons}</BoardTools>
+          <RailSet label={`The AI looks ${depth} moves ahead`} cols={1}>
+            <Slider min={2} max={9} value={depth} onChange={setDepth} accent="amber" aria-label="How many moves the AI looks ahead" />
+          </RailSet>
+        </>
       }
     >
-      <div
-        className="relative w-full flex items-center justify-center py-6 sm:py-8 select-none"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 30%, rgba(59, 130, 246, 0.15), transparent 60%), linear-gradient(180deg, #0a0f1a 0%, #060a12 100%)',
-        }}
+      <BoardTable
+        look="radial-gradient(80% 60% at 50% 0%, rgb(96 150 255 / 0.2), transparent 75%), radial-gradient(60% 40% at 50% 110%, rgb(255 170 60 / 0.1), transparent 70%), linear-gradient(#0d1730, #060a16)"
+        theirs={{ name: 'AI', disc: DISCS.red, active: !mine && !winner, note: aiThinking ? 'Thinking…' : winner === AI ? 'Four in a row' : 'Red', tray: tray(21 - used.filter((d) => d.v === AI).length, DISCS.red, 'discs left') }}
+        mine={{ name: 'You', disc: DISCS.gold, active: mine, note: winner === HUMAN ? 'Four in a row' : mine ? 'Your move' : 'Gold', tray: tray(21 - used.filter((d) => d.v === HUMAN).length, DISCS.gold, 'discs left') }}
       >
-        <svg
-          viewBox={`0 0 ${boardWidth} ${boardHeight + cellSize}`}
-          style={{ width: 'min(100%, 520px)', maxWidth: '100%', height: 'auto' }}
-          className="touch-manipulation"
-        >
+        <svg data-board viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`} style={fitBoard(VIEW.w, VIEW.h)} className="cf-board">
           <defs>
-            <linearGradient id="woodGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%"  stopColor="#1e40af" />
-              <stop offset="50%" stopColor="#1e3a8a" />
-              <stop offset="100%" stopColor="#1e293b" />
+            <linearGradient id="cf-face" x1="0" y1="0" x2="0.35" y2="1">
+              <stop offset="0" stopColor="#3f74ee" />
+              <stop offset="0.5" stopColor="#2450c4" />
+              <stop offset="1" stopColor="#173488" />
             </linearGradient>
-            <radialGradient id="humanGrad" cx="0.4" cy="0.35" r="0.7">
-              <stop offset="0%" stopColor="#fef3c7" />
-              <stop offset="45%" stopColor="#fbbf24" />
-              <stop offset="100%" stopColor="#b45309" />
+            <linearGradient id="cf-ring" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#0f2670" />
+              <stop offset="1" stopColor="#7ea4ff" />
+            </linearGradient>
+            <radialGradient id="cf-1" cx="0.38" cy="0.3" r="0.75">
+              <stop offset="0" stopColor="#fff1c2" /><stop offset="0.45" stopColor="#f8b92f" /><stop offset="1" stopColor="#b8720f" />
             </radialGradient>
-            <radialGradient id="aiGrad" cx="0.4" cy="0.35" r="0.7">
-              <stop offset="0%" stopColor="#fecdd3" />
-              <stop offset="45%" stopColor="#f43f5e" />
-              <stop offset="100%" stopColor="#881337" />
+            <radialGradient id="cf-2" cx="0.38" cy="0.3" r="0.75">
+              <stop offset="0" stopColor="#ffb0ba" /><stop offset="0.45" stopColor="#e6344f" /><stop offset="1" stopColor="#8c1028" />
             </radialGradient>
-            <filter id="glow">
-              <feGaussianBlur stdDeviation="2.5" result="b" />
-              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-            <mask id="boardHoles">
-              <rect x="0" y={cellSize} width={boardWidth} height={boardHeight} fill="white" />
-              {boardCells.map((c) => (
-                <circle
-                  key={`m-${c.i}`}
-                  cx={c.c * cellSize + cellSize / 2}
-                  cy={c.r * cellSize + cellSize + cellSize / 2}
-                  r={cellSize * 0.4}
-                  fill="black"
-                />
-              ))}
+            <mask id="cf-holes">
+              <rect x={VIEW.x} y={CELL - EDGE} width={VIEW.w} height={ROWS * CELL + EDGE * 2} fill="white" />
+              {cells.map((d) => <circle key={d.i} cx={midX(d.c)} cy={midY(d.r)} r={CELL * 0.4} fill="black" />)}
             </mask>
+            <clipPath id="cf-inside"><rect x="0" y={-CELL} width={COLS * CELL} height={(ROWS + 2) * CELL} /></clipPath>
           </defs>
 
-          {/* Hover preview */}
-          {!winner && !aiThinking && turn === HUMAN && hoverCol >= 0 && nextRow(board, hoverCol) >= 0 && (
-            <circle
-              cx={hoverCol * cellSize + cellSize / 2}
-              cy={cellSize / 2}
-              r={cellSize * 0.38}
-              fill="url(#humanGrad)"
-              opacity="0.55"
+          {/* The back of the frame, seen through the empty holes */}
+          <rect x={VIEW.x + 2} y={CELL - EDGE + 8} width={VIEW.w - 4} height={ROWS * CELL + EDGE * 2 - 12} rx="16" fill="#081230" />
+
+          <g clipPath="url(#cf-inside)">
+            {used.map((d) => <Disc key={d.i} player={d.v} r={d.r} c={d.c} won={winLine?.includes(d.i)} />)}
+          </g>
+
+          <rect x={VIEW.x + 1} y={CELL - EDGE + 1} width={VIEW.w - 2} height={ROWS * CELL + EDGE * 2 - 2} rx="17" fill="url(#cf-face)" stroke="#8fb0ff" strokeOpacity="0.55" strokeWidth="1.5" mask="url(#cf-holes)" />
+          {cells.map((d) => <circle key={d.i} cx={midX(d.c)} cy={midY(d.r)} r={CELL * 0.415} fill="none" stroke="url(#cf-ring)" strokeWidth="2.6" />)}
+
+          {/* The disc in your hand over the column under the mouse, and a small
+              mark over every column that has room. */}
+          {mine && columns.map((c) => (nextRow(board, c) < 0 ? null : hoverCol === c
+            ? <circle key={c} cx={midX(c)} cy={CELL * 0.42} r={CELL * 0.38} fill="url(#cf-1)" />
+            : <path key={c} d={`M${midX(c) - 6} ${CELL * 0.48}l6 6 6-6`} className="cf-mark" />))}
+
+          {lastMove >= 0 && !winLine && <circle key={lastMove} cx={midX(lastMove % COLS)} cy={midY(Math.floor(lastMove / COLS))} r="5" fill="#fff" opacity="0.85" className="cf-last" />}
+          {winLine && (
+            <line
+              x1={midX(winLine[0] % COLS)} y1={midY(Math.floor(winLine[0] / COLS))} x2={midX(winLine[3] % COLS)} y2={midY(Math.floor(winLine[3] / COLS))}
+              className="cf-line" pathLength="1"
             />
           )}
 
-          {/* Column hitboxes (invisible, above the board) */}
-          {Array.from({ length: COLS }).map((_, c) => (
+          {columns.map((c) => (
             <rect
-              key={`hit-${c}`}
-              x={c * cellSize} y={0}
-              width={cellSize} height={boardHeight + cellSize}
+              key={c}
+              x={c * CELL} y={0} width={CELL} height={VIEW.h}
               fill="transparent"
               onClick={() => handleColClick(c)}
-              onMouseEnter={() => setHoverCol(c)}
-              onMouseLeave={() => setHoverCol((h) => h === c ? -1 : h)}
-              style={{ cursor: winner || turn !== HUMAN || aiThinking ? 'default' : 'pointer' }}
+              onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHoverCol(c) }}
+              onPointerLeave={() => setHoverCol((h) => (h === c ? -1 : h))}
+              style={{ cursor: mine ? 'pointer' : 'default' }}
             />
           ))}
-
-          {/* Pieces — behind the board so holes reveal them */}
-          <g pointerEvents="none">
-            <AnimatePresence>
-              {boardCells.filter((c) => c.v !== EMPTY).map((c) => (
-                <motion.circle
-                  key={`p-${c.i}`}
-                  cx={c.c * cellSize + cellSize / 2}
-                  cy={c.r * cellSize + cellSize + cellSize / 2}
-                  r={cellSize * 0.4}
-                  fill={c.v === HUMAN ? 'url(#humanGrad)' : 'url(#aiGrad)'}
-                  filter={c.inWin ? 'url(#glow)' : undefined}
-                  initial={reduce
-                    ? { opacity: 0 }
-                    : { cy: cellSize / 2, opacity: 0 }}
-                  animate={{
-                    cy: c.r * cellSize + cellSize + cellSize / 2,
-                    opacity: 1,
-                    scale: c.inWin ? [1, 1.12, 1] : 1,
-                  }}
-                  transition={{
-                    cy:      { type: 'spring', stiffness: 380, damping: 22, mass: 0.9 },
-                    opacity: { duration: 0.12 },
-                    scale:   { duration: 1.2, repeat: c.inWin ? Infinity : 0, repeatType: 'loop' },
-                  }}
-                />
-              ))}
-            </AnimatePresence>
-            {/* Piece rim highlights */}
-            {boardCells.filter((c) => c.v !== EMPTY).map((c) => (
-              <circle
-                key={`h-${c.i}`}
-                cx={c.c * cellSize + cellSize / 2 - cellSize * 0.10}
-                cy={c.r * cellSize + cellSize + cellSize / 2 - cellSize * 0.10}
-                r={cellSize * 0.10}
-                fill="white"
-                opacity="0.28"
-                pointerEvents="none"
-              />
-            ))}
-            {/* Last-move marker */}
-            {lastMove >= 0 && (() => {
-              const lr = Math.floor(lastMove / COLS)
-              const lc = lastMove % COLS
-              return (
-                <circle
-                  cx={lc * cellSize + cellSize / 2}
-                  cy={lr * cellSize + cellSize + cellSize / 2}
-                  r={cellSize * 0.44}
-                  fill="none"
-                  stroke="#ffffff"
-                  strokeWidth="1.5"
-                  strokeDasharray="3 3"
-                  opacity="0.6"
-                  pointerEvents="none"
-                />
-              )
-            })()}
-          </g>
-
-          {/* Board on top with holes cut out */}
-          <rect
-            x="0" y={cellSize}
-            width={boardWidth} height={boardHeight}
-            fill="url(#woodGrad)"
-            mask="url(#boardHoles)"
-            pointerEvents="none"
-            rx="10"
-          />
-
-          {/* Winning line highlight */}
-          {winLine && (() => {
-            const a = winLine[0], b = winLine[3]
-            const ax = (a % COLS) * cellSize + cellSize / 2
-            const ay = Math.floor(a / COLS) * cellSize + cellSize + cellSize / 2
-            const bx = (b % COLS) * cellSize + cellSize / 2
-            const by = Math.floor(b / COLS) * cellSize + cellSize + cellSize / 2
-            return (
-              <line
-                x1={ax} y1={ay} x2={bx} y2={by}
-                stroke="#fbbf24" strokeWidth="4" strokeLinecap="round"
-                opacity="0.75" filter="url(#glow)" pointerEvents="none"
-              />
-            )
-          })()}
         </svg>
-      </div>
+      </BoardTable>
     </GameShell>
   )
 }
