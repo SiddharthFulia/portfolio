@@ -384,12 +384,10 @@ export default function SubwayRunner() {
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Coins</span>
             <span className="text-xl font-bold text-amber-300 tabular-nums">{coins}</span>
           </div>
-          {powerup ? (
-            <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Power</span>
-              <span className="text-sm font-semibold text-cyan-300 uppercase">{powerup === 'multiplier' ? 'boost' : powerup}</span>
-            </div>
-          ) : null}
+          <div className="flex flex-col items-start">
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Power-up</span>
+            <span className={`text-sm font-semibold capitalize ${powerup ? 'text-cyan-300' : 'text-ink-2'}`}>{!powerup ? 'None' : powerup === 'multiplier' ? 'Boost' : powerup}</span>
+          </div>
         </>
       }
       controls={[
