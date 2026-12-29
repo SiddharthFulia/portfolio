@@ -49,6 +49,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CATEGORY_ACCENTS, PLAYABLE_GAMES } from './gameRegistry'
+import { Button } from '../ui'
 import GameRules from './GameRules'
 import DifficultySelect from './DifficultySelect'
 import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
@@ -205,6 +206,9 @@ const STAT_TINTS = {
   fuchsia: 'var(--fuchsia)',
   emerald: 'var(--cat-game)',
 }
+
+// Fast games: nothing but the board on the page, and no panel beside it.
+const GOAL_BELOW = new Set(['Arcade', 'Physics', 'Runner', 'Retro', 'Reflex'])
 
 const Stat = ({ label, value, big = false, accent = 'amber' }) => (
   <div className={`game-stat ${big ? 'game-stat-big' : ''}`}>
@@ -389,10 +393,6 @@ export default function GameShell({
     return () => { bar.current.told = true }
   }, [beaten, over])
 
-  const [rulesOpen, setRulesOpen] = useState(false)
-  // A game with its own end screen keeps it. The generic card used to sit on top
-  // and block its buttons ("Next level", "Keep going", "Pick another track").
-  const ownEnd = ownEndScreen || Boolean(overlay)
   // More than four numbers get two low rows on a phone from the start, and four
   // do on a very narrow one. Before, the fifth slipped to a second row once the score had grown, and the board
   // jumped in the middle of a run.
@@ -403,6 +403,10 @@ export default function GameShell({
     else delete el.dataset.rows
   })
 
+  const [rulesOpen, setRulesOpen] = useState(false)
+  // A game with its own end screen keeps it. The generic card used to sit on top
+  // and block its buttons ("Next level", "Keep going", "Pick another track").
+  const ownEnd = ownEndScreen || Boolean(overlay)
 
   // pauseKey toggles pause; R restarts. Skip when focus is in an input so
   // Wordle etc. don't lose their keystrokes to the shell. The handlers sit
@@ -656,6 +660,15 @@ export default function GameShell({
               collided with the shortcuts row + Restart button. */}
           {footer && (
             <div className="mt-4">{footer}</div>
+          )}
+
+          {/* A phone has room to spare under a wide board. */}
+          {!footer && !showGameOverOverlay && GOAL_BELOW.has(category) && rules?.[0]?.heading === 'Goal' && (
+            <div className="mt-4 rounded-2xl border border-line bg-surface-1/50 p-4 lg:hidden">
+              <h2 className="text-sm font-semibold text-ink-1">Goal</h2>
+              <p className="mt-1 text-sm leading-relaxed text-ink-2">{rules[0].body}</p>
+              <Button className="mt-3 !h-11" onClick={() => setRulesOpen(true)}>All rules</Button>
+            </div>
           )}
         </main>
       </div>
