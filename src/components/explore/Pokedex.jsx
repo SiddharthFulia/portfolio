@@ -5,10 +5,11 @@
 // shown. Pictures come from the GitHub CDN of PokeAPI, which has no others.
 
 import { useEffect, useMemo, useState } from 'react'
-import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
+import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad, useReveal } from '../ui'
 import { Draw, Result, Roll } from '../redesign/motion'
 import { Dialog, Facts, FilterChips, FriendlyError, Notice, SearchField, Stage } from '../science/ModuleShell'
 import Tile from './Tile'
+import { DrawnBall } from './drawn'
 import { fetchPokemonList, fetchPokemonDetail } from '../../api/nasa'
 
 const TYPE_COLORS = {
@@ -49,7 +50,7 @@ function Art({ id, name, data, className = '' }) {
       <span aria-hidden className="absolute inset-0 -z-10 transition-opacity duration-500" style={{ background: `radial-gradient(60% 62% at 50% 52%, color-mix(in srgb, ${hue} 62%, transparent), transparent 72%)`, opacity: data ? 1 : 0.35 }} />
       <span aria-hidden className="absolute left-5 top-4 -z-10 select-none text-[clamp(4.5rem,13vw,9.5rem)] font-semibold leading-none tracking-[-0.06em] text-white/[0.12] sm:left-7 sm:top-6">{numberOf(id)}</span>
       <Result on={id} how="silhouette">
-        <img key={id} src={spriteUrl(id)} alt={plain(name)} width={475} height={475} className="aspect-square w-[min(74%,24rem)] object-contain drop-shadow-[0_24px_30px_rgb(0_0_0/0.45)]" />
+        <OutsidePicture key={id} src={spriteUrl(id)} alt={plain(name)} width={475} height={475} className="aspect-square w-[min(74%,24rem)] object-contain drop-shadow-[0_24px_30px_rgb(0_0_0/0.45)]" fallback={<DrawnBall name={name} hue={hue} />} />
       </Result>
     </div>
   )
@@ -171,8 +172,7 @@ const Pokedex = () => {
         {shown.items.map(p => (
           <Tile key={p.id} onClick={() => setSelected(p)}>
             <span className="flex flex-col items-center px-2 pb-4 pt-3 text-center">
-              <img src={spriteUrl(p.id)} alt="" width={112} height={112} loading="lazy" className="h-28 w-28 object-contain transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-110"
-                onError={(e) => { e.currentTarget.style.opacity = '0.3' }} />
+              <OutsidePicture src={spriteUrl(p.id)} width={112} height={112} loading="lazy" className="h-28 w-28 object-contain transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:scale-110" fallback={<DrawnBall name={p.name} />} />
               <span className="mt-1 text-sm tabular-nums text-ink-3">{numberOf(p.id)}</span>
               <span className="max-w-full break-words text-body font-semibold capitalize leading-tight text-ink-1">{plain(p.name)}</span>
             </span>

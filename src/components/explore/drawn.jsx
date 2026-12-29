@@ -103,3 +103,34 @@ export const DrawnMeme = memo(function DrawnMeme({ name = '' }) {
     </span>
   )
 })
+
+/* ── A ball that has not opened yet ── */
+export const DrawnBall = memo(function DrawnBall({ name = '', hue }) {
+  const top = hue || `hsl(${seedOf(name) % 360} 58% 52%)`
+  return (
+    <svg viewBox="0 0 100 100" className="block h-full w-full">
+      <ellipse cx="50" cy="87" rx="26" ry="5" opacity=".25" />
+      <circle cx="50" cy="50" r="35" fill="#f1f3f7" /><path d="M15 50a35 35 0 0 1 70 0z" fill={top} />
+      <path d="M50 85a35 35 0 0 0 35-35c0-6-1.500-11.500-4-16.500C83 62 66 80 34 81c5 2.500 10.500 4 16 4z" fill="#0b1020" opacity=".16" />
+      <path d="M15 47h70v6H15z" fill="#1d2230" /><circle cx="50" cy="50" r="11" fill="#1d2230" /><circle cx="50" cy="50" r="6.500" fill="#f1f3f7" />
+      <path d="M26 38c4-8 11-13 19-15" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".55" />
+    </svg>
+  )
+})
+
+/* ── Somebody stepping out of the portal ── */
+export const DrawnGuest = memo(function DrawnGuest({ name = '' }) {
+  const seed = seedOf(name)
+  return (
+    <svg viewBox="0 0 200 200" {...fill} style={{ background: 'radial-gradient(circle at 50% 44%, #eaffb4 0%, #9be84a 26%, #2f9e3c 56%, #0d3b1e 100%)' }}>
+      <g fill="none" stroke="#f4ffd0" strokeWidth="9" strokeLinecap="round" opacity=".42" transform={`rotate(${seed % 360} 100 88)`}>
+        <path d="M100 88c14-22 44-10 42 18-3 34-48 46-76 22-34-30-20-86 28-98" /><path d="M100 88c-14 22-44 10-42-18 3-34 48-46 76-22 34 30 20 86-28 98" />
+      </g>
+      <g fill="#0c2415">
+        <path d="M30 200c4-40 32-54 70-54s66 14 70 54z" /><path d="M84 126h32v30H84z" />
+        <ellipse cx="100" cy="98" rx={30 + (seed % 3) * 3} ry="40" />
+        {seed & 1 ? <path d="M66 92 52 76l18 0-8-22 20 12 4-24 16 18 14-20 6 24 22-10-8 22 18 2-16 14c-6-22-62-28-72 0z" /> : <path d="M66 96c-6-40 14-56 36-56s40 14 34 56c-6-24-20-34-36-34s-28 10-34 34z" />}
+      </g>
+    </svg>
+  )
+})
