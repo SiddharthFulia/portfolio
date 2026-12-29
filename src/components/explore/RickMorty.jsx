@@ -20,6 +20,27 @@ const STATUS_DOT = {
   unknown: 'bg-gray-500 shadow-gray-500/50',
 }
 
+// The API allows about 30 pictures every 10 seconds, so turning pages quickly
+// gets some refused. Those are asked for again; until then the name stands in.
+const RETRY_MS = [5000, 9000, 15000]
+const Avatar = ({ src, name, className, lazy }) => {
+  const [tries, setTries] = useState(0)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    if (!failed || tries >= RETRY_MS.length) return undefined
+    const t = setTimeout(() => { setTries(tries + 1); setFailed(false) }, RETRY_MS[tries] + Math.random() * 1500)
+    return () => clearTimeout(t)
+  }, [failed, tries])
+  if (failed) {
+    return (
+      <div role="img" aria-label={name} className={`${className} aspect-square grid place-items-center bg-surface-2 text-4xl font-semibold text-ink-3`}>
+        {name.split(/\s+/).slice(0, 2).map(w => w[0]).join('')}
+      </div>
+    )
+  }
+  return <img key={tries} src={src} alt={name} className={`${className} aspect-square object-cover`} loading={lazy ? 'lazy' : undefined} onError={() => setFailed(true)} />
+}
+
 const RickMorty = () => {
   const [characters, setCharacters] = useState([])
   const [loading, setLoading] = useState(true)
@@ -145,7 +166,7 @@ const RickMorty = () => {
               className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors"
             >
               <div className="relative">
-                <img src={c.image} alt={c.name} className="w-full aspect-square object-cover" loading="lazy" />
+                <Avatar src={c.image} name={c.name} className="w-full" lazy />
                 <div className="absolute top-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/85" data-theme="dark">
                   <span className={`inline-block w-2 h-2 rounded-full shadow-sm ${STATUS_DOT[c.status] || STATUS_DOT.unknown}`} />
                   <span className="text-ink-1 text-[10px] font-semibold">{c.status}</span>
@@ -188,7 +209,7 @@ const RickMorty = () => {
       >
         {selected && (
           <div className="flex flex-col items-center">
-            <img src={selected.image} alt={selected.name} className="w-full max-w-[280px] rounded-xl mb-4 ring-1 ring-white/10" />
+            <Avatar key={selected.id} src={selected.image} name={selected.name} className="w-full max-w-[280px] rounded-xl mb-4 ring-1 ring-white/10" />
             <h2 className="text-xl font-bold text-ink-1 mb-2">{selected.name}</h2>
             <div className="flex gap-2 mb-4 flex-wrap justify-center">
               <Tag color={STATUS_COLORS[selected.status]}>{selected.status}</Tag>

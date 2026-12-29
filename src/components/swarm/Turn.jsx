@@ -207,7 +207,7 @@ function Reply({ turn, live, behindAnother, isLast, onOpenDocument, onOpenMemory
             {!live && (
               <>
                 <CopyBtn size="small" variant="subtle" text={text} label="Copy" aria-label="Copy answer" />
-                {reply && runId && !known && trace !== 'ready' && (
+                {reply && runId && !known && !hasTeam && trace !== 'ready' && (
                   <Button size="small" variant="subtle" icon={<Waypoints size={14} strokeWidth={1.75} aria-hidden="true" />} loading={spinner(trace === 'loading')} onClick={() => loadTrace(runId)}>How this was made</Button>
                 )}
                 {reply?.elapsedMs > 0 && !hasTeam && <span className="sw-time">{duration(reply.elapsedMs)}</span>}

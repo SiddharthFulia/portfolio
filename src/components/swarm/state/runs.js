@@ -102,6 +102,15 @@ export function forgetRuns() {
 
 export const reconnectRun = (runId) => entries.get(runId)?.follower?.reconnect();
 
+// A saved answer comes with who worked on it, so its drawing is there from the
+// start. What they did is loaded when the drawing is opened.
+export function seedTeam(runId, team) {
+  const { store } = entryFor(runId);
+  const view = store.get();
+  if (view.seq || view.waves.length || view.trace !== 'none') return;
+  store.set({ ...foldEvents(team, emptyRun(runId)), trace: 'summary' });
+}
+
 // Load how a finished answer was made, once, when someone asks for it.
 export async function loadTrace(runId) {
   const { store } = entryFor(runId);

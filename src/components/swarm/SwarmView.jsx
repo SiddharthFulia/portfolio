@@ -7,7 +7,7 @@ import RunGlyph, { lanesOf } from './cord/RunGlyph';
 import RunStatus, { Elapsed } from './RunStatus';
 import { duration, gist, hostOf, plural, safeLink } from './lib/format';
 import { specialist, strandHues } from './specialists';
-import { runStore } from './state/runs';
+import { loadTrace, runStore } from './state/runs';
 import { useStore } from './state/tinyStore';
 
 const MARK = { done: Check, failed: X, stopped: Minus };
@@ -155,12 +155,17 @@ export function Team({ runId, live, elapsedMs, startOpen = false }) {
     if (!startOpen || !box.current) return;
     box.current.scrollIntoView({ block: 'start' });
     box.current.querySelector('button').focus({ preventScroll: true });
-  }, [startOpen]);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- only when it appears already open
+
+  const toggle = () => {
+    if (!open && store.get().trace === 'summary') loadTrace(runId);
+    setOpen(!open);
+  };
 
   if (!team.length) return null;
   return (
     <div ref={box} className="sw-team">
-      <Button variant="subtle" className="sw-summary" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+      <Button variant="subtle" className="sw-summary" aria-expanded={open} aria-controls={open ? id : undefined} onClick={toggle}>
         <span className="sw-summary-in">
           <RunGlyph lanes={lanes} />
           <span>

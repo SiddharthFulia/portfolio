@@ -7,7 +7,7 @@ import { noteServerTime } from '../lib/clock';
 import { safeImage } from '../lib/format';
 import { library, documentSaved, memorySaved, refreshLibrary, resetLibrary } from './library';
 import { isFinished } from './foldRun';
-import { forgetRuns, runStore, setRunListener, unwatchAll, unwatchRun, watchRun } from './runs';
+import { forgetRuns, runStore, seedTeam, setRunListener, unwatchAll, unwatchRun, watchRun } from './runs';
 import { createStore } from './tinyStore';
 import { mergeMessages, toMs } from './turns';
 
@@ -83,6 +83,7 @@ async function loadChat(threadId, chatId) {
     const { message } = runStore(r.runId).get();
     if (message && !messages.some((m) => m.messageId === message.messageId)) messages.push(message);
   }
+  for (const m of data.messages) if (m.team) seedTeam(m.runId, m.team);
   setThread((t) => ({
     status: 'ready', error: null, title: data.chat.title, syncedAt: toMs(data.chat.updatedAt),
     messages: [...mergeMessages(t.messages, messages), ...t.messages.filter((m) => m.state && !messages.some((x) => x.localKey && x.localKey === m.localKey))],

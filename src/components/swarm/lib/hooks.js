@@ -74,7 +74,8 @@ const NEAR = 40;
 
 /**
  * Keeps a scroller at its end while content grows, but only for someone who is
- * already there. Scrolling up lets go; coming back to the end holds on again.
+ * already there. Scrolling up lets go, and so does opening something to read;
+ * coming back to the end holds on again.
  */
 export function useStickToEnd(resetKey) {
   const scroller = useRef(null);
@@ -119,6 +120,13 @@ export function useStickToEnd(resetKey) {
     };
     const onWheel = (e) => { if (e.deltaY < 0 && el.scrollHeight > el.clientHeight) letGo(); };
     const onTouch = (e) => { s.touching = e.touches.length > 0; if (!s.touching && s.held) glide(); };
+    let opened = 0;
+    const onOpen = (e) => {
+      if (!e.target.closest('[aria-expanded="false"]')) return;
+      letGo();
+      clearTimeout(opened);
+      opened = setTimeout(() => { if (gapOf() <= NEAR) s.held = true; }, 400);   // it all fitted
+    };
     const grown = new ResizeObserver(() => {
       if (s.held) glide(); else setAway(gapOf() > 120);
     });
@@ -126,15 +134,18 @@ export function useStickToEnd(resetKey) {
     grown.observe(el);
     el.addEventListener('scroll', onScroll, { passive: true });
     el.addEventListener('wheel', onWheel, { passive: true });
+    el.addEventListener('click', onOpen, true);
     el.addEventListener('touchstart', onTouch, { passive: true });
     el.addEventListener('touchend', onTouch, { passive: true });
     el.addEventListener('touchcancel', onTouch, { passive: true });
     return () => {
       grown.disconnect();
+      clearTimeout(opened);
       cancelAnimationFrame(s.frame);
       s.frame = 0;
       el.removeEventListener('scroll', onScroll);
       el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('click', onOpen, true);
       el.removeEventListener('touchstart', onTouch);
       el.removeEventListener('touchend', onTouch);
       el.removeEventListener('touchcancel', onTouch);
