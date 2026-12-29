@@ -156,12 +156,11 @@ function OpenDemo({ demo, onOpen, onClose }) {
 
 /* ── One card. On wide screens `wide` takes two columns, below that the first
  * of an odd number does, so that no row ends in a gap. ── */
-function DemoCard({ demo, wide, on, onOpen }) {
+function DemoCard({ demo, wide, on, cat }) {
   return (
     <GlassCard
       as={Link}
-      to={`/lab?exp=${demo.id}`}
-      onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onOpen(demo.id) }}
+      to={`/lab?${cat === 'all' ? '' : `cat=${cat}&`}exp=${demo.id}`}
       hue={hueOf(demo)}
       data-card={demo.id}
       aria-current={on || undefined}
@@ -286,7 +285,7 @@ const Lab = () => {
                   const wide = isWide(i, g.items.length)
                   return (
                     <div key={d.id} className={`h-full min-w-0 ${wide ? 'lg:col-span-2' : ''} ${i === 0 && g.items.length % 2 ? 'max-lg:col-span-2' : ''}`}>
-                      <DemoCard demo={d} wide={wide} on={openId === d.id} onOpen={setOpenId} />
+                      <DemoCard demo={d} wide={wide} on={openId === d.id} cat={activeCat} />
                     </div>
                   )
                 })}
@@ -309,7 +308,7 @@ const Lab = () => {
               <h2 className='text-h2 font-semibold'>Every <span className='serif-accent text-grad'>algorithm</span>, step by step</h2>
               <p className='mt-3 max-w-[54ch] text-body text-ink-2'>{COUNTS.algorithms} topics you can scrub back and forth, each with its code and its proof.</p>
             </div>
-            <Button href='/algorithms' onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate('/algorithms') }} className='!min-h-[48px] shrink-0 !px-6'>Open Algorithms</Button>
+            <Button href='/algorithms' onClick={(e) => { if (e.defaultPrevented || e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate('/algorithms') }} className='!min-h-[48px] shrink-0 !px-6'>Open Algorithms</Button>
           </div>
         </Reveal>
       </div>
