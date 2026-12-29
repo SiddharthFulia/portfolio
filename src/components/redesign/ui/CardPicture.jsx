@@ -24,7 +24,7 @@ const canPlay = () => {
   }
 };
 
-export default function CardPicture({ id, live, liveClass = "object-cover", hue = "var(--accent)", className = "", children }) {
+export default function CardPicture({ id, live, liveClass = "object-cover", hue = "var(--accent)", className = "", sizes = SIZES, children }) {
   const kind = CARD_PICTURES[id];
   const rootRef = useRef(null);
   const videoRef = useRef(null);
@@ -68,7 +68,7 @@ export default function CardPicture({ id, live, liveClass = "object-cover", hue 
         <img
           src={`/cards/${id}-800.webp`}
           srcSet={`/cards/${id}-400.webp 400w, /cards/${id}-800.webp 800w`}
-          sizes={SIZES}
+          sizes={sizes}
           width={800}
           height={450}
           alt=""

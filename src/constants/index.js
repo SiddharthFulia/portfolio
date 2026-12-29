@@ -26,7 +26,6 @@ import {
     pricewise,
     snapgram,
     estate,
-    threads,
     car,
 } from "../assets/icons";
 
@@ -232,20 +231,6 @@ export const projects = [
         size: 'wide',
         hue: 'var(--cat-game)',
         stack: ['Arduino', 'ML', 'IEEE Xplore'],
-    },
-    {
-        iconUrl: threads,
-        theme: 'btn-back-black',
-        name: 'Passionfruit Platform',
-        description: 'Full-stack SaaS at Passionfruit NY — 100+ APIs, GA4 across 200+ sites, RabbitMQ processing 10K+ jobs/day, Mailgun digests for 30+ stakeholders.',
-        link: 'https://www.linkedin.com/company/getpassionfruit/posts/?feedView=all',
-        linkLabel: 'View Company',
-        tag: 'Production · Live',
-        order: 1,
-        size: 'wide',
-        slug: 'passionfruit',
-        hue: 'var(--cat-eng)',
-        stack: ['Node', 'RabbitMQ', 'GA4', 'Mailgun'],
     },
     {
         iconUrl: car,
