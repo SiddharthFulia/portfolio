@@ -92,7 +92,7 @@ export default function RatingArc({
           initial={reduce ? false : { strokeDasharray: "0 100" }}
           whileInView={{ strokeDasharray: `${pct} 100` }}
           viewport={{ once: true, amount: 0.5 }}
-          transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
         />
 
         {/* marker dot at the rating */}
@@ -100,7 +100,7 @@ export default function RatingArc({
           initial={reduce ? false : { opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true, amount: 0.5 }}
-          transition={{ delay: reduce ? 0 : 0.9, duration: 0.3 }}
+          transition={{ delay: reduce ? 0 : 0.3, duration: 0.25 }}
         >
           <circle cx={dot.x} cy={dot.y} r="10" fill="var(--fuchsia)" opacity="0.22" />
           <circle cx={dot.x} cy={dot.y} r="5" fill="var(--bg)" stroke="var(--fuchsia)" strokeWidth="2.5" />
