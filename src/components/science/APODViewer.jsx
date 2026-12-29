@@ -11,6 +11,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { fetchAPOD } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FriendlyError } from './ModuleShell'
+import { Overlay, Result } from '../redesign/motion'
 
 const APOD_FIRST = '1995-06-16'
 const APOD_START = Date.parse(APOD_FIRST)
@@ -47,6 +48,7 @@ const ImageModal = ({ src, title, onClose }) => {
   }, [onClose])
 
   return (
+    <Overlay>
     <div
       ref={rootRef}
       data-theme="dark"
@@ -92,6 +94,7 @@ const ImageModal = ({ src, title, onClose }) => {
 
       <p className="absolute top-4 left-4 text-ink-1/80 text-sm font-medium max-w-xs truncate">{title}</p>
     </div>
+    </Overlay>
   )
 }
 
@@ -137,6 +140,7 @@ const APODViewer = () => {
     return Math.floor((Date.now() - APOD_START) / 86_400_000)
   }, [])
 
+  const first = loading && !apod
   const isToday = date === today
   const isFuture = date > today
 
@@ -156,19 +160,19 @@ const APODViewer = () => {
           <StatCard
             tone="amber" label="Selected date"
             value={date} ctx={isToday ? 'today' : isFuture ? 'future — no data' : 'archive'}
-            loading={loading}
+            loading={first}
           />
           <StatCard
             tone="cyan" label="Media type"
             value={apod?.media_type ? apod.media_type[0].toUpperCase() + apod.media_type.slice(1) : '—'}
             ctx={apod?.media_type === 'video' ? 'external video' : 'still image'}
-            loading={loading}
+            loading={first}
           />
           <StatCard
             tone="emerald" label="Credit"
             value={apod?.copyright ? apod.copyright.split(/[,\n]/)[0].trim().slice(0, 24) : 'Public domain'}
             ctx="attribution as provided"
-            loading={loading}
+            loading={first}
           />
           <StatCard
             tone="violet" label="Days archived"
@@ -211,22 +215,25 @@ const APODViewer = () => {
 
       <FriendlyError error={error} onRetry={() => loadAPOD(date)} />
 
-      {loading && (
+      {first && (
         <div className="py-16 flex items-center justify-center">
           <LuxeLoader variant="cosmos" size="lg" label="fetching the cosmos…" />
         </div>
       )}
 
-      {!loading && !error && apod && (
-        <div className="luxe-card overflow-hidden">
+      {!error && apod && (
+        <Result on={Date.parse(apod.date)} how="side" quiet>
+        <div className="luxe-card overflow-hidden" data-mo-wait={loading} aria-busy={loading}>
           {apod.media_type === 'image' ? (
             <div className="relative group cursor-zoom-in" onClick={() => setShowModal(true)}>
+              <Result on={apod.url} how="focus">
               <img
                 src={apod.hdurl || apod.url}
                 alt={apod.title}
                 className="w-full max-h-[70vh] object-contain bg-bg"
                 loading="lazy"
               />
+              </Result>
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
               <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-surface-1/80 border border-gray-700 rounded-full px-3 py-1.5 text-xs text-ink-1 flex items-center gap-1.5 pointer-events-none">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
@@ -273,6 +280,7 @@ const APODViewer = () => {
             )}
           </div>
         </div>
+        </Result>
       )}
 
       {showModal && apod?.media_type === 'image' && (
