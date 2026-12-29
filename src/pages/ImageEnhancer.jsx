@@ -1434,7 +1434,8 @@ function GenerateSection({
                   </div>
                 )}
                 {/* Live log feed — Atelier path streams entries via /image-progress.
-                    Click the panel or the Expand button to open the full-history modal. */}
+                    Every line, opened at the newest (col-reverse); the Expand button opens
+                    the large window with timestamps. */}
                 {logsView === 'flat' && Array.isArray(job?.logs) && job.logs.length > 0 && (
                   <div className="mt-1">
                     <div className="flex items-center justify-between mb-1 px-1">
@@ -1447,24 +1448,19 @@ function GenerateSection({
                         <ExpandAltOutlined className="text-[9px]" /> Expand
                       </button>
                     </div>
-                    <button type="button" onClick={() => setLogsModalOpen(true)}
-                      className="block w-full text-left rounded-lg bg-surface-elevated border border-line/60 hover:border-accent-cyan/40 transition-colors overflow-hidden">
-                      <div className="max-h-40 sm:max-h-48 overflow-y-auto p-2">
+                    <div className="w-full text-left rounded-lg bg-surface-elevated border border-line/60 overflow-hidden">
+                      <div className="flex max-h-40 sm:max-h-48 flex-col-reverse overflow-y-auto p-2" data-lenis-prevent
+                        role="region" aria-label="Worker log" tabIndex={0}>
                         <ul className="space-y-0.5">
-                          {job.logs.slice(-12).map((entry, i) => (
+                          {job.logs.map((entry, i) => (
                             <li key={`${entry?.ts || i}-${i}`}
-                                className={`text-[10px] sm:text-[11px] font-mono leading-snug break-all ${i === Math.min(12, job.logs.length) - 1 ? 'mo-rise' : ''} ${logTone(entry?.msg || '')}`}>
+                                className={`text-[10px] sm:text-[11px] font-mono leading-snug break-all ${i === job.logs.length - 1 ? 'mo-rise' : ''} ${logTone(entry?.msg || '')}`}>
                               {entry?.msg || ''}
                             </li>
                           ))}
                         </ul>
-                        {job.logs.length > 12 && (
-                          <p className="text-[9px] text-ink-3 mt-1 text-center">
-                            + {job.logs.length - 12} earlier — click to see all
-                          </p>
-                        )}
                       </div>
-                    </button>
+                    </div>
                   </div>
                 )}
               </div>

@@ -398,9 +398,9 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
           {jobId && <p className="text-ink-3 text-[10px] font-mono break-all pt-1">{jobId}</p>}
 
           {/* Live log feed — fills the otherwise-empty bottom of the spinner card
-              with a tall, scrollable, terminal-style activity stream. Click anywhere
-              in the panel (or the Expand button) to open a full-height modal that
-              shows the entire log history with timestamps. Pause/Resume halts the
+              with a tall, scrollable, terminal-style activity stream: every line,
+              opened at the newest (col-reverse). The Expand button opens a
+              full-height modal with timestamps. Pause/Resume halts the
               polling but the elapsed timer keeps running. */}
           {(allLogs.length > 0) || onTogglePause ? (
             <div className="mt-4 w-full">
@@ -450,32 +450,26 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
                 </div>
               )}
               {logsView === 'flat' && allLogs.length > 0 && (
-                <button type="button" onClick={() => setLogsOpen(true)}
-                  className="block w-full text-left rounded-lg bg-bg/60 border border-line hover:border-accent-cyan/40 transition-colors overflow-hidden group">
+                <div className="w-full text-left rounded-lg bg-bg/60 border border-line overflow-hidden">
                   {/* Bumped max-h so 22 lines breathe. Old 72/80 (288/320px)
                       cut off mid-message on long ComfyUI status lines. */}
-                  <div className="max-h-[28rem] sm:max-h-[34rem] overflow-y-auto p-3">
+                  <div className="flex max-h-[28rem] sm:max-h-[34rem] flex-col-reverse overflow-y-auto p-3" data-lenis-prevent
+                    role="region" aria-label="Worker log" tabIndex={0}>
                     <ul className="space-y-1">
-                      {allLogs.slice(-40).map((entry, i) => (
+                      {allLogs.map((entry, i) => (
                         <li key={`${entry?.ts || i}-${i}`}
                             className={`text-[11px] font-mono leading-relaxed break-all ${logTone(entry?.msg || '')}`}>
                           {entry?.msg || ''}
                         </li>
                       ))}
                     </ul>
-                    {allLogs.length > 40 && (
-                      <p className="text-[10px] text-ink-3 mt-2 text-center group-hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
-                        + {allLogs.length - 40} earlier events — click to view all
-                      </p>
-                    )}
                   </div>
-                </button>
+                </div>
               )}
             </div>
           ) : null}
 
-          {/* Full-history modal — opens when the user clicks the log panel or
-              the Expand button. Auto-scrolls to the newest line when more
+          {/* Full-history modal — opens with the Expand button. Auto-scrolls to the newest line when more
               events arrive while it's open. */}
           <Modal open={logsOpen} onCancel={() => setLogsOpen(false)} footer={null}
             width={760}
