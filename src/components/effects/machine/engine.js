@@ -47,10 +47,10 @@ export async function createEngine({ canvas, veil, theme, phone, shadows, sound,
   // ── State ──
   let raf = 0, last = 0, dead = false, seen = false, marks = CUES.map((_, i) => i), size = { w: 1, h: 1 }, kind = 'shot';
   let time = 0, spin = 0, beat = 0, lastBeat = 0, power = 0, on = false, touched = false, hold = 0, holding = false, open = 0, openUntil = 0;
-  let front = 0, fill = 0, ink = 0, inkTo = 0, drawn = null, arrive = 0, shot = null, apartNow = 0;
+  let front = 0, fill = 0, ink = 0, inkTo = 0, wanted = false, drawn = null, arrive = 0, shot = null, apartNow = 0;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 }, turned = new Euler(), matrix = new Matrix4();
   const places = new Float32Array(LABELS.length * 2);
-  let ratio = 1, cap = 2, slow = 0, spent = 0, before = Infinity, steady = false, woke = 0;
+  let ratio = 1, cap = 2, slow = 0, spent = 0, before = Infinity, steady = false, preparing = null, woke = 0;
 
   // ── Colours of the site ──
   const colour = (c, name) => c.set(css(name));
@@ -186,20 +186,20 @@ export async function createEngine({ canvas, veil, theme, phone, shadows, sound,
   // pictures in the end. A step that changes nothing is the last one: then the
   // screen itself sets the pace, as phones do to save power.
   function watch(ms, now) {
-    if (now - woke < 700 || steady) return;
+    if (now - woke < 1500 || steady || (preparing && !drawn)) return;
     slow = ms > 25 ? slow + 1 : Math.max(0, slow - 2);
     spent = slow ? spent + Math.min(ms, 400) : 0; // one long pause is no slow device
-    if (slow < 24 && spent < 1200) return;
+    if (slow < 30 && (slow < 10 || spent < 1500)) return;
     const mean = spent / slow;
     slow = spent = 0; woke = now;
     if (mean < 25) return;
-    if (mean > 150) { onLost(); return; }
     if (mean > before * 0.93 && mean < 50) { steady = true; return; }
     before = mean;
-    if (ratio > 1) { cap = Math.max(1, ratio * 0.78); resize(size.w, size.h); }
-    else if (key.castShadow) key.castShadow = false;
-    else if (film.look.uBloom.value) film.look.uBloom.value = 0;
-    else if (ratio > 0.7) { cap = 0.7; resize(size.w, size.h); }
+    const far = mean > 150, { uBloom } = film.look; // far too slow: all steps at once
+    if (ratio > 1 && !far) { cap = Math.max(1, ratio * 0.78); resize(size.w, size.h); }
+    else if (key.castShadow && !far) key.castShadow = false;
+    else if (uBloom.value && !far) uBloom.value = 0;
+    else if (ratio > 0.7) { key.castShadow = false; uBloom.value = 0; cap = 0.7; resize(size.w, size.h); }
     else onLost();
   }
 
@@ -251,9 +251,12 @@ export async function createEngine({ canvas, veil, theme, phone, shadows, sound,
       if (v && show) openUntil = performance.now() + 2600;
       onPower(v);
     },
-    /** The drawing takes a moment to make, so it is made the first time it is asked for, or when the page is idle. */
-    async prepareBlueprint() { drawn ??= await blueprint(card, finishes, gone); if (!dead) paint(theme); },
-    async setBlueprint(v) { if (v) await api.prepareBlueprint(); inkTo = v ? 1 : 0; },
+    /** The drawing takes a moment to make, so it is made the first time it is asked for. */
+    prepareBlueprint() {
+      preparing ??= blueprint(card, finishes, gone).then((made) => { drawn = made; woke = performance.now(); if (!dead) paint(theme); });
+      return preparing;
+    },
+    async setBlueprint(v) { wanted = v; if (v) await api.prepareBlueprint(); inkTo = wanted ? 1 : 0; },
     triangles,
     /** One exact picture with nothing behind it, for scripts/machine-stills.mjs. */
     snapshot(state, target) {
