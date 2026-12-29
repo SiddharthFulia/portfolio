@@ -43,8 +43,17 @@ export function createSaver({ store, id, onNewer, onConflict }) {
     try { localStorage.setItem(draftKey(id), JSON.stringify({ rev, title, doc, at: Date.now() })); } catch { /* full or blocked: the server copy has to do */ }
   }
 
+  /** Undone back to what the server has: nothing to send, and no draft may bring the undone change back. */
+  function unchanged() {
+    clearTimeout(timer); clearTimeout(draftTimer);
+    timer = null; draftTimer = null; first = 0;
+    dropDraft(id);
+    say('saved');
+  }
+
   function touch() {
-    if (stopped || !dirty()) return;
+    if (stopped) return;
+    if (!dirty()) { if (!running && !blocked) unchanged(); return; }
     draftTimer ||= setTimeout(draft, 120);
     if (blocked) return;
     first ||= Date.now();
@@ -57,7 +66,8 @@ export function createSaver({ store, id, onNewer, onConflict }) {
     clearTimeout(timer);
     timer = null;
     if (running) { await running; return dirty() ? save() : undefined; }
-    if (stopped || blocked || !dirty()) return undefined;
+    if (stopped || blocked) return undefined;
+    if (!dirty()) { unchanged(); return undefined; }
     first = 0;
     const body = now();
     sent = body;
