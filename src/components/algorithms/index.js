@@ -28,13 +28,22 @@ export {
   ControlsPanel,
   Field,
   TextInput,
+  Choice,
+  Toggle,
   FormNote,
+  Now,
+  Facts,
+  Fact,
+  Legend,
   Chip,
+  Lane,
+  Row,
   OperationLog,
 } from './layout'
 
 /* Transport + animation engine */
 export { default as StepControls } from './StepControls'
+export { fitBox } from './fitBox'
 export { default as useStepEngine, linkEngines } from './useStepEngine'
 
 /* Visualisers */
@@ -50,7 +59,7 @@ export { default as PseudocodeBlock } from './PseudocodeBlock'
 export { default as MultiLangCode } from './MultiLangCode'
 export { default as lineMap } from './lineMap'
 export { default as readInt } from './readInt'
-export { default as IntInput } from './IntInput'
+export { default as IntInput, SeedInput } from './IntInput'
 export { TONE, svgTone } from './tones'
 export { default as RealWorldCard } from './RealWorldCard'
 
