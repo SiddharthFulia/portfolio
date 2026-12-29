@@ -153,7 +153,8 @@ const Navbar = () => {
                   {isActive && (
                     <motion.span
                       layoutId="nav-pill"
-                      className="absolute inset-0 -z-10 rounded-full bg-ink-1/[0.08]"
+                      className="glass-current absolute inset-0 -z-10"
+                      style={{ borderRadius: 999 }}
                       transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                     />
                   )}

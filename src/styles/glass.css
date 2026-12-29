@@ -1,5 +1,6 @@
 /* Clear glass for the navigation: the lens that glides along the header
-   links (.lens, components/glass).
+   links (.lens, components/glass) and the capsule on the current page
+   (.glass-current).
 
    The header is nearly black with little behind it, so the glass can't live on
    refraction alone. A thin rim that catches light on top, a dimmer answer along
@@ -28,7 +29,8 @@
 
 /* A ring one line thick. The mask also cuts the light that moves inside it;
    overflow: hidden would cut it off the ring too. */
-.lens-rim {
+.lens-rim,
+.glass-current::after {
   position: absolute;
   inset: 0;
   border: 1px solid transparent;
@@ -114,6 +116,16 @@ html.vt-nav .lens[data-on] { view-transition-name: nav-lens; }
 .nav-links a:focus-visible { color: var(--text-1); border-radius: 999px; outline-offset: 5px; }
 /* luxe.css presses everything round inward, and that included the whole bar. */
 nav.vt-navbar:active { transform: none; }
+
+/* ── Current page: the same capsule, at rest ────────────────────────── */
+.glass-current::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: rgb(var(--ink-1-c) / 0.075);
+}
+.glass-current::after { content: ""; opacity: 0.4; }
 
 /* tokens.css shortens every transition to 0.01ms here, which is still one frame
    in the old place. */
