@@ -3,8 +3,8 @@
 //
 //   <h1 ref={followText}>…</h1>     SplitHeading does this for itself
 //
-// Once the heading has arrived on screen, a point passes over it and the letters
-// follow that. On touch they follow a finger on or near the heading. When the
+// Once the heading has arrived on screen and the page rests, a point passes over
+// it and the letters follow that. On touch they follow a finger on or near the heading. When the
 // pointer rests, leaves or presses to select text, they turn back, and then only
 // the plain heading is left. All headings share one loop (lib/pointer.js).
 // Nothing moves with reduced motion or on the low tier.
@@ -17,6 +17,7 @@ const STIFF = 150, DAMP = 12;          // the springs swing a little past their 
 const STEP = 1 / 240;
 const RESTED = 1500;  // ms without a move until the letters turn back
 const PASSING = 1700; // ms the point takes to pass by
+const CALM = 250;     // ms without scrolling until it may: cutting letters takes a frame's time
 
 const heads = new Map(); // heading → its state
 let seen = null, sizes = null, stop = null;
@@ -118,7 +119,9 @@ async function passBy(h) {
   await frame();
   const entrance = h.el.getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations !== Infinity);
   await Promise.allSettled(entrance.map((a) => a.finished));
-  if (!h.shown || h.layer) return;
+  while (h.shown && performance.now() - pointer.scrolledAt < CALM) await new Promise((done) => { setTimeout(done, CALM); });
+  if (!h.shown || h.layer || h.greeted) return;
+  h.greeted = true;
   h.pass = performance.now();
   wake();
 }
@@ -131,7 +134,7 @@ function start() {
       h.shown = isIntersecting;
       h.place = null;
       if (!isIntersecting) close(h);
-      else if (!h.greeted) { h.greeted = true; passBy(h); }
+      else if (!h.greeted) passBy(h);
     }
   }, { threshold: 0.5 });
   sizes = new ResizeObserver((entries) => { for (const { target: el } of entries) if (heads.get(el)?.layer) close(heads.get(el)); });

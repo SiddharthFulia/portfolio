@@ -32,6 +32,10 @@ export function cutLetters(heading) {
   while (texts.nextNode()) {
     const text = texts.currentNode, parent = text.parentElement, look = getComputedStyle(parent);
     const gradient = gradientOf(parent);
+    const run = document.createElement("span"); // the letters take their looks from it
+    for (const name of LOOKS) run.style[name] = look[name];
+    if (!gradient && look.color !== ink) run.style.color = look.color; // else it follows the theme
+    layer.append(run);
     // Around each letter, for italics that lean out of their box: a gradient
     // paints only inside it.
     const room = Math.ceil(parseFloat(look.fontSize) * 0.3);
@@ -42,7 +46,6 @@ export function cutLetters(heading) {
       if (!box.width) continue;
       const el = document.createElement("i");
       el.dataset.c = letter;
-      for (const name of LOOKS) el.style[name] = look[name];
       // The box starts on a whole pixel, or the browser moves the letter to one.
       const inX = room + (box.left % 1), inY = room + (box.top % 1);
       const left = (box.left - base.left) / zoom, top = (box.top - base.top) / zoom;
@@ -57,8 +60,8 @@ export function cutLetters(heading) {
         el.style.backgroundImage = gradient.image;
         el.style.backgroundSize = `${gradient.width / zoom}px ${line.box.height / zoom}px`;
         el.style.backgroundPosition = `${inX + (line.box.left - line.before - box.left) / zoom}px ${inY + (line.box.top - box.top) / zoom}px`;
-      } else if (look.color !== ink) el.style.color = look.color; // else it follows the theme
-      layer.append(el);
+      }
+      run.append(el);
       letters.push({ el, x: left + box.width / zoom / 2, y: top + box.height / zoom / 2 });
     }
   }

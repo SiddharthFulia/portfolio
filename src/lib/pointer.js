@@ -4,7 +4,7 @@
 //
 // follow(step) adds an effect. `step(dt, now)` runs once per frame, dt in
 // seconds, and returns true while it still has something to move.
-export const pointer = { x: 0, y: 0, here: false, touch: false, pressed: false, movedAt: 0 };
+export const pointer = { x: 0, y: 0, here: false, touch: false, pressed: false, movedAt: 0, scrolledAt: -Infinity };
 
 const followers = new Set();
 let raf = 0, last = 0;
@@ -35,7 +35,7 @@ const LISTENERS = {
   pointerout: mouse((e) => { if (!e.relatedTarget) { pointer.here = pointer.pressed = false; wake(); } }),
   touchstart: (e) => at(e.touches[0], true),
   touchmove: (e) => at(e.touches[0], true),
-  scroll: wake,
+  scroll: () => { pointer.scrolledAt = performance.now(); wake(); },
 };
 const OPTIONS = { capture: true, passive: true }; // also where a page keeps its events to itself
 

@@ -11,6 +11,7 @@
 .ft i {
   position: absolute;
   box-sizing: content-box;
+  font: inherit; /* <i> is slanted by itself */
   letter-spacing: 0;
   white-space: pre;
   text-shadow: none; /* the real text below still casts it */
