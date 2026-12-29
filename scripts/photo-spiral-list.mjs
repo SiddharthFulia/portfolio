@@ -36,6 +36,7 @@ export function collect() {
   const pages = []
   const used = new Set()
   for (const r of ROUTES) {
+    if (r.unlisted && !r.shelf) continue // part of another tool, like the library of Realism
     const slug = r.media || slugify(r.path), src = poster(slug)
     if (!src || used.has(slug)) continue
     used.add(slug)
