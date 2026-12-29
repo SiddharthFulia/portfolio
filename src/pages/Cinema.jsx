@@ -12,6 +12,7 @@ import { Button, Slider, WorkerPulse } from '../components/ui'
 import { workerForProvider } from '../lib/workerStatus'
 import useQueryState from '../hooks/useQueryState'
 import { TOUCH } from '../components/aiVideo/touch'
+import { Arrive, Result, Roll } from '../components/redesign/motion'
 
 // `embedded` mode (passed when Cinema lives inside the AI Video tabs):
 //   - drops the outer page wrapper (no extra pt-20 / min-h-screen)
@@ -300,7 +301,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
         {/* Output — antd Alert with retry instead of the hand-rolled rose
             card; reads as "real error" to assistive tech now. */}
         {error && (
-          <div className="mb-6">
+          <div className="mo-unfold mb-6">
             <Alert
               type="error"
               showIcon
@@ -337,7 +338,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
                 The "× Discard" button clears the URL + localStorage
                 bookmark + resets local state so the user can start a
                 completely fresh draft. */}
-            <div className="luxe-card p-2.5 mb-3 flex items-center justify-between gap-3 flex-wrap border-cyan-500/30 bg-cyan-500/[0.04]">
+            <div className="mo-unfold luxe-card p-2.5 mb-3 flex items-center justify-between gap-3 flex-wrap border-cyan-500/30 bg-cyan-500/[0.04]">
               <p className="text-[11px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-mono">
                 <span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">●</span> Resuming draft <span className="text-accent">{project.projectId.slice(-12)}</span> · {project.shotPrompts.length} shots
                 {project.heroImageUrl ? ' · hero set' : ' · no hero yet'}
@@ -674,7 +675,7 @@ function PlannedShotsPanel({ project, navigate, onShotsChange }) {
         <div>
           <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Planned shots</p>
           <h3 className="mt-1 text-lg font-bold text-fg-primary tabular-nums">
-            {project.shotPrompts.length} shots · {project.durationPerShot || 5}s each · {project.aspectRatio || '16:9'} · {project.resolution || '720p'}
+            <Roll value={project.shotPrompts.length} /> shots · {project.durationPerShot || 5}s each · {project.aspectRatio || '16:9'} · {project.resolution || '720p'}
           </h3>
           <p className="mt-1 text-xs text-fg-muted">
             Sequential chain — last frame of each shot becomes the first frame of the next.
@@ -689,9 +690,9 @@ function PlannedShotsPanel({ project, navigate, onShotsChange }) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
         <div>
           <p className="text-[10px] font-mono uppercase tracking-wider text-ink-2 mb-1.5">Engine</p>
-          <div className="grid grid-cols-1 gap-1.5">
+          <div data-mo-tabs="frame" className="grid grid-cols-1 gap-1.5">
             {CINEMA_PROVIDERS.map(p => (
-              <button key={p.id} type="button" onClick={() => setRenderProvider(p.id)}
+              <button key={p.id} type="button" aria-pressed={renderProvider === p.id} onClick={() => setRenderProvider(p.id)}
                 className={`text-left p-2.5 rounded-md border transition-colors ${
                   renderProvider === p.id
                     ? 'border-amber-400/60 bg-amber-500/10 ring-1 ring-amber-400/40'
@@ -705,11 +706,11 @@ function PlannedShotsPanel({ project, navigate, onShotsChange }) {
           </div>
         </div>
         {showModePicker && (
-          <div>
+          <div className="mo-from-right">
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-2 mb-1.5">Mode</p>
-            <div className="grid grid-cols-1 gap-1.5">
+            <div data-mo-tabs="frame" className="grid grid-cols-1 gap-1.5">
               {CINEMA_MODES.map(m => (
-                <button key={m.id} type="button" onClick={() => setRenderMode(m.id)}
+                <button key={m.id} type="button" aria-pressed={renderMode === m.id} onClick={() => setRenderMode(m.id)}
                   className={`text-left p-2.5 rounded-md border transition-colors ${
                     renderMode === m.id
                       ? 'border-amber-400/60 bg-amber-500/10 ring-1 ring-amber-400/40'
@@ -723,7 +724,7 @@ function PlannedShotsPanel({ project, navigate, onShotsChange }) {
           </div>
         )}
         {showBeastModelPicker && (
-          <div>
+          <div className="mo-from-right">
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-2 mb-1.5">
               Model — applies to ALL shots
             </p>
@@ -1056,14 +1057,15 @@ function PlannedShotsPanel({ project, navigate, onShotsChange }) {
             All off
           </button>
           <span className="text-[10px] text-ink-3 font-mono">
-            ({shotMusic.filter(Boolean).length}/{shotCount} on)
+            (<Roll quiet value={shotMusic.filter(Boolean).length} />/{shotCount} on)
           </span>
         </div>
       </div>
 
       {/* Editable shot list — each row is its own component so its
           local edit + review state doesn't churn the whole panel. */}
-      <ol className="space-y-2">
+      <Arrive how="right" watch={project.projectId}>
+      <ol className="mo-chain space-y-2">
         {project.shotPrompts.map((prompt, idx) => (
           <ShotPromptRow
             key={idx}
@@ -1087,6 +1089,7 @@ function PlannedShotsPanel({ project, navigate, onShotsChange }) {
           />
         ))}
       </ol>
+      </Arrive>
     </section>
   )
 }
@@ -1419,7 +1422,7 @@ function ShotPromptRow({
             <span className="inline-flex items-center gap-1">
               <span title={riskScore.warnings.join('\n') || 'continuity looks safe'}
                 className={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${riskTone} inline-flex items-center gap-1`}>
-                risk {riskScore.score} · {riskScore.level}
+                risk <Roll quiet value={riskScore.score} /> · {riskScore.level}
               </span>
               <RiskLegendButton />
             </span>
@@ -1478,11 +1481,11 @@ function ShotPromptRow({
         {/* Engine + model picker. Groq is the only review engine right
             now — Gemini was previously offered but is disabled on BE per
             §76 (cost). See ENGINE_OPTIONS above for commented entries. */}
-        <div className="flex items-center gap-2 mb-3 flex-wrap">
+        <div data-mo-tabs className="flex items-center gap-2 mb-3 flex-wrap">
           <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Engine</span>
           {ENGINE_OPTIONS.map(opt => (
             <button key={opt.id} type="button"
-              onClick={() => setReviewEngineId(opt.id)}
+              onClick={() => setReviewEngineId(opt.id)} aria-pressed={reviewEngineId === opt.id}
               disabled={reviewLoading}
               className={`text-[11px] px-2 py-1 rounded border ${
                 reviewEngineId === opt.id
@@ -1510,7 +1513,7 @@ function ShotPromptRow({
 
           {reviewResult && (
             <>
-              <div>
+              <div className="mo-rise">
                 <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">
                   Assessment · <span className={assessmentTone}>{reviewResult.assessment.replace('_', ' ')}</span>
                   <span className="text-ink-3 ml-2">({reviewResult.engine})</span>
@@ -1519,7 +1522,7 @@ function ShotPromptRow({
               </div>
               <div>
                 <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">AI suggestion</p>
-                <div className="p-2.5 rounded-md border border-amber-400/40 bg-amber-500/8 text-[12px] font-mono leading-relaxed text-accent">
+                <div className="mo-unfold p-2.5 rounded-md border border-amber-400/40 bg-amber-500/8 text-[12px] font-mono leading-relaxed text-accent">
                   {reviewResult.suggested}
                 </div>
               </div>
@@ -1548,11 +1551,11 @@ function ShotPromptRow({
         centered
         width={640}
       >
-        <div className="flex items-center gap-2 mb-3 flex-wrap">
+        <div data-mo-tabs className="flex items-center gap-2 mb-3 flex-wrap">
           <span className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Engine</span>
           {FIX_ENGINE_OPTIONS.map(opt => (
             <button key={opt.id} type="button"
-              onClick={() => setFixEngineId(opt.id)} disabled={fixLoading}
+              onClick={() => setFixEngineId(opt.id)} aria-pressed={fixEngineId === opt.id} disabled={fixLoading}
               className={`text-[11px] px-2 py-1 rounded border ${
                 fixEngineId === opt.id
                   ? 'border-cyan-400/60 bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
@@ -1580,14 +1583,14 @@ function ShotPromptRow({
                 <div>
                   <p className="text-[10px] font-mono uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-1">Risk before</p>
                   <p className="text-lg font-bold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] tabular-nums">
-                    {fixResult.riskBefore?.score ?? '—'}
+                    <Roll value={fixResult.riskBefore?.score ?? '—'} />
                     <span className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] ml-1">{fixResult.riskBefore?.level}</span>
                   </p>
                 </div>
                 <div>
                   <p className="text-[10px] font-mono uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] mb-1">Risk after</p>
                   <p className="text-lg font-bold text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] tabular-nums">
-                    {fixResult.riskAfter?.score ?? '—'}
+                    <Roll value={fixResult.riskAfter?.score ?? '—'} />
                     <span className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] ml-1">{fixResult.riskAfter?.level}</span>
                   </p>
                 </div>
@@ -1598,7 +1601,7 @@ function ShotPromptRow({
               </div>
               <div>
                 <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1">Safer action</p>
-                <div className="p-2.5 rounded-md border border-cyan-400/40 bg-cyan-500/10 text-[12px] font-mono leading-relaxed text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
+                <div className="mo-unfold p-2.5 rounded-md border border-cyan-400/40 bg-cyan-500/10 text-[12px] font-mono leading-relaxed text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
                   {fixResult.saferAction}
                 </div>
               </div>
@@ -1768,6 +1771,7 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
         </button>
       </div>
 
+      <Arrive watch={rows.map((r) => r.renderId).join()}>
       <ul className="space-y-2">
         {rows.map((r) => {
           const completed = r.shotJobIds?.filter(Boolean).length || 0
@@ -1777,7 +1781,7 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${statusTone(r.status)}`}>
+                    <span key={r.status} className={`mo-pop text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${statusTone(r.status)}`}>
                       {r.status}
                     </span>
                     <span className="text-[10px] font-mono text-ink-3">
@@ -1822,6 +1826,7 @@ function ActiveRendersPanel({ refreshKey, onChanged }) {
           )
         })}
       </ul>
+      </Arrive>
     </div>
   )
 }
@@ -1845,8 +1850,8 @@ function CinemaDiskStatsBanner({ refreshKey }) {
       <div>
         <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-accent">Cinema disk usage</p>
         <p className="text-sm text-ink-1 mt-1 tabular-nums">
-          <span className="font-mono text-accent">{total.count.toLocaleString()}</span> finished film{total.count === 1 ? '' : 's'} ·{' '}
-          <span className="font-mono text-accent">{fmt(total.bytes)}</span> on disk
+          <span className="font-mono text-accent"><Roll value={total.count.toLocaleString()} /></span> finished film{total.count === 1 ? '' : 's'} ·{' '}
+          <span className="font-mono text-accent"><Roll value={fmt(total.bytes)} /></span> on disk
         </p>
       </div>
       <p className="text-[10px] text-ink-3 font-mono max-w-md text-right">
@@ -2036,8 +2041,8 @@ function HeroImagePanel({
           <button type="button" onClick={() => setLightboxOpen(true)}
             aria-label="Enlarge hero image"
             className="block w-full rounded border border-line hover:border-amber-400/60 hover:ring-2 hover:ring-amber-400/20 transition cursor-zoom-in">
-            <img src={heroImageUrl} alt="hero"
-              className="w-full aspect-video object-cover rounded" />
+            <Result on={heroImageUrl} how="develop"><img src={heroImageUrl} alt="hero"
+              className="w-full aspect-video object-cover rounded" /></Result>
           </button>
           <div className="flex items-center gap-1.5 flex-wrap">
             <button type="button" onClick={openGenerator}
@@ -2094,9 +2099,10 @@ function HeroImagePanel({
         <div className="space-y-3">
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3 mb-1.5">Model</p>
-            <div className="grid grid-cols-1 gap-1.5">
+            <div data-mo-tabs="frame" className="grid grid-cols-1 gap-1.5">
               {HERO_T2I_MODELS.map(m => (
                 <button key={m.id} type="button"
+                  aria-pressed={model === m.id}
                   onClick={() => !generating && setModel(m.id)}
                   disabled={generating}
                   className={`text-left p-2 rounded-md border ${
