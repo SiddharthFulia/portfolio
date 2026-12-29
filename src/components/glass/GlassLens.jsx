@@ -19,15 +19,16 @@ const Half = () => (
   </span>
 );
 
-/** `row`: ref of the element that holds the links. */
-export default function GlassLens({ row }) {
+/** `row`: ref of the element that holds the links; the lens's parent if left out.
+    `soft`: the quieter lens of a secondary row, drawn under the words. */
+export default function GlassLens({ row, soft = false }) {
   const ref = useRef(null);
   useEffect(
-    () => attachLens(ref.current, row.current, { height: 46, reach: 4 }),
-    [row],
+    () => attachLens(ref.current, row?.current ?? ref.current.parentElement, soft ? { height: 34, reach: 0 } : { height: 46, reach: 4 }),
+    [row, soft],
   );
   return (
-    <span ref={ref} aria-hidden className="lens">
+    <span ref={ref} aria-hidden className={soft ? "lens lens-soft" : "lens"}>
       <span className="lens-move"><Half /><Half /></span>
     </span>
   );
