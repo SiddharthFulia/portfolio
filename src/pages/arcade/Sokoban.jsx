@@ -7,6 +7,7 @@
 // string, plus a small level editor.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Grid3x3, Lightbulb, PencilRuler, RotateCcw, Undo2 } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import Stars from '../../components/arcade/Stars'
@@ -16,7 +17,7 @@ import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'Push every box (brown) onto a target (orange ring). A box on a target turns bright orange. When every box is on a target the level is cleared (some levels have spare targets).' },
-  { heading: 'Controls', body: 'Arrows / WASD — move the player.\nZ — undo the last move.\nR — restart the current level.\nH — hint (BFS solver finds the next optimal push, may bail on the biggest levels).\nEsc — back to level select.' },
+  { heading: 'Controls', body: 'Arrows / WASD — move the player.\nSwipe or tap — the same on a touch screen.\nZ — undo the last move.\nR — restart the current level.\nH — hint (BFS solver finds the next optimal push, may bail on the biggest levels).\nEsc — back to level select.' },
   { heading: 'Rules', body: 'You can only push, never pull. Boxes cannot be pushed into walls or into another box. Getting a box stuck in a corner (not on a target) is unrecoverable — undo or restart.' },
   { heading: 'Star rating', body: '1 star — solved.\n2 stars — solved within 110% of par moves.\n3 stars — solved within 75% of par moves.\nStars persist per level in localStorage.' },
   { heading: 'Hints', body: 'The hint solver runs a bounded BFS over box-push states. For small levels it finds an optimal next push instantly; for large levels it may time out and say "too complex". You get 5, 3 or 1 hints per level on Easy, Medium and Hard.' },
@@ -406,6 +407,11 @@ export default function Sokoban() {
     }
   }, [status, moves, levelIdx, state])
 
+  // A swipe walks, and goes on walking while the finger does. A tap walks
+  // towards the place that was tapped.
+  const drag = useRef(null)
+  const push = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? tryMove(Math.sign(dx), 0) : tryMove(0, Math.sign(dy)))
+
   useEffect(() => {
     const onKey = (e) => {
       if (showLevelSelect || showEditor || e.ctrlKey || e.metaKey || document.querySelector('[role="dialog"]')) return
@@ -609,34 +615,18 @@ export default function Sokoban() {
         { key: 'Esc', label: 'Level select' },
       ]}
       footer={
-        <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <button
-            type="button"
-            onClick={undo}
-            className="px-3 py-2 rounded-lg bg-white/5 border border-white/15 hover:border-white/30 text-sm"
-          >Undo (Z)</button>
-          <button
-            type="button"
-            onClick={restart}
-            className="px-3 py-2 rounded-lg bg-white/5 border border-white/15 hover:border-white/30 text-sm"
-          >Restart (R)</button>
-          <button
-            type="button"
-            onClick={runHint}
-            className="px-3 py-2 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold hover:bg-amber-500/30"
-          >Hint (H)</button>
-          <Button onClick={() => setShowLevelSelect(true)} className="!h-auto !py-2 !font-semibold">Levels</Button>
-          <button
-            type="button"
-            onClick={() => setShowEditor(true)}
-            className="px-3 py-2 rounded-lg bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 text-sm font-semibold hover:bg-fuchsia-500/30"
-          >Editor</button>
-          {hint?.err && <div className="col-span-full text-xs text-rose-300">{hint.err}</div>}
-          {hint?.loading && <div className="col-span-full text-xs text-ink-1/50">Thinking…</div>}
-          {hint?.next && <div className="col-span-full text-xs text-amber-300">Suggested next move: {hint.dir}</div>}
+        <div className="mt-3 grid gap-2">
+          <div className="game-tools" style={{ '--cols': 6 }}>
+            {[['Undo', Undo2, undo, 'col-span-2'], ['Restart', RotateCcw, restart, 'col-span-2'], ['Hint', Lightbulb, runHint, 'col-span-2'], ['Levels', Grid3x3, () => setShowLevelSelect(true), 'col-span-3'], ['Editor', PencilRuler, () => setShowEditor(true), 'col-span-3']].map(([name, Icon, go, span]) => (
+              <Button key={name} className={span} icon={<Icon size={16} aria-hidden="true" />} onClick={go}>{name}</Button>
+            ))}
+          </div>
+          {hint?.err && <div className="text-sm text-rose-300">{hint.err}</div>}
+          {hint?.loading && <div className="text-sm text-ink-2">Thinking…</div>}
+          {hint?.next && <div className="text-sm text-amber-300">Next move: {hint.dir}</div>}
           {levelIdx >= 0 && (
-            <div className="col-span-full text-xs text-ink-1/50 mt-2">
-              Level {levelIdx + 1}/20 · Par {par(levelIdx)} moves · Stars: {stars[levelIdx] || 0}/3
+            <div className="mt-1 flex items-center gap-2 text-sm text-ink-2">
+              Level {levelIdx + 1} of 20, par {par(levelIdx)} moves <Stars value={stars[levelIdx] || 0} size={14} />
             </div>
           )}
         </div>
@@ -644,7 +634,7 @@ export default function Sokoban() {
       overlay={
         <>
           {showLevelSelect && (
-            <div className="absolute inset-0 bg-black/85 backdrop-blur-sm p-4 overflow-auto">
+            <div className="absolute inset-0 bg-black/85 backdrop-blur-sm p-4 overflow-auto" data-lenis-prevent>
               <div className="max-w-3xl mx-auto">
                 <div className="text-2xl font-bold bg-gradient-to-r from-amber-300 to-fuchsia-400 bg-clip-text text-transparent mb-4">
                   Select Level
@@ -667,17 +657,13 @@ export default function Sokoban() {
                   })}
                 </div>
                 <div className="mt-4 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowEditor(true)}
-                    className="px-4 py-2 rounded-lg bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 text-sm font-semibold"
-                  >Custom level editor</button>
+                  <Button size="large" className="!h-11" onClick={() => setShowEditor(true)}>Make a level</Button>
                 </div>
               </div>
             </div>
           )}
           {showEditor && (
-            <div className="absolute inset-0 bg-black/85 backdrop-blur-sm p-4 overflow-auto">
+            <div className="absolute inset-0 bg-black/85 backdrop-blur-sm p-4 overflow-auto" data-lenis-prevent>
               <div className="max-w-2xl mx-auto">
                 <div className="text-2xl font-bold text-ink-1 mb-2">Level editor</div>
                 <div className="text-xs text-ink-1/60 mb-3">
@@ -690,16 +676,8 @@ export default function Sokoban() {
                   spellCheck={false}
                 />
                 <div className="mt-3 flex gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={tryLoadEditor}
-                    className="px-4 py-2 rounded-lg bg-amber-500 text-black font-semibold text-sm"
-                  >Play custom</button>
-                  <button
-                    type="button"
-                    onClick={() => setShowEditor(false)}
-                    className="px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-sm"
-                  >Cancel</button>
+                  <Button variant="primary" size="large" className="!h-11" onClick={tryLoadEditor}>Play it</Button>
+                  <Button size="large" className="!h-11" onClick={() => setShowEditor(false)}>Cancel</Button>
                   <button
                     type="button"
                     onClick={() => {
@@ -708,7 +686,7 @@ export default function Sokoban() {
                         setTimeout(() => setShared(false), 1500)
                       }).catch(() => {})
                     }}
-                    className="ml-auto px-4 py-2 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-sm"
+                    className="min-h-11 px-4 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-sm"
                   >{shared ? 'Link copied' : 'Copy share link'}</button>
                 </div>
               </div>
@@ -726,20 +704,26 @@ export default function Sokoban() {
         </>
       }
     >
-      <div className="w-full flex items-center justify-center bg-bg py-4">
+      <div className={`w-full flex items-center justify-center bg-bg py-4 ${showLevelSelect || showEditor ? 'min-h-[27rem]' : ''}`}>
         <canvas
           ref={canvasRef}
-          onTouchStart={(e) => {
-            const t = e.touches[0]; if (!t || !canvasRef.current) return
-            const rect = canvasRef.current.getBoundingClientRect()
-            const cx = rect.left + rect.width / 2
-            const cy = rect.top + rect.height / 2
-            const dx = t.clientX - cx, dy = t.clientY - cy
-            if (Math.abs(dx) > Math.abs(dy)) tryMove(dx > 0 ? 1 : -1, 0)
-            else tryMove(0, dy > 0 ? 1 : -1)
+          onPointerDown={(e) => { drag.current = { x: e.clientX, y: e.clientY, moved: false } }}
+          onPointerMove={(e) => {
+            const d = drag.current; if (!d) return
+            const dx = e.clientX - d.x, dy = e.clientY - d.y
+            if (Math.max(Math.abs(dx), Math.abs(dy)) < 28) return
+            push(dx, dy)
+            drag.current = { x: e.clientX, y: e.clientY, moved: true } // go on for the next step
           }}
+          onPointerUp={(e) => {
+            const d = drag.current; drag.current = null
+            if (!d || d.moved) return
+            const r = e.currentTarget.getBoundingClientRect(), cell = r.width / state.cols
+            push(e.clientX - r.left - (state.player[0] + 0.5) * cell, e.clientY - r.top - (state.player[1] + 0.5) * cell)
+          }}
+          onPointerCancel={() => { drag.current = null }}
           tabIndex={0}
-          style={{ maxWidth: '100%', maxHeight: '68vh', display: 'block', imageRendering: 'pixelated' }}
+          style={{ maxWidth: '100%', maxHeight: '68vh', display: 'block', imageRendering: 'pixelated', touchAction: 'none' }}
         />
       </div>
     </GameShell>
