@@ -105,8 +105,28 @@ export function fetchAsteroids(params = {}, options = {}) {
 }
 
 // ── DONKI (Space Weather) ──
+// Two satellites watch the Sun and NOAA lists a flare once for each: keep the
+// stronger reading, with the place on the Sun if either of them knew it.
+const flux = (c = '') => 10 ** 'ABCMX'.indexOf(c[0]) * (parseFloat(c.slice(1)) || 1);
+const onDisc = (f) => /^[NS]\d/.test(f.sourceLocation || '');
+const oncePerFlare = (list) => {
+  const seen = new Map();
+  list.forEach((f) => {
+    const same = seen.get(f.beginTime);
+    if (!same) { seen.set(f.beginTime, f); return; }
+    const [strong, weak] = flux(f.classType) > flux(same.classType) ? [f, same] : [same, f];
+    const placed = [strong, weak].find(onDisc) || [strong, weak].find((x) => x.sourceLocation) || strong;
+    seen.set(f.beginTime, { ...strong, sourceLocation: placed.sourceLocation, activeRegionNum: placed.activeRegionNum });
+  });
+  return [...seen.values()];
+};
+
 export function fetchFlares(params = {}, options = {}) {
-  return cachedGet(ENDPOINTS.DONKI_FLR, params, options);
+  const request = async (...args) => {
+    const list = await get(...args);
+    return Array.isArray(list) ? oncePerFlare(list) : list;
+  };
+  return cachedGet(ENDPOINTS.DONKI_FLR, params, { ...options, request });
 }
 
 export function fetchStorms(params = {}, options = {}) {
