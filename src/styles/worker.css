@@ -42,7 +42,14 @@
   background: rgb(52 211 153 / 0.1);
 }
 
+.wp-slot { display: inline-grid; justify-items: start; align-items: center; }
+.wp-slot > * { grid-area: 1 / 1; }
+.wp-room { visibility: hidden; display: grid; height: 0; padding-right: 14px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.wp-room > * { grid-area: 1 / 1; }
+
 .wp-stack { display: inline-grid; }
+.wp-fit > .wp-stack { position: relative; }
+.wp-fit > .wp-stack > span:not([data-on]) { position: absolute; left: 0; top: 0; }
 .wp > .wp-stack { align-items: center; }
 .wp-stack > span {
   grid-area: 1 / 1;

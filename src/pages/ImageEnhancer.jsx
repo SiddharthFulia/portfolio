@@ -799,7 +799,7 @@ export default function ImageEnhancer() {
             <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-1 border border-line">
               {[
                 // { id: 'cloud',   label: 'Cloud',   icon: <CloudOutlined />,   sub: 'Gemini · 10-15s' },
-                { id: 'atelier', label: 'Atelier', icon: <WorkerPulse />, sub: `${ATELIER_WORKFLOWS.length} workflows` },
+                { id: 'atelier', label: 'Atelier', icon: <WorkerPulse className="wp-fit" />, sub: `${ATELIER_WORKFLOWS.length} workflows` },
               ].map(opt => (
                 <button key={opt.id} onClick={() => setEngine(opt.id)}
                   disabled={working}

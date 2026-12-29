@@ -9,7 +9,9 @@
 //   <WorkerWait working={…} sign={…} />      for a job that waits for the worker
 //
 // Drawing: lib/workerSprite.js. Status: hooks/useWorkerStatus.js.
-// The text keeps the width of its longest state, so nothing around it moves.
+// The text keeps the width of its longest state, so nothing around it moves. A
+// pill is only as wide as its text; the spare room is outside its border. The
+// class wp-fit does the same for the plain one, inside a frame of its own.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import useWorkerStatus, { useWorkerBusy } from '../../hooks/useWorkerStatus'
 import { createSprite, spriteBox } from '../../lib/workerSprite'
@@ -100,10 +102,19 @@ export default function WorkerPulse({
     { duration: 620, easing: 'ease-out' },
   ) : undefined
 
-  return (
-    <span ref={root} data-status={status} className={`wp ${pill ? 'wp-pill' : ''} ${className}`}>
+  const box = (
+    <span ref={root} data-status={status} className={`wp ${pill ? 'wp-pill wp-fit' : className}`}>
       <Card size={size} status={status} known={known} busy={busy} onBeat={onBeat} />
       <Stack texts={texts} show={busy ? 'busy' : status} />
+    </span>
+  )
+  if (!pill) return box
+  return (
+    <span className={`wp-slot ${className}`}>
+      <span aria-hidden className="wp-room" style={{ paddingLeft: spriteBox(...(KIND[size] || KIND.sm)).width + 30 }}>
+        {Object.values(texts).map((text) => text && <span key={text}>{text}</span>)}
+      </span>
+      {box}
     </span>
   )
 }
