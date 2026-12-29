@@ -115,7 +115,7 @@ const Hit = memo(function Hit({ item, onOpen }) {
         fallback={<DrawnSpace name={data.nasa_id} />}
       />
       {data.media_type === 'video' && (
-        <span aria-hidden className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-transform duration-200 group-hover:scale-110"><Play className="ml-0.5 h-7 w-7" /></span>
+        <span aria-hidden className="absolute left-1/2 top-1/2 flex h-14 w-14 [translate:-50%_-50%] items-center justify-center rounded-full bg-black/60 text-white transition-transform duration-200 group-hover:scale-110"><Play className="ml-0.5 h-7 w-7" /></span>
       )}
       <span aria-hidden className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-black/90 via-black/55 to-transparent px-4 pb-4 pt-14 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
         <span className="line-clamp-2 text-[0.9375rem] font-semibold leading-snug text-white">{data.title}</span>

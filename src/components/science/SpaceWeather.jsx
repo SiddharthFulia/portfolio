@@ -145,7 +145,7 @@ const Sun = ({ feed, regions, region, onRegion, drawn, onDrawn }) => {
             onClick={() => onRegion(r.id)}
             aria-pressed={on}
             aria-label={`Region ${r.id}: ${r.count} flares, strongest ${r.best}`}
-            className="mo-pop group absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
+            className="mo-pop group absolute flex h-11 w-11 [translate:-50%_-50%] items-center justify-center rounded-full"
             style={{ left: `${r.spot.x}%`, top: `${r.spot.y}%` }}
           >
             <span aria-hidden className="absolute inset-1.5 rounded-full border-2 transition-transform duration-200 group-hover:scale-110" style={{ borderColor: on ? '#fff' : color, boxShadow: on ? `0 0 0 3px ${color}` : 'none' }} />

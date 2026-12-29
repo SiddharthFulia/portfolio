@@ -75,14 +75,14 @@ const Lanes = ({ asteroids, days, onlyHazardous, chosen, onChoose }) => {
   return (
     <>
       <div role="img" aria-label={`${asteroids.length} asteroids and how far from the Earth they passed. The list below has them all.`} className="relative h-[25rem] cursor-pointer overflow-hidden sm:h-[27rem]" onClick={pick}>
-        <div aria-hidden className="rock-earth absolute top-1/2 -translate-y-1/2 rounded-full" />
+        <div aria-hidden className="rock-earth absolute top-1/2 [translate:0_-50%] rounded-full" />
         {days.map((d, i) => (
           <div key={d} className="absolute inset-x-0" style={{ top: `${(i / days.length) * 100}%`, height: `${100 / days.length}%` }}>
             {i > 0 && <i className="absolute left-[16%] right-0 top-0 h-px bg-white/[0.07]" />}
           </div>
         ))}
         {marks.map((m) => <i key={m} aria-hidden className="absolute bottom-0 top-0 w-px bg-white/[0.08]" style={{ left: `${at(m)}%` }} />)}
-        <span aria-hidden className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle_at_30%_35%,#f4f1ea,#8f8b84)]" style={{ left: `${at(1)}%` }} />
+        <span aria-hidden className="absolute top-1/2 h-3 w-3 [translate:-50%_-50%] rounded-full bg-[radial-gradient(circle_at_30%_35%,#f4f1ea,#8f8b84)]" style={{ left: `${at(1)}%` }} />
         {placed.map(({ a, x, y }, i) => {
           const on = chosen?.id === a.id
           const dim = onlyHazardous && !a.is_potentially_hazardous_asteroid
@@ -90,7 +90,7 @@ const Lanes = ({ asteroids, days, onlyHazardous, chosen, onChoose }) => {
             <span key={a.id} aria-hidden className={`absolute transition-opacity duration-300 ${on ? 'z-[2]' : ''}`} style={{ left: `${x}%`, top: `${y}%`, opacity: dim ? 0.12 : 1 }}>
               <span className="rock-in absolute" style={{ animationDelay: `${i * 22}ms`, '--from': `${40 + (i % 5) * 9}vw` }}>
                 <span className="absolute block -translate-x-1/2 -translate-y-1/2"><Rock asteroid={a} /></span>
-                {on && <i className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white" style={{ width: pixels(a) + 16, height: pixels(a) + 16 }} />}
+                {on && <i className="absolute [translate:-50%_-50%] rounded-full border-2 border-white" style={{ width: pixels(a) + 16, height: pixels(a) + 16 }} />}
               </span>
               {on && <span className={`absolute whitespace-nowrap rounded-md bg-black/75 px-2 text-sm font-semibold leading-6 text-white ${x > 60 ? 'right-6' : 'left-6'} ${y > 50 ? 'bottom-3' : 'top-3'}`}>{nameOf(a)}</span>}
             </span>
