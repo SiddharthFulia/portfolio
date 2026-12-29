@@ -28,6 +28,7 @@ import Stars from '../../components/arcade/Stars'
 import { Button } from '../../components/ui'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import './rhythm-tap.css'
 
 const BEST_KEY = 'sid-arcade-rhythm-best'
 
@@ -180,7 +181,7 @@ export default function RhythmTap() {
   const [combo, setCombo] = useState(0)
   const [maxCombo, setMaxCombo] = useState(0)
   const [judgeCounts, setJudgeCounts] = useState({ perfect: 0, great: 0, good: 0, miss: 0 })
-  const [lastJudge, setLastJudge] = useState(null)  // { kind, at }
+  const [lastJudge, setLastJudge] = useState(null)  // { kind, at, lane }
 
   // Live notes on the field
   const [notes, setNotes] = useState([])
@@ -289,7 +290,7 @@ export default function RhythmTap() {
             mutated = true
             setJudgeCounts((jc) => ({ ...jc, miss: jc.miss + 1 }))
             setCombo(0)
-            setLastJudge({ kind: 'miss', at: performance.now() })
+            setLastJudge({ kind: 'miss', at: performance.now(), lane: n.lane })
             return { ...n, judged: true }
           }
           return n
@@ -347,7 +348,7 @@ export default function RhythmTap() {
       setScore((s) => s + pts * Math.min(4, 1 + Math.floor(combo / cfgRef.current.comboBonus)))
       playMelody(bestNote.melody || 330)
     }
-    setLastJudge({ kind: judge, at: performance.now() })
+    setLastJudge({ kind: judge, at: performance.now(), lane })
   }, [status, combo, sfx, soundOn])
 
   // Keyboard input
@@ -385,7 +386,7 @@ export default function RhythmTap() {
 
   const overlay = status === 'ready' ? (
     <GameOverlay won title="Feel the beat" text={`Hit each note as it crosses the line. ${LANES} lanes: tap them or press ${LANE_LABELS.slice(0, LANES).join(' ')}.`} action={`Play ${track.name}`} onAction={start}>
-      <div className="grid w-full max-w-sm gap-2">
+      <div className="rt-tracks">
         {TRACKS.map((t, i) => (
           <Button key={t.id} block aria-pressed={trackIdx === i} className={`!h-auto !justify-start !py-2.5 !text-left ${trackIdx === i ? '!border-accent !bg-accent/15' : ''}`} onClick={() => setTrackIdx(i)}>
             <span className="min-w-0">
@@ -405,27 +406,26 @@ export default function RhythmTap() {
     />
   ) : null
 
-  // Playfield metrics
-  const HIT_LINE_FROM_BOTTOM_PCT = 15
+  // Where the notes are met, in % of the stage from the top. The lane buttons
+  // take what is below it.
+  const HIT_AT = 85
   const playT = status === 'playing' ? performance.now() - startAt.current
     : status === 'paused' ? pausedAt.current - startAt.current : 0
 
-  // Compute Y position of a note as a % from top.
+  // The middle of a note, in % from the top.
   // At (n.t - NOTE_TRAVEL_MS) it spawns at top (0%),
-  // at n.t it should be at hit line (100 - HIT_LINE_FROM_BOTTOM_PCT).
+  // at n.t it is on the line.
   const yPctForNote = (n) => {
     const timeToHit = n.t - playT
     const progress = 1 - (timeToHit / NOTE_TRAVEL_MS)
-    return progress * (100 - HIT_LINE_FROM_BOTTOM_PCT)
+    return progress * HIT_AT
   }
 
-  const judgeColor = {
-    perfect: 'text-fuchsia-300',
-    great:   'text-emerald-300',
-    good:    'text-cyan-300',
-    miss:    'text-rose-300',
-  }
-  const judgeLabel = { perfect: 'PERFECT', great: 'GREAT', good: 'GOOD', miss: 'MISS' }
+  const judgeLabel = { perfect: 'Perfect', great: 'Great', good: 'Good', miss: 'Miss' }
+  const judged = lastJudge && performance.now() - lastJudge.at < 500 ? lastJudge : null
+  const lanes = Array.from({ length: LANES }, (_, i) => i)
+  const colours = (i) => ({ '--lane': LANE_HUES[i], '--lit': LANE_GLOWS[i] })
+  const pressed = (i) => laneFlashUntil.current[i] > performance.now() || undefined
 
   return (
     <GameShell
@@ -455,102 +455,42 @@ export default function RhythmTap() {
       ]}
       overlay={overlay}
     >
-      <div className="relative mx-auto aspect-[3/4] sm:aspect-[4/5] bg-gradient-to-b from-slate-950 via-purple-950/30 to-black overflow-hidden select-none"
-           style={{ width: 'min(100%, 64vh)' }}>
-        {/* Ambient background */}
-        <div className="absolute inset-0 pointer-events-none opacity-20"
-             style={{ background: 'radial-gradient(circle at 50% 40%, #a855f755 0%, transparent 55%)' }} />
+      <div data-board className="rt" style={{ '--lanes': LANES, '--hit': `${HIT_AT}cqh` }}>
+        {lanes.map((i) => <div key={i} className="rt-lane" style={{ ...colours(i), left: `${(i * 100) / LANES}%` }} data-on={pressed(i)}><span className="rt-slot" /></div>)}
 
-        {/* Track name pill */}
-        <div className="absolute inset-x-0 top-3 z-10 mx-auto w-fit px-3 py-1 rounded-full bg-black/60 border border-line text-xs text-ink-1/80 font-semibold">
-          {track.name} · {track.bpm} BPM
-        </div>
+        {notes.map((n) => {
+          if (n.judged) return null
+          const y = yPctForNote(n)
+          if (y < -8 || y > 105) return null
+          return (
+            <div key={n.id} className="rt-note" style={{ ...colours(n.lane), transform: `translate(${n.lane * 100}%, calc(${y.toFixed(2)}cqh - 50%))` }}><span /></div>
+          )
+        })}
 
-        {/* Lane vertical dividers + notes */}
-        <div className="absolute inset-0 flex">
-          {Array.from({ length: LANES }).map((_, laneIdx) => {
-            const flash = laneFlashUntil.current[laneIdx] > performance.now()
-            return (
-              <div
-                key={laneIdx}
-                className="relative flex-1 border-l last:border-r border-white/5"
-                style={{ background: flash ? `${LANE_HUES[laneIdx]}22` : undefined, transition: 'background 120ms' }}
-              >
-                {/* Lane glow bar */}
-                <div className="absolute inset-x-0 top-0 h-full opacity-10"
-                     style={{ background: `linear-gradient(to bottom, transparent, ${LANE_HUES[laneIdx]} 90%)` }} />
-                {notes.map((n) => {
-                  if (n.lane !== laneIdx || n.judged) return null
-                  const y = yPctForNote(n)
-                  if (y < -8 || y > 105) return null
-                  return (
-                    <div
-                      key={n.id}
-                      className="absolute left-1/2 -translate-x-1/2"
-                      style={{ top: `${y}%`, width: '70%', pointerEvents: 'none' }}
-                    >
-                      {/* Trailing glow */}
-                      <div className="absolute inset-x-0 -top-8 h-8 rounded-full opacity-60"
-                           style={{ background: `linear-gradient(to bottom, transparent, ${LANE_GLOWS[laneIdx]}66)` }} />
-                      {/* The tile note */}
-                      <div className="h-3 sm:h-4 rounded-md shadow-[0_0_20px_rgba(255,255,255,0.3)]"
-                           style={{
-                             background: `linear-gradient(to bottom, ${LANE_GLOWS[laneIdx]}, ${LANE_HUES[laneIdx]})`,
-                             border: `1px solid ${LANE_GLOWS[laneIdx]}`,
-                           }} />
-                    </div>
-                  )
-                })}
-              </div>
-            )
-          })}
-        </div>
+        <p className="rt-track">{track.name}, {track.bpm} BPM</p>
 
-        {/* Hit line */}
-        <div className="absolute inset-x-0 z-10 pointer-events-none"
-             style={{ bottom: `${HIT_LINE_FROM_BOTTOM_PCT}%`, height: 4 }}>
-          <div className="w-full h-full bg-white/60 shadow-[0_0_20px_rgba(255,255,255,0.7)]" />
-        </div>
-
-        {/* Judgement flash */}
-        {lastJudge && performance.now() - lastJudge.at < 500 && (
-          <div className="absolute left-1/2 -translate-x-1/2 pointer-events-none z-20"
-               style={{ bottom: `${HIT_LINE_FROM_BOTTOM_PCT + 12}%` }}>
-            <div className={`font-black text-2xl sm:text-4xl ${judgeColor[lastJudge.kind]}`}
-                 style={{ animation: 'rt-pop 500ms ease-out forwards' }}>
-              {judgeLabel[lastJudge.kind]}
-              {combo > 3 && lastJudge.kind !== 'miss' && (
-                <span className="ml-2 text-amber-300 text-lg sm:text-2xl">×{combo}</span>
-              )}
-            </div>
+        {judged && judged.kind !== 'miss' && <div key={`b${judged.at}`} className="rt-burst" style={{ ...colours(judged.lane), left: `${((judged.lane + 0.5) * 100) / LANES}%` }} />}
+        {judged && (
+          <div key={judged.at} className="rt-judge" data-kind={judged.kind}>
+            {judgeLabel[judged.kind]}
+            {combo > 3 && judged.kind !== 'miss' && <span>×{combo}</span>}
           </div>
         )}
 
-        {/* Lane tap buttons (touch/click) */}
-        <div className="absolute inset-x-0 bottom-0 z-20 flex" style={{ height: `${HIT_LINE_FROM_BOTTOM_PCT}%` }}>
-          {Array.from({ length: LANES }).map((_, i) => (
-            <button
+        <div className="rt-keys">
+          {lanes.map((i) => (
+            <Button
               key={i}
-              type="button"
+              variant="bare"
               onPointerDown={(e) => { e.preventDefault(); tapLane(i) }}
-              className="flex-1 border-l last:border-r border-line touch-manipulation active:brightness-125 focus:outline-none"
-              style={{ background: `linear-gradient(to top, ${LANE_HUES[i]}66, ${LANE_HUES[i]}00)` }}
+              style={colours(i)}
+              data-on={pressed(i)}
               aria-label={`lane ${i + 1}`}
             >
-              <div className="w-full h-full grid place-items-center">
-                <span className="font-bold text-ink-1/70 text-sm sm:text-base">{LANE_LABELS[i]}</span>
-              </div>
-            </button>
+              <kbd>{LANE_LABELS[i]}</kbd>
+            </Button>
           ))}
         </div>
-
-        <style>{`
-          @keyframes rt-pop {
-            0%   { transform: translateY(0)   scale(0.6); opacity: 0; }
-            25%  { transform: translateY(-10px) scale(1.2); opacity: 1; }
-            100% { transform: translateY(-30px) scale(1);   opacity: 0; }
-          }
-        `}</style>
       </div>
     </GameShell>
   )
