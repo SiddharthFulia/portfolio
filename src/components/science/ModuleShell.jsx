@@ -79,7 +79,7 @@ function Figure({ value }) {
 /* ── A row of numbers, set in type instead of boxes ── */
 export function Facts({ items, loading, className = '' }) {
   return (
-    <dl className={`grid ${items.length === 4 ? 'grid-cols-2' : 'grid-cols-3'} gap-x-4 gap-y-5 sm:flex sm:flex-wrap sm:gap-x-0 ${className}`}>
+    <dl className={`grid ${items.length === 4 ? 'grid-cols-2' : 'grid-cols-[repeat(3,auto)] justify-between'} gap-x-4 gap-y-5 sm:flex sm:flex-wrap sm:gap-x-0 ${className}`}>
       {items.map(({ label, value, title }) => (
         <div key={label} title={title} className="flex min-w-0 flex-col-reverse justify-end gap-2 sm:border-l sm:border-line-strong sm:px-6 sm:first:border-l-0 sm:first:pl-0 sm:last:pr-0">
           <dt className="text-sm leading-snug text-ink-2">{label}</dt>
@@ -111,7 +111,7 @@ export function ModuleHero({ title, subtitle, updated, live = true, facts = [], 
   return (
     <header>
       <TopRow to={to} back={back}>
-        {live && (
+        {live && (updated || loading) && (
           <p className="flex shrink-0 items-center gap-2 text-sm text-ink-2">
             <span aria-hidden className={`h-2 w-2 rounded-full ${updated ? 'bg-accent-emerald' : 'animate-pulse bg-accent motion-reduce:animate-none'}`} />
             {updated ? `Updated ${timeOf(updated)}` : 'Loading'}
@@ -227,27 +227,29 @@ export function SearchField({ value, onChange, onSubmit, label, placeholder, chi
   )
 }
 
-/* ── Older, a date, newer: one control. Extra buttons go on its right end. ── */
+/* ── Older, a date, newer: one control. Extra buttons stand beside it. ── */
 export function DayBar({ value, min, max, label, onPick, older, newer, children, className = '' }) {
   const step = '!h-11 min-h-[44px] !w-11 !rounded-full !p-0'
   return (
-    <div className={`flex max-w-full items-center rounded-full border border-line-strong bg-surface-1 p-1 ${className}`}>
-      <Button variant="subtle" aria-label="Day before" disabled={!older} onClick={() => onPick(older)} className={step}>
-        <svg {...ICON} className="mx-auto h-5 w-5"><path d="m14 6-6 6 6 6" /></svg>
-      </Button>
-      <input
-        type="date"
-        value={value}
-        min={min}
-        max={max}
-        onChange={(e) => e.target.value && onPick(e.target.value)}
-        aria-label={label}
-        className="h-11 min-w-0 rounded-full bg-transparent px-2 text-center text-[0.9375rem] font-medium tabular-nums text-ink-1"
-      />
-      <Button variant="subtle" aria-label="Day after" disabled={!newer} onClick={() => onPick(newer)} className={step}>
-        <svg {...ICON} className="mx-auto h-5 w-5"><path d="m10 6 6 6-6 6" /></svg>
-      </Button>
-      {children && <div className="ml-1 flex items-center border-l border-line-strong pl-1">{children}</div>}
+    <div className={`flex max-w-full flex-wrap items-center gap-3 ${className}`}>
+      <div className="flex max-w-full items-center rounded-full border border-line-strong bg-surface-1 p-1">
+        <Button variant="subtle" aria-label="Day before" disabled={!older} onClick={() => onPick(older)} className={step}>
+          <svg {...ICON} className="mx-auto h-5 w-5"><path d="m14 6-6 6 6 6" /></svg>
+        </Button>
+        <input
+          type="date"
+          value={value}
+          min={min}
+          max={max}
+          onChange={(e) => e.target.value && onPick(e.target.value)}
+          aria-label={label}
+          className="h-11 min-w-0 rounded-full bg-transparent px-2 text-center text-[0.9375rem] font-medium tabular-nums text-ink-1"
+        />
+        <Button variant="subtle" aria-label="Day after" disabled={!newer} onClick={() => onPick(newer)} className={step}>
+          <svg {...ICON} className="mx-auto h-5 w-5"><path d="m10 6 6 6-6 6" /></svg>
+        </Button>
+      </div>
+      {children}
     </div>
   )
 }
@@ -266,12 +268,10 @@ export const fieldClass = 'h-12 w-full min-w-0 rounded-xl border border-line-str
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input, video[controls], [tabindex="0"]'
 
-/* ── Picture on the left, words on the right; one above the other on phones ── */
-export function Dialog({ label, onClose, picture, children }) {
-  const panel = useRef(null)
+/** Keeps the keyboard inside an open dialog, Escape closes it, and the focus goes back where it was. */
+export function useDialog(panel, onClose) {
   const close = useRef(onClose)
   close.current = onClose
-
   useEffect(() => {
     const before = document.activeElement
     panel.current.focus({ preventScroll: true })
@@ -287,7 +287,13 @@ export function Dialog({ label, onClose, picture, children }) {
     }
     window.addEventListener('keydown', onKey)
     return () => { window.removeEventListener('keydown', onKey); before?.focus?.({ preventScroll: true }) }
-  }, [])
+  }, [panel])
+}
+
+/* ── Picture on the left, words on the right; one above the other on phones ── */
+export function Dialog({ label, onClose, picture, children }) {
+  const panel = useRef(null)
+  useDialog(panel, onClose)
 
   return (
     <Overlay>

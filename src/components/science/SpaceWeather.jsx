@@ -336,7 +336,7 @@ const SpaceWeather = () => {
         options={Object.entries(FEEDS).map(([key, f]) => ({ key, label: f.label, hue: f.hue, ...(!loading && { count: lists[key].length }) }))}
       />
 
-      <Stage label={FEEDS[tab].label} className="bg-black">
+      <Stage label={FEEDS[tab].label} className="!bg-black">
         <div className="grid items-center lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           <Sun feed={tab} regions={regions} region={region} onRegion={setRegionId} />
           <div className="min-w-0 space-y-8 p-5 pt-2 sm:p-8 lg:pl-4 lg:pr-10">

@@ -17,3 +17,7 @@
 
 /* antd controls in the typeface of the page around them. */
 .data-page :is(.sid-btn, .ant-input, .ant-select, .ant-picker) { font-family: inherit; }
+
+/* The tail of a "y" in the italic word of a title. */
+.data-page h1 > span > span { padding-bottom: 0.22em; margin-bottom: -0.22em; }
+.data-page h1 [data-word] { padding-bottom: 0.18em; margin-bottom: -0.18em; }
