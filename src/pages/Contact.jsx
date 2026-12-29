@@ -66,7 +66,7 @@ function SupportQR({ payload, size = 200, fg = '#0a0a0e', bg = '#ffffff' }) {
   return (
     <div
       className='overflow-hidden rounded-xl border border-line shadow-elevated'
-      style={{ width: size, height: size }}
+      style={{ width: size + 2, height: size + 2 }}
     >
       <canvas ref={canvasRef} className='block' />
     </div>
@@ -576,8 +576,8 @@ const Contact = () => {
                     </span>
                     <a href={`mailto:${EMAIL}`} className='flex min-h-[44px] min-w-0 flex-1 flex-col justify-center'>
                       <span className='text-[10px] uppercase tracking-wider text-ink-3'>Email</span>
-                      <span className='truncate text-sm text-ink-2 transition-colors group-hover/row:text-ink-1'>
-                        {EMAIL}
+                      <span className='text-sm leading-snug text-ink-2 [overflow-wrap:anywhere] transition-colors group-hover/row:text-ink-1'>
+                        {EMAIL.split('@')[0]}@<wbr />{EMAIL.split('@')[1]}
                       </span>
                     </a>
                     <Button
@@ -609,7 +609,7 @@ const Contact = () => {
                       <span className={CHANNEL_ICON}>{c.icon}</span>
                       <span className='flex min-w-0 flex-col'>
                         <span className='text-[10px] uppercase tracking-wider text-ink-3'>{c.label}</span>
-                        <span className='truncate text-sm text-ink-2 transition-colors group-hover/row:text-ink-1'>
+                        <span className='text-sm leading-snug text-ink-2 [overflow-wrap:anywhere] transition-colors group-hover/row:text-ink-1'>
                           {c.value}
                         </span>
                       </span>
