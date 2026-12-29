@@ -30,9 +30,12 @@ const withFront = (c) => {
 }
 
 /** Rules text with the printed symbols: "{T}: Add {G}." */
-const Symbols = ({ text }) => text.split(/(\{[^}]+\})/).map((part, i) => (part[0] === '{' && part.length > 2
-  ? <img key={i} src={`https://svgs.scryfall.io/card-symbols/${part.slice(1, -1).replaceAll('/', '')}.svg`} alt={part} width={18} height={18} className="mx-px inline-block h-[1.1em] w-[1.1em] -translate-y-px align-middle" />
-  : part))
+const Symbols = ({ text }) => text.split(/(\{[^}]+\})/).map((part, i) => (part[0] === '{' && part.length > 2 ? <Symbol key={i} code={part.slice(1, -1)} /> : part))
+function Symbol({ code }) {
+  const [gone, setGone] = useState(false)
+  if (gone) return <span className="mx-px inline-flex h-[1.35em] min-w-[1.35em] items-center justify-center rounded-full bg-ink-1/15 px-1 text-[0.75em] font-semibold leading-none">{code}</span>
+  return <img src={`https://svgs.scryfall.io/card-symbols/${code.replaceAll('/', '')}.svg`} alt={code} onError={() => setGone(true)} width={18} height={18} className="mx-px inline-block h-[1.1em] w-[1.1em] -translate-y-px align-middle" />
+}
 
 const FRAMES = { W: '#e9e3c8', U: '#9cc4e4', B: '#a39ca4', R: '#e59c83', G: '#9dc69a' }
 const frameOf = ({ color_identity: c = [] }) => (c.length > 1 ? '#dcc275' : FRAMES[c[0]] || '#c3c8ce')
