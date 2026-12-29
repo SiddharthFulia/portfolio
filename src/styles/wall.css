@@ -90,7 +90,8 @@
 .room-facts > div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; }
 .room-facts dt { color: rgb(var(--ink-2-c)); }
 .room-facts dd { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.room-facts a { text-decoration: underline; text-underline-offset: 4px; }
+.room-facts a { display: inline-block; margin: -12px 0; padding: 12px 0; text-decoration: underline; text-underline-offset: 4px; }
+.room .ant-btn { min-height: 44px; }
 @media (max-width: 859px) {
   .room { padding: 0; }
   .room-panel { display: block; height: 100%; overflow-y: auto; overscroll-behavior: contain; border-radius: 0; }
