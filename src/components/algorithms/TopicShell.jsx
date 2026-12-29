@@ -70,7 +70,7 @@ function SidebarLinks({ slug, onNavigate }) {
                       <span aria-hidden className={`w-1 h-1 rounded-full shrink-0 ${
                         isActive ? 'bg-accent' : 'bg-line-strong'
                       }`} />
-                      <span className="truncate">{t.title}</span>
+                      <span className="min-w-0 leading-snug">{t.title}</span>
                     </NavLink>
                   </li>
                 )
