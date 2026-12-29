@@ -14,13 +14,13 @@
 //   GET  /search.php?s=<q>                      → search by name
 // All served fresh, no cache — safe to hammer.
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Input, Modal, Tag, Empty } from 'antd'
 import { SearchOutlined, ReloadOutlined, DownloadOutlined, PlayCircleOutlined } from '@ant-design/icons'
-import { Button } from '../ui'
+import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
-import { Arrive, Result, Roll } from '../redesign/motion'
+import { Result, Roll } from '../redesign/motion'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
 const API = 'https://www.themealdb.com/api/json/v1/1'
@@ -37,94 +37,50 @@ const CATEGORIES = [
   { id: 'Pork',      icon: '🥓' },
 ]
 
+const DOWN = { error: 'Recipe service is temporarily unavailable' }
+const list = async (url, signal) => {
+  const res = await fetch(`${API}${url}`, { signal })
+  if (!res.ok) return { error: `Error ${res.status}` }
+  const data = await res.json()
+  return { items: Array.isArray(data?.meals) ? data.meals : [], done: true }
+}
+
+// Pull 8 random cards in parallel; TheMealDB has ~300 recipes total,
+// so eight fetches will rarely all collide.
+const hand = async (signal) => {
+  const responses = await Promise.all(
+    Array.from({ length: 8 }, () => fetch(`${API}/random.php`, { signal }).then(r => r.json()).catch(() => null))
+  )
+  const items = responses.map(r => r?.meals?.[0]).filter(Boolean)
+  return items.length ? { items, done: true } : DOWN
+}
+
 const FoodGallery = () => {
-  const [meals, setMeals] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [category, setCategory] = useState('Chicken')
   const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
+  const [round, setRound] = useState(0)
   const [selectedId, setSelectedId] = useState(null)
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState(false)
-  const lastQuery = useRef('')
 
-  const loadCategory = useCallback(async (cat) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetch(`${API}/filter.php?c=${encodeURIComponent(cat)}`)
-      const data = await res.json()
-      setMeals(Array.isArray(data?.meals) ? data.meals : [])
-    } catch (e) {
-      setError('Recipe service is temporarily unavailable')
-      setMeals([])
-    }
-    setLoading(false)
-  }, [])
+  const feed = useAutoLoad({
+    key: query ? `find ${query}` : category || `hand ${round}`,
+    id: (m) => m.idMeal,
+    load: ({ signal }) => (query ? list(`/search.php?s=${encodeURIComponent(query)}`, signal)
+      : category ? list(`/filter.php?c=${encodeURIComponent(category)}`, signal)
+        : hand(signal)).catch(() => DOWN),
+  })
+  const shown = useReveal(feed.items, { key: feed.key, from: feed })
 
-  const searchMeals = async (q) => {
-    if (!q.trim()) { if (category) loadCategory(category); else loadRandom(); return }
-    setLoading(true)
-    setError(null)
-    try {
-      const res = await fetch(`${API}/search.php?s=${encodeURIComponent(q.trim())}`)
-      const data = await res.json()
-      setMeals(Array.isArray(data?.meals) ? data.meals : [])
-    } catch {
-      setError('Recipe service is temporarily unavailable')
-      setMeals([])
-    }
-    setLoading(false)
-  }
-
-  const loadRandom = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    setSearch('')
-    setCategory(null)
-    lastQuery.current = ''
-    try {
-      // Pull 8 random cards in parallel; TheMealDB has ~300 recipes total,
-      // so eight fetches will rarely all collide.
-      const responses = await Promise.all(
-        Array.from({ length: 8 }, () => fetch(`${API}/random.php`).then(r => r.json()).catch(() => null))
-      )
-      const seen = new Set()
-      const list = []
-      for (const r of responses) {
-        const m = r?.meals?.[0]
-        if (m && !seen.has(m.idMeal)) { seen.add(m.idMeal); list.push(m) }
-      }
-      setMeals(list)
-    } catch {
-      setError('Recipe service is temporarily unavailable')
-    }
-    setLoading(false)
-  }, [])
-
-  // First load only: later category picks load from the chip itself, so
-  // re-picking the active one still works after a search or a shuffle.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { loadCategory(category) }, [])
-
-  const pickCategory = (cat) => {
-    setCategory(cat)
-    setSearch('')
-    lastQuery.current = ''
-    loadCategory(cat)
-  }
+  const loadRandom = () => { setSearch(''); setQuery(''); setCategory(null); setRound(n => n + 1) }
+  const pickCategory = (cat) => { setCategory(cat); setSearch(''); setQuery('') }
 
   // Search-as-you-type: fire once the text settles for 400ms. Clearing
   // the input falls back to the active category list.
   const debouncedSearch = useDebouncedValue(search, 400)
-  useEffect(() => {
-    const q = debouncedSearch.trim()
-    if (q === lastQuery.current) return
-    lastQuery.current = q
-    searchMeals(q)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch])
+  useEffect(() => { setQuery(debouncedSearch.trim()) }, [debouncedSearch])
 
   const openDetail = async (id) => {
     setSelectedId(id)
@@ -178,7 +134,7 @@ const FoodGallery = () => {
           enterButton={<SearchOutlined />}
           value={search}
           onChange={e => setSearch(e.target.value)}
-          onSearch={(v) => { lastQuery.current = v.trim(); searchMeals(v) }}
+          onSearch={(v) => setQuery(v.trim())}
           className="flex-1"
         />
         <Button variant="secondary" size="large" icon={<ReloadOutlined />} onClick={loadRandom}>
@@ -208,20 +164,16 @@ const FoodGallery = () => {
       </div>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-ink-3"><Roll quiet value={meals.length} /> recipes</span>
-        {error && <span className="tone-rose">{error}</span>}
+        <span className="text-ink-3"><Roll quiet value={feed.items.length} /> recipes</span>
       </div>
 
-      {loading && !meals.length ? (
-        <div className="flex justify-center py-14">
-          <LuxeLoader variant="cosmos" size="lg" label="Plating up recipes…" />
-        </div>
-      ) : meals.length === 0 ? (
-        <Empty description={<span className="text-ink-3">No recipes match that filter.</span>} />
-      ) : (
-        <Arrive how="photo" watch={meals}>
-        <div data-mo-wait={loading} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {meals.map(m => (
+      <AutoLoad
+        feed={shown} how="photo" unit={['recipe', 'recipes']} first={12}
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
+        skeleton={<><Bone className="aspect-square w-full !rounded-none" /><div className="p-2.5"><Bone className="h-3 w-3/4" /></div></>}
+        empty={<Empty description={<span className="text-ink-3">No recipes match that filter.</span>} />}
+      >
+          {shown.items.map(m => (
             <AnimatedCard
               key={m.idMeal}
               tiltAmount={10}
@@ -236,9 +188,7 @@ const FoodGallery = () => {
               </div>
             </AnimatedCard>
           ))}
-        </div>
-        </Arrive>
-      )}
+      </AutoLoad>
 
       {/* Detail modal */}
       <Modal
