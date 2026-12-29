@@ -7,6 +7,7 @@ import { useEditor, useKit } from '../ctx';
 import { allClips, bytes, clock } from '../../../lib/editor/doc';
 import { listMedia } from '../../../api/editor';
 import { cellAt, onStrips, stripOf } from '../../../lib/editor/strips';
+import { roomNote } from '../../../lib/editor/room';
 import { DRAG_MEDIA } from '../dragTypes';
 
 export function Thumb({ media, className = '' }) {
@@ -99,10 +100,12 @@ export default function MediaPanel() {
   const used = new Set(allClips(doc).map((c) => c.mediaId));
   const list = ids.map((id) => media[id]).filter(Boolean);
   const more = others?.filter((m) => !ids.includes(m.id) && m.status === 'ready');
+  const room = roomNote(limits);
   const share = limits ? limits.usedBytes / limits.maxWorkspaceBytes : 0;
   return (
     <>
       <Button variant="primary" block className="ed-add" icon={<Upload size={17} aria-hidden="true" />} onClick={ui.pickFiles}>Add files</Button>
+      {room && <p className="ed-room" role="status">{room}</p>}
       {list.length === 0 && <p className="ed-note">Videos, photos and music. You can also drop them anywhere on this page and start cutting while they upload.</p>}
       <ul className="ed-cards">{list.map((m) => <Card key={m.id} media={m} upload={uploads[m.id]} used={used.has(m.id)} />)}</ul>
       {limits && (

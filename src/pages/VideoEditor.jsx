@@ -6,6 +6,7 @@ import { Button } from "../components/ui";
 import { Confirm, Dialog, MenuBtn } from "../components/editor/ui";
 import { ShapeChoice } from "../components/editor/Inspector";
 import { useMedia } from "../components/editor/ctx";
+import { refusal, roomNote } from "../lib/editor/room";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { createProject, deleteProject, duplicateProject, getLimits, getProject, listProjects, saveProject } from "../api/editor";
 import { SHAPES, bytes, clock, newDoc, seconds } from "../lib/editor/doc";
@@ -47,10 +48,17 @@ export default function VideoEditor() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  const start = useCallback(async ({ shape = SHAPES[0], files, fixed } = {}) => {
+  const start = useCallback(async ({ shape = SHAPES[0], files: picked, fixed } = {}) => {
     if (busy) return;
     setBusy(true);
     try {
+      let files = picked;
+      if (picked?.length) {
+        const no = await Promise.all(picked.map((f) => refusal(f, limits)));
+        no.filter(Boolean).forEach((text) => notice.error(text));
+        files = picked.filter((_, i) => !no[i]);
+        if (!files.length) { setBusy(false); return; }        // no empty project for files that don't fit
+      }
       const doc = newDoc(shape);
       if (fixed) doc.ui.shaped = true;               // picked on purpose: files don't change it
       const name = files?.length === 1 ? files[0].name.replace(/\.[^.]+$/, "").slice(0, 80) : `Video of ${today()}`;
@@ -58,7 +66,7 @@ export default function VideoEditor() {
       handOver(p.id, files);
       navigate(`/ai/video/edit/p/${p.id}`);
     } catch (err) { notice.error(err.message); setBusy(false); }
-  }, [busy, navigate]);
+  }, [busy, limits, navigate]);
 
   useEffect(() => {
     let depth = 0;
@@ -88,6 +96,7 @@ export default function VideoEditor() {
     setProjects((l) => l.map((x) => (x.id === p.id ? { ...x, title } : x)));
   };
 
+  const room = roomNote(limits);
   const full = limits && projects && projects.length >= limits.maxProjects;
   return (
     <div className="ed-projects relative min-h-screen w-full bg-bg text-ink-1 page-top pb-28 px-4 sm:px-6 overflow-hidden" data-over={over || undefined}>
@@ -111,6 +120,7 @@ export default function VideoEditor() {
             <span className="ed-start-go"><Upload size={18} aria-hidden="true" />Choose files</span>
           </button>
           <div className="ed-start-shapes">
+            {room && <p className="ed-room" role="status">{room}</p>}
             <h2>Or begin with an empty project</h2>
             <ShapeChoice onChange={(shape) => !full && start({ shape, fixed: true })} />
             {limits && <p>One file can have {bytes(limits.maxFileBytes)} and {seconds(limits.maxMediaSec)}, all files together {bytes(limits.maxWorkspaceBytes)}. The finished video can be {seconds(limits.maxOutputSec)} long. {full && <strong>You have {limits.maxProjects} projects, the most possible. Delete one to start another.</strong>}</p>}
