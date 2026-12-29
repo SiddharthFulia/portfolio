@@ -394,6 +394,7 @@ export default function Reversi() {
       scoreLabel="You (black)"
       bestLabel="AI (white)"
       trackBest={false}
+      levelLabel="Look-ahead"
       level={depth}
       status={status}
       soundOn={soundOn}
@@ -430,19 +431,7 @@ export default function Reversi() {
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {[2, 6, 8].map((d) => (
-                <Button
-                  key={d}
-                  variant={depth === d ? 'primary' : 'ghost'}
-                  size="small"
-                  onClick={() => setShellDifficulty(d === 2 ? 'Easy' : d === 6 ? 'Medium' : 'Hard')}
-                >
-                  {d === 2 ? 'Easy' : d === 6 ? 'Medium' : 'Hard'}
-                </Button>
-              ))}
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· looks {depth} moves ahead</span></p>
             </div>
             <Button variant="primary" onClick={resetGame}>New game</Button>
           </div>

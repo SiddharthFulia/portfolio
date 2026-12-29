@@ -550,6 +550,7 @@ export default function NineMensMorris() {
       scoreLabel="Your pieces"
       bestLabel="AI pieces"
       trackBest={false}
+      levelLabel="Look-ahead"
       level={depth}
       status={status}
       soundOn={soundOn}
@@ -591,7 +592,7 @@ export default function NineMensMorris() {
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
             <div>
               <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· looks {depth} moves ahead</span></p>
             </div>
           </div>
           <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">

@@ -374,6 +374,7 @@ export default function ConnectFour() {
       scoreLabel="Your wins"
       bestLabel="AI wins"
       trackBest={false}
+      levelLabel="Look-ahead"
       level={depth}
       status={status}
       soundOn={soundOn}
@@ -425,7 +426,7 @@ export default function ConnectFour() {
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div>
               <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· looks {depth} moves ahead</span></p>
             </div>
             <div className="w-full sm:w-56">
               <Slider min={2} max={9} value={depth} onChange={setDepth} accent="rose" />
