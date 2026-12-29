@@ -12,6 +12,7 @@ import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import HyperspaceHero from "../components/effects/hyperspace/HyperspaceHero";
 import { useSiteTheme, cssVar } from "../components/redesign/theme";
 import { getTier } from "../lib/perfTier";
+import { Arrive, still } from "../components/redesign/motion";
 
 // ─── Support / Buy me a coffee ────────────────────────────────────
 // Ko-fi only. UPI was removed at the user's request — the tip jar is
@@ -252,6 +253,27 @@ function FoxStage({ currentAnimation, accentLight }) {
   );
 }
 
+// The sent form folds into a letter and leaves, while the answer comes up in
+// its place. A drawing on top of the page: nothing waits for it.
+function postLetter(card) {
+  if (!card || still()) return;
+  const r = card.getBoundingClientRect();
+  const wide = Math.min(220, r.width * 0.5);
+  const tall = wide * 0.64;
+  const letter = document.createElement('div');
+  letter.setAttribute('aria-hidden', 'true');
+  letter.style.cssText = `position:fixed;z-index:40;pointer-events:none;left:${r.left + (r.width - wide) / 2}px;top:${Math.max(90, r.top) + 60}px;width:${wide}px;height:${tall}px;color:rgb(var(--accent-c))`;
+  letter.innerHTML = '<svg viewBox="0 0 100 64" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="1" y="1" width="98" height="62" rx="6" fill="rgb(var(--surface-1-c))"/><path d="M2 5l48 33L98 5"/></svg>';
+  document.body.append(letter);
+  const run = letter.animate([
+    { scale: `${r.width / wide} ${Math.min(r.height, window.innerHeight) / tall}`, opacity: 0.2, translate: '0 0', rotate: '0deg' },
+    { scale: '1 1', opacity: 1, translate: '0 0', rotate: '0deg', offset: 0.42, easing: 'cubic-bezier(0.6, 0, 0.9, 0.5)' },
+    { scale: '0.45 0.45', opacity: 0, translate: `${Math.min(420, window.innerWidth * 0.4)}px -${Math.max(280, r.top + 200)}px`, rotate: '16deg' },
+  ], { duration: 780, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+  run.onfinish = () => letter.remove();
+  run.oncancel = () => letter.remove();
+}
+
 // ─── Send-success — check draws itself (circle sweep → tick), with a
 // soft emerald pulse. Reduced-motion users see the finished mark. ────
 function SuccessCard({ onReset }) {
@@ -339,6 +361,7 @@ const Contact = () => {
   const writing = currentAnimation === "walk"; // the fox walks, the tunnel eases off
   const mode = useSiteTheme();
   const reduce = useReducedMotion();
+  const formCard = useRef(null);
 
   const handleFocus = () => setCurrentAnimation("walk");
   const handleBlur  = () => setCurrentAnimation("idle");
@@ -395,6 +418,7 @@ const Contact = () => {
         },
         import.meta.env.VITE_APP_EMAILJS_PUBLIC_KEY
       );
+      postLetter(formCard.current);
       setSubmitted(true);
       setCurrentAnimation("idle");
       form.resetFields();
@@ -454,7 +478,7 @@ const Contact = () => {
               {submitted ? (
                 <SuccessCard onReset={handleReset} />
               ) : (
-                <div className={`${CARD} p-5 sm:p-8`}>
+                <div ref={formCard} className={`${CARD} p-5 sm:p-8`}>
                   <Form
                     form={form}
                     layout='vertical'
@@ -522,7 +546,7 @@ const Contact = () => {
                         role='alert'
                         initial={reduce ? false : { opacity: 0, y: -6 }}
                         animate={{ opacity: 1, y: 0 }}
-                        className='mb-4 flex items-start gap-3 rounded-xl px-4 py-3 text-sm text-ink-1'
+                        className='mo-nudge mb-4 flex items-start gap-3 rounded-xl px-4 py-3 text-sm text-ink-1'
                         style={{
                           border: '1px solid color-mix(in srgb, var(--rose) 40%, transparent)',
                           background: 'color-mix(in srgb, var(--rose) 12%, transparent)',
@@ -568,6 +592,7 @@ const Contact = () => {
               {/* Direct channels */}
               <div className={`${CARD} p-5 sm:p-6`}>
                 <p className='eyebrow mb-4'>Direct channels</p>
+                <Arrive how='right'>
                 <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1'>
                   {/* Email — row + dedicated copy button */}
                   <div className={`${CHANNEL_ROW} sm:col-span-2 lg:col-span-1`}>
@@ -587,7 +612,7 @@ const Contact = () => {
                       aria-label={copiedEmail ? 'Email copied' : 'Copy email address'}
                       className='!flex !min-h-[44px] !w-11 !shrink-0 !items-center !justify-center !rounded-full !border !border-line hover:!border-line-strong'
                       icon={copiedEmail ? (
-                        <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round' className='text-accent-emerald'>
+                        <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round' className='mo-pop text-accent-emerald'>
                           <polyline points='20 6 9 17 4 12' />
                         </svg>
                       ) : (
@@ -616,6 +641,7 @@ const Contact = () => {
                     </a>
                   ))}
                 </div>
+                </Arrive>
               </div>
             </div>
           </div>
