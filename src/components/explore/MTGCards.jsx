@@ -1,30 +1,18 @@
-// Magic: The Gathering — card browser.
+// Magic: The Gathering: a hand of seven cards, and a search over all of them.
 //
 // Data source: Scryfall (via /api/proxy/mtg on sid-be). Two modes:
 //   • search — `?q=<query>` returns paginated results, `has_more` flag
 //   • random — `?random=true` returns a page of cards from a random year.
 // Both answer with up to 175 cards, dealt to the list in parts while scrolling.
-//
-// Colour identity chips render the classic W U B R G in-line.
 
 import { useState, useEffect, useRef } from 'react'
-import { Input, Modal, Tag, Empty, message } from 'antd'
-import { SearchOutlined, ReloadOutlined, DownloadOutlined, CopyOutlined } from '@ant-design/icons'
+import { message } from 'antd'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
-import AnimatedCard from './AnimatedCard'
-import { Roll } from '../redesign/motion'
+import { Arrive } from '../redesign/motion'
+import { Dialog, Notice, SearchField, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
 import { fetchMTG } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-
-const RARITY_COLORS = { common: 'default', uncommon: 'silver', rare: 'gold', mythic: 'orange' }
-
-const COLOR_STYLES = {
-  W: { bg: '#f9f4d4', fg: '#7a6b1f', label: 'White' },
-  U: { bg: '#c9e0f6', fg: '#1c4b8b', label: 'Blue' },
-  B: { bg: '#c5bfba', fg: '#242220', label: 'Black' },
-  R: { bg: '#f7c9c1', fg: '#8f2b17', label: 'Red' },
-  G: { bg: '#c8dfc4', fg: '#1f5a2a', label: 'Green' },
-}
+import './explore.css'
 
 // Two-sided cards keep art, mana cost and rules text per face: lift the front.
 const withFront = (c) => {
@@ -41,20 +29,33 @@ const withFront = (c) => {
   }
 }
 
-const ManaPip = ({ c }) => {
-  const s = COLOR_STYLES[c]
-  if (!s) return null
+/** Rules text with the printed symbols: "{T}: Add {G}." */
+const Symbols = ({ text }) => text.split(/(\{[^}]+\})/).map((part, i) => (part[0] === '{' && part.length > 2
+  ? <img key={i} src={`https://svgs.scryfall.io/card-symbols/${part.slice(1, -1).replaceAll('/', '')}.svg`} alt={part} width={18} height={18} className="mx-px inline-block h-[1.1em] w-[1.1em] -translate-y-px align-middle" />
+  : part))
+
+const FRAMES = { W: '#e9e3c8', U: '#9cc4e4', B: '#a39ca4', R: '#e59c83', G: '#9dc69a' }
+const frameOf = ({ color_identity: c = [] }) => (c.length > 1 ? '#dcc275' : FRAMES[c[0]] || '#c3c8ce')
+
+/** A card: its name and type on a plain frame until the picture has come, and for good if it never does. */
+function Face({ card, large, lazy, className = '' }) {
+  const [gone, setGone] = useState(false)
   return (
-    <span
-      className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-black shadow-sm ring-1 ring-black/20"
-      style={{ background: s.bg, color: s.fg }}
-      title={s.label}
-    >
-      {c}
+    <span className={`mtg-card relative block aspect-[488/680] overflow-hidden ${className}`} style={{ background: frameOf(card) }}>
+      <span aria-hidden className="absolute inset-0 flex flex-col gap-1.5 p-[9%] text-left leading-tight text-[#1c1712]">
+        <span className="text-[0.9375rem] font-semibold">{card.name}</span>
+        <span className="text-sm">{card.type_line}</span>
+        <span className="mt-auto line-clamp-6 text-sm">{card.oracle_text}</span>
+      </span>
+      {!gone && (
+        <img src={(large && card.image_uris.large) || card.image_uris.normal || card.image_uris.small} alt={large ? card.name : ''} loading={lazy ? 'lazy' : undefined}
+          onError={() => setGone(true)} width={488} height={680} className="absolute inset-0 h-full w-full" />
+      )}
     </span>
   )
 }
 
+const HAND = 7
 const PART = 24
 const PARTS = Math.ceil(175 / PART)
 
@@ -63,6 +64,7 @@ const MTGCards = () => {
   const [query, setQuery] = useState('')
   const [hand, setHand] = useState(0)
   const [selected, setSelected] = useState(null)
+  const [dealt, setDealt] = useState([])
   const deck = useRef([])
 
   const deal = async (signal) => {
@@ -95,11 +97,14 @@ const MTGCards = () => {
   })
   const { items: cards } = feed
 
+  // The first seven random cards are the hand; it stays while you search.
+  useEffect(() => { if (!query && cards.length) setDealt(cards.slice(0, HAND)) }, [query, cards.length ? cards[0] : null]) // eslint-disable-line react-hooks/exhaustive-deps
+  const rest = query ? cards : cards.slice(HAND)
+
   // Search-as-you-type: fire once the text settles for 450ms. Clearing
   // the input goes back to random cards.
   const debouncedSearch = useDebouncedValue(search, 450)
   useEffect(() => { setQuery(debouncedSearch.trim()) }, [debouncedSearch])
-  const handleSearch = (val) => setQuery(val.trim())
   const shuffle = () => { setSearch(''); setQuery(''); setHand(n => n + 1) }
 
   const download = async (url, name) => {
@@ -128,116 +133,63 @@ const MTGCards = () => {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Input.Search
-          placeholder='Card name or "type:planeswalker"'
-          allowClear size="large"
-          enterButton={<SearchOutlined />}
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          onSearch={handleSearch}
-          className="flex-1"
-        />
-        <Button variant="secondary" size="large" icon={<ReloadOutlined />} onClick={shuffle}>
-          Shuffle
-        </Button>
-      </div>
-      <p className="text-xs text-ink-3 -mt-3">
-        Full-text search — name, oracle text, type line, keywords, and Scryfall operators.
-      </p>
+    <div className="space-y-8">
+      {(dealt.length > 0 || !feed.error) && (
+        <Stage label="Your hand" className="bg-[radial-gradient(70%_110%_at_50%_100%,#3a2413,transparent_75%)]">
+          {dealt.length ? (
+            <Arrive watch={dealt} how="deal">
+              <div className="mtg-hand">
+                {dealt.map((c, i) => (
+                  <div key={c.id} style={{ '--o': i - (dealt.length - 1) / 2 }}>
+                    <button type="button" aria-label={c.name} onClick={() => setSelected(c)}>
+                      <Face card={c} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </Arrive>
+          ) : <div className="h-[20rem] sm:h-[26rem]"><StageWait>Shuffling</StageWait></div>}
+          <div className="relative flex justify-center pb-8">
+            <Button variant="primary" className="min-h-[52px] !rounded-full !px-8 !text-base !font-semibold" loading={feed.busy && !cards.length && !query} onClick={shuffle}>Deal a new hand</Button>
+          </div>
+        </Stage>
+      )}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-        <span className="text-ink-3">
-          {query && feed.total > cards.length
-            ? <><Roll quiet value={feed.total.toLocaleString()} /> cards</>
-            : <><Roll quiet value={cards.length} /> card{cards.length !== 1 ? 's' : ''}</>}
-        </span>
-      </div>
+      <SearchField value={search} onChange={setSearch} onSubmit={(v) => setQuery(v.trim())} label="Search cards" placeholder="Dragon, or type:planeswalker" />
 
       <AutoLoad
-        feed={feed} how="deal" unit={['card', 'cards']}
-        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"
-        skeleton={<Bone className="aspect-[488/680] w-full" />}
-        empty={<Empty description={<span className="text-ink-3">No cards found.</span>} />}
+        feed={feed} rows={rest} how={query ? 'rise' : 'deal'} unit={['card', 'cards']}
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5"
+        skeleton={<Bone className="mtg-card aspect-[488/680] w-full !rounded-[4.8%/3.5%]" />}
+        empty={<Notice title="No card like that" action="Back to random cards" onAction={shuffle}>Try one word from its name or its text.</Notice>}
       >
-            {cards.map(c => (
-              <AnimatedCard key={c.id} tiltAmount={15}
-                effect={c.rarity === 'mythic' ? 'fire' : c.rarity === 'rare' ? 'electric' : c.rarity === 'uncommon' ? 'grass' : 'default'}
-                onClick={() => setSelected(c)}
-                className="cursor-pointer rounded-xl overflow-hidden ring-1 ring-white/5 hover:ring-white/20 transition-[box-shadow]">
-                <img src={c.image_uris?.normal || c.image_uris?.small} alt={c.name} loading="lazy"
-                  className="w-full aspect-[488/680] rounded-xl bg-ink-1/5" />
-              </AnimatedCard>
-            ))}
+        {rest.map(c => (
+          <button key={c.id} type="button" aria-label={c.name} onClick={() => setSelected(c)} className="group mtg-card block w-full min-w-0">
+            <Face card={c} lazy className="shadow-[0_10px_26px_-10px_rgb(0_0_0/0.6)] transition-transform duration-200 ease-out group-hover:-translate-y-1.5" />
+          </button>
+        ))}
       </AutoLoad>
 
-      {/* Detail modal — real MTG card + oracle text side-by-side */}
-      <Modal open={!!selected} onCancel={() => setSelected(null)} footer={null} width={640} centered destroyOnClose>
-        {selected && (
-          <div className="flex flex-col sm:flex-row gap-4">
-            <img
-              src={selected.image_uris?.large || selected.image_uris?.normal}
-              alt={selected.name}
-              className="w-full sm:w-56 rounded-xl shrink-0 ring-1 ring-white/10"
-            />
-            <div className="flex-1 min-w-0 space-y-3">
-              <div>
-                <h3 className="text-lg font-bold text-ink-1 leading-tight">{selected.name}</h3>
-                {selected.mana_cost && (
-                  <p className="text-ink-2 text-xs mt-1">{selected.mana_cost}</p>
-                )}
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                <Tag color={RARITY_COLORS[selected.rarity] || 'default'} className="capitalize">
-                  {selected.rarity}
-                </Tag>
-                {selected.type_line && <Tag>{selected.type_line}</Tag>}
-              </div>
-
-              {selected.color_identity?.length > 0 && (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] text-ink-3 uppercase tracking-wide">Colours</span>
-                  <div className="flex gap-1">{selected.color_identity.map(c => <ManaPip key={c} c={c} />)}</div>
-                </div>
-              )}
-
-              {selected.oracle_text && (
-                <p className="text-ink-2 text-xs leading-relaxed whitespace-pre-line border-l-2 border-amber-500/40 pl-3">
-                  {selected.oracle_text}
-                </p>
-              )}
-
-              {selected.flavor_text && (
-                <p className="italic text-ink-3 text-xs">"{selected.flavor_text}"</p>
-              )}
-
-              {selected.power && (
-                <p className="text-ink-1 font-bold text-sm">
-                  {selected.power} / {selected.toughness}
-                </p>
-              )}
-
-              {selected.set_name && (
-                <p className="text-ink-3 text-[10px]">
-                  {selected.set_name}{selected.collector_number ? ` #${selected.collector_number}` : ''}
-                </p>
-              )}
-
-              <div className="flex flex-wrap gap-1.5 pt-2">
-                <Button variant="primary" size="small" icon={<DownloadOutlined />}
-                  onClick={() => download(selected.image_uris?.large || selected.image_uris?.normal, selected.name)}>
-                  Download
-                </Button>
-                <Button variant="secondary" size="small" icon={<CopyOutlined />} onClick={() => copyOracle(selected)}>
-                  Copy text
-                </Button>
-              </div>
-            </div>
+      {selected && (
+        <Dialog
+          label={selected.name} onClose={() => setSelected(null)}
+          picture={<Face key={selected.id} card={selected} large className="my-6 h-[48dvh] lg:my-0 lg:h-[88%]" />}
+        >
+          <h2 className={dialogTitle}>{selected.name}</h2>
+          {selected.mana_cost && <p className="text-xl leading-none"><Symbols text={selected.mana_cost} /></p>}
+          <p className="text-body text-ink-2">{selected.type_line}{selected.power && <span className="font-semibold text-ink-1"> {selected.power}/{selected.toughness}</span>}</p>
+          {selected.oracle_text && <p className="whitespace-pre-line text-[1.0625rem] leading-relaxed text-ink-1"><Symbols text={selected.oracle_text} /></p>}
+          {selected.flavor_text && <p className="serif-accent whitespace-pre-line text-xl leading-snug text-ink-2">{selected.flavor_text}</p>}
+          <p className="text-body text-ink-2">
+            <span className="capitalize">{selected.rarity}</span>, {selected.set_name}{selected.collector_number ? ` no. ${selected.collector_number}` : ''}
+            {selected.color_identity?.length > 0 && <>, played with <Symbols text={selected.color_identity.map((c) => `{${c}}`).join('')} /></>}
+          </p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <Button variant="primary" className="min-h-[48px] !rounded-full !px-6 !font-semibold" onClick={() => download(selected.image_uris.large || selected.image_uris.normal, selected.name)}>Download</Button>
+            <Button variant="secondary" className="min-h-[48px] !rounded-full !px-6" onClick={() => copyOracle(selected)}>Copy the text</Button>
           </div>
-        )}
-      </Modal>
+        </Dialog>
+      )}
     </div>
   )
 }
