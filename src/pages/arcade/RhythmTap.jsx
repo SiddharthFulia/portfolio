@@ -374,13 +374,13 @@ export default function RhythmTap() {
   )
 
   const overlay = status === 'ready' ? (
-    <div className="absolute inset-0 z-30 grid place-items-center bg-black/70 backdrop-blur">
-      <div className="text-center px-6 max-w-md">
-        <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
+    <div data-lenis-prevent className="absolute inset-0 z-30 flex overflow-y-auto bg-black/70 backdrop-blur">
+      <div className="m-auto text-center px-4 py-3 sm:px-6 max-w-md">
+        <h2 className="text-2xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
           Feel the beat
         </h2>
-        <p className="text-ink-1/70 mb-4">Tap when notes cross the hit line. {LANES} lanes: {LANE_LABELS.slice(0, LANES).join(' ')}.</p>
-        <div className="grid gap-2 mb-6">
+        <p className="text-ink-1/70 text-[13px] leading-snug sm:text-base mb-3 sm:mb-4">Tap when notes cross the hit line. {LANES} lanes: {LANE_LABELS.slice(0, LANES).join(' ')}.</p>
+        <div className="grid gap-2 mb-3 sm:mb-6">
           {TRACKS.map((t, i) => (
             <button
               key={t.id}
@@ -399,8 +399,8 @@ export default function RhythmTap() {
       </div>
     </div>
   ) : status === 'over' ? (
-    <div className="absolute inset-0 z-30 grid place-items-center bg-black/85 backdrop-blur">
-      <div className="text-center px-6">
+    <div data-lenis-prevent className="absolute inset-0 z-30 flex overflow-y-auto bg-black/85 backdrop-blur">
+      <div className="m-auto text-center px-4 py-3 sm:px-6">
         <h2 className="text-4xl font-bold text-cyan-300 mb-2">Track complete</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-left">
           <div><div className="text-[10px] uppercase text-ink-1/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>
