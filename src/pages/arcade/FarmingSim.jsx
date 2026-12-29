@@ -367,7 +367,7 @@ export default function FarmingSim() {
                 title={tl.desc}
               >
                 <tl.Icon size={20} aria-hidden="true" />
-                <span className="text-xs">{tl.name}</span>
+                <span className="text-xs max-[359px]:text-[11px]">{tl.name}</span>
               </button>
             ))}
           </div>
