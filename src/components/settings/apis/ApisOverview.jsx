@@ -26,6 +26,7 @@ function displayPath(path) {
 function fmtNum(n) {
   if (n == null || !Number.isFinite(Number(n))) return '—'
   const v = Number(n)
+  if (v >= 1_000_000_000) return `${(v / 1_000_000_000).toFixed(1)}B`
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`
   if (v >= 1_000) return `${(v / 1_000).toFixed(1)}k`
   return v.toLocaleString()
@@ -36,7 +37,7 @@ function fmtPct(n) {
 }
 function fmtMs(n) {
   if (n == null || !Number.isFinite(Number(n))) return '—'
-  return `${Math.round(Number(n))} ms`
+  return Number(n) >= 10_000 ? `${(Number(n) / 1000).toFixed(1)} s` : `${Math.round(Number(n))} ms`
 }
 
 // Hour buckets arrive as ISO strings; show them in the viewer's own time.
@@ -61,7 +62,7 @@ function StatCard({ icon, label, value, helper, tint = 'amber' }) {
         </span>
         <span className="text-[10px] uppercase tracking-wider text-ink-2 font-bold">{label}</span>
       </div>
-      <div className={`text-2xl font-bold tabular-nums leading-none ${tintMap.num}`}>{value}</div>
+      <div className={`text-2xl font-bold tabular-nums leading-none [overflow-wrap:anywhere] ${tintMap.num}`}>{value}</div>
       <div className="text-[10px] text-ink-3 mt-1.5 font-mono">{helper}</div>
     </div>
   )
@@ -150,7 +151,7 @@ export default function ApisOverview({ rows = [], usage = null }) {
   return (
     <div className="space-y-4">
       {/* ── Big stats row ────────────────────────────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:[grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))] gap-3">
         <StatCard
           icon={<ApiOutlined />}
           label="Endpoints"
