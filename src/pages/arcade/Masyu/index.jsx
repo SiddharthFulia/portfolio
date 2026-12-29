@@ -62,5 +62,5 @@ function Clues({ puzzle: { n, clues }, states, loop }) {
 const cellAt = (n, i) => [(i % n) * U, Math.floor(i / n) * U]
 
 export default function Masyu() {
-  return <LoopGame title="Masyu" slug="masyu" rules={RULES} engine={engine} Cells={Cells} Clues={Clues} pad={0.5} cellAt={cellAt} />
+  return <LoopGame title="Masyu" slug="masyu" rules={RULES} engine={engine} Cells={Cells} Clues={Clues} pad={0.62} cellAt={cellAt} />
 }
