@@ -19,11 +19,12 @@
 // combo lets us keep the game logic clean and imperative.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
-import { useCellSize } from '../../components/arcade/useCellSize'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './tetris/rules'
+import './tetris/tetris.css'
 
 const COLS = 10
 const ROWS = 20
@@ -479,10 +480,6 @@ export default function Tetris() {
     // eslint-disable-next-line
   })
 
-  const cellSize = useCellSize(28, COLS, 60)
-  const width = COLS * cellSize
-  const height = ROWS * cellSize
-
   const display = useMemo(() => {
     const b = s.board.map((row) => row.slice())
     if (ghost && !s.over) {
@@ -575,186 +572,43 @@ export default function Tetris() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <div
-        className="grid grid-cols-2 justify-items-center sm:flex items-start justify-center gap-4 p-3 sm:p-4"
-        style={{ background: 'radial-gradient(120% 90% at 50% -10%, rgba(244,114,182,.10), transparent 60%)' }}
-      >
-        <SidePanel title="Hold" onClick={holdSwap}>
-          {s.hold ? <PieceIcon type={s.hold} dim={s.holdUsed} /> : <EmptyPiece />}
-        </SidePanel>
+      <div className="tt" style={{ '--hue': (300 + s.level * 36) % 360 }}>
+        <button type="button" className="tt-side tt-hold" onClick={holdSwap} aria-label={s.hold ? `Hold: ${s.hold}. Swap` : 'Hold this piece'}>
+          <span>Hold</span>
+          {s.hold ? <PieceIcon type={s.hold} dim={s.holdUsed} /> : <span className="tt-none" />}
+        </button>
 
-        <div
-          className="relative rounded-lg overflow-hidden select-none touch-none order-last col-span-2 sm:order-none"
-          style={{
-            width, height,
-            background:
-              'repeating-linear-gradient(0deg, rgba(255,255,255,.02) 0 1px, transparent 1px 28px), ' +
-              'repeating-linear-gradient(90deg, rgba(255,255,255,.02) 0 1px, transparent 1px 28px), ' +
-              'linear-gradient(180deg, #0b0b12 0%, #060609 100%)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            boxShadow: '0 0 40px -12px rgba(244,114,182,.25) inset',
-          }}
-          onTouchStart={onTouchStart}
-          onTouchMove={onTouchMove}
-          onTouchEnd={onTouchEnd}
-        >
-          {display.slice(HIDDEN_ROWS).map((row, ry) => (
-            row.map((cell, cx) => {
-              if (!cell) return null
-              const clearing = s.clearingRows.includes(ry + HIDDEN_ROWS)
-              const isGhost  = cell.ghost
-              const color    = typeof cell === 'string' ? cell : cell.color
-              return (
-                <BevelCell
-                  key={`${cx}-${ry}`}
-                  x={cx * cellSize}
-                  y={ry * cellSize}
-                  size={cellSize}
-                  color={color}
-                  ghost={isGhost}
-                  clearing={clearing}
-                />
-              )
-            })
-          ))}
-
-          {pop && (
+        <div className="tt-well" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+          {display.slice(HIDDEN_ROWS).map((row, y) => row.map((cell, x) => cell && (
             <div
-              className="absolute left-1/2 top-6 -translate-x-1/2 pointer-events-none"
-              style={{ animation: 'tetris-pop 1.4s ease-out forwards' }}
-            >
-              <div className="text-center">
-                <div className="text-lg sm:text-2xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">{pop.text}</div>
-                {pop.sub && <div className="text-xs text-ink-1/70 mt-0.5">{pop.sub}</div>}
-              </div>
-            </div>
-          )}
-
-          {paused && !s.over && (
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center text-ink-1/80 text-lg font-semibold">Paused</div>
-          )}
+              key={`${x}-${y}`}
+              className="tt-block"
+              data-ghost={cell.ghost}
+              data-clearing={s.clearingRows.includes(y + HIDDEN_ROWS) || undefined}
+              style={{ left: `${x * 10}%`, top: `${y * 5}%`, '--c': typeof cell === 'string' ? cell : cell.color }}
+            />
+          )))}
+          {pop && <div className="tt-pop"><b>{pop.text}</b>{pop.sub && <span>{pop.sub}</span>}</div>}
+          {paused && !s.over && <GameOverlay title="Paused" action="Go on" onAction={() => setPaused(false)} />}
         </div>
 
-        <SidePanel title="Next">
-          <div className="flex sm:flex-col gap-2 items-center overflow-hidden">
-            {s.queue.slice(0, Math.max(0, cfg.previewCount ?? 3)).map((t, i) => <PieceIcon key={i} type={t} />)}
-          </div>
-        </SidePanel>
+        <div className="tt-side tt-next">
+          <span>Next</span>
+          {s.queue.slice(0, Math.max(0, cfg.previewCount ?? 3)).map((t, i) => <PieceIcon key={i} type={t} />)}
+        </div>
       </div>
-
-      <style>{`
-        @keyframes tetris-pop {
-          0%   { transform: translate(-50%, 0) scale(.8); opacity: 0; }
-          15%  { transform: translate(-50%, 4px) scale(1.05); opacity: 1; }
-          80%  { transform: translate(-50%, -6px) scale(1); opacity: 1; }
-          100% { transform: translate(-50%,-24px) scale(.9); opacity: 0; }
-        }
-        @keyframes tetris-clear {
-          0%   { filter: brightness(1); }
-          40%  { filter: brightness(2.4) saturate(1.4); }
-          100% { filter: brightness(1);  opacity: 0.35; }
-        }
-      `}</style>
     </GameShell>
   )
 }
 
-function BevelCell({ x, y, size, color, ghost, clearing }) {
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left: x, top: y,
-        width: size, height: size,
-        padding: 1,
-      }}
-    >
-      <div
-        style={{
-          width: '100%', height: '100%',
-          background: ghost
-            ? 'transparent'
-            : `linear-gradient(160deg, ${color} 0%, ${shade(color, -0.25)} 100%)`,
-          border: ghost ? `1.5px dashed ${color}88` : `1px solid ${shade(color, -0.4)}`,
-          boxShadow: ghost
-            ? 'none'
-            : `inset 0 2px 0 ${shade(color, 0.35)}, inset 0 -2px 0 ${shade(color, -0.4)}, 0 1px 2px rgba(0,0,0,0.4)`,
-          borderRadius: 3,
-          position: 'relative',
-          overflow: 'hidden',
-          animation: clearing ? 'tetris-clear 160ms ease-out forwards' : undefined,
-        }}
-      >
-        {!ghost && (
-          <div style={{
-            position: 'absolute',
-            top: 2, left: 2, right: '50%', bottom: '55%',
-            background: `linear-gradient(180deg, rgba(255,255,255,0.35), transparent)`,
-            borderRadius: 2,
-          }} />
-        )}
-      </div>
-    </div>
-  )
-}
-
-function shade(hex, amt) {
-  const c = hex.replace('#', '')
-  const num = parseInt(c, 16)
-  let r = (num >> 16) & 0xff
-  let g = (num >> 8) & 0xff
-  let b = num & 0xff
-  r = Math.max(0, Math.min(255, Math.round(r + (amt * 255))))
-  g = Math.max(0, Math.min(255, Math.round(g + (amt * 255))))
-  b = Math.max(0, Math.min(255, Math.round(b + (amt * 255))))
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`
-}
-
-function SidePanel({ title, onClick, children }) {
-  return (
-    <div onClick={onClick} className="flex-shrink-0 w-full h-full sm:h-auto sm:w-28 luxe-card-alt rounded-xl bg-white/5 border border-line p-3">
-      <div className="text-[10px] uppercase tracking-widest text-ink-1/40 mb-2">{title}</div>
-      {children}
-    </div>
-  )
-}
-
 function PieceIcon({ type, dim }) {
-  const cells = PIECES[type].cells[0]
-  const color = PIECES[type].color
-  const xs = cells.map(([x]) => x)
-  const ys = cells.map(([, y]) => y)
-  const minX = Math.min(...xs), minY = Math.min(...ys)
-  const w = Math.max(...xs) - minX + 1
-  const h = Math.max(...ys) - minY + 1
-  const s = 12
+  const { cells: [cells], color } = PIECES[type]
+  const xs = cells.map(([x]) => x), ys = cells.map(([, y]) => y)
+  const left = Math.min(...xs) - (4 - (Math.max(...xs) - Math.min(...xs) + 1)) / 2
+  const top = Math.min(...ys) - (2.4 - (Math.max(...ys) - Math.min(...ys) + 1)) / 2
   return (
-    <div
-      style={{
-        width: 4 * s, height: 3 * s,
-        position: 'relative',
-        opacity: dim ? 0.35 : 1,
-      }}
-    >
-      {cells.map(([cx, cy], i) => (
-        <div
-          key={i}
-          style={{
-            position: 'absolute',
-            left: (cx - minX + (4 - w) / 2) * s,
-            top:  (cy - minY + (3 - h) / 2) * s,
-            width: s, height: s,
-            background: `linear-gradient(160deg, ${color}, ${shade(color, -0.3)})`,
-            border: `1px solid ${shade(color, -0.4)}`,
-            borderRadius: 2,
-            boxShadow: `inset 0 1px 0 ${shade(color, 0.35)}`,
-          }}
-        />
-      ))}
-    </div>
+    <span className="tt-piece" style={{ '--c': color, opacity: dim ? 0.35 : undefined }}>
+      {cells.map(([x, y], i) => <i key={i} style={{ left: `${x - left}em`, top: `${y - top}em` }} />)}
+    </span>
   )
-}
-
-function EmptyPiece() {
-  return <div className="w-12 h-9 rounded border border-dashed border-white/15" />
 }
