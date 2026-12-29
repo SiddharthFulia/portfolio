@@ -201,7 +201,7 @@ const EPICViewer = () => {
             <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">{images.length} frames</span>}>
               Filmstrip
             </SectionHeader>
-            <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-thin">
+            <div className="flex gap-3 overflow-x-auto px-1 -mx-1 pt-1.5 pb-2 snap-x snap-mandatory scrollbar-thin">
               {images.map((img, i) => (
                 <button
                   key={img.identifier || i}
