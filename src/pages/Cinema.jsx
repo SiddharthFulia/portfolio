@@ -8,7 +8,7 @@ import { submitCinema, listCinemaProjects, cinemaBulkAction, createCinemaRender,
 import PromptHelper from '../components/PromptHelper'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import StudioLibrary, { SelectCheckbox } from '../components/StudioLibrary'
-import { Button, Slider, WorkerPulse } from '../components/ui'
+import { Button, NearVideo, Slider, WorkerPulse } from '../components/ui'
 import { workerForProvider } from '../lib/workerStatus'
 import useQueryState from '../hooks/useQueryState'
 import { TOUCH } from '../components/aiVideo/touch'
@@ -2220,7 +2220,7 @@ function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
           first paint. Falls back to a flat gradient for non-completed
           rows so the card height stays consistent across statuses. */}
       {item.status === 'completed' && downloadHref ? (
-        <video
+        <NearVideo
           src={downloadHref}
           className="w-full aspect-video object-cover bg-bg"
           muted
