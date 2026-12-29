@@ -18,9 +18,10 @@
 
 import { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog, readInt,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, TextInput, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  RealWorldCard, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { ARRAYS_CODE, ARRAYS_SAMPLES } from './code/Arrays'
@@ -100,7 +101,7 @@ function ArrayViz({ frame }) {
   for (let i = 0; i < cap; i++) slots.push(i < arr.length ? arr[i] : null)
   return (
     <div className="w-full flex flex-col items-center justify-center min-h-[240px] py-4">
-      <div className="flex gap-1 flex-wrap justify-center">
+      <div className="flex flex-wrap justify-center gap-1.5">
         {slots.map((v, i) => {
           const filled = i < arr.length && arr[i] !== null
           const isTouch = i === touch
@@ -112,15 +113,15 @@ function ArrayViz({ frame }) {
                 animate={{
                   scale: isTouch ? 1.08 : 1,
                   boxShadow: isTouch
-                    ? '0 0 24px rgba(251, 191, 36, 0.55)'
-                    : '0 0 0 rgba(0,0,0,0)',
+                    ? '0 0 24px rgb(251 191 36 / 0.45)'
+                    : '0 0 0px rgb(251 191 36 / 0)',
                   backgroundColor: isTouch
-                    ? (err ? '#7f1d1d' : '#78350f')
-                    : filled ? '#1f2937' : 'transparent',
-                  borderColor: filled ? (isTouch ? '#fbbf24' : '#9ca3af') : '#374151',
+                    ? (err ? 'var(--bad)' : 'var(--hot)')
+                    : filled ? 'var(--cell)' : 'transparent',
+                  borderColor: filled ? (isTouch ? 'var(--accent)' : 'var(--cell-line)') : 'var(--cell-line)',
                 }}
                 transition={{ duration: 0.25 }}
-                className="w-10 h-12 sm:w-12 sm:h-14 border rounded-md flex items-center justify-center font-mono text-sm"
+                className="flex h-14 w-11 items-center justify-center rounded-xl border-2 font-mono text-lg sm:h-20 sm:w-16 sm:text-2xl"
                 style={{ borderStyle: filled ? 'solid' : 'dashed' }}
               >
                 <AnimatePresence mode="wait">
@@ -131,23 +132,19 @@ function ArrayViz({ frame }) {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 6 }}
                       transition={{ duration: 0.18 }}
-                      className={isTouch ? 'text-amber-100' : 'text-gray-100'}
+                      className={'text-ink-1'}
                     >
                       {v}
                     </motion.span>
                   )}
                 </AnimatePresence>
               </motion.div>
-              <div className="text-[10px] text-ink-3 font-mono mt-1">{i}</div>
+              <div className="mt-1.5 font-mono text-sm text-ink-2">{i}</div>
             </div>
           )
         })}
       </div>
-      <div className="mt-3 flex gap-2 flex-wrap justify-center">
-        <Chip tone="amber">length {arr.length}</Chip>
-        <Chip tone={grow ? 'fuchsia' : 'gray'}>capacity {cap}</Chip>
-        {err && <Chip tone="rose">error</Chip>}
-      </div>
+      <Facts><Fact label="Values">{arr.length}</Fact><Fact label="Room for" tone={grow ? 'fuchsia' : undefined}>{cap}</Fact></Facts>
     </div>
   )
 }
@@ -165,7 +162,7 @@ export default function Arrays() {
 
   const [op, setOp] = useState('insert')
 
-  const engine = useStepEngine({ frameCount: frames.length })
+  const engine = useStepEngine({ frames, demo: () => runInsert() })
   const current = frames[engine.i]
 
   // Match pseudocode line to frame semantics.
@@ -230,7 +227,49 @@ export default function Arrays() {
   }
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <ArrayViz frame={current} />
+          <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
+          <OperationLog frames={frames} activeFrame={engine.i} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+
+          <Field label="Insert" quiet>
+            <div className="grid grid-cols-2 gap-2">
+              <TextInput value={insertIdx} onChange={setInsertIdx} name="index" />
+              <TextInput value={insertVal} onChange={setInsertVal} name="value" />
+            </div>
+            <Button onClick={runInsert}>
+              Insert
+            </Button>
+          </Field>
+
+          <Field label="Delete" quiet>
+            <TextInput value={delIdx} onChange={setDelIdx} name="index" />
+            <Button onClick={runDelete}>
+              Delete
+            </Button>
+          </Field>
+
+          <Field label="Access" quiet>
+            <TextInput value={accessIdx} onChange={setAccessIdx} name="index" />
+            <Button onClick={runAccess}>
+              Read
+            </Button>
+          </Field>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button onClick={runAppend}>Add at the end</Button>
+            <Button variant="subtle" onClick={resetAll}>Start over</Button>
+          </div>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           An <b>array</b> is a run of contiguous memory that stores fixed-size
           elements. Because every slot is the same size, the address of index{' '}
@@ -257,53 +296,6 @@ export default function Arrays() {
         </ul>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <ArrayViz frame={current} />
-          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">
-            {current?.msg}
-          </div>
-          <div className="mt-3">
-            <OperationLog frames={frames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-
-          <div className="h-px bg-line my-1" />
-
-          <Field label="Insert" helper="Shifts elements to the right of the index.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <TextInput value={insertIdx} onChange={setInsertIdx} placeholder="index" />
-              <TextInput value={insertVal} onChange={setInsertVal} placeholder="value" />
-            </div>
-            <Button variant="primary" size="small" onClick={runInsert} className="mt-1.5 w-full">
-              Insert at Index
-            </Button>
-          </Field>
-
-          <Field label="Delete" helper="Removes at index and shifts left.">
-            <TextInput value={delIdx} onChange={setDelIdx} placeholder="index" />
-            <Button variant="danger" size="small" onClick={runDelete} className="mt-1.5 w-full">
-              Delete at Index
-            </Button>
-          </Field>
-
-          <Field label="Access" helper="O(1) — jump straight to the slot.">
-            <TextInput value={accessIdx} onChange={setAccessIdx} placeholder="index" />
-            <Button variant="ghost" size="small" onClick={runAccess} className="mt-1.5 w-full">
-              Read at Index
-            </Button>
-          </Field>
-
-          <div className="grid grid-cols-2 gap-1.5">
-            <Button variant="accent" size="small" onClick={runAppend}>Append Random</Button>
-            <Button variant="subtle" size="small" onClick={resetAll}>Reset All</Button>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
-
       <MultiLangCode
         title="Implementation — insert at index"
         code={ARRAYS_CODE}
@@ -328,6 +320,7 @@ export default function Arrays() {
           the hood. Any time you're processing a batch of same-shaped items
           in a tight loop, an array is going to win on cache behaviour alone.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }
