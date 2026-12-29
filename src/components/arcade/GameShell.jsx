@@ -713,7 +713,7 @@ export default function GameShell({
             <button
               type="button"
               onClick={onRestart}
-              className="shrink-0 inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong hover:border-ink-3 text-ink-2 hover:text-ink-1 hover:bg-ink-1/10 text-xs font-medium transition-colors"
+              className="shrink-0 inline-flex min-h-[44px] sm:[@media(pointer:fine)]:min-h-0 items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line-strong hover:border-ink-3 text-ink-2 hover:text-ink-1 hover:bg-ink-1/10 text-xs font-medium transition-colors"
             >
               <IconReload />
               Restart

@@ -46,7 +46,7 @@
 .rt-judge[data-kind='good'] { color: #8fe4f7; }
 .rt-judge[data-kind='miss'] { color: #ff8c9f; }
 
-.rt-keys { position: absolute; right: 0; bottom: 0; left: 0; display: flex; height: calc(100cqh - var(--hit) - var(--note) / 2 - 2px); }
+.rt-keys { position: absolute; right: 0; bottom: 0; left: 0; display: flex; height: max(46px, calc(100cqh - var(--hit) - var(--note) / 2 - 2px)); }
 .rt-keys button { flex: 1; display: grid; place-items: center; min-width: 0; touch-action: manipulation; }
 .rt-keys button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }
 .rt-keys kbd {

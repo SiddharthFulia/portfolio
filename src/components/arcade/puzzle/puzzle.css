@@ -27,7 +27,7 @@
 .puzzle-pick .ant-btn { flex: 1; min-height: 44px; border-radius: 10px; font-weight: 600; }
 
 /* Digits, notes and erase (NumberPad.jsx). */
-.number-pad { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.35fr); gap: 6px; }
+.number-pad { display: grid; grid-template-columns: repeat(5, minmax(44px, 1fr)) minmax(0, 1.35fr); gap: 6px; }
 .number-pad .ant-btn { position: relative; min-width: 0; min-height: 44px; padding-inline: 0; border-radius: 12px; font-weight: 600; }
 .number-pad .number-key { font: 600 21px / 1 var(--font-sans); font-variant-numeric: tabular-nums; }
 .number-pad small { position: absolute; right: 7px; bottom: 6px; font-size: 11px; font-weight: 500; line-height: 1; color: rgb(var(--ink-2-c)); }
@@ -54,6 +54,14 @@
   .puzzle-buttons .puzzle-short { display: inline; }
   .puzzle-won { flex-direction: column; }
   .puzzle-won p { flex-direction: column; }
+}
+/* A small phone held sideways: four keys in a row instead of six. */
+@container stage (min-aspect-ratio: 6 / 5) and (max-width: 780px) and (max-height: 479.98px) {
+  .number-pad { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .number-pad .number-notes { grid-area: auto; }
+  .number-pad .number-erase { grid-area: auto / span 2; }
+  .puzzle-buttons { gap: 4px; }
+  .puzzle-buttons .ant-btn { padding-inline: 0; font-size: 11px; }
 }
 /* With height to spare the bar is a card of its own. */
 @container stage (min-aspect-ratio: 6 / 5) and (min-height: 480px) {
