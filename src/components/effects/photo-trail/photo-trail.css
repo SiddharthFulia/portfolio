@@ -14,8 +14,8 @@
 .trail-words { position: relative; width: fit-content; max-width: 100%; touch-action: pan-y pinch-zoom; }
 /* A veil in the colour of the page keeps the words readable over any picture. */
 .trail-words::before {
-  content: ""; position: absolute; inset: -14px -24px; border-radius: 30px; pointer-events: none;
-  background: rgb(var(--bg-c) / 0.82); filter: blur(14px);
+  content: ""; position: absolute; inset: -20px -34px; border-radius: 30px; pointer-events: none;
+  background: rgb(var(--bg-c) / 0.84); filter: blur(12px);
 }
 .trail-words > * { position: relative; }
 
