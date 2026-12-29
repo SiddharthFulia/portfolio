@@ -13,9 +13,9 @@ import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { Arrive, Result } from '../redesign/motion'
 import Compare from '../studio/Compare'
+import { LastLines } from '../studio/JobLog'
 import { notice } from '../../lib/notice'
 import { Button, WorkerWait } from '../ui'
-import { logText, logTone } from './ImageLog'
 
 // Gemini refuses some photos of people; its reason is in the error text.
 const REFUSED = /IMAGE_OTHER|IMAGE_SAFETY|^SAFETY$|=SAFETY|RECITATION|blockReason|PROHIBITED|finishReason=SAFETY/i
@@ -29,7 +29,6 @@ export const PickPhoto = ({ onFile, children }) => (
 /** What the GPU says while it works. */
 function Progress({ job, status, openLog }) {
   const [view, setView] = useState('flat')
-  const logs = job?.logs || []
   if (!job?.imageId) return null
   return (
     <div className="mo-unfold mt-5">
@@ -40,15 +39,7 @@ function Progress({ job, status, openLog }) {
       <div id="image-progress">
         {view === 'plan' ? (
           <JobLogsAgentPlan lane="image" jobId={job.imageId} status={status} progressMessage={job.progressMessage} error={job.error} />
-        ) : logs.length ? (
-          <ul className="space-y-1.5">
-            {logs.slice(-5).map((entry, i, all) => (
-              <li key={`${entry?.ts || i}-${logs.length - all.length + i}`} className={`break-words text-sm leading-relaxed ${i === all.length - 1 ? `mo-rise ${logTone(entry?.msg)}` : 'text-ink-2'}`}>
-                {logText(entry?.msg)}
-              </li>
-            ))}
-          </ul>
-        ) : <p className="text-sm text-ink-2">Nothing from the machine yet.</p>}
+        ) : <LastLines logs={job.logs} />}
       </div>
     </div>
   )

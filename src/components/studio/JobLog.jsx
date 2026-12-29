@@ -1,23 +1,38 @@
-// The whole log of an image job.
+// What the machine says while it works on a job: the last lines on the page, the
+// whole log in a dialog.
 import { useEffect, useRef } from 'react'
 import { Modal } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 
 // The worker starts its lines with a sign for what kind of line it is.
-export const logTone = (text = '') => {
+const logTone = (text = '') => {
   if (/^✗/.test(text)) return 'text-rose-brand'
   if (/^(🖼|✓)/u.test(text)) return 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
   if (/^(⚡|→|↑)/u.test(text)) return 'text-accent'
   return 'text-ink-2'
 }
-export const logText = (text = '') => text.replace(/^[\p{Extended_Pictographic}\uFE0F✓✗\s]+/u, '')
+const logText = (text = '') => text.replace(/^[\p{Extended_Pictographic}\uFE0F✓✗\s]+/u, '')
+
+/** The last few lines; the newest one is in colour. */
+export function LastLines({ logs, count = 5 }) {
+  if (!logs?.length) return <p className="text-sm text-ink-2">Nothing from the machine yet.</p>
+  return (
+    <ul className="space-y-1.5">
+      {logs.slice(-count).map((entry, i, all) => (
+        <li key={`${entry?.ts || i}-${logs.length - all.length + i}`} className={`break-words text-sm leading-relaxed ${i === all.length - 1 ? `mo-rise ${logTone(entry?.msg)}` : 'text-ink-2'}`}>
+          {logText(entry?.msg)}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 const clock = (ts) => (ts ? new Date(ts).toLocaleTimeString('en-GB') : '')
 
-export default function ImageLog({ open, onClose, job }) {
+export default function JobLog({ open, onClose, id, logs: lines }) {
   const list = useRef(null)
-  const logs = Array.isArray(job?.logs) ? job.logs : []
+  const logs = Array.isArray(lines) ? lines : []
   useEffect(() => {
     if (open && list.current) list.current.scrollTop = list.current.scrollHeight
   }, [open, logs.length])
@@ -29,7 +44,7 @@ export default function ImageLog({ open, onClose, job }) {
         <header className="flex items-start gap-3 p-5 pb-4 sm:px-7 sm:pt-7">
           <div className="min-w-0 flex-1">
             <h2>What the machine did</h2>
-            {job?.imageId && <p className="st-note mt-1 break-all">Job {job.imageId}</p>}
+            {id && <p className="st-note mt-1 break-all">Job {id}</p>}
           </div>
           <Button variant="subtle" className="st-tool -mr-2 -mt-2" icon={<CloseOutlined />} aria-label="Close" onClick={onClose} />
         </header>

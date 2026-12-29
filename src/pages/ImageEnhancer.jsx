@@ -8,7 +8,7 @@ import {
 } from '../data/imageStudio'
 import { VaultLoginPanel, getVaultToken, setVaultToken } from '../components/VaultGate'
 import ImageLibrary from '../components/image/ImageLibrary'
-import ImageLog from '../components/image/ImageLog'
+import JobLog from '../components/studio/JobLog'
 import ImageWorkspace from '../components/image/ImageWorkspace'
 import QuickImage from '../components/image/QuickImage'
 import PromptCoach, { NO_COACH } from '../components/studio/PromptCoach'
@@ -307,7 +307,7 @@ export default function ImageEnhancer() {
       </div>
 
       <PresetText preset={PRESETS.find(p => p.id === expandedPreset)} onClose={() => setExpandedPreset(null)} />
-      <ImageLog open={logsModalOpen} onClose={() => setLogsModalOpen(false)} job={job} />
+      <JobLog open={logsModalOpen} onClose={() => setLogsModalOpen(false)} id={job?.imageId} logs={job?.logs} />
       <PromptCoach open={promptHelperOpen} onClose={() => setPromptHelperOpen(false)}
         family={family} model={customModel || wf.checkpoint} tip={FAMILY_TIPS[family]} samples={PROMPT_SAMPLES[family]}
         placeholder={{ flux: 'Swap the shirt for a navy blazer, keep the rest', pony: 'Anime girl with long silver hair at sunset' }[family] || 'A chef in a smoky kitchen at golden hour'}
