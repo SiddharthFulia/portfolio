@@ -69,7 +69,7 @@ function Composer({ onText, about }) {
 function ToolLink({ tool, text, onShow }) {
   return (
     <li onPointerEnter={onShow} onFocus={onShow}>
-      <Link to={tool.path} className="group/tool flex min-h-[44px] items-center gap-3 rounded-2xl px-3 py-2 transition-colors duration-200 hover:bg-ink-1/[0.05]">
+      <Link to={tool.path} data-shatter className="group/tool flex min-h-[44px] items-center gap-3 rounded-2xl px-3 py-2 transition-colors duration-200 hover:bg-ink-1/[0.05]">
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2 text-[15px] font-semibold leading-snug text-ink-1">{tool.name}<NewTag of={tool} /></span>
           <span className="block text-[13.5px] leading-snug text-ink-2 [text-wrap:pretty]">{text}</span>
@@ -86,7 +86,7 @@ function StudioCard({ studio, lit, dim, question, className = "", stage, columns
   const [shown, setShown] = useState(tools[0].id); // the tool under the mouse or in focus
   return (
     <section aria-labelledby={`studio-${studio.id}`} data-lit={lit || undefined} data-dim={dim || undefined} style={{ "--h": studio.hue }} className={`ai-card flex flex-col ${className}`}>
-      <Link to={studio.path} data-theme="dark" className={`ai-stage flex-1 ${stage}`}>
+      <Link to={studio.path} data-shatter data-theme="dark" className={`ai-stage flex-1 ${stage}`}>
         <StudioArt id={studio.id} tool={shown} question={question} className="absolute inset-0" />
         <span className="ai-name">
           <h2 id={`studio-${studio.id}`} className="text-[clamp(2rem,3vw,2.75rem)] font-bold leading-none tracking-tight text-ink-1">{studio.name}</h2>

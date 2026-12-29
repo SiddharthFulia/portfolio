@@ -129,6 +129,7 @@ function GameCard({ game, best }) {
     <GlassCard
       as={Link}
       to={`/codex/${game.slug}`}
+      data-shatter
       hue={hue}
       className="flex h-full min-w-0 flex-col p-0"
     >
@@ -215,6 +216,7 @@ function ContinueTile({ game, best }) {
   return (
     <Link
       to={`/codex/${game.slug}`}
+      data-shatter
       className="group flex min-h-[44px] items-center gap-3 rounded-card border border-line bg-surface-1 pr-4 transition-colors hover:border-line-strong hover:bg-surface-2"
     >
       <MediaPoster

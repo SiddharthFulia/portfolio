@@ -120,6 +120,7 @@ export default function GameFlipHero({ games, first = 0, firstLabel, heading, in
             <Button variant="secondary" className="pf-arrow" aria-label={`Previous game: ${side(-1)}`} onClick={() => stage.current?.go(-1)}><Arrow back /></Button>
             <Link
               to={`/codex/${game.slug}`}
+              data-shatter
               className="pf-play"
               onPointerEnter={dip(true)} onPointerLeave={dip(false)} onFocus={dip(true)} onBlur={dip(false)}
             >
