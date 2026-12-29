@@ -155,13 +155,16 @@ export default function LineRider() {
   }, [saveTrack])
 
   const seedTrack = useCallback(() => {
-    // Provide a starter ramp so first-time users see the sledder work
+    // Hills all the way down and one gap to jump: it falls a little everywhere,
+    // so the rider never gets stuck and the ride has an end.
     const s = stateRef.current
-    s.tracks = [
-      { pts: [{ x: 120, y: 150 }, { x: 300, y: 220 }, { x: 500, y: 320 }, { x: 700, y: 380 }, { x: 900, y: 400 }] },
-      { pts: [{ x: 380, y: 350 }, { x: 480, y: 280 }, { x: 560, y: 340 }] },
-      { pts: [{ x: 700, y: 380 }, { x: 850, y: 300 }, { x: 950, y: 340 }] },
-    ]
+    const slope = (from, to) => ({
+      pts: Array.from({ length: Math.round((to - from) / 40) + 1 }, (_, i) => {
+        const x = from + i * 40
+        return { x, y: Math.round(150 + (x - 100) * 0.3 + 34 * Math.sin((x - 100) / 150)) }
+      }),
+    })
+    s.tracks = [slope(100, 2380), slope(2540, 5220)]
     setNumLines(s.tracks.reduce((acc, tr) => acc + Math.max(0, tr.pts.length - 1), 0))
     saveTrack()
   }, [saveTrack])
