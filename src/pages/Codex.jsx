@@ -38,6 +38,7 @@ import SectionRail from '../components/redesign/ui/SectionRail'
 import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import MediaPoster from '../components/redesign/media/MediaPoster'
+import { cardFrame } from '../components/arcade/cardFrames'
 import { GameFlipHero } from '../components/effects/product-flip'
 
 /* ── Category hue — for marks and dots. Nine categories, nine colours: the
@@ -138,6 +139,7 @@ function GameCard({ game, best }) {
           alt={game.comingSoon ? `${game.title} — coming soon` : `${game.title} gameplay`}
           className="aspect-[8/5]"
           play="hover"
+          frame={cardFrame(game.slug)}
         />
         <CategoryChip category={game.category} className="absolute top-2 left-2" />
       </div>
