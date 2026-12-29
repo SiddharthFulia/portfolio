@@ -9,13 +9,17 @@
 // `up` the share of spare height that goes above it. The game draws in its own
 // units, from view.left to view.right and view.top to view.bottom, and never
 // calls setTransform(). Resizing clears a canvas: `redraw` fills it at once.
+//
+// `turn` is for worlds seen from straight above: on an upright phone they lie
+// on their side, left end down. view.turned says so. view.place(x, y) is then
+// where a spot of the world is in the picture, and view.lay(ctx) turns a
+// context so that everything after it is drawn in the world.
 
 export const fillStage = { display: 'block', flexShrink: 0, width: '100cqw', height: '100cqh', touchAction: 'none' }
 
 const MOST = 2.4e6 // pixels: a 4K window must not cost more than it shows
 
-export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5, redraw } = {}) {
-  const [bx, by, bw, bh] = box
+export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5, turn = false, redraw } = {}) {
   const layers = {}
   let tiles = {}
   const aim = (g) => {
@@ -28,8 +32,12 @@ export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5
     // Where a mouse or a finger is, in the units of the game.
     at(e) {
       const p = e.touches?.[0] ?? e, r = canvas.getBoundingClientRect()
-      return [view.left + (p.clientX - r.left) * view.dot, view.top + (p.clientY - r.top) * view.dot]
+      const x = view.left + (p.clientX - r.left) * view.dot, y = view.top + (p.clientY - r.top) * view.dot
+      return view.turned ? [W - y, x] : [x, y]
     },
+    turned: false,
+    place: (x, y) => (view.turned ? [y, W - x] : [x, y]),
+    lay(ctx) { if (view.turned) { ctx.translate(0, W); ctx.rotate(-Math.PI / 2) } },
     // A still picture under the moving things: painted once, and again only
     // when `key` or the size of the stage changes.
     stamp(ctx, name, key, paint) {
@@ -70,6 +78,8 @@ export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5
     view.fitted = true
     canvas.width = w
     canvas.height = h
+    view.turned = turn && high > wide
+    const [bx, by, bw, bh] = view.turned ? [box[1], W - box[0] - box[2], box[3], box[2]] : box
     view.dot = 1 / Math.min(wide / bw, high / bh)
     view.w = wide * view.dot
     view.h = high * view.dot

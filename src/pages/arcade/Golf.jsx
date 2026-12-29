@@ -8,20 +8,26 @@
 //   - Boulders are static circles.
 //   - Wind is a constant vector per hole; adds small impulse each frame.
 //
-// Drag-to-aim UI: drag from ball to set direction + power. Release to strike.
+// Drag-to-aim UI: drag back to set direction + power. Release to strike. The
+// drag counts from where it began, so the ball needs no room behind it.
+//
+// The course fills the stage; on an upright phone it lies on its side, tee at
+// the bottom. What never moves on a hole is painted once (view.stamp).
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
-import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { drawGlow, pick } from '../../components/arcade/scenery'
+import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
 
 const RULES = [
   { heading: 'Goal', body: 'Sink your ball in each of the 9 holes using as few strokes as possible. Your score is the stroke total over the round, and the lowest round is kept as your best.' },
-  { heading: 'Controls', body: 'Pull back from the ball and let go: it flies the opposite way, like a slingshot. The further you pull, the harder the shot, up to a limit. The next hole loads by itself once you\'ve holed out. On mobile: touch and drag from the ball.' },
+  { heading: 'Controls', body: 'Drag back and let go: the ball flies the opposite way, like a slingshot. The drag can start on the ball or anywhere else on the course. The further you pull, the harder the shot, up to a limit: the ring around the ball shows how hard. The next hole loads by itself once you\'ve holed out.' },
   { heading: 'Terrain', body: '• Fairway: rolling friction 0.985 — smooth glide.\n• Sand: slows the ball fast (0.94 on Easy, 0.90 on Medium, 0.82 on Hard).\n• Water: ball goes back to where you hit it from, plus a penalty stroke (none on Easy, 1 on Medium, 2 on Hard).\n• Boulders and walls: the ball bounces off, a bit slower.' },
-  { heading: 'Wind', body: 'Some holes have a constant wind vector. It pushes the ball while it rolls, harder the faster it goes — you can see the direction indicator in the top corner of a windy hole. Aim into or against wind accordingly.' },
+  { heading: 'Wind', body: 'Some holes have a constant wind vector. It pushes the ball while it rolls, harder the faster it goes — the arrow on the grass of a windy hole points the way it blows. Aim into or against wind accordingly.' },
   { heading: 'Par', body: 'Each hole has a stated par (2 to 5). Beat par → birdie (-1), eagle (-2), etc. Exceed par → bogey (+1), double bogey (+2). Final match score is total strokes across all 9 holes.' },
   { heading: 'Difficulty', body: 'Easy has no wind, forgiving sand and no water penalty. Hard doubles the wind, has sand that grabs the ball, a two-stroke water penalty, and moves each hole a little every round. Custom exposes wind strength, water penalty, sand friction and hole positioning.' },
 ]
@@ -126,6 +132,9 @@ const HOLES = [
   },
 ]
 
+// What the strokes on a hole are called.
+const called = (strokes, par) => strokes === 1 ? 'Hole in one' : { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double bogey' }[strokes - par] ?? `${strokes - par} over par`
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
 const segCircle = (x1, y1, x2, y2, cx, cy, r) => {
@@ -139,6 +148,91 @@ const segCircle = (x1, y1, x2, y2, cx, cy, r) => {
   return null
 }
 
+function drawBush(g, x, y, r, seed, [sx, sy]) {
+  g.fillStyle = 'rgba(2,20,8,0.35)'
+  g.beginPath(); g.arc(x + sx, y + sy, r * 1.05, 0, Math.PI * 2); g.fill()
+  for (const [colour, size, lift] of [['#0f5a2c', 1, 0], ['#1d7a3c', 0.72, 0.16], ['#37a353', 0.4, 0.34]]) {
+    g.fillStyle = colour
+    g.beginPath()
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.047 + seed, q = r * size * 0.55, cx = x + Math.cos(a) * q - sx * lift, cy = y + Math.sin(a) * q - sy * lift
+      g.moveTo(cx + r * size * 0.5, cy); g.arc(cx, cy, r * size * 0.5, 0, Math.PI * 2)
+    }
+    g.fill()
+  }
+}
+
+// Everything on a hole that never moves. `area` is the part of the world that
+// the stage shows, `shade` where shadows fall.
+function drawCourse(g, hole, area, shade) {
+  const [sx, sy] = shade
+  g.fillStyle = '#1b6b34'
+  g.fillRect(area.left, area.top, area.w, area.h)
+  for (let i = 0; i < 900; i++) { // rough grass
+    const x = area.left + pick(i) * area.w, y = area.top + pick(i + 2000) * area.h
+    g.fillStyle = i % 2 ? 'rgba(134,239,172,0.13)' : 'rgba(2,44,18,0.22)'
+    g.fillRect(x, y, 1.4, 3 + pick(i + 5) * 3)
+  }
+  for (let i = 0; i < 90; i++) { // flowers and bushes round the course
+    const x = area.left + pick(i + 300) * area.w, y = area.top + pick(i + 700) * area.h
+    const off = Math.max(24 - x, x - W + 24, 24 - y, y - H + 24)
+    if (off < 0) continue
+    if (off > 20) { drawBush(g, x, y, 13 + pick(i) * 13, i, shade); continue }
+    g.fillStyle = ['#fde68a', '#fbcfe8', '#fff'][i % 3]
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(x + k * 4 - 4, y + (k % 2) * 4, 1.5, 0, Math.PI * 2); g.fill() }
+  }
+
+  g.save()
+  g.beginPath(); g.rect(40, 40, W - 80, H - 80); g.clip()
+  for (let i = 0; i < 14; i++) { g.fillStyle = i % 2 ? '#43b862' : '#3aab58'; g.fillRect(40 + i * 40, 40, 40, H - 80) }
+  drawGlow(g, W / 2, H / 2, 420, '236, 252, 203', 0.2)
+
+  for (const sa of hole.sand) {
+    g.fillStyle = '#8a6a2c'
+    g.beginPath(); g.arc(sa.x, sa.y, sa.r, 0, Math.PI * 2); g.fill()
+    const sand = g.createRadialGradient(sa.x + sx, sa.y + sy, sa.r * 0.2, sa.x, sa.y, sa.r)
+    sand.addColorStop(0, '#fff1c4'); sand.addColorStop(1, '#ecc874')
+    g.fillStyle = sand
+    g.beginPath(); g.arc(sa.x + sx * 0.4, sa.y + sy * 0.4, sa.r - 2.5, 0, Math.PI * 2); g.fill()
+    g.fillStyle = 'rgba(146,104,32,0.35)'
+    for (let i = 0; i < sa.r * 1.4; i++) {
+      const a = pick(i + sa.x) * Math.PI * 2, r = Math.sqrt(pick(i + 70)) * (sa.r - 7)
+      g.fillRect(sa.x + Math.cos(a) * r, sa.y + Math.sin(a) * r, 1.4, 1.4)
+    }
+  }
+  for (const w of hole.water) {
+    g.fillStyle = '#e7dcc0'
+    g.beginPath(); g.roundRect(w.x - 4, w.y - 4, w.w + 8, w.h + 8, 9); g.fill()
+    g.save()
+    g.beginPath(); g.roundRect(w.x, w.y, w.w, w.h, 6); g.clip()
+    const water = g.createLinearGradient(w.x, w.y, w.x + w.w * 0.4, w.y + w.h)
+    water.addColorStop(0, '#4cc3ee'); water.addColorStop(1, '#0a6ea8')
+    g.fillStyle = water; g.fillRect(w.x, w.y, w.w, w.h)
+    g.strokeStyle = 'rgba(3,40,70,0.4)'; g.lineWidth = 9
+    g.beginPath(); g.roundRect(w.x - 5 + sx, w.y - 5 + sy, w.w + 10, w.h + 10, 8); g.stroke()
+    g.restore()
+  }
+  for (const b of hole.boulders || []) {
+    g.fillStyle = 'rgba(2,30,10,0.38)'
+    g.beginPath(); g.ellipse(b.x + sx * 1.3, b.y + sy * 1.3, b.r, b.r, 0, 0, Math.PI * 2); g.fill()
+    const rock = g.createRadialGradient(b.x - sx, b.y - sy, b.r * 0.1, b.x, b.y, b.r)
+    rock.addColorStop(0, '#e2e4ea'); rock.addColorStop(0.55, '#9aa0ac'); rock.addColorStop(1, '#565c69')
+    g.fillStyle = rock
+    g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fill()
+    g.strokeStyle = 'rgba(50,55,66,0.45)'; g.lineWidth = 1.4
+    g.beginPath(); g.moveTo(b.x - b.r * 0.5, b.y + b.r * 0.1); g.lineTo(b.x + b.r * 0.05, b.y + b.r * 0.25); g.lineTo(b.x + b.r * 0.3, b.y + b.r * 0.75); g.moveTo(b.x + b.r * 0.05, b.y + b.r * 0.25); g.lineTo(b.x + b.r * 0.6, b.y - b.r * 0.1); g.stroke()
+  }
+  g.restore()
+
+  // wooden kerbs
+  const kerbs = (dx, dy) => { for (const [x1, y1, x2, y2] of hole.walls) { g.beginPath(); g.moveTo(x1 + dx, y1 + dy); g.lineTo(x2 + dx, y2 + dy); g.stroke() } }
+  g.lineCap = 'round'
+  g.strokeStyle = 'rgba(2,30,10,0.4)'; g.lineWidth = 11; kerbs(sx, sy)
+  g.strokeStyle = '#6b3d18'; g.lineWidth = 11; kerbs(0, 0)
+  g.strokeStyle = '#c98a48'; g.lineWidth = 7.5; kerbs(0, 0)
+  g.strokeStyle = '#efc58c'; g.lineWidth = 2; kerbs(-sx * 0.35, -sy * 0.35)
+}
+
 export default function Golf() {
   const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('golf'))
   const [customValues, setCustomValues] = useState(() => savedCustom('golf', CUSTOM_SCHEMA))
@@ -149,12 +243,14 @@ export default function Golf() {
   const cfgRef = useRef(cfg)
   useEffect(() => { cfgRef.current = cfg }, [cfg])
   const canvasRef = useRef(null)
+  const viewRef = useRef(null)
   const nextHoleTimer = useRef(0)
   const stateRef = useRef({
     holeIndex: 0,
     ball: { x: 0, y: 0, vx: 0, vy: 0 },
     lastShot: { x: 0, y: 0 },
     aiming: false, aimStart: [0, 0], aimEnd: [0, 0],
+    banner: 0, // steps for which the name of the hole still shows
     strokes: 0, totalStrokes: 0,
     reduced: false, particles: [], shake: 0,
     holed: false, flagWave: 0,
@@ -162,6 +258,7 @@ export default function Golf() {
 
   const [holeIdx, setHoleIdx] = useState(0)
   const [strokes, setStrokes] = useState(0)
+  const [touched, setTouched] = useState(false) // the first drag of the round
   const [totalStrokes, setTotalStrokes] = useState(0)
   const [status, setStatus] = useState('playing')
   const [paused, setPaused] = useState(false)
@@ -189,7 +286,7 @@ export default function Golf() {
     s.holeIndex = idx
     s.ball = { x: h.start[0], y: h.start[1], vx: 0, vy: 0 }
     s.lastShot = { x: h.start[0], y: h.start[1] }
-    s.strokes = 0; s.holed = false
+    s.strokes = 0; s.holed = false; s.aiming = false; s.banner = 150
     // Hole jitter: nudge the cup, but only to a spot clear of walls and hazards.
     s.hole = h.hole
     const jitter = (cfgRef.current.holeOffset || 0) * 200
@@ -207,7 +304,7 @@ export default function Golf() {
   const reset = useCallback(() => {
     clearTimeout(nextHoleTimer.current)
     stateRef.current.totalStrokes = 0
-    setTotalStrokes(0); setStatus('playing'); setRecord(null)
+    setTotalStrokes(0); setStatus('playing'); setRecord(null); setTouched(false)
     loadHole(0)
   }, [loadHole])
 
@@ -224,27 +321,18 @@ export default function Golf() {
     const canvas = canvasRef.current
     if (!canvas) return
     const s = stateRef.current
-    const getPt = (e) => {
-      const rect = canvas.getBoundingClientRect()
-      const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left
-      const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top
-      return [cx / rect.width * W, cy / rect.height * H]
-    }
     const isBallMoving = () => Math.hypot(s.ball.vx, s.ball.vy) > 0.1
     const down = (e) => {
       if (isBallMoving() || s.holed) return
       e.preventDefault()
-      const [px, py] = getPt(e)
-      if (Math.hypot(px - s.ball.x, py - s.ball.y) < 40) {
-        s.aiming = true
-        s.aimStart = [s.ball.x, s.ball.y]
-        s.aimEnd = [px, py]
-      }
+      s.aiming = true
+      s.aimStart = s.aimEnd = viewRef.current.at(e)
+      setTouched(true)
     }
     const move = (e) => {
       if (!s.aiming) return
       e.preventDefault()
-      s.aimEnd = getPt(e)
+      s.aimEnd = viewRef.current.at(e)
     }
     const up = () => {
       if (!s.aiming) return
@@ -262,14 +350,14 @@ export default function Golf() {
       beep(300, 0.05, 'square', 0.05)
     }
     canvas.addEventListener('mousedown', down)
-    canvas.addEventListener('mousemove', move)
+    window.addEventListener('mousemove', move)
     window.addEventListener('mouseup', up)
     canvas.addEventListener('touchstart', down, { passive: false })
     canvas.addEventListener('touchmove', move, { passive: false })
     canvas.addEventListener('touchend', up)
     return () => {
       canvas.removeEventListener('mousedown', down)
-      canvas.removeEventListener('mousemove', move)
+      window.removeEventListener('mousemove', move)
       window.removeEventListener('mouseup', up)
       canvas.removeEventListener('touchstart', down)
       canvas.removeEventListener('touchmove', move)
@@ -282,8 +370,8 @@ export default function Golf() {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
-    canvas.width = W; canvas.height = H
     const s = stateRef.current
+    const view = viewRef.current = stageCanvas(canvas, W, H, { box: [30, 30, W - 60, H - 60], turn: true, redraw: () => draw() })
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
     s.reduced = mq.matches
 
@@ -366,6 +454,7 @@ export default function Golf() {
         s.holed = true
         ball.x = s.hole[0]; ball.y = s.hole[1]
         ball.vx = 0; ball.vy = 0
+        s.banner = 90
         s.totalStrokes += s.strokes
         setTotalStrokes(s.totalStrokes)
         addParticles(s.hole[0], s.hole[1], 30, '#fbbf24')
@@ -386,6 +475,7 @@ export default function Golf() {
       }
 
       s.flagWave += 0.08
+      if (s.banner > 0) s.banner--
       s.particles = s.particles.filter(p => {
         p.x += p.vx; p.y += p.vy; p.vx *= 0.94; p.vy *= 0.94; p.life--
         return p.life > 0
@@ -398,83 +488,81 @@ export default function Golf() {
       const shakeY = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
       ctx.save(); ctx.translate(shakeX, shakeY)
       const hole = HOLES[s.holeIndex]
-      ctx.fillStyle = '#052e16'; ctx.fillRect(0, 0, W, H)
-      for (let y = 40; y < H - 40; y += 12) {
-        ctx.fillStyle = (Math.floor(y / 12) % 2) === 0 ? '#166534' : '#15803d'
-        ctx.fillRect(40, y, W - 80, 12)
+      const shade = view.turned ? [-5, 3] : [3, 5]
+      view.stamp(ctx, 'course', s.holeIndex, (g) => {
+        view.lay(g)
+        const area = view.turned ? { left: W - view.bottom, top: view.left, w: view.h, h: view.w } : view
+        drawCourse(g, hole, area, shade)
+      })
+
+      // Which way the wind blows, painted on the grass where no hole has its tee or cup
+      const wind = (cfgRef.current.windMul ?? 1) > 0 && (hole.wind[0] || hole.wind[1]) ? hole.wind : null
+      if (wind) {
+        const text = Math.max(11, 12 * view.dot), [wx, wy] = view.place(300, 62)
+        ctx.save(); ctx.translate(wx, wy)
+        ctx.fillStyle = 'rgba(4,47,21,0.5)'
+        ctx.beginPath(); ctx.roundRect(-text * 3.1, -text, text * 6.2, text * 2, text); ctx.fill()
+        ctx.fillStyle = '#ecfccb'
+        ctx.font = `600 ${text}px Poppins, sans-serif`; ctx.textAlign = 'left'
+        ctx.fillText('Wind', -text * 0.5, text * 0.36)
+        ctx.translate(-text * 1.7, 0)
+        ctx.rotate(Math.atan2(wind[1], wind[0]) - (view.turned ? Math.PI / 2 : 0))
+        ctx.scale(text / 12, text / 12)
+        ctx.beginPath(); ctx.moveTo(-10, -1.6); ctx.lineTo(1, -1.6); ctx.lineTo(1, -6); ctx.lineTo(10, 0); ctx.lineTo(1, 6); ctx.lineTo(1, 1.6); ctx.lineTo(-10, 1.6); ctx.fill()
+        ctx.restore()
       }
 
-      hole.water.forEach(w => {
-        const grad = ctx.createLinearGradient(w.x, w.y, w.x, w.y + w.h)
-        grad.addColorStop(0, '#0891b2'); grad.addColorStop(1, '#0e7490')
-        ctx.fillStyle = grad; ctx.fillRect(w.x, w.y, w.w, w.h)
-        ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1
-        for (let ry = w.y + 10; ry < w.y + w.h; ry += 15) {
-          ctx.beginPath(); ctx.moveTo(w.x + 5, ry)
-          for (let rx = w.x + 5; rx < w.x + w.w - 5; rx += 8) ctx.lineTo(rx, ry + Math.sin(rx * 0.1 + s.flagWave) * 2)
-          ctx.stroke()
-        }
-      })
-      hole.sand.forEach(sa => {
-        const grad = ctx.createRadialGradient(sa.x, sa.y, sa.r * 0.3, sa.x, sa.y, sa.r)
-        grad.addColorStop(0, '#fef3c7'); grad.addColorStop(1, '#eab308')
-        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(sa.x, sa.y, sa.r, 0, Math.PI * 2); ctx.fill()
-      })
-      if (hole.boulders) hole.boulders.forEach(b => {
-        ctx.fillStyle = '#475569'
-        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = '#64748b'
-        ctx.beginPath(); ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.4, 0, Math.PI * 2); ctx.fill()
-      })
-
-      ctx.strokeStyle = '#78716c'; ctx.lineWidth = 6; ctx.lineCap = 'round'
-      hole.walls.forEach(([x1, y1, x2, y2]) => {
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke()
-      })
-
-      ctx.fillStyle = '#020617'
-      ctx.beginPath(); ctx.arc(s.hole[0], s.hole[1], HOLE_R, 0, Math.PI * 2); ctx.fill()
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke()
-      const flagSway = Math.sin(s.flagWave) * 5 + hole.wind[0] * 100
-      ctx.strokeStyle = '#f1f5f9'; ctx.lineWidth = 2
-      ctx.beginPath(); ctx.moveTo(s.hole[0], s.hole[1])
-      ctx.lineTo(s.hole[0] + flagSway * 0.2, s.hole[1] - 40); ctx.stroke()
-      ctx.fillStyle = '#ef4444'
+      ctx.save()
+      view.lay(ctx)
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'
       ctx.beginPath()
-      ctx.moveTo(s.hole[0] + flagSway * 0.2, s.hole[1] - 40)
-      ctx.lineTo(s.hole[0] + flagSway * 0.2 + 20, s.hole[1] - 35)
-      ctx.lineTo(s.hole[0] + flagSway * 0.2, s.hole[1] - 30)
-      ctx.closePath(); ctx.fill()
-
-      if ((cfgRef.current.windMul ?? 1) > 0 && (hole.wind[0] !== 0 || hole.wind[1] !== 0)) {
-        const wx = W - 60, wy = 60
-        ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = 'bold 9px monospace'
-        ctx.fillText('WIND', wx - 10, wy - 20)
-        ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 2
-        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + hole.wind[0] * 500, wy + hole.wind[1] * 500); ctx.stroke()
-        // The dot is where the wind blows to.
-        ctx.fillStyle = '#a3e635'
-        ctx.beginPath(); ctx.arc(wx + hole.wind[0] * 500, wy + hole.wind[1] * 500, 3.5, 0, Math.PI * 2); ctx.fill()
+      for (const w of hole.water) for (let i = 0, n = Math.floor(w.w * w.h / 900); i < n; i++) {
+        const x = w.x + 10 + pick(i + w.x) * (w.w - 34) + Math.sin(s.flagWave * 0.4 + i) * 3, y = w.y + 10 + pick(i + w.y + 40) * (w.h - 20)
+        ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 4, y - 3, x + 8, y); ctx.quadraticCurveTo(x + 12, y + 3, x + 16, y)
       }
+      ctx.stroke()
+      const cup = ctx.createLinearGradient(s.hole[0], s.hole[1] - HOLE_R, s.hole[0], s.hole[1] + HOLE_R)
+      cup.addColorStop(0, '#010403'); cup.addColorStop(1, '#1f3a2a')
+      ctx.fillStyle = cup
+      ctx.beginPath(); ctx.arc(s.hole[0], s.hole[1], HOLE_R, 0, Math.PI * 2); ctx.fill()
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6; ctx.stroke()
+      ctx.restore()
 
+      const [fx, fy] = view.place(...s.hole)
+      const lean = Math.sin(s.flagWave) * 1.2
+      ctx.strokeStyle = 'rgba(2,30,10,0.35)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round'
+      ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + 18, fy + 12); ctx.stroke()
+      ctx.strokeStyle = '#f8fafc'
+      ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx + lean, fy - 44); ctx.stroke()
+      const flap = Math.sin(s.flagWave * 1.6) * 2.5
+      ctx.fillStyle = '#ef4444'
+      ctx.beginPath(); ctx.moveTo(fx + lean, fy - 45); ctx.quadraticCurveTo(fx + 12, fy - 45 + flap, fx + 25, fy - 37 + flap); ctx.quadraticCurveTo(fx + 12, fy - 33 + flap, fx + lean * 0.7, fy - 29); ctx.fill()
+
+      ctx.save()
+      view.lay(ctx)
       if (s.aiming) {
         const dx = s.aimStart[0] - s.aimEnd[0], dy = s.aimStart[1] - s.aimEnd[1]
-        const power = clamp(Math.hypot(dx, dy) / 8, 0, MAX_POWER)
-        const pct = power / MAX_POWER
-        ctx.strokeStyle = `rgba(251,191,36,${0.4 + pct * 0.5})`
-        ctx.lineWidth = 2
-        ctx.setLineDash([4, 4])
-        ctx.beginPath(); ctx.moveTo(s.ball.x, s.ball.y); ctx.lineTo(s.ball.x + dx * 2, s.ball.y + dy * 2); ctx.stroke()
-        ctx.setLineDash([])
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(20, H - 30, 200, 10)
-        ctx.fillStyle = pct > 0.7 ? '#ef4444' : (pct > 0.4 ? '#fbbf24' : '#22c55e')
-        ctx.fillRect(20, H - 30, 200 * pct, 10)
-        ctx.strokeStyle = '#fff'; ctx.strokeRect(20, H - 30, 200, 10)
+        const pct = clamp(Math.hypot(dx, dy) / 8, 0, MAX_POWER) / MAX_POWER
+        const colour = pct > 0.7 ? '#f43f5e' : pct > 0.4 ? '#fbbf24' : '#f7fee7'
+        ctx.lineCap = 'round'
+        if (pct * MAX_POWER >= 1) {
+          ctx.strokeStyle = colour; ctx.lineWidth = 3.4
+          ctx.setLineDash([0.1, 9])
+          ctx.beginPath(); ctx.moveTo(s.ball.x, s.ball.y); ctx.lineTo(s.ball.x + dx * 2, s.ball.y + dy * 2); ctx.stroke()
+          ctx.setLineDash([])
+        }
+        const top = view.turned ? 0 : -Math.PI / 2
+        ctx.strokeStyle = 'rgba(2,30,10,0.45)'; ctx.lineWidth = 6
+        ctx.beginPath(); ctx.arc(s.ball.x, s.ball.y, 19, 0, Math.PI * 2); ctx.stroke()
+        ctx.strokeStyle = colour; ctx.lineWidth = 4
+        ctx.beginPath(); ctx.arc(s.ball.x, s.ball.y, 19, top, top + Math.PI * 2 * pct); ctx.stroke()
       }
 
       const bx = s.ball.x, by = s.ball.y
+      ctx.fillStyle = 'rgba(2,30,10,0.4)'
+      ctx.beginPath(); ctx.arc(bx + shade[0] * 0.8, by + shade[1] * 0.8, BALL_R, 0, Math.PI * 2); ctx.fill()
       const grad = ctx.createRadialGradient(bx - 2, by - 2, 1, bx, by, BALL_R)
-      grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, '#94a3b8')
+      grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, '#cbd5e1')
       ctx.fillStyle = grad
       ctx.beginPath(); ctx.arc(bx, by, BALL_R, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = 'rgba(0,0,0,0.15)'
@@ -488,9 +576,26 @@ export default function Golf() {
       })
       ctx.globalAlpha = 1
 
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, 30)
-      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 18px system-ui'
-      ctx.fillText(HOLES[s.holeIndex].name, 12, 20)
+      ctx.restore()
+
+      // The name of the hole as you come to it, and how you did when the ball is in
+      if (s.banner > 0) {
+        const big = Math.min(34 * view.dot, view.w * 0.085), x = view.left + view.w / 2, y = view.top + view.h * 0.36
+        const title = s.holed ? called(s.strokes, hole.par) : hole.name
+        const text = s.holed ? `${s.strokes} ${s.strokes === 1 ? 'stroke' : 'strokes'}, par ${hole.par}` : `Hole ${s.holeIndex + 1}, par ${hole.par}`
+        ctx.globalAlpha = Math.min(1, s.banner / 25)
+        ctx.textAlign = 'center'
+        ctx.font = `800 ${big}px Poppins, sans-serif`
+        const wide = Math.max(ctx.measureText(title).width + big * 1.6, big * 6)
+        ctx.fillStyle = 'rgba(3,30,14,0.82)'
+        ctx.beginPath(); ctx.roundRect(x - wide / 2, y - big * 1.35, wide, big * 2.5, big * 0.5); ctx.fill()
+        ctx.fillStyle = s.holed ? '#fde047' : '#fff'
+        ctx.fillText(title, x, y - big * 0.1)
+        ctx.font = `600 ${big * 0.5}px Poppins, sans-serif`
+        ctx.fillStyle = '#d9f99d'
+        ctx.fillText(text, x, y + big * 0.72)
+        ctx.globalAlpha = 1
+      }
       ctx.restore()
     }
 
@@ -501,7 +606,7 @@ export default function Golf() {
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    return () => { cancelAnimationFrame(raf); view.stop() }
   }, [paused, status, best, loadHole, beep])
 
   return (
@@ -534,7 +639,7 @@ export default function Golf() {
         </>
       }
       controls={[
-        { key: 'Drag from ball', touch: 'Drag', label: 'Pull back to aim + power' },
+        { key: 'Drag', label: 'Pull back to aim + power' },
         { key: 'Release', label: 'Strike ball' },
       ]}
       rules={RULES}
@@ -548,11 +653,8 @@ export default function Golf() {
         <GameOverlay won title="All nine holes played" stats={[['Strokes', totalStrokes], ['Best round', best === 999 ? '—' : best]]} action="Play again" onAction={reset} />
       ) : null}
     >
-      <canvas
-        ref={canvasRef}
-        className="bg-emerald-950"
-        style={{ ...fitBoard(W, H), imageRendering: 'crisp-edges', touchAction: 'none' }}
-      />
+      <canvas ref={canvasRef} style={fillStage} />
+      {status === 'playing' && !touched && holeIdx === 0 && <StartHint low tap="Drag back and let go" keys="Drag back and let go" />}
     </GameShell>
   )
 }
