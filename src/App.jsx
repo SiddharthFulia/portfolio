@@ -31,14 +31,15 @@ import AISection from './pages/ai/AISection';
 // mismatches. After a deploy, an open tab still has the OLD index.html
 // referencing chunks with old hashes (e.g. ImageEnhancer-559d1b9a.js).
 // New build replaced those chunks with new hashes (-72ac1f00.js), so the
-// fetch 404s and `Failed to fetch dynamically imported module` throws.
+// fetch 404s and `Failed to fetch dynamically imported module` throws, or
+// `Unable to preload CSS` when the page's style file is the one that is gone.
 // One hard-reload pulls the new index.html which references the right
 // chunks. We key the throttle off the FAILING CHUNK URL so navigating
 // through two stale routes back-to-back each gets its own reload chance
 // — a single global throttle burns through with one route and surfaces
 // the second as a crash, which is exactly what the user kept seeing.
-export const CHUNK_RE = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
-const URL_RE = /https?:\/\/\S+?\.m?js\b/;
+export const CHUNK_RE = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS/i;
+const URL_RE = /(?:https?:\/)?\/\S+?\.(?:m?js|css)\b/;
 const RELOAD_KEY_PREFIX = 'sid-chunk-reload:';
 
 export function tryChunkReload(err) {
