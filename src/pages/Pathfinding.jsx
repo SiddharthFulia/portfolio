@@ -58,7 +58,8 @@ function pfRgbChannels(color, fallback = '246,178,60') {
     const n = parseInt(color.slice(1), 16)
     return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`
   }
-  const m = color.match(/\(([^)]+)\)/)
+  // also inside "oklch(from rgb(R G B) l c h)", which is how --accent is written
+  const m = color.match(/rgba?\((\s*[\d.][^)]*)\)/)
   if (m) return m[1].split('/')[0].trim().replace(/,/g, ' ').split(/\s+/).slice(0, 3).join(',')
   return fallback
 }
