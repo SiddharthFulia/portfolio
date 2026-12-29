@@ -190,8 +190,8 @@ const About = () => {
           {/* ── Flagship hero — recruiter dwell-time peaks here. ── */}
           <div className="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:gap-10">
           <div className="min-w-0">
-            <h1 className="text-h1 font-extrabold text-ink-1">
-              Engineer at an <span className="serif-accent text-grad pr-[0.06em]">AI-agent</span> platform
+            <h1 className="text-h1 text-ink-1">
+              Engineer at an <span className="serif-accent text-grad whitespace-nowrap">AI-agent</span> platform
             </h1>
 
             {/* The day job comes first. */}

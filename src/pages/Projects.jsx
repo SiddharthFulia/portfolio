@@ -98,8 +98,8 @@ const Projects = () => {
         {/* ── Page header ── (data-fly marks what the 3D flight moves).
               Still from the first paint: the arriving tiles are the entrance. */}
         <div data-fly="sign">
-          <h1 className="max-w-[18ch] text-h1 font-extrabold tracking-tight">
-            Work that <span className="serif-accent text-grad pr-[0.06em]">shipped</span>
+          <h1 className="text-h1">
+            Work that <span className="serif-accent text-grad">shipped</span>
           </h1>
           <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-2">
             {flagships.length} flagship builds — published research and a full chess
@@ -116,7 +116,7 @@ const Projects = () => {
         {showFlagships && (
           <div className="cv-auto-lg pt-14">
             <div data-fly="sign" data-travel="sign flagship">
-              <h2 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-[2rem]">
+              <h2 className="text-h2">
                 Flagship <span className="serif-accent">work</span>
               </h2>
             </div>
@@ -132,7 +132,7 @@ const Projects = () => {
         {visibleGroups.length > 0 && (
           <div className={`cv-auto-lg ${showFlagships ? "pt-24 sm:pt-28" : "pt-14"}`}>
             <div data-fly="sign" data-travel="sign open source">
-              <h2 className="text-[1.75rem] font-extrabold leading-tight tracking-tight sm:text-[2rem]">
+              <h2 className="text-h2">
                 Open <span className="serif-accent">source</span>
               </h2>
             </div>
