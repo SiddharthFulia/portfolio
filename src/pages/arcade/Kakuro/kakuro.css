@@ -64,6 +64,8 @@
 .kk-pad:not(.kk-pad-wide) > :last-child { grid-column: span 2; }
 .kk-pad .kk-key { font: 600 20px / 1 var(--font-sans); font-variant-numeric: tabular-nums; }
 .kk-pad[data-notes] .kk-key { font-size: 14px; color: rgb(var(--accent-c)) !important; }
+/* The smallest phones: up to the edge of the panel, so each key is a finger wide. */
+@media (max-width: 359px) { .kk-pad { grid-template-columns: repeat(5, 44px) minmax(0, 1fr); gap: 3px; margin-inline: -12px; } }
 
 @media (min-width: 1024px) {
   .kk-play { display: flex; justify-content: center; align-items: center; gap: 40px; padding: 14px 24px 0; }
