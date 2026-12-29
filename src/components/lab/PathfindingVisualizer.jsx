@@ -1,8 +1,11 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
+import GestureHint from '../ui/GestureHint'
 
 const ROWS = 22, COLS = 48
 const START = [11, 4], END = [11, 43]
 const DIRS = [[0, 1], [1, 0], [0, -1], [-1, 0]]
+// The wall the hint draws, cell by cell
+const SKETCH = [[8, 20], [7, 20], [6, 21], [6, 22], [7, 23], [8, 23], [9, 24], [10, 24], [11, 25], [12, 25], [13, 26], [14, 26], [15, 27], [15, 28], [14, 29], [13, 29]]
 
 const initGrid = () =>
   Array.from({ length: ROWS }, (_, r) =>
@@ -146,6 +149,13 @@ const PathfindingVisualizer = () => {
     setRunning(false)
   }, [grid, algo])
 
+  // The hint draws a short wall and takes it back.
+  const sketch = (_, x) => {
+    const cells = gridRef.current?.children
+    if (!cells) return
+    SKETCH.forEach(([r, c], i) => cells[r]?.children[c]?.toggleAttribute('data-sketch', x * SKETCH.length > i + 0.3))
+  }
+
   const cellBg = cell => {
     if (isStart(cell.r, cell.c)) return '#10b981'
     if (isEnd(cell.r, cell.c)) return '#f43f5e'
@@ -163,7 +173,13 @@ const PathfindingVisualizer = () => {
             {a}
           </button>
         ))}
-        <span className='text-ink-3 text-xs ml-1'>click + drag grid to draw walls</span>
+        <span className='ml-3 -my-1 inline-flex h-10 items-center'>
+          <GestureHint
+            id='lab-walls' of={gridRef} steps={['draw']} bare
+            say='Drag across the grid to draw walls.'
+            act={sketch}
+          />
+        </span>
         <div className='ml-auto flex gap-2'>
           <button onClick={reset}
             className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700'>
@@ -186,7 +202,7 @@ const PathfindingVisualizer = () => {
           <div key={r} className='flex'>
             {row.map((cell, c) => (
               <div key={c}
-                className='relative flex-1 transition-colors duration-75'
+                className='relative flex-1 transition-colors duration-75 data-[sketch]:!bg-gray-700'
                 style={{ paddingBottom: `${100 / COLS}%`, backgroundColor: cellBg(cell) }}>
                 {isStart(r, c) && (
                   <span className='absolute inset-0 flex items-center justify-center text-[7px] font-black text-black'>S</span>
