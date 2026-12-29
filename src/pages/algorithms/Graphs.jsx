@@ -10,8 +10,9 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, Field, TextInput, FormNote, Chip, readInt,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, Field, TextInput, Choice,
+  FormNote, Facts, Fact, MultiLangCode, ComplexityTable, RealWorldCard, readInt,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
 import { GRAPH_CODE, GRAPH_SAMPLES } from './code/Graphs'
@@ -44,16 +45,16 @@ function AdjacencyList({ nodes, edges, directed, weighted }) {
     if (!directed) map.get(v)?.push({ to: u, w })
   }
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
       {nodes.map(n => (
-        <div key={n} className="flex items-start gap-2 text-xs font-mono">
+        <div key={n} className="flex items-start gap-3 font-mono text-base leading-8">
           <span className="text-accent w-6">{n}</span>
           <span className="text-ink-3">→</span>
           <span className="text-ink-1 flex-1">
             {map.get(n).length === 0
-              ? <span className="text-ink-3">∅</span>
+              ? <span className="text-ink-2">nobody</span>
               : map.get(n).map((e, i) => (
-                <span key={i} className="inline-block bg-surface-2 border border-line-strong rounded px-1.5 py-0.5 mr-1 mb-1">
+                <span key={i} className="mb-1 mr-1 inline-block rounded-lg bg-[var(--cell)] px-2">
                   {e.to}{weighted ? `(${e.w})` : ''}
                 </span>
               ))}
@@ -75,26 +76,24 @@ function AdjacencyMatrix({ nodes, edges, directed, weighted }) {
     if (!directed) M[j][i] = val
   }
   return (
-    <div className="overflow-auto max-w-full">
-      <table className="text-[10px] font-mono border-collapse">
+    <div className="max-w-full overflow-auto">
+      <table className="cell-table !mx-0">
         <thead>
           <tr>
-            <th className="p-1"></th>
-            {nodes.map(x => <th key={x} className="p-1 text-accent text-center w-8">{x}</th>)}
+            <th />
+            {nodes.map(x => <th key={x} className="!text-accent">{x}</th>)}
           </tr>
         </thead>
         <tbody>
           {nodes.map((row, i) => (
             <tr key={row}>
-              <td className="p-1 text-accent text-right">{row}</td>
+              <th className="!text-accent">{row}</th>
               {nodes.map((_, j) => (
                 <td
                   key={j}
-                  className={`p-1 w-8 h-6 text-center border ${
-                    M[i][j] !== null ? 'bg-accent-emerald/15 border-accent-emerald/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'border-line text-ink-3'
-                  }`}
+                  className={`cell ${M[i][j] !== null ? 'cell-good' : 'cell-off'}`}
                 >
-                  {M[i][j] ?? '·'}
+                  {M[i][j]}
                 </td>
               ))}
             </tr>
@@ -109,10 +108,10 @@ function GraphCanvas({ nodes, edges, directed, weighted }) {
   const pts = nodeLayout(nodes)
   const posById = new Map(pts.map(p => [p.id, p]))
   return (
-    <svg viewBox="0 0 340 260" className="w-full max-w-md mx-auto">
+    <svg viewBox="0 0 340 260" className="mx-auto w-full max-w-[560px]">
       <defs>
         <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-          <path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbf24" />
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)" />
         </marker>
       </defs>
       {edges.map(([u, v, w], i) => {
@@ -134,14 +133,14 @@ function GraphCanvas({ nodes, edges, directed, weighted }) {
             <motion.line
               initial={false}
               animate={{ x1, y1, x2, y2 }}
-              stroke="#9ca3af"
+              stroke="var(--edge)"
               strokeWidth={2}
               markerEnd={directed ? 'url(#arrow)' : undefined}
             />
             {weighted && (
               <g>
-                <rect x={mx - 11} y={my - 8} width={22} height={13} rx={3} fill="#111" stroke="#fbbf24" />
-                <text x={mx} y={my + 2} fontSize={9} textAnchor="middle" fill="#fbbf24" fontFamily="ui-monospace">{w}</text>
+                <rect x={mx - 11} y={my - 8} width={22} height={16} rx={6} fill="rgb(var(--surface-1-c))" />
+                <text x={mx} y={my + 4} fontSize={11} textAnchor="middle" fill="var(--accent)" fontFamily="var(--font-mono)">{w}</text>
               </g>
             )}
           </g>
@@ -149,8 +148,8 @@ function GraphCanvas({ nodes, edges, directed, weighted }) {
       })}
       {pts.map(p => (
         <motion.g key={p.id} initial={false} animate={{ x: p.x, y: p.y }}>
-          <circle r={NODE_R} fill="#1f2937" stroke="#fbbf24" strokeWidth={2} />
-          <text y={5} textAnchor="middle" fontSize={13} fill="#fef3c7" fontFamily="ui-monospace">{p.id}</text>
+          <circle r={NODE_R} fill="var(--cell)" stroke="var(--accent)" strokeWidth={2} />
+          <text y={5} textAnchor="middle" fontSize={13} fill="var(--cell-ink)" fontFamily="var(--font-mono)">{p.id}</text>
         </motion.g>
       ))}
     </svg>
@@ -213,7 +212,56 @@ export default function Graphs() {
   }
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <GraphCanvas nodes={nodes} edges={edges} directed={directed} weighted={weighted} />
+          <Facts><Fact label="Nodes">{nodes.length}</Fact><Fact label="Lines">{edges.length}</Fact></Facts>
+          <div className="mt-7 grid grid-cols-1 gap-x-10 gap-y-6 sm:grid-cols-2">
+            <div className="min-w-0">
+              <p className="mb-3 font-semibold">Stored as lists</p>
+              <AdjacencyList nodes={nodes} edges={edges} directed={directed} weighted={weighted} />
+            </div>
+            <div className="min-w-0">
+              <p className="mb-3 font-semibold">Stored as a table</p>
+              <AdjacencyMatrix nodes={nodes} edges={edges} directed={directed} weighted={weighted} />
+            </div>
+          </div>
+        </VizPanel>
+
+        <ControlsPanel>
+          <Field label="Connections">
+            <Choice label="Direction" options={[['un', 'Both ways'], ['di', 'One way']]} value={directed ? 'di' : 'un'} onChange={(k) => pickDirected(k === 'di')} />
+            <Choice label="Weights" options={[['un', 'No weights'], ['w', 'Weights']]} value={weighted ? 'w' : 'un'} onChange={(k) => setWeighted(k === 'w')} />
+          </Field>
+
+          <Field label="Node" quiet>
+            <TextInput value={newNode} onChange={setNewNode} name="name" maxLength={3} />
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={addNode}>Add node</Button>
+              <Button onClick={removeNode}>Remove</Button>
+            </div>
+          </Field>
+
+          <Field label="Edge" quiet>
+            <div className="grid grid-cols-2 gap-2 [&>:last-child]:col-span-2">
+              <TextInput value={edgeU} onChange={setEdgeU} name="from" maxLength={3} />
+              <TextInput value={edgeV} onChange={setEdgeV} name="to" maxLength={3} />
+              <TextInput value={edgeW} onChange={setEdgeW} name="weight" />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={addEdge}>Add line</Button>
+              <Button onClick={removeEdge}>Remove</Button>
+            </div>
+          </Field>
+
+          <FormNote>{note}</FormNote>
+
+          <Button variant="subtle" onClick={() => { setNodes(INITIAL.nodes); setEdges(INITIAL.edges); setNote('') }}>Start over</Button>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A <b>graph</b> is a set of nodes (vertices) connected by edges. That's
           it — but graphs model an absurd amount of the real world: road maps,
@@ -232,71 +280,7 @@ export default function Graphs() {
             Space: <code>O(V²)</code>. Great for dense graphs and for O(1) edge lookups —
             "does u→v exist?" — but wasteful when most cells are 0.</li>
         </ul>
-        <p>
-          The visualiser below draws the graph and shows both representations
-          side-by-side. Toggle directed / weighted, add nodes and edges, and
-          watch the list and matrix update together.
-        </p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <GraphCanvas nodes={nodes} edges={edges} directed={directed} weighted={weighted} />
-          <div className="mt-3 flex gap-2 justify-center flex-wrap">
-            <Chip tone="amber">V = {nodes.length}</Chip>
-            <Chip tone="fuchsia">E = {edges.length}</Chip>
-            <Chip tone={directed ? 'cyan' : 'gray'}>{directed ? 'directed' : 'undirected'}</Chip>
-            <Chip tone={weighted ? 'emerald' : 'gray'}>{weighted ? 'weighted' : 'unweighted'}</Chip>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
-            <div className="rounded-lg border border-line bg-surface-2/60 p-3">
-              <div className="text-[10px] text-ink-3 uppercase tracking-widest mb-2">Adjacency list</div>
-              <AdjacencyList nodes={nodes} edges={edges} directed={directed} weighted={weighted} />
-            </div>
-            <div className="rounded-lg border border-line bg-surface-2/60 p-3">
-              <div className="text-[10px] text-ink-3 uppercase tracking-widest mb-2">Adjacency matrix</div>
-              <AdjacencyMatrix nodes={nodes} edges={edges} directed={directed} weighted={weighted} />
-            </div>
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <Field label="Graph type" helper="Directed reads edges as one-way.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <Button variant={directed ? 'ghost' : 'primary'} size="small" onClick={() => pickDirected(false)}>Undirected</Button>
-              <Button variant={directed ? 'primary' : 'ghost'} size="small" onClick={() => pickDirected(true)}>Directed</Button>
-            </div>
-            <div className="grid grid-cols-2 gap-1.5 mt-1.5">
-              <Button variant={weighted ? 'ghost' : 'primary'} size="small" onClick={() => setWeighted(false)}>Unweighted</Button>
-              <Button variant={weighted ? 'primary' : 'ghost'} size="small" onClick={() => setWeighted(true)}>Weighted</Button>
-            </div>
-          </Field>
-
-          <Field label="Node" helper="Add / remove by name.">
-            <TextInput value={newNode} onChange={setNewNode} placeholder="name" maxLength={3} />
-            <div className="grid grid-cols-2 gap-1.5 mt-1.5">
-              <Button variant="primary" size="small" onClick={addNode}>Add Node</Button>
-              <Button variant="danger" size="small" onClick={removeNode}>Remove Node</Button>
-            </div>
-          </Field>
-
-          <Field label="Edge" helper="From, To, Weight.">
-            <div className="grid grid-cols-3 gap-1">
-              <TextInput value={edgeU} onChange={setEdgeU} placeholder="u" maxLength={3} />
-              <TextInput value={edgeV} onChange={setEdgeV} placeholder="v" maxLength={3} />
-              <TextInput value={edgeW} onChange={setEdgeW} placeholder="w" />
-            </div>
-            <div className="grid grid-cols-2 gap-1.5 mt-1.5">
-              <Button variant="primary" size="small" onClick={addEdge}>Add Edge</Button>
-              <Button variant="danger" size="small" onClick={removeEdge}>Remove Edge</Button>
-            </div>
-          </Field>
-
-          <FormNote>{note}</FormNote>
-
-          <Button variant="subtle" size="small" onClick={() => { setNodes(INITIAL.nodes); setEdges(INITIAL.edges); setNote('') }}>Reset</Button>
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode
         title="Implementation — representations"
@@ -320,6 +304,7 @@ export default function Graphs() {
           are graphs. And every real-world routing protocol (OSPF, BGP)
           runs shortest-path on a graph of network nodes.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

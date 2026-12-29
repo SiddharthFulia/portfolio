@@ -12,11 +12,11 @@
 
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
-  MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, Chip, OperationLog,
+import {
+  ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel, StepControls, useStepEngine,
+  Field, Choice, Now, Facts, Fact, OperationLog, MultiLangCode, ComplexityTable,
+  RealWorldCard,
 } from '../../components/algorithms'
-import { Button } from '../../components/ui'
 import { MST_KRUSKAL_CODE, MST_PRIM_CODE, MST_KRUSKAL_SAMPLES, MST_PRIM_SAMPLES } from './code/MST'
 
 /* ---------- graph ---------- */
@@ -126,14 +126,14 @@ function GraphViz({ frame, algo }) {
         const inMst = mstEdges.has(key)
         const isCand = key === cand
         const isRej = key === rej
-        const stroke = inMst ? '#34d399' : isCand ? '#fbbf24' : isRej ? '#f43f5e' : '#4b5563'
+        const stroke = inMst ? 'var(--cat-game)' : isCand ? 'var(--accent)' : isRej ? 'var(--rose)' : 'var(--cell-line)'
         const sw = inMst ? 3 : isCand || isRej ? 2.5 : 1.5
         const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2
         return (
           <g key={i}>
             <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke={stroke} strokeWidth={sw} strokeDasharray={isRej ? '4 4' : '0'} />
-            <rect x={mx - 10} y={my - 8} width={20} height={13} rx={3} fill="#111" stroke={stroke} />
-            <text x={mx} y={my + 2} fontSize={9} textAnchor="middle" fill={inMst || isCand || isRej ? stroke : '#d1d5db'} fontFamily="ui-monospace">{w}</text>
+            <rect x={mx - 10} y={my - 8} width={20} height={16} rx={6} fill="rgb(var(--surface-1-c))" />
+            <text x={mx} y={my + 4} fontSize={11} textAnchor="middle" fill={inMst || isCand || isRej ? stroke : 'var(--cell-ink)'} fontFamily="var(--font-mono)">{w}</text>
           </g>
         )
       })}
@@ -142,12 +142,12 @@ function GraphViz({ frame, algo }) {
           ? inTree.has(p.id)
           : (frame?.mst || []).some(([u, v]) => u === p.id || v === p.id)
         const tone = included
-          ? { fill: '#064e3b', stroke: '#34d399', text: '#d1fae5' }
-          : { fill: '#1f2937', stroke: '#9ca3af', text: '#f3f4f6' }
+          ? { fill: 'var(--good)', stroke: 'var(--cat-game)', text: 'var(--cell-ink)' }
+          : { fill: 'var(--cell)', stroke: 'var(--cell-line)', text: 'var(--cell-ink)' }
         return (
           <motion.g key={p.id} initial={false} animate={{ x: p.x, y: p.y }}>
             <circle r={16} fill={tone.fill} stroke={tone.stroke} strokeWidth={2} />
-            <text y={5} textAnchor="middle" fontSize={12} fill={tone.text} fontFamily="ui-monospace">{p.id}</text>
+            <text y={5} textAnchor="middle" fontSize={12} fill={tone.text} fontFamily="var(--font-mono)">{p.id}</text>
           </motion.g>
         )
       })}
@@ -161,7 +161,7 @@ export default function MST() {
   const kr = useMemo(() => planKruskal(GRAPH.nodes, GRAPH.edges), [])
   const pr = useMemo(() => planPrim(GRAPH.nodes, GRAPH.edges, start), [start])
   const frames = algo === 'kruskal' ? kr.frames : pr.frames
-  const engine = useStepEngine({ frameCount: frames.length })
+  const engine = useStepEngine({ frames: frames })
   const current = frames[engine.i]
 
   const activeLine = useMemo(() => {
@@ -184,7 +184,31 @@ export default function MST() {
   const totalFinal = algo === 'kruskal' ? kr.total : pr.total
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <GraphViz frame={current} algo={algo} />
+          <Facts>
+            <Fact label="Lines chosen" tone="emerald">{current?.mst?.length || 0} of {GRAPH.nodes.length - 1}</Fact>
+            <Fact label="Cost so far">{total}</Fact>
+            <Fact label="Cost at the end">{totalFinal}</Fact>
+          </Facts>
+          <Now err={current?.err || current?.ok === false}>{current?.msg}</Now>
+          <OperationLog frames={frames} activeFrame={engine.i} />
+        </VizPanel>
+
+        <ControlsPanel>
+          <StepControls {...engine.controls} />
+          <Field label="Algorithm">
+            <Choice options={[['kruskal', 'Kruskal'], ['prim', 'Prim']]} value={algo} onChange={(k) => { setAlgo(k); engine.reset() }} />
+          </Field>
+          <Field label="Where Prim starts">
+            <Choice cell={52} options={GRAPH.nodes.map(n => [n, n])} value={start} onChange={(n) => { setStart(n); engine.reset() }} />
+          </Field>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A <b>spanning tree</b> of a connected undirected graph is a subset
           of edges that connects every vertex with no cycles — exactly V - 1
@@ -208,40 +232,6 @@ export default function MST() {
           two side-by-side to see the frame-by-frame difference.
         </p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <GraphViz frame={current} algo={algo} />
-          <div className="mt-3 flex gap-2 flex-wrap justify-center">
-            <Chip tone="amber">algorithm: {algo}</Chip>
-            <Chip tone="emerald">MST edges: {current?.mst?.length || 0} / {GRAPH.nodes.length - 1}</Chip>
-            <Chip tone="fuchsia">running total: {total}</Chip>
-            <Chip tone="cyan">final MST: {totalFinal}</Chip>
-          </div>
-          <div className="mt-3 text-xs text-ink-2 text-center min-h-[16px]">{current?.msg}</div>
-          <div className="mt-3">
-            <OperationLog frames={frames} activeFrame={engine.i} />
-          </div>
-        </VizPanel>
-
-        <ControlsPanel>
-          <StepControls {...engine.controls} />
-          <div className="h-px bg-white/10 my-1" />
-          <Field label="Algorithm" helper="Both build the same MST.">
-            <div className="grid grid-cols-2 gap-1.5">
-              <Button variant={algo === 'kruskal' ? 'primary' : 'ghost'} size="small" onClick={() => { setAlgo('kruskal'); engine.reset() }}>Kruskal</Button>
-              <Button variant={algo === 'prim' ? 'primary' : 'ghost'} size="small" onClick={() => { setAlgo('prim'); engine.reset() }}>Prim</Button>
-            </div>
-          </Field>
-          <Field label="Prim start" helper="Any node — MST is the same.">
-            <div className="grid grid-cols-4 gap-1">
-              {GRAPH.nodes.map(n => (
-                <Button key={n} variant={start === n ? 'primary' : 'ghost'} size="small" onClick={() => { setStart(n); engine.reset() }}>{n}</Button>
-              ))}
-            </div>
-          </Field>
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode
         title={algo === 'kruskal' ? 'Implementation — Kruskal' : 'Implementation — Prim'}
@@ -267,6 +257,7 @@ export default function MST() {
           MSTs. And every Dungeons & Dragons dungeon generator that produces
           a "connected maze with corridors" is running a randomised MST.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }
