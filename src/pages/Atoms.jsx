@@ -71,7 +71,7 @@ function Tex({ src, display, className = '' }) {
 }
 function Sym({ tex, help, className = '' }) {
   return (
-    <Tooltip title={help} placement='top' overlayStyle={{ maxWidth: 360 }}>
+    <Tooltip title={help} placement='top' styles={{ root: { maxWidth: 360 } }}>
       <span
         className={`katex-host inline-block cursor-help border-b border-dashed border-line-strong hover:border-accent/60 ${className}`}
         dangerouslySetInnerHTML={{ __html: renderTex(tex) }}
