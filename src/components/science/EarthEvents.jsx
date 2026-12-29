@@ -1,29 +1,28 @@
-// EarthEvents — active natural events tracked by NASA EONET.
+// EarthEvents: natural events that are still open at NASA EONET, on the Earth
+// as the satellites photographed it yesterday.
 //
-// Composition:
-//   1. Hero strip
-//   2. Telemetry — total events, wildfires, volcanoes, storms
-//   3. Category filter chips (all + per-category)
-//   4. Mini world map SVG with colour-coded pins
-//   5. Grid of event cards (luxe glass, click to focus on map)
+//   map      every event is an ember; the nearest one to a tap is chosen
+//   closer   the place of the chosen event, also from yesterday's pass
+//   list     all of them; pointing at a line lights its ember
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { fetchEarthEvents } from '../../api/nasa'
-import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Draw } from '../redesign/motion'
-import { AutoLoad, useReveal } from '../ui'
+import { fetchEarthEvents, formatNumber } from '../../api/nasa'
+import { ModuleHero, Stage, StageWait, FilterChips, FriendlyError, Notice, SectionHeader } from './ModuleShell'
+import WorldMap, { Pin, x, y } from './WorldMap'
+import { earthYesterday, placeYesterday } from './gibs'
+import { Draw, Result } from '../redesign/motion'
+import { AutoLoad, Button, useReveal } from '../ui'
 
 /* ── Category config ── */
 const CATEGORIES = {
-  wildfires:    { key: 'wildfires',    label: 'Wildfires',   color: '#ef4444' },
-  volcanoes:    { key: 'volcanoes',    label: 'Volcanoes',   color: '#f97316' },
-  severeStorms: { key: 'severeStorms', label: 'Storms',      color: '#a855f7' },
-  floods:       { key: 'floods',       label: 'Floods',      color: '#3b82f6' },
-  earthquakes:  { key: 'earthquakes',  label: 'Earthquakes', color: '#eab308' },
-  landslides:   { key: 'landslides',   label: 'Landslides',  color: '#a3683a' },
-  seaLakeIce:   { key: 'seaLakeIce',   label: 'Ice',         color: '#67e8f9' },
-  other:        { key: 'other',        label: 'Other',       color: '#94a3b8' },
+  wildfires:    { key: 'wildfires',    label: 'Wildfires',   one: 'Wildfire',   color: '#ff5a3c' },
+  volcanoes:    { key: 'volcanoes',    label: 'Volcanoes',   one: 'Volcano',    color: '#ffb020' },
+  severeStorms: { key: 'severeStorms', label: 'Storms',      one: 'Storm',      color: '#c084fc' },
+  floods:       { key: 'floods',       label: 'Floods',      one: 'Flood',      color: '#60a5fa' },
+  earthquakes:  { key: 'earthquakes',  label: 'Earthquakes', one: 'Earthquake', color: '#fde047' },
+  landslides:   { key: 'landslides',   label: 'Landslides',  one: 'Landslide',  color: '#d6a26a' },
+  seaLakeIce:   { key: 'seaLakeIce',   label: 'Ice',         one: 'Ice',        color: '#67e8f9' },
+  other:        { key: 'other',        label: 'Other',       one: 'Event',      color: '#cbd5e1' },
 }
 
 const categoryOf = (event) => {
@@ -38,109 +37,97 @@ const categoryOf = (event) => {
   return CATEGORIES.other
 }
 
-// Latest [lng, lat] of an event. Areas come as nested polygons: use their first corner.
-const pointOf = (event) => {
-  const geo = event.geometry?.[event.geometry.length - 1]
-  return geo?.coordinates ? geo.coordinates.flat(Infinity).slice(0, 2) : null
-}
+// Areas come as nested polygons: use their first corner.
+const cornerOf = (geo) => (geo?.coordinates ? geo.coordinates.flat(Infinity).slice(0, 2) : null)
+const lastOf = (event) => event.geometry?.[event.geometry.length - 1]
+// Latest [lng, lat] of an event.
+const pointOf = (event) => cornerOf(lastOf(event))
 
-/* ── Simplified continent paths for the mini map ── */
-const CONTINENTS = [
-  'M 100,80 L 130,70 160,75 180,90 200,80 220,90 240,100 230,130 220,160 200,180 180,200 160,190 140,200 120,180 110,160 100,140 90,120 95,100Z',
-  'M 180,220 L 200,210 220,220 230,250 220,280 210,310 190,340 170,330 160,300 165,270 170,240Z',
-  'M 370,80 L 400,70 420,80 430,90 420,110 400,120 380,110 370,100Z',
-  'M 370,140 L 400,130 430,140 450,170 440,210 430,250 410,280 390,290 370,270 360,240 355,200 360,170Z',
-  'M 440,60 L 500,50 560,60 620,70 660,90 680,120 660,150 620,160 580,150 540,140 500,130 460,120 440,100Z',
-  'M 620,260 L 660,250 700,260 720,280 710,310 680,320 640,310 620,290Z',
-]
+const placeName = ([lng, lat]) => `${Math.abs(lat).toFixed(1)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lng).toFixed(1)}° ${lng < 0 ? 'W' : 'E'}`
+const dayName = (date, year) => (date ? new Date(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(year && { year: 'numeric' }) }) : '')
+const sizeOf = (geo) => (geo?.magnitudeValue ? `${formatNumber(Math.round(geo.magnitudeValue))} ${geo.magnitudeUnit === 'kts' ? 'knots of wind' : geo.magnitudeUnit}` : null)
+// "Karangtang Volcano, Indonesia": the name, then where it is.
+const nameOf = (title) => { const at = title.indexOf(','); return at < 0 ? [title, ''] : [title.slice(0, at), title.slice(at + 1).trim()] }
 
-const WorldMap = ({ events, selectedId, onSelect }) => {
-  const toXY = (lng, lat) => ({
-    x: ((parseFloat(lng) + 180) / 360) * 800,
-    y: ((90 - parseFloat(lat)) / 180) * 400,
-  })
+const wantsSky = () => !navigator.connection?.saveData
+
+/* ── The chosen event, closer ── */
+const Closer = ({ event, onStep, many }) => {
+  const kind = categoryOf(event)
+  const at = pointOf(event)
+  const geo = lastOf(event)
+  const [name, where] = nameOf(event.title)
+  const shot = useMemo(() => at && placeYesterday(at[0], at[1]), [event.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [bad, setBad] = useState(null)
 
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl bg-bg border border-line">
-      <Draw on={events}>
-      <svg viewBox="0 0 800 400" className="w-full h-auto">
-        {/* Grid */}
-        {[...Array(7)].map((_, i) => (
-          <line key={`h${i}`} x1="0" y1={i * (400 / 6)} x2="800" y2={i * (400 / 6)} stroke="#1e293b" strokeWidth="0.5" />
-        ))}
-        {[...Array(13)].map((_, i) => (
-          <line key={`v${i}`} x1={i * (800 / 12)} y1="0" x2={i * (800 / 12)} y2="400" stroke="#1e293b" strokeWidth="0.5" />
-        ))}
-        {/* Continents */}
-        {CONTINENTS.map((d, i) => (
-          <path key={i} d={d} fill="#1e293b" stroke="#334155" strokeWidth="0.5" />
-        ))}
-        {/* Equator */}
-        <line x1="0" y1="200" x2="800" y2="200" stroke="#334155" strokeWidth="0.5" strokeDasharray="4,4" />
-
-        {/* Pins */}
-        {events.map(event => {
-          const [lng, lat] = pointOf(event)
-          const { x, y } = toXY(lng, lat)
-          const cat = categoryOf(event)
-          const active = selectedId === event.id
-
-          return (
-            <g key={event.id} onClick={() => onSelect(event.id)} className="cursor-pointer">
-              {active && (
-                <circle cx={x} cy={y} r="14" fill="none" stroke={cat.color} strokeWidth="1" opacity="0.5">
-                  <animate attributeName="r" from="6" to="18" dur="1.5s" repeatCount="indefinite" />
-                  <animate attributeName="opacity" from="0.6" to="0" dur="1.5s" repeatCount="indefinite" />
-                </circle>
-              )}
-              <circle
-                data-pop
-                cx={x} cy={y} r={active ? 6 : 4}
-                fill={cat.color} stroke="#0f172a" strokeWidth="1.5"
-                style={{ filter: `drop-shadow(0 0 4px ${cat.color})` }}
+    <div className="grid border-t border-line sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      {shot && (
+        <Result on={shot.src} how="focus">
+          <div className="relative aspect-[19/12] overflow-hidden bg-surface-1">
+            {bad !== shot.src && (
+              <img
+                key={shot.src} src={shot.src} width={760} height={480} onError={() => setBad(shot.src)}
+                alt={shot.date ? `${event.title}, seen from orbit on ${dayName(shot.date, true)}` : `The region of ${event.title}`}
+                className="absolute inset-0 h-full w-full object-cover"
               />
-            </g>
-          )
-        })}
-      </svg>
-      </Draw>
+            )}
+            {/* the exact spot */}
+            <svg viewBox="0 0 100 100" aria-hidden className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2" fill="none" stroke={kind.color} strokeWidth="2.5">
+              <circle cx="50" cy="50" r="26" />
+              <path d="M50 4v14M50 82v14M4 50h14M82 50h14" strokeLinecap="round" />
+            </svg>
+          </div>
+        </Result>
+      )}
+      <div className="flex min-w-0 flex-col justify-between gap-6 p-5 sm:p-7 lg:p-8">
+        <div className="min-w-0" aria-live="polite">
+          <p className="flex items-center gap-2 text-sm font-medium" style={{ color: kind.color }}>
+            <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: kind.color }} />
+            {kind.one}
+          </p>
+          <h2 className="mt-2 text-balance text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem]">{name}</h2>
+          <p className="mt-2 text-body text-ink-2">
+            {[where, at && placeName(at)].filter(Boolean).join(' · ')}
+          </p>
+          <p className="mt-1 text-body text-ink-2">
+            {[sizeOf(geo), geo?.date && `Last report ${dayName(geo.date, true)}`].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary" className="!h-11 !rounded-full !px-5 !font-semibold" disabled={!many} onClick={() => onStep(1)}>Next event</Button>
+          <Button className="!h-11 !rounded-full !px-5" disabled={!many} onClick={() => onStep(-1)}>Previous</Button>
+          {event.sources?.[0]?.url && (
+            <Button variant="subtle" className="!h-11 !rounded-full !px-4" href={event.sources[0].url} target="_blank" rel="noopener noreferrer">Read the report</Button>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
 
-const EventCard = ({ event, selected, onSelect }) => {
-  const cat = categoryOf(event)
-  const geo = event.geometry?.[event.geometry.length - 1]
-  const date = geo?.date ? new Date(geo.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''
-  const point = pointOf(event)
-  const coords = point ? `${point[1].toFixed(2)}°, ${point[0].toFixed(2)}°` : null
-
+/* ── One line of the list ── */
+const EventLine = ({ event, selected, onSelect, onPoint }) => {
+  const kind = categoryOf(event)
+  const geo = lastOf(event)
+  const [name, where] = nameOf(event.title)
   return (
     <button
+      type="button"
       onClick={() => onSelect(event.id)}
-      className={`w-full text-left luxe-card p-4 transition-colors ${selected ? 'border-cyan-500/40 bg-cyan-500/5' : 'hover:border-gray-700'}`}
+      onMouseEnter={() => onPoint(event.id)}
+      onMouseLeave={() => onPoint(null)}
+      onFocus={() => onPoint(event.id)}
+      onBlur={() => onPoint(null)}
+      aria-pressed={selected}
+      className={`group flex min-h-[4.5rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${selected ? 'bg-surface-2' : 'hover:bg-surface-1'}`}
     >
-      <div className="flex items-start gap-3">
-        <div
-          className="shrink-0 w-8 h-8 rounded-lg flex items-center justify-center"
-          style={{ backgroundColor: cat.color + '20', border: `1px solid ${cat.color}40` }}
-        >
-          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color, boxShadow: `0 0 6px ${cat.color}` }} />
-        </div>
-        <div className="flex-1 min-w-0">
-          <h4 className="text-ink-1 text-sm font-semibold break-words leading-tight">{event.title}</h4>
-          <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-            <span
-              className="text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider"
-              style={{ color: cat.color, backgroundColor: cat.color + '15' }}
-            >
-              {cat.label}
-            </span>
-            <span className="text-ink-3 text-[10px] font-mono">{date}</span>
-          </div>
-          {coords && <p className="text-ink-3 text-[10px] font-mono mt-1">{coords}</p>}
-        </div>
-      </div>
+      <span aria-hidden className="relative h-3 w-3 shrink-0 rounded-full transition-transform duration-200 group-hover:scale-125" style={{ background: kind.color, boxShadow: `0 0 0 5px ${kind.color}2e` }} />
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-[0.9375rem] font-semibold leading-snug text-ink-1">{name}</span>
+        {(where || sizeOf(geo)) && <span className="mt-0.5 block break-words text-sm leading-snug text-ink-2">{[where, sizeOf(geo)].filter(Boolean).join(' · ')}</span>}
+      </span>
+      <span className="shrink-0 text-sm tabular-nums text-ink-2">{dayName(geo?.date)}</span>
     </button>
   )
 }
@@ -150,9 +137,11 @@ const EarthEvents = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
+  const [pointed, setPointed] = useState(null)
   const [filter, setFilter] = useState('all')
   const [updated, setUpdated] = useState(null)
   const abortRef = useRef(null)
+  const stageRef = useRef(null)
 
   const fetchEvents = useCallback(async () => {
     if (abortRef.current) abortRef.current.abort()
@@ -189,7 +178,28 @@ const EarthEvents = () => {
 
   const shown = useReveal(filtered, { key: filter })
   const mappable = useMemo(() => filtered.filter(pointOf), [filtered])
-  const selectedEvent = filtered.find(e => e.id === selectedId)
+  // Something is always open: the newest event until another one is chosen.
+  const chosen = mappable.find(e => e.id === selectedId) || mappable[0]
+  const lit = mappable.find(e => e.id === pointed) || chosen
+  const track = chosen?.geometry?.length > 1 ? chosen.geometry.map(cornerOf).filter(Boolean) : null
+
+  const pickNearest = (lng, lat, reach) => {
+    let best = null
+    mappable.forEach((e) => {
+      const [a, b] = pointOf(e)
+      const far = Math.hypot(a - lng, b - lat)
+      if (far < reach && (!best || far < best.far)) best = { far, id: e.id }
+    })
+    if (best) setSelectedId(best.id)
+  }
+  const step = (by) => {
+    const at = mappable.indexOf(chosen)
+    setSelectedId(mappable[(at + by + mappable.length) % mappable.length].id)
+  }
+  const selectFromList = (id) => {
+    setSelectedId(id)
+    if (events.find(e => e.id === id && pointOf(e))) stageRef.current?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
 
   const chipOptions = useMemo(() => {
     const opts = [{ key: 'all', label: 'All', count: events.length, whole: true }]
@@ -200,66 +210,61 @@ const EarthEvents = () => {
     return opts
   }, [events.length, byCategory])
 
+  const sky = useMemo(() => (wantsSky() ? earthYesterday(window.innerWidth < 700 ? 1400 : 2048) : null), [])
+
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-8">
       <ModuleHero
-        title="Earth Events"
-        subtitle="Live wildfires, volcanic eruptions, severe storms, and other natural events, tracked from orbit by NASA's Earth Observatory Natural Event Tracker."
+        title="Earth *events*"
+        subtitle="Fires, volcanoes and storms that are still going on, on the Earth as satellites photographed it yesterday."
         updated={updated}
-        accent="lime"
+        loading={loading}
+        facts={[
+          { label: 'wildfires', value: byCategory.wildfires || 0 },
+          { label: 'volcanoes', value: byCategory.volcanoes || 0 },
+          { label: 'storms', value: byCategory.severeStorms || 0 },
+        ]}
       />
 
-      {/* Telemetry */}
-      <div>
-        <SectionHeader>Live telemetry</SectionHeader>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard tone="lime"    label="Active events" value={events.length}            ctx={events.length >= 100 ? 'the 100 newest still open' : 'currently open'} loading={loading} />
-          <StatCard tone="red"     label="Wildfires"     value={byCategory.wildfires || 0} ctx="burning now"    loading={loading} />
-          <StatCard tone="orange"  label="Volcanoes"     value={byCategory.volcanoes || 0} ctx="erupting or venting" loading={loading} />
-          <StatCard tone="violet"  label="Severe storms" value={byCategory.severeStorms || 0} ctx="tropical / extratropical" loading={loading} />
-        </div>
-      </div>
-
-      <FriendlyError error={error} onRetry={fetchEvents} />
-
-      {loading ? (
-        <div className="py-16 flex items-center justify-center">
-          <LuxeLoader variant="cosmos" size="lg" label="reading the atmosphere…" />
-        </div>
-      ) : (
+      {error ? <FriendlyError error={error} onRetry={fetchEvents} /> : (
         <>
-          <div>
-            <SectionHeader>Filter feed</SectionHeader>
-            <FilterChips label="Kind of event" unit={['event', 'events']} options={chipOptions} value={filter} onChange={setFilter} />
-            <p className="text-[10px] text-ink-3 mt-2 font-mono">tip: pick a category to filter both the map and the list</p>
+          {!loading && <FilterChips label="Kind of event" unit={['event', 'events']} options={chipOptions} value={filter} onChange={setFilter} />}
+
+          <div ref={stageRef} className="scroll-mt-24">
+            <Stage label="Map of the events">
+              <WorldMap look="day" sky={sky} focus={chosen && pointOf(chosen)} onPick={pickNearest} label={`${mappable.length} events on a map of the Earth`} under={<span aria-hidden className="absolute inset-0 bg-[#05070d]/40" />}>
+                {track && (
+                  <polyline points={track.map(([a, b]) => `${x(a)},${y(b)}`).join(' ')} fill="none" stroke={categoryOf(chosen).color} strokeWidth="2" strokeOpacity="0.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+                )}
+                <Draw on={mappable}>
+                  <g>
+                    {mappable.map((e) => <g key={e.id} data-pop><Pin at={pointOf(e)} hue={categoryOf(e).color} size={mappable.length > 40 ? 6 : 8} /></g>)}
+                  </g>
+                </Draw>
+                {lit && (
+                  <g key={lit.id}>
+                    <circle className="ev-ping" cx={x(pointOf(lit)[0])} cy={y(pointOf(lit)[1])} r="7" fill="none" stroke={categoryOf(lit).color} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                    <Pin at={pointOf(lit)} hue={categoryOf(lit).color} size={11} active />
+                  </g>
+                )}
+              </WorldMap>
+              {chosen && <Closer event={chosen} onStep={step} many={mappable.length > 1} />}
+              {loading && <div className="relative h-64"><StageWait>Looking for open events</StageWait></div>}
+            </Stage>
           </div>
 
-          {/* Map */}
-          <div className="space-y-3">
-            <WorldMap events={mappable} selectedId={selectedId} onSelect={setSelectedId} />
-            {selectedEvent
-              ? <EventCard event={selectedEvent} selected onSelect={() => setSelectedId(null)} />
-              : <p className="text-[10px] text-ink-3 font-mono">tip: pick a pin to see that event</p>}
-          </div>
-
-          {/* Grid */}
-          {filtered.length === 0 ? (
-            <div className="luxe-card p-6 text-center">
-              <p className="text-ink-2 font-semibold mb-1">Nothing in this category right now</p>
-              <p className="text-ink-3 text-sm">Try another filter or refresh in a bit.</p>
-            </div>
+          {!loading && (filtered.length === 0 ? (
+            <Notice title="Nothing of this kind right now" action={filter !== 'all' ? 'Show all events' : null} onAction={() => setFilter('all')}>The list changes a few times a day.</Notice>
           ) : (
-            <AutoLoad feed={shown} unit={['event', 'events']} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {shown.items.map(ev => (
-                <EventCard
-                  key={ev.id}
-                  event={ev}
-                  selected={selectedId === ev.id}
-                  onSelect={setSelectedId}
-                />
-              ))}
-            </AutoLoad>
-          )}
+            <section>
+              <SectionHeader>{events.length >= 100 ? 'The 100 newest' : 'All events'}</SectionHeader>
+              <AutoLoad feed={shown} unit={['event', 'events']} how="row" className="-mx-3 grid grid-cols-1 gap-x-6 gap-y-1 sm:-mx-4 lg:grid-cols-2">
+                {shown.items.map(ev => (
+                  <EventLine key={ev.id} event={ev} selected={chosen?.id === ev.id} onSelect={selectFromList} onPoint={setPointed} />
+                ))}
+              </AutoLoad>
+            </section>
+          ))}
         </>
       )}
     </div>
