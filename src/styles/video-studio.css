@@ -199,3 +199,20 @@
 }
 .job-film { display: grid; place-items: center; overflow: hidden; border-radius: 30px; background: #000; box-shadow: 0 40px 70px -46px rgb(0 0 0 / 0.9); }
 .job-film video { width: 100%; max-height: min(72vh, 760px); object-fit: contain; }
+
+/* ── A place to drop a file ───────────────────────────────────────── */
+.vs-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  padding: 2rem 1.25rem;
+  border-radius: 28px;
+  text-align: center;
+  background: radial-gradient(90% 120% at 50% 0%, rgb(var(--accent-c) / 0.13), transparent 70%), rgb(var(--ink-1-c) / 0.04);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 160ms;
+}
+.vs-drop[data-over] { box-shadow: inset 0 0 0 3px rgb(var(--accent-c)); }
+@media (hover: hover) { .vs-drop:not(:disabled):hover { box-shadow: inset 0 0 0 2px rgb(var(--accent-c) / 0.7); } }

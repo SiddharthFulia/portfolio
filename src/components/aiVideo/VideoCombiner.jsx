@@ -1,12 +1,7 @@
-// VideoCombiner — multi-mp4 concatenation tab on /ai/video.
+// VideoCombiner — joins 2 to 12 clips into one film, on /ai/video?tab=combine.
 //
-// Two sub-tabs:
-//   • Build   — pick 2-12 clips, see a pre-flight estimate, fire the
-//               ffmpeg-concat job, watch the live log tail.
-//   • Library — every past combine (vault-aware). Replays
-//               status + offers Download / Delete.
-//
-// Both the source picker and the library fill themselves while scrolling.
+// BuildTab: the cut (the picked clips in order), what it will be, and the
+// places a clip can come from. LibraryTab: every film joined so far.
 //
 // Vault inheritance: the BE flags the combined row as vault=1 whenever
 // ANY of the source videos was already in the Vault. The Library tab
@@ -14,17 +9,24 @@
 // (handled server-side via maybeVault).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Modal, Progress, Tag, Input, Tabs } from 'antd'
+import { Input } from 'antd'
 import { notice } from '../../lib/notice'
-import { DownloadOutlined, DeleteOutlined, ReloadOutlined, CheckOutlined, LockOutlined, GlobalOutlined, ToolOutlined, BookOutlined, ThunderboltOutlined, RocketOutlined, VideoCameraOutlined } from '@ant-design/icons'
+import { AppstoreOutlined, ArrowLeftOutlined, ArrowRightOutlined, CloseOutlined, PlusOutlined, ReloadOutlined, UploadOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import {
   combineCreate, combineList, combineDelete, combineFileUrl,
   combineUpload,
   listVideos,
 } from '../../api/ai'
 import useQueryState from '../../hooks/useQueryState'
-import { Arrive, Roll, send } from '../redesign/motion'
-import { AutoLoad, Bone, NearVideo, useAutoLoad } from '../ui'
+import { Arrive, Fill, send } from '../redesign/motion'
+import EmptyState from '../redesign/studio/EmptyState'
+import CategoryRail from '../redesign/ui/CategoryRail'
+import { AutoLoad, Bone, Button, NearVideo, useAutoLoad } from '../ui'
+import { Field } from './fields'
+import FilmTile from './FilmTile'
+import { plainLog } from './logText'
+import { useDialog } from './StudioTheme'
+import '../../styles/cinema.css'
 
 const POLL_MS = 1500
 const TRACKED_KEY = 'sid-combine-tracked'
@@ -62,77 +64,33 @@ const saveTracked = (ids) => {
 }
 
 const fmtBytes = (n) => {
-  if (!n) return '—'
+  if (!n) return ''
   const mb = n / (1024 * 1024)
   return mb < 1024 ? `${mb.toFixed(1)} MB` : `${(mb / 1024).toFixed(2)} GB`
 }
 const fmtSeconds = (s) => {
-  if (s < 60) return `~${s}s`
+  if (s < 60) return `${s} s`
   const m = Math.floor(s / 60), sec = s % 60
-  return `~${m}m ${sec}s`
+  return `${m} min ${sec} s`
 }
 
-// ── status pill (shared by Build right-rail + Library) ──────────────
-function StatusTag({ status }) {
-  const map = {
-    queued:     { color: 'default',    label: 'Queued' },
-    processing: { color: 'processing', label: 'Working', text: '!text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]' },
-    completed:  { color: 'success',    label: 'Ready', text: '!text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' },
-    failed:     { color: 'error',      label: 'Failed', text: '!text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' },
-  }
-  const m = map[status] || { color: 'default', label: status || 'Unknown' }
-  return <Tag color={m.color} className={`!text-[10px] !uppercase !tracking-wider !m-0 ${m.text || ''}`}>{m.label}</Tag>
-}
+const STATE = { queued: ['In line', 'var(--cat-ai)'], processing: ['Joining', 'var(--cat-eng)'], failed: ['Failed', 'var(--rose)'] }
 
-// ── one combine row card (used by both right-rail and Library tab) ──
 function CombineCard({ job, logs, onDelete }) {
+  const live = job.status === 'queued' || job.status === 'processing'
+  const film = job.status === 'completed' ? combineFileUrl(job.id) : null
+  const last = logs?.[logs.length - 1]
+  const [word, hue] = STATE[job.status] || [job.status]
   return (
-    <li className='rounded-lg border border-line bg-surface-elevated p-3'>
-      <div className='flex items-center justify-between mb-1'>
-        <span className='text-[10px] uppercase tracking-wider text-fg-muted font-mono'>
-          #{job.id} · {job.strategy || job.status}
-          {job.vault ? <span className='ml-1.5 text-accent inline-flex items-center gap-0.5'><LockOutlined /> Vault</span> : null}
-        </span>
-        <StatusTag status={job.status} />
-      </div>
-      <p className='text-xs text-fg-secondary font-mono truncate'>{job.title || `Combine #${job.id}`}</p>
-      {(job.status === 'queued' || job.status === 'processing') && (
-        <Progress percent={job.progress || 0} size='small' showInfo={false}
-          strokeColor='#fbbf24' railColor='rgb(var(--ink-1-c) / 0.12)'
-          className='!mb-0 !mt-2' />
-      )}
-      {logs?.length > 0 && (job.status === 'queued' || job.status === 'processing') && (
-        <div className='mt-2 p-2 rounded bg-surface-overlay border border-line max-h-32 overflow-y-auto'>
-          {logs.slice(-5).map((line, i) => (
-            <p key={i} className='text-[10px] font-mono text-fg-muted leading-snug truncate'>
-              {line.msg || line.message || JSON.stringify(line)}
-            </p>
-          ))}
-        </div>
-      )}
-      {job.error && (
-        <p className='mt-2 text-[10px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] break-words'>{job.error}</p>
-      )}
-      <div className='flex items-center justify-between gap-2 mt-2'>
-        <span className='text-[10px] font-mono text-fg-muted'>
-          {job.fileSize ? fmtBytes(job.fileSize) : `${job.progress || 0}%`}
-        </span>
-        <div className='flex items-center gap-1'>
-          {job.status === 'completed' && (
-            <a href={combineFileUrl(job.id)}
-              className='max-md:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-emerald-500/20 inline-flex items-center gap-1'>
-              <DownloadOutlined /> Save
-            </a>
-          )}
-          <button onClick={() => onDelete(job)} aria-label={`Remove combine ${job.id}`}
-            className='text-[10px] font-semibold px-2 py-1 rounded border border-rose-500/40 bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-rose-500/20'>
-            <DeleteOutlined />
-          </button>
-        </div>
-      </div>
-    </li>
+    <FilmTile film={film} save={film} title={job.title || `Film ${job.id}`}
+      word={live && job.progress ? `${word}, ${job.progress}%` : word} hue={hue} pct={live ? job.progress || 0 : null}
+      note={job.error ? plainLog(job.error) : (live && last ? plainLog(last.msg || last.message) : '')}
+      facts={[job.fileSize && fmtBytes(job.fileSize), job.vault ? 'in the Vault' : ''].filter(Boolean).join(', ')}
+      onDelete={() => onDelete(job)} deleteLabel={`Delete ${job.title || `film ${job.id}`}`} />
   )
 }
+
+const SOURCES = [{ key: 'videos', label: 'My videos' }, { key: 'combined', label: 'Joined films' }, { key: 'file', label: 'A file' }, { key: 'link', label: 'A link' }]
 
 // ─────────────────────────────────────────────────────────────────────
 // Build tab — the existing flow (picker + selection rail + live jobs).
@@ -160,10 +118,23 @@ function BuildTab({
   const [uploadName, setUploadName] = useState('')
   const fileInputRef = useRef(null)
 
+  // The menu hides on the way down and comes back on the way up: the cut makes room.
+  const dock = useRef(null)
+  useEffect(() => {
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      if (y !== last) dock.current?.toggleAttribute('data-below-nav', !(y > last && y > 160))   // as in Navbar.jsx
+      last = y
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   // ── combined-library picker (chain combines together) ──
-  const [showCombined, setShowCombined] = useState(false)
+  const [source, setSource] = useState('videos')
   const combined = useAutoLoad({
-    key: showCombined ? 'completed' : null, size: PAGE_SIZE,
+    key: source === 'combined' ? 'completed' : null, size: PAGE_SIZE,
     load: async ({ page, limit }) => {
       const { data, error } = await combineList({ status: 'completed', page, pageSize: limit })
       return error ? { error } : { items: data?.items || [], total: Number(data?.total || 0) }
@@ -212,7 +183,7 @@ function BuildTab({
   const onPickFile = async (file) => {
     if (!file) return
     if (!/^video\//i.test(file.type) && !/\.mp4$/i.test(file.name)) {
-      notice.warning('Only mp4 / video uploads')
+      notice.warning('Pick a video file')
       return
     }
     setUploadName(file.name)
@@ -226,7 +197,7 @@ function BuildTab({
       title: data.name?.slice(0, 60) || `upload-${data.uploadId.slice(0, 6)}`,
       bytes: data.size || null,
     }])
-    notice.success('Uploaded — added to selection')
+    notice.success('Uploaded and added to the cut')
   }
   const onFileInputChange = (e) => {
     const f = e.target.files?.[0]
@@ -241,20 +212,20 @@ function BuildTab({
 
   const addCombined = (row) => {
     if (picked.find(p => p.combineId === row.id)) {
-      notice.info(`Combine #${row.id} is already in your selection`)
+      notice.info('This film is already in the cut')
       return
     }
     setPicked(prev => [...prev, {
       combineId: row.id,
-      title: row.title?.slice(0, 60) || `combine-${row.id}`,
+      title: row.title?.slice(0, 60) || `Film ${row.id}`,
       bytes: row.fileSize || null,
     }])
   }
 
   // ── submit ──
   const onSubmit = async () => {
-    if (picked.length < 2) return notice.warning('Pick at least 2 videos to combine')
-    if (picked.length > 12) return notice.warning('Cap is 12 videos per combine')
+    if (picked.length < 2) return notice.warning('Pick at least two clips')
+    if (picked.length > 12) return notice.warning('Twelve clips is the most')
     setSubmitting(true)
     // Pass through whichever source-shape the row carries. The BE's
     // resolveSource handles videoId / url / combineId / uploadId.
@@ -268,7 +239,7 @@ function BuildTab({
     setSubmitting(false)
     if (error) { notice.error(error); return }
     onQueued(data.jobId)
-    notice.info(`Combine #${data.jobId} queued — ffmpeg working`)
+    notice.info('Your film is being joined')
     setPicked([]); setTitle('')
     refreshHistory()
   }
@@ -297,277 +268,183 @@ function BuildTab({
     [history, trackedIds]
   )
 
+  const known = lib.items.concat()
+  const pictureOf = (p) => {
+    if (p.combineId) return { video: combineFileUrl(p.combineId) }
+    const src = p.url && resolveVideoUrl(p.url)
+    const item = p.videoId && lib.items.find((v) => v.videoId === p.videoId)
+    return { video: src, poster: item?.thumbnailUrl || thumbFromVideo(src) }
+  }
+
   return (
-    <div className='grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-5'>
-      {/* ── Picker ──────────────────────────────────────────────── */}
-      <div className='space-y-4'>
-        <div className='luxe-card p-4 sm:p-5'>
-          <div className='flex items-center justify-between mb-3 flex-wrap gap-2'>
-            <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary'>Library</h3>
-            <div className='flex items-center gap-2'>
-              <span className='text-[10px] text-fg-muted font-mono'>
-                {(lib.total ?? 0).toLocaleString()} videos
-              </span>
-              <button onClick={() => lib.refresh()}
-                className='text-[10px] font-semibold px-2 py-1 rounded-full border border-line hover:border-line-strong text-fg-muted inline-flex items-center gap-1'>
-                <ReloadOutlined /> Refresh
-              </button>
-            </div>
-          </div>
-
-          {/* Its own scroll area: the selection and the other sources stay in reach. */}
-          <div className='-m-1 max-h-[60vh] overflow-y-auto p-1' data-lenis-prevent>
-          <AutoLoad
-            feed={lib} how='photo' unit={['video', 'videos']} first={9} className='grid grid-cols-2 sm:grid-cols-3 gap-3'
-            skeleton={<Bone className='aspect-video w-full' />}
-            empty={<p className='text-xs text-fg-muted py-6 text-center'>No videos in the library yet — generate some on the Generate tab first.</p>}
-          >
-            {lib.items.map((item) => {
-              const isPicked = !!picked.find(p => p.videoId === item.videoId)
-              // listVideos() returns either an absolute Cloudinary URL or a
-              // BE-relative path — both need resolving. The poster gives the
-              // tile a real thumbnail in its idle state (instead of a black
-              // box); hover triggers .play() and mouse-leave pauses + rewinds
-              // so the next hover always starts from frame 0. preload stays
-              // at 'metadata' so a 30-tile page doesn't drag every clip
-              // across the wire on mount.
-              const src    = resolveVideoUrl(item.videoUrl)
-              const poster = item.thumbnailUrl || thumbFromVideo(src)
-              return (
-                <button
-                  key={item.videoId}
-                  type='button'
-                  onClick={(e) => { toggleSelect(item); if (!isPicked) send(e.currentTarget, document.getElementById('combine-picked')) }}
-                  aria-pressed={isPicked}
-                  // the <video> lets clicks through, so the tile drives the preview
-                  onMouseEnter={(e) => { e.currentTarget.querySelector('video')?.play().catch(() => {}) }}
-                  onMouseLeave={(e) => { const v = e.currentTarget.querySelector('video'); if (v) { v.pause(); v.currentTime = 0 } }}
-                  className={`group relative aspect-video rounded-lg overflow-hidden border transition-colors bg-black/40
-                    ${isPicked ? 'border-amber-400 ring-2 ring-amber-400/40' : 'border-line hover:border-line-strong'}`}
-                >
-                  {src ? (
-                    <NearVideo
-                      src={src}
-                      poster={poster || undefined}
-                      className='w-full h-full object-cover pointer-events-none'
-                      muted
-                      loop
-                      playsInline
-                      preload='metadata'
-                    />
-                  ) : (
-                    <div className='w-full h-full flex items-center justify-center text-[10px] uppercase tracking-wider text-fg-muted'>
-                      no preview
-                    </div>
-                  )}
-                  {isPicked && (
-                    <span className='mo-pop absolute top-1 right-1 z-10 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-500 text-black inline-flex items-center gap-0.5'>
-                      <CheckOutlined /> {picked.findIndex(p => p.videoId === item.videoId) + 1}
+    <div>
+      {/* The cut: the chosen clips in their order. It stays in view while you pick. */}
+      <div ref={dock} data-below-nav="" className="cut-dock">
+        <div data-theme="dark" id="combine-picked" className="strip" tabIndex={0} role="group" aria-label={`The cut, ${picked.length} clips`}>
+          <Arrive how="right" watch={picked}>
+            <ol className="strip-film">
+              {picked.map((p, idx) => {
+                // Stable key across all source kinds. Falls back to idx if
+                // nothing identifying is set (shouldn't happen).
+                const key = p.videoId || p.uploadId || (p.combineId ? `cmb-${p.combineId}` : null) || `${p.url}-${idx}`
+                const { video, poster } = pictureOf(p)
+                return (
+                  <li key={key} className="strip-frame cut-clip">
+                    {poster
+                      ? <img src={poster} alt="" />
+                      : video ? <video src={`${video}#t=0.1`} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : null}
+                    <span className="cut-tools">
+                      <b>{idx + 1}</b>
+                      <button type="button" disabled={idx === 0} onClick={() => move(idx, -1)} title="Earlier" aria-label={`Move ${p.title} earlier`}><ArrowLeftOutlined /></button>
+                      <button type="button" disabled={idx === picked.length - 1} onClick={() => move(idx, +1)} title="Later" aria-label={`Move ${p.title} later`}><ArrowRightOutlined /></button>
+                      <button type="button" onClick={() => removeAt(idx)} title="Take out" aria-label={`Remove ${p.title}`}><CloseOutlined /></button>
                     </span>
-                  )}
-                  <span className='absolute inset-x-0 bottom-0 z-10 px-2 py-1 text-[10px] bg-gradient-to-t from-black/90 to-transparent text-white truncate'>
-                    {(item.prompt || item.videoId).slice(0, 40)}
-                  </span>
-                </button>
-              )
-            })}
-          </AutoLoad>
-          </div>
-        </div>
-
-        {/* Paste-a-URL alternative */}
-        <div className='luxe-card p-4 sm:p-5'>
-          <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary mb-2'>Or paste a URL</h3>
-          <div className='flex gap-2'>
-            <Input
-              placeholder='https://…/video.mp4'
-              value={manualUrl}
-              onChange={(e) => setManualUrl(e.target.value)}
-              onPressEnter={addManual}
-            />
-            <button onClick={addManual}
-              className='text-xs font-semibold px-4 py-2 rounded-lg border border-line hover:border-line-strong text-fg-secondary tap-44 whitespace-nowrap'>
-              + Add
-            </button>
-          </div>
-        </div>
-
-        {/* Local-mp4 upload — drag-drop or file-picker. The BE keeps a
-            registry of uploadIds so the source spec can reference one
-            without copying bytes through Cloudinary. */}
-        <div className='luxe-card p-4 sm:p-5'>
-          <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary mb-2'>Or upload a local mp4</h3>
-          <div
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={onDropFile}
-            onClick={() => fileInputRef.current?.click()}
-            className='cursor-pointer rounded-lg border-2 border-dashed border-line hover:border-amber-400/50 hover:bg-amber-500/5 transition-colors p-5 text-center'
-          >
-            <input
-              ref={fileInputRef}
-              type='file'
-              accept='video/*,.mp4'
-              onChange={onFileInputChange}
-              className='hidden'
-            />
-            {uploadPct === null ? (
-              <p className='text-xs text-fg-muted'>
-                Drag an mp4 here or <span className='text-accent'>click to pick</span> — up to 500 MB.
-              </p>
-            ) : (
-              <div className='space-y-1.5'>
-                <p className='text-[11px] font-mono text-fg-secondary truncate'>{uploadName || 'Uploading…'}</p>
-                <Progress percent={uploadPct} size='small' strokeColor='#fbbf24' railColor='rgb(var(--ink-1-c) / 0.12)' />
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Pick from the Combine Library — chain combines together
-            (combine the output of A+B with C, etc.). The BE feeds the
-            previous combine's local file straight into ffmpeg. */}
-        <div className='luxe-card p-4 sm:p-5'>
-          <div className='flex items-center justify-between mb-2'>
-            <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary'>Or chain a previous combine</h3>
-            <button onClick={() => setShowCombined(s => !s)}
-              className='text-[10px] font-semibold px-2 py-1 rounded-full border border-line hover:border-line-strong text-fg-muted'>
-              {showCombined ? 'Hide' : 'Browse'}
-            </button>
-          </div>
-          {showCombined && (
-            <>
-              <div className='max-h-64 overflow-y-auto' data-lenis-prevent>
-              <AutoLoad
-                feed={combined} as='ul' how='row' unit={['combine', 'combines']} first={4} className='space-y-1.5'
-                skeleton={<div className='space-y-1.5 p-2.5'><Bone className='h-3 w-1/2' /><Bone className='h-2.5 w-1/4' /></div>}
-                empty={<p className='text-xs text-fg-muted py-2'>No completed combines yet.</p>}
-              >
-                {combined.items.map(row => (
-                  <li key={row.id}
-                    className='flex items-center justify-between gap-2 p-2 rounded-lg bg-surface-elevated border border-line'>
-                    <div className='min-w-0 flex-1'>
-                      <p className='text-xs text-fg-secondary truncate'>{row.title || `Combine #${row.id}`}</p>
-                      <p className='text-[10px] font-mono text-fg-muted'>#{row.id} · {fmtBytes(row.fileSize)}</p>
-                    </div>
-                    <button onClick={() => addCombined(row)}
-                      className='text-[10px] font-semibold px-2 py-1 rounded border border-amber-500/40 bg-amber-500/10 text-accent hover:bg-amber-500/20 shrink-0'>
-                      + Add
-                    </button>
+                    <span className="cut-name" title={p.title}>{p.title}</span>
                   </li>
-                ))}
-              </AutoLoad>
-              </div>
-            </>
-          )}
+                )
+              })}
+              {picked.length < 12 && Array.from({ length: Math.max(1, 4 - picked.length) }, (_, i) => (
+                <li key={`open-${i}`} aria-hidden className="strip-frame cut-open">{i === 0 && <span>{picked.length ? 'Pick the next clip' : 'Pick the first clip'}</span>}</li>
+              ))}
+            </ol>
+          </Arrive>
         </div>
       </div>
 
-      {/* ── Right rail: ordered selection + submit + tracked jobs ─── */}
-      <aside className='space-y-4'>
-        <div id='combine-picked' className='luxe-card p-4 sm:p-5'>
-          <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary mb-2'>
-            Selected · <Roll quiet value={picked.length} />
-          </h3>
-          {!picked.length && (
-            <p className='text-xs text-fg-muted py-4 text-center'>Pick 2 or more videos from the library</p>
+      <section aria-label="The film" className="vs-panel mt-4">
+        <div className="vs-part flex flex-wrap items-end gap-x-8 gap-y-5">
+          <Field label="Title" className="min-w-0 flex-1 basis-64">
+            <Input size="large" placeholder="Optional" value={title} onChange={(e) => setTitle(e.target.value)} />
+          </Field>
+          {estimate && (
+            <dl className="mo-rise flex gap-8 tabular-nums" title={estimate.unknownClips > 0 ? `${estimate.unknownClips} of ${picked.length} clips do not say how large they are, so this can be off.` : undefined}>
+              {[['Length', `${Math.round(estimate.totalSecs)} s`], ['Size', fmtBytes(estimate.totalBytes)], ['Ready in', estimate.pessimisticSecs > estimate.optimisticSecs ? `${fmtSeconds(estimate.optimisticSecs)} to ${fmtSeconds(estimate.pessimisticSecs)}` : fmtSeconds(estimate.optimisticSecs)]].map(([name, value]) => (
+                <div key={name}><dt className="text-sm text-ink-2">{name}</dt><dd className="mt-0.5 text-base font-semibold text-ink-1">{value}</dd></div>
+              ))}
+            </dl>
           )}
-          <Arrive how='right' watch={picked}>
-          <ul className='space-y-1.5'>
-            {picked.map((p, idx) => {
-              // Stable key across all source kinds. Falls back to idx if
-              // nothing identifying is set (shouldn't happen).
-              const key = p.videoId || p.uploadId || (p.combineId ? `cmb-${p.combineId}` : null) || `${p.url}-${idx}`
-              const kindBadge =
-                p.uploadId  ? <span className='text-[9px] text-accent font-mono'>UPLOAD</span>
-                : p.combineId ? <span className='text-[9px] text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))] font-mono'>COMBINE #{p.combineId}</span>
-                : p.url     ? <span className='text-[9px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-mono'>URL</span>
-                : null
-              return (
-              <li key={key}
-                className='flex items-center gap-2 text-xs p-2 rounded-lg bg-surface-elevated border border-line'>
-                <span className='font-mono text-fg-muted shrink-0 w-5 text-center'>{idx + 1}</span>
-                <span className='flex-1 truncate text-fg-secondary'>
-                  {kindBadge && <span className='mr-1.5'>{kindBadge}</span>}
-                  {p.title}
-                </span>
-                <div className='flex items-center gap-0.5 shrink-0'>
-                  <button aria-label={`Move ${p.title} up`} onClick={() => move(idx, -1)} disabled={idx === 0}
-                    className='tap-44 text-fg-muted hover:text-fg-primary disabled:opacity-30'>↑</button>
-                  <button aria-label={`Move ${p.title} down`} onClick={() => move(idx, +1)} disabled={idx === picked.length - 1}
-                    className='tap-44 text-fg-muted hover:text-fg-primary disabled:opacity-30'>↓</button>
-                  <button aria-label={`Remove ${p.title}`} onClick={() => removeAt(idx)} className='tap-44 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>
-                    <DeleteOutlined />
-                  </button>
-                </div>
-              </li>
-            )})}
-          </ul>
+          <Button variant="primary" className="vs-go w-full sm:w-auto" onClick={onSubmit} loading={submitting} disabled={picked.length < 2} icon={<VideoCameraOutlined />}>
+            {picked.length < 2 ? 'Combine' : `Combine ${picked.length} clips`}
+          </Button>
+        </div>
+      </section>
+
+      {mineHistory.length > 0 && (
+        <section aria-label="Films from this visit" className="mt-12">
+          <h2 className="mb-5 text-2xl font-semibold tracking-tight text-ink-1">Just joined</h2>
+          <Arrive watch={mineHistory.map(j => j.id).join()}>
+            <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {mineHistory.map(j => (
+                <CombineCard key={j.id} job={j} logs={logsByJob[j.id]} onDelete={onDelete} />
+              ))}
+            </div>
           </Arrive>
-          {picked.length >= 2 && (
-            <div className='mo-unfold mt-3 space-y-2'>
-              <Input
-                size='small'
-                placeholder='Title (optional)'
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
+        </section>
+      )}
 
-              {estimate && (
-                <div className='rounded-lg border border-line bg-surface-overlay p-2.5 text-[10px] font-mono space-y-1' style={{ fontVariantNumeric: 'tabular-nums' }}>
-                  <div className='flex items-center justify-between text-fg-secondary'>
-                    <span>Output size</span>
-                    <span className='text-fg-primary'>~{fmtBytes(estimate.totalBytes)}</span>
-                  </div>
-                  <div className='flex items-center justify-between text-fg-secondary'>
-                    <span>Output length</span>
-                    <span className='text-fg-primary'>~{Math.round(estimate.totalSecs)}s</span>
-                  </div>
-                  <div className='flex items-center justify-between text-fg-secondary'>
-                    <span>ETA (fast path)</span>
-                    <span className='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'>{fmtSeconds(estimate.optimisticSecs)}</span>
-                  </div>
-                  <div className='flex items-center justify-between text-fg-muted'>
-                    <span>ETA (re-encode)</span>
-                    <span>{fmtSeconds(estimate.pessimisticSecs)}</span>
-                  </div>
-                  {estimate.unknownClips > 0 && (
-                    <p className='text-fg-muted/70 text-[9px] pt-1 border-t border-line'>
-                      {estimate.unknownClips} of {picked.length} clips have no size metadata — estimate may drift up to ~20%.
-                    </p>
-                  )}
-                </div>
+      <section aria-label="Clips to choose from" className="mt-12">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <CategoryRail kind="tabs" small marks={false} label="Where the clip comes from" value={source} onChange={setSource} options={SOURCES} panelId="combine-source" />
+          {source === 'videos' && <Button size="large" variant="subtle" onClick={() => lib.refresh()} icon={<ReloadOutlined />}>Refresh</Button>}
+        </div>
+
+        <div id="combine-source" role="tabpanel" aria-label={SOURCES.find((s) => s.key === source).label}>
+          {source === 'videos' && (
+            // Its own scroll area: the cut and the other sources stay in reach.
+            <div className="-m-1 max-h-[70vh] overflow-y-auto p-1" data-lenis-prevent>
+              <AutoLoad
+                feed={lib} how="photo" unit={['video', 'videos']} first={9} className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
+                skeleton={<Bone className="aspect-video w-full !rounded-[18px]" />}
+                empty={<EmptyState icon={<VideoCameraOutlined />} title="No videos yet" hint="Make one on the Generate tab, or bring your own file or link." />}
+              >
+                {lib.items.map((item) => {
+                  const at = picked.findIndex(p => p.videoId === item.videoId)
+                  const src = resolveVideoUrl(item.videoUrl)
+                  const poster = item.thumbnailUrl || thumbFromVideo(src)
+                  return (
+                    <button
+                      key={item.videoId}
+                      type="button"
+                      onClick={(e) => { toggleSelect(item); if (at < 0) send(e.currentTarget, document.getElementById('combine-picked')) }}
+                      aria-pressed={at >= 0}
+                      // the <video> lets clicks through, so the tile drives the preview
+                      onMouseEnter={(e) => { e.currentTarget.querySelector('video')?.play().catch(() => {}) }}
+                      onMouseLeave={(e) => { const v = e.currentTarget.querySelector('video'); if (v) { v.pause(); v.currentTime = 0 } }}
+                      data-theme="dark" className="cut-pick"
+                    >
+                      {src
+                        ? <NearVideo src={src} poster={poster || undefined} className="pointer-events-none h-full w-full object-cover" muted loop playsInline preload="metadata" />
+                        : <span className="grid h-full place-items-center text-sm text-ink-2">No picture</span>}
+                      {at >= 0 && <span className="mo-pop absolute right-2.5 top-2.5 grid h-9 min-w-9 place-items-center rounded-full bg-accent px-2 text-base font-bold tabular-nums text-accent-ink">{at + 1}</span>}
+                      <span className="cut-name">{item.prompt || item.videoId}</span>
+                    </button>
+                  )
+                })}
+              </AutoLoad>
+            </div>
+          )}
+
+          {source === 'combined' && (
+            // A finished film can be a clip of the next one: the server feeds its file straight in.
+            <div className="-m-1 max-h-[70vh] overflow-y-auto p-1" data-lenis-prevent>
+              <AutoLoad
+                feed={combined} how="photo" unit={['film', 'films']} first={6} className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
+                skeleton={<Bone className="aspect-video w-full !rounded-[18px]" />}
+                empty={<EmptyState icon={<VideoCameraOutlined />} title="No combined films yet" hint="A film you join here can be a clip of the next one." />}
+              >
+                {combined.items.map(row => {
+                  const at = picked.findIndex(p => p.combineId === row.id)
+                  return (
+                    <button key={row.id} type="button" aria-pressed={at >= 0} data-theme="dark" className="cut-pick"
+                      onClick={(e) => { if (at >= 0) { removeAt(at); return } addCombined(row); send(e.currentTarget, document.getElementById('combine-picked')) }}>
+                      <NearVideo src={`${combineFileUrl(row.id)}#t=0.1`} className="pointer-events-none h-full w-full object-cover" muted playsInline preload="metadata" />
+                      {at >= 0 && <span className="mo-pop absolute right-2.5 top-2.5 grid h-9 min-w-9 place-items-center rounded-full bg-accent px-2 text-base font-bold tabular-nums text-accent-ink">{at + 1}</span>}
+                      <span className="cut-name">{row.title || `Film ${row.id}`}, {fmtBytes(row.fileSize)}</span>
+                    </button>
+                  )
+                })}
+              </AutoLoad>
+            </div>
+          )}
+
+          {/* The server keeps a list of uploads, so the file does not go through the video store. */}
+          {source === 'file' && (
+            <button type="button" className="vs-drop w-full" disabled={uploadPct !== null}
+              onDragOver={(e) => e.preventDefault()} onDrop={onDropFile} onClick={() => fileInputRef.current?.click()}>
+              <UploadOutlined className="text-3xl text-accent" />
+              {uploadPct === null ? (
+                <>
+                  <span className="mt-3 text-xl font-semibold text-ink-1">Drop a video here, or choose one</span>
+                  <span className="mt-1 text-[15px] text-ink-2">MP4, up to 500 MB</span>
+                </>
+              ) : (
+                <span role="status" className="mt-3 w-full max-w-sm">
+                  <span className="block truncate text-base font-semibold text-ink-1">{uploadName || 'Uploading'}</span>
+                  <span className="mt-3 block h-2 overflow-hidden rounded-full bg-ink-1/10"><Fill pct={uploadPct} className="bg-accent" /></span>
+                  <span className="mt-2 block text-sm tabular-nums text-ink-2">{uploadPct}%</span>
+                </span>
               )}
+            </button>
+          )}
+          <input ref={fileInputRef} type="file" accept="video/*,.mp4" onChange={onFileInputChange} className="hidden" aria-label="Video file" />
 
-              <button
-                onClick={onSubmit}
-                disabled={submitting || picked.length < 2}
-                className='w-full text-sm font-bold px-5 py-2.5 rounded-lg border border-amber-500/50 bg-amber-500/15 text-accent hover:bg-amber-500/25 disabled:opacity-50 min-h-[44px] inline-flex items-center justify-center gap-1.5'>
-                {submitting ? 'Queuing…' : <><VideoCameraOutlined /> Combine {picked.length} videos</>}
-              </button>
+          {source === 'link' && (
+            <div className="vs-panel vs-part flex flex-wrap items-end gap-3">
+              <Field label="Address of the video" className="min-w-0 flex-1 basis-64">
+                <Input size="large" type="url" inputMode="url" placeholder="https://example.com/video.mp4" value={manualUrl} onChange={(e) => setManualUrl(e.target.value)} onPressEnter={addManual} />
+              </Field>
+              <Button size="large" onClick={addManual} disabled={!manualUrl.trim()} icon={<PlusOutlined />}>Add</Button>
             </div>
           )}
         </div>
-
-        {/* In-flight + recently-tracked jobs */}
-        <div className='luxe-card p-4 sm:p-5'>
-          <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary mb-2'>Recent (this session)</h3>
-          {!mineHistory.length && <p className='text-xs text-fg-muted py-3 text-center'>No combines yet.</p>}
-          <Arrive watch={mineHistory.map(j => j.id).join()}>
-          <ul className='space-y-2'>
-            {mineHistory.map(j => (
-              <CombineCard key={j.id} job={j} logs={logsByJob[j.id]} onDelete={onDelete} />
-            ))}
-          </ul>
-          </Arrive>
-        </div>
-      </aside>
+      </section>
     </div>
   )
 }
 
 // ─────────────────────────────────────────────────────────────────────
-// Library tab — every past combine across all sessions (vault-aware). Independent state from the Build tab's `history` so the
-// user can browse without losing the live-tail context.
+// Every past film (vault-aware), with a list of its own, so browsing it
+// does not disturb what is being followed in BuildTab.
 // ─────────────────────────────────────────────────────────────────────
 function LibraryTab({ onDelete, refreshKey }) {
   // Filters mirrored to URL so refresh keeps them. `cl` (combine library) prefix
@@ -581,70 +458,26 @@ function LibraryTab({ onDelete, refreshKey }) {
       return error ? { error } : { items: data?.items || [], total: Number(data?.total || 0) }
     },
   })
-  const total = feed.total ?? 0
 
   return (
-    <div className='space-y-4'>
-      <div className='luxe-card p-4 sm:p-5'>
-        <div className='flex flex-wrap items-center justify-between gap-3 mb-3'>
-          <div className='flex items-center gap-2 flex-wrap'>
-            <h3 className='text-sm font-semibold uppercase tracking-wider text-fg-primary'>
-              Combined library
-            </h3>
-            <span className='text-[10px] text-fg-muted font-mono'>
-              {total.toLocaleString()} combine{total === 1 ? '' : 's'}
-            </span>
-          </div>
-          <div className='flex items-center gap-2 flex-wrap'>
-            {/* Visibility */}
-            <div data-mo-tabs className='flex items-center gap-1'>
-              {['public', 'vault'].map(v => (
-                <button key={v} aria-pressed={visibility === v}
-                  onClick={() => setVisibility(v)}
-                  className={`text-[10px] font-semibold px-2.5 py-1 rounded-lg border transition-colors inline-flex items-center gap-1 ${
-                    visibility === v
-                      ? 'border-amber-400/60 bg-amber-500/15 text-accent'
-                      : 'border-line text-fg-muted hover:border-line-strong'
-                  }`}>
-                  {v === 'vault' ? <><LockOutlined /> Vault</> : <><GlobalOutlined /> Public</>}
-                </button>
-              ))}
-            </div>
-            {/* Status filter */}
-            <div data-mo-tabs className='flex flex-wrap items-center gap-1'>
-              {['', 'queued', 'processing', 'completed', 'failed'].map(s => (
-                <button key={s || 'all'} aria-pressed={status === s}
-                  onClick={() => setStatus(s)}
-                  className={`text-[10px] px-2 py-1 rounded-lg border transition-colors ${
-                    status === s
-                      ? 'border-amber-400/60 bg-amber-500/15 text-accent'
-                      : 'border-line text-fg-muted hover:border-line-strong'
-                  }`}>
-                  {s || 'all'}
-                </button>
-              ))}
-            </div>
-            <button onClick={() => feed.refresh()}
-              className='text-[10px] font-semibold px-2 py-1 rounded-full border border-line hover:border-line-strong text-fg-muted inline-flex items-center gap-1'>
-              <ReloadOutlined /> Refresh
-            </button>
-          </div>
-        </div>
-
-        <AutoLoad
-          feed={feed} as='ul' unit={['combine', 'combines']} first={6} className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3'
-          skeleton={<div className='space-y-2.5 p-3'><Bone className='h-3 w-2/5' /><Bone className='h-3 w-4/5' /><Bone className='h-6 w-full' /></div>}
-          empty={
-            <p className='text-xs text-fg-muted py-10 text-center'>
-              No combines{status ? ` with status “${status}”` : ''}{visibility === 'vault' ? ' in the Vault' : ''} yet.
-            </p>
-          }
-        >
-          {feed.items.map(j => (
-            <CombineCard key={j.id} job={j} logs={null} onDelete={(job) => onDelete(job, () => feed.remove(job.id))} />
-          ))}
-        </AutoLoad>
+    <div>
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <CategoryRail small marks={false} label="State" value={status || 'all'} onChange={(v) => setStatus(v === 'all' ? '' : v)}
+          options={[{ key: 'all', label: 'All' }, { key: 'completed', label: 'Ready' }, { key: 'processing', label: 'Joining' }, { key: 'queued', label: 'In line' }, { key: 'failed', label: 'Failed' }]} />
+        <CategoryRail small marks={false} label="Where it is kept" value={visibility} onChange={setVisibility}
+          options={[{ key: 'public', label: 'Public' }, { key: 'vault', label: 'Vault' }]} />
+        <Button size="large" variant="subtle" className="sm:ml-auto" onClick={() => feed.refresh()} icon={<ReloadOutlined />}>Refresh</Button>
       </div>
+
+      <AutoLoad
+        feed={feed} unit={['film', 'films']} first={6} className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
+        skeleton={<><Bone className="aspect-video w-full !rounded-[22px]" /><Bone className="mt-3 h-4 w-full" /><Bone className="mt-2.5 h-4 w-1/2" /></>}
+        empty={<EmptyState icon={<VideoCameraOutlined />} title={visibility === 'vault' ? 'Nothing in the Vault' : 'Nothing here'} hint={status ? 'No film is in this state.' : 'Films you join are kept here.'} />}
+      >
+        {feed.items.map(j => (
+          <CombineCard key={j.id} job={j} logs={null} onDelete={(job) => onDelete(job, () => feed.remove(job.id))} />
+        ))}
+      </AutoLoad>
     </div>
   )
 }
@@ -655,6 +488,7 @@ function LibraryTab({ onDelete, refreshKey }) {
 // ─────────────────────────────────────────────────────────────────────
 export default function VideoCombiner({ refreshKey = 0 } = {}) {
   const [tab, setTab] = useQueryState('cTab', 'build', { allowed: ['build', 'library'] })
+  const dialog = useDialog()
   const [trackedIds, setTrackedIds] = useState(loadTracked)
   const [history, setHistory] = useState([])
   const [logsByJob, setLogsByJob] = useState({})
@@ -683,8 +517,8 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
       if (!trackedIds.includes(j.id)) continue
       if (j.status === 'queued' || j.status === 'processing') liveRef.current.add(j.id)
       else if (liveRef.current.delete(j.id)) {
-        if (j.status === 'completed') notice.success(`#${j.id} is ready, press Save to download it`)
-        else notice.error(`#${j.id} failed: ${j.error || 'unknown error'}`)
+        if (j.status === 'completed') notice.success(`${j.title || 'Your film'} is ready`)
+        else notice.error(`${j.title || 'Your film'} failed: ${j.error || 'no reason given'}`)
       }
     }
   }, [trackedIds])
@@ -732,19 +566,18 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
 
   // Two-step destructive delete — shared by both tabs.
   const onDelete = (job, removed) => {
-    Modal.confirm({
-      title: `Remove combine #${job.id}?`,
-      content: 'Removes the row + on-disk file. Can\'t be undone.',
-      okText: 'Remove',
-      okType: 'danger',
+    dialog.confirm({
+      title: 'Delete this film?',
+      content: 'The file goes too. It can not be brought back.',
+      okText: 'Delete',
       okButtonProps: { danger: true },
       cancelText: 'Back',
-      autoFocusButton: 'cancel',
+      focusable: { autoFocusButton: 'cancel' },
       centered: true,
       onOk: async () => {
         const { error } = await combineDelete(job.id)
         if (error) { notice.error(error); return }
-        notice.success('Removed')
+        notice.success('Deleted')
         removed?.()
         setTrackedIds(prev => prev.filter(x => x !== job.id))
         setLogsByJob(prev => { const c = { ...prev }; delete c[job.id]; return c })
@@ -754,46 +587,34 @@ export default function VideoCombiner({ refreshKey = 0 } = {}) {
     })
   }
 
+  // Both stay mounted once opened: the cut survives a look at the finished films.
+  const [seen, setSeen] = useState(tab === 'library')
+  const show = (t) => { setTab(t); if (t === 'library') setSeen(true) }
+
   return (
-    <div className='space-y-6'>
-      <div>
-        <p className='eyebrow-mono'>Tools · combine</p>
-        <h2 className='text-accent text-h2 mt-2 font-bold'>Combine videos</h2>
-        <p className='mt-2 text-fg-secondary max-w-2xl text-sm'>
-          Stitch any 2–12 clips into one mp4. Pick from your library or paste URLs.
-          Runs on the server with live progress. If any source is in the Vault,
-          the result goes there too.
-        </p>
+    <div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-semibold tracking-tight text-ink-1">{tab === 'build' ? 'The cut' : 'Joined films'}</h2>
+          <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{tab === 'build' ? 'Pick clips below, then put them in order. With a clip from the Vault the film goes there too.' : 'Every film that was joined here.'}</p>
+        </div>
+        <Button size="large" onClick={() => show(tab === 'build' ? 'library' : 'build')} icon={tab === 'build' ? <AppstoreOutlined /> : <PlusOutlined />}>{tab === 'build' ? 'Joined films' : 'Join clips'}</Button>
       </div>
 
-      <Tabs
-        activeKey={tab}
-        onChange={setTab}
-        items={[
-          {
-            key: 'build',
-            label: <span className='text-sm inline-flex items-center gap-1.5'><ToolOutlined /> Build</span>,
-            children: (
-              <BuildTab
-                trackedIds={trackedIds}
-                onQueued={(id) => {
-                  liveRef.current.add(id)
-                  setTrackedIds(prev => [...prev.filter(x => x !== id), id])
-                }}
-                history={history}
-                logsByJob={logsByJob}
-                onDelete={onDelete}
-                refreshHistory={() => { refreshHistory(); setLibraryRefreshKey(k => k + 1) }}
-              />
-            ),
-          },
-          {
-            key: 'library',
-            label: <span className='text-sm inline-flex items-center gap-1.5'><BookOutlined /> Library</span>,
-            children: <LibraryTab onDelete={onDelete} refreshKey={libraryRefreshKey} />,
-          },
-        ]}
-      />
+      <div hidden={tab !== 'build'}>
+        <BuildTab
+          trackedIds={trackedIds}
+          onQueued={(id) => {
+            liveRef.current.add(id)
+            setTrackedIds(prev => [...prev.filter(x => x !== id), id])
+          }}
+          history={history}
+          logsByJob={logsByJob}
+          onDelete={onDelete}
+          refreshHistory={() => { refreshHistory(); setLibraryRefreshKey(k => k + 1) }}
+        />
+      </div>
+      {(seen || tab === 'library') && <div hidden={tab !== 'library'}><LibraryTab onDelete={onDelete} refreshKey={libraryRefreshKey} /></div>}
     </div>
   )
 }

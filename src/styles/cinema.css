@@ -35,3 +35,23 @@ button.strip-frame:focus-visible { outline-offset: -3px; }
 .shot-pic[data-state="processing"] { background: radial-gradient(120% 130% at 0% 100%, rgb(var(--accent-c) / 0.4), transparent 70%), #101015; }
 .shot-pic[data-state="failed"] { background: radial-gradient(120% 130% at 0% 100%, rgb(244 63 94 / 0.4), transparent 70%), #101015; }
 @media (prefers-reduced-motion: reduce) { .film-frames i[data-now] { animation: none; opacity: 0.5; } }
+
+/* ── Combine: the cut ─────────────────────────────────────────────── */
+body:has(.cut-dock) { overflow-x: clip; }
+.cut-dock { --ratio: 1.7778; position: sticky; z-index: 20; top: 10px; transition: top 300ms var(--ease-out); }
+.cut-dock[data-below-nav] { top: calc(var(--nav-bottom) + 8px); }
+.cut-dock .strip { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 26px 40px -26px rgb(0 0 0 / 0.8); }
+.cut-tools { position: absolute; inset: 0 0 auto; display: flex; align-items: center; padding-left: 12px; color: #fff; background: linear-gradient(to bottom, rgb(0 0 0 / 0.75), transparent); }
+.cut-tools b { margin-right: auto; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.cut-tools button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; font-size: 15px; }
+.cut-tools button:disabled { opacity: 0.35; }
+.cut-tools button:focus-visible { outline-offset: -4px; }
+@media (hover: hover) { .cut-tools button:not(:disabled):hover { background: rgb(255 255 255 / 0.22); } }
+.cut-open { display: grid; place-items: center; padding: 0 12px; text-align: center; font-size: 15px; font-weight: 600; background: rgb(255 255 255 / 0.05); }
+@media (prefers-reduced-motion: reduce) { .cut-dock { transition: none; } }
+.cut-pick { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 18px; background: #101015; text-align: left; }
+.cut-pick::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.cut-pick[aria-pressed="true"]::after { box-shadow: inset 0 0 0 4px rgb(var(--accent-c)); }
+@media (hover: hover) { .cut-pick:not([aria-pressed="true"]):hover::after { box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.7); } }
+.cut-pick:focus-visible { outline-offset: -3px; }
+.cut-name { position: absolute; inset: auto 0 0; overflow: hidden; padding: 26px 12px 9px; font-size: 13px; color: #fff; text-overflow: ellipsis; white-space: nowrap; background: linear-gradient(to top, rgb(0 0 0 / 0.85), transparent); }

@@ -1483,11 +1483,13 @@ const AIVideo = () => {
         <h1 className="shrink-0 text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold tracking-tight leading-none text-ink-1">
           {activeKey.startsWith('cinema')
             ? <>One idea, many <span className="serif-accent text-grad">shots</span></>
+            : activeKey === 'combine' ? <>Many clips, one <span className="serif-accent text-grad">film</span></>
             : <>Prompt to <span className="serif-accent text-grad">motion</span></>}
         </h1>
         <p className="mt-3 max-w-md text-base leading-relaxed text-ink-2 lg:mt-0 lg:pb-1">
           {activeKey.startsWith('cinema')
             ? 'Describe the film. It becomes a shot list, every shot is rendered and all of them are joined.'
+            : activeKey === 'combine' ? 'Two to twelve clips, joined into one MP4 on the server.'
             : 'Write a sentence, get a clip. Rendered in the cloud or on the RTX 5090 at my desk.'}
         </p>
       </header>
