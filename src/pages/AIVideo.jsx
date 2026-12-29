@@ -923,6 +923,14 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   )
 }
 
+// A tab whose code is still on its way.
+const TabBones = () => (
+  <div role="status" aria-label="Loading" className="space-y-4">
+    <Bone className="h-56 w-full !rounded-[28px]" />
+    <Bone className="h-40 w-full !rounded-[28px]" />
+  </div>
+)
+
 // ─── Library tab — paginated, no eager video loads ─────────
 const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggleSelect }) => {
   const navigate = useNavigate()
@@ -1519,11 +1527,7 @@ const AIVideo = () => {
               key: 'cinema',
               label: 'Cinema',
               children: (
-                <Suspense fallback={
-                  <div className="py-10 flex items-center justify-center text-ink-3 text-sm">
-                    Loading Cinema…
-                  </div>
-                }>
+                <Suspense fallback={<TabBones />}>
                   <Cinema embedded view="planner" refreshKey={refreshKey} />
                 </Suspense>
               ),
@@ -1532,11 +1536,7 @@ const AIVideo = () => {
               key: 'cinema-library',
               label: 'Cinema Library',
               children: (
-                <Suspense fallback={
-                  <div className="py-10 flex items-center justify-center text-ink-3 text-sm">
-                    Loading Cinema Library…
-                  </div>
-                }>
+                <Suspense fallback={<TabBones />}>
                   <Cinema embedded view="library" refreshKey={refreshKey} />
                 </Suspense>
               ),
