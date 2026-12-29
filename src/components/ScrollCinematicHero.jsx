@@ -25,7 +25,9 @@
 // (full-stack engineer card) lives directly below.
 
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowRightOutlined, RightOutlined, DownOutlined } from '@ant-design/icons'
+import LandingLiquid from './effects/landing/LandingLiquid'
 
 // The first 3 frames of the source mp4 were identical (static intro)
 // and the source carried a small Gemini watermark in the lower-right.
@@ -35,6 +37,7 @@ import { ArrowRightOutlined, RightOutlined, DownOutlined } from '@ant-design/ico
 const FRAME_COUNT       = 117
 const FRAME_PATH        = (i) => `/hero-frames/frame_${String(i).padStart(4, '0')}.webp`
 const FIRST_FRAME       = FRAME_PATH(1)
+const FINISHED_FRAME    = FRAME_PATH(FRAME_COUNT)   // what the landing liquid opens onto
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 const SMALL_SCREEN_PX   = 768
 
@@ -56,6 +59,9 @@ export default function ScrollCinematicHero({
   ctaPrimary   = { label: 'Contact Me',    href: '/contact'  },
   ctaSecondary = { label: 'View Projects', href: '/projects' },
 }) {
+  const rootRef      = useRef(null)
+  const posterRef    = useRef(null)
+  const contentRef   = useRef(null)
   const canvasRef    = useRef(null)
   const framesRef    = useRef([])
   const lastDrawnRef = useRef(-1)
@@ -234,7 +240,7 @@ export default function ScrollCinematicHero({
       const dy = touchStartY - y
       touchStartY = y
       if (!heroOwnsWheel(dy, e.target)) return
-      e.preventDefault()
+      if (e.cancelable) e.preventDefault()
       advance(dy * TOUCH_PER_PX)
     }
 
@@ -251,25 +257,37 @@ export default function ScrollCinematicHero({
 
   return (
     <section
+      ref={rootRef}
       className="relative w-full h-screen bg-[#07070b] overflow-hidden"
       aria-label="Cinematic intro"
     >
-      <img
-        src={FIRST_FRAME}
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover"
-        loading="eager"
-        decoding="async"
-        fetchpriority="high"
-      />
-      {renderMode !== 'fallback' && (
-        <canvas
-          ref={canvasRef}
-          className="absolute inset-0 w-full h-full"
+      <div className="landing-scene absolute inset-0">
+        <img
+          ref={posterRef}
+          src={FIRST_FRAME}
+          alt=""
           aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover"
+          loading="eager"
+          decoding="async"
+          fetchpriority="high"
         />
-      )}
+        {renderMode !== 'fallback' && (
+          <canvas
+            ref={canvasRef}
+            className="absolute inset-0 w-full h-full"
+            aria-hidden="true"
+          />
+        )}
+        <LandingLiquid
+          film={FINISHED_FRAME}
+          rootRef={rootRef}
+          posterRef={posterRef}
+          contentRef={contentRef}
+          progressRef={progressRef}
+          playing={progressPct > 0}
+        />
+      </div>
 
       {/* Overlays — vignette + crimson glow + grain */}
       <div aria-hidden className="absolute inset-0 pointer-events-none"
@@ -289,7 +307,7 @@ export default function ScrollCinematicHero({
 
       {/* Foreground */}
       <div className="relative z-10 h-full w-full grid place-items-center px-6">
-        <div className="max-w-3xl text-center">
+        <div ref={contentRef} className="max-w-3xl text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full
                           border border-white/15 bg-white/[0.04] backdrop-blur-xl
                           text-[10px] font-mono uppercase tracking-[0.3em] text-white/80">
@@ -319,22 +337,22 @@ export default function ScrollCinematicHero({
           </p>
 
           <div className="flex items-center justify-center gap-3 flex-wrap">
-            <a href={ctaPrimary.href}
+            <Link to={ctaPrimary.href}
               className="group inline-flex items-center gap-2 px-5 py-3 rounded-xl
                          bg-rose-500 hover:bg-rose-400 text-white font-semibold text-sm
                          shadow-[0_8px_32px_rgba(244,63,94,0.45)] hover:shadow-[0_12px_44px_rgba(244,63,94,0.6)]
                          transition-all min-h-[44px]">
               {ctaPrimary.label}
               <ArrowRightOutlined className="text-[12px] transition-transform group-hover:translate-x-0.5" />
-            </a>
-            <a href={ctaSecondary.href}
+            </Link>
+            <Link to={ctaSecondary.href}
               className="group inline-flex items-center gap-2 px-5 py-3 rounded-xl
                          border border-white/20 bg-white/[0.04] backdrop-blur-xl
                          text-white/90 hover:text-white hover:border-white/40
                          font-semibold text-sm transition-all min-h-[44px]">
               {ctaSecondary.label}
               <RightOutlined className="text-[10px] opacity-70 transition-transform group-hover:translate-x-0.5" />
-            </a>
+            </Link>
           </div>
         </div>
       </div>
@@ -344,63 +362,65 @@ export default function ScrollCinematicHero({
           page below, scroll all the way to see it"). After completion
           it's the primary CTA (pulsing). Either way the user sees
           there's content beyond the hero from the first paint. */}
-      {renderMode !== 'fallback' && (
-        <div className="absolute bottom-0 left-0 right-0 z-20 pointer-events-none">
-          {/* Soft gradient + chevron stripe at the very bottom edge —
-              peeks the next section's dark obsidian color through so
-              the cinematic appears to fade INTO more content. Pure
-              visual cue, no interactivity. */}
-          <div aria-hidden className="absolute -bottom-px left-0 right-0 h-24 bg-gradient-to-b from-transparent via-[#05050a]/40 to-[#05050a]/80 pointer-events-none" />
+      <div className="absolute bottom-0 left-0 right-0 z-20 pointer-events-none">
+        {/* Soft gradient + chevron stripe at the very bottom edge —
+            peeks the next section's dark obsidian color through so
+            the cinematic appears to fade INTO more content. Pure
+            visual cue, no interactivity. */}
+        <div aria-hidden className="absolute -bottom-px left-0 right-0 h-24 bg-gradient-to-b from-transparent via-[#05050a]/40 to-[#05050a]/80 pointer-events-none" />
 
-          {!videoComplete ? (
-            <div className="relative flex flex-col items-center gap-3 pb-6">
-              <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/70">
-                Scroll to play · {progressPct}%
-              </span>
-              <div className="h-[2px] w-40 bg-white/15 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-rose-500 transition-[width] duration-100"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-              {/* Always-visible "more below" cue. Bounces gently so
-                  it catches the eye without competing with the title. */}
-              <a
-                href="#below"
-                className="pointer-events-auto mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full
-                           bg-black/40 backdrop-blur-md ring-1 ring-white/15
-                           text-white/85 hover:text-white text-[10px] font-mono uppercase tracking-[0.28em]"
-                style={{ animation: 'splatBounce 2.2s ease-in-out infinite' }}
-              >
-                More below
-                <DownOutlined className="text-[10px]" />
-              </a>
-            </div>
-          ) : (
+        {!videoComplete ? (
+          <div className="relative flex flex-col items-center gap-3 pb-6">
+            {renderMode !== 'fallback' && (
+              <>
+                <span className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/70">
+                  Scroll to play · {progressPct}%
+                </span>
+                <div className="h-[2px] w-40 bg-white/15 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-rose-500 transition-[width] duration-100"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </>
+            )}
+            {/* Always-visible "more below" cue. Bounces gently so
+                it catches the eye without competing with the title. */}
             <a
               href="#below"
-              className="pointer-events-auto mx-auto mb-6 flex w-fit flex-col items-center gap-2
-                         text-white hover:text-rose-200 transition-colors"
-              style={{ animation: 'splatBounce 1.6s ease-in-out infinite' }}
+              className="pointer-events-auto mt-1 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full
+                         bg-black/40 backdrop-blur-md ring-1 ring-white/15
+                         text-white/85 hover:text-white text-[10px] font-mono uppercase tracking-[0.28em]"
+              style={renderMode === 'fallback' ? undefined : { animation: 'splatBounce 2.2s ease-in-out infinite' }}
             >
-              <span className="text-[11px] font-mono uppercase tracking-[0.3em]">
-                Continue
-              </span>
-              <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose-500/20 ring-1 ring-rose-400/40">
-                <DownOutlined className="text-base" />
-              </span>
+              More below
+              <DownOutlined className="text-[10px]" />
             </a>
-          )}
+          </div>
+        ) : (
+          <a
+            href="#below"
+            className="pointer-events-auto mx-auto mb-6 flex w-fit flex-col items-center gap-2
+                       text-white hover:text-rose-200 transition-colors"
+            style={{ animation: 'splatBounce 1.6s ease-in-out infinite' }}
+          >
+            <span className="text-[11px] font-mono uppercase tracking-[0.3em]">
+              Continue
+            </span>
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-full bg-rose-500/20 ring-1 ring-rose-400/40">
+              <DownOutlined className="text-base" />
+            </span>
+          </a>
+        )}
 
-          {/* Inline keyframes so we don't need a tailwind config tweak. */}
-          <style>{`
-            @keyframes splatBounce {
-              0%, 100% { transform: translateY(0); }
-              50%      { transform: translateY(6px); }
-            }
-          `}</style>
-        </div>
-      )}
+        {/* Inline keyframes so we don't need a tailwind config tweak. */}
+        <style>{`
+          @keyframes splatBounce {
+            0%, 100% { transform: translateY(0); }
+            50%      { transform: translateY(6px); }
+          }
+        `}</style>
+      </div>
     </section>
   )
 }
