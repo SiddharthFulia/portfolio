@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -750,6 +751,7 @@ export default function Pacman() {
           style={{ imageRendering: 'pixelated', touchAction: 'none' }}
         />
       </div>
+      {status === 'ready' && <StartHint low tap="Press an arrow to start" keys="Press an arrow key to start" />}
     </GameShell>
   )
 }
