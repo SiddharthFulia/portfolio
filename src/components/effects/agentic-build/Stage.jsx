@@ -96,13 +96,13 @@ export default function Stage({ onUnavailable }) {
   return (
     <div className="relative h-full w-full">
       <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex h-11 items-center justify-between gap-3">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex h-11 items-center justify-between gap-2 sm:gap-3">
         {status && (
           <p className="flex min-w-0 items-center font-mono text-[11px] text-ink-2">
             <Link to={`/algorithms/${status.slug}`} className="group pointer-events-auto inline-flex min-h-[44px] shrink-0 items-center gap-1 font-medium text-ink-1 transition-colors hover:text-accent">
               {status.name} <ArrowRightOutlined className="text-[10px] transition-transform group-hover:translate-x-0.5" />
             </Link>
-            <span className="ml-3 min-w-0 truncate">{status.label}{status.counting && <span className="tabular-nums"> {status.placed}/{status.total}</span>}</span>
+            <span className="ml-2 min-w-0 truncate sm:ml-3">{status.label}{status.counting && <span className="tabular-nums"> {status.placed}/{status.total}</span>}</span>
           </p>
         )}
         {status && !calm && (
