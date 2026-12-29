@@ -294,7 +294,7 @@ export default function GameOfLife() {
       if (t - last >= interval) {
         step()
         paint()
-        last = t
+        last = t - ((t - last) % interval) // keep the remainder, or high speeds fall short
       }
       raf = requestAnimationFrame(loop)
     }
@@ -440,7 +440,6 @@ export default function GameOfLife() {
       bestLabel="Population"
       trackBest={false}
       pausedCover={false}
-      level={speed}
       status={running ? 'playing' : gen > 0 ? 'paused' : 'ready'}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
