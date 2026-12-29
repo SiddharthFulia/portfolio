@@ -180,6 +180,12 @@ export function useAutoLoad(options) {
     set({ items, total, added: 0 })
   }, [set])
 
+  // One row has changed.
+  const change = useCallback((which, patch) => {
+    const { id = byId } = opts.current
+    set({ items: now.current.items.map((x) => (id(x) === which ? { ...x, ...patch } : x)) })
+  }, [set])
+
   useEffect(() => {
     if (key == null) return undefined
     const mine = { key, page: 0, batches: 0, dry: 0, busy: false, gone: new Set(), over: new AbortController() }
@@ -216,8 +222,8 @@ export function useAutoLoad(options) {
     ...state,
     busy: key != null && (state.status === 'first' || state.status === 'more' || state.key !== key),
     old: state.key !== key,       // these are still the rows of the list before
-    host, next, refresh, remove, keep,
-  }), [state, key, next, refresh, remove, keep])
+    host, next, refresh, remove, change, keep,
+  }), [state, key, next, refresh, remove, change, keep])
 }
 
 // The same, for lists that are already here in full: shown a part at a time.
@@ -237,7 +243,7 @@ export function useReveal(list, { key = '', step = 24, from } = {}) {
     total: waits || failed ? null : list.length,
     status: waits ? 'first' : failed ? 'error' : n >= list.length ? 'done' : 'idle',
     batches: Math.ceil(items.length / step),
-    busy: loading, old: loading && !waits,
+    busy: loading, old: !!from?.old && !waits,
     next: failed ? from.next : more,
   }
 }

@@ -11,6 +11,7 @@
 //   rows      the rows that are shown, when the page filters what is loaded
 //   layout    'masonry' for cards of different heights (columns from [--cols:n])
 //   how       how new cards come in, see redesign/motion/Arrive
+// A child with data-head is a heading between the cards: drawn, not counted.
 import { Children, forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Arrive, onScreen, play, SPRING } from '../redesign/motion'
 import Button from './Button'
@@ -82,7 +83,8 @@ export default function AutoLoad({
 }) {
   const { status, host, next, batches } = feed
   let count = 0
-  Children.forEach(children, (c) => { if (c) count += 1 })
+  let heads = 0
+  Children.forEach(children, (c) => { if (c) { if ('data-head' in (c.props || {})) heads += 1; else count += 1 } })
   const marker = useRef(null)
   const foot = useRef(null)
   const pressed = useRef(null)
@@ -99,7 +101,7 @@ export default function AutoLoad({
   // Placeholders and cards that are not drawn yet get the height of a real card.
   const measure = () => {
     const el = host.current
-    const card = el?.querySelector(':scope > :not([data-mo-ghost])')
+    const card = el?.querySelector(':scope > :not([data-mo-ghost]):not([data-head])')
     if (!card) return
     card.style.contentVisibility = 'visible' // a card that was never drawn has no height of its own yet
     const high = card.offsetHeight
@@ -167,7 +169,7 @@ export default function AutoLoad({
     target?.focus({ preventScroll: true })
   }, [feed.busy, count, host])
 
-  const all = feed.total ?? null
+  const all = feed.total == null ? null : feed.total - heads
   const local = rows !== feed.items      // the page's own filter is on
   const done = status === 'done' && !feed.old
   const paused = status === 'paused' && !feed.old
