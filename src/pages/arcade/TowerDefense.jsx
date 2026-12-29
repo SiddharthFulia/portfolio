@@ -695,7 +695,7 @@ export default function TowerDefense() {
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Buy tower</div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(6.25rem,1fr))]">
               {TOWER_KEYS.map((k) => {
                 const t = TOWERS[k]
                 const cost = costOf(t.tiers[0])
@@ -707,9 +707,9 @@ export default function TowerDefense() {
                     onClick={() => setSelectedType(k)}
                     className={`rounded-lg border p-2 text-left transition-[border-color,background-color] ${active ? 'border-amber-400 bg-amber-400/10' : 'border-line hover:border-white/30'}`}
                   >
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="w-3 h-3 rounded-full" style={{ background: t.accent }} />
-                      <span className="text-sm font-semibold">{t.name}</span>
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <span className="w-3 h-3 shrink-0 rounded-full" style={{ background: t.accent }} />
+                      <span className="min-w-0 text-[13px] leading-tight font-semibold">{t.name}</span>
                     </div>
                     <div className="text-[10px] text-ink-1/60 leading-tight mb-1">{t.desc}</div>
                     <div className="text-xs text-amber-300 font-bold">{cost}g</div>
