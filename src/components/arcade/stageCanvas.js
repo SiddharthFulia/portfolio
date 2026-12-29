@@ -17,6 +17,7 @@ const MOST = 2.4e6 // pixels: a 4K window must not cost more than it shows
 export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5, redraw } = {}) {
   const [bx, by, bw, bh] = box
   const layers = {}
+  let tiles = {}
   const aim = (g) => {
     const kx = canvas.width / view.w, ky = canvas.height / view.h
     g.setTransform(kx, 0, 0, ky, -view.left * kx, -view.top * ky)
@@ -43,6 +44,21 @@ export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5
       }
       ctx.drawImage(layer.c, view.left, view.top, view.w, view.h)
     },
+    // A small picture of w x h units that repeats: a fillStyle for walls and
+    // floors. It moves with translate().
+    tile(name, w, h, paint) {
+      if (!tiles[name]) {
+        const c = document.createElement('canvas')
+        c.width = Math.ceil(w * canvas.width / view.w)
+        c.height = Math.ceil(h * canvas.height / view.h)
+        const g = c.getContext('2d')
+        g.scale(c.width / w, c.height / h)
+        paint(g)
+        tiles[name] = g.createPattern(c, 'repeat')
+        tiles[name].setTransform(new DOMMatrix().scale(w / c.width, h / c.height))
+      }
+      return tiles[name]
+    },
     stop: () => seen.disconnect(),
   }
   const fit = (later) => {
@@ -62,6 +78,7 @@ export default function stageCanvas(canvas, W, H, { box = [0, 0, W, H], up = 0.5
     view.right = view.left + view.w
     view.bottom = view.top + view.h
     for (const name in layers) layers[name].key = undefined
+    tiles = {}
     aim(canvas.getContext('2d'))
     if (later) redraw?.()
   }

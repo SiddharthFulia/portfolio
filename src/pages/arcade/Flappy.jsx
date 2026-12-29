@@ -19,6 +19,7 @@ import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { drawCloud, drawGlow, pick, wrap } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
 import stageCanvas, { fillStage, shadeSides } from '../../components/arcade/stageCanvas'
 
@@ -409,10 +410,6 @@ export default function Flappy() {
 }
 
 // ── Draw helpers ──
-// The same "random" number for the same n, so scenery needs no memory.
-const pick = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v) }
-const wrap = (v, span) => ((v % span) + span) % span
-
 function drawSky(ctx, view, pal, airtime) {
   const grd = ctx.createLinearGradient(0, view.top, 0, LOGICAL_H - WORLD.groundH)
   grd.addColorStop(0, pal.skyTop); grd.addColorStop(1, pal.skyBot)
@@ -428,10 +425,7 @@ function drawSky(ctx, view, pal, airtime) {
   }
 
   const sunX = LOGICAL_W - 78, sunY = 96
-  const glow = ctx.createRadialGradient(sunX, sunY, 24, sunX, sunY, 210)
-  glow.addColorStop(0, pal.sun); glow.addColorStop(0.18, 'rgba(255,250,220,0.35)'); glow.addColorStop(1, 'rgba(255,250,220,0)')
-  ctx.fillStyle = glow
-  ctx.fillRect(sunX - 210, sunY - 210, 420, 420)
+  drawGlow(ctx, sunX, sunY, 210, '255, 250, 220', 0.75)
   ctx.fillStyle = pal.sun
   ctx.beginPath(); ctx.arc(sunX, sunY, 32, 0, Math.PI * 2); ctx.fill()
 
@@ -441,21 +435,6 @@ function drawSky(ctx, view, pal, airtime) {
     const x = view.left - 130 + wrap((i / count) * span + pick(i) * 60 - airtime * (10 + pick(i + 7) * 14), span)
     drawCloud(ctx, x, 40 + pick(i + 20) * 190, w, pal.cloudA, pal.cloudB)
   }
-}
-
-function drawCloud(ctx, x, y, w, ca, cb) {
-  ctx.fillStyle = cb
-  ctx.beginPath()
-  ctx.arc(x + w * 0.1, y + 7, w * 0.3, 0, Math.PI * 2)
-  ctx.arc(x + w * 0.42, y + 8, w * 0.3, 0, Math.PI * 2)
-  ctx.arc(x + w * 0.74, y + 9, w * 0.24, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = ca
-  ctx.beginPath()
-  ctx.arc(x, y + 2, w * 0.27, 0, Math.PI * 2)
-  ctx.arc(x + w * 0.4, y - 7, w * 0.34, 0, Math.PI * 2)
-  ctx.arc(x + w * 0.76, y + 3, w * 0.25, 0, Math.PI * 2)
-  ctx.fill()
 }
 
 // A row of hills that goes on for ever; `foot` shades them towards the ground.
