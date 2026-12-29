@@ -15,9 +15,8 @@
 // ~50-200ms) so the user doesn't see a hang.
 
 import { useRef, useState } from 'react'
-import { Modal } from 'antd'
 import { notice } from '../../lib/notice'
-import { UploadOutlined, LinkOutlined, ClearOutlined } from '@ant-design/icons'
+import { UploadOutlined, LinkOutlined, CloseOutlined } from '@ant-design/icons'
 import * as THREE from 'three'
 import { GLTFLoader }   from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OBJLoader }    from 'three/examples/jsm/loaders/OBJLoader.js'
@@ -25,10 +24,15 @@ import { STLLoader }    from 'three/examples/jsm/loaders/STLLoader.js'
 import { PLYLoader }    from 'three/examples/jsm/loaders/PLYLoader.js'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
 import MeshViewerCanvas from './MeshViewerCanvas'
+import { Backdrops, FOX, Lighting, SaveAs, StageTools, Surfaces } from './MeshLook'
+import { Button } from '../ui'
+import { Bench, Panel, Stage } from '../vision/Stage'
 import useQueryState from '../../hooks/useQueryState'
+import '../../styles/scene3d.css'
 
 const ACCEPTED = '.glb,.gltf,.obj,.stl,.ply'
-const SUPPORTED_HINT = 'GLB · GLTF · OBJ · STL · PLY'
+const MATERIALS = ['original', 'matte', 'metal', 'glass', 'wireframe', 'normals']
+const LIGHTS = ['city', 'studio', 'sunset', 'night', 'forest', 'none']
 
 // Build a Blob URL out of whatever the user dropped. GLB / GLTF go
 // straight through. The other three are parsed via three.js loaders,
@@ -85,6 +89,7 @@ export default function MeshVisualize() {
   const [pasteUrl, setPasteUrl] = useState('')
   const [loading, setLoading] = useState(false)
   const [over, setOver] = useState(false)
+  const [background, setBackground] = useState('#06060a')
   const fileInputRef = useRef(null)
 
   // Render-side state — kept lean for the viewer. The generator tab has
@@ -94,10 +99,10 @@ export default function MeshVisualize() {
   // + environment + autorotate combo. `viz` prefix avoids collisions
   // with the same-named keys on other tabs.
   const [materialMode, setMaterialMode] = useQueryState('vizMat', 'original', {
-    allowed: ['original', 'matte', 'metal', 'glass', 'wireframe', 'normals'],
+    allowed: MATERIALS,
   })
   const [envPreset, setEnvPreset]       = useQueryState('vizEnv', 'city', {
-    allowed: ['city', 'studio', 'sunset', 'night', 'forest', 'none'],
+    allowed: LIGHTS,
   })
   const [autoRotate, setAutoRotate]     = useQueryState('vizSpin', true, {
     parse: (s) => s === '1', serialize: (v) => v ? '1' : '0',
@@ -114,7 +119,7 @@ export default function MeshVisualize() {
       setGlbUrl(url)
       setSourceLabel(file.name)
     } catch (err) {
-      notice.error(`Failed to load: ${err.message}`)
+      notice.error(`That file could not be opened: ${err.message}`)
     } finally {
       setLoading(false)
     }
@@ -136,7 +141,7 @@ export default function MeshVisualize() {
     const url = pasteUrl.trim()
     if (!url) return
     if (!/^https?:\/\//i.test(url)) {
-      notice.warning('URL must start with http(s)://')
+      notice.warning('The address has to start with http:// or https://')
       return
     }
     // For pasted URLs we trust the extension. If it's not a GLB/GLTF,
@@ -172,166 +177,61 @@ export default function MeshVisualize() {
       untextured: exportUntextured,
       filename: exportUntextured ? 'mesh-clay' : 'mesh',
     })
-    if (!ok) notice.error(`Export to .${format} failed`)
+    if (!ok) notice.error(`Saving as ${format.toUpperCase()} did not work`)
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-      {/* Viewer */}
-      <div className="lg:col-span-3 luxe-card overflow-hidden">
-        <div
-          className="relative w-full"
-          style={{ height: 'min(60vh, 540px)' }}
+    <Bench wide
+      stage={
+        <Stage ratio="16 / 10" className="scene-stage"
           onDragOver={(e) => { e.preventDefault(); setOver(true) }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(e) => { setOver(false); handleDrop(e) }}>
+          onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false) }}
+          onDrop={(e) => { setOver(false); handleDrop(e) }}
+          dock={
+            <>
+              <input ref={fileInputRef} type="file" accept={ACCEPTED} aria-label="Model file" onChange={handleFileInput} className="hidden" />
+              <Button variant="primary" size="large" icon={<UploadOutlined />} loading={loading} onClick={() => fileInputRef.current?.click()}>
+                {glbUrl ? 'Another file' : 'Choose a model'}
+              </Button>
+              {sourceLabel
+                ? (
+                  <span key={sourceLabel} className="mo-rise flex min-w-0 items-center gap-1 text-[15px] font-medium">
+                    <span className="truncate" title={sourceLabel}>{sourceLabel}</span>
+                    <Button variant="ghost" className="!min-h-[44px] !min-w-[44px]" icon={<CloseOutlined />} aria-label="Take the model away" onClick={clear} />
+                  </span>
+                )
+                : <span className="text-[14px] text-ink-2">GLB, GLTF, OBJ, STL or PLY. Or drop one on the picture.</span>}
+            </>
+          }>
           <MeshViewerCanvas
             ref={viewerRef}
-            glbUrl={glbUrl}
+            glbUrl={glbUrl || FOX}
             materialMode={materialMode}
             envPreset={envPreset}
             autoRotate={autoRotate}
-            background="#06060a"
+            background={background}
           />
-          {/* The stage answers while a file is held over it. */}
-          <div aria-hidden className={`absolute inset-3 rounded-xl border-2 border-dashed border-accent pointer-events-none transition-[opacity,transform] duration-200 ${over ? 'opacity-100' : 'opacity-0 scale-95'}`} />
-          {!glbUrl && !loading && (
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="text-center px-6">
-                <p className="text-sm text-ink-2 font-medium mb-1">Drop a mesh file here</p>
-                <p className="text-[11px] text-ink-3 font-mono">{SUPPORTED_HINT}</p>
-              </div>
-            </div>
-          )}
-          {loading && (
-            <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
-              <div className="text-center">
-                <div className="w-8 h-8 mx-auto mb-2 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-                <p className="text-xs text-ink-2">Parsing mesh…</p>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Right rail — file picker, paste URL, render options, exports */}
-      <div className="lg:col-span-2 space-y-3">
-        <div className="luxe-card p-4">
-          <p className="luxe-eyebrow mb-2">Visualize a mesh</p>
-          <p className="text-xs text-ink-2 mb-3">
-            Upload or paste any {SUPPORTED_HINT} file. Renders in the same viewer the generator uses.
-          </p>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={ACCEPTED}
-            onChange={handleFileInput}
-            className="hidden"
-          />
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={loading}
-            className="max-sm:min-h-[44px] w-full inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-semibold rounded-md border border-amber-400/50 bg-amber-500/10 text-accent hover:bg-amber-500/20 disabled:opacity-50">
-            <UploadOutlined /> Choose file
-          </button>
-          <div className="mt-2 flex gap-1.5">
-            <input
-              type="text"
-              value={pasteUrl}
-              onChange={e => setPasteUrl(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handlePaste()}
-              placeholder="https://…/model.glb"
-              className="luxe-input text-xs flex-1 font-mono"
-            />
-            <button
-              onClick={handlePaste}
-              className="max-sm:min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] border border-line hover:border-gray-700 text-ink-2 inline-flex items-center gap-1">
-              <LinkOutlined /> Load
-            </button>
-          </div>
-          {sourceLabel && (
-            <div key={sourceLabel} className="mo-rise mt-3 flex items-center justify-between gap-2 text-[11px] font-mono text-ink-2 border-t border-line pt-2">
-              <span className="truncate" title={sourceLabel}>{sourceLabel}</span>
-              <button
-                onClick={clear}
-                className="text-ink-3 hover:text-rose-brand inline-flex items-center gap-1">
-                <ClearOutlined /> Clear
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Quick render controls — minimal subset for the visualize tab */}
-        {glbUrl && (
-          <div className="mo-unfold luxe-card p-4 space-y-3">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-accent mb-1.5">Material</p>
-              <div data-mo-tabs="frame" className="flex flex-wrap gap-1">
-                {['original', 'matte', 'metal', 'glass', 'wireframe', 'normals'].map(mode => (
-                  <button key={mode} aria-pressed={materialMode === mode}
-                    onClick={() => setMaterialMode(mode)}
-                    className={`max-sm:min-h-[44px] px-2 py-1 rounded text-[10px] font-semibold border ${
-                      materialMode === mode
-                        ? 'border-amber-400/60 bg-amber-500/12 text-accent'
-                        : 'border-line text-ink-2 hover:border-gray-700'
-                    }`}>
-                    {mode}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-accent mb-1.5">Environment</p>
-              <div data-mo-tabs="frame" className="flex flex-wrap gap-1">
-                {['city', 'studio', 'sunset', 'night', 'forest', 'none'].map(preset => (
-                  <button key={preset} aria-pressed={envPreset === preset}
-                    onClick={() => setEnvPreset(preset)}
-                    className={`max-sm:min-h-[44px] px-2 py-1 rounded text-[10px] font-semibold border ${
-                      envPreset === preset
-                        ? 'border-amber-400/60 bg-amber-500/12 text-accent'
-                        : 'border-line text-ink-2 hover:border-gray-700'
-                    }`}>
-                    {preset}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-ink-2">
-              <input type="checkbox" checked={autoRotate} onChange={e => setAutoRotate(e.target.checked)} />
-              Auto-rotate
+          <StageTools viewer={viewerRef} turning={autoRotate} onTurn={() => setAutoRotate(!autoRotate)} onShot={screenshot} />
+          {!glbUrl && <p className="sight-note scene-note">An example</p>}
+          <div aria-hidden className="drop-here" data-on={over || undefined}>Let go to open it</div>
+        </Stage>
+      }
+      panel={
+        <Panel className="gap-6">
+          <Surfaces only={MATERIALS} value={materialMode} onChange={setMaterialMode} />
+          <Lighting only={LIGHTS} value={envPreset} onChange={setEnvPreset} />
+          <Backdrops value={background} onChange={setBackground} />
+          {glbUrl && <SaveAs onExport={exportAs} plain={exportUntextured} setPlain={setExportUntextured} />}
+          <form className="mt-auto" onSubmit={(e) => { e.preventDefault(); handlePaste() }}>
+            <label className="shape-field">From a web address
+              <span className="mt-1.5 flex gap-2">
+                <input type="text" inputMode="url" value={pasteUrl} onChange={e => setPasteUrl(e.target.value)} placeholder="https://site.com/model.glb" className="!mt-0 min-w-0 flex-1" />
+                <Button htmlType="submit" size="large" icon={<LinkOutlined />} disabled={!pasteUrl.trim()}>Open</Button>
+              </span>
             </label>
-
-            {/* Export — same multi-format roundtrip the generator offers,
-                with the Untextured toggle that strips materials before
-                writing for a raw-geometry / 3D-print friendly handoff. */}
-            <div className="pt-2 border-t border-line">
-              <div className="flex items-center justify-between mb-1.5 gap-3 flex-wrap">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-accent">Export as</p>
-                <label className="inline-flex items-center gap-1.5 text-[10px] text-ink-2 cursor-pointer">
-                  <input type="checkbox"
-                    checked={exportUntextured}
-                    onChange={e => setExportUntextured(e.target.checked)} />
-                  Untextured / clay
-                </label>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {['glb', 'obj', 'stl', 'ply'].map(fmt => (
-                  <button key={fmt}
-                    onClick={() => exportAs(fmt)}
-                    className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded border border-emerald-500/40 bg-emerald-500/10 text-ink-1 hover:bg-emerald-500/20">
-                    .{fmt}
-                  </button>
-                ))}
-                <button
-                  onClick={screenshot}
-                  className="max-sm:min-h-[44px] text-[10px] font-semibold px-2 py-1 rounded border border-amber-400/40 bg-amber-500/10 text-accent hover:bg-amber-500/20">
-                  PNG
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+          </form>
+        </Panel>
+      }
+    />
   )
 }

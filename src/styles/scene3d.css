@@ -53,3 +53,57 @@
 .shape-colour:focus-within { box-shadow: 0 0 0 2px var(--accent); }
 
 @media (prefers-reduced-motion: reduce) { .scene-shot img { transition: none; } .scene-build i { animation: none; } }
+
+/* A lamp above the model; it lies on the picture and is not in what you save. */
+.scene-lamp { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(58% 62% at 50% 52%, rgb(150 160 255 / 0.17), rgb(150 160 255 / 0.05) 55%, transparent 78%); mix-blend-mode: screen; }
+
+/* The large view: as high as the window allows */
+.scene-large .sight-stage { height: calc(100vh - 220px); min-height: 420px; }
+.scene-note { bottom: auto; top: 14px; max-width: calc(100% - 240px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .scene-note { top: 66px; max-width: calc(100% - 28px); } }
+
+/* ── How a model is shown ──────────────────────────────────────────── */
+.look-from { position: absolute; left: 50%; bottom: 12px; z-index: 2; display: flex; max-width: calc(100% - 24px); translate: -50% 0; border-radius: 999px; background: rgb(10 10 14 / 0.55); box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16) inset; -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); }
+.look-from .on-stage.sid-btn { padding: 0 13px !important; background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.look-from .on-stage.sid-btn:hover { background: rgb(255 255 255 / 0.14) !important; }
+
+.look-balls { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
+.look-ball.sid-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: auto !important; min-height: 88px; padding: 12px 4px 9px !important; border-radius: 16px !important; box-shadow: none !important; background: rgb(var(--ink-1-c) / 0.045); font-size: 14px; }
+.look-ball.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
+.look-ball.sid-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.look-ball [data-look] { display: block; width: 40px; height: 40px; border-radius: 50%; transition: scale 260ms var(--ease-out); }
+.look-ball:hover [data-look] { scale: 1.1; }
+[data-look="original"] { background: radial-gradient(circle at 34% 28%, #fff4d6 0 6%, #ffb84d 26%, #d8483d 62%, #571a4d); }
+[data-look="matte"] { background: radial-gradient(circle at 36% 30%, #ffffff, #c9ccd6 55%, #7c8090); }
+[data-look="metal"] { background: radial-gradient(circle at 34% 26%, #ffffff 0 7%, transparent 24%), linear-gradient(172deg, #f3f6fb 8%, #7f8a9c 42%, #232a36 50%, #a9b4c6 62%, #4a5363); }
+[data-look="glass"] { background: radial-gradient(circle at 32% 26%, #ffffff 0 7%, transparent 20%), radial-gradient(circle at 66% 76%, #e8fdff 0 8%, transparent 34%), radial-gradient(circle, rgb(130 226 240 / 0.35) 40%, rgb(60 170 200 / 0.85)); }
+[data-look="toon"] { background: radial-gradient(circle at 30% 26%, #ffd0d8 0 14%, #fb7185 15% 58%, #b83253 59%); }
+[data-look="wireframe"] { background: repeating-radial-gradient(circle at 50% 50%, transparent 0 6px, #a78bfa 6px 7.4px), repeating-conic-gradient(#a78bfa 0 5deg, transparent 5deg 30deg); }
+[data-look="normals"] { background: radial-gradient(circle at 50% 50%, rgb(160 160 255 / 0.9), transparent 62%), conic-gradient(from 90deg, #ff7f8f, #a05cff, #3f6bff, #2ec4b6, #8bff7a, #ffd23f, #ff7f8f); }
+[data-look="xray"] { background: radial-gradient(circle, rgb(52 211 153 / 0.12) 30%, rgb(52 211 153 / 0.9)); }
+[data-look="clay"] { background: radial-gradient(circle at 36% 28%, #ffc092, #f97316 48%, #93390a); }
+.look-save.sid-btn { justify-content: flex-start; height: 44px !important; border-radius: 12px !important; font-size: 14px; }
+
+/* ── The five engines, by how long they take ───────────────────────── */
+.engine.sid-btn { display: block; width: 100%; height: auto !important; padding: 11px 14px 12px !important; border-radius: 16px !important; text-align: left; white-space: normal; background: rgb(var(--ink-1-c) / 0.045); box-shadow: none !important; }
+.engine.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
+.engine.sid-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent) !important; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.engine span { white-space: normal !important; }
+.engine-time { display: block; height: 4px; margin-top: 9px; border-radius: 9px; background: rgb(var(--ink-1-c) / 0.1); overflow: hidden; }
+.engine-time i { display: block; height: 100%; border-radius: 9px; background: rgb(var(--ink-1-c) / 0.4); transform-origin: left; }
+.engine[aria-pressed="true"] .engine-time i { background: var(--accent); }
+
+.fine > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; list-style: none; font-size: 16px; font-weight: 600; border-radius: 10px; }
+.fine > summary::-webkit-details-marker { display: none; }
+.fine > summary .anticon { font-size: 13px; transition: rotate 220ms var(--ease-out); }
+.fine[open] > summary .anticon { rotate: 180deg; }
+
+/* An idea to try, inside a sentence */
+.idea { border-radius: 4px; font-weight: 500; color: rgb(var(--ink-1-c)); text-decoration: underline; text-decoration-color: rgb(var(--ink-1-c) / 0.28); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.idea:hover { color: var(--accent); text-decoration-color: var(--accent); }
+.idea:disabled { opacity: 0.5; }
+
+/* A file held over the picture */
+.drop-here { position: absolute; inset: 12px; z-index: 3; display: grid; place-items: center; border-radius: 16px; border: 2px dashed var(--accent); background: rgb(10 10 14 / 0.6); color: #f4f4f6; font-size: 18px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 180ms; }
+.drop-here[data-on] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .look-ball [data-look], .fine > summary .anticon { transition: none; } }

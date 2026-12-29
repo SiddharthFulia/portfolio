@@ -1,0 +1,114 @@
+// How a model is shown and what it can be saved as. Shared by the Model tab
+// (PromptToMesh) and the tab for your own files (MeshVisualize).
+import {
+  AimOutlined, CameraOutlined, CompressOutlined, DownloadOutlined, ExpandOutlined, SyncOutlined,
+} from '@ant-design/icons'
+import { Button, Slider } from '../ui'
+import CategoryRail from '../redesign/ui/CategoryRail'
+import { Toggle } from '../vision/Stage'
+import { BACKGROUND_PRESETS, CAMERA_VIEWS, ENV_PRESETS, MATERIAL_MODES } from './MeshViewerCanvas'
+import foxFile from '../../assets/3d/fox.glb'
+
+// Something to look at while there is no model. The full address, because the
+// viewer reads one that starts with a slash as a file on the backend.
+export const FOX = new URL(foxFile, window.location.href).href
+
+export const Title = ({ children }) => <h3 className="mb-3 text-[16px] font-semibold tracking-tight">{children}</h3>
+
+export function Dial({ label, value, show = value, ...rest }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3 text-[14px] font-medium text-ink-2">
+        <span>{label}</span><span className="tabular-nums text-ink-1">{show}</span>
+      </div>
+      <Slider ariaLabelForHandle={label} value={value} {...rest} />
+    </div>
+  )
+}
+
+/** The surface, as the ball it makes. */
+export function Surfaces({ value, onChange, only }) {
+  return (
+    <div>
+      <Title>Surface</Title>
+      <div className="look-balls">
+        {MATERIAL_MODES.filter((m) => !only || only.includes(m.id)).map((m) => (
+          <Button key={m.id} variant="ghost" className="look-ball" aria-pressed={value === m.id} onClick={() => onChange(m.id)}>
+            <span aria-hidden data-look={m.id} />
+            <span>{m.label}</span>
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function Lighting({ value, onChange, only }) {
+  return (
+    <div>
+      <Title>Light from</Title>
+      <CategoryRail small marks={false} cell={92} label="Light from" value={value} onChange={onChange}
+        options={ENV_PRESETS.filter((e) => !only || only.includes(e.id)).map((e) => ({ key: e.id, label: e.id === 'none' ? 'Lamps' : e.label }))} />
+    </div>
+  )
+}
+
+export function Backdrops({ value, onChange }) {
+  return (
+    <div>
+      <Title>Background</Title>
+      <div className="flex flex-wrap items-center gap-1">
+        {BACKGROUND_PRESETS.map((b) => (
+          <Button key={b.id} variant="ghost" className="sight-paint" aria-label={b.label} title={b.label} aria-pressed={value === b.value} onClick={() => onChange(b.value)}>
+            <span style={{ '--paint': b.value }} />
+          </Button>
+        ))}
+        <label className="shape-colour ml-1 !min-h-[44px]" title="Your own colour">
+          <input type="color" aria-label="Your own colour" value={value} onChange={(e) => onChange(e.target.value)} />Own
+        </label>
+      </div>
+    </div>
+  )
+}
+
+const FORMATS = [
+  { id: 'glb', label: 'GLB', hint: 'everything' },
+  { id: 'obj', label: 'OBJ', hint: 'for Blender' },
+  { id: 'stl', label: 'STL', hint: 'to print' },
+  { id: 'ply', label: 'PLY', hint: 'for scans' },
+]
+export function SaveAs({ onExport, plain, setPlain }) {
+  return (
+    <div>
+      <Title>Save the model</Title>
+      <div className="grid grid-cols-2 gap-2">
+        {FORMATS.map((f) => (
+          <Button key={f.id} className="look-save" icon={<DownloadOutlined />} aria-label={`Save as ${f.label}, ${f.hint}`} onClick={() => onExport(f.id)}>
+            <b>{f.label}</b> <span className="text-ink-2">{f.hint}</span>
+          </Button>
+        ))}
+      </div>
+      <div className="mt-2"><Toggle on={plain} onChange={setPlain}>Without colours, as plain clay</Toggle></div>
+    </div>
+  )
+}
+
+/** The buttons on the picture. Leave a handler out and its button is gone. */
+export function StageTools({ viewer, turning, onTurn, onShot, large, onLarge }) {
+  return (
+    <>
+      <div aria-hidden className="scene-lamp" />
+      <div className="absolute right-3 top-3 z-[2] flex gap-1.5">
+        <Button variant="ghost" className="on-stage" icon={<SyncOutlined spin={turning} />} aria-pressed={turning} aria-label="Turn by itself" title="Turn by itself" onClick={onTurn} />
+        <Button variant="ghost" className="on-stage" icon={<AimOutlined />} aria-label="Back to the middle" title="Back to the middle" onClick={() => viewer.current?.resetCamera()} />
+        {onShot && <Button variant="ghost" className="on-stage" icon={<CameraOutlined />} aria-label="Save a picture" title="Save a picture" onClick={onShot} />}
+        {onLarge && <Button variant="ghost" className="on-stage" icon={large ? <CompressOutlined /> : <ExpandOutlined />} aria-pressed={large} aria-label="Large view" title="Large view" onClick={onLarge} />}
+      </div>
+      <div role="group" aria-label="Look from" className="look-from">
+        {CAMERA_VIEWS.map((v) => (
+          <Button key={v.id} variant="ghost" className="on-stage" onClick={() => viewer.current?.setCameraView(v.id)}>{v.id === 'iso' ? 'Corner' : v.label}</Button>
+        ))}
+      </div>
+    </>
+  )
+}
