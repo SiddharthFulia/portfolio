@@ -609,6 +609,63 @@ const EFFECTS = [
       await page.keyboard.press('ArrowRight')
       ok('the pages simply change', await until(page, () => document.querySelector('.bk-place').textContent.startsWith('Pages 3 and 4')) && await page.locator('.bk-sheet').count() === 0)
     } },
+  { name: 'pour', path: '/projects', watch: '.pour-box canvas',
+    async live(page, ok) {
+      ok('nothing is loaded far from the footer', await page.locator('.pour-box canvas').count() === 0)
+      const to = (p) => page.locator('footer').evaluate((el, p) => { const r = el.getBoundingClientRect(); scrollBy({ top: r.top + r.height * p - innerHeight, behavior: 'instant' }) }, p)
+      // How much of the window is under the surface: the first row of the canvas that is painted right across.
+      const full = () => page.locator('.pour-box canvas').evaluate((c) => new Promise((done) => requestAnimationFrame(() => {
+        const g = document.createElement('canvas').getContext('2d'); g.canvas.width = 8; g.canvas.height = 90
+        g.drawImage(c, 0, 0, 8, 90)
+        const d = g.getImageData(3, 0, 1, 90).data; let row = 0; while (row < 90 && d[row * 4 + 3] < 100) row++
+        const r = c.getBoundingClientRect()
+        done((innerHeight - r.top - (r.height * row) / 90) / innerHeight)
+      })))
+      await page.evaluate(() => { const r = document.querySelector('footer').getBoundingClientRect(); scrollBy({ top: r.top - innerHeight * 0.5, behavior: 'instant' }) })
+      ok('the liquid moves as the footer arrives', await moving(page))
+      await page.waitForTimeout(1500)
+      const low = await full()
+      await to(1)
+      await page.waitForTimeout(2500)
+      const high = await full()
+      ok('scrolling to the end fills it', high > 0.9 && high > low + 0.25, `${low.toFixed(2)} to ${high.toFixed(2)}`)
+      await page.evaluate(() => { const r = document.querySelector('footer').getBoundingClientRect(); scrollBy({ top: r.top - innerHeight * 0.5, behavior: 'instant' }) })
+      await page.waitForTimeout(2500)
+      ok('scrolling back lets it sink', await full() < high - 0.25)
+      await to(1)
+      ok('a link under the liquid works', await follows(page, page.locator('footer a[href="/about"]').first()))
+    },
+    async calm(page, ok) {
+      await show(page.locator('footer'))
+      ok('a still sea, no canvas', await until(page, () => !!document.querySelector('.pour-still')) && await page.locator('.pour canvas').count() === 0)
+    } },
+  { name: 'pond', path: '/osint', watch: '.pond-water',
+    async live(page, ok) {
+      ok('rings run on landing', await moving(page))
+      ok('the headline bends with them and stays real text', await until(page, () => { const h = document.querySelector('h1'); return h.hasAttribute('data-under') && /Start\swith\sa\sclue/.test(h.innerText) }))
+      const field = page.locator('.osint-field input')
+      await field.click()
+      // Between the darkest and the brightest spot where the pointer goes: little in still water, much in a ring.
+      const swell = () => page.locator('.pond-water').evaluate((c) => new Promise((done) => requestAnimationFrame(() => {
+        const g = document.createElement('canvas').getContext('2d'), k = c.width / innerWidth
+        g.canvas.width = 100; g.canvas.height = 60; g.drawImage(c, 890 * k, 100 * k, 100 * k, 60 * k, 0, 0, 100, 60)
+        const d = g.getImageData(0, 0, 100, 60).data, sums = Array.from({ length: 6000 }, (_, i) => d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2])
+        done(Math.max(...sums) - Math.min(...sums))
+      })))
+      let still = await swell()
+      for (let i = 0; i < 60 && still > 60; i++) { await page.waitForTimeout(150); still = await swell() }
+      await page.mouse.move(900, 120)
+      await page.mouse.move(980, 140, { steps: 12 })
+      let drawn = 0
+      for (let i = 0; i < 8; i++) { drawn = Math.max(drawn, await swell()); await page.waitForTimeout(40) }
+      ok('the pointer draws in it', drawn > still + 60, `${still} to ${drawn}`)
+      await field.fill('')
+      await field.type('example.com', { delay: 30 })
+      ok('typing still finds the lookups', await field.inputValue() === 'example.com' && await until(page, () => /4 lookups can answer it/.test(document.querySelector('.osint').textContent)))
+      await field.fill('')
+      ok('a key opens its lookup', await follows(page, page.locator('a.osint-key, .osint-key a').first()))
+    },
+    calm: async (page, ok) => ok('rings in stone, no canvas', await until(page, () => !!document.querySelector('.pond-still')) && await page.locator('.pond canvas').count() === 0) },
   { name: 'workbench', path: '/lab',
     async live(page, ok) {
       const menu = page.locator('[data-nav-menu]'), field = menu.getByRole('textbox', { name: 'Search the Workbench' })
