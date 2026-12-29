@@ -216,27 +216,6 @@ const PALETTES = {
   },
 }
 
-// Mesh keys that represent "artistic" geometry — everything that must be
-// hidden when we take the top-down scan snapshot. The tile grid + finder
-// pattern stays visible. `ground` is a big under-plate that also needs to
-// stay hidden so the QR sits on a clean quiet-zone white background.
-const ARTISTIC_KEYS = new Set([
-  'treeWood', 'treeLeaf',      // Tree Garden voxel tree, Fractal Forest trees
-  'buildingDark', 'buildingLight', // Voxel City towers (both dark towers + light plazas
-                                    // — light plazas are also raised blocks that
-                                    // would occlude the flat scan grid)
-  'crystal',                    // Crystal Cave columns
-  'tattooBloomTower',           // Tattoo Bloom tall silhouette columns
-  'tattooBloomStub',            // Tattoo Bloom mid-height silhouette stubs
-  'tattooFloor',                // Tattoo Bloom raised QR floor cells (dark)
-  'tattooGround',               // Tattoo Bloom flat skin ground (light)
-  'inkReliefQuiet',             // Ink Relief white quiet-zone plane (small — safe under snap either way)
-  'inkReliefModule',            // Ink Relief raised QR pillars (dark data cells)
-  'inkReliefContrast',          // Ink Relief pale contrast discs under low-luminance ink
-  'inkReliefFinder',            // Ink Relief flat finder+alignment+timing tiles
-  'ground',                     // Big fog-tinted under-plate
-])
-
 // A cheap deterministic hash so the same QR + theme produces the same
 // tree jitter / building height every render — flicker-free.
 function hash2(a, b) {
@@ -686,42 +665,6 @@ function buildTreeGardenGroundDressing(matrix, N, palette, season) {
   group.add(im)
   group.userData.fadeMaterials = [tuftMat]
   return group
-}
-
-// Build a small voxel tree — trunk + a puffball crown. Returns a list of
-// { position:[x,y,z], scale:[sx,sy,sz], type:'wood'|'leaf' } items so the
-// caller can push them into the correct InstancedMesh.
-// NOTE: retained for reference; Tree Garden theme now uses
-// buildTreeGardenCentrepiece() for a more realistic result.
-function buildVoxelTree(cx, cz, seed, opts = {}) {
-  const trunkH = 3 + Math.floor(hash2(seed, 1) * 3)     // 3..5 units
-  const crownR = opts.crownR ?? 2.2
-  const parts = []
-  // Trunk
-  for (let y = 0; y < trunkH; y++) {
-    parts.push({ pos: [cx, y + 0.5, cz], scale: [0.6, 1, 0.6], type: 'wood' })
-  }
-  // Crown puff — voxels within a radius around top of trunk.
-  const crownY0 = trunkH
-  const R = Math.ceil(crownR)
-  for (let dy = 0; dy <= R + 1; dy++) {
-    for (let dx = -R; dx <= R; dx++) {
-      for (let dz = -R; dz <= R; dz++) {
-        const dist2 = dx * dx + (dy - 1) * (dy - 1) * 1.4 + dz * dz
-        if (dist2 > crownR * crownR) continue
-        // Skip inner voxels — hollow shell for performance.
-        if (dist2 < (crownR - 1.2) * (crownR - 1.2)) continue
-        // Roughen the outline with the deterministic hash.
-        if (hash2(seed + dx * 7, dy * 13 + dz * 5) < 0.35) continue
-        parts.push({
-          pos: [cx + dx * 0.55, crownY0 + dy * 0.55 + 1.2, cz + dz * 0.55],
-          scale: [0.55, 0.55, 0.55],
-          type: 'leaf',
-        })
-      }
-    }
-  }
-  return parts
 }
 
 // Build a low-poly stylised tree — cone crown on a small trunk. Used by
@@ -1389,7 +1332,7 @@ function rotateImageData90(img) {
 // luminance in an ImageData. Returns { contrast, meanDark, meanLight }
 // on a 0..255 scale. Used for the failure-reason heuristic.
 function measureContrast(img) {
-  const { data, width, height } = img
+  const { data } = img
   let sumDark = 0, cntDark = 0, sumLight = 0, cntLight = 0
   // Sample every 4th pixel to keep the maths fast on 720×720.
   for (let i = 0; i < data.length; i += 16) {

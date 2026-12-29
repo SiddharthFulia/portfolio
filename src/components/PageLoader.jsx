@@ -1,23 +1,9 @@
-// Shared page loader — antd Skeleton on a dark page bg, used as the
-// Suspense fallback for every lazy-loaded route. Replaces the hand-
-// rolled bg-bg pulse blocks with antd's animated shimmer for a
-// nicer "this is loading" feel.
+// Placeholder RouteErrorBoundary shows while it reloads the page after a
+// deploy: antd's shimmer on the page background.
 
 import { Skeleton } from 'antd'
-import ThinkOrb from './loaders/ThinkOrb'
 
-// `variant` lets pages tune what the placeholder looks like — most
-// pages get the default block layout, hero/home gets a centered spin.
-
-export default function PageLoader({ variant = 'page' }) {
-  if (variant === 'home') {
-    return (
-      <div className="w-full h-screen flex items-center justify-center bg-bg">
-        <ThinkOrb state="working" size={64} />
-      </div>
-    )
-  }
-  // Standard page — title + paragraph + grid skeleton on a dark bg.
+export default function PageLoader() {
   return (
     <div className="min-h-screen bg-bg pt-28 px-6 pb-16">
       <div className="max-w-5xl mx-auto space-y-6">

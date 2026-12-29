@@ -135,7 +135,6 @@ const Hero = ({ t }) => {
           as="h1"
           className="text-[length:var(--fs-h1)] font-semibold leading-[1.02] tracking-[-0.035em] text-ink-1"
           text="A window on the *cosmos*"
-          animateOnMount
         />
 
         <Reveal>

@@ -6,6 +6,5 @@
 export { createSentinelSocket } from './socket'
 export { createCameraEncoder } from './encoder'
 export { createCanvasFeed } from './canvasFeed'
-export { loadEvents, buildEventsIndex } from './events'
+export { loadEvents } from './events'
 export { createOverlay } from './overlay'
-export { packFrame, parseFrame } from './framing'

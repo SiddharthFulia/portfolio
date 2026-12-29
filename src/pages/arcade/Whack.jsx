@@ -161,7 +161,6 @@ export default function Whack() {
   const spawnCounter = useRef(0)
   const spawnTimer = useRef(null)
   const tickTimer = useRef(null)
-  const goldenEvery = 15
   const startedAt = useRef(0)
   const pausedAccum = useRef(0)
   const pausedAt = useRef(0)

@@ -15,11 +15,9 @@
 // ~50-200ms) so the user doesn't see a hang.
 
 import { useRef, useState } from 'react'
-import { Modal } from 'antd'
 import { notice } from '../../lib/notice'
 import { UploadOutlined, LinkOutlined, ClearOutlined } from '@ant-design/icons'
 import * as THREE from 'three'
-import { GLTFLoader }   from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OBJLoader }    from 'three/examples/jsm/loaders/OBJLoader.js'
 import { STLLoader }    from 'three/examples/jsm/loaders/STLLoader.js'
 import { PLYLoader }    from 'three/examples/jsm/loaders/PLYLoader.js'

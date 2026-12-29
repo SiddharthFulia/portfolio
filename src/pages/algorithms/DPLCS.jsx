@@ -250,7 +250,6 @@ const activeLinesFor = lineMap(CODE, {
 })
 
 function DPGrid({ A, B, dp, cur }) {
-  const m = A.length, n = B.length
   const cellW = 28, cellH = 24
   const backHit = new Set()
   if (cur?.chosen) cur.chosen.forEach(c => backHit.add(`${c.i}-${c.j}`))

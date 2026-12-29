@@ -28,7 +28,7 @@ export default function PlayerStrip({
           <span className="truncate">{name}</span>
           {thinking && (
             <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-2">
-              <InlineThinkOrb state="solving" aria-label="" /> thinking
+              <InlineThinkOrb state="solving" /> thinking
             </span>
           )}
           {outcome && (

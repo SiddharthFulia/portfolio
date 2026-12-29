@@ -180,7 +180,6 @@ const FaceLab = () => {
       if (!bb) return
 
       const cx = bb.x + bb.width / 2
-      const cy = bb.y + bb.height / 2
 
       ctx.font = `${bb.width * 0.4}px serif`
       ctx.textAlign = 'center'

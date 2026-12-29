@@ -190,7 +190,7 @@ export default function RhythmTap() {
   const startAt = useRef(0)  // performance.now() when track began
   const pausedAt = useRef(0)
   const rafRef = useRef(0)
-  const [tick, setTick] = useState(0)  // triggers re-render each frame
+  const [, setTick] = useState(0)  // triggers re-render each frame
   const laneFlashUntil = useRef([0, 0, 0, 0, 0])
 
   // AudioContext for melody

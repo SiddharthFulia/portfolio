@@ -1,6 +1,6 @@
 // What one frame looks like: sizes, light and camera for a place on the way.
 // Used by the live version and by scripts/photo-spiral.mjs for the stills.
-import { FLARE, LIP, camera, middle, mix, project, smooth, clamp } from './shape.js';
+import { FLARE, LIP, camera, middle, mix, project, smooth } from './shape.js';
 
 // round: pictures per turn. arms: rows that wind down side by side.
 export const PLANS = {
@@ -47,5 +47,3 @@ export function toScreen(m, [x, y, z], width, height) {
     w,
   ];
 }
-
-export { clamp };

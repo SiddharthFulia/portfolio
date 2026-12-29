@@ -171,7 +171,7 @@ export default function Centipede() {
 
     const steps = fixedSteps()
     const loop = (now) => {
-      for (let n = steps(now); n > 0; n--) { f++; if (status === 'playing') step(f) }
+      for (let n = steps(now); n > 0; n--) { f++; if (status === 'playing') step() }
       draw(f)
       rafRef.current = requestAnimationFrame(loop)
     }
@@ -210,7 +210,7 @@ export default function Centipede() {
       }
     }
 
-    const step = (f) => {
+    const step = () => {
       const s = state.current; if (!s) return
       if (s.startCountdown > 0) { s.startCountdown--; return }
 

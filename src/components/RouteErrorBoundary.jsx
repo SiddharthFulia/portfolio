@@ -59,7 +59,6 @@ export default class RouteErrorBoundary extends Component {
         <div className="max-w-3xl mx-auto">
           <SplitHeading
             as="h1"
-            animateOnMount
             text="Something broke *mid-render.*"
             className="text-h2 sm:text-h1 font-bold tracking-tight"
           />

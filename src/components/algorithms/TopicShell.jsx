@@ -1,29 +1,19 @@
 // TopicShell — page layout every /algorithms/:slug uses.
 //
-// Two authoring styles supported (mix freely):
+// The caller drops <VisualiserSection>, <ExplanationBlock>, <MultiLangCode>,
+// <ComplexityTable>, <RealWorldCard>, etc. as children in the order they
+// should appear. TopicShell paints the hero, sidebar, chip bar, and
+// prev/next nav around them.
 //
-//   1. CHILDREN mode (the common one) — the caller drops
-//      <VisualiserSection>, <ExplanationBlock>, <PseudocodeBlock>,
-//      <ComplexityTable>, <RealWorldCard>, etc. as children in the order
-//      they want them to appear. TopicShell paints the hero, sidebar,
-//      chip bar, and prev/next nav around them.
-//
-//      <TopicShell slug="arrays" title="Arrays">
-//        <ExplanationBlock>…</ExplanationBlock>
-//        <VisualiserSection>
-//          <VizPanel>…</VizPanel>
-//          <ControlsPanel>…</ControlsPanel>
-//        </VisualiserSection>
-//        <PseudocodeBlock … />
-//        <ComplexityTable … />
-//        <RealWorldCard>…</RealWorldCard>
-//      </TopicShell>
-//
-//   2. SLOTTED mode — pass named props (`visual`, `controls`,
-//      `explanation`, `pseudocode`, `complexity`, `realWorld`,
-//      `furtherReading`). Kept for the placeholder shells and any
-//      caller that prefers explicit slots. The children region still
-//      renders after the slots.
+//   <TopicShell slug="arrays" title="Arrays">
+//     <ExplanationBlock>…</ExplanationBlock>
+//     <VisualiserSection>
+//       <VizPanel>…</VizPanel>
+//       <ControlsPanel>…</ControlsPanel>
+//     </VisualiserSection>
+//     <ComplexityTable … />
+//     <RealWorldCard>…</RealWorldCard>
+//   </TopicShell>
 //
 // Design rules — bold gradient title, luxe-glass panels, dark + light
 // mode inherit from `#0a0a0e` bg. Mobile: sidebar collapses to a
@@ -111,15 +101,6 @@ export default function TopicShell({
   title,
   intro,
   complexityChip,
-  // Slotted mode
-  visual,
-  controls,
-  explanation,
-  pseudocode,
-  complexity,
-  realWorld,
-  furtherReading = [],
-  // Children mode (preferred)
   children,
 }) {
   const topic = slug ? TOPICS_BY_SLUG[slug] : null
@@ -143,9 +124,6 @@ export default function TopicShell({
       next: i >= 0 && i < TOPICS.length - 1 ? TOPICS[i + 1] : null,
     }
   }, [slug])
-
-  const hasSlottedViz = !!(visual || controls)
-  const hasSlottedBelowFold = !!(explanation || pseudocode || complexity || realWorld || furtherReading?.length)
 
   return (
     <div className="min-h-screen bg-bg text-ink-1 pt-24 pb-16">
@@ -204,53 +182,10 @@ export default function TopicShell({
               )}
             </header>
 
-            {/* Slotted visualiser (if callers use `visual`/`controls`) — split
-                only kicks in at `xl:` so mid-range laptop widths (1024–1279px)
-                keep a full-width single column instead of a clipped rail. */}
-            {hasSlottedViz && (
-              <section
-                aria-label="Interactive visualiser"
-                className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] gap-4 xl:gap-6 mb-8"
-              >
-                <div className="min-w-0">{visual}</div>
-                {controls && (
-                  <aside className="min-w-0">
-                    <div className="xl:sticky xl:top-20">{controls}</div>
-                  </aside>
-                )}
-              </section>
-            )}
-
             {/* Children — the page's freeform body. Sections stack with
                 consistent vertical rhythm. */}
             {children && (
               <Arrive><div className="space-y-6">{children}</div></Arrive>
-            )}
-
-            {/* Slotted below-fold blocks (kept after children so a caller
-                can mix if they really want). */}
-            {hasSlottedBelowFold && (
-              <div className={`space-y-6 ${children ? 'mt-6' : ''}`}>
-                {explanation}
-                {pseudocode}
-                {complexity}
-                {realWorld}
-                {furtherReading?.length > 0 && (
-                  <section className="luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-5 sm:p-6">
-                    <h2 className="text-lg font-bold text-ink-1 mb-3">Further reading</h2>
-                    <ul className="space-y-2">
-                      {furtherReading.map((r, i) => (
-                        <li key={i}>
-                          <a href={r.href} target="_blank" rel="noreferrer noopener"
-                            className="text-[13px] text-accent hover:opacity-80 underline underline-offset-2 decoration-accent/40 hover:decoration-accent transition-opacity">
-                            {r.label}
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-              </div>
             )}
 
             {/* Prev/Next */}

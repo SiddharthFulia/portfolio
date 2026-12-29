@@ -725,7 +725,6 @@ export default function PhysicsLab() {
           {/* Page header — above the canvas on phones and tablets, over it on wide screens */}
           <div className='pointer-events-none relative z-10 px-4 sm:px-8 page-top max-w-3xl'>
             <SplitHeading
-              animateOnMount
               as='h1'
               className='text-h1 font-semibold tracking-tight'
               text='Two pendulums, *infinite outcomes*'

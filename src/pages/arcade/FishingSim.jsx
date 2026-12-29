@@ -158,9 +158,8 @@ export default function FishingSim() {
     } catch { /* quota */ }
   }, [xp, casts, encyclopedia, selectedLure])
 
-  // Derived: which zones + lures are unlocked?
+  // Derived: which zones are unlocked?
   const unlockedZones = useMemo(() => ZONES.filter(z => xp >= (ZONE_UNLOCKS[z.id] ?? 0)), [xp])
-  const unlockedLures = useMemo(() => LURES.filter(l => xp >= l.xpUnlock), [xp])
   const lureObj = useMemo(() => LURES.find(l => l.id === selectedLure) || LURES[0], [selectedLure])
 
   // Which zone is the lure currently in? (based on lureDepth 0..1)
@@ -366,14 +365,13 @@ export default function FishingSim() {
   useEffect(() => {
     const draw = () => {
       renderScene(canvasRef.current, {
-        phase, power, castPower, lureDepth, lureX, fish, biterId, reel, currentZone,
-        zoneUnlocked, unlockedZones,
+        phase, lureDepth, lureX, fish, biterId, unlockedZones,
       })
       rafRef.current = requestAnimationFrame(draw)
     }
     rafRef.current = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(rafRef.current)
-  }, [phase, power, castPower, lureDepth, lureX, fish, biterId, reel, currentZone, zoneUnlocked, unlockedZones])
+  }, [phase, lureDepth, lureX, fish, biterId, unlockedZones])
 
   // ── Actions ──
   const cast = useCallback(() => {
@@ -742,7 +740,7 @@ function renderScene(canvas, state) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   const w = canvas.width, h = canvas.height
-  const { phase, castPower, lureDepth, lureX, fish, biterId, currentZone, zoneUnlocked, unlockedZones } = state
+  const { phase, lureDepth, lureX, fish, biterId, unlockedZones } = state
 
   // Sky
   const skyGrad = ctx.createLinearGradient(0, 0, 0, h * WATER_TOP)

@@ -32,10 +32,9 @@ export function KV({ label, value, mono = false }) {
 }
 
 // KVGrid — the enclosing 2-col grid.
-export function KVGrid({ children, cols = 2 }) {
-  const gridCols = cols === 3 ? 'grid-cols-[auto_1fr_auto_1fr_auto_1fr]' : 'grid-cols-[fit-content(45%)_minmax(0,1fr)]'
+export function KVGrid({ children }) {
   return (
-    <div className={`grid ${gridCols} gap-x-3 gap-y-1.5 items-baseline`}>
+    <div className="grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-3 gap-y-1.5 items-baseline">
       {children}
     </div>
   )

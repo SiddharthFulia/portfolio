@@ -9,7 +9,7 @@
 import { useState, useMemo } from 'react'
 import { Tag, Empty, Modal } from 'antd'
 import {
-  ArrowLeftOutlined, SafetyOutlined, ClockCircleOutlined,
+  ArrowLeftOutlined, SafetyOutlined,
   ThunderboltOutlined, LinkOutlined, PlayCircleOutlined,
   WarningOutlined, KeyOutlined,
 } from '@ant-design/icons'

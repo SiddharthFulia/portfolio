@@ -25,7 +25,7 @@ const renderTex = (src) => {
   }
 }
 
-export default function ComplexityTable({ rows, caption, className = '' }) {
+export default function ComplexityTable({ rows }) {
   const normalized = useMemo(() => {
     if (!rows) return []
     const arr = Array.isArray(rows) ? rows : [rows]
@@ -39,14 +39,11 @@ export default function ComplexityTable({ rows, caption, className = '' }) {
   }, [rows])
 
   return (
-    <div className={`luxe-card rounded-2xl border border-line overflow-hidden ${className}`}>
+    <div className="luxe-card rounded-2xl border border-line overflow-hidden">
       <div className="px-4 sm:px-5 py-3 border-b border-ink-1/[0.06] bg-ink-1/[0.02]">
         <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent">
           Complexity
         </p>
-        {caption && (
-          <p className="text-[11px] text-ink-3 mt-0.5">{caption}</p>
-        )}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">

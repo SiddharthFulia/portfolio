@@ -305,7 +305,7 @@ async function detectErrorBoundary(page) {
 }
 
 // ── Special-case routines ──────────────────────────────────────────
-async function specialQR(page, errors) {
+async function specialQR(page) {
   // The QR page has three top tabs — 2D Editor / 3D Scenes / Tattoo Studio.
   // Iterate them; on 3D Scenes cycle themes × seasons × Iso/Top.
   const clickText = async (text) => {
@@ -336,7 +336,7 @@ async function specialQR(page, errors) {
   await clickText('2D Editor'); await sleep(200)
 }
 
-async function specialPathfinding(page, errors) {
+async function specialPathfinding(page) {
   // Cycle cities × algorithms × click Play/Pause/Reset/Clear/Run All.
   // Selectors are heuristic — we search by visible text.
   // 1) Cycle every city if there's a city Segmented (top of page)
@@ -354,7 +354,7 @@ async function specialPathfinding(page, errors) {
   }
 }
 
-async function specialPhysics(page, errors) {
+async function specialPhysics(page) {
   // Cycle every preset in the top Segmented + press Random seed + Randomise IC.
   const segs = page.locator('.ant-segmented-item-label')
   const N = Math.min(await segs.count(), 20)
@@ -366,7 +366,7 @@ async function specialPhysics(page, errors) {
   }
 }
 
-async function specialChernobyl(page, errors) {
+async function specialChernobyl(page) {
   const segs = page.locator('.ant-segmented-item-label')
   const N = Math.min(await segs.count(), 20)
   for (let i = 0; i < N; i++) { await safeClick(segs.nth(i)); await sleep(80) }
@@ -375,10 +375,8 @@ async function specialChernobyl(page, errors) {
   if (await az5.count()) { await safeClick(az5); await sleep(200) }
 }
 
-async function specialAtoms(page, errors) {
-  // Periodic-table tiles — cycle first 10 element buttons
-  const els = page.locator('button[class*="element"], button[class*="tile"], button:has-text("H"), .element-tile').first()
-  // Fallback: click first 10 buttons on the page
+async function specialAtoms(page) {
+  // Periodic-table tiles — click the first 20 buttons on the page
   const btns = page.locator('button:visible')
   const N = Math.min(await btns.count(), 20)
   for (let i = 0; i < N; i++) { await safeClick(btns.nth(i)); await sleep(80) }
@@ -392,7 +390,7 @@ async function specialAtoms(page, errors) {
   }
 }
 
-async function specialAlgorithm(page, errors) {
+async function specialAlgorithm(page) {
   // Every /algorithms/:slug page mounts StepControls (Play/Pause/Step/Reset)
   // + typically one Segmented view-mode switch + parameter sliders.
   // This is the highest-risk lane (30 brand-new pages). Sweep exercises:
@@ -430,7 +428,7 @@ async function specialAlgorithm(page, errors) {
   }
 }
 
-async function specialOsint(page, errors) {
+async function specialOsint(page) {
   // Just click the first ~15 tool cards. Each fires a fetch that will
   // fail locally (no BE) — that's ok, we're checking for JS crashes only.
   const cards = page.locator('button:visible, [role="button"]:visible')
@@ -439,7 +437,7 @@ async function specialOsint(page, errors) {
 }
 
 // Generic per-page interaction sweep.
-async function sweepControls(page, errors) {
+async function sweepControls(page) {
   const ctrls = await collectControls(page)
   let clicked = 0
   const budget = MAX_CLICKS_PER_PAGE
@@ -592,16 +590,16 @@ async function main() {
           }
           // Do the special interactions FIRST for the crash-prone pages
           stage = 'special-interaction'
-          if (route.special === 'qr')          await specialQR(page, errors)
-          if (route.special === 'pathfinding') await specialPathfinding(page, errors)
-          if (route.special === 'physics')     await specialPhysics(page, errors)
-          if (route.special === 'chernobyl')   await specialChernobyl(page, errors)
-          if (route.special === 'atoms')       await specialAtoms(page, errors)
-          if (route.special === 'osint')       await specialOsint(page, errors)
-          if (route.special === 'algorithm')   await specialAlgorithm(page, errors)
+          if (route.special === 'qr')          await specialQR(page)
+          if (route.special === 'pathfinding') await specialPathfinding(page)
+          if (route.special === 'physics')     await specialPhysics(page)
+          if (route.special === 'chernobyl')   await specialChernobyl(page)
+          if (route.special === 'atoms')       await specialAtoms(page)
+          if (route.special === 'osint')       await specialOsint(page)
+          if (route.special === 'algorithm')   await specialAlgorithm(page)
           // Then a generic sweep of remaining visible controls
           stage = 'generic-sweep'
-          interactions = await sweepControls(page, errors)
+          interactions = await sweepControls(page)
           // Final boundary check — an interaction may have flipped state
           stage = 'final-boundary-check'
           const boundary2 = await detectErrorBoundary(page)

@@ -38,7 +38,6 @@ export default function DifficultySelect({
   customSchema,
   customValues = {},
   onCustomChange,
-  compact = false,
 }) {
   const setCustom = (key, v) => {
     if (!onCustomChange) return
@@ -52,7 +51,7 @@ export default function DifficultySelect({
       <div
         role="tablist"
         aria-label="Difficulty"
-        className={`flex flex-wrap rounded-xl glass-surface p-1 gap-1 ${compact ? '' : 'w-full lg:w-auto'}`}
+        className="flex w-full flex-wrap gap-1 rounded-xl glass-surface p-1 lg:w-auto"
       >
         {modes.map((m) => {
           const active = m === value
