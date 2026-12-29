@@ -7,7 +7,9 @@
 // string, plus a small level editor.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import Stars from '../../components/arcade/Stars'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
@@ -655,11 +657,7 @@ export default function Sokoban() {
                       >
                         <div className="text-lg font-bold text-ink-1">{i + 1}</div>
                         <div className="text-[10px] text-ink-1/50 mb-1">Par {par(i)}</div>
-                        <div className="text-xs">
-                          <span className={s >= 1 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
-                          <span className={s >= 2 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
-                          <span className={s >= 3 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
-                        </div>
+                        <Stars value={s} size={12} />
                       </button>
                     )
                   })}
@@ -713,35 +711,13 @@ export default function Sokoban() {
             </div>
           )}
           {status === 'won' && !showLevelSelect && !showEditor && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-              <div className="text-center">
-                <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
-                  Solved!
-                </div>
-                <div className="text-ink-1/70 mb-1">{moves} moves</div>
-                {levelIdx >= 0 && (
-                  <div className="text-xl mb-3">
-                    <span className={stars[levelIdx] >= 1 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
-                    <span className={stars[levelIdx] >= 2 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
-                    <span className={stars[levelIdx] >= 3 ? 'text-amber-300' : 'text-ink-1/20'}>★</span>
-                  </div>
-                )}
-                <div className="flex gap-2 justify-center">
-                  {levelIdx >= 0 && levelIdx < RAW_LEVELS.length - 1 && (
-                    <button
-                      type="button"
-                      onClick={() => loadLevel(levelIdx + 1)}
-                      className="px-5 py-2 rounded-lg bg-white text-black font-semibold"
-                    >Next level</button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setShowLevelSelect(true)}
-                    className="px-5 py-2 rounded-lg bg-white/10 border border-white/20 text-ink-1 font-semibold"
-                  >Level select</button>
-                </div>
-              </div>
-            </div>
+            <GameOverlay
+              won title="Solved" text={`${moves} moves`}
+              action={levelIdx >= 0 && levelIdx < RAW_LEVELS.length - 1 ? 'Next level' : null} onAction={() => loadLevel(levelIdx + 1)}
+              other="All levels" onOther={() => setShowLevelSelect(true)}
+            >
+              {levelIdx >= 0 && <Stars value={stars[levelIdx] || 0} size={26} />}
+            </GameOverlay>
           )}
         </>
       }
