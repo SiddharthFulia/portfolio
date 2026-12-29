@@ -1,0 +1,126 @@
+/* Shared motion set, the parts that are plain CSS.
+   Keyframes only have a starting point: the end is always the element's own
+   style. Classes are for things that mount because of a click. */
+.mo-cell { position: relative; display: inline-block; clip-path: inset(0 -0.1em); }
+.mo-cell > span:first-child { visibility: hidden; }
+.mo-cell > [data-strip] { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; pointer-events: none; }
+
+.mo-light {
+  position: absolute; z-index: 3; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(var(--accent-c)) 20%, #fff 50%, rgb(var(--accent-c)) 80%, transparent);
+  box-shadow: 0 0 22px 5px rgb(var(--accent-c) / 0.45);
+}
+
+/* The same light, upright: the edge of a before and after wipe. */
+.mo-edge { z-index: 3; width: 2px; background: #fff; box-shadow: 0 0 22px 5px rgb(var(--accent-c) / 0.6); }
+
+/* Steps that depend on each other: a line runs from one to the next, visible in
+   the gaps between the cards. */
+.mo-chain { position: relative; }
+.mo-chain::before { content: ""; position: absolute; z-index: 0; left: 30px; top: 0; bottom: 0; width: 2px; background: rgb(var(--accent-c) / 0.7); transform-origin: 50% 0; animation: mo-rail 600ms cubic-bezier(0.4, 0, 0.3, 1) backwards; }
+
+/* On a progress track: it fills frame by frame, like a strip of film. */
+.mo-frames { -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(4.1667% - 2px), transparent calc(4.1667% - 2px) 4.1667%); mask-image: repeating-linear-gradient(90deg, #000 0 calc(4.1667% - 2px), transparent calc(4.1667% - 2px) 4.1667%); }
+
+/* How far a reader has come down a picture: a sheet with a bright lower edge,
+   placed with an inline translate. */
+.mo-reader { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: translate 500ms cubic-bezier(0.3, 0.6, 0.2, 1); border-bottom: 2px solid rgb(var(--accent-c)); background: linear-gradient(to top, rgb(var(--accent-c) / 0.28), transparent 30%); }
+
+/* The bars of a sound (Wave.jsx). */
+.mo-wave { display: flex; align-items: center; gap: 2px; cursor: pointer; }
+.mo-wave > i { flex: 1 1 0; min-width: 0; border-radius: 99px; background: rgb(var(--ink-3-c) / 0.55); transition: background-color 160ms; }
+.mo-wave > i[data-on] { background: rgb(var(--accent-c)); }
+
+/* A ring that follows a loudness (--loud, 0 to 1, set while a sound plays). */
+.mo-loud { position: relative; }
+.mo-loud::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; opacity: var(--loud, 0); box-shadow: 0 0 0 2px rgb(var(--accent-c)), 0 0 34px rgb(var(--accent-c) / 0.5); transition: opacity 90ms linear; }
+
+/* The blades of the shutter reveal, each a half plane that starts at the middle. */
+.mo-shutter { position: absolute; overflow: hidden; pointer-events: none; }
+.mo-shutter > b { position: absolute; left: 50%; top: 50%; }
+.mo-shutter i { position: absolute; left: calc(var(--r) * -2); top: 0; width: calc(var(--r) * 4); height: calc(var(--r) * 2.2); transform-origin: 50% 0; background: rgb(var(--surface-2-c)); border-top: 1px solid rgb(var(--ink-3-c) / 0.7); }
+
+/* Ring of the iris reveal. */
+.mo-ring { position: absolute; z-index: 3; pointer-events: none; border-radius: 50%; border: 10px dashed var(--mo-hue, var(--accent)); box-shadow: 0 0 40px var(--mo-hue, var(--accent)), inset 0 0 40px var(--mo-hue, var(--accent)); clip-path: circle(56%); }
+
+.mo-fill { position: relative; width: 100%; height: 100%; border-radius: inherit; overflow: hidden; transition: translate 700ms cubic-bezier(0.3, 0.6, 0.2, 1); }
+.mo-fill > span { position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent); }
+
+[data-grow] { transform-origin: 50% 100%; }
+[data-grow="x"] { transform-origin: 0 50%; }
+svg :is([data-grow], [data-pop]) { transform-box: fill-box; }
+svg [data-pop] { transform-origin: center; }
+
+/* The line of a list that is happening right now (a gesture that was seen). */
+.mo-hits > li { transition: translate 260ms var(--ease-out), color 200ms, box-shadow 200ms; }
+.mo-hits > li[data-hit] { translate: 8px 0; color: rgb(var(--ink-1-c)); box-shadow: -10px 0 0 -7px rgb(var(--accent-c)); }
+
+/* Placeholders while a page loads: a light passes over them. */
+.mo-sweep { position: relative; overflow: hidden; }
+.mo-sweep::after { content: ""; position: absolute; inset: 0; translate: -100% 0; background: linear-gradient(100deg, transparent 30%, rgb(var(--ink-1-c) / 0.07) 50%, transparent 70%); animation: mo-sweep 1500ms ease-in-out infinite; }
+@keyframes mo-sweep { to { translate: 100% 0; } }
+
+/* The old answer stays readable, a little back, while the next one is asked. */
+[data-mo-wait] { transition: opacity 200ms; }
+[data-mo-wait="true"] { opacity: 0.45; }
+
+@keyframes mo-rise { from { opacity: 0; translate: 0 12px; } }
+@keyframes mo-unfold { from { opacity: 0; translate: 0 -8px; clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes mo-pop { from { opacity: 0; scale: 0.7; } }
+@keyframes mo-nudge { 20% { translate: -6px 0; } 45% { translate: 5px 0; } 70% { translate: -3px 0; } }
+@keyframes mo-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes mo-unfurl { from { opacity: 0; transform: scaleX(0.05) skewY(-14deg); } 45% { opacity: 1; transform: scaleX(0.9) skewY(7deg); } 75% { transform: scaleX(1.03) skewY(-3deg); } }
+@keyframes mo-from-right { from { opacity: 0; translate: 28px 0; } }
+.mo-rise { animation: mo-rise 360ms var(--ease-out) backwards; }
+.mo-unfold { animation: mo-unfold 340ms var(--ease-out) backwards; }
+.mo-pop { animation: mo-pop 320ms cubic-bezier(0.34, 1.5, 0.64, 1) backwards; }
+/* A flag that catches the wind. */
+.mo-unfurl { transform-origin: 0 50%; animation: mo-unfurl 580ms ease-out backwards; }
+/* For "no": a wrong entry, a failed request. */
+.mo-nudge { animation: mo-nudge 340ms ease-out; }
+/* One line of text that is typed. */
+.mo-type { animation: mo-type 520ms steps(26, end) 60ms backwards; }
+.mo-from-right { animation: mo-from-right 380ms var(--ease-out) backwards; }
+
+.footer-link { transition: color 200ms, translate 260ms var(--ease-out); }
+@media (hover: hover) { .footer-link:hover { translate: 5px 0; } }
+
+/* The panel of the antd tab that was chosen comes from the side. */
+@keyframes mo-pane { from { opacity: 0; translate: 16px 0; } }
+.ant-tabs-tabpane:not(.ant-tabs-tabpane-hidden) { animation: mo-pane 280ms var(--ease-out) backwards; }
+
+html[data-tier="low"] :is(.ant-tabs-tabpane, .mo-rise, .mo-unfold, .mo-pop, .mo-nudge, .mo-type, .mo-from-right, .mo-unfurl) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ant-tabs-tabpane.ant-tabs-tabpane, .mo-rise, .mo-unfold, .mo-pop, .mo-nudge, .mo-type, .mo-from-right, .mo-unfurl { animation: none; }
+  .mo-fill, .mo-reader { transition: none; }
+}
+
+/* A line beside a long list that is drawn as far as you have read, and stops
+   that light up when it reaches them. Runs on the compositor; browsers without
+   scroll timelines show the finished line. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-tier="low"]) :is(.mo-rail, .mo-stop) { animation: mo-rail linear both; animation-timeline: view(block 0% 32%); animation-range: entry-crossing 0% entry-crossing 100%; }
+    .mo-rail { transform-origin: 50% 0; }
+    html:not([data-tier="low"]) .mo-stop { animation-name: mo-stop; animation-range: entry-crossing 0% entry-crossing 700%; }
+  }
+}
+html[data-tier="low"] :is(.mo-chain::before, .mo-sweep::after) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .mo-chain::before, .mo-sweep::after { animation: none; } .mo-hits > li { transition: none; } }
+@keyframes mo-rail { from { transform: scaleY(0); } }
+@keyframes mo-stop { from { transform: scale(0.35); opacity: 0.4; } 60% { transform: scale(1.35); } }
+
+/* A small stack of icons that fans out, and a padlock that lifts its head. */
+.mo-fan > * { transition: translate 320ms var(--ease-spring, cubic-bezier(0.34, 1.4, 0.64, 1)), rotate 320ms var(--ease-out); }
+.mo-unlock { transition: rotate 300ms cubic-bezier(0.34, 1.6, 0.64, 1), translate 300ms var(--ease-out); }
+@media (hover: hover) {
+  .group:hover .mo-fan > :nth-child(1) { translate: -14px 0; rotate: -8deg; }
+  .group:hover .mo-fan > :nth-child(2) { translate: -7px -3px; }
+  .group:hover .mo-fan > :nth-child(3) { rotate: 8deg; }
+  .group:hover .mo-unlock { rotate: -14deg; translate: 0 -2px; }
+}
+
+/* Parts that travel between two pages when a link is followed. */
+html.vt-nav .mo-vt-topic { view-transition-name: mo-topic; }
+html.vt-nav .mo-vt-title { view-transition-name: mo-title; display: inline-block; }
+::view-transition-group(mo-topic), ::view-transition-group(mo-title) { animation-duration: 320ms; animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1); }

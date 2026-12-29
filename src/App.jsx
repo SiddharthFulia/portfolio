@@ -23,6 +23,7 @@ import { installRoutePrefetch } from './lib/routePrefetch';
 import { installPerfTier } from './lib/perfTier';
 import { installScrollPerf } from './lib/scrollPerf';
 import { installGlassGating } from './lib/glassObserver';
+import { installMotion } from './components/redesign/motion';
 import { AI_HOME, LEGACY_AI_PATHS, aiTitle, isAIPath, isChatPath } from './data/aiStudios';
 import AISection from './pages/ai/AISection';
 
@@ -647,6 +648,7 @@ const useSiteTheme = () => {
 const App = () => {
   const mode = useSiteTheme();
   useEffect(() => { installPerfTier(); installScrollPerf(); installGlassGating(); installRoutePrefetch(); }, []);
+  useEffect(installMotion, []);
   return (
     <ConfigProvider theme={{
       algorithm: mode === 'light' ? theme.defaultAlgorithm : theme.darkAlgorithm,
