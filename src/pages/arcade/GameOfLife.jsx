@@ -22,11 +22,19 @@
 //   long-lived colonies visibly saturate over time.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Dropdown } from 'antd'
+import { Pause, Play, Shapes, Shuffle, StepForward, Trash2 } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import fillCanvas from '../../components/arcade/fillCanvas'
+import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { strokeCells } from '../../components/arcade/strokeCells'
+import { useUpright } from '../../components/arcade/turnBoard'
+import useWide from '../../components/arcade/useWide'
 import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import '../../components/arcade/tools.css'
+import './powder/powder.css'
 
 const RULES = [
   { heading: 'What this is', body: 'Conway\'s Game of Life is a zero-player cellular automaton. You seed a starting configuration, and every generation the cells live, die, or spawn according to fixed rules. This is a sim — there\'s no winning or losing.' },
@@ -62,7 +70,7 @@ const LIFE_RULES = [
   { name: 'Seeds B2/S',        birth: [2],    survive: [] },
   { name: "Brian's Brain B2/S/3", birth: [2], survive: [], dying: true },
 ]
-const CELL = 12                    // canvas cell size in CSS pixels
+const FADE = 8                     // generations until the trace of a dead cell is gone
 
 // ── Pattern library ── (dx, dy offsets from the anchor click)
 const PATTERNS = {
@@ -152,10 +160,15 @@ export default function GameOfLife() {
   const aliveRef  = useRef(null)
   const ageRef    = useRef(null)
   const nextRef   = useRef(null)
+  const fadeRef   = useRef(null)    // counts down from FADE where a cell died
+  const roomRef   = useRef(null)    // the size on screen
+  const wide      = useWide()
+  const upright   = useUpright()    // an upright phone shows the grid on its side
   if (!aliveRef.current) {
     aliveRef.current = new Uint8Array(COLS * ROWS)
     ageRef.current   = new Uint16Array(COLS * ROWS)
     nextRef.current  = new Uint8Array(COLS * ROWS)
+    fadeRef.current  = new Uint8Array(COLS * ROWS)
   }
   const drawingRef = useRef(null)   // 'add' | 'erase' | null
   // Cached mouse-over cell — used only for the ghost preview.
@@ -175,56 +188,61 @@ export default function GameOfLife() {
 
   // ── Draw pass ──
   const paint = useCallback(() => {
-    const c = canvasRef.current
-    if (!c) return
-    const ctx = c.getContext('2d')
-    if (!ctx) return
-    const w = c.width, h = c.height
-    ctx.fillStyle = '#0b0b12'
+    const ctx = canvasRef.current?.getContext('2d'), room = roomRef.current
+    if (!ctx || !room) return
+    const { w, h } = room, u = (upright ? h : w) / COLS
+    const night = ctx.createRadialGradient(w * 0.5, h * 0.45, 0, w * 0.5, h * 0.5, w * 0.62)
+    night.addColorStop(0, '#1d2340')
+    night.addColorStop(1, '#0a0c18')
+    ctx.fillStyle = night
     ctx.fillRect(0, 0, w, h)
-
-    // faint grid lines
-    ctx.strokeStyle = 'rgba(255,255,255,0.04)'
-    ctx.lineWidth = 1
-    for (let x = 0; x <= COLS; x++) {
-      ctx.beginPath(); ctx.moveTo(x * CELL + 0.5, 0); ctx.lineTo(x * CELL + 0.5, h); ctx.stroke()
-    }
-    for (let y = 0; y <= ROWS; y++) {
-      ctx.beginPath(); ctx.moveTo(0, y * CELL + 0.5); ctx.lineTo(w, y * CELL + 0.5); ctx.stroke()
+    if (u > 6) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.045)'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      for (let x = u; x < w - 1; x += u) { ctx.moveTo(x, 0); ctx.lineTo(x, h) }
+      for (let y = u; y < h - 1; y += u) { ctx.moveTo(0, y); ctx.lineTo(w, y) }
+      ctx.stroke()
     }
 
-    const alive = aliveRef.current
-    const age   = ageRef.current
-    for (let y = 0; y < ROWS; y++) {
-      for (let x = 0; x < COLS; x++) {
-        const i = y * COLS + x
-        if (!alive[i]) {
-          if (age[i]) { ctx.fillStyle = 'rgba(56, 189, 248, 0.45)'; ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2) } // resting (Brain)
-          continue
-        }
-        const a = age[i]
-        let fill = '#fbbf24'                // <9  gens
-        if (a > 30)      fill = '#e879f9'    // >30 gens
-        else if (a > 8)  fill = '#fb7185'    // 9-30 gens
-        ctx.fillStyle = fill
-        ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2)
+    // All cells of one colour are one path: a full grid stays cheap.
+    const alive = aliveRef.current, age = ageRef.current, fade = fadeRef.current
+    const gap = u > 6 ? Math.max(0.5, u * 0.07) : 0, size = u - gap * 2, round = u > 6 ? u * 0.26 : 0
+    const cells = (color, has) => {
+      ctx.fillStyle = color
+      ctx.beginPath()
+      for (let i = 0; i < alive.length; i++) {
+        if (!has(i)) continue
+        const col = i % COLS, row = (i - col) / COLS
+        const x = (upright ? row : col) * u + gap, y = (upright ? col : row) * u + gap
+        if (round) ctx.roundRect(x, y, size, size, round); else ctx.rect(x, y, size, size)
       }
+      ctx.fill()
     }
+    for (let left = 2; left <= FADE; left += 3) cells(`rgba(139,92,246,${left / FADE * 0.34})`, (i) => !alive[i] && fade[i] > left - 3 && fade[i] <= left)
+    cells('rgba(56,189,248,0.55)', (i) => !alive[i] && age[i])            // resting (Brain)
+    cells('#ffc94d', (i) => alive[i] && age[i] <= 8)
+    cells('#ff7a7f', (i) => alive[i] && age[i] > 8 && age[i] <= 30)
+    cells('#ea7bff', (i) => alive[i] && age[i] > 30)
 
     // Ghost preview of armed pattern at hover cell.
     const hover = hoverRef.current
     if (hover && armedPattern) {
-      ctx.fillStyle = 'rgba(232, 121, 249, 0.35)'
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'
       for (const [dx, dy] of PATTERNS[armedPattern]) {
         let x = hover.x + dx, y = hover.y + dy
         if (wrap) {
           x = ((x % COLS) + COLS) % COLS
           y = ((y % ROWS) + ROWS) % ROWS
         } else if (x < 0 || y < 0 || x >= COLS || y >= ROWS) continue
-        ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2)
+        ctx.fillRect((upright ? y : x) * u + gap, (upright ? x : y) * u + gap, size, size)
       }
     }
-  }, [armedPattern, wrap, COLS, ROWS])
+  }, [armedPattern, wrap, COLS, ROWS, upright])
+
+  const paintRef = useRef(paint)
+  useEffect(() => { paintRef.current = paint }, [paint])
+  useEffect(() => fillCanvas(canvasRef.current, (w, h) => { roomRef.current = { w, h }; paintRef.current() }), [])
 
   // ── Load from ?s= on mount ──
   useEffect(() => {
@@ -251,6 +269,7 @@ export default function GameOfLife() {
     const alive = aliveRef.current
     const age   = ageRef.current
     const next  = nextRef.current
+    const fade  = fadeRef.current
     let pop = 0
     for (let y = 0; y < ROWS; y++) {
       for (let x = 0; x < COLS; x++) {
@@ -277,6 +296,7 @@ export default function GameOfLife() {
           pop++
         } else {
           age[i] = live && lifeRule.dying ? 1 : 0
+          if (live) fade[i] = FADE; else if (fade[i]) fade[i]--
         }
       }
     }
@@ -312,11 +332,8 @@ export default function GameOfLife() {
     const c = canvasRef.current
     if (!c) return null
     const rect = c.getBoundingClientRect()
-    const { clientX, clientY } = e
-    const sx = c.width / rect.width
-    const sy = c.height / rect.height
-    const x = Math.floor(((clientX - rect.left) * sx) / CELL)
-    const y = Math.floor(((clientY - rect.top) * sy) / CELL)
+    const across = (e.clientX - rect.left) / rect.width, down = (e.clientY - rect.top) / rect.height
+    const x = Math.floor((upright ? down : across) * COLS), y = Math.floor((upright ? across : down) * ROWS)
     if (x < 0 || y < 0 || x >= COLS || y >= ROWS) return null
     return { x, y }
   }
@@ -387,6 +404,7 @@ export default function GameOfLife() {
   // ── Buttons ──
   const clearAll = () => {
     aliveRef.current.fill(0)
+    fadeRef.current.fill(0)
     ageRef.current.fill(0)
     setPop(0)
     setGen(0)
@@ -394,6 +412,7 @@ export default function GameOfLife() {
   }
   const randomise = () => {
     const a = aliveRef.current, age = ageRef.current
+    fadeRef.current.fill(0)
     for (let i = 0; i < a.length; i++) {
       a[i] = Math.random() < cfgRef.current.initialDensity ? 1 : 0
       age[i] = a[i] ? 1 : 0
@@ -409,6 +428,7 @@ export default function GameOfLife() {
     aliveRef.current = new Uint8Array(n)
     ageRef.current   = new Uint16Array(n)
     nextRef.current  = new Uint8Array(n)
+    fadeRef.current  = new Uint8Array(n)
     setScale(gridScale)
     setRuleId(ruleVariant)
     randomise()
@@ -430,6 +450,34 @@ export default function GameOfLife() {
   }
 
   const density = ((population / (COLS * ROWS)) * 100).toFixed(1)
+
+  const names = Object.keys(PATTERNS)
+  const run = (
+    <div className="game-tools" data-list style={{ '--cols': wide ? 2 : 5 }}>
+      <Button variant="primary" icon={running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />} onClick={() => setRunning(r => !r)}>{running ? 'Pause' : 'Play'}</Button>
+      <Button icon={<StepForward size={16} aria-hidden="true" />} onClick={stepOnce} disabled={running}>Step</Button>
+      <Button icon={wide && <Shuffle size={16} aria-hidden="true" />} onClick={randomise}>{wide ? 'Random' : 'Mix'}</Button>
+      <Button icon={wide && <Trash2 size={16} aria-hidden="true" />} onClick={clearAll}>Clear</Button>
+      {!wide && (
+        <Dropdown trigger={['click']} placement="top" menu={{ items: names.map((p) => ({ key: p, label: p })), onClick: ({ key }) => setArmed(key) }}>
+          <Button className="!w-full" aria-label="Patterns" icon={<Shapes size={18} aria-hidden="true" />} />
+        </Dropdown>
+      )}
+    </div>
+  )
+  const more = (
+    <>
+      <div className="tool-slider">
+        <div><span>Speed</span><b>{speed} a second</b></div>
+        <Slider min={1} max={30} value={speed} onChange={setSpeed} accent="amber" ariaLabelForHandle="Generations a second" />
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 lg:min-h-0 lg:pb-1">
+          <input type="checkbox" checked={wrap} onChange={e => setWrap(e.target.checked)} className="accent-amber-500" />
+          <span>The edges are joined</span>
+        </label>
+      </div>
+      <div className="game-tools" style={{ '--cols': 1 }}><Button onClick={saveState}>{copied ? 'Link copied' : 'Copy a link to this'}</Button></div>
+    </>
+  )
 
   return (
     <GameShell
@@ -458,92 +506,45 @@ export default function GameOfLife() {
         { key: 'Drag',    label: 'Paint / erase multiple' },
         { key: 'Space',   label: 'Play / pause' },
       ]}
+      extraStats={(
+        <div className="flex flex-col items-start">
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Density</span>
+          <span className="text-xl font-bold tabular-nums text-emerald-300">{density}%</span>
+        </div>
+      )}
+      footer={(
+        <div className="tool-group">
+          {wide && run}
+          {wide && (
+            <div className="game-tools" style={{ '--cols': 2 }}>
+              {names.map((p) => <Button key={p} className="!px-1" variant={armedPattern === p ? 'tonal' : 'secondary'} aria-pressed={armedPattern === p} onClick={() => setArmed(p === armedPattern ? null : p)}>{p}</Button>)}
+            </div>
+          )}
+          {more}
+        </div>
+      )}
     >
-      <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row">
-        {/* Grid */}
-        <div className="flex-1 min-w-0">
-          <div className="relative rounded-xl overflow-hidden border border-line bg-[#0b0b12]">
-            <canvas
-              ref={canvasRef}
-              width={COLS * CELL}
-              height={ROWS * CELL}
-              onContextMenu={(e) => e.preventDefault()}
-              onPointerDown={onPointerDown}
-              onPointerMove={onPointerMove}
-              onPointerUp={onPointerUp}
-              onPointerCancel={onPointerUp}
-              onPointerLeave={onPointerLeave}
-              style={{
-                width: '100%',
-                height: 'auto',
-                display: 'block',
-                cursor: armedPattern ? 'crosshair' : 'cell',
-                touchAction: 'none',
-              }}
-            />
-            {armedPattern && (
-              <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-100 text-xs flex items-center gap-2">
-                <span><span className="font-semibold">{armedPattern}</span>: pick a place</span>
-                <button
-                  type="button"
-                  aria-label="Cancel"
-                  className="grid h-11 w-11 place-items-center -my-2 -mr-2 text-ink-1/80 hover:text-ink-1 text-xl leading-none"
-                  onClick={() => setArmed(null)}
-                >×</button>
-              </div>
-            )}
-          </div>
-
-          {/* Speed + toggles */}
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3 rounded-xl bg-white/5 border border-line">
-              <div className="flex justify-between text-xs text-ink-1/60 mb-1">
-                <span>Speed</span>
-                <span className="text-amber-300 font-mono">{speed} gen/s</span>
-              </div>
-              <Slider min={1} max={30} value={speed} onChange={setSpeed} accent="amber" />
-            </div>
-            <div className="p-3 rounded-xl bg-white/5 border border-line flex items-center gap-3 text-sm">
-              <label className="flex min-h-11 items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={wrap} onChange={e => setWrap(e.target.checked)} className="accent-fuchsia-500" />
-                <span>Wraparound edges</span>
-              </label>
-              <div className="ml-auto text-xs text-ink-2">Density <span className="text-emerald-300 font-mono">{density}%</span></div>
-            </div>
-          </div>
-        </div>
-
-        {/* Side panel */}
-        <div className="w-full lg:w-72 shrink-0 space-y-3">
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Simulation</div>
-            <div className="game-tools">
-              <Button variant={running ? 'danger' : 'primary'} onClick={() => setRunning(r => !r)}>{running ? 'Pause' : 'Play'}</Button>
-              <Button onClick={stepOnce}>One step</Button>
-              <Button onClick={randomise}>Random</Button>
-              <Button onClick={clearAll}>Clear</Button>
-              <Button className="col-span-2" onClick={saveState}>{copied ? 'Link copied' : 'Copy a link to this state'}</Button>
-            </div>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Pattern library</div>
-            <div className="game-tools">
-              {Object.keys(PATTERNS).map((p) => (
-                <Button key={p} variant={armedPattern === p ? 'tonal' : 'secondary'} aria-pressed={armedPattern === p} onClick={() => setArmed(p === armedPattern ? null : p)}>{p}</Button>
-              ))}
-            </div>
-            <p className="mt-2 text-sm text-ink-2">
-              Pick a pattern, then the place on the grid.
+      <div className="stage-col tool-stage">
+        <div className="stage-board">
+          <canvas
+            ref={canvasRef}
+            aria-label="The grid of cells"
+            onContextMenu={(e) => e.preventDefault()}
+            onPointerDown={onPointerDown}
+            onPointerMove={onPointerMove}
+            onPointerUp={onPointerUp}
+            onPointerCancel={onPointerUp}
+            onPointerLeave={onPointerLeave}
+            style={{ ...(upright ? fitBoard(ROWS, COLS) : fitBoard(COLS, ROWS)), cursor: armedPattern ? 'crosshair' : 'cell', touchAction: 'none' }}
+          />
+          {armedPattern && (
+            <p className="board-note" style={{ pointerEvents: 'auto' }}>
+              {armedPattern}: pick a place
+              <Button variant="subtle" className="!ml-2" onClick={() => setArmed(null)}>Cancel</Button>
             </p>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">About</div>
-            Rule in play: <span className="text-amber-300">{lifeRule.name}</span> — B is the neighbour count that brings a cell to life, S the counts that keep it alive.
-            Older colonies redden then turn fuchsia as their ages accrue.
-          </div>
+          )}
         </div>
+        {!wide && <div className="tool-dock">{run}</div>}
       </div>
     </GameShell>
   )
