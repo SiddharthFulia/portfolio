@@ -33,7 +33,6 @@ function bfsSteps(start) {
   visited.add(start)
   const steps = []
   const order = []
-  const queueStates = [[start]]
 
   while (queue.length > 0) {
     const node = queue.shift()

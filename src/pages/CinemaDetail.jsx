@@ -237,7 +237,6 @@ export default function CinemaDetail() {
     accentClass="text-ink-1"
     backTo="/ai/video?tab=cinema"
     getStatus={getCinemaStatus}
-    idKey="projectId"
     workerOf={() => null}
     hideLogs
     renderOutput={(job) => <CinemaOutput job={job} />}

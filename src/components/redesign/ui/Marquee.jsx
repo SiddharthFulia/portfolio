@@ -2,11 +2,10 @@
 // the page does, so it never moves next to something being read.
 //
 // <Marquee items={["React", "Three.js", "WebAssembly", "RabbitMQ", "ComfyUI"]} />
-// <Marquee items={logos} renderItem={(l) => <img src={l.src} alt={l.alt} className="h-6" />} />
 import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "framer-motion";
 import { useRef } from "react";
 
-export default function Marquee({ items, renderItem, baseVelocity = -2, className = "", separator = "✦" }) {
+export default function Marquee({ items, baseVelocity = -2, className = "" }) {
   const reduce = useReducedMotion();
   const root = useRef(null);
   const { scrollYProgress } = useScroll({ target: root, offset: ["start end", "end start"] });
@@ -18,8 +17,8 @@ export default function Marquee({ items, renderItem, baseVelocity = -2, classNam
     <>
       {items.map((it, i) => (
         <span key={i} className="flex items-center gap-10 pr-10">
-          {renderItem ? renderItem(it) : <span>{it}</span>}
-          <span aria-hidden className="text-accent/70 text-[0.5em]">{separator}</span>
+          <span>{it}</span>
+          <span aria-hidden className="text-accent/70 text-[0.5em]">✦</span>
         </span>
       ))}
     </>

@@ -17,16 +17,10 @@
  *   - No hover-lift (translateY). Hover changes border colour only.
  *   - Brand-restricted palette: amber primary, cyan secondary, rose
  *     for danger/alerts, emerald for success. No fuchsia / violet
- *     anywhere outside legacy keyframes.
+ *     anywhere.
  *   - 8px border-radius (rounded-lg), never 9999 on rectangles.
  *   - Ambient orbs are now no-ops (kept as classes so old wrappers
  *     don't break, but they render nothing visible).
- *   - Keep the keyframes (shader-hero-*, luxe-ripple-*) since some
- *     pages reference them; they don't fire by default.
- *
- * Migration is opt-out: legacy pages that explicitly want the old
- * loud chrome can wrap themselves in `.legacy-luxe` (intentionally
- * undefined — no escape hatch, no exceptions).
  * =================================================================== */
 
 /* Dual-theme rebind (Dec 2026, pass 2): every --luxe-* colour resolves
@@ -38,7 +32,6 @@
 [data-theme="dark"],
 [data-theme="light"] {
   /* Backgrounds */
-  --luxe-bg-deep:     rgb(var(--bg-c));
   --luxe-bg-base:     rgb(var(--bg-c));
   --luxe-bg-elevated: rgb(var(--surface-1-c));
 
@@ -56,13 +49,7 @@
      in a Status pill (rose/emerald). */
   --luxe-accent:        rgb(var(--accent-c));
   --luxe-accent-hi:     rgb(var(--accent-c) / 0.85);
-  --luxe-accent-soft:   rgb(var(--accent-c) / 0.6);
   --luxe-accent-on:     rgb(var(--accent-ink-c));
-  --luxe-accent-glow:   transparent;  /* removed — kept for back-compat */
-
-  --luxe-cyan:          #22d3ee;
-  --luxe-emerald:       #34d399;
-  --luxe-rose:          #fb7185;
 
   /* Borders — hairline, low contrast. */
   --luxe-border:       var(--line);
@@ -71,24 +58,9 @@
   /* Geometry + motion */
   --luxe-radius:       8px;
   --luxe-radius-lg:    12px;
-  --luxe-radius-pill:  9999px;
   --luxe-easing:       cubic-bezier(0.4, 0, 0.2, 1);
   --luxe-dur-fast:     120ms;
   --luxe-dur-base:     180ms;
-  --luxe-dur-slow:     280ms;
-
-  /* Blur strengths — kept as variables for back-compat; new chrome
-     doesn't use them (flat aesthetic). */
-  --luxe-blur-sm:  0px;
-  --luxe-blur-md:  0px;
-  --luxe-blur-lg:  0px;
-}
-
-/* ── Page stage ─────────────────────────────────────────────────── */
-.luxe-stage {
-  position: relative;
-  background: var(--luxe-bg-base);
-  isolation: isolate;
 }
 
 /* ── Glass surfaces — now opaque, no blur ──────────────────────── */
@@ -106,19 +78,16 @@
 }
 
 /* ── Luxe-glass — refractive Apple/iOS-style surface ────────────── */
-/* Uses the <GlassFilter/> SVG mounted at the app root (id=luxe-glass-filter).
-   Combined with backdrop-blur + saturate this reads as actual glass, not
-   flat frosted plastic. `-webkit-` prefix keeps Safari happy.
+/* Backdrop-blur + saturate read as actual glass, not flat frosted plastic.
+   `-webkit-` prefix keeps Safari happy.
 
    PERF (2026-09-13):
    - Blur dropped 14px → 8px (visually near-identical, ~45% cheaper to
      composite on every scroll frame — backdrop-filter cost scales
      roughly linearly with blur radius).
-   - SVG `url(#luxe-glass-filter)` displacement removed from the default
-     backdrop stack — it forced every scroll frame to re-run turbulence
+   - The SVG displacement filter is gone from the backdrop stack: it forced every scroll frame to re-run turbulence
      + displacement on the compositor. The visual delta is invisible on
-     dark backgrounds but the cost is huge. Kept opt-in via
-     `.luxe-glass-refractive` for hero surfaces that truly need it.
+     dark backgrounds but the cost is huge.
    - `contain: paint layout` + `transform: translateZ(0)` promote each
      glass panel to its own compositor layer so scrolling doesn't
      re-paint the entire page behind it — the browser reuses the cached
@@ -159,15 +128,6 @@
     0 10px 28px rgba(20, 18, 24, 0.14);
 }
 
-/* Opt-in refractive variant — for hero / one-off surfaces that genuinely
-   need SVG displacement (Home hero, luxury landing chrome). Add both
-   classes on the same element:  `<div class="luxe-glass luxe-glass-refractive">`
-   so nothing else has to change. */
-.luxe-glass-refractive {
-  backdrop-filter: url(#luxe-glass-filter) blur(10px) saturate(160%);
-  -webkit-backdrop-filter: blur(10px) saturate(160%);
-}
-
 /* Softer variant — for chrome that sits on top of hero video / imagery
    where full glass would over-distort. Same class, no displacement.
    Blur dropped 20px → 10px. */
@@ -182,27 +142,6 @@
   transform: translateZ(0);
 }
 
-/* ── Scroll performance helpers ─────────────────────────────────
-   Apply `.scroll-perf-panel` on any large panel that lives below the
-   fold or in a long scrolling grid (cards on /codex, /algorithms,
-   /projects). The browser skips paint + layout for off-screen
-   subtrees, which massively reduces scroll cost on pages with 30-50
-   cards.
-
-   `contain-intrinsic-size` reserves layout space so the scrollbar
-   thumb doesn't jitter as panels enter/leave the viewport. Tune
-   per-page if the cards are notably taller than the default. */
-.scroll-perf-panel {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 280px;
-}
-
-/* Larger reserved size for pages with tall cards (Projects, Codex). */
-.scroll-perf-card-lg {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 420px;
-}
-
 /* Reduce blur / drop backdrop-filter on the mobile viewport where the
    fill-rate cost is prohibitive on mid-range Android GPUs. Visual
    delta is minimal — bg-opacity carries the glass read. */
@@ -212,11 +151,6 @@
     backdrop-filter: blur(4px) saturate(120%);
     -webkit-backdrop-filter: blur(4px) saturate(120%);
   }
-  .luxe-glass-refractive {
-    /* Drop SVG displacement on mobile — never worth the cost. */
-    backdrop-filter: blur(6px) saturate(130%);
-    -webkit-backdrop-filter: blur(6px) saturate(130%);
-  }
 }
 
 /* Users who enabled OS reduce-transparency (Safari 17+, WebKit 616+)
@@ -224,109 +158,26 @@
    the media query. */
 @media (prefers-reduced-transparency: reduce) {
   .luxe-glass,
-  .luxe-glass-soft,
-  .luxe-glass-refractive {
+  .luxe-glass-soft {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: var(--luxe-surface);
   }
 }
 
-/* ── Fixed navbar — layerise so scroll doesn't repaint the page ────
-   The .header rule in index.css positions the top nav `absolute top-0`
-   and Navbar.jsx flips it to `bg-gray-950/80 backdrop-blur-md` on the
-   dark routes. Without a layer boundary, every scroll frame invalidates
-   the entire page behind that translucent strip (because the browser
-   has to re-blur it against the new content). Forcing it into its own
-   compositor layer means the layer's bitmap is cached and only the
-   Y-offset moves — much cheaper. */
+/* Goes with .header in index.css: no page uses it, the details of the code
+   editor's suggestions do. */
 .header {
   transform: translateZ(0);
   will-change: transform;
   contain: layout style;
 }
 
-/* Glow-on-hover border — no-op'd. */
-.glass-card-glow { position: relative; }
-.glass-card-glow::before { content: none; }
-.glass-card-glow:hover::before { display: none; }
-
-/* ── Hero text — solid colours, no clip-text gradients ────────── */
-.luxe-title {
-  color: var(--luxe-fg);
-  letter-spacing: -0.015em;
-}
-.luxe-title-iridescent {
-  color: var(--luxe-fg);
-  letter-spacing: -0.015em;
-  animation: none;
-}
-@keyframes luxe-shift {
-  /* kept for back-compat — body unused now */
-  0%, 100% { background-position: 0% 50%; }
-  50%      { background-position: 100% 50%; }
-}
-
-/* ── Pills ─────────────────────────────────────────────────────── */
-.luxe-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: var(--luxe-radius);
-  background: var(--luxe-surface);
-  border: 1px solid var(--luxe-border);
-  color: var(--luxe-fg-muted);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.luxe-cta {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border: 1px solid var(--luxe-accent);
-  border-radius: var(--luxe-radius);
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--luxe-accent-on);
-  background: var(--luxe-accent);
-  cursor: pointer;
-  transition: background var(--luxe-dur-fast) var(--luxe-easing),
-              border-color var(--luxe-dur-fast) var(--luxe-easing);
-}
-.luxe-cta:hover  { background: var(--luxe-accent-hi); border-color: var(--luxe-accent-hi); }
-.luxe-cta:active { background: var(--luxe-accent-soft); }
-
 /* Press feedback — kept but neutered (no scale transform). */
 .luxe-press { transition: opacity var(--luxe-dur-fast) var(--luxe-easing); }
 .luxe-press:active { opacity: 0.85; }
 
-/* ── Ambient blobs — no-op'd ───────────────────────────────────── */
-.luxe-blob { display: none !important; }
-@keyframes luxe-blob-drift {
-  0%   { transform: translate(0%,   0%)  scale(1); }
-  50%  { transform: translate(-6%, 8%)   scale(1.15); }
-  100% { transform: translate(8%,  -6%)  scale(0.95); }
-}
-
-/* ── Section dividers — flat hairline ──────────────────────────── */
-.luxe-divider {
-  height: 1px;
-  background: var(--luxe-border);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .luxe-blob,
-  .luxe-title-iridescent {
-    animation: none !important;
-  }
-  .luxe-cta,
   .luxe-press {
     transition: none !important;
   }
@@ -335,41 +186,6 @@
   .luxe-glass {
     transition: none !important;
   }
-}
-
-/* ── Shader hero overlay animations ────────────────────────────── */
-@keyframes shader-hero-fade-in-down {
-  from { opacity: 0; transform: translateY(-20px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes shader-hero-fade-in-up {
-  from { opacity: 0; transform: translateY(30px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes shader-hero-gradient-shift {
-  0%   { background-position: 0% 50%; }
-  50%  { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-.shader-hero-fade-in-down { animation: shader-hero-fade-in-down 0.6s ease-out forwards; }
-.shader-hero-fade-in-up   { animation: shader-hero-fade-in-up   0.6s ease-out forwards; opacity: 0; }
-.shader-hero-delay-200    { animation-delay: 0.1s; }
-.shader-hero-delay-400    { animation-delay: 0.2s; }
-.shader-hero-delay-600    { animation-delay: 0.3s; }
-.shader-hero-delay-800    { animation-delay: 0.4s; }
-.shader-hero-gradient     { animation: none; background-size: 100% 100%; }
-@media (prefers-reduced-motion: reduce) {
-  .shader-hero-fade-in-down,
-  .shader-hero-fade-in-up,
-  .shader-hero-gradient {
-    animation: none !important;
-    opacity: 1 !important;
-  }
-}
-
-@keyframes luxe-ripple-keyframes {
-  0%   { transform: scale(0.5); opacity: 0.6; }
-  100% { transform: scale(2);   opacity: 0;   }
 }
 
 /* Category hues as readable TEXT: a pastel on the dark theme, a deep shade on
@@ -489,20 +305,6 @@
   color: var(--luxe-fg-muted);
 }
 
-.luxe-section-title {
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--luxe-fg);
-  line-height: 1.15;
-}
-
-.luxe-body-muted {
-  color: var(--luxe-fg-muted);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
 /* ── Skeleton ────────────────────────────────────────────────── */
 .luxe-skeleton {
   position: relative;
@@ -530,10 +332,6 @@
 /* Kept the class names because dozens of pages import them. Output
    is a single brand colour, not the rainbow clip-text trick. */
 .gradient-text-amber {
-  color: var(--luxe-fg);
-  letter-spacing: -0.01em;
-}
-.gradient-text-cyan {
   color: var(--luxe-fg);
   letter-spacing: -0.01em;
 }
@@ -565,13 +363,6 @@
   align-items: center;
   justify-content: center;
 }
-
-/* ── shadow-glow helpers (legacy) — now no-op ─────────────────── */
-/* Old code uses `shadow-glow` as a Tailwind extension. We don't
-   define it as a Tailwind utility any more; if it shows up inline
-   the browser just ignores it. This rule explicitly nukes any
-   element trying to use it via direct class. */
-.shadow-glow { box-shadow: none !important; }
 
 /* ── h-ramp typography helpers (used by design-system v2 pages) ── */
 .text-h1 {
@@ -605,10 +396,9 @@
 .border-line-strong  { border-color: var(--luxe-border-hi); }
 .hover\:border-line-strong:hover { border-color: var(--luxe-border-hi); }
 
-/* (The old body.theme-light patch layer was deleted — the theme now
-   flips at the token level: --luxe-* and the Tailwind semantic colours
-   all resolve through the channels in tokens.css, so no per-class
-   !important overrides are needed.) */
+/* The theme flips at the token level: --luxe-* and the Tailwind semantic
+   colours all resolve through the channels in tokens.css, so no per-class
+   !important overrides are needed. */
 
 /* ── Mobile viewport height fix ───────────────────────────────
    Tailwind's `h-screen` compiles to `100vh` which on mobile ignores the
@@ -619,7 +409,6 @@
 @supports (height: 100dvh) {
   .h-screen     { height: 100dvh; }
   .min-h-screen { min-height: 100dvh; }
-  .max-h-screen { max-height: 100dvh; }
 }
 
 /* ── Button + label visibility (site-wide) ──────────────────────
@@ -1019,33 +808,6 @@ button:focus-visible:not(:disabled) {
   .ant-slider-handle.ant-slider-handle-dragging {
     scale: none;
   }
-}
-
-/* ── Event log / comment list containers (site-wide) ─────────────
-   The user reported the Chernobyl event log rows stopping short of
-   the container's right edge. Root cause: some log rows lacked
-   `flex-1 min-w-0 break-words` on the text cell, so long strings
-   were left-hugged inside a naturally-shrinking span. This helper
-   class enforces full-width rows for any `<ul>` / `<ol>` marked as
-   a log — use `.sid-log` on the list, `.sid-log-row` on each row,
-   `.sid-log-text` on the text cell.
-
-   Existing usage patterns (Chernobyl, Atoms) already ship the full
-   `w-full flex items-start gap-… flex-1 min-w-0 break-words` chain
-   directly; this class is for future / hand-rolled log lists so
-   they don't repeat the bug. */
-.sid-log { width: 100%; list-style: none; padding: 0; margin: 0; }
-.sid-log-row {
-  width: 100%;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-.sid-log-text {
-  flex: 1 1 0%;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
 }
 
 /* End of luxe.css */

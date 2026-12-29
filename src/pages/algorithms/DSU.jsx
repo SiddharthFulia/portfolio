@@ -95,7 +95,6 @@ function layoutForest(parent) {
     return children[r].reduce((sum, c) => sum + measure(c), 0)
   }
   function place(r, xOff, depth) {
-    const w = measure(r) * H_GAP
     let cur = xOff
     const kidsPositioned = children[r].map(c => {
       const cw = measure(c) * H_GAP

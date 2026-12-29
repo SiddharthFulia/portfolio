@@ -88,7 +88,6 @@ function layoutTree(node) {
   const measured = measure(node)
   const positions = []
   function place(n, xOffset, depth) {
-    const totalW = n.w * H_GAP
     let cursor = xOffset
     const positioned = []
     for (const c of n.children) {

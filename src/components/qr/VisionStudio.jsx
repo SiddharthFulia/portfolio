@@ -185,7 +185,7 @@ function toastForError(err) {
 }
 
 // ─── Main component ────────────────────────────────────────────────────
-export default function VisionStudio({ onApplyStyle, currentPayload }) {
+export default function VisionStudio({ onApplyStyle }) {
   const [file, setFile]           = useState(null)
   const [preview, setPreview]     = useState('')
   const [analyzing, setAnalyzing] = useState(false)

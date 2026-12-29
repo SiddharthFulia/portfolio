@@ -73,7 +73,6 @@ export default function JobLogsAgentPlan({
   status,           // outer job status: 'queued' | 'processing' | 'completed' | 'failed' | ...
   progressMessage,  // optional headline from BE
   error,            // optional outer error
-  pollIntervalMs = 1500,
 }) {
   const [logs, setLogs] = useState([])
   const sinceRef = useRef(0)
@@ -117,7 +116,7 @@ export default function JobLogsAgentPlan({
     const terminal = status === 'completed' || status === 'failed'
     tick()
     if (!terminal) {
-      timerRef.current = setInterval(tick, pollIntervalMs)
+      timerRef.current = setInterval(tick, 1500)
     }
 
     return () => {
@@ -127,7 +126,7 @@ export default function JobLogsAgentPlan({
         timerRef.current = null
       }
     }
-  }, [lane, jobId, status, pollIntervalMs])
+  }, [lane, jobId, status])
 
   const tasks = useMemo(() => {
     const buckets = bucketLogs(logs)

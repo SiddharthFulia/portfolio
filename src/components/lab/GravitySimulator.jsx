@@ -28,7 +28,6 @@ const GravitySimulator = () => {
 
     // Seed with a few bodies
     const { bodies, trails } = stateRef.current
-    const W = () => canvas.width, H = () => canvas.height
     const spawnBody = (x, y, mass) => {
       if (bodies.length >= MAX_BODIES) return
       bodies.push({ x, y, vx: (Math.random()-0.5)*60, vy: (Math.random()-0.5)*60, mass: mass || Math.random()*30+10, color: randColor() })

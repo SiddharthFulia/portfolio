@@ -465,12 +465,10 @@ function undoMove(state, undo) {
   const side = state.side
 
   // Move piece back
-  board_set: {
-    state.board[from] = promoted ? PAWN : state.board[to]
-    state.colors[from] = side
-    state.board[to] = EMPTY
-    state.colors[to] = -1
-  }
+  state.board[from] = promoted ? PAWN : state.board[to]
+  state.colors[from] = side
+  state.board[to] = EMPTY
+  state.colors[to] = -1
 
   // Restore captured piece
   if (flag === 1) {
@@ -601,8 +599,6 @@ function alphaBeta(state, depth, alpha, beta, searchInfo) {
     return 0 // stalemate
   }
 
-  let bestMove = null
-
   for (const move of moves) {
     const undo = makeMove(state, move)
     const score = -alphaBeta(state, depth - 1, -beta, -alpha, searchInfo)
@@ -611,7 +607,6 @@ function alphaBeta(state, depth, alpha, beta, searchInfo) {
     if (score >= beta) return beta
     if (score > alpha) {
       alpha = score
-      bestMove = move
       if (depth === searchInfo.maxDepth) {
         searchInfo.bestMove = move
       }

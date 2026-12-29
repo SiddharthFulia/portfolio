@@ -1,42 +1,53 @@
-import { Button } from '../components/ui'
-import { DownloadOutlined, LinkOutlined } from '@ant-design/icons'
-import JobDetailPage from '../components/JobDetailPage'
+import { CopyOutlined, DownloadOutlined } from '@ant-design/icons'
 import { getImageStatus } from '../api/ai'
+import { copyText } from '../components/audio/SoundDeck'
+import JobDetailPage from '../components/JobDetailPage'
+import { Result } from '../components/redesign/motion'
+import Compare from '../components/studio/Compare'
+import '../components/studio/studio.css'
+import { Button } from '../components/ui'
+import { ATELIER_WORKFLOWS, PRESETS } from '../data/imageStudio'
 import { saveFile } from '../lib/saveFile'
+
+// "Made with Flux Dev on my graphics card, 1344 × 768, 28 steps, 44 seconds"
+const facts = (job) => {
+  const flow = ATELIER_WORKFLOWS.find((w) => w.id === job.workflow)
+  const model = flow?.label || job.workflow || PRESETS.find((p) => p.id === job.presetId)?.name
+  const took = job.startedAt && job.completedAt ? Math.round((new Date(job.completedAt) - new Date(job.startedAt)) / 1000) : 0
+  return [
+    `Made ${model ? `with ${model} ` : ''}${job.engine === 'cloud' ? 'in the cloud' : 'on my graphics card'}`,
+    job.width && job.height && `${job.width} × ${job.height}`,
+    job.steps && `${job.steps} steps`,
+    took > 0 && `${took} ${took === 1 ? 'second' : 'seconds'}`,
+  ].filter(Boolean).join(', ')
+}
 
 function ImageOutput({ job }) {
   if (!job?.outputUrl) return null
+  const alt = job.prompt || 'The finished picture'
   return (
-    <div className="glass-surface rounded-card overflow-hidden">
-      <img src={job.outputUrl} alt={job.prompt || 'output'} className="w-full max-h-[70vh] object-contain bg-bg" />
-      <div className="p-4 space-y-3">
-        {job.prompt && <p className="text-ink-2 text-sm leading-relaxed">{job.prompt}</p>}
-        {job.sourceUrl && (
-          <div className="text-[10px] text-ink-3">
-            Source: <a href={job.sourceUrl} target="_blank" rel="noreferrer" className="hover:text-accent break-all">{job.sourceUrl.slice(0, 80)}…</a>
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button onClick={() => saveFile(job.outputUrl, `${job.imageId || 'enhanced'}.png`)}
-            icon={<DownloadOutlined />}>Save PNG</Button>
-          <a href={job.outputUrl} target="_blank" rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-accent transition-colors break-all">
-            <LinkOutlined /><span className="truncate max-w-[300px]" title={job.outputUrl}>{job.outputUrl}</span>
-          </a>
+    <div className="studio">
+      <div className="st-stage" data-shows="result">
+        <img src={job.outputUrl} alt="" aria-hidden className="st-glow" />
+        <div className="st-room">
+          {job.sourceUrl
+            ? <Compare before={job.sourceUrl} after={job.outputUrl} alt={alt} />
+            : <Result on={job.outputUrl} how="scan"><img src={job.outputUrl} alt={alt} /></Result>}
         </div>
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {job.engine && (
-            <span className="px-2 py-0.5 text-[10px] uppercase tracking-wider rounded-md border border-line-strong bg-surface-2 text-ink-2">
-              {job.engine}
-            </span>
-          )}
-          {job.workflow && (
-            <span className="px-2 py-0.5 text-[10px] uppercase tracking-wider rounded-md border border-line-strong bg-surface-2 text-ink-2">
-              {job.workflow}
-            </span>
-          )}
+        <div data-theme="dark" className="st-bar glass-surface">
+          <Button variant="primary" className="min-h-[44px] !px-4 font-semibold sm:!px-5" icon={<DownloadOutlined />}
+            onClick={() => saveFile(job.outputUrl, `${job.imageId || 'enhanced'}.png`)}>Download</Button>
+          <Button variant="subtle" className="st-link" href={job.outputUrl} target="_blank" rel="noreferrer">Full size</Button>
+          {job.sourceUrl && <Button variant="subtle" className="st-link" href={job.sourceUrl} target="_blank" rel="noreferrer">Original</Button>}
         </div>
       </div>
+      {job.prompt && (
+        <div className="mt-6 flex items-start justify-between gap-4 sm:mt-8">
+          <p className="max-w-[62ch] whitespace-pre-wrap text-lg leading-relaxed text-ink-1 [overflow-wrap:anywhere]">{job.prompt}</p>
+          <Button variant="subtle" className="st-tool shrink-0" icon={<CopyOutlined />} title="Copy the words" aria-label="Copy the words" onClick={() => copyText(job.prompt)} />
+        </div>
+      )}
+      <p className="st-note mt-3">{facts(job)}</p>
     </div>
   )
 }
@@ -48,7 +59,6 @@ export default function ImageEnhancerDetail() {
     accentClass="text-ink-1"
     backTo="/ai/image"
     getStatus={getImageStatus}
-    idKey="imageId"
     workerOf={(job) => (job.engine === 'cloud' ? null : 'local')}
     renderOutput={(job) => <ImageOutput job={job} />}
   />

@@ -115,9 +115,11 @@ export default function Frogger() {
       const items = []
       const gap = c.spacing * CELL
       const count = Math.ceil(W / gap) + 2
+      // Spread over the whole width: lanes used to start off screen, so every level began empty.
+      const shift = Math.random() * gap
       for (let i = 0; i < count; i++) {
         items.push({
-          x: c.dir === 1 ? -i * gap : W + i * gap,
+          x: c.dir === 1 ? W - shift - i * gap : shift + i * gap,
           w: c.w * CELL,
           phase: Math.random() * Math.PI * 2,
         })

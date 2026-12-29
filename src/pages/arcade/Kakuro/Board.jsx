@@ -41,8 +41,15 @@ export default function Board({ grid, marks, sel, down, wrong, won, onCell, onRu
   const twice = (i) => marks.d[i] && runsAt[i].some((run) => read[run.id].twice & (1 << marks.d[i]))
   const place = (run, i) => { const k = run ? run.cells.indexOf(i) : -1; return k < 0 ? undefined : k }
 
+  // Between the cells and at their round corners a tap lands on the grid. It
+  // counts for the cell whose square it is in.
+  const under = ({ currentTarget: g, clientX, clientY }) => {
+    const q = g.getBoundingClientRect()
+    const c = Math.floor(((clientX - q.left) / q.width) * w), r = Math.floor(((clientY - q.top) / q.height) * h)
+    return g.querySelector(`[data-cell="${r * w + c}"]`)
+  }
   const press = (e) => {
-    const el = e.target.closest('[data-cell], [data-run]')
+    const el = e.target.closest('[data-cell], [data-run]') || under(e)
     if (!el || won) return
     if (el.dataset.run) onRun(runs[el.dataset.run]); else onCell(Number(el.dataset.cell))
   }

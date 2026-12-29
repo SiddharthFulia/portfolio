@@ -90,10 +90,6 @@ const HolographicCard = () => {
       0%, 100% { opacity: 0.4; }
       50% { opacity: 0.8; }
     }
-    @keyframes card-border-spin {
-      0% { --angle: 0deg; }
-      100% { --angle: 360deg; }
-    }
   `
 
   const cardStyle = {
