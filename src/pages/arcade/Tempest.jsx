@@ -24,6 +24,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Crosshair, Zap } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -623,6 +624,7 @@ export default function Tempest() {
           style={{ touchAction: 'none' }}
         />
       </div>
+      {status === 'ready' && <StartHint low />}
     </GameShell>
   )
 }
