@@ -5,6 +5,7 @@ import { DeleteOutlined, CheckOutlined, AppstoreOutlined, ReloadOutlined, CheckS
 import useQueryState from '../hooks/useQueryState'
 import EmptyState from './redesign/studio/EmptyState'
 import { Button } from './ui'
+import { Arrive, Roll } from './redesign/motion'
 
 const PAGE_SIZE_OPTIONS = ['10', '20', '30', '50', '100']
 const DEFAULT_PAGE_SIZE = 24
@@ -82,6 +83,8 @@ export default function StudioLibrary({
   const [selected, setSelected] = useState(() => new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
   const [internalReload, setInternalReload] = useState(0)
+  const asked = `${filter}|${page}|${pageSize}`
+  const [answered, setAnswered] = useState(asked)
 
   // Keep listFn out of the effect's dep array — parents (LipSync, Audio, Cinema)
   // pass an inline arrow fn, so its reference flips every render. While a job
@@ -112,6 +115,7 @@ export default function StudioLibrary({
         setData(prev => sameList(prev, result) ? prev : result)
       }
       setLoading(false)
+      setAnswered(`${filter}|${page}|${pageSize}`)
     })
     return () => { cancelled = true }
   }, [filter, page, pageSize, refreshKey, internalReload])
@@ -173,7 +177,7 @@ export default function StudioLibrary({
       <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
         <h2 className="text-xs uppercase tracking-wider text-ink-3 flex items-center gap-2">
           <AppstoreOutlined /> {title || 'Library'}
-          <span className="text-[10px] font-mono text-ink-3">({data.total})</span>
+          <span className="text-[10px] font-mono text-ink-3">(<Roll quiet value={data.total} />)</span>
         </h2>
         <div className="flex items-center gap-2 flex-wrap">
           <button onClick={() => setInternalReload(n => n + 1)}
@@ -191,11 +195,11 @@ export default function StudioLibrary({
           {selectMode && (
             <>
               <button onClick={selectAllOnPage}
-                className="px-2 py-1 min-h-[32px] max-md:min-h-[44px] max-md:min-w-[44px] text-[10px] rounded-full bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
+                className="mo-from-right px-2 py-1 min-h-[32px] max-md:min-h-[44px] max-md:min-w-[44px] text-[10px] rounded-full bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
                 All
               </button>
               <button onClick={clearSelection}
-                className="px-2 py-1 min-h-[32px] max-md:min-h-[44px] max-md:min-w-[44px] text-[10px] rounded-full bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
+                className="mo-from-right px-2 py-1 min-h-[32px] max-md:min-h-[44px] max-md:min-w-[44px] text-[10px] rounded-full bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
                 Clear
               </button>
               {/* Inline Delete — same row as Select. The sticky-bottom version
@@ -204,7 +208,7 @@ export default function StudioLibrary({
               {selCount > 0 && (
                 <button onClick={doBulkDelete} disabled={bulkBusy}
                   title={`Delete ${selCount} selected`}
-                  className="flex items-center gap-1 text-[10px] px-3 py-1 min-h-[32px] max-md:min-h-[44px] rounded-full bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/40 font-semibold disabled:opacity-50 transition-colors">
+                  className="mo-from-right flex items-center gap-1 text-[10px] px-3 py-1 min-h-[32px] max-md:min-h-[44px] rounded-full bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/40 font-semibold disabled:opacity-50 transition-colors">
                   <DeleteOutlined /> Delete {selCount}
                 </button>
               )}
@@ -214,11 +218,11 @@ export default function StudioLibrary({
       </div>
 
       {statuses.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap mb-3">
+        <div data-mo-tabs className="flex items-center gap-2 flex-wrap mb-3">
           {statuses.map(v => {
             const active = filter === v
             return (
-              <button key={v} onClick={() => { setFilter(v); setPage(1) }}
+              <button key={v} aria-pressed={active} onClick={() => { setFilter(v); setPage(1) }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] max-md:min-h-[44px] text-[11px] rounded-lg border transition-colors ${
                   active
                     ? 'bg-accent/10 text-accent border-accent/40'
@@ -257,7 +261,8 @@ export default function StudioLibrary({
           example={filter === 'failed' || filter === 'processing' || filter === 'queued' ? undefined : 'Try: "a slow dolly through a neon market at dusk"'}
         />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <Arrive how="photo" watch={data.items}>
+        <div data-mo-wait={answered !== asked} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {data.items.map(it => {
             const id = getId(it)
             return renderCard(it, {
@@ -268,6 +273,7 @@ export default function StudioLibrary({
             })
           })}
         </div>
+        </Arrive>
       )}
 
       {/* Sticky-bottom delete bar removed — the inline "Delete N" button
@@ -309,7 +315,7 @@ export function SelectCheckbox({ checked, onToggle }) {
           ? 'bg-accent text-accent-ink'
           : 'bg-bg/70 text-ink-2 border border-line-strong hover:bg-bg/90 hover:text-ink-1'
       }`}>
-      {checked ? <CheckOutlined className="text-[11px]" /> : ''}
+      {checked ? <CheckOutlined className="mo-pop text-[11px]" /> : ''}
     </button>
   )
 }
