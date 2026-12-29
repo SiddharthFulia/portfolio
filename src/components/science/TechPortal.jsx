@@ -231,8 +231,8 @@ const TechPortal = () => {
                   <div className="absolute inset-x-0 top-0 h-0.5 bg-sky-500 opacity-70" />
                   <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-ink-1 font-semibold text-sm line-clamp-2 leading-tight mb-1">{title}</h4>
-                      {desc && <p className="text-ink-2 text-xs line-clamp-2">{desc}</p>}
+                      <h4 className="text-ink-1 font-semibold text-sm line-clamp-2 leading-tight mb-1" title={title}>{title}</h4>
+                      {desc && <p className="text-ink-2 text-xs line-clamp-2" title={desc}>{desc}</p>}
                       <div className="flex items-center gap-2 mt-2 flex-wrap">
                         {patentId && (
                           <span className="text-[10px] px-1.5 py-0.5 bg-surface-2/80 border border-gray-700 rounded font-mono text-ink-2">
