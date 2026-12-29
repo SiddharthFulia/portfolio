@@ -7,6 +7,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRightOutlined, ArrowUpOutlined } from "@ant-design/icons";
 import Button from "../../components/ui/Button";
 import SplitHeading from "../../components/redesign/motion/SplitHeading";
+import SilkHero from "../../components/effects/silk/SilkHero";
 import NewTag from "../../components/redesign/ui/NewTag";
 import StudioArt from "../../components/ai/StudioArt";
 import { AI_STUDIOS, listedTools } from "../../data/aiStudios";
@@ -105,20 +106,20 @@ export default function AIHub() {
   const card = (id) => ({ studio: byId[id], lit: about.includes(id), dim: about.length > 0 && !about.includes(id) });
 
   return (
-    <div className="page-top bg-bg pb-24 text-ink-1">
-      <div className="mx-auto max-w-container px-4 sm:px-6">
-        <header>
-          <SplitHeading
-            as="h1"
-            text={"Ask it, or *make\u00a0it.*"}
-            className="text-[clamp(3rem,8vw,6.75rem)] font-extrabold leading-[0.96] tracking-tight"
-          />
-          <div className="mt-6 sm:mt-8">
-            <Composer onText={setAsked} about={about.map((id) => byId[id])} />
-          </div>
-        </header>
+    <div className="bg-bg pb-24 text-ink-1">
+      <SilkHero>
+        <SplitHeading
+          as="h1"
+          text={"Ask it, or *make\u00a0it.*"}
+          className="text-[clamp(3rem,8vw,6.75rem)] font-extrabold leading-[0.96] tracking-tight"
+        />
+        <div className="mt-6 sm:mt-8">
+          <Composer onText={setAsked} about={about.map((id) => byId[id])} />
+        </div>
+      </SilkHero>
 
-        <div className="mt-6 grid gap-4 sm:mt-8 sm:gap-5 lg:grid-cols-12">
+      <div className="relative mx-auto max-w-container px-4 sm:px-6">
+        <div className="grid gap-4 sm:gap-5 lg:grid-cols-12">
           <StudioCard {...card("video")} className="ai-rise lg:col-span-8" stage="min-h-[300px] sm:min-h-[400px]" columns="sm:grid-cols-2" />
           <StudioCard {...card("chat")} dim={false} question={asked.trim()} className="ai-rise lg:col-span-4" stage="min-h-[340px]" />
           <StudioCard {...card("image")} className="ai-rise lg:col-span-5" stage="min-h-[320px]" />

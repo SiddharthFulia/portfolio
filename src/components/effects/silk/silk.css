@@ -1,0 +1,15 @@
+/* The hero of /ai hangs like a sheet of silk (SilkHero.jsx). */
+.silk { position: relative; padding-bottom: 4.5rem; touch-action: pan-y pinch-zoom; }
+/* A little longer than the hero, so the hem has room to swing behind what follows. */
+.silk-sheet { position: absolute; inset: 0 0 -6rem; pointer-events: none; }
+.silk-sheet > canvas { display: block; width: 100%; height: 100%; }
+/* The silk wears the words now. The real ones stay, to select, find and read out. */
+[data-printed] [data-word] { color: transparent; background: none; }
+
+/* The calm version: the same sheet, drawn once by the live renderer. */
+.silk-sheet[data-still] { background: url(./still-dark.webp) 0 0 / 100% 100% no-repeat; }
+[data-theme="light"] .silk-sheet[data-still] { background-image: url(./still-light.webp); }
+@media (max-width: 699px) {
+  .silk-sheet[data-still] { background-image: url(./still-dark-tall.webp); }
+  [data-theme="light"] .silk-sheet[data-still] { background-image: url(./still-light-tall.webp); }
+}
