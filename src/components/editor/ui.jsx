@@ -17,7 +17,7 @@ export const IconBtn = forwardRef(function IconBtn({ label, icon: Icon, size = 1
 
 export const Hint = ({ label, keys }) => <span className="ed-hint">{label}{keys && <Keys of={keys} />}</span>;
 const NAMES = { Mod: /mac|iphone|ipad/i.test(navigator.platform) ? '⌘' : 'Ctrl', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Delete: 'Del', Space: 'Space' };
-export const Keys = ({ of }) => <span className="ed-keys">{of.split('+').map((k) => <kbd key={k}>{NAMES[k] || k}</kbd>)}</span>;
+export const Keys = ({ of }) => <span className="ed-keys">{(of === '+' ? [of] : of.split('+')).map((k) => <kbd key={k}>{NAMES[k] || k}</kbd>)}</span>;
 
 export function Section({ title, children, action, open: start = true, id }) {
   const [open, setOpen] = useState(start);

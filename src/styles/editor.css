@@ -404,9 +404,10 @@ input.ed-track-name { height: 26px; padding: 0 6px; border: 0; border-radius: 6p
 .ed-shortcut-columns { columns: 3 230px; column-gap: 30px; }
 .ed-shortcut-columns section { break-inside: avoid; margin-bottom: 20px; }
 .ed-shortcut-columns h3 { font-size: 13px; font-weight: 600; margin-bottom: 5px; }
-.ed-shortcut-columns dl > div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 12.5px; }
+.ed-shortcut-columns dl > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: 12.5px; }
 .ed-shortcut-columns dt { color: rgb(var(--ink-2-c)); }
-.ed-shortcut-columns dd { display: flex; gap: 8px; margin: 0; flex: none; }
+.ed-shortcut-columns dd { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; margin: 0; flex: 0 1 auto; }
+.ed-shortcut-columns dt { flex: 1 0 auto; max-width: 62%; }
 
 /* ── Export ──────────────────────────────────────────────────── */
 .ed-export-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px; }
