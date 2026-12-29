@@ -122,11 +122,11 @@ html.vt-nav .lens[data-on]:not(.lens-soft) { view-transition-name: nav-lens; }
 :root:not([data-theme="light"]) .vt-navbar { --glass-alpha: 0.76; }
 
 /* ── The words ──────────────────────────────────────────────────────── */
-.nav-links a { transition: color 160ms, transform 320ms var(--ease-out); }
-.nav-links a:active { transform: scale(0.95); transition: color 160ms, transform 90ms ease-out; }
+.nav-links a { transition: color 160ms, scale 320ms var(--ease-out); }
+.nav-links a:active { scale: 0.95; transition: color 160ms, scale 90ms ease-out; }
 .nav-links a:focus-visible { color: var(--text-1); border-radius: 999px; outline-offset: 5px; }
 /* luxe.css presses everything round inward, and that included the whole bar. */
-nav.vt-navbar:active { transform: none; }
+nav.vt-navbar:active { scale: none; }
 
 /* ── Current page: the same capsule, at rest ────────────────────────── */
 .glass-current::before {
