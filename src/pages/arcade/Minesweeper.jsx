@@ -12,18 +12,20 @@
 // Cells are drawn once and only redrawn when they change; the grid handles the
 // pointer for all of them.
 
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
-import { DIFFICULTY_KEY, savedCustom, savedDifficulty, writeJSON } from '../../components/arcade/savedMode'
+import NewBest from '../../components/arcade/NewBest'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
+import Field from './minesweeper/Field'
 import { makeBoard, neighboursOf, openCells } from './minesweeper/board'
 import './minesweeper/mines.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Open every cell that has no mine under it. Flags are only notes for yourself: the board is won when every safe cell is open.' },
-  { heading: 'Mouse and touch', body: 'Click opens a cell. Right-click, or a long press on touch, goes from flag to question mark to nothing.\nWhen a number has as many flags around it as it says, open the rest around it in one go: press both mouse buttons on it, double-click it, or tap it on touch. A wrong flag costs you the game.' },
+  { heading: 'Mouse and touch', body: 'Click opens a cell. Right-click, or a long press on touch, goes from flag to question mark to nothing.\nWhen a number has as many flags around it as it says, open the rest around it in one go: press both mouse buttons on it, double-click it, or tap it on touch. A wrong flag costs you the game.\nOn a phone the larger boards are bigger than the screen: drag to move, pinch or use the buttons to zoom, or touch the small map to jump.' },
   { heading: 'Keyboard', body: 'Arrow keys move between cells, Enter opens, F flags. Space pauses.' },
   { heading: 'Numbers', body: 'An open cell shows how many of the 8 cells around it are mines. An empty cell has none, so everything around it opens by itself.' },
   { heading: 'First click', body: 'Mines are laid after your first click, never under it or right next to it. Easy, Medium and Hard boards can always be finished by logic, without guessing.' },
@@ -38,7 +40,6 @@ const PRESETS = {
 }
 
 const SHELL_TO_PRESET = { Easy: 'beginner', Medium: 'intermediate', Hard: 'expert' }
-const PRESET_TO_SHELL = { beginner: 'Easy', intermediate: 'Medium', expert: 'Hard' }
 
 const CUSTOM_SCHEMA = {
   boardW:       { label: 'Board width',       min: 6, max: 40, step: 1, default: 16 },
@@ -67,8 +68,6 @@ export default function Minesweeper() {
   const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('minesweeper', 'Easy'))
   const [customValues, setCustomValues] = useState(() => savedCustom('minesweeper', CUSTOM_SCHEMA))
   const preset = SHELL_TO_PRESET[shellDifficulty] || 'custom'
-  // The buttons over the board pick the same modes as the shell's picker.
-  const pickMode = (mode) => { setShellDifficulty(mode); writeJSON(DIFFICULTY_KEY('minesweeper'), mode) }
   const isCustom = shellDifficulty === 'Custom'
   const size = useMemo(() => {
     if (isCustom) {
@@ -88,9 +87,10 @@ export default function Minesweeper() {
   const [paused, setPaused] = useState(false)
   const [soundOn, setSoundOn] = useState(true)
   const [best, setBest] = useState(0)
+  const [record, setRecord] = useState(null)
   const sfx = useRef(getSfx()).current
 
-  const reset = useCallback(() => { setGame(newGame(size)); setSeconds(0); setPaused(false) }, [size])
+  const reset = useCallback(() => { setGame(newGame(size)); setSeconds(0); setPaused(false); setRecord(null) }, [size])
   // A new size starts a new game before anything is drawn or clicked.
   if (game.size !== size) reset()
   const { board, open, flags, status } = game
@@ -142,6 +142,7 @@ export default function Minesweeper() {
     const time = Math.max(1, seconds) // 0 means "no best yet"
     if (!best || time < best) {
       setBest(time)
+      setRecord({ label: `New best time: ${time} s`, was: best ? `${best} s` : null })
       try { localStorage.setItem(`arcade.minesweeper.best.${preset}`, String(time)) } catch { /* private mode */ }
     }
   }, [change, sfx])
@@ -174,6 +175,7 @@ export default function Minesweeper() {
       scoreLabel="Time"
       bestLabel="Best time"
       trackBest={false}
+      newBest={record}
       ownEndScreen
       status={paused && !over ? 'paused' : status}
       extraStats={
@@ -208,58 +210,24 @@ export default function Minesweeper() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <div className="flex flex-col items-center gap-4 p-3 sm:p-5">
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          {Object.entries(PRESETS).map(([k, p]) => (
-            <Button key={k} size="small" variant={preset === k ? 'primary' : 'secondary'} aria-pressed={preset === k} className="min-h-[44px] sm:min-h-0 capitalize" onClick={() => pickMode(PRESET_TO_SHELL[k])}>
-              {k} · {p.w}×{p.h}
-            </Button>
-          ))}
-        </div>
-
-        <Grid w={w} h={h} board={board} open={open} flags={flags} hit={game.hit} over={over} lost={status === 'over'} dig={dig} flag={flag} digAround={digAround} />
-
-        <div className="flex min-h-[76px] max-w-md flex-col items-center justify-center gap-3 text-center text-xs leading-relaxed text-ink-2" role="status">
-          {over ? (
-            <>
-              <p className="text-base font-semibold text-ink-1">{status === 'won' ? `Cleared in ${Math.max(1, seconds)} s` : 'That was a mine'}</p>
-              <Button variant="primary" onClick={reset}>{status === 'won' ? 'New board' : 'Try again'}</Button>
-            </>
-          ) : !game.logical ? (
-            <p>No board without guessing was found for this size and number of mines, so you may have to guess.</p>
-          ) : (
-            <p>The first click is always safe. Right-click or press and hold to flag. Double-click a number to open the rest around it.</p>
-          )}
-        </div>
+      <div className="flex flex-col items-center gap-2 p-1.5 pb-3 sm:p-5">
+        <Grid
+          w={w} h={h} board={board} open={open} flags={flags} hit={game.hit} over={over} lost={status === 'over'} dig={dig} flag={flag} digAround={digAround}
+          result={over ? (
+            <div role="status" className="flex w-full flex-wrap items-center justify-center gap-x-5 gap-y-2">
+              {record ? <NewBest row /> : <p className="font-poppins text-xl font-black text-ink-1">{status === 'won' ? `Cleared in ${Math.max(1, seconds)} s` : 'That was a mine'}</p>}
+              <Button variant="primary" className="!h-11 !font-bold" onClick={reset}>{status === 'won' ? 'New board' : 'Try again'}</Button>
+            </div>
+          ) : null}
+          warn={game.logical ? null : 'No board without guessing was found for this size, so you may have to guess.'}
+        />
       </div>
     </GameShell>
   )
 }
 
-// Cell size in px. With a mouse the whole board fits its column; on touch cells
-// stay big enough to hit and a wide board scrolls sideways instead.
-function useCell(ref, w, h) {
-  const [cell, setCell] = useState(30)
-  useLayoutEffect(() => {
-    const el = ref.current
-    const fit = () => {
-      const touch = window.matchMedia('(pointer: coarse)').matches
-      const wide = Math.floor((el.parentElement.clientWidth - 58 - w) / w)
-      const tall = touch ? 44 : Math.max(26, Math.floor((window.innerHeight - 330) / h))
-      setCell(Math.max(touch ? 34 : 20, Math.min(46, wide, tall)))
-    }
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(el.parentElement)
-    window.addEventListener('resize', fit)
-    return () => { ro.disconnect(); window.removeEventListener('resize', fit) }
-  }, [ref, w, h])
-  return cell
-}
-
-function Grid({ w, h, board, open, flags, hit, over, lost, dig, flag, digAround }) {
-  const frame = useRef(null)
-  const cell = useCell(frame, w, h)
+function Grid({ w, h, board, open, flags, hit, over, lost, dig, flag, digAround, result, warn }) {
+  const grid = useRef(null)
   const [at, setAt] = useState(-1) // the cell Tab lands on
   const home = at >= 0 && at < w * h ? at : Math.floor(h / 2) * w + Math.floor(w / 2)
   const hold = useRef({})
@@ -273,7 +241,7 @@ function Grid({ w, h, board, open, flags, hit, over, lost, dig, flag, digAround 
     e.preventDefault()
     const x = home % w
     const stay = now < 0 || (step === -1 && x === 0) || (step === 1 && x === w - 1) || home + step < 0 || home + step >= w * h
-    frame.current.querySelector(`[data-i="${stay ? home : home + step}"]`)?.focus()
+    grid.current.querySelector(`[data-i="${stay ? home : home + step}"]`)?.focus()
   })
 
   const on = {
@@ -288,6 +256,7 @@ function Grid({ w, h, board, open, flags, hit, over, lost, dig, flag, digAround 
       if (e.pointerType !== 'mouse' && i >= 0) hold.current.timer = setTimeout(() => { hold.current.done = true; flag(i) }, HOLD_MS)
     },
     onPointerUp: () => clearTimeout(hold.current.timer),
+    onTouchStart: (e) => { if (e.touches.length > 1) clearTimeout(hold.current.timer) }, // two fingers zoom
     onPointerCancel: () => clearTimeout(hold.current.timer),
     onClick: (e) => {
       const i = cellOf(e)
@@ -299,17 +268,8 @@ function Grid({ w, h, board, open, flags, hit, over, lost, dig, flag, digAround 
   useEffect(() => () => clearTimeout(hold.current.timer), [])
 
   return (
-    <div
-      ref={frame}
-      className="max-w-full select-none overflow-x-auto overscroll-x-contain rounded-xl border-2 border-line-strong p-1.5"
-      style={{ background: 'linear-gradient(135deg, #1a1a22, #0e0e14)', boxShadow: '0 0 40px -12px rgba(244,63,94,0.35)' }}
-    >
-      <div
-        role="group"
-        aria-label={`Minefield, ${w} by ${h}`}
-        style={{ display: 'grid', width: 'max-content', gridTemplateColumns: `repeat(${w}, ${cell}px)`, gridAutoRows: cell, gap: 1, fontSize: Math.round(cell * 0.52), touchAction: 'manipulation', WebkitTouchCallout: 'none' }}
-        {...on}
-      >
+    <Field w={w} h={h} open={open} flags={flags} result={result} warn={warn}>
+      <div ref={grid} role="group" aria-label={`Minefield, ${w} by ${h}`} className="ms-grid" style={{ gridTemplateColumns: `repeat(${w}, var(--cell))` }} {...on}>
         {Array.from(open, (isOpen, i) => {
           const mine = over && board?.[i] === -1
           return (
@@ -328,7 +288,7 @@ function Grid({ w, h, board, open, flags, hit, over, lost, dig, flag, digAround 
           )
         })}
       </div>
-    </div>
+    </Field>
   )
 }
 
