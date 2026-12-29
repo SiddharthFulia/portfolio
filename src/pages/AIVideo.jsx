@@ -1020,7 +1020,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                 <div className="flex gap-2 flex-wrap">
                   <Input value={imageUrl}
                     onChange={e => { setImageUrl(e.target.value); if (!e.target.value) setSourceIsVault(false) }}
-                    placeholder="paste a URL · upload · pick from Image Studio →" allowClear
+                    placeholder="Image URL, or use a button" allowClear
                     status={required && !imageUrl.trim() ? 'warning' : undefined} />
                   <Upload
                     accept="image/*,.heic,.heif"
@@ -1253,7 +1253,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
               </div>
               <a href={resolveVideoUrl(video.videoUrl)} target="_blank" rel="noreferrer"
                 className="flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors break-all">
-                <LinkOutlined /><span className="truncate">{video.videoUrl}</span>
+                <LinkOutlined /><span className="truncate" title={video.videoUrl}>{video.videoUrl}</span>
               </a>
             </div>
           )}
@@ -1347,7 +1347,7 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
               <PlayCircleOutlined className="text-5xl text-white" />
             </div>
           )}
-          <div className={`absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider ${provColor} text-accent-ink`}>
+          <div className={`absolute top-2 left-2 max-w-[calc(100%-4rem)] break-words px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider ${provColor} text-accent-ink`}>
             {video.provider}
           </div>
           {dateLabel && (
@@ -1366,7 +1366,7 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
           )}
         </div>
         <div className="p-2.5">
-          <p className="text-xs text-ink-2 line-clamp-2 leading-snug min-h-[2.4em]">
+          <p className="text-xs text-ink-2 line-clamp-2 break-words leading-snug min-h-[2.4em]" title={video.prompt}>
             {video.prompt}
           </p>
         </div>
@@ -1474,7 +1474,7 @@ const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSe
         )}
       </div>
       <div className="p-3 space-y-1.5">
-        <p className="text-xs text-ink-2 line-clamp-2 leading-snug min-h-[2.4em]">
+        <p className="text-xs text-ink-2 line-clamp-2 break-words leading-snug min-h-[2.4em]" title={job.prompt}>
           {job.prompt || '(no prompt)'}
         </p>
         <div className="flex items-center justify-between text-[10px] text-ink-3 font-mono">
@@ -1482,7 +1482,7 @@ const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSe
           <span>{ago}</span>
         </div>
         {job.status === 'failed' && errShort && (
-          <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono line-clamp-2 pt-1 border-t border-accent-rose/20">
+          <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono line-clamp-2 break-words pt-1 border-t border-accent-rose/20" title={errShort}>
             {errShort}
           </p>
         )}
