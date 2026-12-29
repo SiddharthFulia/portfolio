@@ -1,0 +1,182 @@
+// The list and what comes after it: asks for the next part about one screen
+// before the end is reached, shows placeholders in the shape of the real cards
+// while something is fetched, and says how much there is.
+//
+//   <AutoLoad feed={feed} className="grid grid-cols-2 gap-3" unit={['launch', 'launches']}
+//     skeleton={<CardBones />} empty={<p>…</p>}>
+//     {feed.items.map(…)}
+//   </AutoLoad>
+//
+//   feed      from useAutoLoad() or useReveal()
+//   rows      the rows that are shown, when the page filters what is loaded
+//   layout    'masonry' for cards of different heights (columns from [--cols:n])
+//   how       how new cards come in, see redesign/motion/Arrive
+import { Children, forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Arrive, onScreen, play, SPRING } from '../redesign/motion'
+import Button from './Button'
+import { placeMasonry } from './masonry'
+import './autoLoad.css'
+
+const BUSY = /429|rate.?limit|too many/i
+const FOCUSABLE = 'a[href], button:not(:disabled), [tabindex="0"]'
+
+/** One grey bar of a placeholder card. */
+export const Bone = ({ className = '' }) => <span aria-hidden className={`al-bar ${className}`} />
+
+const Cards = forwardRef(function Cards({ as: Tag, masonry, bones, skeleton, children, ...rest }, ref) {
+  const own = useRef(null)
+  const both = useCallback((el) => { own.current = el; ref(el) }, [ref])
+  // Before <Arrive> looks where the cards are.
+  useLayoutEffect(() => { if (masonry) placeMasonry(own.current) })
+  useEffect(() => {
+    if (!masonry) return undefined
+    const ro = new ResizeObserver(() => placeMasonry(own.current))
+    ro.observe(own.current)
+    return () => ro.disconnect()
+  }, [masonry])
+  const Item = Tag === 'ul' ? 'li' : 'div'
+  return (
+    <Tag ref={both} {...rest}>
+      {children}
+      {Array.from({ length: bones }, (_, i) => (
+        <Item key={`bone-${i}`} data-mo-ghost="" data-bone="" aria-hidden className="al-bone mo-sweep">{skeleton}</Item>
+      ))}
+    </Tag>
+  )
+})
+
+function End({ count, total, unit }) {
+  const root = useRef(null)
+  useEffect(() => onScreen(root.current, () => {
+    const [left, text, right] = root.current.children
+    play(left, [{ scale: '0 1' }, { scale: '1 1' }], { duration: 700 })
+    play(right, [{ scale: '0 1' }, { scale: '1 1' }], { duration: 700 })
+    play(text.firstElementChild, [{ scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1 }], { duration: 460, easing: SPRING })
+  }), [])
+  const part = total != null && count < total
+  return (
+    <div ref={root} className="al-end">
+      <i />
+      <p>
+        <span className="serif-accent">{count.toLocaleString()}</span>
+        {part ? `of ${total.toLocaleString()} ` : ''}{unit[total === 1 || (!part && count === 1) ? 0 : 1]}
+      </p>
+      <i />
+    </div>
+  )
+}
+
+export default function AutoLoad({
+  feed, rows = feed.items, unit = ['item', 'items'], as = 'div', layout, how, className = '', skeleton,
+  first = 8, empty = null, children, ...rest
+}) {
+  const { status, host, next, batches } = feed
+  const count = Children.count(children)
+  const marker = useRef(null)
+  const foot = useRef(null)
+  const pressed = useRef(null)
+  const [cols, setCols] = useState(1)
+
+  // The page can filter everything away while there is still more to look through.
+  const searching = !count && status === 'idle'
+  const filling = status === 'more' || searching
+  // As many as came last time, so the page below stays where it is when they arrive.
+  const usual = rows === feed.items ? Math.min(feed.added, 60) : 0
+  const bones = !count && (feed.busy || searching) && status !== 'error' ? first
+    : filling && !feed.old ? Math.max(usual, ((cols - (count % cols)) % cols) + Math.max(cols * 2, 3)) : 0
+
+  // Placeholders and cards that are not drawn yet get the height of a real card.
+  const measure = () => {
+    const el = host.current
+    const card = el?.querySelector(':scope > :not([data-mo-ghost])')
+    if (!card) return
+    card.style.contentVisibility = 'visible' // a card that was never drawn has no height of its own yet
+    const high = card.offsetHeight
+    card.style.contentVisibility = ''
+    if (high) el.style.setProperty('--al-h', `${high}px`)
+    const look = getComputedStyle(el)
+    setCols(layout === 'masonry'
+      ? parseInt(look.getPropertyValue('--cols'), 10) || 1
+      : look.display === 'grid' ? look.gridTemplateColumns.split(' ').length : 1)
+  }
+  const some = count > 0
+  useLayoutEffect(measure, [some, feed.key]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (status !== 'idle' || feed.old) return undefined
+    // In a dialog or a panel that scrolls by itself, that is what is watched.
+    let root = marker.current.parentElement
+    while (root && !(root !== document.body && /auto|scroll/.test(getComputedStyle(root).overflowY))) root = root.parentElement
+    // Watching starts anew after every part, so one that does not fill the
+    // screen is followed by the next.
+    const io = new IntersectionObserver((seen) => {
+      if (!seen[seen.length - 1].isIntersecting) return
+      io.disconnect()
+      measure()
+      next()
+    }, { root: root === document.documentElement ? null : root, rootMargin: '0px 0px 100% 0px' })
+    io.observe(marker.current)
+    return () => io.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, feed.old, feed.items, count, next])
+
+  // The button that asked for more is gone when the answer is here: the keyboard
+  // goes on with the first new card.
+  const press = () => { pressed.current = count; foot.current?.focus({ preventScroll: true }); next() }
+  useEffect(() => {
+    if (pressed.current == null || feed.busy) return
+    const at = pressed.current
+    pressed.current = null
+    if (document.activeElement !== foot.current) return
+    const card = host.current?.children[at]
+    const target = card?.matches(FOCUSABLE) ? card : card?.querySelector(FOCUSABLE)
+    target?.focus({ preventScroll: true })
+  }, [feed.busy, count, host])
+
+  const all = feed.total ?? null
+  const local = rows !== feed.items      // the page's own filter is on
+  const done = status === 'done' && !feed.old
+  const paused = status === 'paused' && !feed.old
+  const why = status !== 'error' ? '' : BUSY.test(feed.error) ? 'Too many requests right now.'
+    : count ? 'The next ones did not load.' : 'This did not load.'
+
+  return (
+    <>
+      {(count > 0 || bones > 0) && (
+        <Arrive how={how} watch={rows}>
+          <Cards
+            {...rest}
+            as={as} ref={host} masonry={layout === 'masonry'} bones={bones} skeleton={skeleton}
+            className={`al-list ${layout === 'masonry' ? 'al-masonry ' : ''}${className}`}
+            aria-busy={feed.busy}
+            data-mo-wait={(feed.old && count > 0) || undefined}
+            onClickCapture={feed.keep && ((e) => feed.keep([...host.current.children].find((el) => el.contains(e.target))))}
+          >
+            {children}
+          </Cards>
+        </Arrive>
+      )}
+      {!count && (done || paused) && empty}
+
+      <div ref={marker} aria-hidden className="al-marker" />
+      <div ref={foot} tabIndex={-1} className="al-foot">
+        {why && (
+          <div className="al-stop mo-rise">
+            <p>{why}</p>
+            <Button size="large" onClick={press}>Try again</Button>
+          </div>
+        )}
+        {paused && (
+          <div className="al-stop">
+            {count > 0 && <End count={count} total={local ? count : all} unit={unit} />}
+            <Button size="large" onClick={press}>Keep going</Button>
+          </div>
+        )}
+        {done && count > 0 && batches > 1 && <End count={count} total={local ? count : all} unit={unit} />}
+      </div>
+      <p className="sr-only" role="status" aria-live="polite">
+        {why || (feed.busy || !count ? '' : `${count.toLocaleString()} ${unit[count === 1 ? 0 : 1]}${done ? ', that is all' : ' so far'}`)}
+      </p>
+    </>
+  )
+}

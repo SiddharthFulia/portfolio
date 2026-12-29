@@ -10,3 +10,5 @@
 export { default as Button } from './Button'
 export { default as Slider } from './Slider'
 export { default as WorkerPulse, WorkerPanel, WorkerWait } from './WorkerPulse'
+export { default as AutoLoad, Bone } from './AutoLoad'
+export { useAutoLoad, useReveal } from './useAutoLoad'
