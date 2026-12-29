@@ -124,7 +124,7 @@ const Home = () => {
           </Reveal>
           <SplitHeading
             as="h2"
-            className="mt-4 max-w-[24ch] text-h1 font-extrabold tracking-tight"
+            className="mt-4 max-w-[24ch] text-panel sm:text-h1"
             text="I ship production backends by day and *cinematic, hand-built* experiments by night."
           />
           <Reveal className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-2">
@@ -163,7 +163,7 @@ const Home = () => {
         <section className="cv-auto-lg mx-auto max-w-container px-6 pb-24 md:pb-28">
           <Reveal className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <h2 className="text-h1 font-extrabold">
+              <h2 className="text-h1">
                 Selected <span className="serif-accent text-grad">work</span>
               </h2>
             </div>

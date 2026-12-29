@@ -18,7 +18,7 @@ export default function FeaturedGrid({ items, total }) {
     <section ref={sectionRef} className="relative mx-auto max-w-container px-6 pb-28">
       <Reveal className="mb-9 flex flex-wrap items-end justify-between gap-5">
         <div className="min-w-0">
-          <h2 className="text-h1 font-extrabold">
+          <h2 className="text-h1">
             Things I built <span className="serif-accent text-grad">after hours</span>
           </h2>
         </div>
