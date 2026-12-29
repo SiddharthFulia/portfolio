@@ -1,28 +1,26 @@
-// The light on the glass header. It stands where the pointer is, slides on as
-// the page scrolls, and answers from the other side along the lower edge.
-// Writes transforms only.
+// The light on the glass header stands where the pointer is and answers from the
+// other side along the lower edge. That it also slides while the page scrolls is
+// done in glass.css, off the main thread: a write per scrolled frame costs more
+// than all of the glass.
 import { follow, pointer, wake } from "../../lib/pointer";
 
-const SWAY = 0.22;     // of the bar's width, to each side while scrolling
-const PER_TURN = 1500; // px of scrolling for one sway there and back
-
 export function attachSlabLight(slab) {
-  const top = slab.querySelectorAll("[data-follow]"), low = slab.querySelector("[data-against]");
   const body = slab.firstElementChild;
-  let left = 0, width = 1, x = null, lag = 0.5; // it glides in when the page opens
-  const sizes = new ResizeObserver(() => { ({ left, width } = body.getBoundingClientRect()); wake(); });
-  sizes.observe(body);
-
+  const top = slab.querySelectorAll("[data-follow]"), low = slab.querySelector("[data-against]");
+  let left = 0, width = 0, x = null, lag = 0.4; // it glides in when the page opens
   const stop = follow((dt) => {
-    const base = pointer.here && !pointer.touch ? pointer.x - left : width * 0.3;
-    const sway = Math.sin((window.scrollY / PER_TURN) * 2 * Math.PI) * width * SWAY;
-    const to = Math.min(width, Math.max(0, base + sway));
+    if (!width || "away" in slab.dataset) return false;
+    const to = pointer.here && !pointer.touch ? Math.min(width, Math.max(0, pointer.x - left)) : width * 0.3;
+    if (x === to) return false;
     x ??= width;
     x += (to - x) * (1 - Math.exp(-dt / lag));
-    if (Math.abs(to - x) < 0.3) { x = to; lag = 0.12; }
+    lag = Math.max(0.1, lag - dt * 0.3);
+    if (Math.abs(to - x) < 0.5) x = to;
     for (const el of top) el.style.transform = `translate3d(${x}px,0,0)`;
     low.style.transform = `translate3d(${width - x}px,0,0)`;
     return x !== to;
   });
+  const sizes = new ResizeObserver(() => { ({ left, width } = body.getBoundingClientRect()); wake(); });
+  sizes.observe(body);
   return () => { stop(); sizes.disconnect(); };
 }

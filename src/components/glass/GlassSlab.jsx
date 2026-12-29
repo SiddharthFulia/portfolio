@@ -29,18 +29,18 @@ export default function GlassSlab({ bar, away }) {
   }, [bar]);
 
   const on = !!glass;
-  useEffect(() => (on && !away ? attachSlabLight(ref.current) : undefined), [on, away]);
+  useEffect(() => (on ? attachSlabLight(ref.current) : undefined), [on]);
 
   if (!glass) return null;
   return (
     <>
       <BendFilter id="slab-bend" map={glass.map} width={glass.width + 2 * SLAB_BLEED} height={glass.height + 2 * SLAB_BLEED} shift={SLAB_BEND} />
-      <div ref={ref} aria-hidden className="slab">
+      <div ref={ref} aria-hidden data-away={away || undefined} className="slab">
         <span className="slab-body">
-          <i className="slab-glow" data-follow />
+          <span className="slab-sway"><i data-follow /></span>
           <span className="slab-rim">
-            <i data-follow />
-            <b data-against />
+            <span className="slab-sway"><i data-follow /></span>
+            <span className="slab-sway"><b data-against /></span>
           </span>
         </span>
       </div>
