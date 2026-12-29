@@ -1,10 +1,13 @@
-// Country Explorer: one country with its flag, its neighbours to walk on to, a
-// map of the Earth to pick from, and all 250 of them as a wall of flags.
+// Country Explorer: the outline of one country with its flag, its neighbours to
+// walk on to, a map of the Earth to pick from, and all 250 of them as a wall of
+// flags.
 //
 // Data: /api/proxy/countries. When that does not answer, the mledoze dataset on
 // jsDelivr (free, CORS-enabled) has the same fields except population, time
 // zones and flag pictures; those come from flagcdn.com by country code.
 // Until a flag is here, or when it does not come, its colours are: flagColours.js.
+// Outlines: public/media/earth/countries.json, with the borders of India as
+// India draws them. See shapes.js and CountryStage.jsx.
 
 import { useState, useMemo } from 'react'
 import { Select } from 'antd'
@@ -12,6 +15,8 @@ import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad, useReveal } from '
 import { Dialog, FilterChips, Notice, SearchField, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
 import WorldMap, { Dot } from '../science/WorldMap'
 import Tile from './Tile'
+import { CountryStage, Land, Lands, NameTag } from './CountryStage'
+import { countryAt, useShapes } from './shapes'
 import { flagColours } from './flagColours'
 import { fetchCountries } from '../../api/nasa'
 import './explore.css'
@@ -56,19 +61,6 @@ const zonesOf = ({ zones }) => (zones.length > 1 ? `${zones.length} zones, ${zon
 const Flag = ({ country, className, ...size }) => (
   <OutsidePicture src={country.small} loading="lazy" className={className} {...size} fallback={<img src={flagColours(country.short)} alt="" className="block h-full w-full" />} />
 )
-/** The flag as large as there is room for it, whatever its proportions. */
-function GreatFlag({ country, className = '' }) {
-  const [up, setUp] = useState(false)
-  const fade = 'transition-opacity duration-300 motion-reduce:transition-none'
-  return (
-    <div className={`flag-sea flex items-center justify-center p-8 sm:p-12 ${className}`}>
-      <span className="land-up relative flex h-full max-h-[22rem] w-full max-w-[33rem] items-center justify-center">
-        <img src={flagColours(country.short)} alt="" className={`absolute aspect-[3/2] max-h-full w-full rounded-lg object-fill ${fade} delay-150 ${up ? 'opacity-0' : ''}`} />
-        <img src={country.flag} alt={`The flag of ${country.name}`} width={640} height={427} onLoad={() => setUp(true)} className={`great-flag relative h-auto max-h-full w-auto max-w-full rounded-lg ${fade} ${up ? '' : 'opacity-0'}`} />
-      </span>
-    </div>
-  )
-}
 
 function About({ country, byCode, lit, onLit, onPick, className = '' }) {
   const around = country.borders.map((code) => byCode.get(code)).filter(Boolean)
@@ -103,33 +95,43 @@ function About({ country, byCode, lit, onLit, onPick, className = '' }) {
 
 const Official = ({ country }) => (country.official && country.official !== country.name ? <p className="mt-2 text-lg leading-snug text-ink-2">{country.official}</p> : null)
 
-function World({ country, countries, byCode, onPick, onAny }) {
+function World({ country, countries, shapes, onFlag, byCode, onPick, onAny }) {
   const [lit, setLit] = useState(null)
   const go = (c) => { setLit(null); onPick(c) }
   const pick = (lng, lat, reach) => {
     const [near, far] = countries.reduce((best, c) => { const d = c.at ? Math.hypot((c.at[0] - lng) * Math.cos((lat * Math.PI) / 180), c.at[1] - lat) : 999; return d < best[1] ? [c, d] : best }, [null, 999])
-    if (far < Math.max(12, reach)) go(near)
+    // Right on a dot is that country, however small. Then the land under the
+    // finger, and at sea the nearest island.
+    const hit = far < reach / 5 ? near : byCode.get(countryAt(shapes, lng, lat)) || (far < Math.max(shapes ? 6 : 12, reach) && near)
+    if (hit) go(hit)
   }
   return (
-    <Stage label="One country">
-      <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="relative h-[19rem] overflow-hidden sm:h-[26rem] lg:h-auto lg:min-h-[36rem]">
-          <GreatFlag key={country.code} country={country} className="absolute inset-0" />
-        </div>
-        <div className="flex flex-col p-6 sm:p-10">
-          <div aria-live="polite">
-            <h2 className="break-words text-[2.25rem] font-semibold leading-[1.04] tracking-[-0.03em] text-ink-1 sm:text-[3rem]">{country.name}</h2>
-            <Official country={country} />
+    <div>
+      <Stage label="One country">
+        <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+          <CountryStage key={country.code} country={country} shapes={shapes} byCode={byCode} lit={lit} onLit={setLit} onPick={go} onFlag={onFlag} className="h-[21rem] sm:h-[28rem] lg:h-auto lg:min-h-[36rem]" />
+          <div className="flex flex-col p-6 sm:p-10">
+            <div aria-live="polite">
+              <h2 className="break-words text-[2.25rem] font-semibold leading-[1.04] tracking-[-0.03em] text-ink-1 sm:text-[3rem]">{country.name}</h2>
+              <Official country={country} />
+            </div>
+            <About country={country} byCode={byCode} lit={lit} onLit={setLit} onPick={go} className="mb-8 mt-6" />
+            <Button variant="primary" className="mt-auto min-h-[52px] self-start !rounded-full !px-7 !text-base !font-semibold" onClick={onAny}>Take me somewhere</Button>
           </div>
-          <About country={country} byCode={byCode} lit={lit} onLit={setLit} onPick={go} className="mb-8 mt-6" />
-          <Button variant="primary" className="mt-auto min-h-[52px] self-start !rounded-full !px-7 !text-base !font-semibold" onClick={onAny}>Take me somewhere</Button>
         </div>
-      </div>
-      <WorldMap look="day" focus={country.at} onPick={pick} label={`${country.name} on a map of the Earth`} under={<span aria-hidden className="absolute inset-0 bg-[#05070d]/35" />}>
-        {countries.map((c) => c.at && c.code !== country.code && <Dot key={c.code} at={c.at} size={3} stroke="#fff" opacity="0.6" />)}
-        {country.at && <><Dot at={country.at} size={22} stroke="#ffb02e" opacity="0.35" /><Dot at={country.at} size={8} stroke="#fff" /></>}
-      </WorldMap>
-    </Stage>
+        <NameTag name={lit && byCode.get(lit)?.name}>
+          <WorldMap look="day" focus={country.at} onPick={pick} label={`${country.name} on a map of the Earth`} under={<span aria-hidden className="absolute inset-0 bg-[#05070d]/35" />}>
+            <Lands shapes={shapes} onLit={setLit} />
+            {lit && lit !== country.code && <Land shapes={shapes} code={lit} fill="#fff" fillOpacity="0.4" stroke="#fff" strokeWidth="1" />}
+            <Land shapes={shapes} code={country.code} fill="#ffb02e" fillOpacity="0.6" stroke="#fff" strokeWidth="1.25" />
+            <g className="pointer-events-none">
+              {countries.map((c) => c.at && c.code !== country.code && <Dot key={c.code} at={c.at} size={3} stroke="#fff" opacity="0.6" />)}
+              {country.at && <><Dot at={country.at} size={22} stroke="#ffb02e" opacity="0.35" /><Dot at={country.at} size={8} stroke="#fff" /></>}
+            </g>
+          </WorldMap>
+        </NameTag>
+      </Stage>
+    </div>
   )
 }
 
@@ -139,6 +141,8 @@ const anyOf = (list) => list[Math.floor(Math.random() * list.length)]
 const CountryExplorer = () => {
   const feed = useAutoLoad({ key: 'world', load: loadCountries, id: (c) => c.code })
   const countries = feed.items
+  const [flagUp, setFlagUp] = useState(false)
+  const shapes = useShapes(flagUp)
   const [search, setSearch] = useState('')
   const [region, setRegion] = useState('All')
   const [sortBy, setSortBy] = useState('name')
@@ -162,7 +166,7 @@ const CountryExplorer = () => {
 
   return (
     <div className="space-y-8">
-      {country ? <World country={country} countries={countries} byCode={byCode} onPick={setPicked} onAny={() => setPicked(anyOf(countries.filter((c) => c.code !== country.code)))} />
+      {country ? <World country={country} countries={countries} shapes={shapes} onFlag={() => setFlagUp(true)} byCode={byCode} onPick={setPicked} onAny={() => setPicked(anyOf(countries.filter((c) => c.code !== country.code)))} />
         : feed.busy && <Stage label="One country" className="min-h-[40rem]"><StageWait>Unfolding the map</StageWait></Stage>}
 
       <div className="space-y-4">
@@ -191,7 +195,7 @@ const CountryExplorer = () => {
       </AutoLoad>
 
       {open && (
-        <Dialog label={open.name} onClose={() => setOpen(null)} picture={<GreatFlag key={open.code} country={open} className="h-[17rem] w-full sm:h-[24rem] lg:h-full" />}>
+        <Dialog label={open.name} onClose={() => setOpen(null)} picture={<CountryStage key={open.code} country={open} shapes={shapes} byCode={byCode} lit={lit} onLit={setLit} onPick={(c) => { setLit(null); setOpen(c) }} className="h-[19rem] w-full sm:h-[25rem] lg:h-full" />}>
           <div><h2 className={dialogTitle}>{open.name}</h2><Official country={open} /></div>
           <About country={open} byCode={byCode} lit={lit} onLit={setLit} onPick={(c) => { setLit(null); setOpen(c) }} />
         </Dialog>
