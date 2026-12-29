@@ -1,0 +1,32 @@
+/* Pictures that fall along the pointer's way behind a heading (PhotoTrail.jsx).
+   What follows the heading on the page has to be positioned, to lie on top. */
+.trail-sheet { --size: 116px; position: absolute; inset: 0 0 auto; z-index: 0; height: 0; overflow: hidden; pointer-events: none; }
+@media (min-width: 700px) { .trail-sheet { --size: 176px; } }
+.trail-sheet > img {
+  position: absolute; left: 0; top: 0;
+  width: var(--size); height: auto; max-height: calc(var(--size) * 1.16);
+  object-fit: cover;
+  border: 5px solid #fff; border-radius: 14px;
+  box-shadow: 0 18px 34px -14px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.22);
+  opacity: 0;
+  user-select: none;
+}
+.trail-words { position: relative; width: fit-content; max-width: 100%; touch-action: pan-y pinch-zoom; }
+/* A veil in the colour of the page keeps the words readable over any picture. */
+.trail-words::before {
+  content: ""; position: absolute; inset: -14px -24px; border-radius: 30px; pointer-events: none;
+  background: rgb(var(--bg-c) / 0.82); filter: blur(14px);
+}
+.trail-words > * { position: relative; }
+
+/* The calm version: a few of them lie beside the words. */
+.trail-sheet[data-still] { --size: 92px; overflow: visible; margin-top: var(--page-top, 7rem); }
+.trail-sheet[data-still] > img { left: auto; }
+.trail-sheet[data-still] > img:nth-child(1) { opacity: 1; right: 24%; top: -22px; rotate: -7deg; }
+.trail-sheet[data-still] > img:nth-child(2) { opacity: 1; right: 4%; top: -12px; rotate: 8deg; }
+@media (min-width: 700px) {
+  .trail-sheet[data-still] { --size: 168px; margin-top: var(--page-top, 8rem); }
+  .trail-sheet[data-still] > img:nth-child(1) { right: 27%; top: 0; }
+  .trail-sheet[data-still] > img:nth-child(2) { right: 16%; top: -16px; rotate: 5deg; }
+  .trail-sheet[data-still] > img:nth-child(3) { opacity: 1; right: 5%; top: 6px; rotate: -4deg; }
+}
