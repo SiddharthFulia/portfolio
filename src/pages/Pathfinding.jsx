@@ -24,6 +24,7 @@ import { createPortal } from 'react-dom'
 import { InputNumber, Input, Tag, Progress } from 'antd'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Slider, Button } from '../components/ui'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
 import {
   PlayCircleFilled, PauseCircleFilled, ReloadOutlined,
   ThunderboltFilled, EnvironmentFilled,
@@ -1104,42 +1105,36 @@ const CATEGORIES = [
   {
     key: 'fastest',
     label: 'Fastest',
-    icon: 'ThunderboltFilled',
     hint: 'Fast on real road graphs',
     priority: ['astar', 'bidiAstar', 'jps'],
   },
   {
     key: 'optimal',
     label: 'Optimal',
-    icon: 'CheckCircleFilled',
     hint: 'Always returns the shortest path',
     priority: ['dijkstra', 'astar', 'bidiAstar', 'bidirectional', 'uniform', 'fringe', 'idaStar'],
   },
   {
     key: 'memory',
     label: 'Memory',
-    icon: 'DownloadOutlined',
     hint: 'Low RAM footprint',
     priority: ['idaStar', 'dfs', 'beam'],
   },
   {
     key: 'suboptimal',
     label: 'Suboptimal, fast',
-    icon: 'BulbOutlined',
     hint: 'Very fast, but not always shortest',
     priority: ['greedy', 'beam'],
   },
   {
     key: 'exploratory',
     label: 'Exploratory',
-    icon: 'SearchOutlined',
     hint: 'Visits every node — great for teaching',
     priority: ['bfs', 'dfs', 'uniform', 'dijkstra'],
   },
   {
     key: 'classic',
     label: 'Classic',
-    icon: 'CompassOutlined',
     hint: 'Textbook algorithms every CS student learns',
     priority: ['dijkstra', 'bfs', 'astar'],
   },
@@ -4297,58 +4292,26 @@ export default function Pathfinding() {
             <div className='luxe-glass p-3'>
               <p className='eyebrow-mono mb-2 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-bold'>Algorithm</p>
 
-              {/* Category chip row — quick preset filters. Clicking a chip
-                  filters the algo list + auto-selects the top-ranked algo
-                  in that category. Click again to clear. Wraps on mobile. */}
-              <div className='flex flex-wrap gap-1.5 mb-2'>
-                {CATEGORIES.map((cat) => {
-                  const count = CATEGORY_MEMBERS[cat.key]?.length || 0
-                  const active = selectedCategory === cat.key
-                  const iconMap = {
-                    ThunderboltFilled: <ThunderboltFilled />,
-                    CheckCircleFilled: <CheckCircleFilled />,
-                    DownloadOutlined: <DownloadOutlined />,
-                    BulbOutlined: <BulbOutlined />,
-                    SearchOutlined: <SearchOutlined />,
-                    CompassOutlined: <CompassOutlined />,
-                  }
-                  return (
-                    <button
-                      key={cat.key}
-                      type='button'
-                      onClick={() => handleCategoryClick(cat.key)}
-                      title={cat.hint}
-                      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] border transition ${
-                        active
-                          ? 'border-amber-400 bg-amber-400/20 text-accent font-bold'
-                          : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-line-strong'
-                      }`}
-                    >
-                      <span className={active ? 'text-accent' : 'text-fg-dim'}>
-                        {iconMap[cat.icon]}
-                      </span>
-                      <span>{cat.label}</span>
-                      <span className={`ml-0.5 tabular-nums ${active ? 'text-accent' : 'text-fg-dim'}`}>
-                        · {count}
-                      </span>
-                    </button>
-                  )
-                })}
-                <button
-                  type='button'
-                  onClick={() => { setSelectedCategory(null); setAutoPickReason('') }}
-                  className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] border transition ${
-                    !selectedCategory
-                      ? 'border-amber-400 bg-amber-400/20 text-accent font-bold'
-                      : 'border-line bg-surface-elevated text-fg-muted hover:text-fg-primary hover:border-line-strong'
-                  }`}
-                >
-                  <span>All</span>
-                  <span className={`ml-0.5 tabular-nums ${!selectedCategory ? 'text-accent' : 'text-fg-dim'}`}>
-                    · {ALGOS.length}
-                  </span>
-                </button>
-              </div>
+              {/* Quick preset filters. Choosing one filters the algo list and
+                  picks the top-ranked algo in it; choosing it again clears. */}
+              <CategoryRail
+                small
+                marks={false}
+                cell={156}
+                label='Kind of algorithm'
+                unit={['algorithm', 'algorithms']}
+                value={selectedCategory || 'all'}
+                onChange={(key) => {
+                  if (key !== 'all') { handleCategoryClick(key); return }
+                  setSelectedCategory(null)
+                  setAutoPickReason('')
+                }}
+                options={[
+                  { key: 'all', label: 'All', count: ALGOS.length, wide: true },
+                  ...CATEGORIES.map((cat) => ({ key: cat.key, label: cat.label, title: cat.hint, count: CATEGORY_MEMBERS[cat.key]?.length || 0 })),
+                ]}
+                className='mb-3'
+              />
 
               {/* Auto-pick reason chip — shown after the "Auto pick" button
                   runs. Explains why this algo was picked for this route. */}
