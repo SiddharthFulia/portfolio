@@ -20,7 +20,7 @@ const formatDate = (d) => {
   if (!d) return '—'
   return new Date(d).toLocaleDateString('en-US', {
     weekday: 'short', month: 'short', day: 'numeric', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
+    hour: '2-digit', minute: '2-digit', timeZoneName: 'short',
   })
 }
 
@@ -83,7 +83,8 @@ const SpaceLaunches = () => {
       list = list.filter(l =>
         l.name?.toLowerCase().includes(q) ||
         l.mission?.name?.toLowerCase().includes(q) ||
-        l.rocket?.configuration?.full_name?.toLowerCase().includes(q)
+        l.rocket?.configuration?.full_name?.toLowerCase().includes(q) ||
+        l.launch_service_provider?.name?.toLowerCase().includes(q)
       )
     }
     if (provider) list = list.filter(l => l.launch_service_provider?.name === provider)
@@ -123,16 +124,16 @@ const SpaceLaunches = () => {
       {/* Stats strip */}
       <div className="flex items-center gap-4 text-xs">
         <span className="flex items-center gap-1.5 text-ink-2">
-          <RocketOutlined className="text-cyan-400" />
+          <RocketOutlined className="tone-eng" />
           {filtered.length} upcoming
         </span>
         {imminentCount > 0 && (
-          <span className="flex items-center gap-1.5 text-rose-300">
+          <span className="flex items-center gap-1.5 tone-rose">
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
             {imminentCount} within 24h
           </span>
         )}
-        {error && <span className="text-rose-400 ml-auto">{error}</span>}
+        {error && <span className="tone-rose ml-auto">{error}</span>}
       </div>
 
       {/* List */}
@@ -152,7 +153,8 @@ const SpaceLaunches = () => {
               const img = l.image?.image_url || (typeof l.image === 'string' ? l.image : null)
               return (
                 <AnimatedCard key={l.id} tiltAmount={6} effect="fire" onClick={() => setSelected(l)}
-                  className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] overflow-hidden hover:border-white/20 transition-colors flex">
+                  className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] overflow-hidden hover:border-white/20 transition-colors">
+                  <div className="flex">
                   {img && img.startsWith('http') && (
                     <img src={img} alt="" className="w-28 sm:w-40 h-28 sm:h-40 object-cover shrink-0" loading="lazy" />
                   )}
@@ -161,18 +163,19 @@ const SpaceLaunches = () => {
                       <h3 className="text-ink-1 text-sm font-bold line-clamp-2 leading-tight">{l.name}</h3>
                       {cd && (
                         <span className={`shrink-0 px-2 py-0.5 text-[10px] font-mono font-bold rounded ${
-                          cd.isImminent ? 'bg-rose-500/20 text-rose-300 ring-1 ring-rose-500/30' : 'bg-cyan-500/15 text-cyan-300 ring-1 ring-cyan-500/25'
+                          cd.isImminent ? 'bg-rose-500/20 tone-rose ring-1 ring-rose-500/30' : 'bg-cyan-500/15 tone-eng ring-1 ring-cyan-500/25'
                         }`}>{cd.text}</span>
                       )}
                     </div>
                     <p className="text-ink-3 text-xs mb-2">{l.launch_service_provider?.name || '—'}</p>
                     <div className="flex flex-wrap gap-1.5">
                       <Tag color={STATUS_COLORS[l.status?.id] || 'default'} className="text-[10px] m-0">{l.status?.name || 'Unknown'}</Tag>
-                      {l.pad?.location?.name && <Tag className="text-[10px] m-0">{l.pad.location.name}</Tag>}
+                      {l.pad?.location?.name && <Tag className="text-[10px] m-0 max-w-full truncate">{l.pad.location.name}</Tag>}
                     </div>
                     <div className="text-ink-3 text-[10px] mt-2 flex items-center gap-1">
                       <ClockCircleOutlined /> {formatDate(l.net)}
                     </div>
+                  </div>
                   </div>
                 </AnimatedCard>
               )
@@ -212,7 +215,7 @@ const SpaceLaunches = () => {
                 const cd = countdownParts(selected.net, now)
                 return cd ? (
                   <span className={`shrink-0 px-2 py-1 text-xs font-mono font-bold rounded ${
-                    cd.isImminent ? 'bg-rose-500/20 text-rose-300' : 'bg-cyan-500/15 text-cyan-300'
+                    cd.isImminent ? 'bg-rose-500/20 tone-rose' : 'bg-cyan-500/15 tone-eng'
                   }`}>{cd.text}</span>
                 ) : null
               })()}

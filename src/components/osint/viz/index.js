@@ -32,6 +32,8 @@ import GithubUserViz  from './GithubUserViz.jsx'
 import GithubRepoViz  from './GithubRepoViz.jsx'
 import LocationViz    from './LocationViz.jsx'
 import WeatherViz     from './WeatherViz.jsx'
+import UrlscanViz     from './UrlscanViz.jsx'
+import OtxViz         from './OtxViz.jsx'
 import GenericViz     from './GenericViz.jsx'
 
 export const VIZ_BY_TOOL = {
@@ -50,6 +52,7 @@ export const VIZ_BY_TOOL = {
   randomuser: UserViz, picsum: ImageViz, joke: JokeViz,
   'github-user': GithubUserViz, 'github-repo': GithubRepoViz,
   nominatim: LocationViz, 'open-meteo': WeatherViz,
+  urlscan: UrlscanViz, otx: OtxViz,
 }
 
 export { GenericViz }

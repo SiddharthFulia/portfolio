@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useEffect } from 'react'
 
 class BSTNode {
   constructor(val) {
@@ -175,75 +175,90 @@ export default function BSTVisualizer() {
   const [foundStatus, setFoundStatus] = useState(null)
   const [animating, setAnimating] = useState(false)
   const [traversalMode, setTraversalMode] = useState('inorder')
-  const animRef = useRef(null)
+  const [notice, setNotice] = useState(null) // { ok, text }
+  const timersRef = useRef([])
 
-  const svgW = 700
-  const svgH = 380
+  useEffect(() => () => timersRef.current.forEach(clearTimeout), [])
+
+  // Grows with the tree so deep or wide ones are not cut off
+  const svgW = Math.max(700, (bst.count() + 1) * 48)
+  const svgH = Math.max(380, bst.height() * 70 + 40)
 
   const positions = bst.root ? computeLayout(bst.root) : {}
   const { nodes, edges } = renderTree(bst.root, positions, highlighted, searchPath, foundStatus === true, svgW, svgH)
 
-  const handleInsert = () => {
-    const v = parseInt(input)
-    if (isNaN(v)) return
-    const t = bst.clone()
-    t.insert(v)
-    setBst(t)
-    setInput('')
+  // Drops the last search, including one that is still animating
+  const resetSearch = () => {
+    timersRef.current.forEach(clearTimeout)
+    timersRef.current = []
+    setAnimating(false)
     setSearchPath([])
     setHighlighted(null)
     setFoundStatus(null)
+    setNotice(null)
+  }
+
+  const readValue = () => {
+    const v = Number(input)
+    if (input.trim() && Number.isInteger(v) && v >= 1 && v <= 999) return v
+    setNotice({ ok: false, text: 'Enter a whole number from 1 to 999' })
+    return null
+  }
+
+  const insertValue = (v) => {
+    const t = bst.clone()
+    t.insert(v)
+    setBst(t)
+    setNotice({ ok: true, text: `Inserted ${v}` })
+  }
+
+  const handleInsert = () => {
+    resetSearch()
+    const v = readValue()
+    if (v === null) return
+    if (bst.search(v).found) return setNotice({ ok: false, text: `${v} is already in the tree` })
+    insertValue(v)
+    setInput('')
   }
 
   const handleDelete = () => {
-    const v = parseInt(input)
-    if (isNaN(v)) return
+    resetSearch()
+    const v = readValue()
+    if (v === null) return
+    if (!bst.search(v).found) return setNotice({ ok: false, text: `${v} is not in the tree` })
     const t = bst.clone()
     t.delete(v)
     setBst(t)
     setInput('')
-    setSearchPath([])
-    setHighlighted(null)
-    setFoundStatus(null)
+    setNotice({ ok: true, text: `Deleted ${v}` })
   }
 
-  const handleSearch = useCallback(() => {
-    const v = parseInt(input)
-    if (isNaN(v) || animating) return
+  const handleSearch = () => {
+    if (animating) return
+    resetSearch()
+    const v = readValue()
+    if (v === null) return
     const { found, path } = bst.search(v)
-    setSearchPath([])
-    setHighlighted(null)
-    setFoundStatus(null)
     setAnimating(true)
-    path.forEach((nodeVal, i) => {
-      const t1 = setTimeout(() => {
-        setSearchPath(path.slice(0, i + 1))
-      }, i * 350)
-      animRef.current = t1
-    })
-    const tFinal = setTimeout(() => {
+    timersRef.current = path.map((_, i) => setTimeout(() => setSearchPath(path.slice(0, i + 1)), i * 350))
+    timersRef.current.push(setTimeout(() => {
       setHighlighted(found ? v : path[path.length - 1])
       setFoundStatus(found)
+      setNotice({ ok: found, text: found ? `Found ${v} in ${path.length} step${path.length === 1 ? '' : 's'}` : `${v} not found in tree` })
       setAnimating(false)
-    }, path.length * 350 + 100)
-    animRef.current = tFinal
-  }, [bst, input, animating])
+    }, path.length * 350 + 100))
+  }
 
   const handleRandom = () => {
-    const v = Math.floor(Math.random() * 99) + 1
-    const t = bst.clone()
-    t.insert(v)
-    setBst(t)
-    setSearchPath([])
-    setHighlighted(null)
-    setFoundStatus(null)
+    resetSearch()
+    const free = Array.from({ length: 99 }, (_, i) => i + 1).filter(v => !bst.search(v).found)
+    if (!free.length) return setNotice({ ok: false, text: 'Every value from 1 to 99 is already in the tree' })
+    insertValue(free[Math.floor(Math.random() * free.length)])
   }
 
   const handleClear = () => {
+    resetSearch()
     setBst(new BST())
-    setSearchPath([])
-    setHighlighted(null)
-    setFoundStatus(null)
     setInput('')
   }
 
@@ -263,8 +278,8 @@ export default function BSTVisualizer() {
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={onKey}
-          placeholder="Value (1–99)"
-          className="bg-surface-2 border border-gray-700 text-cyan-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-32 focus:outline-none focus:border-cyan-500"
+          placeholder="Value (1–999)"
+          className="bg-surface-2 border border-gray-700 text-cyan-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-36 focus:outline-none focus:border-cyan-500"
         />
         <button onClick={handleInsert} className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Insert</button>
         <button onClick={handleSearch} className="px-3 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Search</button>
@@ -277,14 +292,14 @@ export default function BSTVisualizer() {
         </div>
       </div>
 
-      {foundStatus !== null && (
-        <div className={`mb-3 px-3 py-1.5 rounded-lg text-sm font-semibold ${foundStatus ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'}`}>
-          {foundStatus ? `Found ${input} in the tree` : `${input} not found in tree`}
+      {notice && (
+        <div role="status" className={`mb-3 px-3 py-1.5 rounded-lg text-sm font-semibold ${notice.ok ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'}`}>
+          {notice.text}
         </div>
       )}
 
       <div className="bg-bg rounded-xl overflow-x-auto mb-4">
-        <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} style={{ minWidth: 'min(100%, 400px)' }}>
+        <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} style={{ minWidth: svgW > 700 ? svgW * 0.8 : 480 }}>
           <defs>
             <filter id="glow">
               <feGaussianBlur stdDeviation="2" result="coloredBlur" />

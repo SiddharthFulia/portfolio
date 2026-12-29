@@ -134,7 +134,7 @@ export default function GraphTraversal() {
       <div className="flex flex-wrap gap-3 mb-4 items-center">
         <div className="flex items-center gap-2">
           <span className="text-ink-2 text-sm">Start:</span>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             {Object.keys(NODES).map(n => (
               <button key={n} onClick={() => { setStartNode(n); reset() }}
                 className={`w-8 h-8 rounded-lg text-sm font-bold transition-colors ${startNode === n ? 'bg-purple-600 text-ink-1' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>

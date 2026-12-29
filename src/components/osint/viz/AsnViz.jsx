@@ -42,9 +42,9 @@ export default function AsnViz({ data }) {
           eyebrow='ASN'
           value={<span className='font-mono'>AS{peer.asn}</span>}
           sub={peer.name}
-          right={peer.aka && <Chip tone='cyan'>aka {peer.aka}</Chip>}
         />
         <KVGrid>
+          <KV label='Also known as' value={peer.aka || null} />
           <KV label='Info type'   value={peer.info_type} />
           <KV label='Policy'      value={peer.policy_general} />
           <KV label='Route servers' value={peer.route_server ? String(peer.route_server) : null} />

@@ -13,6 +13,9 @@ export const openPalette = () => window.dispatchEvent(new Event(EVT));
 // otherwise the path itself ("/explore/dogs" → "explore-dogs").
 const slugFor = (r) => r.media ?? (r.path.replace(/^\//, "").replace(/\//g, "-") || "home");
 
+// A page can be listed twice (primary + category), but should show up here once.
+const PAGES = ROUTES.filter((r, i) => ROUTES.findIndex((x) => x.path === r.path) === i);
+
 const score = (q, r) => {
   if (!q) return 1;
   const title = r.title.toLowerCase();
@@ -31,6 +34,7 @@ export default function CommandPalette() {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const inputRef = useRef(null);
+  const activeRef = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -48,8 +52,11 @@ export default function CommandPalette() {
 
   const results = useMemo(() => {
     const query = q.trim().toLowerCase();
-    return ROUTES.map((r) => ({ r, s: score(query, r) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.r);
+    return PAGES.map((r) => ({ r, s: score(query, r) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).map((x) => x.r);
   }, [q]);
+
+  // Keep the highlighted row in view while moving with the arrow keys.
+  useEffect(() => { activeRef.current?.scrollIntoView({ block: "nearest" }); }, [active]);
 
   const go = (r) => { setOpen(false); navigate(r.path); };
 
@@ -88,7 +95,7 @@ export default function CommandPalette() {
             <ul className="max-h-[50vh] overflow-y-auto p-2">
               {results.length === 0 && <li className="px-4 py-8 text-center text-ink-3">Nothing matches “{q}”.</li>}
               {results.map((r, i) => (
-                <li key={`${r.path}-${r.title}`}>
+                <li key={`${r.path}-${r.title}`} ref={i === active ? activeRef : null}>
                   <button
                     onMouseEnter={() => setActive(i)}
                     onClick={() => go(r)}

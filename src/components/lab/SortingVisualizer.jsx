@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 
 const ALGOS = ['Bubble', 'Selection', 'Insertion', 'Quick', 'Merge']
 const N = 70
@@ -23,6 +23,8 @@ const SortingVisualizer = () => {
   const [speed, setSpeed] = useState(60)
   const [stats, setStats] = useState({ comparisons: 0, swaps: 0 })
   const stopRef = useRef(false)
+
+  useEffect(() => () => { stopRef.current = true }, [])
 
   const reset = () => {
     stopRef.current = true
@@ -97,14 +99,15 @@ const SortingVisualizer = () => {
           arr[k].val = L[i] <= R[j] ? L[i++] : (swps++, setStats(s => ({ ...s, swaps: swps })), R[j++])
           arr[k].state = 'sorted'; k++
         }
-        while (i < L.length && !stopRef.current) { arr[k].val = L[i++]; arr[k].state = 'sorted'; k++ }
-        while (j < R.length && !stopRef.current) { arr[k].val = R[j++]; arr[k].state = 'sorted'; k++ }
+        // These two always finish, even after Stop, or bars would be lost
+        while (i < L.length) { arr[k].val = L[i++]; arr[k].state = 'sorted'; k++ }
+        while (j < R.length) { arr[k].val = R[j++]; arr[k].state = 'sorted'; k++ }
         upd()
       }
       await mg(0, arr.length - 1)
     }
 
-    if (!stopRef.current) { arr.forEach(b => (b.state = 'sorted')); upd() }
+    arr.forEach(b => (b.state = stopRef.current ? 'idle' : 'sorted')); upd()
     setRunning(false)
   }, [bars, algo, speed])
 
@@ -130,7 +133,7 @@ const SortingVisualizer = () => {
           className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700 disabled:opacity-40'>
           Shuffle
         </button>
-        <button onClick={running ? () => { stopRef.current = true; setRunning(false) } : run}
+        <button onClick={running ? () => { stopRef.current = true } : run}
           className={`px-4 py-1.5 rounded-lg text-sm font-bold transition-[background-color,color]
             ${running ? 'bg-red-500 text-ink-1 hover:bg-red-400' : 'bg-cyan-500 text-black hover:bg-cyan-400'}`}>
           {running ? '■ Stop' : '▶ Sort'}
@@ -152,7 +155,7 @@ const SortingVisualizer = () => {
         </span>
       </div>
 
-      <div className='flex gap-5 mt-3 text-xs text-ink-3'>
+      <div className='flex flex-wrap gap-x-5 gap-y-1 mt-3 text-xs text-ink-3'>
         {[['#1d4ed8', 'Unsorted'], ['#fbbf24', 'Comparing'], ['#10b981', 'Sorted'], ['#f43f5e', 'Pivot']].map(([c, l]) => (
           <span key={l} className='flex items-center gap-1.5'>
             <span className='w-3 h-3 rounded-sm inline-block' style={{ background: c }} />{l}

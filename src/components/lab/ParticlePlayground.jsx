@@ -4,7 +4,7 @@ const MODES = [
   { name: 'Attract', desc: 'Click to create gravity wells' },
   { name: 'Repel', desc: 'Click to push particles away' },
   { name: 'Spawn', desc: 'Click to spawn particle bursts' },
-  { name: 'Trail', desc: 'Move mouse to leave particle trails' },
+  { name: 'Trail', desc: 'Move the pointer to leave particle trails' },
 ]
 
 const PALETTES = [
@@ -14,6 +14,9 @@ const PALETTES = [
   { name: 'Ice', colors: ['#e0f7ff', '#87ceeb', '#4fc3f7', '#0288d1', '#01579b'] },
   { name: 'Mono', colors: ['#ffffff', '#cccccc', '#999999', '#666666', '#ffffff'] },
 ]
+
+const MAX_PULL = 0.6 // px per frame, per frame
+const AMBIENT = 100 // drifting particles that keep the canvas alive between clicks
 
 class Particle {
   constructor(x, y, vx, vy, color, size) {
@@ -31,7 +34,8 @@ class Particle {
       const dx = w.x - this.x
       const dy = w.y - this.y
       const dist = Math.sqrt(dx * dx + dy * dy) + 1
-      const force = (w.strength * gravity) / (dist * dist) * (mode === 'Repel' ? -1 : 1)
+      // Capped, or particles close to a well are flung straight off the canvas
+      const force = Math.min(MAX_PULL, (w.strength * gravity) / (dist * dist)) * (mode === 'Repel' ? -1 : 1)
       this.vx += (dx / dist) * force
       this.vy += (dy / dist) * force
     }
@@ -66,7 +70,8 @@ const ParticlePlayground = () => {
   const particlesRef = useRef([])
   const wellsRef = useRef([])
   const animRef = useRef(null)
-  const mouseRef = useRef({ x: 0, y: 0, down: false })
+  const mouseRef = useRef({ x: 0, y: 0, down: false, moved: false })
+  const clearedRef = useRef(false) // Clear All stays empty until the next click
 
   const [mode, setMode] = useState('Attract')
   const [paletteIdx, setPaletteIdx] = useState(0)
@@ -111,8 +116,7 @@ const ParticlePlayground = () => {
     resize()
     window.addEventListener('resize', resize)
 
-    // Seed initial particles
-    for (let i = 0; i < 100; i++) {
+    const addAmbient = () => {
       particlesRef.current.push(new Particle(
         Math.random() * canvas.width,
         Math.random() * canvas.height,
@@ -122,6 +126,8 @@ const ParticlePlayground = () => {
         particleSize * (0.5 + Math.random())
       ))
     }
+    // Seed initial particles
+    while (!clearedRef.current && particlesRef.current.length < AMBIENT) addAmbient()
 
     const draw = () => {
       const w = canvas.width
@@ -133,9 +139,13 @@ const ParticlePlayground = () => {
       ctx.fillStyle = 'rgba(0,0,0,0.12)'
       ctx.fillRect(0, 0, w, h)
 
-      // Trail mode: spawn particles at mouse while down
-      if (mode === 'Trail' && mouseRef.current.down) {
+      if (!clearedRef.current && particles.length < AMBIENT) addAmbient()
+
+      // Trail mode: spawn particles wherever the pointer moves or is held down
+      if (mode === 'Trail' && (mouseRef.current.down || mouseRef.current.moved)) {
         const { x, y } = mouseRef.current
+        mouseRef.current.moved = false
+        clearedRef.current = false
         for (let i = 0; i < 5; i++) {
           particles.push(new Particle(
             x + (Math.random() - 0.5) * 10,
@@ -228,7 +238,8 @@ const ParticlePlayground = () => {
 
   const handleMouseDown = useCallback((e) => {
     const rect = canvasRef.current.getBoundingClientRect()
-    mouseRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top, down: true }
+    mouseRef.current = { x: e.clientX - rect.left, y: e.clientY - rect.top, down: true, moved: true }
+    clearedRef.current = false
     handleCanvasClick(e)
   }, [handleCanvasClick])
 
@@ -236,6 +247,7 @@ const ParticlePlayground = () => {
     const rect = canvasRef.current.getBoundingClientRect()
     mouseRef.current.x = e.clientX - rect.left
     mouseRef.current.y = e.clientY - rect.top
+    mouseRef.current.moved = true
   }, [])
 
   const handleMouseUp = useCallback(() => {
@@ -245,6 +257,7 @@ const ParticlePlayground = () => {
   const clearAll = () => {
     particlesRef.current = []
     wellsRef.current = []
+    clearedRef.current = true
   }
 
   return (
@@ -254,10 +267,12 @@ const ParticlePlayground = () => {
         <canvas
           ref={canvasRef}
           className="w-full block"
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
+          style={{ touchAction: mode === 'Trail' ? 'none' : 'pan-y' }}
+          onPointerDown={handleMouseDown}
+          onPointerMove={handleMouseMove}
+          onPointerUp={handleMouseUp}
+          onPointerLeave={handleMouseUp}
+          onPointerCancel={handleMouseUp}
         />
         <div className="absolute top-3 right-3 text-xs text-ink-3 font-mono bg-black/50 px-2 py-1 rounded">
           {particleCount} particles

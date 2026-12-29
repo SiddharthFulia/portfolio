@@ -78,6 +78,7 @@ const MemeGenerator = () => {
   const [topText, setTopText] = useState('')
   const [bottomText, setBottomText] = useState('')
   const [visible, setVisible] = useState(24)
+  const [imgFailed, setImgFailed] = useState(false)
 
   const imgRef = useRef(null)
   const canvasRef = useRef(null)
@@ -107,6 +108,7 @@ const MemeGenerator = () => {
     setSelected(m)
     setTopText('')
     setBottomText('')
+    setImgFailed(false)
   }
 
   const download = () => {
@@ -146,7 +148,7 @@ const MemeGenerator = () => {
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-ink-3">{filtered.length} templates</span>
-        {error && <span className="text-rose-400">{error}</span>}
+        {error && <span className="tone-rose">{error}</span>}
       </div>
 
       {loading ? (
@@ -166,7 +168,7 @@ const MemeGenerator = () => {
                 <div className="relative">
                   <img src={m.url} alt={m.name} loading="lazy"
                     className="w-full aspect-square object-cover" />
-                  <div className="absolute inset-0 opacity-0 hover:opacity-100 transition-opacity bg-black/50 flex items-center justify-center">
+                  <div data-theme="dark" className="absolute inset-0 opacity-0 hover:opacity-100 transition-opacity bg-black/50 flex items-center justify-center">
                     <span className="text-ink-1 text-xs font-bold flex items-center gap-1">
                       <EditOutlined /> Caption it
                     </span>
@@ -214,8 +216,10 @@ const MemeGenerator = () => {
                 alt=""
                 crossOrigin="anonymous"
                 onLoad={render}
+                onError={() => setImgFailed(true)}
                 className="hidden"
               />
+              {imgFailed && <p className="p-6 text-center text-xs text-ink-2">This template image did not load. Try another one.</p>}
               <canvas ref={canvasRef} className="w-full h-auto" />
             </div>
 

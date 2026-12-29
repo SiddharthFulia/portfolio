@@ -45,7 +45,7 @@ export default function GithubUserViz({ data }) {
       <a
         href={data.html_url || `https://github.com/${data.login}`}
         target='_blank' rel='noopener noreferrer'
-        className='mt-2 inline-block text-cyan-300 hover:text-cyan-200 text-xs'
+        className='mt-2 inline-block tone-eng hover:opacity-80 text-xs'
       >
         View profile →
       </a>

@@ -38,7 +38,8 @@ export default function WeatherViz({ data }) {
   const times = hourly.time || []
   const temps = hourly.temperature_2m || []
   const codes = hourly.weather_code || []
-  const nowIdx = Math.max(0, times.findIndex((t) => t === c.time))
+  // `current` ticks every 15 min, `hourly` on the hour: match on the hour.
+  const nowIdx = Math.max(0, times.findIndex((t) => t.slice(0, 13) === c.time.slice(0, 13)))
   const strip = times.slice(nowIdx, nowIdx + 12).map((t, i) => ({
     t, temp: temps[nowIdx + i], code: codes[nowIdx + i],
   }))

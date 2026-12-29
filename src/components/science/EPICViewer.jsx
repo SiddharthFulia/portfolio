@@ -12,14 +12,15 @@ import { fetchEPIC, fetchEPICByDate, fetchEPICDates } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FriendlyError } from './ModuleShell'
 
+// NASA sends "YYYY-MM-DD hh:mm:ss" in UTC without saying so; read as local time
+// it lands on the wrong day (and the wrong image folder) outside UTC.
+const utcDate = (s) => new Date(`${s.replace(' ', 'T')}Z`)
+
 /* ── Build EPIC image URL from a frame descriptor ── */
 const buildImageUrl = (image) => {
   if (!image?.date || !image?.image) return ''
-  const d = new Date(image.date)
-  const y = d.getUTCFullYear()
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(d.getUTCDate()).padStart(2, '0')
-  return `https://epic.gsfc.nasa.gov/archive/natural/${y}/${m}/${day}/png/${image.image}.png`
+  const day = image.date.slice(0, 10).replace(/-/g, '/')
+  return `https://epic.gsfc.nasa.gov/archive/natural/${day}/png/${image.image}.png`
 }
 
 const EPICViewer = () => {
@@ -42,6 +43,7 @@ const EPICViewer = () => {
     const { data, error: err } = dateStr
       ? await fetchEPICByDate(dateStr, { signal: controller.signal })
       : await fetchEPIC({ signal: controller.signal })
+    if (controller.signal.aborted) return
     if (err) { setError(err); setLoading(false); return }
     if (data && Array.isArray(data)) {
       setImages(data)
@@ -61,17 +63,12 @@ const EPICViewer = () => {
   }, [fetchImages])
 
   const currentDate = pickedDate || (availableDates[0] || '')
-  const currentIdx = availableDates.indexOf(currentDate)
+  // Neighbouring capture days — also found from a picked day that has no frames.
+  const olderDate = availableDates.find(d => d < currentDate)
+  const newerDate = availableDates.filter(d => d > currentDate).pop()
 
-  const goNewer = () => {
-    if (currentIdx <= 0) return
-    const next = availableDates[currentIdx - 1]
-    setPickedDate(next)
-    fetchImages(next)
-  }
-  const goOlder = () => {
-    if (currentIdx < 0 || currentIdx >= availableDates.length - 1) return
-    const next = availableDates[currentIdx + 1]
+  const goTo = (next) => {
+    if (!next) return
     setPickedDate(next)
     fetchImages(next)
   }
@@ -91,7 +88,7 @@ const EPICViewer = () => {
   const centroidLng = current?.centroid_coordinates?.lon
   const captureTime = useMemo(() => {
     if (!current?.date) return null
-    try { return new Date(current.date).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' }
+    try { return utcDate(current.date).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' }
     catch { return current.date }
   }, [current])
 
@@ -120,7 +117,7 @@ const EPICViewer = () => {
       <div>
         <SectionHeader>Browse capture dates</SectionHeader>
         <div className="flex flex-wrap items-center gap-2">
-          <button onClick={goOlder} disabled={currentIdx < 0 || currentIdx >= availableDates.length - 1} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+          <button onClick={() => goTo(olderDate)} disabled={!olderDate} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
             ← Older
           </button>
           <input
@@ -132,10 +129,10 @@ const EPICViewer = () => {
             aria-label="EPIC capture date"
             className="px-3 py-2 bg-surface-1/60 border border-line rounded-full text-ink-1 text-xs sm:text-sm font-mono focus:outline-none focus:border-cyan-500/50 transition-colors"
           />
-          <button onClick={goNewer} disabled={currentIdx <= 0} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
+          <button onClick={() => goTo(newerDate)} disabled={!newerDate} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
             Newer →
           </button>
-          <button onClick={goLatest} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 transition-colors">
+          <button onClick={goLatest} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-cyan-500/40 bg-cyan-500/10 tone-eng hover:bg-cyan-500/20 transition-colors">
             Latest
           </button>
           <span className="text-[10px] text-ink-3 ml-auto font-mono">{availableDates.length} days in archive</span>
@@ -164,7 +161,7 @@ const EPICViewer = () => {
                 className="w-full max-h-[70vh] object-contain mx-auto"
                 loading="lazy"
               />
-              <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/40 bg-black/70 text-[11px] text-cyan-300 font-mono">
+              <div data-theme="dark" className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/40 bg-black/70 text-[11px] tone-eng font-mono">
                 <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
                 Full-disk · natural colour
               </div>
@@ -172,7 +169,7 @@ const EPICViewer = () => {
             <div className="p-5 sm:p-6 space-y-3">
               <div className="flex items-start justify-between gap-4 flex-wrap">
                 <h2 className="text-lg sm:text-xl font-bold text-ink-1">DSCOVR / EPIC Earth capture</h2>
-                <span className="shrink-0 px-3 py-1 bg-cyan-500/10 text-cyan-300 text-xs font-mono rounded-full border border-cyan-500/30">
+                <span className="shrink-0 px-3 py-1 bg-cyan-500/10 tone-eng text-xs font-mono rounded-full border border-cyan-500/30">
                   frame {selectedIdx + 1} / {images.length}
                 </span>
               </div>
@@ -183,15 +180,15 @@ const EPICViewer = () => {
                 </div>
                 <div>
                   <div className="text-[10px] text-ink-3 uppercase tracking-widest">Centroid latitude</div>
-                  <div className="text-cyan-300 font-mono text-xs mt-0.5">{centroidLat != null ? centroidLat.toFixed(2) + '°' : '—'}</div>
+                  <div className="tone-eng font-mono text-xs mt-0.5">{centroidLat != null ? centroidLat.toFixed(2) + '°' : '—'}</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-ink-3 uppercase tracking-widest">Centroid longitude</div>
-                  <div className="text-cyan-300 font-mono text-xs mt-0.5">{centroidLng != null ? centroidLng.toFixed(2) + '°' : '—'}</div>
+                  <div className="tone-eng font-mono text-xs mt-0.5">{centroidLng != null ? centroidLng.toFixed(2) + '°' : '—'}</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-ink-3 uppercase tracking-widest">Position (J2000)</div>
-                  <div className="text-fuchsia-300 font-mono text-xs mt-0.5">
+                  <div className="tone-tool font-mono text-xs mt-0.5">
                     {current.sun_j2000_position ? `${(current.sun_j2000_position.x / 1e6).toFixed(1)} M km` : '—'}
                   </div>
                 </div>
@@ -223,9 +220,9 @@ const EPICViewer = () => {
                     loading="lazy"
                     onError={(e) => { e.currentTarget.src = buildImageUrl(img) }}
                   />
-                  <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-1">
+                  <div data-theme="dark" className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-1">
                     <span className="text-ink-1 text-[10px] font-mono">
-                      {new Date(img.date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })}
+                      {utcDate(img.date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })}
                     </span>
                   </div>
                 </button>

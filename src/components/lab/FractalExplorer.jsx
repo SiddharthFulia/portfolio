@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Button } from '../ui'
 
 const W = 800, H = 500
 
@@ -33,6 +34,8 @@ const renderMandelbrot = (canvas, vx, vy, vw, vh, maxIter) => {
 }
 
 const INIT = { vx: -2.5, vy: -1.25, vw: 3.5, vh: 2.5 }
+const ZOOM = 0.35
+const MAX_DEPTH = 28 // past this, doubles run out of digits and the image turns to blocks
 
 const FractalExplorer = () => {
   const canvasRef = useRef()
@@ -40,6 +43,8 @@ const FractalExplorer = () => {
   const [maxIter, setMaxIter] = useState(80)
   const [loading, setLoading] = useState(false)
   const [depth, setDepth] = useState(0)
+  const dragRef = useRef(null)
+  const [drag, setDrag] = useState(null) // { dx, dy } in CSS pixels while panning
 
   useEffect(() => {
     setLoading(true)
@@ -50,19 +55,56 @@ const FractalExplorer = () => {
     return () => clearTimeout(id)
   }, [view, maxIter])
 
-  const handleClick = useCallback(e => {
-    if (loading) return
+  const zoomInAt = e => {
+    if (loading || depth >= MAX_DEPTH) return
     const rect = canvasRef.current.getBoundingClientRect()
     const px = (e.clientX - rect.left) / rect.width
     const py = (e.clientY - rect.top) / rect.height
     const cx = view.vx + px * view.vw
     const cy = view.vy + py * view.vh
-    const nw = view.vw * 0.35
-    const nh = view.vh * 0.35
+    const nw = view.vw * ZOOM
+    const nh = view.vh * ZOOM
     setView({ vx: cx - nw / 2, vy: cy - nh / 2, vw: nw, vh: nh })
     setMaxIter(i => Math.min(i + 40, 600))
     setDepth(d => d + 1)
-  }, [view, loading])
+  }
+
+  const zoomOut = () => {
+    if (depth <= 1) return reset()
+    const nw = view.vw / ZOOM
+    const nh = view.vh / ZOOM
+    setView({ vx: view.vx + (view.vw - nw) / 2, vy: view.vy + (view.vh - nh) / 2, vw: nw, vh: nh })
+    setMaxIter(Math.min(80 + (depth - 1) * 40, 600))
+    setDepth(depth - 1)
+  }
+
+  // Drag pans, a plain click zooms in on that point.
+  const handleDown = e => {
+    if (loading) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    dragRef.current = { x: e.clientX, y: e.clientY, moved: false }
+  }
+  const handleMove = e => {
+    const d = dragRef.current
+    if (!d) return
+    const dx = e.clientX - d.x
+    const dy = e.clientY - d.y
+    if (!d.moved && Math.hypot(dx, dy) < 5) return
+    d.moved = true
+    setDrag({ dx, dy })
+  }
+  const handleUp = e => {
+    const d = dragRef.current
+    dragRef.current = null
+    setDrag(null)
+    if (!d) return
+    if (!d.moved) return zoomInAt(e)
+    const rect = canvasRef.current.getBoundingClientRect()
+    const dx = (e.clientX - d.x) / rect.width
+    const dy = (e.clientY - d.y) / rect.height
+    setView(v => ({ ...v, vx: v.vx - dx * v.vw, vy: v.vy - dy * v.vh }))
+  }
+  const handleCancel = () => { dragRef.current = null; setDrag(null) }
 
   const reset = () => { setView(INIT); setMaxIter(80); setDepth(0) }
 
@@ -70,18 +112,30 @@ const FractalExplorer = () => {
     <div className='bg-surface-1 rounded-xl p-5'>
       <div className='flex flex-wrap gap-3 mb-4 items-center'>
         <div className='text-sm text-ink-2'>
-          Click anywhere to <span className='text-cyan-400'>zoom in</span>
+          {depth >= MAX_DEPTH
+            ? 'Deepest level: numeric precision ends here'
+            : <>Click to <span className='text-cyan-400'>zoom in</span> · drag to <span className='text-cyan-400'>pan</span></>}
         </div>
         <span className='text-xs text-ink-3'>Depth: <span className='text-purple-400'>{depth}×</span></span>
         <span className='text-xs text-ink-3'>Iterations: <span className='text-ink-1'>{maxIter}</span></span>
-        <button onClick={reset}
-          className='ml-auto px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700'>
-          Reset
-        </button>
+        <div className='ml-auto flex gap-2'>
+          <Button onClick={zoomOut} disabled={loading || depth === 0}>Zoom out</Button>
+          <Button onClick={reset} disabled={loading}>Reset</Button>
+        </div>
       </div>
 
       <div className='relative rounded-xl overflow-hidden' style={{ aspectRatio: `${W}/${H}` }}>
-        <canvas ref={canvasRef} width={W} height={H} className='w-full h-full cursor-zoom-in' onClick={handleClick} />
+        <canvas
+          ref={canvasRef}
+          width={W}
+          height={H}
+          className={`w-full h-full ${drag ? 'cursor-grabbing' : 'cursor-zoom-in'}`}
+          style={{ touchAction: 'none', transform: drag ? `translate(${drag.dx}px, ${drag.dy}px)` : undefined }}
+          onPointerDown={handleDown}
+          onPointerMove={handleMove}
+          onPointerUp={handleUp}
+          onPointerCancel={handleCancel}
+        />
         {loading && (
           <div className='absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm'>
             <div className='text-center'>

@@ -153,6 +153,7 @@ export function FilterChips({ options, value, onChange, className = '' }) {
 export function FriendlyError({ error, onRetry }) {
   if (!error) return null
   const isRate = /rate limit|429/i.test(error)
+  const isEmpty = /^No /.test(error) // the feed answered, it just has nothing for this query
   return (
     <div className="rounded-card border border-accent/30 bg-surface-1 p-4 sm:p-5">
       <div className="flex items-start gap-3">
@@ -163,12 +164,12 @@ export function FriendlyError({ error, onRetry }) {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-ink-1 text-sm font-semibold mb-1">
-            {isRate ? 'Cosmos throttled us for a moment' : 'The feed is temporarily unavailable'}
+            {isRate ? 'Cosmos throttled us for a moment' : isEmpty ? 'Nothing for that one' : 'The feed is temporarily unavailable'}
           </p>
           <p className="text-ink-2 text-xs mb-3">
-            {isRate ? 'Wait a beat, then try again — the cache is warming.' : 'Please try again in a moment.'}
+            {isRate ? 'Wait a beat, then try again — the cache is warming.' : isEmpty ? `${error}. Try another one.` : 'Please try again in a moment.'}
           </p>
-          {onRetry && (
+          {onRetry && !isEmpty && (
             <button
               type="button"
               onClick={onRetry}

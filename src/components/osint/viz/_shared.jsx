@@ -58,12 +58,12 @@ export function HeroLine({ eyebrow, value, sub, right }) {
 // Chip — small tinted pill. `tone` = amber | rose | emerald | cyan | violet | gray.
 export function Chip({ tone = 'gray', children }) {
   const map = {
-    amber:   'bg-amber-400/15 text-amber-200 border-amber-400/25',
-    rose:    'bg-rose-400/15 text-rose-200 border-rose-400/25',
-    emerald: 'bg-emerald-400/15 text-emerald-200 border-emerald-400/25',
-    cyan:    'bg-cyan-400/15 text-cyan-200 border-cyan-400/25',
-    violet:  'bg-violet-400/15 text-violet-200 border-violet-400/25',
-    fuchsia: 'bg-fuchsia-400/15 text-fuchsia-200 border-fuchsia-400/25',
+    amber:   'bg-amber-400/15 tone-ai border-amber-400/25',
+    rose:    'bg-rose-400/15 tone-rose border-rose-400/25',
+    emerald: 'bg-emerald-400/15 tone-game border-emerald-400/25',
+    cyan:    'bg-cyan-400/15 tone-eng border-cyan-400/25',
+    violet:  'bg-violet-400/15 tone-sim border-violet-400/25',
+    fuchsia: 'bg-fuchsia-400/15 tone-tool border-fuchsia-400/25',
     gray:    'bg-ink-1/[0.04] text-ink-2 border-ink-1/[0.08]',
   }
   return (
@@ -81,7 +81,7 @@ export function Bar({ pct, tone = 'amber' }) {
     cyan: 'from-cyan-400', violet: 'from-violet-400', fuchsia: 'from-fuchsia-400',
   }[tone] || 'from-amber-400'
   return (
-    <div className='h-1.5 bg-white/5 rounded-full overflow-hidden'>
+    <div className='h-1.5 bg-ink-1/[0.08] rounded-full overflow-hidden'>
       <div className={`h-full bg-gradient-to-r ${from} to-rose-500`} style={{ width: `${clamped}%` }} />
     </div>
   )
@@ -109,7 +109,7 @@ export function CollapseRawJson({ data }) {
         Raw JSON
       </button>
       {open && (
-        <pre className='mt-2 p-2 text-[10px] text-emerald-200/90 bg-black/40 rounded-lg overflow-auto max-h-56 leading-snug whitespace-pre-wrap break-all'>
+        <pre className='mt-2 p-2 text-[10px] text-ink-2 bg-surface-2 rounded-lg overflow-auto max-h-56 leading-snug whitespace-pre-wrap break-all' data-lenis-prevent>
           {text}
         </pre>
       )}

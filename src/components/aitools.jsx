@@ -393,7 +393,7 @@ export function Summarizer() {
         icon={<FileTextOutlined />}>
         {loading ? 'Summarizing…' : 'Summarize'}
       </Button>
-      {error && <div className="p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{aiError(error)}</div>}
+      {error && <div role="alert" className="p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{aiError(error)}</div>}
       {summary && (
         <div className="p-4 bg-surface-1 border border-line-strong rounded-xl">
           <div className="flex items-center justify-between mb-2">

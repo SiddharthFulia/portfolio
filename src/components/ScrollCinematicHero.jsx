@@ -208,7 +208,9 @@ export default function ScrollCinematicHero({
       // out, but the Continue link stays visible.
     }
 
-    const heroOwnsWheel = (deltaY) => {
+    const heroOwnsWheel = (deltaY, target) => {
+      // Dialogs over the hero (⌘K palette, vault login) scroll themselves.
+      if (target.closest?.('[role="dialog"], [data-lenis-prevent]')) return false
       // If the Workshop dropdown or mobile menu is open, the body
       // gets a `.workshop-open` class — let those scroll their own
       // contents instead of advancing the cinematic frames.
@@ -220,7 +222,7 @@ export default function ScrollCinematicHero({
     }
 
     const onWheel = (e) => {
-      if (!heroOwnsWheel(e.deltaY)) return
+      if (!heroOwnsWheel(e.deltaY, e.target)) return
       e.preventDefault()
       advance(e.deltaY * WHEEL_PER_PX)
     }
@@ -231,7 +233,7 @@ export default function ScrollCinematicHero({
       const y = e.touches[0].clientY
       const dy = touchStartY - y
       touchStartY = y
-      if (!heroOwnsWheel(dy)) return
+      if (!heroOwnsWheel(dy, e.target)) return
       e.preventDefault()
       advance(dy * TOUCH_PER_PX)
     }

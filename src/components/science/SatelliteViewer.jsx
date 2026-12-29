@@ -14,6 +14,8 @@ import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
 
 const FAMOUS_SATS = ['ISS', 'HUBBLE', 'TESS', 'LANDSAT 8', 'STARLINK', 'GOES']
+// The catalogue lists the Hubble telescope as HST; "HUBBLE" only finds cubesats.
+const catalogueTerm = (q) => (/^hubble( space telescope)?$/i.test(q.trim()) ? 'HST' : q)
 
 /* ── Continent paths ── */
 const CONTINENTS = [
@@ -33,6 +35,14 @@ const toXY = (lng, lat) => ({
 /* ── Live ISS ground-track map ── */
 const ISSMap = ({ pos, trail }) => {
   const point = pos ? toXY(pos.longitude, pos.latitude) : null
+  // Break the track where the ISS crosses the date line, or it draws a stripe
+  // across the whole map.
+  const tracks = trail.reduce((segs, p) => {
+    const last = segs[segs.length - 1]
+    if (last && Math.abs(p.lon - last[last.length - 1].lon) < 180) last.push(p)
+    else segs.push([p])
+    return segs
+  }, [])
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl bg-bg border border-line">
@@ -49,9 +59,10 @@ const ISSMap = ({ pos, trail }) => {
         <line x1="0" y1="200" x2="800" y2="200" stroke="#334155" strokeWidth="0.5" strokeDasharray="4,4" />
 
         {/* Ground track trail */}
-        {trail.length > 1 && (
+        {tracks.filter(seg => seg.length > 1).map((seg, i) => (
           <polyline
-            points={trail.map(p => `${toXY(p.lon, p.lat).x},${toXY(p.lon, p.lat).y}`).join(' ')}
+            key={i}
+            points={seg.map(p => `${toXY(p.lon, p.lat).x},${toXY(p.lon, p.lat).y}`).join(' ')}
             fill="none"
             stroke="#22d3ee"
             strokeWidth="1.5"
@@ -60,7 +71,7 @@ const ISSMap = ({ pos, trail }) => {
             strokeLinejoin="round"
             strokeDasharray="4 3"
           />
-        )}
+        ))}
 
         {/* ISS pin */}
         {point && (
@@ -74,7 +85,7 @@ const ISSMap = ({ pos, trail }) => {
           </g>
         )}
       </svg>
-      <div className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/40 bg-black/70 text-[11px] text-cyan-300 font-mono">
+      <div data-theme="dark" className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/40 bg-black/70 text-[11px] tone-eng font-mono">
         <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
         Live · refresh 5 s
       </div>
@@ -152,9 +163,10 @@ const SatelliteViewer = () => {
     setError(null)
 
     const { data, error: err } = await fetchTLE(
-      { search: q, page_size: 20 },
+      { search: catalogueTerm(q), page_size: 20 },
       { signal: controller.signal }
     )
+    if (controller.signal.aborted) return
     if (err) { setError(err); setSatLoading(false); return }
     if (data?.member) setSatellites(data.member)
     setSatLoading(false)
@@ -186,7 +198,7 @@ const SatelliteViewer = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="TLE · ISS · open-notify"
+        eyebrow="ISS position · crew · TLE"
         title="Satellite Tracker"
         subtitle="Live position of the International Space Station on a world map, plus the crew currently aboard, plus a searchable catalogue of every tracked satellite with its two-line orbital elements."
         updated={updated}
@@ -253,7 +265,7 @@ const SatelliteViewer = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-ink-1 text-xs font-semibold truncate">{p.name}</div>
-                      <div className="text-[10px] text-violet-300 font-mono">{p.craft}</div>
+                      <div className="text-[10px] tone-sim font-mono">{p.craft}</div>
                     </div>
                   </div>
                 ))}
@@ -296,7 +308,7 @@ const SatelliteViewer = () => {
             )}
 
             {!satLoading && satellites.length > 0 && (
-              <div className="mt-4 space-y-2 max-h-[520px] overflow-y-auto pr-1">
+              <div className="mt-4 space-y-2 max-h-[520px] overflow-y-auto pr-1" data-lenis-prevent>
                 {satellites.map((sat) => {
                   const elements = parseTLE(sat.line2)
                   const facts = orbitFacts(elements)
@@ -325,29 +337,29 @@ const SatelliteViewer = () => {
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
                               <div>
                                 <div className="text-[9px] text-ink-3 uppercase tracking-wider">Inclination</div>
-                                <div className="text-violet-300 font-mono text-xs">{elements.inclination.toFixed(2)}°</div>
+                                <div className="tone-sim font-mono text-xs">{elements.inclination.toFixed(2)}°</div>
                               </div>
                               <div>
                                 <div className="text-[9px] text-ink-3 uppercase tracking-wider">Eccentricity</div>
-                                <div className="text-fuchsia-300 font-mono text-xs">{elements.eccentricity.toFixed(5)}</div>
+                                <div className="tone-tool font-mono text-xs">{elements.eccentricity.toFixed(5)}</div>
                               </div>
                               <div>
                                 <div className="text-[9px] text-ink-3 uppercase tracking-wider">Period</div>
-                                <div className="text-cyan-300 font-mono text-xs">{facts ? facts.periodMinutes.toFixed(1) + ' min' : '—'}</div>
+                                <div className="tone-eng font-mono text-xs">{facts ? facts.periodMinutes.toFixed(1) + ' min' : '—'}</div>
                               </div>
                               <div>
                                 <div className="text-[9px] text-ink-3 uppercase tracking-wider">Altitude</div>
-                                <div className="text-emerald-300 font-mono text-xs">{facts ? facts.altitude.toFixed(0) + ' km' : '—'}</div>
+                                <div className="tone-game font-mono text-xs">{facts ? facts.altitude.toFixed(0) + ' km' : '—'}</div>
                               </div>
                             </div>
                           )}
                           <div>
                             <div className="text-[9px] text-ink-3 uppercase tracking-wider mb-1">TLE line 1</div>
-                            <code className="block text-cyan-300 text-[10px] font-mono break-all bg-black/40 rounded p-2 border border-line">{sat.line1}</code>
+                            <code className="block tone-eng text-[10px] font-mono break-all bg-surface-2 rounded p-2 border border-line">{sat.line1}</code>
                           </div>
                           <div>
                             <div className="text-[9px] text-ink-3 uppercase tracking-wider mb-1">TLE line 2</div>
-                            <code className="block text-cyan-300 text-[10px] font-mono break-all bg-black/40 rounded p-2 border border-line">{sat.line2}</code>
+                            <code className="block tone-eng text-[10px] font-mono break-all bg-surface-2 rounded p-2 border border-line">{sat.line2}</code>
                           </div>
                         </div>
                       )}

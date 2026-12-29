@@ -8,15 +8,38 @@
 //   5. Detail modal — HD image + full description + keywords + credit
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { fetchMediaSearch, debounce } from '../../api/nasa'
+import { useSearchParams } from 'react-router-dom'
+import { fetchMediaSearch, fetchMediaAsset, debounce } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
 
 const SUGGESTIONS = ['nebula', 'mars', 'hubble', 'earth', 'saturn', 'jupiter', 'astronaut', 'apollo', 'galaxy', 'space station']
 
+// Each result lists the same asset in several sizes, tagged by `rel`.
+const linkOf = (item, rel) => item?.links?.find(l => l.rel === rel)?.href
+const thumbOf = (item) => linkOf(item, 'preview') || item?.links?.[0]?.href
+
 const DetailModal = ({ item, onClose }) => {
   const data = item?.data?.[0]
-  const link = item?.links?.[0]?.href
+  const isVideo = data?.media_type === 'video'
+  const thumb = thumbOf(item)
+  const [clip, setClip] = useState(null) // { play, hd } once the video's file list is in
+
+  useEffect(() => {
+    if (!isVideo) return
+    const controller = new AbortController()
+    fetchMediaAsset(data.nasa_id, { signal: controller.signal }).then(({ data: files }) => {
+      const mp4 = files.filter(f => /\.mp4$/i.test(f))
+      if (!mp4.length) return
+      const pick = (size) => mp4.find(f => f.includes(`~${size}.`))
+      setClip({ play: pick('medium') || pick('small') || pick('mobile') || mp4[0], hd: pick('orig') || pick('large') || mp4[0] })
+    })
+    return () => controller.abort()
+  }, [isVideo, data?.nasa_id])
+
+  const image = item?.links?.find(l => l.rel === 'alternate' && /~(large|medium)\./.test(l.href))?.href || thumb
+  const original = linkOf(item, 'canonical') // sometimes a TIFF, which browsers can't show
+  const link = isVideo ? clip?.hd : (/\.(jpe?g|png|gif|webp)$/i.test(original) ? original : image)
 
   useEffect(() => {
     const h = (e) => e.key === 'Escape' && onClose()
@@ -27,8 +50,8 @@ const DetailModal = ({ item, onClose }) => {
   if (!data) return null
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="luxe-card max-w-4xl w-full max-h-[92vh] overflow-y-auto relative" onClick={(e) => e.stopPropagation()}>
+    <div className="!mt-0 fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="luxe-card max-w-4xl w-full max-h-[92vh] overflow-y-auto relative" data-lenis-prevent onClick={(e) => e.stopPropagation()}>
         <button
           onClick={onClose}
           aria-label="Close"
@@ -37,8 +60,10 @@ const DetailModal = ({ item, onClose }) => {
           ×
         </button>
 
-        {link && (
-          <img src={link} alt={data.title} className="w-full max-h-[55vh] object-contain bg-bg rounded-t-2xl" />
+        {clip ? (
+          <video src={clip.play} poster={thumb} controls playsInline className="w-full max-h-[55vh] bg-black rounded-t-2xl" />
+        ) : image && (
+          <img src={image} alt={data.title} className="w-full max-h-[55vh] object-contain bg-bg rounded-t-2xl" />
         )}
 
         <div className="p-5 sm:p-6 space-y-4">
@@ -46,12 +71,12 @@ const DetailModal = ({ item, onClose }) => {
             <h3 className="text-ink-1 font-bold text-lg sm:text-xl mb-2">{data.title}</h3>
             <div className="flex flex-wrap items-center gap-2">
               {data.date_created && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-[11px] text-cyan-300 font-mono">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-[11px] tone-eng font-mono">
                   {new Date(data.date_created).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
                 </span>
               )}
               {data.center && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-[11px] text-emerald-300 font-semibold">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-[11px] tone-game font-semibold">
                   NASA {data.center}
                 </span>
               )}
@@ -87,9 +112,9 @@ const DetailModal = ({ item, onClose }) => {
               href={link}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 text-sm font-semibold hover:bg-cyan-500/20 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-cyan-500/40 bg-cyan-500/10 tone-eng text-sm font-semibold hover:bg-cyan-500/20 transition-colors"
             >
-              Open HD asset
+              {isVideo ? 'Open HD video' : 'Open HD asset'}
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
               </svg>
@@ -102,7 +127,8 @@ const DetailModal = ({ item, onClose }) => {
 }
 
 const NASAMediaSearch = () => {
-  const [query, setQuery] = useState('nebula')
+  const [searchParams] = useSearchParams()
+  const [query, setQuery] = useState(searchParams.get('q') || 'nebula')
   const [mediaType, setMediaType] = useState('image')
   const [results, setResults] = useState([])
   const [totalHits, setTotalHits] = useState(0)
@@ -125,6 +151,7 @@ const NASAMediaSearch = () => {
       { q, media_type: type, page: pg, page_size: 24 },
       { signal: controller.signal }
     )
+    if (controller.signal.aborted) return
     if (err) { setError(err); setLoading(false); return }
     if (data?.collection) {
       const items = data.collection.items || []
@@ -141,6 +168,7 @@ const NASAMediaSearch = () => {
   )
 
   useEffect(() => {
+    setPage(1)
     search(query, mediaType, 1)
     return () => { if (abortRef.current) abortRef.current.abort() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -242,7 +270,7 @@ const NASAMediaSearch = () => {
           <div className="columns-2 sm:columns-3 lg:columns-4 gap-3 space-y-3">
             {results.map((item, i) => {
               const data = item.data?.[0]
-              const link = item.links?.[0]?.href
+              const link = thumbOf(item)
               if (!data || !link) return null
               return (
                 <button
@@ -258,7 +286,7 @@ const NASAMediaSearch = () => {
                     onError={(e) => { e.currentTarget.style.display = 'none' }}
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  <div className="absolute bottom-0 inset-x-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <div data-theme="dark" className="absolute bottom-0 inset-x-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                     <p className="text-ink-1 text-xs font-semibold line-clamp-2">{data.title}</p>
                     {data.date_created && (
                       <p className="text-ink-2 text-[10px] mt-1 font-mono">{new Date(data.date_created).getFullYear()}</p>

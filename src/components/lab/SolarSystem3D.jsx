@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
+import { MinusOutlined, PlusOutlined } from '@ant-design/icons'
+import { Button } from '../ui'
 import WebGLBoundary from '../WebGLBoundary'
 
 const PLANETS = [
@@ -15,6 +17,11 @@ const PLANETS = [
 
 const SolarSystem3D = () => {
   const mountRef = useRef()
+  const zoomRef = useRef(1)
+
+  const zoomBy = (factor) => {
+    zoomRef.current = Math.min(3, Math.max(0.4, zoomRef.current * factor))
+  }
 
   useEffect(() => {
     const mount = mountRef.current
@@ -54,15 +61,18 @@ const SolarSystem3D = () => {
     scene.add(new THREE.Mesh(glowGeo, glowMat))
 
     // Light from sun
-    scene.add(new THREE.PointLight(0xfff0dd, 3, 80))
+    // Decay 0: with physical falloff the light is gone before it reaches Mercury.
+    scene.add(new THREE.PointLight(0xfff0dd, 3, 80, 0))
     scene.add(new THREE.AmbientLight(0x111133, 0.5))
 
     // Planets
     const planetMeshes = PLANETS.map(p => {
       // Orbit ring
       const orbitGeo = new THREE.RingGeometry(p.dist - 0.02, p.dist + 0.02, 128)
-      const orbitMat = new THREE.MeshBasicMaterial({ color: 0x334455, side: THREE.DoubleSide, transparent: true, opacity: 0.4 })
-      scene.add(new THREE.Mesh(orbitGeo, orbitMat))
+      const orbitMat = new THREE.MeshBasicMaterial({ color: 0x7788aa, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+      const orbit = new THREE.Mesh(orbitGeo, orbitMat)
+      orbit.rotation.x = -Math.PI / 2 // lay the ring in the plane the planets move in
+      scene.add(orbit)
 
       // Planet
       const mesh = new THREE.Mesh(
@@ -100,6 +110,7 @@ const SolarSystem3D = () => {
     mount.addEventListener('touchstart', onDown, { passive: true })
     window.addEventListener('mouseup', onUp)
     window.addEventListener('touchend', onUp)
+    window.addEventListener('touchcancel', onUp)
     window.addEventListener('mousemove', onMove)
     window.addEventListener('touchmove', onMove, { passive: true })
 
@@ -111,11 +122,9 @@ const SolarSystem3D = () => {
     }
     window.addEventListener('resize', onResize)
 
-    let animId, t = 0
+    let animId, zoom = zoomRef.current
     const animate = () => {
       animId = requestAnimationFrame(animate)
-      t += 0.005
-
       sun.rotation.y += 0.004
 
       planetMeshes.forEach(p => {
@@ -129,6 +138,8 @@ const SolarSystem3D = () => {
       camera.position.x = 30 * Math.sin(rotY) * Math.cos(rotX)
       camera.position.y = 30 * Math.sin(rotX) + 10
       camera.position.z = 30 * Math.cos(rotY) * Math.cos(rotX)
+      zoom += (zoomRef.current - zoom) * 0.12
+      camera.position.divideScalar(zoom)
       camera.lookAt(0, 0, 0)
 
       renderer.render(scene, camera)
@@ -141,6 +152,7 @@ const SolarSystem3D = () => {
       mount.removeEventListener('touchstart', onDown)
       window.removeEventListener('mouseup', onUp)
       window.removeEventListener('touchend', onUp)
+      window.removeEventListener('touchcancel', onUp)
       window.removeEventListener('mousemove', onMove)
       window.removeEventListener('touchmove', onMove)
       window.removeEventListener('resize', onResize)
@@ -174,7 +186,13 @@ const SolarSystem3D = () => {
 
   return (
     <div className='bg-surface-1 rounded-xl overflow-hidden'>
-      <div ref={mountRef} className='w-full cursor-grab active:cursor-grabbing' style={{ height: '520px' }} />
+      <div className='relative'>
+        <div ref={mountRef} className='w-full cursor-grab active:cursor-grabbing' style={{ height: '520px', touchAction: 'pan-y' }} />
+        <div className='absolute bottom-4 right-4 flex gap-2'>
+          <Button icon={<MinusOutlined />} aria-label='Zoom out' onClick={() => zoomBy(1 / 1.3)} />
+          <Button icon={<PlusOutlined />} aria-label='Zoom in' onClick={() => zoomBy(1.3)} />
+        </div>
+      </div>
       <div className='px-5 py-3 border-t border-line flex flex-wrap gap-4'>
         {PLANETS.map(p => (
           <span key={p.name} className='flex items-center gap-1.5 text-xs text-ink-2'>
@@ -182,7 +200,7 @@ const SolarSystem3D = () => {
             {p.name}
           </span>
         ))}
-        <span className='ml-auto text-xs text-ink-3'>Drag to rotate · Real orbital speed ratios</span>
+        <span className='ml-auto text-xs text-ink-3'>Drag to rotate · +/− to zoom · Real orbital speed ratios</span>
       </div>
     </div>
   )

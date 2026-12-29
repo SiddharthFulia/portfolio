@@ -21,7 +21,7 @@ export default function GenericViz({ data }) {
   if (typeof data !== 'object' || Array.isArray(data)) {
     return (
       <div>
-        <div className='text-ink-1 text-xs font-mono break-all bg-ink-1/[0.03] rounded p-2 max-h-40 overflow-auto'>
+        <div className='text-ink-1 text-xs font-mono break-all bg-ink-1/[0.03] rounded p-2 max-h-40 overflow-auto' data-lenis-prevent>
           {typeof data === 'string' ? data : JSON.stringify(data, null, 2).slice(0, 400)}
         </div>
         <CollapseRawJson data={data} />

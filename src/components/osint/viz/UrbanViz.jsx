@@ -27,9 +27,9 @@ export default function UrbanViz({ data }) {
         eyebrow='Urban Dictionary'
         value={top.word}
         sub={top.author ? `by ${top.author}` : null}
-        right={<div className='flex gap-1'><Chip tone='emerald'>↑ {top.thumbs_up}</Chip><Chip tone='rose'>↓ {top.thumbs_down}</Chip></div>}
+        right={(top.thumbs_up > 0 || top.thumbs_down > 0) && <div className='flex gap-1'><Chip tone='emerald'>↑ {top.thumbs_up}</Chip><Chip tone='rose'>↓ {top.thumbs_down}</Chip></div>}
       />
-      <blockquote className='relative border-l-2 border-amber-400/40 pl-3 py-1 text-gray-200 text-xs leading-relaxed'>
+      <blockquote className='relative border-l-2 border-amber-400/40 pl-3 py-1 text-ink-1 text-xs leading-relaxed'>
         {clean(top.definition)}
       </blockquote>
       {top.example && (

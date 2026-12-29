@@ -36,6 +36,12 @@ const categoryOf = (event) => {
   return CATEGORIES.other
 }
 
+// Latest [lng, lat] of an event. Areas come as nested polygons: use their first corner.
+const pointOf = (event) => {
+  const geo = event.geometry?.[event.geometry.length - 1]
+  return geo?.coordinates ? geo.coordinates.flat(Infinity).slice(0, 2) : null
+}
+
 /* ── Simplified continent paths for the mini map ── */
 const CONTINENTS = [
   'M 100,80 L 130,70 160,75 180,90 200,80 220,90 240,100 230,130 220,160 200,180 180,200 160,190 140,200 120,180 110,160 100,140 90,120 95,100Z',
@@ -71,9 +77,7 @@ const WorldMap = ({ events, selectedId, onSelect }) => {
 
         {/* Pins */}
         {events.map(event => {
-          const geo = event.geometry?.[event.geometry.length - 1]
-          if (!geo?.coordinates) return null
-          const [lng, lat] = geo.coordinates
+          const [lng, lat] = pointOf(event)
           const { x, y } = toXY(lng, lat)
           const cat = categoryOf(event)
           const active = selectedId === event.id
@@ -103,7 +107,8 @@ const EventCard = ({ event, selected, onSelect }) => {
   const cat = categoryOf(event)
   const geo = event.geometry?.[event.geometry.length - 1]
   const date = geo?.date ? new Date(geo.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''
-  const coords = geo?.coordinates ? `${(+geo.coordinates[1]).toFixed(2)}°, ${(+geo.coordinates[0]).toFixed(2)}°` : null
+  const point = pointOf(event)
+  const coords = point ? `${point[1].toFixed(2)}°, ${point[0].toFixed(2)}°` : null
 
   return (
     <button
@@ -152,6 +157,7 @@ const EarthEvents = () => {
     setError(null)
 
     const { data, error: err } = await fetchEarthEvents({ limit: 100, status: 'open' }, { signal: controller.signal })
+    if (controller.signal.aborted) return
     if (err) { setError(err); setLoading(false); return }
     if (data?.events) { setEvents(data.events); setUpdated(new Date()) }
     setLoading(false)
@@ -176,10 +182,8 @@ const EarthEvents = () => {
     return events.filter(e => categoryOf(e).key === filter)
   }, [events, filter])
 
-  const mappable = useMemo(
-    () => filtered.filter(e => e.geometry?.length && e.geometry[e.geometry.length - 1]?.coordinates),
-    [filtered]
-  )
+  const mappable = useMemo(() => filtered.filter(pointOf), [filtered])
+  const selectedEvent = filtered.find(e => e.id === selectedId)
 
   const chipOptions = useMemo(() => {
     const opts = [{ key: 'all', label: 'All', count: events.length }]
@@ -204,7 +208,7 @@ const EarthEvents = () => {
       <div>
         <SectionHeader>Live telemetry</SectionHeader>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard tone="lime"    label="Active events" value={events.length}            ctx="currently open" loading={loading} />
+          <StatCard tone="lime"    label="Active events" value={events.length}            ctx={events.length >= 100 ? 'the 100 newest still open' : 'currently open'} loading={loading} />
           <StatCard tone="red"     label="Wildfires"     value={byCategory.wildfires || 0} ctx="burning now"    loading={loading} />
           <StatCard tone="orange"  label="Volcanoes"     value={byCategory.volcanoes || 0} ctx="erupting or venting" loading={loading} />
           <StatCard tone="violet"  label="Severe storms" value={byCategory.severeStorms || 0} ctx="tropical / extratropical" loading={loading} />
@@ -226,7 +230,12 @@ const EarthEvents = () => {
           </div>
 
           {/* Map */}
-          <WorldMap events={mappable} selectedId={selectedId} onSelect={setSelectedId} />
+          <div className="space-y-3">
+            <WorldMap events={mappable} selectedId={selectedId} onSelect={setSelectedId} />
+            {selectedEvent
+              ? <EventCard event={selectedEvent} selected onSelect={() => setSelectedId(null)} />
+              : <p className="text-[10px] text-ink-3 font-mono">tip: pick a pin to see that event</p>}
+          </div>
 
           {/* Grid */}
           {filtered.length === 0 ? (

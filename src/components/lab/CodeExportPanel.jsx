@@ -113,7 +113,7 @@ const CodeExportPanel = ({ files = [], note, className = '' }) => {
             <CopyButton getText={() => active.code} label='Copy code' />
           </div>
         </div>
-        <pre className='m-0 px-4 py-4 overflow-auto max-h-[420px] whitespace-pre font-mono text-[12.5px] leading-[1.75] text-[#d9d9e3]'>
+        <pre data-lenis-prevent className='m-0 px-4 py-4 overflow-auto max-h-[420px] whitespace-pre font-mono text-[12.5px] leading-[1.75] text-[#d9d9e3]'>
           <code>{active.code}</code>
         </pre>
       </div>

@@ -93,7 +93,7 @@ const DEMOS = [
   { id: 'particles',   cat: 'effects',      title: 'Particle Playground',   desc: 'Attract / repel · gravity wells · pick a palette.',              tags: ['Canvas', 'Gravity wells', 'Palettes'], Comp: ParticlePlayground },
   { id: 'glitch',      cat: 'effects',      title: 'Glitch Text',           desc: 'Type text · RGB split · VHS scanline · canvas glitch.',          tags: ['Canvas', 'RGB Split', 'VHS'],          Comp: GlitchText         },
   { id: 'matrix',      cat: 'effects',      title: 'Matrix Rain',           desc: 'Katakana rain · canvas · that Matrix feeling.',                  tags: ['Katakana', 'Canvas'],                  Comp: MatrixRain         },
-  { id: 'fractal',     cat: 'effects',      title: 'Mandelbrot Fractal',    desc: 'Infinite zoom · complex-plane fractal · pan + zoom.',            tags: ['Infinite zoom', 'Complex plane'],      Comp: FractalExplorer    },
+  { id: 'fractal',     cat: 'effects',      title: 'Mandelbrot Fractal',    desc: 'Deep zoom · complex-plane fractal · pan + zoom.',            tags: ['Deep zoom', 'Complex plane'],      Comp: FractalExplorer    },
   { id: 'holographic', cat: 'effects',      title: 'Holographic Card',      desc: '3D tilt · rainbow foil overlay · mouse tracked.',                tags: ['3D Tilt', 'Rainbow', 'Mouse'],         Comp: HolographicCard    },
 
   // Interactions (5)
@@ -104,18 +104,18 @@ const DEMOS = [
   { id: 'shadow',      cat: 'interactions', title: 'Shadow Generator',      desc: 'Multi-layer shadow builder · presets · copy CSS · neumorphism.', tags: ['Multi-layer', 'Presets'],              Comp: ShadowGenerator    },
 
   // Simulations (3)
-  { id: 'solar',       cat: 'simulations',  title: 'Solar System',          desc: 'Three.js · 8 planets on orbital mechanics · zoom & pan.',        tags: ['Three.js', 'Orbits'],                  Comp: SolarSystem3D      },
+  { id: 'solar',       cat: 'simulations',  title: 'Solar System',          desc: 'Three.js · 8 planets on orbital mechanics · rotate & zoom.',        tags: ['Three.js', 'Orbits'],                  Comp: SolarSystem3D      },
   { id: 'gameoflife',  cat: 'simulations',  title: "Conway's Game of Life", desc: 'Cellular automaton · click cells · watch emergence.',            tags: ['Cellular', 'Emergence', 'Canvas'],     Comp: GameOfLife         },
   { id: 'gravity',     cat: 'simulations',  title: 'N-Body Gravity',        desc: 'F=Gm₁m₂/r² · drop planets · watch field lines.',                 tags: ['Physics', 'Field lines'],              Comp: GravitySimulator   },
 
   // Algorithms (7)
-  { id: 'sorting',     cat: 'algorithms',   title: 'Sorting Algorithms',    desc: 'Bubble · Quick · Merge · O(n²) vs O(n log n) side-by-side.',     tags: ['Bubble', 'Quick', 'Merge'],            Comp: SortingVisualizer  },
+  { id: 'sorting',     cat: 'algorithms',   title: 'Sorting Algorithms',    desc: 'Bubble · Quick · Merge · compare O(n²) with O(n log n).',     tags: ['Bubble', 'Quick', 'Merge'],            Comp: SortingVisualizer  },
   { id: 'pathfinding', cat: 'algorithms',   title: 'Pathfinding',           desc: 'A* · BFS · DFS · draw walls · watch the shortest path.',         tags: ['A*', 'BFS', 'DFS'],                    Comp: PathfindingVisualizer },
   { id: 'bst',         cat: 'algorithms',   title: 'Binary Search Tree',    desc: 'Insert · search · in/pre/post-order · SVG rendering.',           tags: ['Insert', 'Search', 'SVG'],             Comp: BSTVisualizer      },
   { id: 'graph',       cat: 'algorithms',   title: 'Graph Traversal',       desc: 'BFS · DFS · queue vs stack visualised in real time.',            tags: ['BFS', 'DFS', 'Queue'],                 Comp: GraphTraversal     },
   { id: 'rbtree',      cat: 'algorithms',   title: 'Red-Black Tree',        desc: 'Self-balancing tree · rotations · O(log n) guaranteed.',         tags: ['Self-balancing', 'Rotations'],         Comp: RedBlackTree       },
   { id: 'heap',        cat: 'algorithms',   title: 'Heap & PQ',             desc: 'Min / max heap · sift-up · sift-down · priority-queue.',         tags: ['Min heap', 'Max heap'],                Comp: HeapVisualizer     },
-  { id: 'dp',          cat: 'algorithms',   title: 'Dynamic Programming',   desc: 'Memoisation · tabulation · LCS · Knapsack side-by-side.',        tags: ['Memoise', 'LCS', 'Knapsack'],          Comp: DPVisualizer       },
+  { id: 'dp',          cat: 'algorithms',   title: 'Dynamic Programming',   desc: 'Memoisation · tabulation · LCS · Knapsack, step by step.',        tags: ['Memoise', 'LCS', 'Knapsack'],          Comp: DPVisualizer       },
 
   // Games & Data (3)
   { id: 'tictactoe',   cat: 'games-data',   title: 'Minimax Tic-Tac-Toe',   desc: 'Minimax + alpha-beta pruning · unbeatable AI · try to draw.',    tags: ['Minimax', 'Alpha-Beta'],               Comp: TicTacToe          },
@@ -168,7 +168,8 @@ const DemoFrame = ({ demo, onClose }) => {
           Close
         </button>
       </div>
-      <div className='p-4'>
+      {/* Demos are drawn for a dark stage, so the body stays dark in both themes. */}
+      <div className='p-4 bg-bg text-ink-1' data-theme='dark'>
         <Suspense fallback={<Loader />}>
           <Comp />
           {Customizer && <Customizer />}

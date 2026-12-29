@@ -12,7 +12,8 @@ function normalise(d) {
   // ipify → { ip }
   if (Object.keys(d).length === 1 && d.ip) return { ip: d.ip }
   // ipwho.is → success + { ip, country, country_code, city, region, connection: {…} }
-  if ('country_code' in d || 'connection' in d) {
+  // (ipapi.co also sends country_code, so tell them apart by country_name)
+  if ('connection' in d || !('country_name' in d)) {
     return {
       ip: d.ip,
       country: d.country,
@@ -57,14 +58,17 @@ export default function IpViz({ data }) {
             sub={n.country ? `${flagEmoji(n.countryCode)} ${n.country}` : null}
             right={n.asn && <Chip tone='amber'>{n.asn}</Chip>}
           />
-          <KVGrid>
-            <KV label='City'     value={n.city} />
-            <KV label='Region'   value={n.region} />
-            <KV label='ISP'      value={n.isp} />
-            <KV label='Org'      value={n.org} />
-            <KV label='Coords'   value={n.lat != null ? `${(+n.lat).toFixed(3)}, ${(+n.lng).toFixed(3)}` : null} mono />
-            <KV label='Timezone' value={n.tz} />
-          </KVGrid>
+          {/* ipify only knows the address — no point listing six dashes. */}
+          {n.country && (
+            <KVGrid>
+              <KV label='City'     value={n.city} />
+              <KV label='Region'   value={n.region} />
+              <KV label='ISP'      value={n.isp} />
+              <KV label='Org'      value={n.org} />
+              <KV label='Coords'   value={n.lat != null ? `${(+n.lat).toFixed(3)}, ${(+n.lng).toFixed(3)}` : null} mono />
+              <KV label='Timezone' value={n.tz} />
+            </KVGrid>
+          )}
         </div>
         {(n.lat != null || n.lng != null) && (
           <div className='md:w-1/2 rounded-lg overflow-hidden border border-white/5'>

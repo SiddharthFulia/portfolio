@@ -8,6 +8,7 @@ import { flagEmoji, HeroLine, KV, KVGrid, CollapseRawJson } from './_shared.jsx'
 export default function UserViz({ data }) {
   const u = data?.results?.[0]
   if (!u) return null
+  const others = data.results.slice(1)
   const fullName = `${u.name?.first || ''} ${u.name?.last || ''}`.trim()
   return (
     <div>
@@ -29,6 +30,16 @@ export default function UserViz({ data }) {
         <KV label='Nation'   value={u.nat ? `${flagEmoji(u.nat)} ${u.nat}` : null} />
         <KV label='DOB'      value={u.dob?.date ? new Date(u.dob.date).toLocaleDateString() : null} />
       </KVGrid>
+      {others.length > 0 && (
+        <ul className='mt-2 max-h-40 overflow-y-auto divide-y divide-line text-xs' data-lenis-prevent>
+          {others.map((o) => (
+            <li key={o.login?.uuid || o.email} className='flex justify-between gap-2 py-1'>
+              <span className='text-ink-1 truncate'>{flagEmoji(o.nat)} {o.name?.first} {o.name?.last}</span>
+              <span className='text-ink-3 truncate'>{o.location?.city}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className='text-[10px] text-ink-3 mt-2'>Synthetic data — no real person.</div>
       <CollapseRawJson data={data} />
     </div>

@@ -1,4 +1,5 @@
-// SpaceWeather — DONKI solar activity feeds for the last 30 days.
+// SpaceWeather — solar activity feeds for the last 30 days (flares from NOAA
+// SWPC, storms and CMEs from NASA DONKI).
 //
 // Composition:
 //   1. Hero strip
@@ -103,12 +104,13 @@ const EventCard = ({ event, type }) => {
     meta = `Source region: ${event.sourceLocation || 'unknown'}`
     sev = severityFromFlare(event.classType)
   } else if (type === 'storm') {
-    const kp = event.allKpIndex?.[0]?.kpIndex
+    // A storm carries one reading per 3 hours; its strength is the peak.
+    const kp = event.allKpIndex?.length ? Math.max(...event.allKpIndex.map(k => k.kpIndex)) : undefined
     title = 'Geomagnetic storm'
-    meta = `Kp index ${kp ?? '?'}`
+    meta = `Peak Kp index ${kp ?? '?'}`
     sev = severityFromKp(kp)
   } else {
-    const spd = event.cmeAnalyses?.[0]?.speed
+    const spd = (event.cmeAnalyses?.find(a => a.isMostAccurate) || event.cmeAnalyses?.[0])?.speed
     title = 'Coronal mass ejection'
     meta = `Speed ${spd ? Math.round(spd) + ' km/s' : 'unknown'}`
     sev = severityFromCmeSpeed(spd)
@@ -142,6 +144,7 @@ const SpaceWeather = () => {
   const [cmes, setCmes] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [failed, setFailed] = useState({}) // which of the three feeds didn't answer
   const [tab, setTab] = useState('flares')
   const [updated, setUpdated] = useState(null)
   const abortRef = useRef(null)
@@ -163,13 +166,12 @@ const SpaceWeather = () => {
       fetchCMEs({ startDate, endDate }, opts),
     ])
 
-    if (f.error && s.error && c.error) {
-      setError(f.error || s.error || c.error)
-    } else {
-      if (Array.isArray(f.data)) setFlares(f.data)
-      if (Array.isArray(s.data)) setStorms(s.data)
-      if (Array.isArray(c.data)) setCmes(c.data)
-    }
+    if (controller.signal.aborted) return
+    setError(f.error || s.error || c.error || null)
+    setFailed({ flares: !!f.error, storms: !!s.error, cmes: !!c.error })
+    if (Array.isArray(f.data)) setFlares(f.data)
+    if (Array.isArray(s.data)) setStorms(s.data)
+    if (Array.isArray(c.data)) setCmes(c.data)
     setUpdated(new Date())
     setLoading(false)
   }, [])
@@ -199,9 +201,9 @@ const SpaceWeather = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="DONKI · NASA feed"
+        eyebrow="NASA DONKI + NOAA SWPC"
         title="Space Weather"
-        subtitle="Thirty days of the Sun-Earth interaction — solar flares, geomagnetic storms, and coronal mass ejections. Sourced from NASA's DONKI notification database."
+        subtitle="Thirty days of the Sun-Earth interaction — solar flares, geomagnetic storms, and coronal mass ejections. Flares come from NOAA's Space Weather Prediction Center, storms and ejections from NASA's DONKI database."
         updated={updated}
         accent="yellow"
       />
@@ -210,9 +212,9 @@ const SpaceWeather = () => {
       <div>
         <SectionHeader>Live telemetry</SectionHeader>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard tone="orange" label="Solar flares" value={flares.length} ctx={`${severeFlares} severe (M/X)`} loading={loading} />
-          <StatCard tone="violet" label="Geomag storms" value={storms.length} ctx="last 30 days" loading={loading} />
-          <StatCard tone="cyan"   label="CMEs"          value={cmes.length}   ctx="Sun ejecta detected" loading={loading} />
+          <StatCard tone="orange" label="Solar flares" value={failed.flares ? '—' : flares.length} ctx={failed.flares ? 'feed offline' : `${severeFlares} severe (M/X)`} loading={loading} />
+          <StatCard tone="violet" label="Geomag storms" value={failed.storms ? '—' : storms.length} ctx={failed.storms ? 'feed offline' : 'last 30 days'} loading={loading} />
+          <StatCard tone="cyan"   label="CMEs"          value={failed.cmes ? '—' : cmes.length} ctx={failed.cmes ? 'feed offline' : 'Sun ejecta detected'} loading={loading} />
           <StatCard tone="yellow" label="Total events"  value={flares.length + storms.length + cmes.length} ctx="all three feeds" loading={loading} />
         </div>
       </div>
@@ -248,8 +250,12 @@ const SpaceWeather = () => {
             <SectionHeader>Latest events</SectionHeader>
             {sortedEvents.length === 0 ? (
               <div className="luxe-card p-6 text-center">
-                <p className="text-ink-2 font-semibold mb-1">Quiet Sun</p>
-                <p className="text-ink-3 text-sm">No {tab === 'flares' ? 'flares' : tab === 'storms' ? 'storms' : 'CMEs'} recorded in the last 30 days.</p>
+                <p className="text-ink-2 font-semibold mb-1">{failed[tab] ? 'This feed is offline' : 'Quiet Sun'}</p>
+                <p className="text-ink-3 text-sm">
+                  {failed[tab]
+                    ? 'The other two feeds still work. Try again in a moment.'
+                    : `No ${tab === 'flares' ? 'flares' : tab === 'storms' ? 'storms' : 'CMEs'} recorded in the last 30 days.`}
+                </p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

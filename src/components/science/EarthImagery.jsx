@@ -8,7 +8,7 @@
 //   5. Fetched image display with metadata footer
 
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { getEarthImageryURL } from '../../api/nasa'
+import { fetchEarthImagery } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
 
@@ -32,28 +32,31 @@ const EarthImagery = () => {
   const [lon, setLon] = useState('-74.006')
   const [date, setDate] = useState('2024-01-01')
   const [dim, setDim] = useState(0.15)
-  const [imageUrl, setImageUrl] = useState(null)
+  const [shot, setShot] = useState(null) // { url, date, lat, lon, dim } of the loaded crop
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [presetKey, setPresetKey] = useState('ny')
   const [updated, setUpdated] = useState(null)
   const [geoState, setGeoState] = useState('idle') // idle | loading | denied
-  const imgRef = useRef(null)
+  const abortRef = useRef(null)
 
-  const fetchImage = useCallback(() => {
-    if (!lat || !lon) return
+  const fetchImage = useCallback(async () => {
+    if (!lat || !lon) { setError('No coordinates given'); return }
+    if (abortRef.current) abortRef.current.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
     setLoading(true)
     setError(null)
-    const url = getEarthImageryURL({ lat, lon, date, dim })
-    setImageUrl(url)
+    const { data, error: err } = await fetchEarthImagery({ lat, lon, date, dim }, { signal: controller.signal })
+    if (controller.signal.aborted) return
+    setLoading(false)
+    setError(err)
+    setShot(data && { ...data, lat, lon, dim })
+    if (data) setUpdated(new Date())
   }, [lat, lon, date, dim])
 
-  const onLoad = () => { setLoading(false); setError(null); setUpdated(new Date()) }
-  const onError = () => {
-    setLoading(false)
-    setError('No Landsat imagery available for this location and date. Try a nearby coordinate or an earlier date.')
-    setImageUrl(null)
-  }
+  useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => () => { if (shot) URL.revokeObjectURL(shot.url) }, [shot])
 
   const useMyLocation = () => {
     if (!navigator.geolocation) { setGeoState('denied'); return }
@@ -89,9 +92,9 @@ const EarthImagery = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="Landsat 8 · NASA feed"
+        eyebrow="Landsat 8/9 · NASA GIBS"
         title="Earth Imagery"
-        subtitle="Satellite crops of any point on the planet from NASA's Landsat 8 archive. Pick a preset, enter your own coordinates, or grant location to see your neighbourhood from orbit."
+        subtitle="Satellite crops of any point on the planet from the Landsat 8 and 9 archive. Pick a preset, enter your own coordinates, or grant location to see your neighbourhood from orbit."
         updated={updated}
         accent="emerald"
         live={false}
@@ -102,9 +105,9 @@ const EarthImagery = () => {
         <SectionHeader>Current coordinates</SectionHeader>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           <StatCard tone="emerald" label="Region"    value={currentPreset?.label || 'Custom point'} ctx={`${(+lat).toFixed(3)}°, ${(+lon).toFixed(3)}°`} loading={false} live={false} />
-          <StatCard tone="cyan"    label="Date"      value={date} ctx="capture date" loading={false} live={false} />
+          <StatCard tone="cyan"    label="Date"      value={date} ctx="newest clear pass before this day" loading={false} live={false} />
           <StatCard tone="violet"  label="Zoom (dim)" value={`${dim}°`} ctx="field of view width" loading={false} live={false} />
-          <StatCard tone="amber"   label="Source"    value="Landsat 8" ctx="30 m ground resolution" loading={false} live={false} />
+          <StatCard tone="amber"   label="Source"    value="Landsat 8/9" ctx="30 m ground resolution" loading={false} live={false} />
         </div>
       </div>
 
@@ -143,10 +146,10 @@ const EarthImagery = () => {
               className="w-full px-3 py-2.5 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm focus:outline-none focus:border-emerald-500/50 transition-colors font-mono"
               aria-describedby="date-help"
             />
-            <p id="date-help" className="text-[10px] text-ink-3 mt-1">not every day has a pass — try nearby dates</p>
+            <p id="date-help" className="text-[10px] text-ink-3 mt-1">Landsat passes every few days — you get the last clear one</p>
           </div>
           <div>
-            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold mb-1 block">Zoom · dim <span className="text-emerald-300 font-mono">{dim}°</span></label>
+            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold mb-1 block">Zoom · dim <span className="tone-game font-mono">{dim}°</span></label>
             <input
               type="range"
               min="0.02" max="0.5" step="0.01"
@@ -162,19 +165,19 @@ const EarthImagery = () => {
           <button
             onClick={fetchImage}
             disabled={loading}
-            className="luxe-press tap-44 px-5 py-2.5 rounded-full text-sm font-semibold border border-emerald-500/50 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30 transition-colors disabled:opacity-40"
+            className="luxe-press tap-44 px-5 py-2.5 rounded-full text-sm font-semibold border border-emerald-500/50 bg-emerald-500/20 tone-game hover:bg-emerald-500/30 transition-colors disabled:opacity-40"
           >
             {loading ? 'Fetching…' : 'Fetch imagery'}
           </button>
           <button
             onClick={useMyLocation}
             disabled={geoState === 'loading'}
-            className="luxe-press tap-44 px-4 py-2.5 rounded-full text-sm font-semibold border border-cyan-500/40 bg-cyan-500/10 text-cyan-300 hover:bg-cyan-500/20 transition-colors disabled:opacity-40"
+            className="luxe-press tap-44 px-4 py-2.5 rounded-full text-sm font-semibold border border-cyan-500/40 bg-cyan-500/10 tone-eng hover:bg-cyan-500/20 transition-colors disabled:opacity-40"
           >
             {geoState === 'loading' ? 'Locating…' : 'Use my location'}
           </button>
           {geoState === 'denied' && (
-            <span className="text-[10px] text-yellow-400 font-mono">location permission denied — try a preset</span>
+            <span className="text-[10px] tone-ai font-mono">location permission denied — try a preset</span>
           )}
         </div>
       </div>
@@ -192,41 +195,35 @@ const EarthImagery = () => {
       <FriendlyError error={error} onRetry={fetchImage} />
 
       {/* Result */}
-      {imageUrl ? (
+      {loading || shot ? (
         <div className="luxe-card overflow-hidden">
-          {loading && (
+          {loading ? (
             <div className="h-96 flex items-center justify-center">
-              <LuxeLoader variant="cosmos" size="lg" label="pulling from Landsat 8…" />
+              <LuxeLoader variant="cosmos" size="lg" label="pulling from Landsat…" />
             </div>
+          ) : (
+            <img src={shot.url} alt={`Landsat imagery at ${shot.lat}, ${shot.lon}`} className="block w-full" />
           )}
-          <img
-            ref={imgRef}
-            src={imageUrl}
-            alt={`Landsat imagery at ${lat}, ${lon}`}
-            className={`w-full ${loading ? 'hidden' : 'block'}`}
-            onLoad={onLoad}
-            onError={onError}
-          />
-          {!loading && !error && (
+          {!loading && (
             <div className="px-4 py-3 border-t border-line/60 flex flex-wrap items-center gap-4 text-[11px] text-ink-3 font-mono">
-              <span>lat <span className="text-ink-1">{lat}°</span></span>
-              <span>lon <span className="text-ink-1">{lon}°</span></span>
-              <span>date <span className="text-ink-1">{date}</span></span>
-              <span>dim <span className="text-ink-1">{dim}°</span></span>
-              <span className="ml-auto text-emerald-300">Landsat 8</span>
+              <span>lat <span className="text-ink-1">{shot.lat}°</span></span>
+              <span>lon <span className="text-ink-1">{shot.lon}°</span></span>
+              <span>captured <span className="text-ink-1">{shot.date}</span></span>
+              <span>dim <span className="text-ink-1">{shot.dim}°</span></span>
+              <span className="ml-auto tone-game">Landsat 8/9 · NASA HLS</span>
             </div>
           )}
         </div>
       ) : !error && (
         <div className="luxe-card p-10 text-center">
           <div className="mx-auto w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-4">
-            <svg className="w-7 h-7 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+            <svg className="w-7 h-7 tone-game" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
               <circle cx="12" cy="12" r="10" />
               <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
             </svg>
           </div>
           <p className="text-ink-1 font-semibold mb-1">Pick a location, then hit "Fetch imagery"</p>
-          <p className="text-ink-3 text-sm">Landsat 8 crops load as high-res JPEGs — no key hits your browser.</p>
+          <p className="text-ink-3 text-sm">Crops are 1024 px JPEGs of the last clear pass.</p>
         </div>
       )}
     </div>

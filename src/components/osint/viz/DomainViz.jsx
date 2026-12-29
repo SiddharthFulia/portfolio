@@ -30,22 +30,21 @@ function extractRdap(d) {
 export default function DomainViz({ data }) {
   if (!data) return null
 
-  // dnslytics free tier returns { data: { asn, ip, network, country, isp } }.
-  if (data?.data?.asn && !data?.ldhName) {
-    const d = data.data
+  // dnslytics free tier returns { ip, announced, cidr, asn, shortname, country }.
+  if (data.ip && !data.ldhName) {
+    const d = data
     return (
       <div>
         <HeroLine
           eyebrow='IP → ASN'
           value={<span className='font-mono'>{d.ip}</span>}
-          sub={d.isp}
-          right={<Chip tone='amber'>AS{d.asn}</Chip>}
+          sub={d.shortname}
+          right={d.asn ? <Chip tone='amber'>AS{d.asn}</Chip> : null}
         />
         <KVGrid>
           <KV label='Country' value={d.country} />
-          <KV label='Network' value={d.network} mono />
-          <KV label='Reverse' value={d.reverse} mono />
-          <KV label='Type'    value={d.type} />
+          <KV label='Network' value={d.cidr} mono />
+          <KV label='Routed'  value={d.announced ? 'announced' : 'not announced'} />
         </KVGrid>
         <CollapseRawJson data={data} />
       </div>
@@ -83,7 +82,7 @@ export default function DomainViz({ data }) {
           <div className='text-ink-3 text-[10px] uppercase tracking-widest font-bold mb-1'>Nameservers</div>
           <div className='flex flex-wrap gap-1'>
             {r.ns.slice(0, 6).map((n) => (
-              <span key={n} className='text-[10px] font-mono text-cyan-200 bg-cyan-400/10 border border-cyan-400/20 px-2 py-0.5 rounded'>
+              <span key={n} className='text-[10px] font-mono tone-eng bg-cyan-400/10 border border-cyan-400/20 px-2 py-0.5 rounded'>
                 {n.toLowerCase()}
               </span>
             ))}

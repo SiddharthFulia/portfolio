@@ -36,7 +36,7 @@ export default function BookViz({ data }) {
             <div className='font-mono text-ink-3'>{key}</div>
           </div>
           {book.url && (
-            <a href={book.url} target='_blank' rel='noopener noreferrer' className='mt-2 inline-block text-cyan-300 hover:text-cyan-200 text-xs'>
+            <a href={book.url} target='_blank' rel='noopener noreferrer' className='mt-2 inline-block tone-eng hover:opacity-80 text-xs'>
               View on Open Library →
             </a>
           )}

@@ -9,6 +9,16 @@ const PRESETS = [
   { name: 'Midnight', colors: ['#0c0c1d', '#1a1a4e', '#3d3d93'], angle: 160 },
 ]
 
+// The native colour input only accepts #rrggbb.
+const hslToHex = (h, s, l) => {
+  const a = (s * Math.min(l, 100 - l)) / 10000
+  const channel = n => {
+    const k = (n + h / 30) % 12
+    return Math.round(255 * (l / 100 - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, '0')
+  }
+  return `#${channel(0)}${channel(8)}${channel(4)}`
+}
+
 const GradientGenerator = () => {
   const [colors, setColors] = useState(['#6366f1', '#ec4899', '#f59e0b'])
   const [angle, setAngle] = useState(135)
@@ -19,7 +29,7 @@ const GradientGenerator = () => {
   const addColor = () => {
     if (colors.length >= 6) return
     const hue = Math.floor(Math.random() * 360)
-    setColors(prev => [...prev, `hsl(${hue}, 70%, 55%)`])
+    setColors(prev => [...prev, hslToHex(hue, 70, 55)])
   }
 
   const removeColor = (i) => {
@@ -57,7 +67,7 @@ const GradientGenerator = () => {
       const h = Math.floor(Math.random() * 360)
       const s = 50 + Math.floor(Math.random() * 40)
       const l = 40 + Math.floor(Math.random() * 30)
-      return `hsl(${h}, ${s}%, ${l}%)`
+      return hslToHex(h, s, l)
     })
     setColors(newColors)
     setAngle(Math.floor(Math.random() * 360))

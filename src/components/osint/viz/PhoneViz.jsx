@@ -30,7 +30,7 @@ export default function PhoneViz({ data }) {
         <KV label='National #'    value={data.nationalNumber} mono />
       </KVGrid>
       {data._fallback && (
-        <div className='mt-2 text-[10px] text-amber-300/80'>{data._fallback}</div>
+        <div className='mt-2 text-[10px] tone-ai'>{data._fallback}</div>
       )}
       <CollapseRawJson data={data} />
     </div>

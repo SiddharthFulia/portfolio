@@ -107,7 +107,7 @@ const NeonText = () => {
       <div style={{
         display: 'flex',
         fontFamily: "'Pacifico', 'Segoe Script', cursive",
-        fontSize: 'clamp(2rem, 5vw, 3.8rem)',
+        fontSize: 'clamp(1.5rem, 5vw, 3.8rem)',
         fontWeight: 400,
         letterSpacing: 2,
         position: 'relative',
@@ -171,7 +171,7 @@ const NeonText = () => {
       <div style={{
         display: 'flex',
         fontFamily: "'Pacifico', 'Segoe Script', cursive",
-        fontSize: 'clamp(2rem, 5vw, 3.8rem)',
+        fontSize: 'clamp(1.5rem, 5vw, 3.8rem)',
         fontWeight: 400,
         letterSpacing: 2,
         position: 'relative',

@@ -171,7 +171,7 @@ const CountryExplorer = () => {
           <GlobalOutlined className="mr-1.5" />
           {filtered.length} of {countries.length} countries
         </span>
-        {error && <span className="text-rose-400">{error}</span>}
+        {error && <span className="tone-rose">{error}</span>}
       </div>
 
       {/* Grid */}
@@ -200,7 +200,7 @@ const CountryExplorer = () => {
                 </div>
                 <div className="text-ink-3 text-[10px]">{c.capital?.[0] || '—'}</div>
                 <div className="flex items-center justify-between mt-1">
-                  <span className="text-cyan-400 text-[10px] font-mono">{formatPop(c.population)}</span>
+                  <span className="tone-eng text-[10px] font-mono">{formatPop(c.population)}</span>
                   <Tag className="text-[9px] m-0 !py-0" color="default">{c.region}</Tag>
                 </div>
               </AnimatedCard>
@@ -241,12 +241,12 @@ const CountryExplorer = () => {
             </div>
             <div className="grid grid-cols-3 gap-3 mb-4">
               <Statistic title={<span className="text-ink-3 text-[11px]">Population</span>}
-                value={selected.population || 0} valueStyle={{ fontSize: 16, color: '#fff' }} />
+                value={selected.population || 0} valueStyle={{ fontSize: 16 }} />
               <Statistic title={<span className="text-ink-3 text-[11px]">Area</span>}
                 value={selected.area ? `${Math.round(selected.area).toLocaleString()} km²` : '—'}
-                valueStyle={{ fontSize: 14, color: '#fff' }} />
+                valueStyle={{ fontSize: 14 }} />
               <Statistic title={<span className="text-ink-3 text-[11px]">Region</span>}
-                value={selected.region || '—'} valueStyle={{ fontSize: 14, color: '#fff' }} />
+                value={selected.region || '—'} valueStyle={{ fontSize: 14 }} />
             </div>
             <Descriptions column={1} size="small" bordered>
               <Descriptions.Item label="Capital">{selected.capital?.[0] || '—'}</Descriptions.Item>

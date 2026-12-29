@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Switch, Tooltip } from 'antd';
-import qrcode from 'qrcode-generator';
+import qrcode from '../lib/qrcode';
 import jsQR from 'jsqr';
 import { LuxeLoader } from '../components/loaders';
 import {
@@ -57,8 +57,8 @@ function renderSavedQr(canvas, payload, style = {}, size = 560) {
   ctx.fillStyle = style.bgColor || '#ffffff';
   ctx.fillRect(0, 0, size, size);
 
-  const margin = Math.round(size * 0.06);
-  const cell = (size - margin * 2) / N;
+  const cell = size / (N + 8); // 4 modules of quiet zone on each side
+  const margin = cell * 4;
 
   let fill;
   if (style.gradientOn && style.fgColor2) {
@@ -88,7 +88,11 @@ function renderSavedQr(canvas, payload, style = {}, size = 560) {
       const y = margin + row * cell;
       const w = cell * (1 - gap);
       const off = (cell - w) / 2;
-      if (shape === 'Dot') {
+      // The three corner eyes stay solid, or decoders cannot find the code.
+      const inEye = (row < 7 && (col < 7 || col >= N - 7)) || (row >= N - 7 && col < 7);
+      if (inEye) {
+        ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
+      } else if (shape === 'Dot') {
         ctx.beginPath();
         ctx.arc(x + cell / 2, y + cell / 2, w / 2, 0, Math.PI * 2);
         ctx.fill();
@@ -136,7 +140,8 @@ export default function QRShare() {
   const nav = useNavigate();
 
   const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState('');
+  const [err, setErr] = useState(null); // { missing, message }
+  const [attempt, setAttempt] = useState(0);
   const [item, setItem] = useState(null);
   const [isOwner, setIsOwner] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -154,20 +159,20 @@ export default function QRShare() {
     let cancel = false;
     (async () => {
       setLoading(true);
-      setErr('');
+      setErr(null);
       try {
         const data = await getQrSave(id);
         if (cancel) return;
         setItem(data?.item || null);
         setIsOwner(!!data?.isOwner);
       } catch (e) {
-        if (!cancel) setErr(e.message || 'Not found');
+        if (!cancel) setErr({ missing: [400, 403, 404].includes(e.status), message: e.status ? e.message : 'The server did not answer.' });
       } finally {
         if (!cancel) setLoading(false);
       }
     })();
     return () => { cancel = true; };
-  }, [id]);
+  }, [id, attempt]);
 
   useEffect(() => {
     setLiveOk(null);
@@ -276,11 +281,14 @@ export default function QRShare() {
         ) : err ? (
           <div className='glass-surface rounded-card p-8 text-center'>
             <WarningFilled className='text-4xl text-rose-brand mb-3' />
-            <h1 className='font-bold text-2xl mb-2'>QR not found</h1>
+            <h1 className='font-bold text-2xl mb-2'>{err.missing ? 'QR not found' : 'Could not load this QR'}</h1>
             <p className='text-ink-2'>
-              This link may be private or was deleted by its owner.
+              {err.missing
+                ? 'This link may be private or was deleted by its owner.'
+                : `${err.message} The QR itself is probably fine, so please try again.`}
             </p>
-            <div className='mt-6'>
+            <div className='mt-6 flex flex-wrap justify-center gap-2'>
+              {!err.missing && <Button onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}
               <Button variant='primary' onClick={() => nav('/qr')}>Design your own QR</Button>
             </div>
           </div>
@@ -370,7 +378,7 @@ export default function QRShare() {
             <div className='glass-surface rounded-card p-5 md:p-6 flex flex-col gap-4'>
               <div>
                 <div className='text-xs uppercase tracking-widest text-ink-2 mb-1'>Encoded payload</div>
-                <div className='rounded-lg border border-line bg-ink-1/[0.03] p-3 font-mono text-[12px] break-all max-h-40 overflow-y-auto'>
+                <div data-lenis-prevent className='rounded-lg border border-line bg-ink-1/[0.03] p-3 font-mono text-[12px] break-all max-h-40 overflow-y-auto'>
                   {displayPayload || <span className='opacity-60'>—</span>}
                 </div>
                 {SENSITIVE_KINDS.has(item.payloadKind) && (

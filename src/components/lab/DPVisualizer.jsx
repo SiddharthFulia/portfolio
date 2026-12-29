@@ -1,5 +1,19 @@
 import { useState, useRef, useCallback } from 'react'
 
+// Number box that keeps what is being typed and only clamps when left,
+// so "12" can be typed even though "1" is below the minimum.
+const NumberBox = ({ value, min, max, onChange, ...rest }) => {
+  const [raw, setRaw] = useState(String(value))
+  const clamp = text => Math.min(max, Math.max(min, parseInt(text, 10) || min))
+  return (
+    <input type="number" min={min} max={max} value={raw}
+      onChange={e => { setRaw(e.target.value); onChange(clamp(e.target.value)) }}
+      onBlur={() => setRaw(String(clamp(raw)))}
+      className="bg-surface-2 border border-gray-700 text-yellow-300 px-2 py-1 rounded w-20 text-sm font-mono focus:outline-none focus:border-yellow-500"
+      {...rest} />
+  )
+}
+
 // ── Fibonacci ────────────────────────────────────────────────
 function FibSection() {
   const [n, setN] = useState(8)
@@ -41,6 +55,8 @@ function FibSection() {
     })
   }, [n, animating])
 
+  const reset = () => { clearTimers(); setAnimating(false); setTable([]); setCurrentIdx(-1); setDone(false) }
+
   return (
     <div className="space-y-4">
       <div className="bg-surface-2/50 rounded-lg p-3 text-xs font-mono text-purple-300 border border-gray-700">
@@ -48,13 +64,13 @@ function FibSection() {
       </div>
       <div className="flex gap-3 items-center flex-wrap">
         <label className="text-sm text-ink-2">n =</label>
-        <input type="number" value={n} onChange={e => setN(Math.min(15, Math.max(2, parseInt(e.target.value) || 2)))}
-          className="bg-surface-2 border border-gray-700 text-yellow-300 px-2 py-1 rounded w-20 text-sm font-mono focus:outline-none focus:border-yellow-500" />
+        <NumberBox value={n} min={2} max={15} aria-label="n" onChange={v => { reset(); setN(v) }} />
+        <span className="text-xs text-ink-3">2 to 15</span>
         <button onClick={run} disabled={animating}
           className="px-4 py-1.5 bg-yellow-700 hover:bg-yellow-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           {animating ? 'Running...' : 'Compute'}
         </button>
-        <button onClick={() => { clearTimers(); setAnimating(false); setTable([]); setCurrentIdx(-1); setDone(false) }}
+        <button onClick={reset}
           className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           Reset
         </button>
@@ -166,6 +182,8 @@ function LCSSection() {
   const a = s1.slice(0, 8).toUpperCase()
   const b = s2.slice(0, 8).toUpperCase()
 
+  const reset = () => { clearTimers(); setAnimating(false); setDpTable([]); setPath([]); setCurrent(null); setResult(null) }
+
   return (
     <div className="space-y-4">
       <div className="bg-surface-2/50 rounded-lg p-3 text-xs font-mono text-purple-300 border border-gray-700">
@@ -173,15 +191,15 @@ function LCSSection() {
         dp[i][j] = dp[i-1][j-1]+1 if match, else max(dp[i-1][j], dp[i][j-1])
       </div>
       <div className="flex flex-wrap gap-3 items-center">
-        <input value={s1} onChange={e => setS1(e.target.value.slice(0, 8))}
+        <input value={s1} onChange={e => { reset(); setS1(e.target.value.slice(0, 8)) }}
           className="bg-surface-2 border border-gray-700 text-cyan-300 px-2 py-1 rounded font-mono text-sm w-28 focus:outline-none focus:border-cyan-500" placeholder="String 1" />
-        <input value={s2} onChange={e => setS2(e.target.value.slice(0, 8))}
+        <input value={s2} onChange={e => { reset(); setS2(e.target.value.slice(0, 8)) }}
           className="bg-surface-2 border border-gray-700 text-orange-300 px-2 py-1 rounded font-mono text-sm w-28 focus:outline-none focus:border-orange-500" placeholder="String 2" />
-        <button onClick={run} disabled={animating}
+        <button onClick={run} disabled={animating || !s1 || !s2}
           className="px-4 py-1.5 bg-yellow-700 hover:bg-yellow-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           {animating ? 'Running...' : 'Compute LCS'}
         </button>
-        <button onClick={() => { clearTimers(); setAnimating(false); setDpTable([]); setPath([]); setCurrent(null); setResult(null) }}
+        <button onClick={reset}
           className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-1 text-sm rounded-lg transition-colors text-sm font-semibold">
           Reset
         </button>
@@ -311,6 +329,8 @@ function KnapsackSection() {
 
   const W = Math.min(capacity, 15)
 
+  const reset = () => { clearTimers(); setAnimating(false); setDpTable([]); setSelected([]); setCurrent(null); setResult(null) }
+
   return (
     <div className="space-y-4">
       <div className="bg-surface-2/50 rounded-lg p-3 text-xs font-mono text-purple-300 border border-gray-700">
@@ -332,14 +352,13 @@ function KnapsackSection() {
 
       <div className="flex flex-wrap gap-3 items-center">
         <label className="text-sm text-ink-2">Capacity:</label>
-        <input type="number" value={capacity}
-          onChange={e => setCapacity(Math.min(15, Math.max(1, parseInt(e.target.value) || 1)))}
-          className="bg-surface-2 border border-gray-700 text-yellow-300 px-2 py-1 rounded w-20 text-sm font-mono focus:outline-none focus:border-yellow-500" />
+        <NumberBox value={capacity} min={1} max={15} aria-label="Capacity" onChange={v => { reset(); setCapacity(v) }} />
+        <span className="text-xs text-ink-3">1 to 15</span>
         <button onClick={run} disabled={animating}
           className="px-4 py-1.5 bg-yellow-700 hover:bg-yellow-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           {animating ? 'Running...' : 'Solve'}
         </button>
-        <button onClick={() => { clearTimers(); setAnimating(false); setDpTable([]); setSelected([]); setCurrent(null); setResult(null) }}
+        <button onClick={reset}
           className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
           Reset
         </button>

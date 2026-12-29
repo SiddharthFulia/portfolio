@@ -8,6 +8,7 @@ const randColor = () => `hsl(${Math.random() * 360},80%,60%)`
 const GravitySimulator = () => {
   const canvasRef = useRef()
   const stateRef = useRef({ bodies: [], trails: [] })
+  const seedRef = useRef(() => {})
   const animRef = useRef()
   const [bodyCount, setBodyCount] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -31,21 +32,23 @@ const GravitySimulator = () => {
       setBodyCount(bodies.length)
     }
 
-    // Initial 4 bodies
-    setTimeout(() => {
+    // Start (and restart) with the same 4 bodies
+    const seed = () => {
+      bodies.length = 0
+      trails.length = 0
       spawnBody(canvas.width*0.3, canvas.height*0.4, 40)
       spawnBody(canvas.width*0.7, canvas.height*0.6, 35)
       spawnBody(canvas.width*0.5, canvas.height*0.25, 20)
       spawnBody(canvas.width*0.4, canvas.height*0.7, 25)
-    }, 100)
+    }
+    seedRef.current = seed
+    seed()
 
     const spawnFromEvent = e => {
       const rect = canvas.getBoundingClientRect()
-      const src = e.touches ? e.touches[0] : e
-      spawnBody(src.clientX - rect.left, src.clientY - rect.top)
+      spawnBody(e.clientX - rect.left, e.clientY - rect.top)
     }
     canvas.addEventListener('click', spawnFromEvent)
-    canvas.addEventListener('touchend', e => { e.preventDefault(); spawnFromEvent(e.changedTouches ? { ...e, touches: e.changedTouches } : e) }, { passive: false })
 
     let last = performance.now()
     const draw = now => {
@@ -143,20 +146,21 @@ const GravitySimulator = () => {
         }
       }
     }
-    requestAnimationFrame(draw)
+    animRef.current = requestAnimationFrame(draw)
 
-    return () => { cancelAnimationFrame(animRef.current); window.removeEventListener('resize', resize) }
+    return () => {
+      cancelAnimationFrame(animRef.current)
+      window.removeEventListener('resize', resize)
+      canvas.removeEventListener('click', spawnFromEvent)
+    }
   }, [])
 
   const togglePause = () => {
-    setPaused(p => { pausedRef.current = !p; return !p })
+    pausedRef.current = !paused
+    setPaused(!paused)
   }
 
-  const reset = () => {
-    stateRef.current.bodies.length = 0
-    stateRef.current.trails.length = 0
-    setBodyCount(0)
-  }
+  const reset = () => seedRef.current()
 
   return (
     <div className='bg-surface-1 rounded-xl overflow-hidden'>
@@ -170,7 +174,7 @@ const GravitySimulator = () => {
           Reset
         </button>
         <span className='text-ink-2 text-sm'>Bodies: <strong className='text-cyan-400'>{bodyCount}</strong> / {MAX_BODIES}</span>
-        <span className='text-ink-3 text-xs ml-auto'>Click anywhere to spawn a body · Gravity pulls all bodies together</span>
+        <span className='text-ink-3 text-xs ml-auto'>{bodyCount >= MAX_BODIES ? 'Limit reached: press Reset to start again' : 'Click anywhere to spawn a body · Gravity pulls all bodies together'}</span>
       </div>
       <canvas ref={canvasRef} className='w-full cursor-crosshair' style={{ height: '480px', background: '#03070c' }} />
       <div className='px-4 py-2 text-xs text-ink-3 border-t border-line'>

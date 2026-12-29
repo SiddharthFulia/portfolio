@@ -2,8 +2,8 @@
 //
 // Data source: Scryfall (via /api/proxy/mtg on sid-be). Two modes:
 //   • search — `?q=<query>` returns paginated results, `has_more` flag
-//   • random — `?random=true` returns a single random card
-// The random button fires 8 in parallel to fill the grid.
+//   • random — `?random=true` returns a page of cards from a random year.
+// The random button deals 8 from that page and refetches when it runs out.
 //
 // Colour identity chips render the classic W U B R G in-line.
 
@@ -24,6 +24,21 @@ const COLOR_STYLES = {
   B: { bg: '#c5bfba', fg: '#242220', label: 'Black' },
   R: { bg: '#f7c9c1', fg: '#8f2b17', label: 'Red' },
   G: { bg: '#c8dfc4', fg: '#1f5a2a', label: 'Green' },
+}
+
+// Two-sided cards keep art, mana cost and rules text per face: lift the front.
+const withFront = (c) => {
+  const [front, back] = c.card_faces || []
+  if (!front) return c
+  return {
+    ...c,
+    image_uris: c.image_uris || front.image_uris,
+    mana_cost: c.mana_cost || front.mana_cost,
+    oracle_text: c.oracle_text || [front, back].filter(Boolean).map(f => `${f.name}: ${f.oracle_text}`).join('\n\n'),
+    flavor_text: c.flavor_text || front.flavor_text,
+    power: c.power || front.power,
+    toughness: c.toughness || front.toughness,
+  }
 }
 
 const ManaPip = ({ c }) => {
@@ -50,24 +65,20 @@ const MTGCards = () => {
   const [page, setPage] = useState(1)
   const [loadingMore, setLoadingMore] = useState(false)
   const lastQuery = useRef('')
+  const deck = useRef([])
 
   const loadRandom = useCallback(async () => {
     setLoading(true)
     setError(null)
     setSearch('')
     lastQuery.current = ''
-    const responses = await Promise.all(
-      Array.from({ length: 8 }, () => fetchMTG({ random: 'true' }))
-    )
-    const results = []
-    const seen = new Set()
-    for (const { data } of responses) {
-      if (data?.image_uris && !seen.has(data.id)) {
-        seen.add(data.id)
-        results.push(data)
-      }
+    if (deck.current.length < 8) {
+      const { data, error: err } = await fetchMTG({ random: 'true' })
+      if (err) setError(err)
+      deck.current = (data?.data || []).map(withFront).filter(c => c.image_uris)
+        .map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c)
     }
-    setCards(results)
+    setCards(deck.current.splice(0, 8))
     setHasMore(false)
     setLoading(false)
   }, [])
@@ -78,11 +89,12 @@ const MTGCards = () => {
     setError(null)
     const { data, error: err } = await fetchMTG({ q: q.trim(), page: pg })
     if (err) {
-      setError(err)
+      // Scryfall answers 404 when nothing matches; the empty state says so.
+      if (!/404/.test(err)) setError(err)
       if (!append) setCards([])
       setHasMore(false)
     } else if (data?.data) {
-      const withArt = data.data.filter(c => c.image_uris)
+      const withArt = data.data.map(withFront).filter(c => c.image_uris)
       setCards(prev => append ? [...prev, ...withArt] : withArt)
       setHasMore(!!data.has_more)
       setPage(pg)
@@ -156,7 +168,7 @@ const MTGCards = () => {
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-ink-3">{cards.length} card{cards.length !== 1 ? 's' : ''}</span>
-        {error && <span className="text-rose-400">{error}</span>}
+        {error && <span className="tone-rose">{error}</span>}
       </div>
 
       {loading ? (
@@ -164,7 +176,7 @@ const MTGCards = () => {
           <LuxeLoader variant="cosmos" size="lg" label="Shuffling the library…" />
         </div>
       ) : cards.length === 0 ? (
-        <Empty description={<span className="text-ink-3">No cards found.</span>} />
+        <Empty description={<span className="text-ink-3">{error ? 'The card search did not answer.' : 'No cards found.'}</span>} />
       ) : (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
@@ -174,7 +186,7 @@ const MTGCards = () => {
                 onClick={() => setSelected(c)}
                 className="cursor-pointer rounded-xl overflow-hidden ring-1 ring-white/5 hover:ring-white/20 transition-[box-shadow]">
                 <img src={c.image_uris?.normal || c.image_uris?.small} alt={c.name} loading="lazy"
-                  className="w-full rounded-xl" />
+                  className="w-full aspect-[488/680] rounded-xl bg-ink-1/5" />
               </AnimatedCard>
             ))}
           </div>

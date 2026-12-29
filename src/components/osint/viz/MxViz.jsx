@@ -31,7 +31,7 @@ export default function MxViz({ data }) {
         <div className='space-y-1'>
           {rows.map((r, i) => (
             <div key={`${r.host}-${i}`} className='flex items-center gap-2 bg-ink-1/[0.02] rounded px-2 py-1.5 text-xs'>
-              <span className='inline-block w-8 text-center text-[10px] font-bold text-amber-300 bg-amber-400/10 border border-amber-400/20 rounded'>
+              <span className='inline-block w-8 text-center text-[10px] font-bold tone-ai bg-amber-400/10 border border-amber-400/20 rounded'>
                 {r.priority}
               </span>
               <span className='font-mono text-ink-1 flex-1 truncate' title={r.host}>{r.host || '—'}</span>

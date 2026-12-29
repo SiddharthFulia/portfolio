@@ -20,8 +20,8 @@ const LD_KM = 384_400 // 1 lunar distance
 const DangerBadge = ({ hazardous }) => (
   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
     hazardous
-      ? 'bg-red-500/15 text-red-300 border border-red-500/40'
-      : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
+      ? 'bg-red-500/15 tone-rose border border-red-500/40'
+      : 'bg-emerald-500/15 tone-game border border-emerald-500/40'
   }`}>
     <span className={`w-1.5 h-1.5 rounded-full ${hazardous ? 'bg-red-400 animate-pulse' : 'bg-emerald-400'}`} />
     {hazardous ? 'Hazardous' : 'Safe'}
@@ -60,7 +60,7 @@ const AsteroidCard = ({ asteroid, maxDiam }) => {
       <div className="mb-3">
         <div className="flex justify-between text-[10px] mb-1">
           <span className="text-ink-3 uppercase tracking-wider">Diameter</span>
-          <span className="text-cyan-300 font-mono">{diam.toFixed(0)} m</span>
+          <span className="tone-eng font-mono">{diam.toFixed(0)} m</span>
         </div>
         <div className="w-full bg-surface-2 rounded-full h-1.5 overflow-hidden">
           <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" style={{ width: `${sizePct}%` }} />
@@ -85,7 +85,7 @@ const AsteroidCard = ({ asteroid, maxDiam }) => {
 
       <div className="mt-auto pt-3 border-t border-line/60 flex items-center justify-between text-xs">
         <span className="text-ink-3">Velocity</span>
-        <span className="text-fuchsia-300 font-mono">{formatNumber(Math.round(velKmh))} km/h</span>
+        <span className="tone-tool font-mono">{formatNumber(Math.round(velKmh))} km/h</span>
       </div>
     </div>
   )
@@ -209,6 +209,7 @@ const AsteroidTracker = () => {
       end_date: todayStr(),
     }, { signal: controller.signal })
 
+    if (controller.signal.aborted) return
     if (e) { setError(e); setLoading(false); return }
     if (d) { setData(d); setUpdated(new Date()) }
     setLoading(false)
@@ -323,8 +324,8 @@ const AsteroidTracker = () => {
                 onClick={() => setShowHazardousOnly(v => !v)}
                 className={`luxe-press tap-44 ml-auto px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold border transition-colors flex items-center gap-2 ${
                   showHazardousOnly
-                    ? 'border-red-400/60 bg-red-500/15 text-red-200'
-                    : 'border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-gray-200'
+                    ? 'border-red-400/60 bg-red-500/15 tone-rose'
+                    : 'border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1'
                 }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${showHazardousOnly ? 'bg-red-400 animate-pulse' : 'bg-gray-500'}`} />

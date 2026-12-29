@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 
 const EXAMPLES = [
   {
@@ -21,7 +21,7 @@ console.log('Computing fib(' + n + ')...')
 
 const t1 = performance.now()
 const r1 = fibRecursive(n)
-console.log('Recursive result:', r1, '| time: ~slow')
+console.log('Recursive result:', r1, '| time:', (performance.now() - t1).toFixed(4) + 'ms')
 
 const t2 = performance.now()
 const r2 = fibMemo(n)
@@ -168,30 +168,38 @@ console.log('Built-in: ', JSON.stringify(nested.flat(Infinity)))`,
   },
 ]
 
-function runCode(code) {
-  const logs = []
-  const pushLog = (type, args) => {
-    const parts = args.map(a => {
-      if (typeof a === 'string') return a
-      if (typeof a === 'number' || typeof a === 'boolean') return String(a)
-      try { return JSON.stringify(a, null, 0) } catch { return String(a) }
-    })
-    logs.push({ type, text: parts.join(' ') })
-  }
-  const fakeConsole = {
-    log: (...args) => pushLog('log', args),
-    error: (...args) => pushLog('error', args),
-    warn: (...args) => pushLog('warn', args),
-  }
+// Code runs in a throwaway Web Worker: it cannot touch the page, and an
+// endless loop is cut off instead of freezing the tab.
+const TIME_LIMIT = 5000
+const MAX_LINES = 1000
+const WORKER_SRC = `
+let lines = 0
+const format = a => {
+  if (typeof a === 'string') return a
+  if (a instanceof Error || typeof a === 'function' || typeof a === 'symbol') return String(a)
+  try { return JSON.stringify(a) ?? String(a) } catch { return String(a) }
+}
+const send = (type, args) => {
+  if (++lines <= ${MAX_LINES}) postMessage({ type, text: args.map(format).join(' ') })
+  else if (lines === ${MAX_LINES} + 1) postMessage({ type: 'warn', text: 'Only the first ${MAX_LINES} lines are shown' })
+}
+for (const type of ['log', 'info', 'debug', 'warn', 'error']) console[type] = (...args) => send(type, args)
+addEventListener('error', e => { e.preventDefault(); send('error', [e.message]) })
+addEventListener('unhandledrejection', e => { e.preventDefault(); send('error', [e.reason]) })
+onmessage = async ({ data }) => {
+  const AsyncFunction = (async () => {}).constructor
   const t0 = performance.now()
-  try {
-    // eslint-disable-next-line no-new-func
-    new Function('console', 'performance', code)(fakeConsole, performance)
-    return { logs, time: (performance.now() - t0).toFixed(3), error: null }
-  } catch (e) {
-    logs.push({ type: 'error', text: e.message })
-    return { logs, time: (performance.now() - t0).toFixed(3), error: e.message }
-  }
+  try { await new AsyncFunction(data)() } catch (e) { send('error', [e]) }
+  postMessage({ time: (performance.now() - t0).toFixed(3) })
+}`
+
+function startWorker(code, onMessage) {
+  const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }))
+  const worker = new Worker(url)
+  URL.revokeObjectURL(url)
+  worker.onmessage = e => onMessage(e.data)
+  worker.postMessage(code)
+  return worker
 }
 
 function colorLine(text, type) {
@@ -216,12 +224,38 @@ function colorLine(text, type) {
 export default function CodeRunner() {
   const [code, setCode] = useState(EXAMPLES[0].code)
   const [output, setOutput] = useState(null)
+  const [running, setRunning] = useState(false)
   const textareaRef = useRef(null)
+  const jobRef = useRef(null) // { worker, timer } of the current run
+
+  const stop = useCallback(() => {
+    clearTimeout(jobRef.current?.timer)
+    jobRef.current?.worker.terminate()
+    jobRef.current = null
+    setRunning(false)
+  }, [])
+  useEffect(() => stop, [stop])
 
   const execute = useCallback(() => {
     if (!code.trim()) return
-    setOutput(runCode(code))
-  }, [code])
+    stop()
+    setOutput({ logs: [], time: null })
+    setRunning(true)
+    let finished = false
+    const addLine = line => setOutput(o => ({ ...o, logs: [...o.logs, line] }))
+    const worker = startWorker(code, msg => {
+      if (msg.time === undefined) return addLine(msg)
+      finished = true
+      setRunning(false)
+      setOutput(o => ({ ...o, time: msg.time }))
+    })
+    // The worker stays up until the limit so timers and promises can still log
+    const timer = setTimeout(() => {
+      if (!finished) addLine({ type: 'error', text: `Stopped after ${TIME_LIMIT / 1000} seconds` })
+      stop()
+    }, TIME_LIMIT)
+    jobRef.current = { worker, timer }
+  }, [code, stop])
 
   const onKeyDown = (e) => {
     if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); execute() }
@@ -242,15 +276,15 @@ export default function CodeRunner() {
         <select
           onChange={e => { const ex = EXAMPLES.find(x => x.label === e.target.value); if (ex) setCode(ex.code) }}
           className="bg-surface-2 border border-gray-700 text-ink-2 text-xs rounded px-2 py-1.5 focus:outline-none focus:border-cyan-600 font-mono"
-          defaultValue="">
+          value="">
           <option value="" disabled>Load example…</option>
           {EXAMPLES.map(ex => <option key={ex.label} value={ex.label}>{ex.label}</option>)}
         </select>
         <div className="ml-auto flex gap-2">
-          <button onClick={() => { setCode(''); setOutput(null) }}
+          <button onClick={() => { stop(); setCode(''); setOutput(null) }}
             className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-2 text-sm rounded-lg font-semibold transition-colors">Clear</button>
-          <button onClick={execute}
-            className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Run</button>
+          <button onClick={running ? stop : execute}
+            className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">{running ? 'Stop' : 'Run'}</button>
           <span className="text-ink-3 text-xs font-mono self-center">Ctrl+Enter</span>
         </div>
       </div>
@@ -267,8 +301,9 @@ export default function CodeRunner() {
           onChange={e => setCode(e.target.value)}
           onKeyDown={onKeyDown}
           spellCheck={false}
+          wrap="off"
           rows={Math.max(lines.length, 8)}
-          className="flex-1 bg-transparent px-4 py-3 font-mono text-sm text-cyan-100 focus:outline-none resize-y leading-5"
+          className="flex-1 min-w-0 bg-transparent px-4 py-3 font-mono text-sm text-cyan-100 focus:outline-none resize-y leading-5"
           style={{ minHeight: 200 }}
         />
       </div>
@@ -277,10 +312,10 @@ export default function CodeRunner() {
         <div className="bg-bg rounded-xl border border-line overflow-hidden">
           <div className="bg-surface-2/60 px-4 py-2 flex items-center justify-between border-b border-gray-700">
             <span className="text-ink-2 text-xs font-mono uppercase tracking-wide">Output</span>
-            <span className="text-ink-3 text-xs font-mono">{output.time}ms · {output.logs.length} line{output.logs.length !== 1 ? 's' : ''}</span>
+            <span className="text-ink-3 text-xs font-mono">{output.time ? `${output.time}ms` : running ? 'running…' : 'stopped'} · {output.logs.length} line{output.logs.length !== 1 ? 's' : ''}</span>
           </div>
-          <div className="p-4 font-mono text-sm leading-6 max-h-72 overflow-y-auto">
-            {output.logs.length === 0 && <span className="text-ink-3">No output</span>}
+          <div data-lenis-prevent className="p-4 font-mono text-sm leading-6 max-h-72 overflow-y-auto">
+            {output.logs.length === 0 && !running && <span className="text-ink-3">No output</span>}
             {output.logs.map((log, i) => (
               <div key={i} className="whitespace-pre-wrap break-all">
                 {colorLine(log.text, log.type)}

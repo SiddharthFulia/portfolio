@@ -42,11 +42,11 @@ const GameOfLife = () => {
   const [running, setRunning] = useState(false)
   const [gen, setGen] = useState(0)
   const [speed, setSpeed] = useState(60)
-  const runRef = useRef(false)
+  const timerRef = useRef(null)
   const speedRef = useRef(60)
   speedRef.current = speed
   const canvasRef = useRef()
-  const mouseDown = useRef(false)
+  const paintRef = useRef(null) // value being painted while the pointer is down
 
   // Draw grid on canvas
   useEffect(() => {
@@ -58,7 +58,6 @@ const GameOfLife = () => {
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         if (grid[r][c]) {
-          const age = grid[r][c]
           ctx.fillStyle = '#22d3ee'
           ctx.fillRect(c * CELL + 1, r * CELL + 1, CELL - 1, CELL - 1)
         }
@@ -67,26 +66,22 @@ const GameOfLife = () => {
   }, [grid])
 
   const runGame = useCallback(() => {
-    if (!runRef.current) return
     setGrid(g => tick(g))
     setGen(n => n + 1)
-    setTimeout(runGame, Math.max(20, 220 - speedRef.current * 2))
+    timerRef.current = setTimeout(runGame, Math.max(20, 220 - speedRef.current * 2))
   }, [])
 
+  const stop = () => { clearTimeout(timerRef.current); setRunning(false) }
+  useEffect(() => () => clearTimeout(timerRef.current), [])
+
   const toggleRun = () => {
-    setRunning(r => {
-      runRef.current = !r
-      if (!r) setTimeout(runGame, 0)
-      return !r
-    })
+    if (running) return stop()
+    setRunning(true)
+    runGame()
   }
 
-  const clearGrid = () => {
-    runRef.current = false; setRunning(false); setGrid(empty()); setGen(0)
-  }
-  const randomize = () => {
-    runRef.current = false; setRunning(false); setGrid(rand()); setGen(0)
-  }
+  const clearGrid = () => { stop(); setGrid(empty()); setGen(0) }
+  const randomize = () => { stop(); setGrid(rand()); setGen(0) }
   const stepOnce = () => {
     if (running) return
     setGrid(g => tick(g)); setGen(n => n + 1)
@@ -101,27 +96,28 @@ const GameOfLife = () => {
     })
   }
 
-  const handleCanvasClick = e => {
-    const canvas = canvasRef.current
-    const rect = canvas.getBoundingClientRect()
-    const scaleX = canvas.width / rect.width
-    const scaleY = canvas.height / rect.height
-    const x = (e.clientX - rect.left) * scaleX
-    const y = (e.clientY - rect.top) * scaleY
-    const c = Math.floor(x / CELL), r = Math.floor(y / CELL)
-    if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
-      setGrid(g => {
-        const ng = g.map(row => new Uint8Array(row))
-        ng[r][c] = ng[r][c] ? 0 : 1
-        return ng
-      })
-    }
+  const cellAt = e => {
+    const rect = canvasRef.current.getBoundingClientRect()
+    const c = Math.floor(((e.clientX - rect.left) / rect.width) * COLS)
+    const r = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS)
+    return r >= 0 && r < ROWS && c >= 0 && c < COLS ? [r, c] : null
   }
 
-  const handleCanvasMove = e => {
-    if (!mouseDown.current) return
-    handleCanvasClick(e)
+  // The first cell decides whether the stroke draws or erases.
+  const paint = e => {
+    const cell = cellAt(e)
+    if (!cell) return
+    const [r, c] = cell
+    if (paintRef.current === null) paintRef.current = grid[r][c] ? 0 : 1
+    const value = paintRef.current
+    setGrid(g => {
+      if (g[r][c] === value) return g
+      const ng = g.map(row => new Uint8Array(row))
+      ng[r][c] = value
+      return ng
+    })
   }
+  const endPaint = () => { paintRef.current = null }
 
   const population = grid.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0)
 
@@ -164,15 +160,11 @@ const GameOfLife = () => {
         width={COLS * CELL}
         height={ROWS * CELL}
         className='rounded-lg w-full cursor-crosshair'
-        style={{ imageRendering: 'pixelated' }}
-        onClick={handleCanvasClick}
-        onMouseMove={handleCanvasMove}
-        onMouseDown={() => (mouseDown.current = true)}
-        onMouseUp={() => (mouseDown.current = false)}
-        onMouseLeave={() => (mouseDown.current = false)}
-        onTouchStart={e => { e.preventDefault(); mouseDown.current = true; handleCanvasClick(e.touches[0]) }}
-        onTouchMove={e => { e.preventDefault(); handleCanvasClick(e.touches[0]) }}
-        onTouchEnd={() => (mouseDown.current = false)}
+        style={{ imageRendering: 'pixelated', touchAction: 'none' }}
+        onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); paint(e) }}
+        onPointerMove={e => { if (paintRef.current !== null) paint(e) }}
+        onPointerUp={endPaint}
+        onPointerCancel={endPaint}
       />
 
       <div className='flex flex-wrap gap-x-6 mt-3 text-sm text-ink-2 items-center'>

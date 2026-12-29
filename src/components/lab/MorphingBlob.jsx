@@ -37,6 +37,18 @@ const MorphingBlob = () => {
   const mouseRef = useRef({ x: 0.5, y: 0.5 })
   const animRef = useRef(null)
   const blobPos = useRef({ x: 0, y: 0 })
+  // Fixed once per mount: the component re-renders every frame.
+  const [motes] = useState(() =>
+    Array.from({ length: 20 }, () => ({
+      width: 2 + Math.random() * 3,
+      height: 2 + Math.random() * 3,
+      background: `rgba(${150 + Math.random() * 100}, ${180 + Math.random() * 75}, 255, ${0.15 + Math.random() * 0.25})`,
+      left: `${10 + Math.random() * 80}%`,
+      top: `${10 + Math.random() * 80}%`,
+      duration: 6 + Math.random() * 8,
+      animationDelay: `${-Math.random() * 6}s`,
+    }))
+  )
   const [labels, setLabels] = useState(() =>
     ORBIT_LABELS.map((text, i) => ({
       text,
@@ -65,7 +77,8 @@ const MorphingBlob = () => {
     const morphSpeed = 0.0004 // slower = smoother transitions
 
     const animate = (now) => {
-      const elapsed = now - startTime
+      // The first frame's timestamp can be a little earlier than performance.now().
+      const elapsed = Math.max(0, now - startTime)
       const t = elapsed * morphSpeed
 
       // Morph border-radius
@@ -201,19 +214,11 @@ const MorphingBlob = () => {
       })}
 
       {/* Small floating particles for depth */}
-      {Array.from({ length: 20 }).map((_, i) => (
+      {motes.map(({ duration, animationDelay, ...style }, i) => (
         <div
           key={`p-${i}`}
           className="absolute rounded-full pointer-events-none z-10"
-          style={{
-            width: 2 + Math.random() * 3,
-            height: 2 + Math.random() * 3,
-            background: `rgba(${150 + Math.random() * 100}, ${180 + Math.random() * 75}, 255, ${0.15 + Math.random() * 0.25})`,
-            left: `${10 + Math.random() * 80}%`,
-            top: `${10 + Math.random() * 80}%`,
-            animation: `float-particle-${i % 4} ${6 + Math.random() * 8}s ease-in-out infinite`,
-            animationDelay: `${-Math.random() * 6}s`,
-          }}
+          style={{ ...style, animation: `float-particle-${i % 4} ${duration}s ease-in-out ${animationDelay} infinite` }}
         />
       ))}
 

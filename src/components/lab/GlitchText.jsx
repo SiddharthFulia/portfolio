@@ -52,6 +52,9 @@ const GlitchText = () => {
 
     const displayText = text || 'TYPE...'
     ctx.font = `bold ${fontSize}px ${font.value}`
+    // Long or large text shrinks to stay inside the frame
+    const fit = (w - 32) / ctx.measureText(displayText).width
+    if (fit < 1) ctx.font = `bold ${Math.floor(fontSize * fit)}px ${font.value}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
 

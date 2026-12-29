@@ -9,6 +9,7 @@
 // <BentoProjects projects={PROJECTS} />
 import { motion, useReducedMotion } from "framer-motion";
 import { useRef } from "react";
+import { Link } from "react-router-dom";
 import GlassCard from "../ui/GlassCard";
 import Reveal from "../motion/Reveal";
 import MediaPoster from "../media/MediaPoster";
@@ -43,13 +44,16 @@ function Media({ p }) {
   // from public/media/manifest.json), same art source as /projects tiles.
   if (p.slug) {
     return (
-      <MediaPoster
-        slug={p.slug}
-        title={p.title}
-        alt={`${p.title} preview`}
-        play="hover"
-        className="absolute inset-0 h-full w-full opacity-80 transition-opacity duration-700 group-hover:opacity-100"
-      />
+      // MediaPoster is position:relative itself, so the wrapper does the filling.
+      <div className="absolute inset-0 opacity-80 transition-opacity duration-700 group-hover:opacity-100">
+        <MediaPoster
+          slug={p.slug}
+          title={p.title}
+          alt={`${p.title} preview`}
+          play="hover"
+          className="h-full w-full"
+        />
+      </div>
     );
   }
   if (p.media && !reduce) {
@@ -84,10 +88,11 @@ export default function BentoProjects({ projects = PROJECTS }) {
         const external = p.href?.startsWith("http");
         return (
           <Reveal key={p.title} delay={(i % 4) * 0.06} className={span[p.size]}>
-            <GlassCard as="a" href={p.href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined} className="flex h-full flex-col justify-end p-6">
+            <GlassCard {...(external ? { as: "a", href: p.href, target: "_blank", rel: "noreferrer" } : { as: Link, to: p.href })} className="flex h-full flex-col justify-end p-6">
               <Media p={p} />
-              <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
-              <div className="relative">
+              <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg from-25% via-bg/85 via-65% to-transparent" />
+              {/* pointer-events-none: hovering the text must reach the poster to play its loop */}
+              <div className="pointer-events-none relative">
                 <span className="eyebrow">{p.tag}</span>
                 <h3 className={`mt-2 font-bold tracking-tight text-ink-1 ${p.size === "xl" ? "text-4xl" : "text-2xl"}`}>{p.title}</h3>
                 <p className={`mt-2 text-ink-2 ${p.size === "sm" ? "text-[14px]" : "max-w-md text-[15px]"}`}>{p.blurb}</p>
@@ -97,7 +102,7 @@ export default function BentoProjects({ projects = PROJECTS }) {
                   ))}
                 </motion.ul>
               </div>
-              <span aria-hidden className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full border border-line bg-surface-1/60 text-ink-2 backdrop-blur transition-all duration-500 group-hover:rotate-45 group-hover:border-accent group-hover:text-accent">↗</span>
+              <span aria-hidden className="pointer-events-none absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full border border-line bg-surface-1/60 text-ink-2 backdrop-blur transition-all duration-500 group-hover:rotate-45 group-hover:border-accent group-hover:text-accent">↗</span>
             </GlassCard>
           </Reveal>
         );

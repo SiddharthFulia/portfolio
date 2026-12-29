@@ -19,15 +19,12 @@ function getStaleCached(key) {
 }
 
 // ── Rate limit cooldown ──
-let _rateLimitUntil = 0;
+// Kept per endpoint: one busy upstream must not lock out the others.
+const _rateLimitUntil = new Map();
 
-export function getRateLimitWaitSec() {
-  const remaining = _rateLimitUntil - Date.now();
+function getRateLimitWaitSec(endpoint) {
+  const remaining = (_rateLimitUntil.get(endpoint) || 0) - Date.now();
   return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
-}
-
-export function isRateLimited() {
-  return Date.now() < _rateLimitUntil;
 }
 
 function setCache(key, data) {
@@ -56,14 +53,18 @@ async function cachedGet(endpoint, params = {}, options = {}) {
   // Deduplicate: if this exact request is already in flight, wait for it
   // (but not for skipCache requests — those are intentionally random/fresh)
   if (!options.skipCache && _inflight.has(cacheKey)) {
-    return _inflight.get(cacheKey);
+    const shared = await _inflight.get(cacheKey);
+    // The caller we joined may have aborted (unmount, new search). Ours didn't,
+    // so run the request again instead of reporting an empty result.
+    if (shared.aborted && !options.signal?.aborted) return cachedGet(endpoint, params, options);
+    return shared;
   }
 
   // If rate limited, return stale cache or wait message
-  if (isRateLimited()) {
+  const wait = getRateLimitWaitSec(endpoint);
+  if (wait) {
     const stale = getStaleCached(cacheKey);
     if (stale) return { data: stale, error: null, fromCache: true };
-    const wait = getRateLimitWaitSec();
     return { data: null, error: `Rate limited — try again in ${wait}s` };
   }
 
@@ -73,18 +74,19 @@ async function cachedGet(endpoint, params = {}, options = {}) {
       setCache(cacheKey, data);
       return { data, error: null };
     } catch (err) {
-      if (err.name === 'AbortError') return { data: null, error: null };
+      if (err.name === 'AbortError') return { data: null, error: null, aborted: true };
 
       // On 429: set cooldown, try returning stale cached data
       if (err.status === 429 || err.message?.includes('429')) {
-        _rateLimitUntil = Date.now() + 30_000; // 30s cooldown
+        _rateLimitUntil.set(endpoint, Date.now() + 30_000); // 30s cooldown
         const stale = getStaleCached(cacheKey);
         if (stale) return { data: stale, error: null, fromCache: true };
+        return { data: null, error: 'Rate limited — try again in 30s' };
       }
 
       return { data: null, error: err.message };
     } finally {
-      _inflight.delete(cacheKey);
+      if (_inflight.get(cacheKey) === promise) _inflight.delete(cacheKey);
     }
   })();
 
@@ -138,6 +140,13 @@ export function fetchMediaSearch(params = {}, options = {}) {
   return cachedGet(ENDPOINTS.IMAGES, params, { ...options, skipCache: true });
 }
 
+// File list of one media item (videos aren't in the search result).
+export async function fetchMediaAsset(id, options = {}) {
+  const { data, error } = await cachedGet('/api/proxy/asset', { id }, options);
+  const files = (data?.collection?.items || []).map((i) => i.href.replace(/^http:/, 'https:'));
+  return { data: files, error };
+}
+
 // ── Fireballs ──
 export function fetchFireballs(params = {}, options = {}) {
   return cachedGet(ENDPOINTS.FIREBALL, params, options);
@@ -168,14 +177,26 @@ export function fetchTechTransfer(params = {}, options = {}) {
   return cachedGet(ENDPOINTS.TECHTRANSFER, params, options);
 }
 
-// ── Earth Imagery (returns image URL, not JSON) ──
-export function getEarthImageryURL(params = {}) {
+// ── Earth Imagery (a JPEG, not JSON) ──
+// Landsat only passes every few days, so the BE answers with the closest clear
+// pass and names its real date in X-Capture-Date.
+export async function fetchEarthImagery(params = {}, options = {}) {
   const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001';
-  const url = new URL(ENDPOINTS.EARTH_IMAGERY, BE_URL);
-  Object.entries(params).forEach(([k, v]) => {
-    if (v !== undefined && v !== null) url.searchParams.set(k, v);
-  });
-  return url.toString();
+  try {
+    const url = new URL(ENDPOINTS.EARTH_IMAGERY, BE_URL);
+    Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+    const res = await fetch(url, { signal: options.signal });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      return { data: null, error: body?.message || `Request failed: ${res.status}` };
+    }
+    return {
+      data: { url: URL.createObjectURL(await res.blob()), date: res.headers.get('X-Capture-Date') },
+      error: null,
+    };
+  } catch (err) {
+    return { data: null, error: err.message };
+  }
 }
 
 // ── Pokemon ──
@@ -232,7 +253,8 @@ export function fetchLaunches(params = {}, options = {}) {
 
 // ── Magic: The Gathering ──
 export function fetchMTG(params = {}, options = {}) {
-  return cachedGet(ENDPOINTS.MTG, params, options);
+  // Random draws must differ every time, so they never share or cache.
+  return cachedGet(ENDPOINTS.MTG, params, params.random ? { ...options, skipCache: true } : options);
 }
 
 // ── Helpers ──

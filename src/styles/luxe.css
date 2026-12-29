@@ -372,6 +372,15 @@
   100% { transform: scale(2);   opacity: 0;   }
 }
 
+/* Category hues as readable TEXT: a pastel on the dark theme, a deep shade on
+   paper. Use instead of text-cyan-300 & co, which vanish on the light theme. */
+.tone-ai   { color: color-mix(in srgb, var(--cat-ai) 50%, var(--text-1)); }
+.tone-eng  { color: color-mix(in srgb, var(--cat-eng) 50%, var(--text-1)); }
+.tone-sim  { color: color-mix(in srgb, var(--cat-sim) 60%, var(--text-1)); }
+.tone-game { color: color-mix(in srgb, var(--cat-game) 50%, var(--text-1)); }
+.tone-tool { color: color-mix(in srgb, var(--cat-tool) 60%, var(--text-1)); }
+.tone-rose { color: color-mix(in srgb, var(--rose) 65%, var(--text-1)); }
+
 /* ── Card — the single most-referenced helper ──────────────────── */
 /* Flat, opaque, single hairline border. No multi-shadow stack, no
    inset highlight, no gradient sheen. Hover changes border colour
@@ -657,9 +666,21 @@
 .ant-segmented.ant-segmented-block .ant-segmented-thumb {
   min-height: 32px;
 }
+/* antd lets block items shrink to 0, which prints labels on top of each
+   other on phones. Keep them whole; the row scrolls instead. */
+.ant-segmented.ant-segmented-block .ant-segmented-item {
+  flex: 1 0 auto;
+  min-width: max-content;
+}
 
 /* Tabs: labels stay whole; if the tab-row overflows, scroll it
    horizontally (antd's built-in More arrows continue to work). */
+/* antd works these two out from colorBgContainer, which is a CSS var it can't
+   parse, so it falls back to near-black: default tags were black pills and
+   dividers heavy black lines on the light theme. */
+.ant-tag { --ant-tag-default-bg: rgb(var(--surface-2-c)) !important; }
+[class*='css-var-'] { --ant-color-split: var(--line) !important; }
+
 .ant-tabs-tab-btn {
   white-space: nowrap !important;
   overflow: visible !important;

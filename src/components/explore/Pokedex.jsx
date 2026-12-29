@@ -6,7 +6,7 @@
 // itself doesn't serve them.
 
 import { useState, useEffect, useCallback, useMemo } from 'react'
-import { Input, Tag, Progress, Modal, Segmented, Select } from 'antd'
+import { Input, Tag, Progress, Modal, Segmented } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
@@ -23,8 +23,6 @@ const TYPE_COLORS = {
 const STAT_COLORS = { hp: '#f44336', attack: '#ff9800', defense: '#ffc107', 'special-attack': '#03a9f4', 'special-defense': '#2196f3', speed: '#4caf50' }
 const STAT_LABELS = { hp: 'HP', attack: 'ATK', defense: 'DEF', 'special-attack': 'SP.ATK', 'special-defense': 'SP.DEF', speed: 'SPEED' }
 
-const ALL_TYPES = Object.keys(TYPE_COLORS)
-
 const spriteUrl = (id) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`
 
 const Pokedex = () => {
@@ -35,8 +33,9 @@ const Pokedex = () => {
   const [detailLoading, setDetailLoading] = useState(false)
   const [search, setSearch] = useState('')
   const [gen, setGen] = useState('Gen 1')
-  const [typeFilter, setTypeFilter] = useState(null)
   const [visible, setVisible] = useState(48)
+  const [error, setError] = useState(null)
+  const [detailError, setDetailError] = useState(null)
 
   const GEN_MAP = { 'Gen 1': [1, 151], 'Gen 2': [152, 251], 'Gen 3': [252, 386], 'All': [1, 386] }
 
@@ -44,8 +43,9 @@ const Pokedex = () => {
     let cancelled = false
     setLoading(true)
     const [start, end] = GEN_MAP[gen] || [1, 151]
-    fetchPokemonList({ limit: end - start + 1, offset: start - 1 }).then(({ data }) => {
+    fetchPokemonList({ limit: end - start + 1, offset: start - 1 }).then(({ data, error: err }) => {
       if (cancelled) return
+      setError(err)
       if (data?.results) setPokemon(data.results.map((p, i) => ({ ...p, id: start + i })))
       setLoading(false)
     })
@@ -56,21 +56,20 @@ const Pokedex = () => {
     setSelected(id)
     setDetailLoading(true)
     setDetail(null)
-    const { data } = await fetchPokemonDetail({ id })
-    if (data) setDetail(data)
+    const { data, error: err } = await fetchPokemonDetail({ id })
+    setDetail(data)
+    setDetailError(err)
     setDetailLoading(false)
   }, [])
 
-  // For type filtering we'd need every Pokemon's types eagerly, which
-  // is 386 detail calls — too much. Instead, filter is a hint that
-  // narrows visible results when detail is already loaded. As a lighter
-  // alternative we just filter by name/number here and expose the type
-  // chip on the detail modal.
+  // Name / number only: filtering by type would need 386 detail calls, so
+  // types are shown in the detail modal instead.
   const filtered = useMemo(() => {
     let list = pokemon
     if (search) {
-      const q = search.toLowerCase()
-      list = list.filter(p => p.name.includes(q) || String(p.id) === q)
+      const q = search.trim().toLowerCase()
+      const num = q.replace(/^#?0*/, '') // cards read "#025"
+      list = list.filter(p => p.name.includes(q) || String(p.id) === num)
     }
     return list
   }, [pokemon, search])
@@ -102,6 +101,7 @@ const Pokedex = () => {
         <span className="text-ink-3">
           {filtered.length} of {pokemon.length} in {gen}
         </span>
+        {error && <span className="tone-rose">{error}</span>}
       </div>
 
       {loading ? (
@@ -110,7 +110,7 @@ const Pokedex = () => {
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
-          <p className="text-ink-2 text-sm">No Pokemon match "{search}".</p>
+          <p className="text-ink-2 text-sm">{error ? 'The Pokedex did not load. Pick a generation to try again.' : `No Pokemon match "${search}".`}</p>
         </div>
       ) : (
         <>
@@ -140,7 +140,9 @@ const Pokedex = () => {
 
       {/* Detail modal */}
       <Modal open={!!selected} onCancel={() => { setSelected(null); setDetail(null) }} footer={null} width={440} centered destroyOnClose>
-        {detailLoading || !detail ? (
+        {detailError ? (
+          <p className="py-14 text-center text-sm text-ink-2">{detailError}</p>
+        ) : detailLoading || !detail ? (
           <div className="py-14 flex justify-center">
             <LuxeLoader variant="orbital" size="md" label="Loading Pokemon data…" />
           </div>
@@ -173,7 +175,7 @@ const Pokedex = () => {
                     showInfo={false}
                     size="small"
                     strokeColor={STAT_COLORS[s.stat.name] || '#888'}
-                    trailColor="#1f2937"
+                    trailColor="var(--line)"
                     className="flex-1 m-0"
                   />
                 </div>
@@ -185,7 +187,7 @@ const Pokedex = () => {
               <div className="flex flex-wrap gap-1">
                 {detail.abilities?.map(a => (
                   <Tag key={a.ability.name} className="capitalize">
-                    {a.ability.name.replace('-', ' ')}{a.is_hidden ? ' (Hidden)' : ''}
+                    {a.ability.name.replaceAll('-', ' ')}{a.is_hidden ? ' (Hidden)' : ''}
                   </Tag>
                 ))}
               </div>

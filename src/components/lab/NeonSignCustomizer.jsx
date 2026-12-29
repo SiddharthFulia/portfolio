@@ -117,7 +117,7 @@ const NeonSignCustomizer = () => {
           <style>{`
             @import url('https://fonts.googleapis.com/css2?family=Pacifico&display=swap');
             @keyframes lab-neon-flicker {
-              0%, 18%, 21%, 24%, 55%, 57%, 100% { opacity: 1; }
+              0%, 18%, 21%, 24%, 55%, 57%, 100% { opacity: 1; text-shadow: ${glowShadow(color, glow)}; }
               19%, 22%, 56% { opacity: 0.4; text-shadow: none; }
             }
             @media (prefers-reduced-motion: reduce) {

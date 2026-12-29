@@ -27,6 +27,8 @@ function computeTreeLayout(arr, svgW) {
   return positions
 }
 
+const MAX_SIZE = 31 // five full levels, the most that stays readable
+
 export default function HeapVisualizer() {
   const [mode, setMode] = useState('min') // 'min' | 'max'
   const [heap, setHeap] = useState([10, 20, 15, 40, 30, 50, 25])
@@ -37,8 +39,9 @@ export default function HeapVisualizer() {
   const [animating, setAnimating] = useState(false)
   const timersRef = useRef([])
 
-  const svgW = 680
-  const svgH = 340
+  const levels = heap.length ? Math.floor(Math.log2(heap.length)) + 1 : 0
+  const svgW = levels > 4 ? 800 : 680
+  const svgH = Math.max(340, levels * 72 + 20)
   const nodeR = 22
 
   const cmp = useCallback((a, b) => mode === 'min' ? a < b : a > b, [mode])
@@ -74,8 +77,10 @@ export default function HeapVisualizer() {
   }
 
   const handleInsert = useCallback(() => {
-    const v = parseInt(input)
-    if (isNaN(v) || animating) return
+    if (animating) return
+    const v = Number(input)
+    if (!input.trim() || !Number.isInteger(v) || Math.abs(v) > 999) return setStatus('Enter a whole number from -999 to 999')
+    if (heap.length >= MAX_SIZE) return setStatus(`Heap is full (${MAX_SIZE} values). Extract one first.`)
     setInput('')
 
     const arr = [...heap, v]
@@ -92,13 +97,13 @@ export default function HeapVisualizer() {
         steps.push({ heap: [...arr], highlight: [parent], msg: `After swap: ${arr[parent]} moved up to index ${parent}` })
         i = parent
       } else {
-        steps.push({ heap: [...arr], highlight: [i], msg: `${arr[i]} ≥ parent — heap property satisfied` })
+        steps.push({ heap: [...arr], highlight: [i], msg: `${arr[i]} ${mode === 'min' ? '≥' : '≤'} parent — heap property satisfied` })
         break
       }
     }
 
     animateSteps(steps, arr, `Inserted ${v}. Heap size: ${arr.length}`)
-  }, [heap, input, animating, cmp])
+  }, [heap, input, animating, cmp, mode])
 
   const handleExtract = useCallback(() => {
     if (!heap.length || animating) return
@@ -217,8 +222,8 @@ export default function HeapVisualizer() {
       <div className="flex flex-wrap gap-3 mb-4 items-center">
         <div className="flex rounded-lg overflow-hidden border border-gray-700">
           {['min', 'max'].map(m => (
-            <button key={m} onClick={() => handleModeToggle(m)}
-              className={`px-4 py-1.5 text-sm font-bold transition-colors ${mode === m
+            <button key={m} onClick={() => handleModeToggle(m)} disabled={animating}
+              className={`px-4 py-1.5 text-sm font-bold transition-colors disabled:opacity-50 ${mode === m
                 ? (m === 'min' ? 'bg-blue-600 text-ink-1' : 'bg-red-600 text-ink-1')
                 : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
               {m === 'min' ? 'Min Heap' : 'Max Heap'}
@@ -253,7 +258,7 @@ export default function HeapVisualizer() {
 
       {/* Tree SVG */}
       <div className="bg-bg rounded-xl overflow-x-auto mb-4">
-        <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} style={{ minWidth: 400 }}>
+        <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} style={{ minWidth: levels > 4 ? 640 : 400 }}>
           <defs>
             <filter id="heap-glow">
               <feGaussianBlur stdDeviation="3" result="coloredBlur" />

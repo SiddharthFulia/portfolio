@@ -251,7 +251,7 @@ const ThinkingOrbsGallery = () => {
         <p className='text-fg-muted text-sm max-w-3xl'>
           Every waiting state should announce what&rsquo;s actually happening. Nine
           orbs, nine verbs an agent can be doing — pick the one that matches the
-          work, not the generic spinner. Hover a card to read its motion and
+          work, not the generic spinner. Each card names its motion and
           canonical use case; toggle any orb individually or freeze the whole
           row from the controls above.
         </p>

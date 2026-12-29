@@ -33,7 +33,7 @@ export const TOOL_DEFAULTS = {
   // Science / environment
   'nasa-neo':    { date: new Date().toISOString().slice(0, 10) },
   waqi:          { city: 'new-york' },
-  openaq:        { limit: '5' },
+  openaq:        { city: 'Delhi' },
   // Fun / demo
   randomuser:    {},
   picsum:        { limit: '6' },
@@ -44,9 +44,9 @@ export const TOOL_DEFAULTS = {
   // Location / weather
   nominatim:     { query: 'Times Square' },
   'open-meteo':  { lat: '40.7', lng: '-74.0' },
-  // Threat intel (need keys — safe to auto-fire, they'll 501 politely)
-  urlscan:       { query: 'github.com' },
-  otx:           { query: 'github.com' },
+  // Threat intel
+  urlscan:       { query: 'domain:wikipedia.org' },
+  otx:           { indicator: 'github.com' },
 }
 
 // How many milliseconds to stagger between successive card fires. Staggered

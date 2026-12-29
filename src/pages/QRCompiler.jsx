@@ -23,7 +23,7 @@ import {
   AppstoreOutlined, RadarChartOutlined,
 } from '@ant-design/icons'
 import katex from 'katex'
-import qrcode from 'qrcode-generator'
+import qrcode, { applyMask, codewordMap, functionModules } from '../lib/qrcode'
 import jsQR from 'jsqr'
 import { Link, useLocation } from 'react-router-dom'
 import {
@@ -189,75 +189,13 @@ function isFinderInner(r, c, N) {
 // ─── Reserved-cell guard for silhouette mode ────────────────────────
 // The silhouette mask MUST NOT hide the QR's structural patterns —
 // finders, alignment markers, timing rows/cols, and their separators.
-// isReservedCell returns true for any cell the mask must leave alone.
+// functionModules() marks every cell the mask must leave alone.
 //
 // - Finder patterns: 7×7 in TL / TR / BL corners plus a 1-cell separator
 //   (so 8×8 blocks). This also covers the format-info strip that hugs
 //   each finder.
 // - Timing: row 6 + column 6, from module 8 to N-8.
-// - Alignment: from QR spec table §Annex E — one 5×5 pattern for
-//   versions 2..6 (centred at (N-7, N-7)), more for higher versions.
-//   For coverage without table lookup we reserve a small halo around any
-//   version's alignment centres by using the well-known formula
-//   (spec position tables) for versions 2–20 (portfolio users rarely
-//   generate beyond v20 with H-level ECC).
-const QR_ALIGN_POS = [
-  [],                                 // v1 (none)
-  [6, 18],                            // v2
-  [6, 22],                            // v3
-  [6, 26],                            // v4
-  [6, 30],                            // v5
-  [6, 34],                            // v6
-  [6, 22, 38],                        // v7
-  [6, 24, 42],                        // v8
-  [6, 26, 46],                        // v9
-  [6, 28, 50],                        // v10
-  [6, 30, 54],                        // v11
-  [6, 32, 58],                        // v12
-  [6, 34, 62],                        // v13
-  [6, 26, 46, 66],                    // v14
-  [6, 26, 48, 70],                    // v15
-  [6, 26, 50, 74],                    // v16
-  [6, 30, 54, 78],                    // v17
-  [6, 30, 56, 82],                    // v18
-  [6, 30, 58, 86],                    // v19
-  [6, 34, 62, 90],                    // v20
-]
-function isReservedCell(r, c, N) {
-  // Version from module count. QR spec: N = 4v + 17.
-  const version = (N - 17) / 4
-  // Finder patterns + their 1-cell separators. 8×8 exclusion zones cover
-  // the finder ring (7×7) plus the mandatory quiet-cell separator.
-  if (r < 8 && c < 8) return true
-  if (r < 8 && c >= N - 8) return true
-  if (r >= N - 8 && c < 8) return true
-  // Timing pattern: row 6 + column 6 (across the whole strip).
-  if (r === 6 || c === 6) return true
-  // Format info: 1-cell strip beside each finder — already covered by the
-  // 8×8 blocks above.
-  // Alignment patterns: 5×5 concentric squares. Reserve a 5×5 halo around
-  // each centre listed in the table. Version 1 has none.
-  const positions = version >= 1 && version <= QR_ALIGN_POS.length
-    ? QR_ALIGN_POS[version - 1]
-    : []
-  for (let i = 0; i < positions.length; i++) {
-    for (let j = 0; j < positions.length; j++) {
-      const cr = positions[i]
-      const cc = positions[j]
-      // Skip alignment patterns that would overlap the finders.
-      if (cr <= 8 && cc <= 8) continue
-      if (cr <= 8 && cc >= N - 8) continue
-      if (cr >= N - 8 && cc <= 8) continue
-      if (Math.abs(r - cr) <= 2 && Math.abs(c - cc) <= 2) return true
-    }
-  }
-  // Version info blocks (v7+): 6×3 strip near TR + BL finders.
-  if (version >= 7) {
-    if (r < 6 && c >= N - 11 && c < N - 8) return true
-    if (c < 6 && r >= N - 11 && r < N - 8) return true
-  }
-  return false
-}
+// - Alignment + version info. See functionModules() in lib/qrcode.js.
 
 // Sample a silhouette mask image to an N×N grid of 0/1. 1 = dark = paint.
 // We draw the image into an offscreen canvas at N×N cover-fit, read out
@@ -303,7 +241,7 @@ function mulberry32(seed) {
 // ─── Build a QR matrix (0/1) from a payload + config ────────────────
 // Returns { matrix, N, version, ecc } or null if the payload is empty
 // or over-capacity.
-function buildQR(payload, versionReq, ecc) {
+function buildQR(payload, versionReq, ecc, mask = -1) {
   if (!payload) return null
   // versionReq = 0 → auto-fit
   try {
@@ -319,7 +257,7 @@ function buildQR(payload, versionReq, ecc) {
     }
     // Compute effective version from module count: N = 4v + 17.
     const version = (N - 17) / 4
-    return { matrix, N, version, ecc }
+    return { matrix: mask >= 0 ? applyMask(matrix, N, ecc, mask) : matrix, N, version, ecc }
   } catch (e) {
     return null
   }
@@ -332,17 +270,11 @@ function drawModule(ctx, x, y, s, shape, radius, gap) {
   const sx = x + pad, sy = y + pad, ss = s - g
   if (ss <= 0) return
   switch (shape) {
-    case 'Square': {
-      const r = (radius / 100) * (ss / 2)
-      if (r <= 0) {
-        ctx.fillRect(sx, sy, ss, ss)
-      } else {
-        roundRect(ctx, sx, sy, ss, ss, r); ctx.fill()
-      }
+    case 'Square':
+      ctx.fillRect(sx, sy, ss, ss)
       break
-    }
     case 'Rounded': {
-      const r = Math.max(1, (radius / 100) * (ss / 2)) || ss * 0.3
+      const r = (radius / 100) * (ss / 2)
       roundRect(ctx, sx, sy, ss, ss, r); ctx.fill()
       break
     }
@@ -405,29 +337,24 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 
 // Draw a whole finder eye at cell coords (r0,c0) size 7 in the given shape.
-function drawEye(ctx, x, y, cell, shape, isOuter) {
+// `bg` fills the light ring between the frame and the core. It has to be painted:
+// erasing to transparent reads as black to decoders and on dark viewers.
+function drawEye(ctx, x, y, cell, shape, bg) {
   const size = 7 * cell
   ctx.save()
   if (shape === 'Circle') {
     ctx.beginPath()
     ctx.arc(x + size / 2, y + size / 2, size / 2, 0, Math.PI * 2)
     ctx.fill()
-    if (isOuter) {
-      // punch a white ring for outer ring
-      ctx.globalCompositeOperation = 'destination-out'
-      ctx.beginPath()
-      ctx.arc(x + size / 2, y + size / 2, (5 / 7) * (size / 2), 0, Math.PI * 2)
-      ctx.fill()
-      ctx.globalCompositeOperation = 'source-over'
-    }
+    ctx.fillStyle = bg
+    ctx.beginPath()
+    ctx.arc(x + size / 2, y + size / 2, (5 / 7) * (size / 2), 0, Math.PI * 2)
+    ctx.fill()
   } else if (shape === 'Rounded') {
     roundRect(ctx, x, y, size, size, size * 0.28); ctx.fill()
-    if (isOuter) {
-      ctx.globalCompositeOperation = 'destination-out'
-      roundRect(ctx, x + cell, y + cell, size - 2 * cell, size - 2 * cell, size * 0.22)
-      ctx.fill()
-      ctx.globalCompositeOperation = 'source-over'
-    }
+    ctx.fillStyle = bg
+    roundRect(ctx, x + cell, y + cell, size - 2 * cell, size - 2 * cell, size * 0.22)
+    ctx.fill()
   } else if (shape === 'Leaf') {
     const r = size * 0.5
     ctx.beginPath()
@@ -438,26 +365,20 @@ function drawEye(ctx, x, y, cell, shape, isOuter) {
     ctx.quadraticCurveTo(x, y + size, x, y + r)
     ctx.closePath()
     ctx.fill()
-    if (isOuter) {
-      ctx.globalCompositeOperation = 'destination-out'
-      const s2 = size - 2 * cell, xr = x + cell, yr = y + cell, r2 = s2 * 0.5
-      ctx.beginPath()
-      ctx.moveTo(xr + r2, yr)
-      ctx.quadraticCurveTo(xr + s2, yr, xr + s2, yr + r2)
-      ctx.lineTo(xr + s2, yr + s2)
-      ctx.lineTo(xr + r2, yr + s2)
-      ctx.quadraticCurveTo(xr, yr + s2, xr, yr + r2)
-      ctx.closePath()
-      ctx.fill()
-      ctx.globalCompositeOperation = 'source-over'
-    }
+    ctx.fillStyle = bg
+    const s2 = size - 2 * cell, xr = x + cell, yr = y + cell, r2 = s2 * 0.5
+    ctx.beginPath()
+    ctx.moveTo(xr + r2, yr)
+    ctx.quadraticCurveTo(xr + s2, yr, xr + s2, yr + r2)
+    ctx.lineTo(xr + s2, yr + s2)
+    ctx.lineTo(xr + r2, yr + s2)
+    ctx.quadraticCurveTo(xr, yr + s2, xr, yr + r2)
+    ctx.closePath()
+    ctx.fill()
   } else {
     ctx.fillRect(x, y, size, size)
-    if (isOuter) {
-      ctx.globalCompositeOperation = 'destination-out'
-      ctx.fillRect(x + cell, y + cell, size - 2 * cell, size - 2 * cell)
-      ctx.globalCompositeOperation = 'source-over'
-    }
+    ctx.fillStyle = bg
+    ctx.fillRect(x + cell, y + cell, size - 2 * cell, size - 2 * cell)
   }
   ctx.restore()
 }
@@ -555,6 +476,10 @@ function renderQR(canvas, cfg, matrixData, bgImg, logoImg) {
   // whose corresponding mask pixel is dark; reserved cells (finder /
   // alignment / timing) always paint so decoding still works.
   const silhouetteGrid = cfg.silhouetteGrid || null
+  // Diamond / Cross / Star cover too little of a module for decoders to lock on
+  // to the timing and alignment patterns, so those keep full square modules.
+  const sparse = ['Diamond', 'Cross', 'Star'].includes(cfg.cellShape)
+  const reserved = silhouetteGrid || sparse ? functionModules(N) : null
 
   const originX = margin * cellSize
   const originY = margin * cellSize
@@ -587,7 +512,7 @@ function renderQR(canvas, cfg, matrixData, bgImg, logoImg) {
       // Shrink is version-adaptive: high-version QRs (small modules) need
       // more coverage or jsQR's binariser averages the cell to light and
       // reads it as a light module. v1-5 → 55%; v6+ → 70%.
-      if (silhouetteGrid && silhouetteGrid[idx] === 0 && !isReservedCell(r, c, N) && !inFinder) {
+      if (silhouetteGrid && silhouetteGrid[idx] === 0 && !reserved[idx] && !inFinder) {
         const qrVersion = (N - 17) / 4
         const shrink = qrVersion >= 6 ? 0.7 : 0.55
         const smallS = cellSize * shrink
@@ -596,7 +521,9 @@ function renderQR(canvas, cfg, matrixData, bgImg, logoImg) {
         continue
       }
 
-      if (inFinder) {
+      if (sparse && reserved[idx] && !inFinder) {
+        ctx.fillRect(x, y, cellSize, cellSize)
+      } else if (inFinder) {
         // Skip individual modules of the finder ring/inner — we draw them
         // as whole shapes below.
         if (inFinderRing || inFinderInner) continue
@@ -621,13 +548,11 @@ function renderQR(canvas, cfg, matrixData, bgImg, logoImg) {
     const ex = originX + c0 * cellSize
     const ey = originY + r0 * cellSize
     // Clear under the eye first — cellSize*7
-    ctx.save()
-    ctx.globalCompositeOperation = 'destination-out'
+    ctx.fillStyle = cfg.bgColor
     ctx.fillRect(ex, ey, 7 * cellSize, 7 * cellSize)
-    ctx.restore()
     // Outer ring
     ctx.fillStyle = fgStyle
-    drawEye(ctx, ex, ey, cellSize, cfg.eyeShape, true)
+    drawEye(ctx, ex, ey, cellSize, cfg.eyeShape, cfg.bgColor)
     // Inner 3x3
     drawEyeInner(ctx, ex + 2 * cellSize, ey + 2 * cellSize, cellSize, cfg.eyeInnerShape)
   }
@@ -660,51 +585,50 @@ function renderQR(canvas, cfg, matrixData, bgImg, logoImg) {
   }
 }
 
-// ─── Image bake-in: Floyd–Steinberg halftone constrained to the ECC
-// waste budget. We take the greyscale intensity of the drop image at
-// each body-cell position, then flip cells that (a) sit inside the
-// safe-to-corrupt region, and (b) most reduce the |image_intensity −
-// current_cell| residual. We stop when we've flipped `budget × N²` cells.
-// This is the same idea as ControlNet-style artistic QRs but purely
-// algorithmic — no diffusion model.
-function computeBakeMask(matrix, N, ecc, imgCanvasData, influence) {
-  // imgCanvasData is a Uint8ClampedArray sampled to N×N greyscale (0..255).
-  // influence ∈ [0,1] scales the budget we're willing to spend.
-  const budgetFrac = ECC_BUDGET[ecc] * 0.9 * influence   // safety factor
-  const budget = Math.floor(N * N * budgetFrac)
+// ─── Image bake-in: push the QR body toward a picture, paid for by ECC.
+// Reed–Solomon repairs whole codewords (8 modules each), so one flipped module
+// costs as much as eight. We therefore pick entire codewords — the ones where
+// matching the image gains most — and make all their modules follow the image.
+// The result is decoded once before use and trimmed until it scans.
+function computeBakeMask(matrix, N, ecc, payload, grey, influence, logoHalf) {
+  // grey: the image sampled to N×N luma (0..255). influence ∈ [0,1].
+  // logoHalf: half the logo's width in modules, 0 without a logo.
+  const map = codewordMap(N)
+  const gain = []
+  for (let i = 0; i < N * N; i++) {
+    const cw = map[i]
+    if (cw < 0) continue
+    const desired = grey[i] < 128 ? 1 : 0
+    gain[cw] = (gain[cw] || 0) + (desired === matrix[i] ? 0 : Math.abs(grey[i] - 128))
+  }
+  const ranked = [...gain.keys()].filter((cw) => gain[cw] > 0).sort((a, b) => gain[b] - gain[a])
+  let use = Math.min(ranked.length, Math.floor(gain.length * ECC_BUDGET[ecc] * 0.9 * influence))
 
-  // Copy of matrix — 0xff means "no override" (renderer uses matrix cell).
+  // 0xff means "no override" (renderer uses the matrix cell).
   const bake = new Uint8Array(N * N)
-  for (let i = 0; i < N * N; i++) bake[i] = 0xff
+  for (; use > 0; use = Math.floor(use * 0.85)) {
+    const picked = new Set(ranked.slice(0, use))
+    for (let i = 0; i < N * N; i++) bake[i] = picked.has(map[i]) ? (grey[i] < 128 ? 1 : 0) : 0xff
+    if (matrixDecodes(matrix, bake, N, payload, logoHalf)) return bake
+  }
+  return null
+}
 
-  // Score each body cell by how much flipping it toward the target
-  // reduces the residual. desired = 1 if image intensity > 128 (dark
-  // pixel = dark cell). If matrix already matches desired, no benefit.
-  const cands = []
-  for (let r = 0; r < N; r++) {
-    for (let c = 0; c < N; c++) {
-      // Preserve structure: finders + timing + area near alignment.
-      if (isFinderModule(r, c, N)) continue
-      if (r === 6 || c === 6) continue   // timing row/col
-      const idx = r * N + c
-      const px = imgCanvasData[idx]         // 0..255 greyscale
-      // Note we invert: bright pixel → dark cell (so the image reads
-      // as a dark-on-light silhouette against the QR body).
-      const desired = px < 128 ? 1 : 0
-      const cur = matrix[idx]
-      if (desired === cur) continue        // already matches — no cost
-      // Score by |desired_intensity − cur_intensity|, higher = more benefit.
-      const target = desired ? 0 : 255
-      const score = Math.abs(target - px)
-      cands.push({ idx, desired, score })
-    }
+// Plain 4 px-per-module render → jsQR. Modules under the logo count as wrong,
+// because the logo spends the same ECC budget.
+function matrixDecodes(matrix, bake, N, payload, logoHalf) {
+  const px = 4, margin = 4
+  const size = (N + margin * 2) * px
+  const data = new Uint8ClampedArray(size * size * 4).fill(255)
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const r = Math.floor(y / px) - margin, c = Math.floor(x / px) - margin
+    if (r < 0 || c < 0 || r >= N || c >= N) continue
+    const i = r * N + c
+    const underLogo = Math.abs(r + 0.5 - N / 2) < logoHalf && Math.abs(c + 0.5 - N / 2) < logoHalf
+    const dark = underLogo ? !matrix[i] : bake[i] === 0xff ? matrix[i] : bake[i]
+    if (dark) data.fill(0, (y * size + x) * 4, (y * size + x) * 4 + 3)
   }
-  cands.sort((a, b) => b.score - a.score)
-  const use = Math.min(cands.length, budget)
-  for (let i = 0; i < use; i++) {
-    bake[cands[i].idx] = cands[i].desired
-  }
-  return bake
+  return jsQR(data, size, size, { inversionAttempts: 'dontInvert' })?.data === payload
 }
 
 // Sample an image to N×N greyscale by drawing to a small offscreen canvas.
@@ -760,9 +684,12 @@ function scanCanvasRobust(canvas) {
 }
 
 // ─── Damage sim: paint N random blobs of alternating colour ────────
-function applyDamage(canvas, pct, seed) {
+// Blobs stay off the three finder eyes: ECC does not cover those, so a single
+// hit there would end the scan and say nothing about the ECC budget.
+function applyDamage(canvas, pct, seed, N) {
   if (pct <= 0) return
   const w = canvas.width, h = canvas.height
+  const eye = (w / (N + 8)) * 12   // quiet zone + 7 modules + separator
   const ctx = canvas.getContext('2d')
   const rng = mulberry32(seed)
   const targetArea = (pct / 100) * (w * h)
@@ -772,16 +699,49 @@ function applyDamage(canvas, pct, seed) {
     const cx = rng() * w
     const cy = rng() * h
     const r  = 6 + rng() * 24
+    guard++
+    const left = cx - r < eye, right = cx + r > w - eye
+    const top = cy - r < eye, bottom = cy + r > h - eye
+    if ((top && (left || right)) || (bottom && left)) continue
     ctx.fillStyle = rng() < 0.5 ? '#000' : '#fff'
     ctx.beginPath()
     ctx.arc(cx, cy, r, 0, Math.PI * 2)
     ctx.fill()
     painted += Math.PI * r * r
-    guard++
   }
 }
 
 // ─── Helpers for the download row ────────────────────────────────────
+// SVG twins of drawModule / drawEye. Fill comes from the parent <g>.
+function svgModule(x, y, cell, shape, radius, gap) {
+  const s = cell * (1 - gap)
+  const x0 = x + (cell - s) / 2, y0 = y + (cell - s) / 2
+  const cx = x + cell / 2, cy = y + cell / 2, h = s / 2
+  if (shape === 'Dot') return `<circle cx='${cx}' cy='${cy}' r='${h}'/>`
+  if (shape === 'Diamond') return `<path d='M${cx} ${cy - h}L${cx + h} ${cy}L${cx} ${cy + h}L${cx - h} ${cy}Z'/>`
+  if (shape === 'Cross') {
+    const t = s * 0.36, off = (s - t) / 2
+    return `<path d='M${x0 + off} ${y0}h${t}v${s}h${-t}Z M${x0} ${y0 + off}h${s}v${t}h${-s}Z'/>`
+  }
+  if (shape === 'Star') {
+    const pts = Array.from({ length: 10 }, (_, i) => {
+      const a = (Math.PI / 5) * i - Math.PI / 2, r = i % 2 ? h * 0.42 : h
+      return `${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`
+    })
+    return `<polygon points='${pts.join(' ')}'/>`
+  }
+  const rx = shape === 'Rounded' ? (radius / 100) * h : 0
+  return `<rect x='${x0}' y='${y0}' width='${s}' height='${s}' rx='${rx}'/>`
+}
+function svgEye(x, y, size, shape, round = 0) {
+  if (shape === 'Circle') return `<circle cx='${x + size / 2}' cy='${y + size / 2}' r='${size / 2}'/>`
+  if (shape === 'Leaf') {
+    const r = size / 2, x1 = x + size, y1 = y + size
+    return `<path d='M${x + r} ${y}Q${x1} ${y} ${x1} ${y + r}V${y1}H${x + r}Q${x} ${y1} ${x} ${y + r}Q${x} ${y} ${x + r} ${y}Z'/>`
+  }
+  return `<rect x='${x}' y='${y}' width='${size}' height='${size}' rx='${shape === 'Rounded' ? size * round : 0}'/>`
+}
+
 function downloadDataURL(dataUrl, name) {
   const a = document.createElement('a')
   a.href = dataUrl
@@ -911,8 +871,7 @@ export default function QRCompiler() {
   // QR params
   const [version, setVersion] = useState(0)   // 0 = auto
   const [ecc, setEcc]         = useQueryState('ecc', 'H', { allowed: ['L', 'M', 'Q', 'H'] })
-  // NOTE: qrcode-generator picks the mask itself. We store an intended
-  // mask index for UI purposes only. If the user wants "Auto", value=-1.
+  // -1 = let the encoder pick; 0-7 forces that pattern.
   const [maskChoice, setMaskChoice] = useState(-1)
 
   // Style
@@ -1013,16 +972,19 @@ export default function QRCompiler() {
   const matrixData = useMemo(() => {
     if (!payload) return null
     // qrcode-generator: version 0 = auto-pick.
-    return buildQR(payload, version || 0, ecc)
-  }, [payload, version, ecc])
+    return buildQR(payload, version || 0, ecc, maskChoice)
+  }, [payload, version, ecc, maskChoice])
 
   // Compute the bake mask if we have a bake image + matrix.
+  const logoHalf = logoOn && logoImg && matrixData
+    ? ((logoPct / 100) * (logoPad ? 1.15 : 1) * (matrixData.N + 8)) / 2
+    : 0
   const bakeMask = useMemo(() => {
     if (!bakeImg || !matrixData) return null
     if (bakeInfluence <= 0) return null
     const grey = sampleImageGreyscale(bakeImg, matrixData.N)
-    return computeBakeMask(matrixData.matrix, matrixData.N, ecc, grey, bakeInfluence / 100)
-  }, [bakeImg, matrixData, bakeInfluence, ecc])
+    return computeBakeMask(matrixData.matrix, matrixData.N, ecc, payload, grey, bakeInfluence / 100, logoHalf)
+  }, [bakeImg, matrixData, bakeInfluence, ecc, payload, logoHalf])
 
   // Decode the silhouette mask data URL once into an HTMLImageElement, then
   // sample to an N×N grid whenever the QR module count changes. Guarded so
@@ -1068,7 +1030,7 @@ export default function QRCompiler() {
       ctx.font = '14px system-ui, sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.fillText('Enter a payload above', pxSize / 2, pxSize / 2)
+      ctx.fillText(payload ? 'Payload does not fit this version' : 'Enter a payload above', pxSize / 2, pxSize / 2)
       setScan({ ok: false, data: '', ms: 0, tries: 0 })
       return
     }
@@ -1083,11 +1045,11 @@ export default function QRCompiler() {
       silhouetteGrid,
     }
     renderQR(canvas, cfg, matrixData, bgImage, logoImg)
-    if (damagePct > 0) applyDamage(canvas, damagePct, damageSeed)
+    if (damagePct > 0) applyDamage(canvas, damagePct, damageSeed, matrixData.N)
     const result = scanCanvasRobust(canvas)
     setScan(result)
   }, [
-    matrixData, pxSize,
+    matrixData, payload, pxSize,
     cellShape, eyeShape, eyeInnerShape,
     fgColor, bgColor, gradientOn, gradientType, gradientAngle, fgColor2,
     gap, radius,
@@ -1101,7 +1063,12 @@ export default function QRCompiler() {
   // Diagnostic reason for a broken scan.
   const brokenReason = useMemo(() => {
     if (scan.ok) return ''
-    if (!matrixData) return 'No payload to encode.'
+    if (!payload) return 'No payload to encode.'
+    if (!matrixData) {
+      return version > 0
+        ? `The payload does not fit version ${version} at ECC ${ecc}. Set the version to 0 (auto), pick a higher one, or lower the ECC level.`
+        : `The payload is too long for a QR code at ECC ${ecc}. Shorten it or lower the ECC level.`
+    }
     const budget = ECC_BUDGET[ecc] * 100
     if (logoOn && logoPct > budget) {
       return `Logo covers ${logoPct}% of the QR, more than the ${budget.toFixed(0)}% ECC budget for level ${ecc}. Bump ECC to H or shrink the logo.`
@@ -1109,11 +1076,14 @@ export default function QRCompiler() {
     if (damagePct > budget) {
       return `${damagePct}% simulated damage exceeds the ${budget.toFixed(0)}% ECC budget for level ${ecc}.`
     }
+    if (damagePct > 0) {
+      return `This ${damagePct}% damage pattern broke more codewords than ECC ${ecc} can repair. Lower it or try a new random pattern.`
+    }
     if (bgImageOn && bgImageAlpha > 0.55) {
       return `Background image opacity (${(bgImageAlpha * 100).toFixed(0)}%) is drowning cell contrast. Try lowering α or Screen blend.`
     }
-    return 'Corner (finder) contrast might be too low, or the payload is beyond the version capacity. Try a higher version.'
-  }, [scan.ok, matrixData, ecc, logoOn, logoPct, damagePct, bgImageOn, bgImageAlpha])
+    return 'The decoder could not read this design. Raise the contrast between foreground and background, or pick a fuller cell shape and a smaller gap.'
+  }, [scan.ok, payload, version, matrixData, ecc, logoOn, logoPct, damagePct, bgImageOn, bgImageAlpha])
 
   // ─── Damage sweep — a 0→40% simulation series drawn to a tiny chart.
   const runSweep = useCallback(() => {
@@ -1140,7 +1110,7 @@ export default function QRCompiler() {
     for (let d = 0; d <= 40; d += 2) {
       // Fresh render each iteration.
       renderQR(off, cfg, matrixData, null, logoImg)
-      if (d > 0) applyDamage(off, d, damageSeed + d)
+      if (d > 0) applyDamage(off, d, damageSeed + d, matrixData.N)
       const r = scanCanvasRobust(off)
       pts.push({ d, ok: r.ok ? 1 : 0 })
     }
@@ -1233,7 +1203,7 @@ export default function QRCompiler() {
       renderQR(off, cfg, md, null, logoImg)
       const cleanScan = scanCanvasRobust(off)
       // Damage stress-test at 20%
-      applyDamage(off, 20, 42)
+      applyDamage(off, 20, 42, md.N)
       const damScan = scanCanvasRobust(off)
       const score =
         (cleanScan.ok ? 1 : 0) * 100 +
@@ -1284,37 +1254,55 @@ export default function QRCompiler() {
     if (!matrixData) return
     const { N, matrix } = matrixData
     const margin = 4
-    const cells = N + margin * 2
     const size = 1000
-    const cell = size / cells
-    let inner = ''
-    inner += `<rect width='${size}' height='${size}' fill='${bgColor}'/>`
-    // Simple square/rounded rendering for SVG — a lossless subset of
-    // the canvas renderer. Skip gradients + bake mask in SVG for now.
-    const fg = fgColor
+    const cell = size / (N + margin * 2)
+    const at = (n) => (margin + n) * cell
+
+    let defs = ''
+    let fg = fgColor
+    if (gradientOn) {
+      const mid = size / 2
+      const a = (gradientAngle * Math.PI) / 180
+      const dx = Math.cos(a) * mid, dy = Math.sin(a) * mid
+      const stops = `<stop offset='0' stop-color='${fgColor}'/><stop offset='1' stop-color='${fgColor2}'/>`
+      defs = gradientType === 'radial'
+        ? `<defs><radialGradient id='fg' gradientUnits='userSpaceOnUse' cx='${mid}' cy='${mid}' r='${mid}'>${stops}</radialGradient></defs>`
+        : `<defs><linearGradient id='fg' gradientUnits='userSpaceOnUse' x1='${mid + dx}' y1='${mid + dy}' x2='${mid - dx}' y2='${mid - dy}'>${stops}</linearGradient></defs>`
+      fg = 'url(#fg)'
+    }
+
+    const sparse = ['Diamond', 'Cross', 'Star'].includes(cellShape)
+    const reserved = functionModules(N)
+    let cells = ''
     for (let r = 0; r < N; r++) {
       for (let c = 0; c < N; c++) {
-        if (matrix[r * N + c] !== 1) continue
-        const x = (margin + c) * cell
-        const y = (margin + r) * cell
-        const w = cell * (1 - gap)
-        const off = cell * (gap / 2)
-        if (cellShape === 'Dot') {
-          inner += `<circle cx='${x + cell/2}' cy='${y + cell/2}' r='${w/2}' fill='${fg}'/>`
-        } else if (cellShape === 'Rounded') {
-          const rr = (w * radius) / 200
-          inner += `<rect x='${x+off}' y='${y+off}' width='${w}' height='${w}' rx='${rr}' fill='${fg}'/>`
-        } else {
-          inner += `<rect x='${x+off}' y='${y+off}' width='${w}' height='${w}' fill='${fg}'/>`
-        }
+        const idx = r * N + c
+        if (isFinderModule(r, c, N)) continue
+        const dark = bakeMask && bakeMask[idx] !== 0xff ? bakeMask[idx] : matrix[idx]
+        if (!dark) continue
+        cells += sparse && reserved[idx]
+          ? svgModule(at(c), at(r), cell, 'Square', 0, 0)
+          : svgModule(at(c), at(r), cell, cellShape, radius, gap)
       }
     }
+    const eyes = [[0, 0], [0, N - 7], [N - 7, 0]].map(([r, c]) =>
+      svgEye(at(c), at(r), 7 * cell, eyeShape, 0.28) +
+      `<g fill='${bgColor}'>${eyeShape === 'Circle'
+        ? svgEye(at(c + 1), at(r + 1), 5 * cell, 'Circle')
+        : svgEye(at(c + 1), at(r + 1), 5 * cell, eyeShape, 0.308)}</g>` +
+      svgEye(at(c + 2), at(r + 2), 3 * cell, eyeInnerShape, 0.28)
+    ).join('')
+
     const svg = `<?xml version='1.0' encoding='UTF-8'?>
 <svg xmlns='http://www.w3.org/2000/svg' width='${size}' height='${size}' viewBox='0 0 ${size} ${size}'>
-${inner}
+${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
+<g fill='${fg}'>${cells}${eyes}</g>
 </svg>`
     downloadDataURL('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), `qr-${Date.now()}.svg`)
-  }, [matrixData, bgColor, fgColor, gap, radius, cellShape])
+  }, [
+    matrixData, bakeMask, bgColor, fgColor, fgColor2, gradientOn, gradientType, gradientAngle,
+    gap, radius, cellShape, eyeShape, eyeInnerShape,
+  ])
 
   // ─── Save to library (BE-backed) ──────────────────────────────────
   // Bakes the current canvas to a small PNG (≤ 500 KB per BE cap), posts
@@ -1349,27 +1337,29 @@ ${inner}
   ])
 
   const styleConfigSnapshot = useCallback(() => ({
-    version, ecc,
+    version, ecc, maskChoice,
     cellShape, eyeShape, eyeInnerShape,
     fgColor, bgColor,
     gradientOn, gradientType, gradientAngle, fgColor2,
     gap, radius,
     logoOn, logoPct, logoPad, logoRound,
     bgImageOn, bgImageAlpha, blendMode,
-    payloadKind, payload,
+    payloadKind, payload, fields,
   }), [
-    version, ecc, cellShape, eyeShape, eyeInnerShape,
+    version, ecc, maskChoice, cellShape, eyeShape, eyeInnerShape,
     fgColor, bgColor, gradientOn, gradientType, gradientAngle, fgColor2,
     gap, radius, logoOn, logoPct, logoPad, logoRound,
-    bgImageOn, bgImageAlpha, blendMode, payloadKind, payload,
+    bgImageOn, bgImageAlpha, blendMode, payloadKind, payload, fields,
   ])
 
   const saveToLibrary = useCallback(async () => {
     if (!payload) { notice.warning('Nothing to save — enter a payload first'); return }
     // Simple prompt for the title. Keeps the surface small and dodges
-    // building a modal for a one-field ask. Empty title is allowed.
-    let title = window.prompt('Give this QR a title (optional)', '') || ''
-    title = title.trim().slice(0, 120)
+    // building a modal for a one-field ask. Empty title is allowed;
+    // Cancel (null) means don't save.
+    const answer = window.prompt('Give this QR a title (optional)', '')
+    if (answer === null) return
+    const title = answer.trim().slice(0, 120)
     setSaving(true)
     try {
       const png = bakePreviewDataUrl()
@@ -1382,8 +1372,8 @@ ${inner}
         public: true,
       })
       const shareUrl = `${window.location.origin}/qr/s/${res.id}`
-      notice.success('Saved. Share link copied.')
-      try { await navigator.clipboard.writeText(shareUrl) } catch {}
+      const copied = await navigator.clipboard.writeText(shareUrl).then(() => true, () => false)
+      notice.success(copied ? 'Saved. Share link copied.' : 'Saved to your library.')
       await refreshHistory()
     } catch (e) {
       notice.error(e.message || 'Could not save')
@@ -1394,12 +1384,18 @@ ${inner}
   // shape — style_config lives under `styleConfig` (see api/qrSaves.js).
   const restoreHistory = (h) => {
     const s = h.styleConfig || {}
-    const feKind = KIND_FROM_BE[h.payloadKind] || 'URL'
-    setPayloadKind(feKind)
+    let feKind = KIND_FROM_BE[h.payloadKind] || 'URL'
     if (feKind === 'URL')  setFields((f) => ({ ...f, url:  h.payload }))
-    if (feKind === 'Text') setFields((f) => ({ ...f, text: h.payload }))
+    else if (feKind !== 'Text' && s.fields) setFields((f) => ({ ...f, ...s.fields }))
+    else {
+      // Rows saved before `fields` was stored: keep the exact payload as text.
+      feKind = 'Text'
+      setFields((f) => ({ ...f, text: h.payload }))
+    }
+    setPayloadKind(feKind)
     if (s.version != null) setVersion(s.version)
     if (s.ecc)     setEcc(s.ecc)
+    setMaskChoice(s.maskChoice ?? -1)
     if (s.cellShape)     setCellShape(s.cellShape)
     if (s.eyeShape)      setEyeShape(s.eyeShape)
     if (s.eyeInnerShape) setEyeInnerShape(s.eyeInnerShape)
@@ -1413,7 +1409,8 @@ ${inner}
     if (s.radius != null) setRadius(s.radius)
     if (typeof s.logoOn === 'boolean') setLogoOn(s.logoOn)
     if (s.logoPct != null) setLogoPct(s.logoPct)
-    notice.info(`Restored: ${h.title || 'Untitled'}`)
+    const lostArt = (s.logoOn && !logoImg) || (s.bgImageOn && !bgImage)
+    notice.info(`Restored: ${h.title || 'Untitled'}${lostArt ? '. Logo and background pictures are not stored, so upload them again.' : ''}`)
   }
   // Round-trip from the share page — QRShare's "Open in editor" navigates
   // here with { state: { restoreId } }. Fetch that row once and hydrate
@@ -1615,9 +1612,8 @@ ${inner}
   const uploadHandler = (setter) => ({
     beforeUpload: async (file) => {
       try {
-        const img = await fileToImage(file)
-        setter(img)
-      } catch {}
+        setter(await fileToImage(file))
+      } catch { notice.error(`Could not read ${file.name} as an image`) }
       return false // prevent default upload
     },
     showUploadList: false,
@@ -1900,14 +1896,14 @@ ${inner}
                 onChange={(v) => setGap(v / 100)} accent='rose' />
               <FieldHelp>0 = touching modules (safest); 30% = maximum breathing room.</FieldHelp>
             </Row>
-            <Row label='Corner radius (%)' help='Only takes effect for Square / Rounded cell shapes.'>
+            <Row label='Corner radius (%)' help='Only takes effect for the Rounded cell shape.'>
               <SliderNum min={0} max={100} value={radius} onChange={setRadius} accent='violet' />
               <FieldHelp>0 = razor-sharp; 100 = full pill / dot. Applied per module, not to the whole QR.</FieldHelp>
             </Row>
             <Row label='Background image' help='Renders under the QR at a chosen opacity + blend mode. Increases visual richness but eats ECC budget.'>
               <div className='flex items-center gap-3'>
                 <Switch checked={bgImageOn} onChange={setBgImageOn} />
-                <Upload {...uploadHandler(setBgImage)}>
+                <Upload {...uploadHandler((img) => { setBgImage(img); setBgImageOn(true) })}>
                   <Button size='small' variant='ghost' icon={<UploadOutlined />}>Upload</Button>
                 </Upload>
                 <Segmented size='small' value={blendMode} onChange={setBlendMode}
@@ -1923,7 +1919,7 @@ ${inner}
             <Row label='Logo overlay' help='Centred image, size expressed as a % of the QR box. Beyond the ECC budget = broken scan (the panel tells you).'>
               <div className='flex items-center gap-3'>
                 <Switch checked={logoOn} onChange={setLogoOn} />
-                <Upload {...uploadHandler(setLogoImg)}>
+                <Upload {...uploadHandler((img) => { setLogoImg(img); setLogoOn(true) })}>
                   <Button size='small' variant='ghost' icon={<UploadOutlined />}>Upload</Button>
                 </Upload>
                 <div className='flex items-center gap-2 text-xs text-ink-2'>
@@ -2002,7 +1998,7 @@ ${inner}
                   boxShadow: `0 0 0 1px color-mix(in srgb, ${scan.ok ? 'var(--cat-game)' : 'var(--rose)'} 25%, transparent), 0 18px 48px -18px color-mix(in srgb, ${scan.ok ? 'var(--cat-game)' : 'var(--rose)'} 45%, transparent)`,
                 }}>
                 <div className='rounded-lg overflow-hidden' style={{ background: bgColor }}>
-                  <canvas ref={canvasRef} />
+                  <canvas ref={canvasRef} className='block max-w-full !h-auto' />
                 </div>
                 <div
                   aria-hidden
@@ -2027,7 +2023,7 @@ ${inner}
                   ? <><CheckCircleFilled className='text-accent-emerald' /> Scannable</>
                   : <><CloseCircleFilled className='text-rose-brand' /> Broken</>}
               </div>
-              <div className='text-[12px] font-mono break-all mt-2 opacity-80 max-h-24 overflow-y-auto'>
+              <div data-lenis-prevent className='text-[12px] font-mono break-all mt-2 opacity-80 max-h-24 overflow-y-auto'>
                 {scan.ok ? scan.data : (brokenReason || 'Decoder returned null.')}
               </div>
             </div>
@@ -2063,9 +2059,9 @@ ${inner}
           </div>
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-5'>
             <div>
-              <Row label='Simulated damage (%)' help='We overlay N random black/white blobs so their combined area equals the requested percentage. Decoder is re-run after every change.'>
+              <Row label='Simulated damage (%)' help='We overlay random black/white blobs so their combined area equals the requested percentage. The three corner eyes stay clean, because error correction does not cover them. Decoder is re-run after every change.'>
                 <SliderNum min={0} max={40} value={damagePct} onChange={setDamagePct} accent='rose' />
-                <FieldHelp>Sweep this to see the RS ceiling in action. Below the ECC budget, the scan is unaffected — above it, decoding fails abruptly.</FieldHelp>
+                <FieldHelp>Sweep this to see the RS ceiling in action. Well below the ECC budget the scan survives; near it, decoding fails abruptly. The exact point depends on where the blobs land.</FieldHelp>
               </Row>
               <div className='mt-4 flex gap-2 flex-wrap'>
                 <Button variant='primary' icon={<ExperimentOutlined />} onClick={runSweep} disabled={!matrixData}>
@@ -2099,7 +2095,7 @@ ${inner}
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-5'>
             <div>
               <p className='text-sm text-ink-2 leading-relaxed'>
-                Drop an image. We sample it to <Sym tex='N \times N' help='The QR module grid at the current version. e.g. version 8 = 49×49 cells.' /> greyscale, then <Sym tex='\oplus' help={HELP.xor} /> a subset of body cells toward the image intensity while keeping the flip count under the <Sym tex='B' help={HELP.budget} /> budget. Finder / timing patterns are preserved.
+                Drop an image. We sample it to <Sym tex='N \times N' help='The QR module grid at the current version. e.g. version 8 = 49×49 cells.' /> greyscale, then rewrite a share of the codewords to follow the image, inside the <Sym tex='B' help={HELP.budget} /> budget. Finder, timing and alignment patterns are preserved.
               </p>
               <div className='mt-3 flex items-center gap-3'>
                 <Upload {...uploadHandler(setBakeImg)}>
@@ -2112,18 +2108,18 @@ ${inner}
                 )}
               </div>
               <div className='mt-4'>
-                <Row label='Image influence (%)' help='Scales the number of cells we are allowed to flip, from 0 (pure QR) to 100 (full ECC waste budget).'>
+                <Row label='Image influence (%)' help='Scales the number of codewords we are allowed to rewrite, from 0 (pure QR) to 100 (full ECC waste budget).'>
                   <SliderNum min={0} max={100} value={bakeInfluence} onChange={setBakeInfluence} accent='fuchsia' />
-                  <FieldHelp>Pushing this above ~80% at ECC L will typically break the scan. Move ECC to Q or H for aggressive bakes.</FieldHelp>
+                  <FieldHelp>ECC H gives the image the most room. At L or M only a hint of it shows.</FieldHelp>
                 </Row>
               </div>
             </div>
             <div className='text-[12px] leading-relaxed text-ink-2 space-y-2'>
               <div className='font-bold text-ink-1'>Algorithm</div>
               <div>1. Sample the drop image at the <Sym tex='N \times N' help='current QR module grid' /> resolution using cover-fit + luma <Tex src='(0.299R + 0.587G + 0.114B)' />.</div>
-              <div>2. For every body cell (skipping finder / timing / alignment), score how much flipping it toward the desired intensity would reduce the <Tex src='|I_{desired} - I_{current}|' /> residual.</div>
-              <div>3. Sort candidates by score, take the top <Tex src='\lfloor 0.9\,B\,\eta\,N^2 \rfloor'/> flips (η = influence, safety factor 0.9), and stamp them into the render mask.</div>
-              <div>4. The renderer overrides those cells; RS decoding still succeeds because we never exceed <Sym tex='2t = n-k' help={HELP.t} /> symbol errors.</div>
+              <div>2. Group the body cells into their 8-module codewords (skipping finder / timing / alignment) and score how much matching the image would reduce each codeword's <Tex src='|I_{desired} - I_{current}|' /> residual.</div>
+              <div>3. Sort by score and take the top <Tex src='\lfloor 0.9\,B\,\eta\,n \rfloor'/> of the <Sym tex='n' help={HELP.n} /> codewords (η = influence, safety factor 0.9). A damaged codeword costs the same whether one module is wrong or all eight, so each picked one follows the image completely.</div>
+              <div>4. The renderer overrides those cells; RS decoding still succeeds because we stay under <Sym tex='t' help={HELP.t} /> symbol errors, and the result is decoded once and trimmed if needed.</div>
             </div>
           </div>
         </div>
@@ -2175,7 +2171,7 @@ ${inner}
             </Button>
           </div>
           <FieldHelp>
-            SVG exports use the simple cell renderer (Square / Rounded / Dot) — for gradients, image bake-in, and blend modes, use PNG at the resolution you need.
+            SVG keeps cell and eye shapes, colours, gradient and image bake-in. For a logo, background image or silhouette mask, use PNG at the resolution you need.
           </FieldHelp>
         </div>
       </div>
@@ -2228,7 +2224,7 @@ ${inner}
           (identified by the X-QR-Owner fingerprint header). */}
       <div className='max-w-7xl mx-auto px-4 md:px-6 pb-16'>
         <div className='glass-surface rounded-card p-5'>
-          <div className='flex items-center justify-between mb-3'>
+          <div className='flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3'>
             <div>
               <h2 className='font-bold text-lg'>10. My library</h2>
               <FieldHelp>

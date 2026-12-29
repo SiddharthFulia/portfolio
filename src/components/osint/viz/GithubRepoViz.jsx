@@ -32,7 +32,7 @@ export default function GithubRepoViz({ data }) {
       {Array.isArray(data.topics) && data.topics.length > 0 && (
         <div className='mt-2 flex flex-wrap gap-1'>
           {data.topics.slice(0, 8).map((t) => (
-            <span key={t} className='text-[10px] px-1.5 py-0.5 rounded bg-cyan-400/10 text-cyan-200 border border-cyan-400/20'>{t}</span>
+            <span key={t} className='text-[10px] px-1.5 py-0.5 rounded bg-cyan-400/10 tone-eng border border-cyan-400/20'>{t}</span>
           ))}
         </div>
       )}
@@ -40,7 +40,7 @@ export default function GithubRepoViz({ data }) {
         Last push {data.pushed_at ? new Date(data.pushed_at).toLocaleDateString() : '—'}
         {data.license?.spdx_id && <> · {data.license.spdx_id}</>}
       </div>
-      <a href={data.html_url} target='_blank' rel='noopener noreferrer' className='mt-1 inline-block text-cyan-300 hover:text-cyan-200 text-xs'>
+      <a href={data.html_url} target='_blank' rel='noopener noreferrer' className='mt-1 inline-block tone-eng hover:opacity-80 text-xs'>
         Open on GitHub →
       </a>
       <CollapseRawJson data={data} />

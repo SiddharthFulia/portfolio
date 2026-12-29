@@ -40,8 +40,8 @@ export default function AsteroidViz({ data }) {
       {neos.length === 0 ? (
         <div className='text-ink-3 text-xs'>No asteroids logged for that date.</div>
       ) : (
-        <div className='grid grid-cols-1 sm:grid-cols-2 gap-2'>
-          {neos.slice(0, 6).map((a) => {
+        <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto' data-lenis-prevent>
+          {neos.map((a) => {
             const dia = a.estimated_diameter?.meters
             const diaAvg = dia ? Math.round((dia.estimated_diameter_min + dia.estimated_diameter_max) / 2) : null
             const miss = a.close_approach_data?.[0]?.miss_distance?.kilometers

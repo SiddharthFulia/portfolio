@@ -18,7 +18,7 @@ export default function BankViz({ data }) {
       {rows.length === 0 ? (
         <div className='text-ink-3 text-xs'>No results — try a shorter name fragment or a specific state.</div>
       ) : (
-        <div className='overflow-x-auto -mx-2'>
+        <div className='overflow-auto max-h-72 -mx-2' data-lenis-prevent>
           <table className='w-full min-w-[400px] text-xs'>
             <thead>
               <tr className='text-left text-ink-3 border-b border-white/5'>
@@ -29,7 +29,7 @@ export default function BankViz({ data }) {
               </tr>
             </thead>
             <tbody>
-              {rows.slice(0, 10).map((r, i) => (
+              {rows.map((r, i) => (
                 <tr key={`${r.CERT || i}`} className='border-b border-ink-1/[0.03]'>
                   <td className='px-2 py-1.5 text-ink-1 truncate max-w-[10rem]' title={r.NAME}>{r.NAME}</td>
                   <td className='px-2 py-1.5 font-mono text-ink-2'>{r.CERT}</td>

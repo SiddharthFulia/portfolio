@@ -66,9 +66,9 @@ export default function YoutubeDl() {
   // Each format has its own list: switching format falls back to its default.
   const qualities = format === 'mp3' ? AUDIO_QUALITIES : VIDEO_QUALITIES
   const quality = qualities.some(q => q.value === pickedQuality) ? pickedQuality : (format === 'mp3' ? '320' : '720')
-  // worker: 'cobalt' (online API, default — fast, no auth) | 'home' (5090
-  // worker on residential IP — bypasses YouTube anti-bot when Cobalt fails)
-  const [worker, setWorker] = useQueryState('worker', 'cobalt', { allowed: ['cobalt', 'home'] })
+  // worker: 'home' (5090 worker on a residential IP, default) | 'cobalt'
+  // (online API — the public one dropped YouTube, so it needs a self-hosted one)
+  const [worker, setWorker] = useQueryState('worker', 'home', { allowed: ['home', 'cobalt'] })
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
   const [listError, setListError] = useState(false)
@@ -168,8 +168,9 @@ export default function YoutubeDl() {
   // needs the vault; the daily cron clears it anyway).
   const untrack = (id) => setTrackedIds(prev => prev.filter(x => x !== id))
 
+  // Always on the 5090: the online lane is what usually fails.
   const retry = async (job) => {
-    if (await submitJob({ url: job.url, format: job.format, quality: job.quality, worker })) untrack(job.id)
+    if (await submitJob({ url: job.url, format: job.format, quality: job.quality, worker: 'home' })) untrack(job.id)
   }
 
   // The server deletes a file once it has been saved, and its error answer
@@ -263,7 +264,7 @@ export default function YoutubeDl() {
   )
   // Jobs the user submitted and that are ready to grab (cross-refresh).
   const readyJobs = useMemo(
-    () => history.filter(j => trackedIds.includes(j.id) && j.status === 'completed'),
+    () => history.filter(j => trackedIds.includes(j.id) && j.status === 'completed' && j.hasFile),
     [history, trackedIds]
   )
   // Failed jobs the user submitted — surfaced as antd Alerts so the
@@ -290,6 +291,9 @@ export default function YoutubeDl() {
     }
     if (/yt-dlp not available/i.test(text)) {
       return { title: 'Server misconfigured', detail: 'yt-dlp + ffmpeg aren\'t installed on the BE. Ping Sid.' }
+    }
+    if (/Cobalt no longer accepts/i.test(text)) {
+      return { title: 'Online downloader unavailable', detail: 'The online service no longer handles YouTube links. Retry runs this on the 5090 worker instead.' }
     }
     // Generic — keep the cleaned-up tail end of the error.
     const cleaned = text
@@ -384,11 +388,8 @@ export default function YoutubeDl() {
               </div>
 
               {/* Worker selector is an advanced choice most users can't
-                  make intelligently — defaults to Cobalt, only surfaces
-                  the 5090 fallback inside a disclosure. The failed-job
-                  Alert auto-suggests retrying on 5090 when Cobalt hits
-                  the YouTube anti-bot wall, so the user discovers it at
-                  the moment it's actually useful. */}
+                  make intelligently, so it sits inside a disclosure and
+                  defaults to the 5090. */}
               <details className='text-[10px] font-mono text-ink-3'>
                 <summary className='cursor-pointer hover:text-ink-2 select-none py-1'>
                   Advanced · worker = <span className='text-ink-2'>{worker === 'cobalt' ? 'Online' : '5090'}</span>
@@ -399,8 +400,8 @@ export default function YoutubeDl() {
                     value={worker}
                     onChange={setWorker}
                     options={[
-                      { value: 'cobalt', label: <span className='inline-flex items-center gap-1.5'><CloudOutlined /> Online (default)</span> },
-                      { value: 'home',   label: <span className='inline-flex items-center gap-1.5'><ThunderboltOutlined /> 5090 — for tough videos</span> },
+                      { value: 'home',   label: <span className='inline-flex items-center gap-1.5'><ThunderboltOutlined /> 5090 (default)</span> },
+                      { value: 'cobalt', label: <span className='inline-flex items-center gap-1.5'><CloudOutlined /> Online</span> },
                     ]}
                   />
                 </div>
@@ -529,7 +530,7 @@ export default function YoutubeDl() {
                         className='!mb-0 !mt-2'
                       />
                       <div className='flex items-center justify-between mt-1.5 text-[10px] font-mono text-ink-3 tabular-nums'>
-                        <span>{j.status === 'queued' ? 'Waiting for a free worker…' : `${j.progress || 0}%`}</span>
+                        <span>{j.status === 'queued' ? (j.worker === 'home' ? 'Waiting for the 5090 worker…' : 'Waiting for a free worker…') : `${j.progress || 0}%`}</span>
                         <button onClick={() => requestDelete(j)} className='min-h-[44px] sm:min-h-[28px] text-rose-brand/80 hover:text-rose-brand inline-flex items-center gap-1'>
                           <DeleteOutlined /> cancel
                         </button>
@@ -617,7 +618,7 @@ export default function YoutubeDl() {
                         {j.duration ? <> · {fmtDur(j.duration)}</> : null}
                       </span>
                       <div className='flex items-center gap-1'>
-                        {j.status === 'completed' && (
+                        {j.status === 'completed' && j.hasFile && (
                           <a
                             href={ytdlFileUrl(j.id)}
                             onClick={(e) => save(e, j)}

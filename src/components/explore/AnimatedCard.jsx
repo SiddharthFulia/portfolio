@@ -126,8 +126,8 @@ const AnimatedCard = ({ children, glowColor, effect, tiltAmount = 8, onClick, cl
           : 'scale(1)',
         transition: hover ? 'transform 0.1s ease-out' : 'transform 0.4s ease-out',
         borderRadius: 12,
-        border: `1px solid ${hover ? style.border : '#1f2937'}`,
-        background: '#111827',
+        border: `1px solid ${hover ? style.border : 'var(--line)'}`,
+        background: 'rgb(var(--surface-1-c))',
         boxShadow: hover ? style.shadow : 'none',
       }}
     >

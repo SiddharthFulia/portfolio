@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 const WarpSpeed = () => {
   const canvasRef = useRef()
   const speedRef = useRef(4)
+  const rampRef = useRef(null)
   const [warping, setWarping] = useState(false)
 
   useEffect(() => {
@@ -74,23 +75,26 @@ const WarpSpeed = () => {
     }
     draw()
 
-    return () => { cancelAnimationFrame(animId); window.removeEventListener('resize', init) }
+    return () => {
+      cancelAnimationFrame(animId)
+      clearInterval(rampRef.current)
+      window.removeEventListener('resize', init)
+    }
   }, [])
 
   const toggleWarp = () => {
-    setWarping(w => {
-      const next = !w
-      // smoothly ramp speed
-      let target = next ? 50 : 4
-      const ramp = setInterval(() => {
-        speedRef.current += next ? 2 : -2
-        if (next ? speedRef.current >= target : speedRef.current <= target) {
-          speedRef.current = target
-          clearInterval(ramp)
-        }
-      }, 30)
-      return next
-    })
+    const next = !warping
+    const target = next ? 50 : 4
+    setWarping(next)
+    // smoothly ramp speed, replacing a ramp that is still going the other way
+    clearInterval(rampRef.current)
+    rampRef.current = setInterval(() => {
+      speedRef.current += next ? 2 : -2
+      if (next ? speedRef.current >= target : speedRef.current <= target) {
+        speedRef.current = target
+        clearInterval(rampRef.current)
+      }
+    }, 30)
   }
 
   return (
@@ -102,7 +106,7 @@ const WarpSpeed = () => {
         </p>
       </div>
       <button onClick={toggleWarp}
-        className={`absolute bottom-6 left-1/2 -translate-x-1/2 px-8 py-3 rounded-full font-bold text-sm
+        className={`absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap px-8 py-3 rounded-full font-bold text-sm
           transition-[background-color,color,box-shadow] duration-300 shadow-lg
           ${warping
             ? 'bg-red-500 text-ink-1 shadow-red-500/40 hover:bg-red-400'

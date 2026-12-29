@@ -2319,7 +2319,7 @@ export default function QRScenes3D({ matrixData, ecc, payload, silhouetteMask = 
             </div>
           )}
           {webglError && (
-            <div className='absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6 py-8 overflow-auto'>
+            <div data-lenis-prevent className='absolute inset-0 flex flex-col items-center justify-center gap-3 text-center px-6 py-8 overflow-auto'>
               <div className='text-4xl'>{'◇'}</div>
               <div className='font-bold text-base'>3D isn't available right now</div>
               <div className='text-ink-2 text-xs max-w-sm leading-snug'>

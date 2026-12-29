@@ -25,7 +25,7 @@ export default function AgeViz({ data }) {
           const active = dist < 6
           return (
             <div key={peak} className='flex-1 flex flex-col items-center gap-1'>
-              <div className={`w-full rounded-t ${active ? 'bg-amber-400' : 'bg-white/15'}`} style={{ height: `${h}px` }} />
+              <div className={`w-full rounded-t ${active ? 'bg-amber-400' : 'bg-ink-1/15'}`} style={{ height: `${h}px` }} />
               <span className='text-[9px] text-ink-3'>{peak}</span>
             </div>
           )

@@ -93,7 +93,7 @@ const WaveGenerator = () => {
 
       // Draw wave layers
       for (let layer = 0; layer < layers; layer++) {
-        const layerOpacity = 1 - layer * 0.25
+        const layerOpacity = 1 - layer * 0.18
         const layerAmp = amplitude * (1 - layer * 0.2)
         const layerFreq = frequency * (1 + layer * 0.3)
         const layerOffset = layer * 0.5

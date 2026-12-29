@@ -45,6 +45,7 @@ const FoodGallery = () => {
   const [selectedId, setSelectedId] = useState(null)
   const [detail, setDetail] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
+  const [detailError, setDetailError] = useState(false)
   const lastQuery = useRef('')
 
   const loadCategory = useCallback(async (cat) => {
@@ -61,8 +62,8 @@ const FoodGallery = () => {
     setLoading(false)
   }, [])
 
-  const searchMeals = useCallback(async (q) => {
-    if (!q.trim()) { loadCategory(category); return }
+  const searchMeals = async (q) => {
+    if (!q.trim()) { if (category) loadCategory(category); else loadRandom(); return }
     setLoading(true)
     setError(null)
     try {
@@ -74,12 +75,13 @@ const FoodGallery = () => {
       setMeals([])
     }
     setLoading(false)
-  }, [category, loadCategory])
+  }
 
   const loadRandom = useCallback(async () => {
     setLoading(true)
     setError(null)
     setSearch('')
+    setCategory(null)
     lastQuery.current = ''
     try {
       // Pull 8 random cards in parallel; TheMealDB has ~300 recipes total,
@@ -100,7 +102,17 @@ const FoodGallery = () => {
     setLoading(false)
   }, [])
 
-  useEffect(() => { loadCategory(category) }, [category, loadCategory])
+  // First load only: later category picks load from the chip itself, so
+  // re-picking the active one still works after a search or a shuffle.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { loadCategory(category) }, [])
+
+  const pickCategory = (cat) => {
+    setCategory(cat)
+    setSearch('')
+    lastQuery.current = ''
+    loadCategory(cat)
+  }
 
   // Search-as-you-type: fire once the text settles for 400ms. Clearing
   // the input falls back to the active category list.
@@ -116,13 +128,15 @@ const FoodGallery = () => {
   const openDetail = async (id) => {
     setSelectedId(id)
     setDetail(null)
+    setDetailError(false)
     setDetailLoading(true)
     try {
       const res = await fetch(`${API}/lookup.php?i=${id}`)
       const data = await res.json()
       setDetail(data?.meals?.[0] || null)
+      setDetailError(!data?.meals?.[0])
     } catch {
-      setDetail(null)
+      setDetailError(true)
     }
     setDetailLoading(false)
   }
@@ -167,7 +181,7 @@ const FoodGallery = () => {
           className="flex-1"
         />
         <Button variant="secondary" size="large" icon={<ReloadOutlined />} onClick={loadRandom}>
-          Random meal
+          Random 8
         </Button>
       </div>
       <p className="text-xs text-ink-3 -mt-3">
@@ -179,10 +193,10 @@ const FoodGallery = () => {
         {CATEGORIES.map(c => (
           <button
             key={c.id}
-            onClick={() => { setCategory(c.id); setSearch(''); lastQuery.current = '' }}
+            onClick={() => pickCategory(c.id)}
             className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors border ${
               category === c.id && !search
-                ? 'bg-amber-500/15 border-amber-500/50 text-amber-300'
+                ? 'bg-amber-500/15 border-amber-500/50 text-accent'
                 : 'bg-ink-1/[0.02] border-line text-ink-2 hover:border-white/25 hover:text-ink-1'
             }`}
           >
@@ -193,7 +207,7 @@ const FoodGallery = () => {
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-ink-3">{meals.length} recipes</span>
-        {error && <span className="text-rose-400">{error}</span>}
+        {error && <span className="tone-rose">{error}</span>}
       </div>
 
       {loading ? (
@@ -231,7 +245,9 @@ const FoodGallery = () => {
         centered
         destroyOnClose
       >
-        {detailLoading || !detail ? (
+        {detailError ? (
+          <p className="py-20 text-center text-sm text-ink-2">This recipe did not load. Close and try again.</p>
+        ) : detailLoading || !detail ? (
           <div className="py-20 flex justify-center">
             <LuxeLoader variant="cosmos" size="md" label="Loading recipe…" />
           </div>

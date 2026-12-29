@@ -40,14 +40,14 @@ const RickMorty = () => {
     if (species) params.species = species
     const { data, error: err } = await fetchRickMorty(params)
     if (err) {
-      setError(err)
+      // A 404 only means nothing matched; the empty state says so.
+      if (!/404/.test(err)) setError(err)
       setCharacters([])
       setTotal(0)
     } else if (data?.results) {
       setCharacters(data.results)
       setTotal(data.info?.count || 0)
     } else {
-      // API returns 404 when no matches; not a "real" error.
       setCharacters([])
       setTotal(0)
     }
@@ -123,7 +123,7 @@ const RickMorty = () => {
         <span className="text-ink-3">
           {total > 0 ? `${total} characters` : loading ? '' : 'No characters found'}
         </span>
-        {error && <span className="text-rose-400">{error}</span>}
+        {error && <span className="tone-rose">{error}</span>}
       </div>
 
       {/* Grid */}
@@ -146,7 +146,7 @@ const RickMorty = () => {
             >
               <div className="relative">
                 <img src={c.image} alt={c.name} className="w-full aspect-square object-cover" loading="lazy" />
-                <div className="absolute top-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/85">
+                <div className="absolute top-2 right-2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-black/85" data-theme="dark">
                   <span className={`inline-block w-2 h-2 rounded-full shadow-sm ${STATUS_DOT[c.status] || STATUS_DOT.unknown}`} />
                   <span className="text-ink-1 text-[10px] font-semibold">{c.status}</span>
                 </div>
@@ -155,7 +155,7 @@ const RickMorty = () => {
                 <p className="text-ink-1 text-sm font-semibold line-clamp-1">{c.name}</p>
                 <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                   <Tag color="blue" className="text-[10px] m-0">{c.species}</Tag>
-                  {c.type && <Tag className="text-[10px] m-0">{c.type}</Tag>}
+                  {c.type && <Tag className="text-[10px] m-0 max-w-full truncate">{c.type}</Tag>}
                 </div>
               </div>
             </AnimatedCard>

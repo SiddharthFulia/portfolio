@@ -433,7 +433,7 @@ const About = () => {
                 Systems I've designed and <span className="serif-accent text-grad">shipped</span>
               </h2>
               <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-2">
-                Real-world systems across the stack — click each to see details.
+                Real-world systems across the stack, with what each one does.
               </p>
             </Reveal>
             <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">

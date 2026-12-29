@@ -12,9 +12,9 @@ import { fetchFireballs } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
 
-// Energy conversion: CNEOS reports impact energy in units of 10^10 J.
-// 1 kt TNT ≈ 4.184 × 10^12 J = 418.4 × 10^10 J.
-const ENERGY_TO_KT = 1 / 418.4
+// CNEOS sends two energies: `energy` is the light radiated (10^10 J) and
+// `impact-e` is the total impact energy, already in kt of TNT.
+const ktOf = (fb) => parseFloat(fb['impact-e']) || 0
 
 /* ── Continent paths (same as EarthEvents) ── */
 const CONTINENTS = [
@@ -26,7 +26,7 @@ const CONTINENTS = [
   'M 620,260 L 660,250 700,260 720,280 710,310 680,320 640,310 620,290Z',
 ]
 
-const FireballMap = ({ fireballs, selectedIdx, onSelect }) => {
+const FireballMap = ({ fireballs, selected, onSelect }) => {
   const toXY = (lat, lon) => ({
     x: ((parseFloat(lon) + 180) / 360) * 800,
     y: ((90 - parseFloat(lat)) / 180) * 400,
@@ -58,12 +58,11 @@ const FireballMap = ({ fireballs, selectedIdx, onSelect }) => {
           const lat = parseFloat(fb.lat) * (fb['lat-dir'] === 'S' ? -1 : 1)
           const lon = parseFloat(fb.lon) * (fb['lon-dir'] === 'W' ? -1 : 1)
           const { x, y } = toXY(lat, lon)
-          const energy = parseFloat(fb.energy) || 0.1
-          const radius = Math.max(2, Math.min(14, Math.log10(energy + 1) * 4))
-          const active = selectedIdx === i
+          const radius = Math.max(2, Math.min(14, Math.log10(ktOf(fb) * 10 + 1) * 4))
+          const active = selected === fb
 
           return (
-            <g key={i} onClick={() => onSelect(i)} className="cursor-pointer">
+            <g key={i} onClick={() => onSelect(fb)} className="cursor-pointer">
               <circle cx={x} cy={y} r={radius * 2.2} fill="url(#fireballGlow)" opacity={active ? 0.9 : 0.35} />
               <circle
                 cx={x} cy={y} r={radius}
@@ -87,8 +86,7 @@ const FireballMap = ({ fireballs, selectedIdx, onSelect }) => {
 }
 
 const FireballCard = ({ fb, active, onSelect }) => {
-  const energy = parseFloat(fb.energy) || 0
-  const kt = energy * ENERGY_TO_KT
+  const kt = ktOf(fb)
   const vel = parseFloat(fb.vel)
   const alt = parseFloat(fb.alt)
   const loc = fb.lat && fb.lon ? `${fb.lat}° ${fb['lat-dir'] || ''} ${fb.lon}° ${fb['lon-dir'] || ''}` : null
@@ -103,18 +101,18 @@ const FireballCard = ({ fb, active, onSelect }) => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2 mb-1">
             <span className="text-ink-1 text-sm font-mono">{fb.date}</span>
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/15 border border-orange-500/30 text-orange-200">
+            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/15 border border-orange-500/30 tone-ai">
               {kt.toFixed(3)} kt
             </span>
           </div>
           <div className="grid grid-cols-3 gap-2 mt-2">
             <div>
               <div className="text-[9px] text-ink-3 uppercase tracking-wider">Velocity</div>
-              <div className="text-cyan-300 font-mono text-xs">{isFinite(vel) ? vel.toFixed(1) : '—'} km/s</div>
+              <div className="tone-eng font-mono text-xs">{isFinite(vel) ? vel.toFixed(1) : '—'} km/s</div>
             </div>
             <div>
               <div className="text-[9px] text-ink-3 uppercase tracking-wider">Altitude</div>
-              <div className="text-fuchsia-300 font-mono text-xs">{isFinite(alt) ? alt.toFixed(1) : '—'} km</div>
+              <div className="tone-tool font-mono text-xs">{isFinite(alt) ? alt.toFixed(1) : '—'} km</div>
             </div>
             <div>
               <div className="text-[9px] text-ink-3 uppercase tracking-wider">Location</div>
@@ -131,7 +129,7 @@ const FireballTracker = () => {
   const [fireballs, setFireballs] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [selectedIdx, setSelectedIdx] = useState(null)
+  const [selected, setSelected] = useState(null)
   const [dateRange, setDateRange] = useState({ start: '', end: '' })
   const [sortBy, setSortBy] = useState('energy') // default: biggest first
   const [updated, setUpdated] = useState(null)
@@ -149,16 +147,19 @@ const FireballTracker = () => {
     if (end) params['date-max'] = end
 
     const { data, error: err } = await fetchFireballs(params, { signal: controller.signal })
+    if (controller.signal.aborted) return
     if (err) { setError(err); setLoading(false); return }
 
-    if (data?.data && data?.fields) {
-      const fields = data.fields
-      const parsed = data.data.map(row => {
+    // An empty range comes back as { count: 0 } with no `data` at all.
+    if (data) {
+      const fields = data.fields || []
+      const parsed = (data.data || []).map(row => {
         const obj = {}
         fields.forEach((f, i) => { obj[f] = row[i] })
         return obj
       })
       setFireballs(parsed)
+      setSelected(null)
       setUpdated(new Date())
     }
     setLoading(false)
@@ -171,14 +172,14 @@ const FireballTracker = () => {
 
   const sorted = useMemo(() => {
     const list = [...fireballs]
-    if (sortBy === 'energy') list.sort((a, b) => (parseFloat(b.energy) || 0) - (parseFloat(a.energy) || 0))
+    if (sortBy === 'energy') list.sort((a, b) => ktOf(b) - ktOf(a))
     else if (sortBy === 'velocity') list.sort((a, b) => (parseFloat(b.vel) || 0) - (parseFloat(a.vel) || 0))
     else list.sort((a, b) => new Date(b.date) - new Date(a.date))
     return list
   }, [fireballs, sortBy])
 
   const mappable = useMemo(() => sorted.filter(fb => fb.lat && fb.lon), [sorted])
-  const largest = useMemo(() => sorted.reduce((max, fb) => Math.max(max, parseFloat(fb.energy) || 0), 0), [sorted])
+  const largest = useMemo(() => sorted.reduce((max, fb) => Math.max(max, ktOf(fb)), 0), [sorted])
   const avgVel = useMemo(() => {
     const withVel = fireballs.filter(fb => parseFloat(fb.vel))
     if (!withVel.length) return 0
@@ -208,9 +209,9 @@ const FireballTracker = () => {
       <div>
         <SectionHeader>Live telemetry</SectionHeader>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard tone="orange" label="Fireballs tracked" value={fireballs.length} ctx="since 1988" loading={loading} />
+          <StatCard tone="orange" label="Fireballs tracked" value={fireballs.length} ctx={dateRange.start || dateRange.end ? 'in the chosen range' : 'since 1988'} loading={loading} />
           <StatCard tone="cyan"   label="With location"     value={mappable.length}  ctx="mappable events" loading={loading} />
-          <StatCard tone="yellow" label="Biggest event"     value={largest ? `${(largest * ENERGY_TO_KT).toFixed(2)} kt` : '—'} ctx="TNT-equivalent · Chelyabinsk was ≈440 kt" loading={loading} />
+          <StatCard tone="yellow" label="Biggest event"     value={largest ? `${largest.toFixed(largest < 10 ? 2 : 0)} kt` : '—'} ctx="TNT-equivalent · Chelyabinsk was ≈440 kt" loading={loading} />
           <StatCard tone="violet" label="Avg velocity"      value={`${avgVel.toFixed(1)} km/s`} ctx="atmospheric entry speed" loading={loading} />
         </div>
       </div>
@@ -224,6 +225,7 @@ const FireballTracker = () => {
             <input
               type="date"
               value={dateRange.start}
+              max={dateRange.end || undefined}
               onChange={(e) => setDateRange(p => ({ ...p, start: e.target.value }))}
               className="px-3 py-2 bg-surface-1/60 border border-line rounded-full text-ink-1 text-xs font-mono focus:outline-none focus:border-rose-500/50 transition-colors"
               aria-describedby="from-help"
@@ -235,16 +237,17 @@ const FireballTracker = () => {
             <input
               type="date"
               value={dateRange.end}
+              min={dateRange.start || undefined}
               onChange={(e) => setDateRange(p => ({ ...p, end: e.target.value }))}
               className="px-3 py-2 bg-surface-1/60 border border-line rounded-full text-ink-1 text-xs font-mono focus:outline-none focus:border-rose-500/50 transition-colors"
               aria-describedby="to-help"
             />
             <p id="to-help" className="text-[10px] text-ink-3 mt-1 font-mono">optional upper bound</p>
           </div>
-          <button type="submit" className="luxe-press tap-44 px-4 py-2 rounded-full text-xs font-semibold border border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 transition-colors">
+          <button type="submit" className="luxe-press tap-44 px-4 py-2 rounded-full text-xs font-semibold border border-rose-500/40 bg-rose-500/10 tone-rose hover:bg-rose-500/20 transition-colors">
             Apply
           </button>
-          <button type="button" onClick={resetRange} className="luxe-press tap-44 px-4 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:text-gray-200 transition-colors">
+          <button type="button" onClick={resetRange} className="luxe-press tap-44 px-4 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 transition-colors">
             Reset
           </button>
         </form>
@@ -261,7 +264,7 @@ const FireballTracker = () => {
         </div>
       </div>
 
-      <FriendlyError error={error} onRetry={() => fetchData()} />
+      <FriendlyError error={error} onRetry={() => fetchData(dateRange.start, dateRange.end)} />
 
       {loading ? (
         <div className="py-16 flex items-center justify-center">
@@ -269,15 +272,23 @@ const FireballTracker = () => {
         </div>
       ) : (
         <>
-          <FireballMap fireballs={mappable} selectedIdx={selectedIdx} onSelect={setSelectedIdx} />
+          <div className="space-y-3">
+            <FireballMap fireballs={mappable} selected={selected} onSelect={setSelected} />
+            {selected
+              ? <FireballCard fb={selected} active onSelect={() => setSelected(null)} />
+              : <p className="text-[10px] text-ink-3 font-mono">tip: pick a pin to see that event</p>}
+          </div>
 
           <div>
             <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">showing top {Math.min(sorted.length, 60)}</span>}>
               Events
             </SectionHeader>
+            {sorted.length === 0 && !error && (
+              <p className="luxe-card p-6 text-center text-ink-3 text-sm">No fireballs were logged in this range.</p>
+            )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {sorted.slice(0, 60).map((fb, i) => (
-                <FireballCard key={i} fb={fb} active={selectedIdx === i} onSelect={() => setSelectedIdx(i)} />
+                <FireballCard key={i} fb={fb} active={selected === fb} onSelect={() => setSelected(fb)} />
               ))}
             </div>
           </div>

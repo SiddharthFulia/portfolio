@@ -165,7 +165,7 @@ export default function MegaFooter() {
               <li><Link to={AI_HOME} className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">AI</Link></li>
               <li><a href="/resume.pdf" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">Resume</a></li>
               <li><a href="https://github.com/SiddharthFulia" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">GitHub</a></li>
-              <li><a href="https://www.linkedin.com/in/siddharthfulia" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">LinkedIn</a></li>
+              <li><a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer" className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">LinkedIn</a></li>
             </ul>
           </div>
         </nav>

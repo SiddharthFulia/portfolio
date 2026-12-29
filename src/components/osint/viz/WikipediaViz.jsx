@@ -28,7 +28,7 @@ export default function WikipediaViz({ data }) {
       </div>
       <p className='text-ink-2 text-xs leading-relaxed line-clamp-5 mt-2'>{data.extract || '—'}</p>
       {link && (
-        <a href={link} target='_blank' rel='noopener noreferrer' className='mt-2 inline-block text-cyan-300 hover:text-cyan-200 text-xs'>
+        <a href={link} target='_blank' rel='noopener noreferrer' className='mt-2 inline-block tone-eng hover:opacity-80 text-xs'>
           Read on Wikipedia →
         </a>
       )}

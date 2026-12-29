@@ -37,6 +37,9 @@ const TextAnimator = () => {
     setPlaying(true)
   }, [resetAnimation])
 
+  // Play on open, and again whenever the text or the effect changes
+  useEffect(() => { startAnimation() }, [effect, startAnimation])
+
   useEffect(() => {
     if (!playing) return
     const interval = Math.max(10, 150 - speed * 1.4)
@@ -53,7 +56,7 @@ const TextAnimator = () => {
           setPlaying(false)
           return t
         }
-        if (['fadeIn', 'bounce', 'elastic', 'karaoke'].includes(effect) && next > text.length + 10) {
+        if (['fadeIn', 'bounce', 'elastic', 'karaoke'].includes(effect) && next > text.length * 2 + 20) {
           setPlaying(false)
           return t
         }
@@ -177,13 +180,6 @@ const TextAnimator = () => {
   }
 
   const displayText = effect === 'scramble' ? scrambleChars : text.split('')
-  const isLooping = ['wave', 'rainbow'].includes(effect)
-
-  // Auto-loop wave and rainbow
-  useEffect(() => {
-    if (!isLooping || !playing) return
-    // These effects loop forever, so just keep ticking
-  }, [isLooping, playing])
 
   return (
     <div className="space-y-5">
@@ -205,7 +201,7 @@ const TextAnimator = () => {
       <input
         type="text"
         value={text}
-        onChange={e => { setText(e.target.value); resetAnimation() }}
+        onChange={e => setText(e.target.value)}
         maxLength={30}
         placeholder="Type your text..."
         className="w-full bg-surface-1 text-ink-1 text-base font-mono px-4 py-3 rounded-xl border border-gray-700 focus:border-cyan-500 focus:outline-none transition-colors"
@@ -216,7 +212,7 @@ const TextAnimator = () => {
         {EFFECTS.map(e => (
           <button
             key={e.id}
-            onClick={() => { setEffect(e.id); resetAnimation() }}
+            onClick={() => setEffect(e.id)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-[background-color,color,box-shadow] ${
               effect === e.id
                 ? 'bg-purple-600 text-ink-1 shadow-lg shadow-purple-600/30'

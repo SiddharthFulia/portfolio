@@ -8,11 +8,17 @@
 //   5. Title + copyright chip + explanation
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { fetchAPOD, todayStr } from '../../api/nasa'
+import { fetchAPOD } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FriendlyError } from './ModuleShell'
 
-const APOD_START = new Date(1995, 5, 16).getTime() // 1995-06-16
+const APOD_FIRST = '1995-06-16'
+const APOD_START = Date.parse(APOD_FIRST)
+
+// NASA publishes on US Eastern time, so "today" follows that clock.
+const apodToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })
+const shiftDate = (date, days) =>
+  new Date(Date.parse(date) + days * 86_400_000).toISOString().slice(0, 10)
 
 /* ── Fullscreen modal with wheel-zoom + drag-pan ── */
 const ImageModal = ({ src, title, onClose }) => {
@@ -20,10 +26,18 @@ const ImageModal = ({ src, title, onClose }) => {
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const dragging = useRef(false)
   const lastPos = useRef({ x: 0, y: 0 })
+  const rootRef = useRef(null)
 
-  const handleWheel = useCallback((e) => {
-    e.preventDefault()
-    setZoom(z => Math.max(0.5, Math.min(5, z + (e.deltaY > 0 ? -0.2 : 0.2))))
+  // Attached by hand: React's onWheel is passive, so it can't stop the page
+  // behind from scrolling.
+  useEffect(() => {
+    const el = rootRef.current
+    const onWheel = (e) => {
+      e.preventDefault()
+      setZoom(z => Math.max(0.5, Math.min(5, z + (e.deltaY > 0 ? -0.2 : 0.2))))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
   }, [])
 
   useEffect(() => {
@@ -34,9 +48,11 @@ const ImageModal = ({ src, title, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
+      ref={rootRef}
+      data-theme="dark"
+      data-lenis-prevent
+      className="!mt-0 fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
       onClick={onClose}
-      onWheel={handleWheel}
     >
       <button
         onClick={onClose}
@@ -47,9 +63,9 @@ const ImageModal = ({ src, title, onClose }) => {
       </button>
 
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-surface-1 rounded-full px-4 py-2 border border-line">
-        <button onClick={(e) => { e.stopPropagation(); setZoom(z => Math.max(0.5, z - 0.3)) }} className="text-ink-1 hover:text-cyan-400 text-lg font-bold">−</button>
+        <button onClick={(e) => { e.stopPropagation(); setZoom(z => Math.max(0.5, z - 0.3)) }} className="text-ink-1 hover:opacity-80 text-lg font-bold">−</button>
         <span className="text-ink-2 text-sm min-w-[3rem] text-center tabular-nums">{Math.round(zoom * 100)}%</span>
-        <button onClick={(e) => { e.stopPropagation(); setZoom(z => Math.min(5, z + 0.3)) }} className="text-ink-1 hover:text-cyan-400 text-lg font-bold">+</button>
+        <button onClick={(e) => { e.stopPropagation(); setZoom(z => Math.min(5, z + 0.3)) }} className="text-ink-1 hover:opacity-80 text-lg font-bold">+</button>
         <button onClick={(e) => { e.stopPropagation(); setZoom(1); setPan({ x: 0, y: 0 }) }} className="text-ink-2 hover:text-ink-1 text-xs ml-2">reset</button>
       </div>
 
@@ -80,7 +96,7 @@ const ImageModal = ({ src, title, onClose }) => {
 }
 
 const APODViewer = () => {
-  const [date, setDate] = useState(todayStr())
+  const [date, setDate] = useState(apodToday)
   const [apod, setApod] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -98,6 +114,7 @@ const APODViewer = () => {
 
     const { data, error: err } = await fetchAPOD({ date: selectedDate }, { signal: controller.signal })
 
+    if (controller.signal.aborted) return
     if (err) { setError(err); setLoading(false); return }
     if (data) { setApod(data); setExpanded(false); setUpdated(new Date()) }
     setLoading(false)
@@ -108,26 +125,20 @@ const APODViewer = () => {
     return () => { if (abortRef.current) abortRef.current.abort() }
   }, [date, loadAPOD])
 
+  const today = apodToday()
   const goRandom = () => {
-    const end = new Date().getTime()
-    const random = new Date(APOD_START + Math.random() * (end - APOD_START))
-    setDate(random.toISOString().slice(0, 10))
+    const days = Math.floor((Date.parse(today) - APOD_START) / 86_400_000)
+    setDate(shiftDate(APOD_FIRST, Math.floor(Math.random() * (days + 1))))
   }
-  const goPrev = () => {
-    const d = new Date(date); d.setDate(d.getDate() - 1)
-    if (d >= new Date(APOD_START)) setDate(d.toISOString().slice(0, 10))
-  }
-  const goNext = () => {
-    const d = new Date(date); d.setDate(d.getDate() + 1)
-    if (d <= new Date()) setDate(d.toISOString().slice(0, 10))
-  }
+  const goPrev = () => { if (date > APOD_FIRST) setDate(shiftDate(date, -1)) }
+  const goNext = () => { if (date < today) setDate(shiftDate(date, 1)) }
 
   const daysArchived = useMemo(() => {
     return Math.floor((Date.now() - APOD_START) / 86_400_000)
   }, [])
 
-  const isToday = date === todayStr()
-  const isFuture = new Date(date) >= new Date()
+  const isToday = date === today
+  const isFuture = date > today
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -180,19 +191,19 @@ const APODViewer = () => {
               type="date"
               value={date}
               min="1995-06-16"
-              max={todayStr()}
-              onChange={(e) => setDate(e.target.value)}
+              max={today}
+              onChange={(e) => e.target.value && setDate(e.target.value)}
               aria-label="APOD date"
               className="px-3 py-2 bg-surface-1/60 border border-line rounded-full text-ink-1 text-xs sm:text-sm font-mono focus:outline-none focus:border-amber-500/50 transition-colors"
             />
           </div>
-          <button onClick={goNext} disabled={isToday} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <button onClick={goNext} disabled={date >= today} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
             Next →
           </button>
-          <button onClick={() => setDate(todayStr())} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-colors">
+          <button onClick={() => setDate(today)} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-amber-500/40 bg-amber-500/10 tone-ai hover:bg-amber-500/20 transition-colors">
             Today
           </button>
-          <button onClick={goRandom} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300 hover:bg-fuchsia-500/20 transition-colors">
+          <button onClick={goRandom} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-fuchsia-500/40 bg-fuchsia-500/10 tone-tool hover:bg-fuchsia-500/20 transition-colors">
             Random
           </button>
           <span className="text-[10px] text-ink-3 ml-auto font-mono">tip: pick any day since 1995</span>
@@ -240,7 +251,7 @@ const APODViewer = () => {
           <div className="p-5 sm:p-6 space-y-3">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <h2 className="text-xl sm:text-2xl font-bold text-ink-1">{apod.title}</h2>
-              <span className="shrink-0 px-3 py-1 bg-amber-500/10 text-amber-300 text-xs font-mono rounded-full border border-amber-500/30">
+              <span className="shrink-0 px-3 py-1 bg-amber-500/10 tone-ai text-xs font-mono rounded-full border border-amber-500/30">
                 {apod.date}
               </span>
             </div>
@@ -256,7 +267,7 @@ const APODViewer = () => {
             {apod.explanation && apod.explanation.length > 300 && (
               <button
                 onClick={() => setExpanded(!expanded)}
-                className="text-amber-300 hover:text-amber-200 text-sm font-semibold transition-colors"
+                className="tone-ai hover:opacity-80 text-sm font-semibold transition-colors"
               >
                 {expanded ? 'Show less' : 'Read more'}
               </button>

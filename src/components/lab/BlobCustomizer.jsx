@@ -86,20 +86,19 @@ const BlobCustomizer = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ]), [pairId, size, speed])
 
-  const previewSize = Math.min(size, 200)
 
   return (
     <CustomizerShell
       preview={
-        <div className='relative flex h-full min-h-[260px] items-center justify-center overflow-hidden rounded-[12px] border border-line bg-[#0a0a0e]'>
+        <div className='relative flex h-full min-h-[300px] items-center justify-center overflow-hidden rounded-[12px] border border-line bg-[#0a0a0e]'>
           <div
             className='lab-blob-preview'
             style={{
-              width: previewSize,
-              height: previewSize,
+              width: size,
+              height: size,
               background: `linear-gradient(135deg, ${pair.a}, ${pair.b})`,
               borderRadius: '42% 58% 70% 30% / 45% 45% 55% 55%',
-              boxShadow: `0 0 ${Math.round(previewSize * 0.35)}px ${hexToRgba(pair.a, 0.35)}`,
+              boxShadow: `0 0 ${Math.round(size * 0.35)}px ${hexToRgba(pair.a, 0.35)}`,
               animation: `lab-blob-morph ${speed}s ease-in-out infinite`,
             }}
           />

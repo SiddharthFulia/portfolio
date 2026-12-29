@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 
 const ROWS = 22, COLS = 48
 const START = [11, 4], END = [11, 43]
@@ -18,29 +18,42 @@ const PathfindingVisualizer = () => {
   const [algo, setAlgo] = useState('A*')
   const [running, setRunning] = useState(false)
   const [stats, setStats] = useState({ visited: 0, pathLen: 0, found: null })
-  const stopRef = useRef(false)
-  const mouseDown = useRef(false)
+  const runRef = useRef(0) // id of the current run; changing it stops that run
+  const gridRef = useRef(null)
+  const paintRef = useRef(null) // true draws walls, false erases, null = pointer up
+
+  useEffect(() => () => { runRef.current++ }, [])
 
   const upd = g => setGrid(g.map(row => [...row]))
 
   const reset = () => {
-    stopRef.current = true
+    runRef.current++
     setRunning(false)
     setGrid(initGrid())
     setStats({ visited: 0, pathLen: 0, found: null })
   }
 
-  const toggleWall = (r, c) => {
-    if (isStart(r, c) || isEnd(r, c) || running) return
+  // The first cell decides whether the stroke draws or erases walls.
+  const paintWall = e => {
+    if (running) return
+    const rect = gridRef.current.getBoundingClientRect()
+    const r = Math.floor(((e.clientY - rect.top) / rect.height) * ROWS)
+    const c = Math.floor(((e.clientX - rect.left) / rect.width) * COLS)
+    if (r < 0 || r >= ROWS || c < 0 || c >= COLS || isStart(r, c) || isEnd(r, c)) return
+    if (paintRef.current === null) paintRef.current = !grid[r][c].wall
+    const wall = paintRef.current
     setGrid(g => {
-      const ng = g.map(row => row.map(cell => ({ ...cell })))
-      ng[r][c].wall = !ng[r][c].wall
+      if (g[r][c].wall === wall) return g
+      const ng = [...g]
+      ng[r] = g[r].map(cell => (cell.c === c ? { ...cell, wall } : cell))
       return ng
     })
   }
+  const endPaint = () => { paintRef.current = null }
 
   const run = useCallback(async () => {
-    stopRef.current = false
+    const id = ++runRef.current
+    const stopped = () => runRef.current !== id
     setRunning(true)
     setStats({ visited: 0, pathLen: 0, found: null })
 
@@ -68,13 +81,14 @@ const PathfindingVisualizer = () => {
       g[START[0]][START[1]].g = 0
       g[START[0]][START[1]].f = heuristic(START, END)
 
-      while (open.length && !stopRef.current) {
+      while (open.length) {
         open.sort((a, b) => a[0] - b[0])
         const [, r, c] = open.shift()
         if (g[r][c].state === 'closed') continue
         if (!isStart(r, c) && !isEnd(r, c)) g[r][c].state = 'closed'
         visited++; setStats(s => ({ ...s, visited }))
         upd(g); await sleep(10)
+        if (stopped()) return
         if (isEnd(r, c)) { tracePath(); setRunning(false); return }
         for (const [dr, dc] of DIRS) {
           const nr = r + dr, nc = c + dc
@@ -93,11 +107,12 @@ const PathfindingVisualizer = () => {
     } else if (algo === 'BFS') {
       const queue = [[START[0], START[1]]]
       const seen = new Set([`${START[0]},${START[1]}`])
-      while (queue.length && !stopRef.current) {
+      while (queue.length) {
         const [r, c] = queue.shift()
         if (!isStart(r, c) && !isEnd(r, c)) g[r][c].state = 'closed'
         visited++; setStats(s => ({ ...s, visited }))
         upd(g); await sleep(14)
+        if (stopped()) return
         if (isEnd(r, c)) { tracePath(); setRunning(false); return }
         for (const [dr, dc] of DIRS) {
           const nr = r + dr, nc = c + dc, key = `${nr},${nc}`
@@ -110,11 +125,12 @@ const PathfindingVisualizer = () => {
     } else {
       const stack = [[START[0], START[1]]]
       const seen = new Set([`${START[0]},${START[1]}`])
-      while (stack.length && !stopRef.current) {
+      while (stack.length) {
         const [r, c] = stack.pop()
         if (!isStart(r, c) && !isEnd(r, c)) g[r][c].state = 'closed'
         visited++; setStats(s => ({ ...s, visited }))
         upd(g); await sleep(10)
+        if (stopped()) return
         if (isEnd(r, c)) { tracePath(); setRunning(false); return }
         for (const [dr, dc] of DIRS) {
           const nr = r + dr, nc = c + dc, key = `${nr},${nc}`
@@ -126,7 +142,7 @@ const PathfindingVisualizer = () => {
       }
     }
 
-    if (!stopRef.current) setStats(s => ({ ...s, found: false }))
+    setStats(s => ({ ...s, found: false }))
     setRunning(false)
   }, [grid, algo])
 
@@ -141,16 +157,16 @@ const PathfindingVisualizer = () => {
     <div className='bg-surface-1 rounded-xl p-6'>
       <div className='flex flex-wrap gap-2 mb-4 items-center'>
         {['A*', 'BFS', 'DFS'].map(a => (
-          <button key={a} onClick={() => { if (!running) setAlgo(a) }}
-            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-[background-color,color]
+          <button key={a} onClick={() => setAlgo(a)} disabled={running && algo !== a}
+            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-[background-color,color] disabled:opacity-40
               ${algo === a ? 'bg-cyan-500 text-black' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
             {a}
           </button>
         ))}
         <span className='text-ink-3 text-xs ml-1'>click + drag grid to draw walls</span>
         <div className='ml-auto flex gap-2'>
-          <button onClick={reset} disabled={running}
-            className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700 disabled:opacity-40'>
+          <button onClick={reset}
+            className='px-3 py-1.5 bg-surface-2 text-ink-2 rounded-lg text-sm hover:bg-gray-700'>
             Reset
           </button>
           <button onClick={run} disabled={running}
@@ -160,21 +176,18 @@ const PathfindingVisualizer = () => {
         </div>
       </div>
 
-      <div className='rounded-lg overflow-hidden border border-line cursor-crosshair'
-        onMouseDown={() => (mouseDown.current = true)}
-        onMouseUp={() => (mouseDown.current = false)}
-        onMouseLeave={() => (mouseDown.current = false)}
-        onTouchStart={() => (mouseDown.current = true)}
-        onTouchEnd={() => (mouseDown.current = false)}>
+      <div ref={gridRef} className='rounded-lg overflow-hidden border border-line cursor-crosshair select-none'
+        style={{ touchAction: 'none' }}
+        onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); paintWall(e) }}
+        onPointerMove={e => { if (paintRef.current !== null) paintWall(e) }}
+        onPointerUp={endPaint}
+        onPointerCancel={endPaint}>
         {grid.map((row, r) => (
           <div key={r} className='flex'>
             {row.map((cell, c) => (
               <div key={c}
                 className='relative flex-1 transition-colors duration-75'
-                style={{ paddingBottom: `${100 / COLS}%`, backgroundColor: cellBg(cell) }}
-                onMouseDown={() => toggleWall(r, c)}
-                onMouseEnter={() => { if (mouseDown.current) toggleWall(r, c) }}
-                onTouchStart={e => { e.preventDefault(); toggleWall(r, c) }}>
+                style={{ paddingBottom: `${100 / COLS}%`, backgroundColor: cellBg(cell) }}>
                 {isStart(r, c) && (
                   <span className='absolute inset-0 flex items-center justify-center text-[7px] font-black text-black'>S</span>
                 )}
@@ -189,7 +202,7 @@ const PathfindingVisualizer = () => {
 
       <div className='flex flex-wrap gap-x-6 gap-y-1 mt-4 text-sm text-ink-2 items-center'>
         <span>Visited: <strong className='text-cyan-400'>{stats.visited}</strong></span>
-        <span>Path: <strong className='text-yellow-400'>{stats.pathLen || '—'}</strong> nodes</span>
+        <span>Path: <strong className='text-yellow-400'>{stats.pathLen || '—'}</strong> steps</span>
         {stats.found === false && <span className='text-red-400 font-semibold'>No path found!</span>}
         <span className='ml-auto text-xs text-ink-3'>
           {algo === 'A*' && '✓ Optimal · Manhattan heuristic'}
@@ -198,7 +211,7 @@ const PathfindingVisualizer = () => {
         </span>
       </div>
 
-      <div className='flex gap-5 mt-2 text-xs text-ink-3'>
+      <div className='flex flex-wrap gap-x-5 gap-y-1 mt-2 text-xs text-ink-3'>
         {[['#10b981', 'Start'], ['#f43f5e', 'End'], ['#374151', 'Wall'], ['#1e40af55', 'Visited'], ['#fbbf24', 'Path']].map(([c, l]) => (
           <span key={l} className='flex items-center gap-1.5'>
             <span className='w-3 h-3 rounded-sm inline-block' style={{ background: c }} />{l}

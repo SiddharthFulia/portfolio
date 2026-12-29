@@ -228,6 +228,12 @@ class RedBlackTreeDS {
     return c(this.root)
   }
 
+  has(val) {
+    let n = this.root
+    while (n !== this.NIL && n.val !== val) n = val < n.val ? n.left : n.right
+    return n !== this.NIL
+  }
+
   clear() {
     this.NIL = new RBNode(null)
     this.NIL.color = BLACK
@@ -300,8 +306,9 @@ export default function RedBlackTree() {
   const [stats, setStats] = useState({ height: 0, blackHeight: 0, count: 0 })
   const timersRef = useRef([])
 
-  const svgW = 720
-  const svgH = 380
+  // Grows with the tree so deep or wide ones are not cut off
+  const svgW = Math.max(720, (tree.count() + 1) * 48)
+  const svgH = Math.max(380, tree.height() * 70 + 40)
 
   const refreshStats = useCallback(() => {
     setStats({ height: tree.height(), blackHeight: tree.blackHeight(), count: tree.count() })
@@ -317,7 +324,7 @@ export default function RedBlackTree() {
     if (animating) return
     clearTimers()
     const steps = tree.insert(val)
-    if (!steps.length) return
+    if (!steps.length) return setStatus(`${val} is already in the tree`)
 
     setAnimating(true)
     let delay = 0
@@ -349,15 +356,16 @@ export default function RedBlackTree() {
   }, [animating, tree])
 
   const handleInsert = () => {
-    const v = parseInt(input)
-    if (isNaN(v) || v < 1 || v > 999) return
+    const v = Number(input)
+    if (!input.trim() || !Number.isInteger(v) || v < 1 || v > 999) return setStatus('Enter a whole number from 1 to 999')
     setInput('')
     runInsert(v)
   }
 
   const handleRandom = () => {
-    const v = Math.floor(Math.random() * 99) + 1
-    runInsert(v)
+    const free = Array.from({ length: 99 }, (_, i) => i + 1).filter(v => !tree.has(v))
+    if (!free.length) return setStatus('Every value from 1 to 99 is already in the tree')
+    runInsert(free[Math.floor(Math.random() * free.length)])
   }
 
   const handleClear = () => {
@@ -383,7 +391,7 @@ export default function RedBlackTree() {
           onKeyDown={e => e.key === 'Enter' && handleInsert()}
           placeholder="Value (1–999)"
           disabled={animating}
-          className="bg-surface-2 border border-gray-700 text-red-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-32 focus:outline-none focus:border-red-500 disabled:opacity-50"
+          className="bg-surface-2 border border-gray-700 text-red-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-36 focus:outline-none focus:border-red-500 disabled:opacity-50"
         />
         <button onClick={handleInsert} disabled={animating}
           className="px-3 py-1.5 bg-red-700 hover:bg-red-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">

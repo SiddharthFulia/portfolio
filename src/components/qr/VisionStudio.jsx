@@ -15,7 +15,7 @@ import {
   CheckCircleFilled, CloseCircleOutlined, LinkOutlined, IdcardOutlined,
 } from '@ant-design/icons'
 import { motion, AnimatePresence } from 'framer-motion'
-import qrcode from 'qrcode-generator'
+import qrcode from '../../lib/qrcode'
 import { loadImage, toDataUrl, paletteToEditorState } from '../../lib/imageAnalysis'
 import { deepAnalyzeImage, extractSubject } from '../../api/vision'
 import { notice } from '../../lib/notice'
@@ -84,8 +84,10 @@ function paintLogo(canvas, logoDataUrl, opts = {}) {
 function renderQrToCanvas(payload, style, size = 512) {
   const ecc = style.ecc || 'H'
   const qr = qrcode(0, ecc)
-  qr.addData(payload || 'https://siddharthfulia.com/qr')
-  qr.make()
+  try {
+    qr.addData(payload || 'https://siddharthfulia.com/qr')
+    qr.make()
+  } catch { return null }   // payload too long for one code
   const N = qr.getModuleCount()
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -95,8 +97,8 @@ function renderQrToCanvas(payload, style, size = 512) {
   ctx.fillStyle = style.bgColor || '#ffffff'
   ctx.fillRect(0, 0, size, size)
 
-  const margin = Math.round(size * 0.06)
-  const cell = (size - margin * 2) / N
+  const cell = size / (N + 8)   // 4 modules of quiet zone on each side
+  const margin = cell * 4
 
   let fill
   if (style.gradientOn && style.fgColor2) {
@@ -115,7 +117,9 @@ function renderQrToCanvas(payload, style, size = 512) {
       if (!qr.isDark(r, c)) continue
       const x = margin + c * cell
       const y = margin + r * cell
-      if (rounded) {
+      // The three corner eyes stay solid, or decoders cannot find the code.
+      const inEye = (r < 7 && (c < 7 || c >= N - 7)) || (r >= N - 7 && c < 7)
+      if (rounded && !inEye) {
         const rad = cell * 0.35
         ctx.beginPath()
         ctx.moveTo(x + rad, y)
@@ -202,6 +206,24 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
   const streamRef = useRef(null)
   const [cameraOn, setCameraOn] = useState(false)
 
+  // Every way in (drop, camera, paste) goes through here. Same limits as the BE.
+  const pickFile = (f) => {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) {
+      notice.error('Only JPEG, PNG or WebP images are supported.')
+      return false
+    }
+    if (f.size > 8 * 1024 * 1024) {
+      notice.error(`Image too large (${(f.size / 1024 / 1024).toFixed(1)} MB). Max 8 MB.`)
+      return false
+    }
+    setFile(f)
+    setResult(null)
+    setExtraction(null)
+    setError('')
+    setPreview(URL.createObjectURL(f))
+    return true
+  }
+
   const startCamera = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -209,7 +231,6 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
         audio: false,
       })
       streamRef.current = stream
-      if (videoRef.current) videoRef.current.srcObject = stream
       setCameraOn(true)
     } catch {
       notice.error('Could not access the camera')
@@ -221,23 +242,21 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
     setCameraOn(false)
   }
   useEffect(() => () => stopCamera(), [])
+  // The <video> only mounts once cameraOn is true, so attach the stream here.
+  useEffect(() => {
+    if (cameraOn && videoRef.current) videoRef.current.srcObject = streamRef.current
+  }, [cameraOn])
 
   const captureFromCamera = () => {
     const video = videoRef.current
-    if (!video || video.readyState < 2) return
+    if (!video || video.readyState < 2) { notice.info('Camera is still starting'); return }
     const canvas = document.createElement('canvas')
     canvas.width = video.videoWidth
     canvas.height = video.videoHeight
     canvas.getContext('2d').drawImage(video, 0, 0)
     canvas.toBlob((blob) => {
       if (!blob) return
-      const f = new File([blob], `capture-${Date.now()}.png`, { type: 'image/png' })
-      setFile(f)
-      setResult(null)
-      setExtraction(null)
-      setError('')
-      const url = URL.createObjectURL(blob)
-      setPreview(url)
+      pickFile(new File([blob], `capture-${Date.now()}.png`, { type: 'image/png' }))
       stopCamera()
     }, 'image/png')
   }
@@ -250,14 +269,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
       for (const it of items) {
         if (it.type?.startsWith('image/')) {
           const f = it.getAsFile()
-          if (f) {
-            setFile(f)
-            setResult(null)
-            setExtraction(null)
-            setError('')
-            setPreview(URL.createObjectURL(f))
-            notice.info('Pasted image from clipboard')
-          }
+          if (f && pickFile(f)) notice.info('Pasted image from clipboard')
         }
       }
     }
@@ -270,14 +282,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
     multiple: false,
     accept: 'image/jpeg,image/png,image/webp',
     showUploadList: false,
-    beforeUpload: (f) => {
-      setFile(f)
-      setResult(null)
-      setExtraction(null)
-      setError('')
-      setPreview(URL.createObjectURL(f))
-      return false
-    },
+    beforeUpload: (f) => { pickFile(f); return false },
   }
 
   // While analyzing, rotate the status ticker + count elapsed seconds so
@@ -365,7 +370,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
 
   const suggestedQrCanvas = useMemo(() => {
     if (!suggested?.state) return null
-    return renderQrToCanvas(suggested.payload, suggested.state, 320)
+    return renderQrToCanvas(suggested.payload, suggested.state, 480)
   }, [suggested])
 
   // Mount the suggested QR canvas into a preview div (React can't render a
@@ -429,9 +434,9 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
     notice.success('Style, payload, and image pushed to editor')
   }
 
-  const copyLine = (line) => {
+  const copyLine = async (line) => {
     try {
-      navigator.clipboard.writeText(line)
+      await navigator.clipboard.writeText(line)
       notice.success('Copied')
     } catch { notice.error('Clipboard blocked') }
   }
@@ -466,23 +471,26 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
         </div>
 
         <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-          <div className='md:col-span-2'>
+          <div className='md:col-span-2 flex flex-col'>
+            {/* The dragger is height:100%; this box keeps it from pushing the rest out of the card. */}
             {cameraOn ? (
               <div className='rounded-lg border border-line bg-black/60 overflow-hidden aspect-video flex items-center justify-center'>
                 <video ref={videoRef} autoPlay playsInline muted className='w-full h-full object-cover' />
               </div>
             ) : (
-              <Upload.Dragger {...uploadProps} className='!bg-ink-1/[0.02] !border-line'>
-                <p className='ant-upload-drag-icon'>
-                  <InboxOutlined style={{ color: 'var(--accent)' }} />
-                </p>
-                <p className='ant-upload-text !text-ink-1 font-bold'>
-                  Drop, click, or paste. Anything visual.
-                </p>
-                <p className='ant-upload-hint !text-ink-2'>
-                  JPEG / PNG / WebP · up to 8 MB.
-                </p>
-              </Upload.Dragger>
+              <div className='flex-1 min-h-0'>
+                <Upload.Dragger {...uploadProps} className='!bg-ink-1/[0.02] !border-line'>
+                  <p className='ant-upload-drag-icon'>
+                    <InboxOutlined style={{ color: 'var(--accent)' }} />
+                  </p>
+                  <p className='ant-upload-text !text-ink-1 font-bold'>
+                    Drop, click, or paste. Anything visual.
+                  </p>
+                  <p className='ant-upload-hint !text-ink-2'>
+                    JPEG / PNG / WebP · up to 8 MB.
+                  </p>
+                </Upload.Dragger>
+              </div>
             )}
             <div className='flex flex-wrap gap-2 mt-3'>
               {!cameraOn ? (
@@ -643,7 +651,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                     </Button>
                   )}
                 </div>
-                <div className='rounded-lg border border-line bg-surface-2 divide-y divide-line max-h-56 overflow-y-auto'>
+                <div data-lenis-prevent className='rounded-lg border border-line bg-surface-2 divide-y divide-line max-h-56 overflow-y-auto'>
                   {result.ocr.lines.map((line, i) => (
                     <div key={i} className='flex items-center gap-2 px-3 py-2 text-sm'>
                       <span className='flex-1 font-mono text-[12px] truncate' title={line}>{line}</span>
@@ -766,7 +774,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                     Apply to 2D editor
                   </Button>
                 </div>
-                <FieldHelp>"View as 3D scene" jumps to 3D Scenes → Tattoo Bloom — dark cells rise into ink columns tinted by the tattoo's palette. Finder + timing patterns stay intact so it still scans.</FieldHelp>
+                <FieldHelp>"View as 3D scene" jumps to 3D Scenes → Ink Relief: the cutout becomes the ground and the QR floats above it as raised pillars. The top-down view is the one to scan.</FieldHelp>
               </div>
             )}
 
@@ -849,6 +857,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                 <div className='rounded-xl bg-white/95 p-3'>
                   <div ref={previewRef} className='mx-auto max-w-[280px]' />
                 </div>
+                {!suggestedQrCanvas && <p className='text-sm text-rose-brand'>This payload is too long for one QR code. Shorten it.</p>}
                 <FieldHelp>Rendered with the exact style below — same paint path used by the 2D Editor once you apply it.</FieldHelp>
               </div>
 
@@ -856,7 +865,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
               <div className='space-y-3'>
                 <div>
                   <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-1'>Payload</div>
-                  <div className='rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] break-all max-h-32 overflow-y-auto'>
+                  <div data-lenis-prevent className='rounded-lg border border-line bg-surface-2 p-3 font-mono text-[12px] break-all max-h-32 overflow-y-auto'>
                     {suggested.payload}
                   </div>
                 </div>
@@ -881,7 +890,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
                   <Button variant='primary' icon={<CheckCircleFilled />} onClick={applySuggested}>
                     Use this style
                   </Button>
-                  <Button variant='ghost' icon={<DownloadOutlined />} onClick={downloadSuggestedPng}>
+                  <Button variant='ghost' icon={<DownloadOutlined />} disabled={!suggestedQrCanvas} onClick={downloadSuggestedPng}>
                     Download PNG
                   </Button>
                 </div>

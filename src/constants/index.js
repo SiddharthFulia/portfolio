@@ -252,7 +252,7 @@ export const projects = [
         theme: 'btn-back-orange',
         name: 'Chess Platform',
         description: 'Stockfish 17 WASM in-browser · 10 variants · 3,700+ openings with master-game lookups · 100k tactical puzzles with per-user ELO · online multiplayer with takeback approval + clocks · MultiPV analysis · save-replay every variant.',
-        link: 'https://github.com/SiddharthFulia/Chess-engine',
+        link: 'https://github.com/SiddharthFulia/portfolio/tree/master/src/components/chess',
         linkLabel: 'GitHub',
         tag: 'Full Suite · Engine · Variants · Multiplayer',
         order: 0,

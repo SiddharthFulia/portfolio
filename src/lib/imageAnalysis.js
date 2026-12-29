@@ -91,8 +91,8 @@ export function paletteToEditorState(palette, aesthetic = {}) {
   const darkest = [...palette].sort((a, b) => lum01(a) - lum01(b))[0]
   const DARK_ENOUGH = 0.40
   const fg = lum01(darkest) <= DARK_ENOUGH ? darkest : { hex: '#0a0a0e' }
-  // Accent = brightest palette entry that isn't fg. Falls back to amber
-  // if the whole palette is dark (rare — mostly night-mode photos).
+  // Accent = brightest palette entry that isn't fg, darkened if it would
+  // vanish on white. Falls back to amber for a one-colour palette.
   const accent = [...palette]
     .sort((a, b) => lum01(b) - lum01(a))
     .find((c) => c.hex !== fg.hex) || { hex: '#f59e0b' }
@@ -106,11 +106,20 @@ export function paletteToEditorState(palette, aesthetic = {}) {
     eyeShape,
     eyeInnerShape: eyeShape,
     fgColor: fg.hex,
-    fgColor2: accent.hex,
+    fgColor2: scannableOnWhite(accent.hex),
     bgColor: bg.hex,
     gradientOn: true,
     gradientType: 'linear',
     gradientAngle: 135,
     ecc: 'H',
   }
+}
+
+// Darken a colour, keeping its hue, until it reads as a dark module on white.
+export function scannableOnWhite(hex, maxLum = 0.42) {
+  const rgb = hexToRgb(hex)
+  if (!rgb || rgb.some(Number.isNaN)) return '#0a0a0e'
+  const lum = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255
+  if (lum <= maxLum) return hex
+  return '#' + rgb.map((v) => Math.round((v * maxLum) / lum).toString(16).padStart(2, '0')).join('')
 }

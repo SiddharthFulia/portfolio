@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react'
 import { Select, Modal, Empty } from 'antd'
-import { ReloadOutlined, DownloadOutlined, HeartOutlined } from '@ant-design/icons'
+import { ReloadOutlined, DownloadOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
@@ -61,12 +61,18 @@ const DogExplorer = () => {
     setLoading(false)
   }
 
-  const download = (url) => {
-    const a = document.createElement('a')
-    a.href = url
-    a.target = '_blank'
-    a.download = 'dog.jpg'
-    a.click()
+  // `download` is ignored for cross-origin links, so fetch the file first.
+  const download = async (url) => {
+    try {
+      const blob = await (await fetch(url)).blob()
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = url.split('/').pop()
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+    } catch {
+      window.open(url, '_blank')
+    }
   }
 
   return (
@@ -104,7 +110,7 @@ const DogExplorer = () => {
               {selectedBreed.replace('/', ' · ').replace(/\b\w/g, m => m.toUpperCase())}
             </div>
             <div className="text-ink-3 text-[11px] mt-0.5">
-              Showing 12 photos. Click Shuffle for a fresh dozen.
+              Showing {images.length} photos. Click Shuffle for a fresh dozen.
             </div>
           </div>
           <button onClick={() => loadRandom()}
@@ -116,7 +122,7 @@ const DogExplorer = () => {
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-ink-3">{images.length} photos</span>
-        {error && <span className="text-rose-400">{error}</span>}
+        {error && <span className="tone-rose">{error}</span>}
       </div>
 
       {loading ? (

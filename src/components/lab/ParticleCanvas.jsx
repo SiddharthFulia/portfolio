@@ -26,12 +26,16 @@ const ParticleCanvas = () => {
       hue: Math.random() * 60 + 180, // cyan–purple range
     }))
 
-    canvas.addEventListener('mousemove', e => {
+    const onMove = e => {
       const rect = canvas.getBoundingClientRect()
       mouse.x = e.clientX - rect.left
       mouse.y = e.clientY - rect.top
-    })
-    canvas.addEventListener('mouseleave', () => { mouse.x = -9999; mouse.y = -9999 })
+    }
+    const onLeave = () => { mouse.x = -9999; mouse.y = -9999 }
+    canvas.addEventListener('pointerdown', onMove)
+    canvas.addEventListener('pointermove', onMove)
+    canvas.addEventListener('pointerleave', onLeave)
+    canvas.addEventListener('pointercancel', onLeave)
 
     const draw = () => {
       ctx.fillStyle = 'rgba(3,7,18,0.18)'
@@ -84,15 +88,19 @@ const ParticleCanvas = () => {
     return () => {
       cancelAnimationFrame(animId)
       window.removeEventListener('resize', resize)
+      canvas.removeEventListener('pointerdown', onMove)
+      canvas.removeEventListener('pointermove', onMove)
+      canvas.removeEventListener('pointerleave', onLeave)
+      canvas.removeEventListener('pointercancel', onLeave)
     }
   }, [])
 
   return (
     <div className='relative rounded-xl overflow-hidden' style={{ height: '500px' }}>
       <div className='absolute top-4 left-4 z-10 text-ink-2 text-xs bg-bg/80 px-3 py-1.5 rounded-full'>
-        Move cursor to repel particles
+        Move the cursor (or a finger) to repel particles
       </div>
-      <canvas ref={canvasRef} className='w-full h-full bg-bg' />
+      <canvas ref={canvasRef} className='w-full h-full bg-bg' style={{ touchAction: 'pan-y' }} />
     </div>
   )
 }

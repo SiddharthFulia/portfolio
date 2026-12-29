@@ -7,6 +7,14 @@ import ThinkOrb from './loaders/ThinkOrb'
 // are routed through our BE proxy so the user agent never sees those hostnames
 // in DevTools. BE adds a User-Agent (GitHub rejects requests without one) and
 // caches responses for 10 min, which also dodges the 60-req/h unauth rate limit.
+// The API returns one flat list of days. The grid draws a column per week,
+// Sunday on top, so the first week is padded to its weekday.
+const toWeeks = (days) => {
+  if (!Array.isArray(days) || !days.length) return []
+  const cells = [...Array(new Date(days[0].date).getUTCDay()).fill(null), ...days]
+  return Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) => cells.slice(i * 7, i * 7 + 7))
+}
+
 const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
   const [contributions, setContributions] = useState(null)
   const [profile, setProfile] = useState(null)
@@ -53,7 +61,7 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
     return 'var(--cat-game)'
   }
 
-  const weeks = Array.isArray(contributions) ? contributions : []
+  const weeks = toWeeks(contributions)
   // Language dots mapped onto the site's category hues (theme tokens), not
   // GitHub's hex palette — keeps light mode legible and greps clean.
   const LANG_COLORS = {
@@ -74,6 +82,17 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
       <div className="py-10 flex justify-center">
         <ThinkOrb state="searching" label="Fetching GitHub activity…" />
       </div>
+    )
+  }
+
+  if (!profile && !contributions && !repos.length) {
+    return (
+      <p className="py-10 text-center text-[13px] text-ink-3">
+        GitHub is not answering right now.{' '}
+        <a href={`https://github.com/${username}`} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">
+          Open @{username} on GitHub
+        </a>
+      </p>
     )
   }
 
@@ -106,7 +125,7 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
         <div className="flex flex-wrap gap-3">
           {[
             { n: stats.total, label: 'Contributions' },
-            { n: stats.streak, label: 'Day Streak' },
+            { n: stats.streak, label: 'Longest Streak' },
             { n: stats.best, label: 'Best Day' },
             { n: (profile?.public_repos || 0) + 12, label: 'Repositories' },
           ].map(s => (
@@ -126,14 +145,10 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
             <div className="flex gap-[2px]" style={{ minWidth: 700 }}>
               {weeks.map((week, wi) => (
                 <div key={wi} className="flex flex-col gap-[2px]">
-                  {(Array.isArray(week) ? week : []).map((day, di) => {
-                    const count = day?.count ?? day ?? 0
-                    const date = day?.date || ''
-                    return (
-                      <div key={di} className="rounded-sm" style={{ width: 11, height: 11, background: getColor(count) }}
-                        title={`${date}: ${count} contributions`} />
-                    )
-                  })}
+                  {week.map((day, di) => (
+                    <div key={di} className="rounded-sm" style={{ width: 11, height: 11, background: day ? getColor(day.count) : 'transparent' }}
+                      title={day ? `${day.date}: ${day.count} contribution${day.count === 1 ? '' : 's'}` : undefined} />
+                  ))}
                 </div>
               ))}
             </div>

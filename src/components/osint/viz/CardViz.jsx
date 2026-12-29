@@ -9,12 +9,12 @@ export default function CardViz({ data }) {
   if (!data) return null
   const brand = String(data.Scheme || '').toUpperCase()
   const type  = String(data.Type || '').toUpperCase()
-  const bank  = data.Issuer?.Name || 'Unknown bank'
+  const bank  = data.Issuer?.Name || data.Issuer || 'Unknown bank'
   const country = data.Country?.A2 || data.Country?.Alpha2 || ''
   const isPrepaid = data.CardTier === 'PREPAID'
   return (
     <div>
-      <div className='rounded-xl p-4 sm:p-5 bg-gradient-to-br from-slate-800 via-slate-900 to-black border border-line relative overflow-hidden'>
+      <div data-theme='dark' className='rounded-xl p-4 sm:p-5 bg-gradient-to-br from-slate-800 via-slate-900 to-black border border-line relative overflow-hidden'>
         <div className='absolute -top-16 -right-10 w-40 h-40 rounded-full bg-amber-400/10 blur-2xl' />
         <div className='relative'>
           <div className='flex items-start justify-between gap-3 mb-6'>
@@ -28,7 +28,7 @@ export default function CardViz({ data }) {
             </div>
           </div>
           <div className='font-mono text-ink-1 text-lg tracking-widest mb-2'>
-            {String(data.Number?.Length ? '•••• •••• •••• ' : '')}<span className='text-amber-300'>{data.BIN || '—'}</span>
+            {String(data.Number?.Length ? '•••• •••• •••• ' : '')}<span className='tone-ai'>{data.BIN || '—'}</span>
           </div>
           <div className='flex items-center justify-between text-[10px] uppercase tracking-widest text-ink-2'>
             <span>{flagEmoji(country)} {data.Country?.Name || ''}</span>

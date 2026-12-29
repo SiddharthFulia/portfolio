@@ -143,6 +143,8 @@ const MarqueeRow = ({ items, direction = 'left', speed = 35 }) => {
         style={{
           display: 'flex',
           gap: '16px',
+          // Trailing gap keeps the two halves equal, so the loop has no jump.
+          paddingRight: '16px',
           width: 'max-content',
           animation: `${direction === 'left' ? 'marquee-left' : 'marquee-right'} ${speed}s linear infinite`,
           animationPlayState: paused ? 'paused' : 'running',

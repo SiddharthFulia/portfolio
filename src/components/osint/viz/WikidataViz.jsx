@@ -20,7 +20,7 @@ export default function WikidataViz({ data }) {
     <div>
       <HeroLine
         eyebrow='Wikidata'
-        value={<><span className='font-mono text-amber-300'>{top.id}</span> · {top.label}</>}
+        value={<><span className='font-mono tone-ai'>{top.id}</span> · {top.label}</>}
         sub={top.description}
         right={<Chip tone='amber'>#1</Chip>}
       />
@@ -28,7 +28,7 @@ export default function WikidataViz({ data }) {
         <div className='space-y-1 mt-2'>
           {results.slice(1, 6).map((r) => (
             <div key={r.id} className='flex items-baseline gap-2 text-xs'>
-              <span className='font-mono text-amber-300/70 w-16 shrink-0'>{r.id}</span>
+              <span className='font-mono tone-ai w-16 shrink-0'>{r.id}</span>
               <span className='text-ink-1 truncate'>{r.label}</span>
               <span className='text-ink-3 truncate hidden sm:inline'>{r.description}</span>
             </div>

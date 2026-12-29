@@ -220,8 +220,10 @@ const TelemetryRow = ({ t }) => {
       .sort((a, b) => a.km - b.km)[0]
   }
 
-  // Solar flares last 24h
-  const flareCount = Array.isArray(t.flares.data) ? t.flares.data.length : null
+  // Solar flares last 24h. The feed filters by whole days, so trim it here.
+  const flareCount = Array.isArray(t.flares.data)
+    ? t.flares.data.filter((f) => Date.now() - Date.parse(f.beginTime) < 86_400_000).length
+    : null
 
   // ISS lat/lng
   const issPos = t.iss.data?.iss_position

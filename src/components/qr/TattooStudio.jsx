@@ -42,6 +42,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { analyzeTattoo, checkTattooHealth } from '../../api/tattoo'
 import { createQrSave, listQrSaves, deleteQrSave } from '../../api/qrSaves'
 import { deepAnalyzeImage, extractSubject } from '../../api/vision'
+import { scannableOnWhite } from '../../lib/imageAnalysis'
 import { notice } from '../../lib/notice'
 import { LuxeLoader } from '../loaders'
 
@@ -80,8 +81,8 @@ function toEditorState(analysis) {
     cellShape: cell,
     eyeShape: eye,
     eyeInnerShape: eye,
-    fgColor: s.primary_color,
-    fgColor2: s.secondary_color,
+    fgColor: scannableOnWhite(s.primary_color || '#0a0a0e'),
+    fgColor2: scannableOnWhite(s.secondary_color || '#e879f9'),
     gradientOn: true,
     gradientType: 'linear',
     gradientAngle: Math.max(0, Math.min(360, Number(s.gradient_direction) || 135)),
@@ -433,18 +434,21 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
         </div>
 
         <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-          <div className='md:col-span-2'>
-            <Upload.Dragger {...uploadProps} className='!bg-ink-1/[0.02] !border-line'>
-              <p className='ant-upload-drag-icon'>
-                <InboxOutlined style={{ color: 'var(--accent)' }} />
-              </p>
-              <p className='ant-upload-text !text-ink-1 font-bold'>
-                Drop or click. Ink meets algorithm.
-              </p>
-              <p className='ant-upload-hint !text-ink-2'>
-                JPEG / PNG / WebP · max 8 MB · higher-res = better analysis.
-              </p>
-            </Upload.Dragger>
+          <div className='md:col-span-2 flex flex-col'>
+            {/* The dragger is height:100%; this box keeps it from pushing the rest out of the card. */}
+            <div className='flex-1 min-h-0'>
+              <Upload.Dragger {...uploadProps} className='!bg-ink-1/[0.02] !border-line'>
+                <p className='ant-upload-drag-icon'>
+                  <InboxOutlined style={{ color: 'var(--accent)' }} />
+                </p>
+                <p className='ant-upload-text !text-ink-1 font-bold'>
+                  Drop or click. Ink meets algorithm.
+                </p>
+                <p className='ant-upload-hint !text-ink-2'>
+                  JPEG / PNG / WebP · max 8 MB · higher-res = better analysis.
+                </p>
+              </Upload.Dragger>
+            </div>
             <FieldHelp>
               Your photo is analysed once, cached by content hash for 24 hours, then discarded. Nothing is written to disk.
             </FieldHelp>
@@ -663,7 +667,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                     Apply to 2D editor
                   </Button>
                 </div>
-                <FieldHelp>"View as 3D scene" jumps to 3D Scenes → Tattoo Bloom — dark cells rise into ink columns tinted by the tattoo's palette. Finder + timing patterns stay intact so it still scans.</FieldHelp>
+                <FieldHelp>"View as 3D scene" jumps to 3D Scenes → Ink Relief: the cutout becomes the ground and the QR floats above it as raised pillars. The top-down view is the one to scan.</FieldHelp>
               </div>
             )}
 

@@ -14,7 +14,7 @@
 // ~5 req / 30s per IP), and a "you've reached the end" state once we've
 // polled the pool exhaustively.
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { Input, Tag, Tooltip, message } from 'antd'
 import { HeartOutlined, HeartFilled, CopyOutlined, SearchOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
@@ -34,6 +34,10 @@ const COLORS = [
 const FAV_KEY = 'sf.quotes.favs'
 
 const sig = (q) => `${q.content}|${q.author}`
+const unsig = (key) => {
+  const cut = key.lastIndexOf('|')
+  return { content: key.slice(0, cut), author: key.slice(cut + 1) }
+}
 
 const QuoteWall = () => {
   const [quotes, setQuotes] = useState([])
@@ -54,40 +58,41 @@ const QuoteWall = () => {
     try { localStorage.setItem(FAV_KEY, JSON.stringify([...next])) } catch {}
   }
 
+  const quotesRef = useRef([])
+  const pageRef = useRef(1)
+
   const load = useCallback(async (isMore = false) => {
     if (isMore) setLoadingMore(true)
     else setLoading(true)
     setError(null)
 
-    const { data, error: err } = await fetchQuotes()
+    const page = isMore ? pageRef.current + 1 : 1
+    const { data, error: err } = await fetchQuotes({ page })
     if (err) {
       setError(err)
       if (isMore) setLoadingMore(false)
       else setLoading(false)
       return
     }
-    if (!Array.isArray(data)) {
+    const rows = Array.isArray(data) ? data : data?.quotes // page 2+ is wrapped
+    if (!Array.isArray(rows)) {
       setError('Upstream returned an unexpected shape')
       if (isMore) setLoadingMore(false)
       else setLoading(false)
       return
     }
-    const mapped = data.map(q => ({
-      content: q.q || q.content,
+    pageRef.current = page
+    const mapped = rows.map(q => ({
+      content: q.q || q.quote,
       author: q.a || q.author || 'Unknown',
-      // ZenQuotes ships a numeric "c" (character count) that is stable per
-      // quote; use it as a hint in the key while sig() dedupes properly.
-      c: q.c,
     })).filter(q => q.content)
 
-    setQuotes(prev => {
-      const seen = new Set(prev.map(sig))
-      const fresh = mapped.filter(q => !seen.has(sig(q)))
-      if (isMore) {
-        setDryStreak(fresh.length === 0 ? (s => s + 1) : 0)
-      }
-      return isMore ? [...prev, ...fresh] : mapped
-    })
+    const kept = isMore ? quotesRef.current : []
+    const seen = new Set(kept.map(sig))
+    const fresh = mapped.filter(q => !seen.has(sig(q)) && seen.add(sig(q)))
+    if (isMore) setDryStreak(fresh.length === 0 ? (s => s + 1) : 0)
+    quotesRef.current = [...kept, ...fresh]
+    setQuotes(quotesRef.current)
 
     if (isMore) setLoadingMore(false)
     else setLoading(false)
@@ -115,8 +120,9 @@ const QuoteWall = () => {
     }
   }
 
-  const filtered = quotes
-    .filter(q => !showFavsOnly || favs.has(sig(q)))
+  // Favourites come from storage, not from the batch on screen: a saved
+  // quote is rarely in today's batch.
+  const filtered = (showFavsOnly ? [...favs].map(unsig) : quotes)
     .filter(q => !search || q.content.toLowerCase().includes(search.toLowerCase()) || q.author.toLowerCase().includes(search.toLowerCase()))
 
   const exhausted = dryStreak >= 2
@@ -138,7 +144,7 @@ const QuoteWall = () => {
           icon={showFavsOnly ? <HeartFilled /> : <HeartOutlined />}
           onClick={() => setShowFavsOnly(v => !v)}
         >
-          {showFavsOnly ? 'Favourites' : `Favs (${favs.size})`}
+          {showFavsOnly ? 'Show all' : `Favs (${favs.size})`}
         </Button>
       </div>
       <p className="text-xs text-ink-3 -mt-3">
@@ -148,10 +154,10 @@ const QuoteWall = () => {
       {/* Counter */}
       <div className="flex items-center justify-between text-xs">
         <span className="text-ink-3">
-          {filtered.length} of {quotes.length} quotes
+          {filtered.length} of {showFavsOnly ? favs.size : quotes.length} quotes
           {favs.size > 0 && ` · ${favs.size} favourited`}
         </span>
-        {error && <span className="text-rose-400">{error}</span>}
+        {error && <span className="tone-rose">{error}</span>}
       </div>
 
       {/* Content */}
@@ -162,7 +168,7 @@ const QuoteWall = () => {
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
           <p className="text-ink-2 text-sm">
-            {showFavsOnly ? 'No favourites yet. Tap the heart on any quote to save it.' :
+            {showFavsOnly && !favs.size ? 'No favourites yet. Tap the heart on any quote to save it.' :
              search ? 'No quotes match that filter.' : 'No quotes returned.'}
           </p>
         </div>
@@ -183,7 +189,7 @@ const QuoteWall = () => {
                   <div className="flex items-center gap-1">
                     <Tooltip title="Copy">
                       <button onClick={() => copyQuote(q)}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-ink-3 hover:text-amber-400 hover:bg-white/5 transition-colors"
+                        className="w-8 h-8 rounded-full flex items-center justify-center text-ink-3 hover:opacity-80 hover:bg-white/5 transition-colors"
                         aria-label="Copy quote">
                         <CopyOutlined />
                       </button>
@@ -191,7 +197,7 @@ const QuoteWall = () => {
                     <Tooltip title={isFav ? 'Unfavourite' : 'Favourite'}>
                       <button onClick={() => toggleFav(q)}
                         className={`w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/5 transition-colors ${
-                          isFav ? 'text-rose-400' : 'text-ink-3 hover:text-rose-400'
+                          isFav ? 'tone-rose' : 'text-ink-3 hover:opacity-80'
                         }`}
                         aria-label={isFav ? 'Remove favourite' : 'Add favourite'}>
                         {isFav ? <HeartFilled /> : <HeartOutlined />}
@@ -206,14 +212,14 @@ const QuoteWall = () => {
       )}
 
       {/* Load more */}
-      {!loading && (
+      {!loading && !showFavsOnly && (
         <div className="flex flex-col items-center gap-2 pt-2">
           {exhausted ? (
             <div className="text-center text-ink-3 text-xs">
               <Tag color="default" className="mb-2">You've reached the end</Tag>
               <div>
                 <button onClick={() => { setDryStreak(0); load(true) }}
-                  className="text-amber-400 hover:text-amber-300 underline underline-offset-4 text-xs">
+                  className="tone-ai hover:opacity-80 underline underline-offset-4 text-xs">
                   Try again anyway
                 </button>
               </div>

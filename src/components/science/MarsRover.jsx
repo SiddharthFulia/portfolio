@@ -28,7 +28,7 @@ const MarsRover = () => {
       <div className="luxe-card p-5 sm:p-6 border-red-500/30">
         <div className="flex items-start gap-4">
           <div className="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/40 flex items-center justify-center shrink-0">
-            <svg className="w-6 h-6 text-red-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
+            <svg className="w-6 h-6 tone-rose" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
             </svg>
           </div>
@@ -41,8 +41,8 @@ const MarsRover = () => {
             </p>
             <div className="flex flex-wrap gap-2">
               <Link
-                to="/science/media"
-                className="inline-flex items-center gap-2 luxe-press tap-44 px-4 py-2 rounded-full border border-red-500/50 bg-red-500/20 text-red-200 text-sm font-semibold hover:bg-red-500/30 transition-colors"
+                to="/science/media?q=Curiosity"
+                className="inline-flex items-center gap-2 luxe-press tap-44 px-4 py-2 rounded-full border border-red-500/50 bg-red-500/20 tone-rose text-sm font-semibold hover:bg-red-500/30 transition-colors"
               >
                 Search "Curiosity" in Media Library
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
@@ -86,7 +86,7 @@ const MarsRover = () => {
                   <h4 className="text-ink-1 font-bold text-base">{r.name}</h4>
                   <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                     isActive
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                      ? 'bg-emerald-500/15 tone-game border-emerald-500/40'
                       : 'bg-surface-2 text-ink-3 border-gray-700'
                   }`}>
                     {isActive && <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1 align-middle" />}

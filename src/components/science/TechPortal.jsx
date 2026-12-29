@@ -14,6 +14,19 @@ import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from 
 
 const QUICK_TERMS = ['engine', 'solar', 'propulsion', 'material', 'sensor', 'robot', 'thermal', 'optical']
 
+// technology.nasa.gov sends each patent as a bare array and wraps the matched
+// words in <span class="highlight">.
+const stripTags = (s = '') => s.replace(/<[^>]+>/g, '').trim()
+const parsePatent = (p) => ({
+  id: p[1] || '',
+  title: stripTags(p[2]) || 'NASA-developed technology',
+  desc: stripTags(p[3]),
+  category: stripTags(p[5]),
+  center: p[9] || '',
+  image: p[10] || '',
+  url: p[1] ? `https://technology.nasa.gov/patent/${encodeURIComponent(p[1])}` : '',
+})
+
 /* ── Detail Modal ── */
 const DetailModal = ({ patent, onClose }) => {
   useEffect(() => {
@@ -22,18 +35,11 @@ const DetailModal = ({ patent, onClose }) => {
     return () => window.removeEventListener('keydown', h)
   }, [onClose])
 
-  // TechTransfer schema: [id, patent_number, category, title, description, url, ..., image_url]
-  const patentId = patent[1] || ''
-  const category = patent[0] || ''
-  const title    = patent[2] || 'NASA-developed technology'
-  const desc     = patent[3] || ''
-  const detail   = patent[4] || ''
-  const url      = patent[5] || ''
-  const image    = patent[10] || ''
+  const { id: patentId, category, title, desc, center, url, image } = patent
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="luxe-card max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 relative" onClick={(e) => e.stopPropagation()}>
+    <div className="!mt-0 fixed inset-0 z-50 bg-black/95 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="luxe-card max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 relative" data-lenis-prevent onClick={(e) => e.stopPropagation()}>
         <button
           onClick={onClose}
           aria-label="Close"
@@ -46,20 +52,20 @@ const DetailModal = ({ patent, onClose }) => {
           <h3 className="text-ink-1 font-bold text-lg sm:text-xl mb-2">{title}</h3>
           <div className="flex flex-wrap items-center gap-2">
             {patentId && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-[11px] text-cyan-300 font-mono">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 text-[11px] tone-eng font-mono">
                 {patentId}
               </span>
             )}
             {category && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 text-[11px] text-fuchsia-300 font-semibold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 text-[11px] tone-tool font-semibold">
                 {category}
               </span>
             )}
           </div>
         </div>
 
-        {desc && <p className="text-ink-2 text-sm leading-relaxed mb-3">{desc.replace(/<[^>]+>/g, '')}</p>}
-        {detail && detail !== desc && <p className="text-ink-2 text-sm leading-relaxed mb-4">{detail.replace(/<[^>]+>/g, '')}</p>}
+        {desc && <p className="text-ink-2 text-sm leading-relaxed mb-4">{desc}</p>}
+        {center && <p className="text-ink-3 text-xs mb-4">Developed at NASA {center}</p>}
 
         {image && (
           <img
@@ -75,7 +81,7 @@ const DetailModal = ({ patent, onClose }) => {
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-sky-500/40 bg-sky-500/10 text-sky-300 text-sm font-semibold hover:bg-sky-500/20 transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-sky-500/40 bg-sky-500/10 tone-eng text-sm font-semibold hover:bg-sky-500/20 transition-colors"
           >
             View the patent
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -107,9 +113,10 @@ const TechPortal = () => {
 
     const searchTerm = q.trim() || 'engine'
     const { data, error: err } = await fetchTechTransfer({ q: searchTerm }, { signal: controller.signal })
+    if (controller.signal.aborted) return
     if (err) { setError(err); setLoading(false); return }
     if (data?.results) {
-      setPatents(data.results)
+      setPatents(data.results.map(parsePatent))
       setUpdated(new Date())
     }
     setLoading(false)
@@ -140,7 +147,7 @@ const TechPortal = () => {
 
   const byCategory = useMemo(() => {
     const m = {}
-    patents.forEach(p => { const c = p[0] || 'Uncategorised'; m[c] = (m[c] || 0) + 1 })
+    patents.forEach(p => { const c = p.category || 'Uncategorised'; m[c] = (m[c] || 0) + 1 })
     return m
   }, [patents])
   const uniqueCategories = Object.keys(byCategory).length
@@ -152,7 +159,7 @@ const TechPortal = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       <ModuleHero
-        eyebrow="TechTransfer · NASA feed"
+        eyebrow="Technology Transfer · NASA feed"
         title="Tech Portal"
         subtitle="Search NASA's patent catalogue and spinoff database — real technologies developed for space that are now licensable to industry. Filed as JSON, rendered as cards."
         updated={updated}
@@ -206,7 +213,7 @@ const TechPortal = () => {
         <div className="py-16 flex items-center justify-center">
           <LuxeLoader variant="cosmos" size="lg" label="searching NASA patents…" />
         </div>
-      ) : patents.length === 0 ? (
+      ) : error ? null : patents.length === 0 ? (
         <div className="luxe-card p-6 text-center">
           <p className="text-ink-2 font-semibold mb-1">No patents match "{query}"</p>
           <p className="text-ink-3 text-sm">Try one of the suggestion chips above.</p>
@@ -215,13 +222,10 @@ const TechPortal = () => {
         <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {paginated.map((patent, i) => {
-              const patentId = patent[1] || ''
-              const category = patent[0] || ''
-              const title    = patent[2] || 'NASA technology'
-              const desc     = patent[3] || ''
+              const { id: patentId, category, title, desc } = patent
               return (
                 <button
-                  key={`${patent[0] || i}-${i}-${page}`}
+                  key={`${patentId || i}-${i}-${page}`}
                   onClick={() => setSelectedPatent(patent)}
                   className="w-full text-left luxe-card p-4 hover:border-sky-500/30 transition-[border-color]"
                 >
@@ -229,7 +233,7 @@ const TechPortal = () => {
                   <div className="flex items-start gap-3">
                     <div className="flex-1 min-w-0">
                       <h4 className="text-ink-1 font-semibold text-sm line-clamp-2 leading-tight mb-1">{title}</h4>
-                      {desc && <p className="text-ink-2 text-xs line-clamp-2">{desc.replace(/<[^>]+>/g, '')}</p>}
+                      {desc && <p className="text-ink-2 text-xs line-clamp-2">{desc}</p>}
                       <div className="flex items-center gap-2 mt-2 flex-wrap">
                         {patentId && (
                           <span className="text-[10px] px-1.5 py-0.5 bg-surface-2/80 border border-gray-700 rounded font-mono text-ink-2">
@@ -237,7 +241,7 @@ const TechPortal = () => {
                           </span>
                         )}
                         {category && (
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 text-fuchsia-300">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 tone-tool">
                             {category}
                           </span>
                         )}
@@ -274,7 +278,7 @@ const TechPortal = () => {
                     onClick={() => setPage(n)}
                     className={`w-9 h-9 rounded-full text-xs font-bold tabular-nums transition-colors ${
                       page === n
-                        ? 'border border-sky-400/60 bg-sky-500/15 text-sky-200'
+                        ? 'border border-sky-400/60 bg-sky-500/15 tone-eng'
                         : 'border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1'
                     }`}
                   >
