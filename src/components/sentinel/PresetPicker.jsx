@@ -66,7 +66,7 @@ export default function PresetPicker({
         </div>
 
         <h2 className='mt-5 text-[20px] font-bold tracking-tight'>How closely</h2>
-        <CategoryRail small cell={72} label='How closely' options={RAIL} value={preset} onChange={onPreset} marks={false} className='mt-3' />
+        <CategoryRail small cell={72} label='How closely' options={RAIL} value={preset} onChange={onPreset} marks={false} className='even-cells mt-3' />
         <div className='mt-3 min-h-[96px]'>
           <p key={preset} className='mo-rise text-[15px] leading-snug text-ink-2'>{chosen.desc}</p>
           {preset === 'auto' && (

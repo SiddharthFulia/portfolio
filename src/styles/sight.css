@@ -229,3 +229,6 @@
 .film-mark.sid-btn { position: absolute; top: -30px; width: 32px !important; min-width: 32px !important; height: 44px !important; padding: 0 !important; translate: -50% 0; background: none !important; }
 .film-mark > span { display: block; width: 14px; height: 14px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: var(--h); transition: scale 200ms var(--ease-out); }
 .film-mark:hover > span { scale: 1.3; }
+
+/* Four choices sit in one line or in two pairs, never three and one. */
+.even-cells .rail-grid { grid-template-columns: repeat(auto-fit, minmax(max(72px, min(40%, (296px - 100%) * 99)), 1fr)); }
