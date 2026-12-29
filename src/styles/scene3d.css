@@ -107,3 +107,22 @@
 .drop-here { position: absolute; inset: 12px; z-index: 3; display: grid; place-items: center; border-radius: 16px; border: 2px dashed var(--accent); background: rgb(10 10 14 / 0.6); color: #f4f4f6; font-size: 18px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 180ms; }
 .drop-here[data-on] { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .look-ball [data-look], .fine > summary .anticon { transition: none; } }
+
+/* ── Gaussian splats ───────────────────────────────────────────────── */
+.splat-box { scroll-margin-top: 96px; }
+.splat-box:fullscreen { background: rgb(var(--bg-c)); }
+.splat-box:fullscreen .sight-card { border-radius: 0; border: 0; }
+.splat-box:fullscreen .sight-stage { aspect-ratio: auto !important; border-radius: 0; }
+.splat-wait { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 14px; background: #07070c; text-align: center; }
+.splat-wait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.4; }
+.splat-wait p { position: relative; display: flex; align-items: baseline; gap: 10px; font-size: 18px; }
+.splat-wait span { opacity: 0.8; font-variant-numeric: tabular-nums; }
+.splat-bar { position: relative; width: 180px; height: 4px; border-radius: 9px; overflow: hidden; background: rgb(255 255 255 / 0.2); }
+.splat-bar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--accent); transform-origin: left; animation: splat-bar 1400ms var(--ease-out) infinite; }
+@keyframes splat-bar { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.splat-pick.sid-btn { border-radius: 22px !important; background: rgb(var(--surface-1-c)); box-shadow: 0 0 0 1px var(--line) !important; }
+.splat-pick .scene-shot { aspect-ratio: 16 / 10; }
+.splat-pick video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 260ms; }
+.splat-pick:is(:hover, :focus-visible) video { opacity: 1; }
+@media (max-width: 640px) { .splat-box .sight-stage { aspect-ratio: auto !important; min-height: clamp(320px, 43vh, 460px); } .splat-box .sight-stage:has(> iframe) { min-height: clamp(420px, 60vh, 560px); } }
+@media (prefers-reduced-motion: reduce) { .splat-bar::after { animation: none; } .splat-pick video { display: none; } }
