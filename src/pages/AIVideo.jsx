@@ -1417,7 +1417,7 @@ const AIVideo = () => {
     <div className="relative min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <header className="max-w-6xl mx-auto px-4 sm:px-6 page-top min-w-0 lg:flex lg:items-end lg:justify-between lg:gap-12">
-        <h1 className="shrink-0 text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold tracking-tight leading-none text-ink-1">
+        <h1 className="shrink-0 text-h1 text-ink-1">
           {activeKey.startsWith('cinema')
             ? <>One idea, many <span className="serif-accent text-grad">shots</span></>
             : activeKey === 'combine' ? <>Many clips, one <span className="serif-accent text-grad">film</span></>

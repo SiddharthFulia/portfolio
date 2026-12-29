@@ -85,7 +85,7 @@ export default function Sentinel() {
       <div className='sight-font relative mx-auto max-w-container px-5 sm:px-6'>
         <header>
           <SplitHeading as='h1' text='It never *looks away*'
-            className='text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight' />
+            className='text-h1' />
           <div className='mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between'>
             <CategoryRail kind='tabs' label='Sentinel' panelId='sentinel-tab' marks={false} options={TABS} value={tab} onChange={setTab} className='min-w-0' />
             <p className='text-[16px] leading-snug text-ink-2'>{TABS.find((t) => t.key === tab).blurb}</p>

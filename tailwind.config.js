@@ -109,14 +109,17 @@ export default {
       },
 
       // ─── Type ramp ─────────────────────────────────────────────────
-      // Display/h1/h2 bind to the fluid tokens from tokens.css so they
-      // scale smoothly across viewports. h3/body/caption stay on the
-      // existing fixed scale.
+      // The sizes are the fluid tokens in tokens.css, so a heading scales
+      // smoothly from a phone to a wide screen. Every page takes its headings
+      // from here: h1 the title of a page, title the same beside a tool, h2 a
+      // section, panel a group inside a tool or card, h3 a sub-heading.
       fontSize: {
         display: ['var(--fs-display)', { lineHeight: '0.92', letterSpacing: '-0.045em' }],
-        h1:      ['var(--fs-h1)',      { lineHeight: '1',    letterSpacing: '-0.035em' }],
-        h2:      ['var(--fs-h2)',      { lineHeight: '1.05', letterSpacing: '-0.03em'  }],
-        h3:      ['1.25rem',  { lineHeight: '1.3', fontWeight: '600' }], // 20px
+        h1:      ['var(--fs-h1)',      { lineHeight: '1.04', letterSpacing: '-0.035em', fontWeight: '600' }],
+        title:   ['var(--fs-title)',   { lineHeight: '1.04', letterSpacing: '-0.03em',  fontWeight: '600' }],
+        h2:      ['var(--fs-h2)',      { lineHeight: '1.1',  letterSpacing: '-0.03em',  fontWeight: '600' }],
+        panel:   ['var(--fs-panel)',   { lineHeight: '1.2',  letterSpacing: '-0.02em',  fontWeight: '600' }],
+        h3:      ['var(--fs-h3)',      { lineHeight: '1.3',  letterSpacing: '-0.01em',  fontWeight: '600' }],
         body:    ['0.9375rem',{ lineHeight: '1.6' }],                    // 15px — comfortable read
         caption: ['0.75rem',  { lineHeight: '1.4' }],                    // 12px — chips, helper text
       },

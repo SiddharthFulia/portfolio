@@ -183,7 +183,7 @@ export default function SavedGames({ refreshKey, onLoad, onPlay }) {
           <p className="px-1 pb-0.5 pt-2 text-[12.5px] text-ink-2">{FAMOUS[2].name}, {FAMOUS[2].where}.</p>
         </div>
         <div>
-          <h2 className="text-[clamp(1.8rem,3.4vw,2.6rem)] font-semibold leading-[1.08] tracking-tight">Keep the games worth keeping</h2>
+          <h2 className="text-h2">Keep the games worth keeping</h2>
           <p className="mt-3 text-[15px] leading-relaxed text-ink-2">Press Save during a game or after it. It shows up here as a small board that plays its last moves when you point at it.</p>
           <Button variant="primary" onClick={onPlay} className="mt-5 !min-h-[44px] !rounded-xl !px-5 !font-semibold">Play a game</Button>
         </div>

@@ -384,7 +384,7 @@ export default function RoomDesign() {
       <div className="sight-font relative mx-auto max-w-container px-5 sm:px-6">
         <header className="flex flex-col gap-x-10 gap-y-6 lg:flex-row lg:items-end lg:justify-between">
           <SplitHeading as="h1" text="Film your room, *picture it new*"
-            className="max-w-[15ch] text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight" />
+            className="max-w-[15ch] text-h1" />
           <Steps at={STEP_OF[stage]} />
         </header>
 
@@ -486,7 +486,7 @@ export default function RoomDesign() {
 
           {analysis && (stage === "analyzed" || stage === "rendering" || stage === "done") && (
             <Panel>
-              <h2 className="text-[clamp(1.5rem,2.4vw,1.9rem)] font-extrabold tracking-tight">{stage === "analyzed" ? "Choose what goes in" : "What it was asked to add"}</h2>
+              <h2 className="text-h2">{stage === "analyzed" ? "Choose what goes in" : "What it was asked to add"}</h2>
               <Arrive how="photo">
                 <div className="mt-4 grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6 lg:gap-4">
                   {CATALOG.map((item) => (
@@ -533,7 +533,7 @@ function Steps({ at }) {
 function Ready({ file }) {
   return (
     <>
-      <h2 className="text-[clamp(1.5rem,2.4vw,1.9rem)] font-extrabold leading-tight tracking-tight">Is this the whole room?</h2>
+      <h2 className="text-panel">Is this the whole room?</h2>
       <p className="mt-3 text-[16px] leading-relaxed text-ink-2">The reading only knows what the video shows. Every wall once is enough.</p>
       <dl className="mt-6 divide-y divide-line text-[15px]">
         <div className="flex justify-between gap-4 py-3"><dt className="text-ink-2">File</dt><dd className="min-w-0 truncate font-semibold" title={file?.name}>{file?.name || "Your saved clip"}</dd></div>
@@ -578,7 +578,7 @@ function Reading({ analysis }) {
   return (
     <Result on how="lines">
       <div>
-        <h2 className="text-[clamp(1.5rem,2.4vw,1.9rem)] font-extrabold leading-tight tracking-tight first-letter:uppercase">{analysis.roomType || "Your room"}</h2>
+        <h2 className="text-panel first-letter:uppercase">{analysis.roomType || "Your room"}</h2>
         {analysis.toneNotes?.length > 0 && <p className="mt-2 text-[16px] leading-relaxed text-ink-2 first-letter:uppercase">{analysis.toneNotes.join(", ")}.</p>}
         {detected.length > 0 && (
           <>

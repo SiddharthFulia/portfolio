@@ -444,7 +444,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
   return (
     <>
       <header className="mb-8">
-        <h1 key={phase === 'extracting' || phase === 'uploading' ? 'rendering' : phase} className="mo-rise text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold leading-none tracking-tight text-ink-1">
+        <h1 key={phase === 'extracting' || phase === 'uploading' ? 'rendering' : phase} className="mo-rise text-h1 text-ink-1">
           {head} <span className="serif-accent text-grad">{accent}</span>
         </h1>
         {project.masterPrompt && <p className="mt-4 max-w-[68ch] text-[17px] leading-relaxed text-ink-2">{project.masterPrompt}</p>}

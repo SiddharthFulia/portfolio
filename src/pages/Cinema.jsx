@@ -212,7 +212,7 @@ export default function Cinema({ embedded = false, view = 'all', refreshKey = 0 
     <div className={embedded ? '' : 'max-w-5xl mx-auto'}>
         {!embedded && (
           <header className="mb-8">
-            <h1 className="text-[clamp(2.75rem,6.2vw,5rem)] font-semibold leading-[0.98] tracking-tight text-ink-1">Cinema</h1>
+            <h1 className="text-h1 text-ink-1">Cinema</h1>
             <p className="mt-3 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">One idea becomes a list of shots, each shot is rendered, and they are joined into one film.</p>
           </header>
         )}

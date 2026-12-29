@@ -133,7 +133,7 @@ const Hero = ({ t }) => {
       <Disintegrate notes={notes} dock={<Reveal delay={0.05}><RightNow t={t} /></Reveal>}>
         <SplitHeading
           as="h1"
-          className="text-[length:var(--fs-h1)] font-semibold leading-[1.02] tracking-[-0.035em] text-ink-1"
+          className="text-h1 text-ink-1"
           text="A window on the *cosmos*"
         />
 
@@ -301,7 +301,7 @@ const Science = () => {
       {/* Category row + module grid */}
       <div className="mx-auto max-w-container px-5 pb-24 pt-10 sm:px-6">
         <Reveal>
-          <h2 id="feeds" tabIndex={-1} className="mb-5 text-[1.75rem] font-semibold leading-tight tracking-tight text-ink-1 outline-none sm:text-[2.25rem]">All feeds</h2>
+          <h2 id="feeds" tabIndex={-1} className="mb-5 text-h2 text-ink-1 outline-none">All feeds</h2>
           <CategoryRail label="Filter feeds" unit={FEED_UNIT} options={FEED_OPTIONS} value={filter} onChange={setFilter} className="mb-8" />
         </Reveal>
 

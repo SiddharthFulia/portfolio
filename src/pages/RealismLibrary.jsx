@@ -135,7 +135,7 @@ export default function RealismLibrary() {
       <div className="relative z-10 max-w-7xl mx-auto">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
           <div>
-            <h1 className="text-[clamp(2.75rem,6.2vw,5rem)] font-semibold leading-[0.98] tracking-tight text-ink-1">
+            <h1 className="text-h1 text-ink-1">
               My <span className="serif-accent text-grad">renders</span>
             </h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-[17px] text-ink-2">

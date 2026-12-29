@@ -134,7 +134,7 @@ export default function SplatViewer() {
       <div className="sight-font relative mx-auto max-w-container px-5 sm:px-6">
         <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <SplitHeading as="h1" text="Walk into a *photograph*"
-            className="text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight" />
+            className="text-h1" />
           <p className="max-w-[44ch] text-[16px] leading-snug text-ink-2 lg:pb-1.5">
             A Gaussian splat is a place rebuilt from photos, out of millions of soft dots. You can stand anywhere in it.
           </p>
@@ -193,7 +193,7 @@ export default function SplatViewer() {
         </div>
         {problem && <p role="alert" className="mo-rise mt-3 text-[15px] font-medium text-rose-brand">{problem}</p>}
 
-        <h2 className="mt-12 text-[clamp(1.5rem,2.4vw,1.9rem)] font-extrabold tracking-tight">Three places to stand in</h2>
+        <h2 className="mt-12 text-h2">Three places to stand in</h2>
         <div className="mt-5 grid gap-4 sm:grid-cols-3">
           {SCENES.map((s) => (
             <Button key={s.slug} variant="ghost" className="scene-pick splat-pick" aria-pressed={open?.scene?.slug === s.slug} onClick={() => openScene(s)}

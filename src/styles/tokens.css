@@ -106,14 +106,19 @@
 
   /* Type — size-adjusted local fallbacks (declared at the end of this
      file) so text doesn't shift when the web fonts arrive. */
-  --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Work Sans", "Work Sans Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Instrument Serif", "Instrument Serif Fallback", ui-serif, Georgia, serif;
   --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
 
-  /* Fluid type scale */
+  /* Fluid type scale, at 390 and at 1440 wide. The classes are in
+     tailwind.config.js (text-h1, text-title, …): a heading takes one of them
+     and no size, weight or tracking of its own. */
   --fs-display: clamp(3rem, 8vw + 1rem, 8.5rem);
-  --fs-h1: clamp(2.4rem, 4vw + 1rem, 4.5rem);
-  --fs-h2: clamp(1.8rem, 2.4vw + 1rem, 3rem);
+  --fs-h1: clamp(2.25rem, 1.75rem + 2.5vw, 4rem);      /* 38 → 64: the title of a page */
+  --fs-title: clamp(2.125rem, 2rem + 1vw, 3rem);       /* 36 → 46: a title beside a tool, which keeps the first screen */
+  --fs-h2: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);     /* 28 → 40: a section */
+  --fs-panel: clamp(1.375rem, 1.3rem + 0.3vw, 1.5rem); /* 22 → 24: a group inside a tool, a card or a dialog */
+  --fs-h3: clamp(1.125rem, 1.07rem + 0.25vw, 1.25rem); /* 18 → 20: a sub-heading */
   --fs-body: clamp(1rem, 0.2vw + 0.95rem, 1.125rem);
 
   /* Motion */
@@ -176,6 +181,9 @@ html[data-route-kind="app"] body::after { display: none; }
   80% { transform: translate(6%, -2%); }
 }
 
+/* A heading on two lines breaks in the middle, not before its last word. */
+:where(h1, h2) { text-wrap: balance; }
+
 .text-grad {
   background: var(--grad);
   -webkit-background-clip: text;
@@ -184,6 +192,9 @@ html[data-route-kind="app"] body::after { display: none; }
 }
 
 .serif-accent { font-family: var(--font-serif); font-style: italic; font-weight: 400; letter-spacing: -0.01em; }
+/* A gradient paints only inside its box, and the last italic letter leans out of
+   it. The box is wider at both ends; the margins keep the words where they were. */
+:where(h1, h2, h3) > .serif-accent.text-grad { margin-inline: -0.08em -0.12em; padding-inline: 0.08em 0.12em; }
 
 .eyebrow {
   font-family: var(--font-mono);
@@ -447,6 +458,24 @@ html { overscroll-behavior-x: none; }
 
 /* Size-adjusted fallback faces — text renders at web-font metrics from
    the first frame, so the swap doesn't shift layout. */
+@font-face {
+  font-family: "Work Sans Fallback";
+  src: local("Arial");
+  font-weight: 400 500;
+  size-adjust: 112%;
+  ascent-override: 83%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Work Sans Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 600 900;
+  size-adjust: 104%;
+  ascent-override: 89%;
+  descent-override: 23%;
+  line-gap-override: 0%;
+}
 @font-face {
   font-family: "Geist Mono Fallback";
   src: local("Courier New");

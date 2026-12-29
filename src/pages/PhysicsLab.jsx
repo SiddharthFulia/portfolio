@@ -760,7 +760,7 @@ export default function PhysicsLab() {
         <header>
           <SplitHeading
             as='h1'
-            className='text-4xl font-semibold leading-[1.02] tracking-tight xl:text-5xl'
+            className='text-title font-semibold'
             text='Two pendulums, *infinite outcomes*'
           />
           <p className='mt-4 max-w-md text-body text-ink-2'>
@@ -829,7 +829,7 @@ export default function PhysicsLab() {
         {/* ── Its settings ── */}
         <div className='min-w-0 space-y-10'>
           <section aria-labelledby='ph-body'>
-            <h2 id='ph-body' className='text-h2 font-semibold'>The <span className='serif-accent text-grad'>pendulum</span></h2>
+            <h2 id='ph-body' className='text-panel font-semibold'>The <span className='serif-accent text-grad'>pendulum</span></h2>
             <div className='mt-3 grid grid-cols-1 gap-x-6 gap-y-1 min-[360px]:grid-cols-2'>
               <Ctl tex='\ell_1' label='Upper rod' unit='m' value={L1} min={0.3} max={2} step={0.05} onChange={setL1} />
               <Ctl tex='\ell_2' label='Lower rod' unit='m' value={L2} min={0.3} max={2} step={0.05} onChange={setL2} />
@@ -846,7 +846,7 @@ export default function PhysicsLab() {
           </section>
 
           <section aria-labelledby='ph-look'>
-            <h2 id='ph-look' className='text-h2 font-semibold'>The <span className='serif-accent text-grad'>picture</span></h2>
+            <h2 id='ph-look' className='text-panel font-semibold'>The <span className='serif-accent text-grad'>picture</span></h2>
             <div className='mt-3 grid grid-cols-1 gap-x-6 min-[360px]:grid-cols-2'>
               <Ctl label='Copies' value={count} min={1} max={100} step={1} onChange={(v) => setCount(Math.round(v))} />
               <Ctl label='Afterglow' unit='%' value={trail} min={0} max={100} step={5} onChange={setTrail} />

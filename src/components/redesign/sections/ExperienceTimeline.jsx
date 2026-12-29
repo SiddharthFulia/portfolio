@@ -29,7 +29,7 @@ export const EXPERIENCE = [
 export default function ExperienceTimeline({ items = EXPERIENCE, title = "Where I've", accent = "shipped", intro = "Production backends, published research, and a degree with a 9.1." }) {
   const header = (
     <Reveal className="mb-5 flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2">
-      <h2 className="text-h1 font-extrabold">
+      <h2 className="text-h1">
         {title} <span className="serif-accent text-grad">{accent}</span>
       </h2>
       <p className="text-ink-2">{intro}</p>

@@ -471,8 +471,8 @@ const Contact = () => {
       <section className='bench relative min-h-screen overflow-x-clip bg-bg text-ink-1'>
         <AmbientBackdrop />
         <HyperspaceHero slow={writing}>
-          <h1 className='text-[clamp(2.5rem,4.4vw,4rem)] font-semibold leading-[1.05] tracking-tight'>
-            Get in <span className='serif-accent text-grad pr-[0.06em]'>touch</span>
+          <h1 className='text-h1'>
+            Get in <span className='serif-accent text-grad'>touch</span>
           </h1>
           <p className='mx-auto mt-4 text-body text-ink-2'>
             Write me a note and I will answer within 24 hours.

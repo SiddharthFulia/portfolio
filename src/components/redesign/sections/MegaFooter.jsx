@@ -84,7 +84,7 @@ export default function MegaFooter() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="eyebrow">Keep exploring</p>
-            <h2 className="mt-3 text-h2 font-extrabold">More from the <span className="serif-accent text-grad">workshop</span></h2>
+            <h2 className="mt-3 text-h2">More from the <span className="serif-accent text-grad">workshop</span></h2>
           </div>
           <button
             onClick={surprise}
@@ -123,7 +123,7 @@ export default function MegaFooter() {
         />
         <div className="mx-auto max-w-container px-6 pb-16 pt-10">
           <p className="eyebrow">Have a project in mind?</p>
-          <SplitHeading as="h2" className="mt-4 max-w-[16ch] text-h1 font-extrabold" text="Let's make something *people remember.*" />
+          <SplitHeading as="h2" className="mt-4 max-w-[16ch] text-h1" text="Let's make something *people remember.*" />
           <div className="mt-10 flex flex-wrap items-center gap-3">
             <button
               onClick={copy}

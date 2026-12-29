@@ -42,7 +42,7 @@ const ExploreModule = () => {
   if (!Component || !meta) {
     return (
       <div className="data-page flex min-h-screen flex-col items-center justify-center gap-6 bg-bg px-6 text-center text-ink-1">
-        <h1 className="text-[2.25rem] font-semibold leading-tight tracking-tight">There is nothing <span className="serif-accent text-grad">here</span></h1>
+        <h1 className="text-h1">There is nothing <span className="serif-accent text-grad">here</span></h1>
         <Link to="/explore" className="inline-flex min-h-[48px] items-center rounded-full bg-accent px-6 text-base font-semibold text-accent-ink transition-opacity hover:opacity-90">Back to Explore</Link>
       </div>
     )

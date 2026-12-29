@@ -215,7 +215,7 @@ export default function VideoLibrary() {
       <div className="relative z-10 max-w-6xl mx-auto">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
+            <h1 className="text-h1 text-ink-1">
               Finished <span className="serif-accent text-grad">videos</span>
             </h1>
           </div>

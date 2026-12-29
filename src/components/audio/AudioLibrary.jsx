@@ -81,7 +81,7 @@ export default function AudioLibrary({ refreshKey }) {
     <section className="mt-16 space-y-6 sm:mt-24" aria-labelledby="audio-library">
       {dialogs}
       <div className="space-y-4">
-        <h2 id="audio-library" className="!text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] !tracking-[-0.035em]">Made here before</h2>
+        <h2 id="audio-library" className="!text-h2">Made here before</h2>
         <div className="flex items-center justify-between gap-2">
           <CategoryRail small label="Which sounds" options={STATES} value={filter} onChange={setFilter} />
           <Button className="min-h-[44px] shrink-0 !px-4" aria-pressed={selecting} onClick={() => setSelecting((s) => !s)}>{selecting ? 'Done' : 'Select'}</Button>

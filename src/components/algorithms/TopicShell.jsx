@@ -119,7 +119,7 @@ export default function TopicShell({ slug, title, intro, complexityChip, childre
 
             <header className="mb-10 grid grid-cols-1 items-end gap-x-12 gap-y-8 md:grid-cols-[minmax(0,1fr)_minmax(240px,320px)]">
               <div>
-                <h1 className="text-4xl font-semibold leading-[1.02] tracking-tight sm:text-5xl">
+                <h1 className="text-title xl:text-h1">
                   <span className="mo-vt-title">{displayTitle.slice(0, cut)}<span className="serif-accent text-grad">{displayTitle.slice(cut)}</span></span>
                 </h1>
                 {displayIntro && <p className="mt-5 max-w-[56ch] text-body text-ink-2">{displayIntro}</p>}

@@ -1638,7 +1638,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
 
   const contents = (
     <section aria-labelledby='qr-content'>
-      <h2 id='qr-content' className='mb-4 text-h2 font-semibold text-ink-1'>What it <span className='serif-accent text-grad'>says</span></h2>
+      <h2 id='qr-content' className='mb-4 text-panel font-semibold text-ink-1'>What it <span className='serif-accent text-grad'>says</span></h2>
       <CategoryRail
         label='Kind of content' value={payloadKind} onChange={setPayloadKind} small
         options={PAYLOAD_TYPES.map((key) => ({ key, label: KIND_NAMES[key] || key }))}
@@ -1821,7 +1821,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
 
       <div className='relative mx-auto grid max-w-container grid-cols-1 gap-x-16 gap-y-10 px-4 pb-24 page-top sm:px-6 lg:grid-cols-12 lg:grid-rows-[auto_1fr]'>
       <header className={topTab === '2D Editor' ? 'lg:col-span-7' : 'lg:col-span-12'}>
-        <SplitHeading as='h1' text='Compile a *scannable* QR' className='text-4xl font-semibold leading-[1.02] tracking-tight text-ink-1 sm:text-5xl' />
+        <SplitHeading as='h1' text='Compile a *scannable* QR' className='text-title font-semibold text-ink-1' />
         <p className='mt-3 max-w-xl text-body text-ink-2'>Bend its shapes, colours and pictures as far as you dare. A real reader checks it after every change.</p>
         <div className='mt-7'>
           <CategoryRail label='Ways to make a code' kind='tabs' panelId='qr-studio' value={topTab} onChange={setTopTab} options={STUDIOS} />
@@ -1874,7 +1874,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
               <div id='qr-studio' role='tabpanel' className='min-w-0 space-y-14 lg:col-span-7 lg:row-start-2'>
                 {contents}
                 <section aria-labelledby='qr-style'>
-                  <h2 id='qr-style' className='mb-4 text-h2 font-semibold text-ink-1'>How it <span className='serif-accent text-grad'>looks</span></h2>
+                  <h2 id='qr-style' className='mb-4 text-panel font-semibold text-ink-1'>How it <span className='serif-accent text-grad'>looks</span></h2>
                   <div className='grid grid-cols-3 gap-3 sm:grid-cols-6'>
                     {lookTiles.map((l) => (
                       <Button key={l.name} variant='bare' aria-pressed={wearing === l.name} onClick={() => wear(l)} className='group text-center'>
@@ -1895,7 +1895,7 @@ ${defs}<rect width='${size}' height='${size}' fill='${bgColor}'/>
                   <div id='qr-style-panel' role='tabpanel' key={styleTab} className='mo-rise mt-7 space-y-8'>{styleControls[styleTab]}</div>
                 </section>
                 <section ref={sweepBox} aria-labelledby='qr-damage'>
-                  <h2 id='qr-damage' className='text-h2 font-semibold text-ink-1'>How much can it <span className='serif-accent text-grad'>lose?</span></h2>
+                  <h2 id='qr-damage' className='text-panel font-semibold text-ink-1'>How much can it <span className='serif-accent text-grad'>lose?</span></h2>
                   <div className='mb-7 mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3'>
                     <p className='max-w-md text-body text-ink-2' aria-live='polite'>
                       {safeUpTo == null ? 'Scratching your design and reading it back, level by level.'

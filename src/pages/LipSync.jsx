@@ -157,7 +157,7 @@ export default function LipSync() {
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="relative max-w-6xl mx-auto min-w-0">
         <header className="mb-8">
-          <h1 className="text-[clamp(2.75rem,6.2vw,5rem)] font-semibold leading-[0.98] tracking-tight text-ink-1">
+          <h1 className="text-h1 text-ink-1">
             Make a portrait <span className="serif-accent text-grad">speak</span>
           </h1>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-10 gap-y-3">

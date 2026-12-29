@@ -267,7 +267,7 @@ export default function QRShare() {
           </div>
         ) : err ? (
           <div className='max-w-xl py-10'>
-            <h1 className='text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl'>
+            <h1 className='text-title font-semibold'>
               {err.missing ? <>This code is <span className='serif-accent text-grad'>gone</span></> : <>The code did not <span className='serif-accent text-grad'>load</span></>}
             </h1>
             <p className='mt-4 text-body text-ink-2'>
@@ -295,7 +295,7 @@ export default function QRShare() {
             </div>
 
             <div className='md:col-span-6'>
-              <h1 className='break-words text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl'>{item.title || 'Untitled'}</h1>
+              <h1 className='break-words text-title font-semibold'>{item.title || 'Untitled'}</h1>
               <p className='mt-3 text-body text-ink-2'>Point a phone camera at it. It holds {KIND_NAMES[item.payloadKind] || 'some text'}.</p>
               {!item.pngDataUrl && liveOk && liveScan && (
                 <p className='mo-pop mt-3 flex origin-left items-center gap-2 text-body font-medium text-ink-1'>
