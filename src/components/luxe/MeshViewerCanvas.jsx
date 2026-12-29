@@ -243,7 +243,7 @@ function GltfModel({ url, materialMode, decimation, wireframeOverlay, smoothShad
 // ── ImperativeBridge ─────────────────────────────────────────────────
 // Sits inside the Canvas so it can capture the renderer + camera +
 // controls refs, then exposes them on a ref to the parent.
-function ImperativeBridge({ controlsRef, bridgeRef, onCameraReadyRef }) {
+function ImperativeBridge({ controlsRef, bridgeRef }) {
   const { gl, scene, camera } = useThree()
   useEffect(() => {
     if (!bridgeRef) return

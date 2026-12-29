@@ -55,14 +55,10 @@ const mulberry32 = (a) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
-// World tunables — tweaked so a first-time player crosses ~3 pipes.
+// What stays the same on every difficulty; gravity, flap and gap are in DIFFICULTIES.
 const WORLD = {
-  gravity: 1500,
-  flap: -420,
   maxFall: 720,
   pipeSpeed: 190,
-  pipeGap: 165,
-  pipeInterval: 1.55,
   pipeWidth: 68,
   groundH: 90,
   birdX: 130,

@@ -104,11 +104,11 @@ export function Choice({ label, value, options, onChange, wide, hideLabel }) {
   );
 }
 
-export function Toggle({ label, hint, checked, onChange, disabled }) {
+export function Toggle({ label, hint, checked, onChange }) {
   return (
-    <label className="ed-toggle" data-disabled={disabled || undefined}>
+    <label className="ed-toggle">
       <span><b>{label}</b>{hint && <small>{hint}</small>}</span>
-      <input type="checkbox" role="switch" checked={!!checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" role="switch" checked={!!checked} onChange={(e) => onChange(e.target.checked)} />
       <i aria-hidden="true" />
     </label>
   );
@@ -188,7 +188,7 @@ export function Dialog({ open, onClose, title, children, footer, wide, className
 }
 
 /** Asks before something that can't be undone. */
-export function Confirm({ open, onClose, title, children, action = 'Delete', onConfirm, danger = true }) {
+export function Confirm({ open, onClose, title, children, action = 'Delete', onConfirm }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const close = () => { setError(null); onClose(); };
@@ -197,7 +197,7 @@ export function Confirm({ open, onClose, title, children, action = 'Delete', onC
     try { await onConfirm(); close(); } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
   return (
-    <Dialog open={open} onClose={close} title={title} footer={<><Button onClick={close} data-first>Cancel</Button><Button variant={danger ? 'danger' : 'primary'} loading={busy} onClick={go}>{action}</Button></>}>
+    <Dialog open={open} onClose={close} title={title} footer={<><Button onClick={close} data-first>Cancel</Button><Button variant="danger" loading={busy} onClick={go}>{action}</Button></>}>
       <div className="ed-prose">{children}</div>
       {error && <p role="alert" className="ed-error">{error}</p>}
     </Dialog>

@@ -90,25 +90,16 @@ const HELP = {
   C:           'Cᵢ — concentration of the i-th delayed-neutron precursor group. Six groups (i=1..6) with half-lives from ~55 s down to ~0.2 s.',
   Lambda:     'Λ — prompt neutron generation time. For an RBMK ≈ 10⁻³ s. Sets the pace of prompt-critical transients.',
   beta:       'β — total delayed-neutron fraction, β = Σβᵢ. For U-235 ≈ 0.0065. Reactivity is measured in units of β (dollars).',
-  betai:      'βᵢ — delayed-neutron fraction of group i.',
-  lambdai:    'λᵢ — decay constant of precursor group i.',
-  rho:        'ρ — total reactivity. ρ > 0 → power rises. ρ = β → prompt critical → runaway. ρ in dollars = ρ/β.',
   rho_c:      'ρ_control — rod bank reactivity contribution. Rods in = negative (poison), rods out = positive. The infamous RBMK graphite tip briefly adds POSITIVE reactivity to the bottom of the core when a fully-withdrawn rod is re-inserted — the "positive scram" anomaly.',
   rho_v:      'ρ_void — steam-void reactivity coefficient. RBMK: POSITIVE. More steam → less water → LESS neutron absorption → MORE fission → more heat → more steam. Positive feedback loop.',
   rho_d:      'ρ_Doppler — fuel temperature reactivity. Hotter fuel → broader U-238 absorption resonance → NEGATIVE reactivity. The only fast negative feedback in RBMK. Weak, and outrun by ρ_void on step transients.',
   rho_x:      'ρ_xenon — Xe-135 neutron poison. Absorbs neutrons like a sponge. Builds up from I-135 decay after a shutdown → "xenon pit". Operators lifting rods to fight xenon poisoning is what left Chernobyl with almost no shutdown margin.',
   I:           'I-135 concentration. Fission product with a 6.6-hour half-life; decays to Xe-135.',
   X:           'Xe-135 concentration. Enormous thermal-neutron absorption cross-section (~2.6 million barns). The poison. Decays with a 9.2-hour half-life.',
-  Tf:          'Fuel centreline temperature (°C). UO₂ pellet melts around 2800 °C — the meltdown line.',
-  Tc:          'Coolant temperature (°C). Water boils at 100 °C at 1 atm; at RBMK pressure ~284 °C.',
-  alpha:      'Void fraction α — steam volume / (steam + water). 0 = all water, 1 = dry channel.',
   W:           'W — coolant mass flow (kg/s). Low flow → more boiling → higher α → higher ρ_void.',
   P:           'Reactor thermal power (MW). RBMK-1000 nominal = 3200 MW_th ≈ 1000 MW_e.',
   rodpos:     '0 = rods FULLY INSERTED (max negative reactivity). 100 = FULLY WITHDRAWN. Above 90 % is the danger zone — the graphite displacer at the rod tip briefly adds POSITIVE reactivity when re-inserted. This is what killed Chernobyl on the AZ-5 SCRAM.',
-  duration:   'Total simulated time in seconds. AZ-5 accident timeline was ~50 s from initiation to prompt criticality.',
-  dt:         'Integrator step. RBMK point-kinetics is stiff (β/Λ ~ 6.5); dt = 0.01 s is safe, dt = 0.001 s for sharp SCRAM transients.',
   xenon0:     'Initial Xe-135 relative to equilibrium. 1.0 = steady-state at full power. Post-shutdown reaches ~3× before decaying (the "xenon pit").',
-  az5:        'AZ-5 was the emergency shutdown button on the RBMK control desk. It drops ALL 211 control rods simultaneously. Because of the graphite tip, the FIRST second of insertion added positive reactivity throughout most of the core — igniting prompt criticality. At Chernobyl on 26 Apr 1986 01:23:40, operator Leonid Toptunov pressed AZ-5 to end the test. Within 4 seconds power went from ~200 MW to ~30,000 MW.',
   decay_heat: 'Way–Wigner decay heat law: P(t) / P₀ ≈ 0.066 · [t^-0.2 − (t + T)^-0.2] where T is the operating time. Even after SCRAM, a shut-down RBMK produces ~7 % of nominal power for hours from fission-product decay. This is why Fukushima melted.',
 }
 
@@ -283,7 +274,6 @@ function RectangularReactorGrid({ series, rodPos, tIdx, az5Fired, onEvent }) {
   const canvasRef = useRef(null)
   const stateRef = useRef(null)      // persistent cell + particle state
   const rafRef = useRef(0)
-  const lastRodPosRef = useRef(rodPos)
   const eventCounterRef = useRef(0)
   const scramFlashRef = useRef(0)    // countdown frames for SCRAM banner
 
@@ -447,7 +437,6 @@ function RectangularReactorGrid({ series, rodPos, tIdx, az5Fired, onEvent }) {
           ctx.fillStyle = 'rgba(15,15,20,0.92)'
         }
       }
-      lastRodPosRef.current = rodPos
 
       // Particle system — spawn neutrons proportional to power
       // Each fission ~2.4 free neutrons; we throttle spawn to visual
@@ -563,36 +552,6 @@ function RectangularReactorGrid({ series, rodPos, tIdx, az5Fired, onEvent }) {
       <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%', borderRadius: 12 }} />
     </div>
   )
-}
-
-// Legacy alias so tests referencing ReactorCore still resolve.
-const ReactorCore = RectangularReactorGrid
-
-// Flux → colour: dark → cyan → amber → red → white-hot.
-function fluxColor(f) {
-  const x = Math.max(0, Math.min(1, f / 3))
-  if (x < 0.15) {
-    // dark blue
-    const t = x / 0.15
-    const r = Math.round(6 + t * 6), g = Math.round(10 + t * 30), b = Math.round(20 + t * 80)
-    return `rgb(${r},${g},${b})`
-  } else if (x < 0.4) {
-    const t = (x - 0.15) / 0.25
-    const r = Math.round(12 + t * 20), g = Math.round(40 + t * 160), b = Math.round(100 + t * 130)
-    return `rgb(${r},${g},${b})`
-  } else if (x < 0.65) {
-    const t = (x - 0.4) / 0.25
-    const r = Math.round(32 + t * 220), g = Math.round(200 + t * 40), b = Math.round(230 - t * 200)
-    return `rgb(${r},${g},${b})`
-  } else if (x < 0.85) {
-    const t = (x - 0.65) / 0.2
-    const r = Math.round(252 - t * 20), g = Math.round(240 - t * 160), b = Math.round(30 - t * 20)
-    return `rgb(${r},${g},${b})`
-  } else {
-    const t = Math.min(1, (x - 0.85) / 0.15)
-    const r = Math.round(232 + t * 20), g = Math.round(80 + t * 175), b = Math.round(10 + t * 220)
-    return `rgb(${r},${g},${b})`
-  }
 }
 
 // ─── Chart drawing helpers (canvas 2D) ─────────────────────────
@@ -2113,15 +2072,6 @@ function ChartPanel({ title, color, legend, run, children }) {
 
 function Dot({ c }) {
   return <span className='inline-block w-2 h-2 rounded-full mr-1 align-middle' style={{ background: c }} />
-}
-
-function FluxSwatch({ v, label }) {
-  return (
-    <span className='inline-flex items-center gap-1'>
-      <span className='inline-block w-3 h-3 rounded' style={{ background: fluxColor(v) }} />
-      {label}
-    </span>
-  )
 }
 
 function VerdictBadge({ verdict }) {

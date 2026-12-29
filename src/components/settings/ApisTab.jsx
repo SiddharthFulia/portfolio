@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Segmented, Tag } from 'antd'
 import {
   ApiOutlined, ReloadOutlined, DashboardOutlined, WarningOutlined,
-  BarsOutlined, TableOutlined,
+  BarsOutlined,
 } from '@ant-design/icons'
 import { Button } from '../ui'
 import { apiCatalog, apiUsage } from '../../api/ai'
@@ -115,7 +115,6 @@ export default function ApisTab() {
   const [catStatus, setCatStatus] = useState(0)      // 0 = pending, 200 = ok, other = failed
   const [useStatus, setUseStatus] = useState(0)
   const [catError, setCatError]   = useState(null)
-  const [useError, setUseError]   = useState(null)
   const [loading, setLoading]     = useState(true)
 
   const [view, setView]           = useState('overview')  // 'overview' | 'detail'
@@ -124,14 +123,13 @@ export default function ApisTab() {
 
   const loadAll = useCallback(async () => {
     setLoading(true)
-    setCatError(null); setUseError(null)
+    setCatError(null)
     const [catRes, useRes] = await Promise.all([apiCatalog(), apiUsage({ range: '24h' })])
     setCatalog(catRes.data)
     setCatStatus(catRes.status || (catRes.data ? 200 : 0))
     setCatError(catRes.error)
     setUsage(useRes.data)
     setUseStatus(useRes.status || (useRes.data ? 200 : 0))
-    setUseError(useRes.error)
     setLoading(false)
   }, [])
 

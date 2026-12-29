@@ -31,7 +31,6 @@ export default function TransportBar({
   onSpeed,
   step = 0,
   total = 0,
-  disabled = false,
   reducedMotion = false,
 }) {
   const atStart = step <= 0
@@ -47,7 +46,7 @@ export default function TransportBar({
           size="small"
           className={TAP}
           onClick={onStepBack}
-          disabled={disabled || atStart}
+          disabled={atStart}
           aria-label="Step backward one frame"
         >
           ⏮ Back
@@ -58,7 +57,6 @@ export default function TransportBar({
             size="small"
             className={TAP}
             onClick={onPause}
-            disabled={disabled}
             aria-label="Pause playback"
           >
             ⏸ Pause
@@ -69,7 +67,7 @@ export default function TransportBar({
             size="small"
             className={TAP}
             onClick={onPlay}
-            disabled={disabled || atEnd || reducedMotion || total === 0}
+            disabled={atEnd || reducedMotion || total === 0}
             aria-label={reducedMotion ? 'Autoplay disabled by prefers-reduced-motion' : 'Play through the trace'}
           >
             ▶ Play
@@ -80,7 +78,7 @@ export default function TransportBar({
           size="small"
           className={TAP}
           onClick={onStepForward}
-          disabled={disabled || atEnd}
+          disabled={atEnd}
           aria-label="Step forward one frame"
         >
           ⏭ Forward
@@ -90,7 +88,7 @@ export default function TransportBar({
           size="small"
           className={TAP}
           onClick={onReset}
-          disabled={disabled || atStart}
+          disabled={atStart}
           aria-label="Reset to first frame"
         >
           ⏹ Reset
@@ -106,7 +104,6 @@ export default function TransportBar({
                 key={s.v}
                 type="button"
                 onClick={() => onSpeed?.(s.v)}
-                disabled={disabled}
                 className={`text-[11px] font-bold px-2 py-0.5 rounded border transition-colors ${TAP} ${
                   on
                     ? 'bg-amber-500/20 text-accent border-amber-400/40'
@@ -133,7 +130,7 @@ export default function TransportBar({
             step={1}
             value={Math.min(step, scrubMax)}
             onChange={v => onScrub?.(Number(v))}
-            disabled={disabled || total <= 1}
+            disabled={total <= 1}
             tooltip={{ formatter: v => `Frame ${Number(v) + 1}` }}
             accent="amber"
           />

@@ -68,7 +68,6 @@ function patienceFrames(a) {
   const n = a.length
   const piles = []       // each pile = array of chips (top is last)
   const tails = []       // for binary search: tails[k] = top of pile k
-  const parents = []     // parent[i] = index in a of pointer to previous chip
   const idxAt = []       // idxAt[k] = index (in a) of top of pile k
   const parentOfIdx = new Array(n).fill(-1)
   const frames = []

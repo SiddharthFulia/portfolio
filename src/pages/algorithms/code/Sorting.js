@@ -1,7 +1,5 @@
 // Sorting — Bubble, Counting, Quick, Merge, Radix. All runnable end-to-end.
 
-const SAMPLE = "[5, 2, 8, 1, 9, 3, 7, 4, 6]  // expected sorted [1..9]";
-
 export const CODE = {
   bubble: {
     pseudo: `for i = 0 .. n-2:

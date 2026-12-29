@@ -101,12 +101,6 @@ export function createSentinelSocket({
   connect()
 
   return {
-    sendJson(obj) {
-      if (ws?.readyState !== WebSocket.OPEN) return false
-      ws.send(JSON.stringify(obj))
-      return true
-    },
-
     // Accepts ArrayBuffer | Uint8Array | Blob; frames per §2 with a
     // single concat allocation.
     async sendBinary(header, payload) {

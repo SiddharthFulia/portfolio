@@ -49,7 +49,7 @@ export function readTags(pgn) {
   }
 }
 
-export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
+export default function PgnDatabaseLoader({ onLoad }) {
   // Pending multi-game blob — opens the picker when set.
   const [games, setGames] = useState([])
   const [open, setOpen] = useState(false)
@@ -130,7 +130,6 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
         toast.success(`Saved ${data?.saved ?? rows.length} games to "${collection}"`)
         setBulkOpen(false)
         setOpen(false)
-        onSavedCollection?.(collection)
       }
     } finally {
       setBulkSaving(false)

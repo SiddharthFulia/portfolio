@@ -23,11 +23,11 @@ import { useEffect, useRef } from 'react'
 // ~320px control rail that clips long chip legends. On xl+ the rail
 // takes `minmax(300px, 360px)` — always wide enough to fit
 // two full uppercase chips per row without truncation.
-export function VisualiserSection({ children, className = '' }) {
+export function VisualiserSection({ children }) {
   return (
     <section
       aria-label="Interactive visualiser"
-      className={`grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] gap-4 xl:gap-6 my-6 ${className}`}
+      className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] gap-4 xl:gap-6 my-6"
     >
       {children}
     </section>
@@ -46,28 +46,22 @@ const PANEL_TAP = [
   'max-md:[&_.ant-switch]:after:inset-x-0 max-md:[&_.ant-switch]:after:-inset-y-[11px]',
 ].join(' ')
 
-export function VizPanel({ children, title, legend, className = '' }) {
+export function VizPanel({ children, className = '' }) {
   return (
     <div className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 min-w-0 overflow-hidden ${PANEL_TAP} ${className}`}>
-      {(title || legend) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-ink-1/[0.06]">
-          {title && <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent min-w-0 break-words">{title}</p>}
-          {legend && <div className="text-[10px] font-mono text-ink-3 min-w-0 break-words">{legend}</div>}
-        </div>
-      )}
       {children}
     </div>
   )
 }
 
-export function ControlsPanel({ children, title = 'Controls', className = '' }) {
+export function ControlsPanel({ children }) {
   return (
     // `sticky` sits here and not on the card: .luxe-card sets position:
     // relative, which would win and push the panel over the next section.
-    <aside className={`min-w-0 xl:sticky xl:top-20 xl:self-start ${className}`}>
+    <aside className="min-w-0 xl:sticky xl:top-20 xl:self-start">
       <div className={`luxe-card rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5 space-y-3 min-w-0 overflow-hidden ${PANEL_TAP}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 pb-2 mb-1 border-b border-ink-1/[0.06]">
-          <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent min-w-0 break-words">{title}</p>
+          <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-accent min-w-0 break-words">Controls</p>
           <span className="text-[9px] font-mono uppercase tracking-[0.2em] text-ink-3 whitespace-nowrap">Panel</span>
         </div>
         {children}
@@ -78,9 +72,9 @@ export function ControlsPanel({ children, title = 'Controls', className = '' }) 
 
 /* ── Form primitives ─────────────────────────────────────── */
 
-export function Field({ label, helper, children, className = '' }) {
+export function Field({ label, helper, children }) {
   return (
-    <div className={`space-y-1.5 ${className}`}>
+    <div className="space-y-1.5">
       {label && (
         <label className="block text-[10.5px] font-bold text-ink-1 uppercase tracking-[0.14em]">
           {label}
@@ -137,10 +131,10 @@ const CHIP_TONES = {
 // `max-w-full` + `break-words` fallback: if a single chip ever grows
 // past its container (e.g. a narrow sidebar at 1024px), the label
 // wraps internally instead of clipping under the panel edge.
-export function Chip({ tone = 'gray', children, className = '' }) {
+export function Chip({ tone = 'gray', children }) {
   const t = CHIP_TONES[tone] || CHIP_TONES.gray
   return (
-    <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full border max-w-full break-words ${t} ${className}`}>
+    <span className={`inline-flex items-center gap-1 text-[10px] font-mono font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-full border max-w-full break-words ${t}`}>
       {children}
     </span>
   )
@@ -151,7 +145,7 @@ export function Chip({ tone = 'gray', children, className = '' }) {
 // Auto-scrolls the active row into view when `activeFrame` changes.
 // Used mostly under stack / linked-list / hash-table visualisers where
 // each step has a plain-English "what just happened" line.
-export function OperationLog({ frames = [], activeFrame = 0, maxHeight = 160, className = '' }) {
+export function OperationLog({ frames = [], activeFrame = 0 }) {
   const listRef = useRef(null)
   const rowRefs = useRef({})
 
@@ -170,8 +164,8 @@ export function OperationLog({ frames = [], activeFrame = 0, maxHeight = 160, cl
   return (
     <div
       ref={listRef}
-      className={`rounded-lg border border-line bg-surface-2/70 overflow-y-auto text-[11px] font-mono ${className}`}
-      style={{ maxHeight }}
+      className="rounded-lg border border-line bg-surface-2/70 overflow-y-auto text-[11px] font-mono"
+      style={{ maxHeight: 160 }}
       aria-label="Operation log"
     >
       {frames.map((f, i) => {

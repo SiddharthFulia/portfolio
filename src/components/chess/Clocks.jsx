@@ -64,7 +64,7 @@ const face = (ms) => {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
 
-export function Clock({ clock, color, baseMs, big = false }) {
+export function Clock({ clock, color, baseMs }) {
   const [, tick] = useState(0)
   const running = clock?.side === color
   const ms = timeLeft(clock, color)
@@ -88,9 +88,7 @@ export function Clock({ clock, color, baseMs, big = false }) {
   const danger = ms < 15_000
   return (
     <span
-      className={`gb-clock inline-flex items-center justify-center rounded-lg font-mono font-semibold leading-none transition-[background-color,color,opacity] duration-200 ${
-        big ? 'h-12 min-w-[7rem] px-4 text-2xl' : 'h-9 min-w-[5rem] px-3 text-lg'
-      } ${
+      className={`gb-clock inline-flex items-center justify-center rounded-lg font-mono font-semibold leading-none transition-[background-color,color,opacity] duration-200 h-9 min-w-[5rem] px-3 text-lg ${
         danger ? 'bg-[#e11d48] text-white'
         : running ? 'bg-ink-1 text-bg'
         : 'bg-surface-2 text-ink-2'

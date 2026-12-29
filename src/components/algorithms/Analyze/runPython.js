@@ -75,8 +75,6 @@ export async function ensurePyodide() {
 // call/return/exception events so the transport bar can label them
 // meaningfully. Frames are capped to prevent infinite-loop OOM.
 function buildTracerScript(userCode, maxSteps) {
-  // Indent user code by 4 spaces so we can wrap it in a try / trace block.
-  const indented = userCode.split('\n').map(l => '    ' + l).join('\n')
   return `import sys, json, io, traceback
 
 __frames = []

@@ -236,7 +236,7 @@ export default function BalancedTrees() {
         </p>
       </ExplanationBlock>
 
-      <VisualiserSection title="Same insertions, three trees">
+      <VisualiserSection>
         <VizPanel className="col-span-1 lg:col-span-2">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-lg border border-line bg-surface-2/60 p-3">
@@ -261,7 +261,7 @@ export default function BalancedTrees() {
         </VizPanel>
       </VisualiserSection>
 
-      <VisualiserSection title="Controls">
+      <VisualiserSection>
         <VizPanel>
           <div className="text-xs text-ink-2 leading-relaxed">
             The Play button replays inserts one at a time so you can watch each

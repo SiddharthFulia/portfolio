@@ -301,7 +301,6 @@ export default function Codex() {
               as="h1"
               className="text-h1 font-semibold tracking-tight text-ink-1"
               text={`${PLAYABLE_GAMES.length} games, *engineered from scratch*`}
-              animateOnMount
             />
           </>
         }

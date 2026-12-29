@@ -53,8 +53,6 @@ const mulberry32 = (a) => () => {
 
 const LOGICAL_W = 400
 const LOGICAL_H = 600
-const GRAV = 900
-const JUMP_V = -560
 const SPRING_V = -960
 const ROCKET_V = -720
 const MOVE_SPEED = 280
