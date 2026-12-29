@@ -6,7 +6,7 @@ import { DownloadOutlined } from '@ant-design/icons'
 import { generateImage } from '../../api/ai'
 import { aiError } from '../../lib/aiError'
 import { Result, send } from '../redesign/motion'
-import { Choices } from '../studio/Studio'
+import { Bench, Choices } from '../studio/Studio'
 import { Button } from '../ui'
 
 const PROVIDERS = [
@@ -44,7 +44,7 @@ export default function QuickImage() {
   }
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] lg:gap-12">
+    <Bench deck={(
       <div className="st-stage">
         {image && <img src={image} alt="" aria-hidden className="st-glow" />}
         <div className="st-room">
@@ -77,17 +77,15 @@ export default function QuickImage() {
           </div>
         )}
       </div>
-
-      <div className="min-w-0 space-y-6">
-        <div ref={box}>
-          <label className="st-label" htmlFor="quick-prompt">Describe the picture</label>
-          <Input.TextArea id="quick-prompt" className="mt-2.5" value={prompt} onChange={(e) => setPrompt(e.target.value)}
-            autoSize={{ minRows: 4, maxRows: 9 }} placeholder="A city at sunset, neon signs, wet streets"
-            onPressEnter={(e) => { if (!e.shiftKey && !loading) { e.preventDefault(); generate() } }} />
-        </div>
-        <Choices label="Model" options={PROVIDERS} value={provider} onChange={setProvider} />
-        <Button variant="primary" className="st-go" loading={loading} onClick={generate}>{loading ? 'Drawing' : 'Make the picture'}</Button>
+    )}>
+      <div ref={box}>
+        <label className="st-label" htmlFor="quick-prompt">Describe the picture</label>
+        <Input.TextArea id="quick-prompt" className="mt-2.5" value={prompt} onChange={(e) => setPrompt(e.target.value)}
+          autoSize={{ minRows: 4, maxRows: 9 }} placeholder="A city at sunset, neon signs, wet streets"
+          onPressEnter={(e) => { if (!e.shiftKey && !loading) { e.preventDefault(); generate() } }} />
       </div>
-    </div>
+      <Choices label="Model" options={PROVIDERS} value={provider} onChange={setProvider} />
+      <Button variant="primary" className="st-go" loading={loading} onClick={generate}>{loading ? 'Drawing' : 'Make the picture'}</Button>
+    </Bench>
   )
 }

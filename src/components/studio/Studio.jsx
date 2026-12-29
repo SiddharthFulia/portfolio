@@ -3,11 +3,15 @@
 //
 //   <Studio hues={[…]}> <Heading title="Fix a photo, *or make one*" intro="…" /> … </Studio>
 //   <Choices label="Model" value={id} onChange={setId} options={[{ value, label, side, text }]} />
+//   <Dial label="Length" min={3} max={30} value={n} show="10 s" onChange={setN} />
 //   <More label="Fine tuning" note="20 steps">…</More>
+//   <Bench deck={…}> the settings </Bench>
 import { useId } from 'react'
 import { ConfigProvider } from 'antd'
+import { play, still } from '../redesign/motion'
 import SplitHeading from '../redesign/motion/SplitHeading'
 import AmbientBackdrop from '../redesign/ui/AmbientBackdrop'
+import { Slider } from '../ui'
 import './studio.css'
 
 // antd brings its own font and small fields; the pop-ups follow this as well.
@@ -37,6 +41,27 @@ export function Heading({ title, intro }) {
   )
 }
 
+/** What is worked on, beside the settings for it. It stays in view next to a long
+    form; on a phone it comes first. */
+export function Bench({ deck, deckRef, children }) {
+  return (
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.22fr)_minmax(0,1fr)] lg:gap-12">
+      <div ref={deckRef} className="min-w-0 lg:sticky lg:top-24">{deck}</div>
+      <div className="min-w-0 space-y-6">{children}</div>
+    </div>
+  )
+}
+
+/** On a phone the main button is far below what it changes. */
+export function bringUp(el) {
+  const { top } = el.getBoundingClientRect()
+  if (top < 60) window.scrollBy({ top: top - 100, behavior: still() ? 'instant' : 'smooth' })
+}
+
+/** Something is missing here. */
+export const nudge = (el) =>
+  play(el, [{ translate: '0' }, { translate: '-6px' }, { translate: '5px' }, { translate: '-3px' }, { translate: '0' }], { duration: 320, id: 'nudge' })
+
 /** One of a few. The chosen row opens and shows its text. */
 export function Choices({ label, value, onChange, options, disabled }) {
   const name = useId()
@@ -52,6 +77,19 @@ export function Choices({ label, value, onChange, options, disabled }) {
           {o.text && <p><span><span>{o.text}</span></span></p>}
         </label>
       ))}
+    </div>
+  )
+}
+
+/** A slider with its name and what it is set to. */
+export function Dial({ label, value, show = value, ...slider }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="st-label">{label}</span>
+        <span className="text-sm tabular-nums text-ink-2">{show}</span>
+      </div>
+      <Slider {...slider} value={value} tooltip={{ open: false }} ariaLabelForHandle={label} />
     </div>
   )
 }
