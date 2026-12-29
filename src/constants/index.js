@@ -403,11 +403,11 @@ export const projects = [
     },
     {
         name: 'gaussian-splat-cache',
-        description: 'CDN-friendly cache layer for .splat / .ply Gaussian Splat assets. Tile streaming, LOD selection, and ETag-aware invalidation.',
+        description: 'Express cache for Gaussian splat files. Fetches from Hugging Face, S3 or HTTP on first request, then streams byte ranges from disk.',
         link: 'https://github.com/SiddharthFulia/gaussian-splat-cache',
         linkLabel: 'GitHub',
         tag: '3D · OSS',
-        stack: ['Splats', 'Tile streaming', 'LOD'],
+        stack: ['Express', 'HTTP Range', 'Disk cache'],
     },
     {
         name: 'splat-trimmer',
