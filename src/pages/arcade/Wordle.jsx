@@ -24,6 +24,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Delete } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import NewBest from '../../components/arcade/NewBest'
+import { Button } from '../../components/ui'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { ANSWERS, VALID_GUESSES, VALID_GUESS_COUNT } from './wordleWords'
@@ -176,7 +178,8 @@ export default function Wordle() {
   const [flippingRow, setFlippingRow] = useState(-1)
   const sfxRef = useRef(getSfx())
   const flipTimer = useRef(0)
-  useEffect(() => () => clearTimeout(flipTimer.current), [])
+  const flashTimer = useRef(0)
+  useEffect(() => () => { clearTimeout(flipTimer.current); clearTimeout(flashTimer.current) }, [])
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => {
@@ -189,8 +192,9 @@ export default function Wordle() {
   const showFlash = useCallback((text) => {
     setFlash({ text, id: Date.now() })
     setShake(true)
+    clearTimeout(flashTimer.current)
     setTimeout(() => setShake(false), 500)
-    setTimeout(() => setFlash(null), 1400)
+    flashTimer.current = setTimeout(() => setFlash(null), 1800)
   }, [])
 
   const submit = useCallback(() => {
@@ -313,6 +317,8 @@ export default function Wordle() {
     } catch (_) { /* clipboard blocked */ }
   }
 
+  const over = status === 'won' || status === 'over'
+
   return (
     <GameShell
       title="Wordle"
@@ -353,28 +359,13 @@ export default function Wordle() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <div className="flex flex-col items-center gap-4 sm:gap-6 p-3 sm:p-6">
-        {/* Toggle rail */}
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => setHardMode((v) => !v)}
-            disabled={history.length > 0}
-            aria-pressed={hardMode}
-            title={history.length > 0 ? 'Cannot switch mid-game' : ''}
-            className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-lg font-semibold border transition ${hardMode ? 'bg-rose-500 text-black border-rose-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'} disabled:opacity-40 disabled:cursor-not-allowed`}
-          >
-            Hard mode: {hardMode ? 'on' : 'off'}
-          </button>
-          <button
-            type="button"
-            onClick={giveUp}
-            disabled={status !== 'playing' || flippingRow >= 0}
-            className="min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-lg font-semibold border bg-white/5 text-ink-1/70 border-line hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            Give up
-          </button>
-        </div>
+      <div className="flex flex-col items-center gap-2 px-1 py-2 sm:gap-3 sm:p-5">
+        {/* What a guess was refused for. The line has its own place, so it never
+            covers a button or a letter. */}
+        <p role="status" className="grid h-8 place-items-center text-center text-sm text-ink-2">
+          {flash ? <span key={flash.id} className="wordle-flash rounded-full bg-ink-1 px-4 py-1.5 font-semibold text-bg">{flash.text}</span>
+            : history.length === 0 && status === 'playing' ? `Guess the five-letter word in ${ROWS} tries.` : null}
+        </p>
 
         {/* Board */}
         <div
@@ -413,68 +404,51 @@ export default function Wordle() {
               )
             })}
           </div>
-
-          {flash && (
-            <div
-              key={flash.id}
-              className="absolute left-1/2 -top-8 -translate-x-1/2 whitespace-nowrap"
-              style={{ animation: 'wordle-flash 1.4s ease-out forwards' }}
-            >
-              <div className="px-3 py-1.5 rounded-full bg-white text-black font-semibold text-xs shadow-lg">
-                {flash.text}
-              </div>
-            </div>
-          )}
         </div>
 
-        {/* Result panel */}
-        {(status === 'won' || status === 'over') && (
-          <div className="flex flex-col items-center gap-3 mt-2">
-            <div className="text-2xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
-              {status === 'won' ? `Nailed it in ${history.length}` : 'Answer was'}
+        {over ? (
+          <div className="mt-3 flex flex-col items-center gap-3 px-3 text-center">
+            <NewBest row />
+            <div role="status">
+              <h2 className={`font-poppins text-3xl font-black ${status === 'won' ? 'text-grad' : 'text-ink-1'}`}>{status === 'won' ? `Got it in ${history.length}` : answer.toUpperCase()}</h2>
+              <p className="mt-1 text-ink-2">{status === 'won' ? `${streak} in a row` : 'was the word. Your streak starts again.'}</p>
             </div>
-            <div className="text-ink-1/80 font-mono text-lg tracking-widest uppercase">
-              {answer}
-            </div>
-            <pre className="text-xs text-ink-1/70 leading-5 font-mono bg-white/5 border border-line rounded-lg p-3 max-w-full overflow-x-auto">
-{shareText}
-            </pre>
-            <div className="flex gap-2">
-              <button
-                onClick={doShare}
-                className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-sm"
-              >
-                {copied ? 'Copied!' : 'Share result'}
-              </button>
-              <button
-                onClick={reset}
-                className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold text-sm"
-              >
-                New word
-              </button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="primary" size="large" className="!min-h-[48px] min-w-[10rem] !font-bold" onClick={reset}>New word</Button>
+              <Button size="large" className="!min-h-[48px]" onClick={doShare}>{copied ? 'Copied' : 'Share result'}</Button>
             </div>
           </div>
-        )}
-
-        {/* On-screen keyboard */}
-        <div className="w-full max-w-md flex flex-col gap-1.5 mt-2">
-          {KEYBOARD_ROWS.map((row, i) => (
-            <div key={i} className="flex gap-1 sm:gap-1.5 justify-center">
-              {row.map((k) => (
-                <Key
-                  key={k}
-                  label={k}
-                  onPress={() => {
-                    if (k === 'ENTER') submit()
-                    else if (k === 'BACK') backspace()
-                    else type(k)
-                  }}
-                  state={kbdState[k]}
-                />
+        ) : (
+          <>
+            {/* The keys touch each other: the gaps between them are drawn inside
+                the buttons, so there is no spot that does nothing. */}
+            <div className="mt-1 flex w-full max-w-lg touch-manipulation flex-col sm:mt-2">
+              {KEYBOARD_ROWS.map((row, i) => (
+                <div key={i} className="flex justify-center">
+                  {row.map((k) => (
+                    <Key
+                      key={k}
+                      label={k}
+                      onPress={() => {
+                        if (k === 'ENTER') submit()
+                        else if (k === 'BACK') backspace()
+                        else type(k)
+                      }}
+                      state={kbdState[k]}
+                    />
+                  ))}
+                </div>
               ))}
             </div>
-          ))}
-        </div>
+
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              <Button className="!min-h-[44px]" variant={hardMode ? 'tonal' : 'secondary'} onClick={() => setHardMode((v) => !v)} disabled={history.length > 0} aria-pressed={hardMode} title={history.length > 0 ? 'Only before the first guess' : undefined}>
+                Hard mode: {hardMode ? 'on' : 'off'}
+              </Button>
+              <Button className="!min-h-[44px]" onClick={giveUp} disabled={flippingRow >= 0}>Give up</Button>
+            </div>
+          </>
+        )}
       </div>
 
       {confetti && <WordleConfetti onDone={() => setConfetti(false)} />}
@@ -486,12 +460,14 @@ export default function Wordle() {
           30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
           40%, 60%      { transform: translate3d(4px, 0, 0); }
         }
+        .wordle-flash { animation: wordle-flash 1.8s ease-out forwards; }
         @keyframes wordle-flash {
-          0%   { opacity: 0; transform: translate(-50%, 10px); }
-          10%  { opacity: 1; transform: translate(-50%, 0); }
-          80%  { opacity: 1; }
-          100% { opacity: 0; transform: translate(-50%, -6px); }
+          0%   { opacity: 0; transform: translateY(6px); }
+          8%   { opacity: 1; transform: none; }
+          85%  { opacity: 1; }
+          100% { opacity: 0; }
         }
+        @media (prefers-reduced-motion: reduce) { .wordle-flash { animation: none; } }
         @keyframes wordle-pop {
           0%   { transform: scale(.85); }
           40%  { transform: scale(1.08); }
