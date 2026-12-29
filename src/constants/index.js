@@ -370,11 +370,11 @@ export const projects = [
     },
     {
         name: 'kinetic-text-ffmpeg',
-        description: 'Kinetic typography rendered entirely in FFmpeg. Timed word reveals, easing, and per-syllable highlights via drawtext + expressions.',
+        description: 'Kinetic typography rendered entirely in FFmpeg. Timed text that slides and fades in with easing, from JSON to drawtext expressions.',
         link: 'https://github.com/SiddharthFulia/kinetic-text-ffmpeg',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
-        stack: ['drawtext', 'Easing', 'Per-syllable'],
+        stack: ['drawtext', 'Easing', 'JSON spec'],
     },
     {
         name: 'webcodecs-mp4-stitcher',
