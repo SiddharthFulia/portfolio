@@ -4,6 +4,8 @@ import { notice } from '../lib/notice'
 import { DeleteOutlined, CheckOutlined, AppstoreOutlined, ReloadOutlined, CheckSquareOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
 import EmptyState from './redesign/studio/EmptyState'
+import CategoryRail from './redesign/ui/CategoryRail'
+import CountRoll from './redesign/ui/CountRoll'
 import { Button } from './ui'
 
 const PAGE_SIZE_OPTIONS = ['10', '20', '30', '50', '100']
@@ -173,7 +175,7 @@ export default function StudioLibrary({
       <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
         <h2 className="text-xs uppercase tracking-wider text-ink-3 flex items-center gap-2">
           <AppstoreOutlined /> {title || 'Library'}
-          <span className="text-[10px] font-mono text-ink-3">({data.total})</span>
+          <CountRoll value={data.total} className="text-ink-2" />
         </h2>
         <div className="flex items-center gap-2 flex-wrap">
           <button onClick={() => setInternalReload(n => n + 1)}
@@ -214,21 +216,14 @@ export default function StudioLibrary({
       </div>
 
       {statuses.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap mb-3">
-          {statuses.map(v => {
-            const active = filter === v
-            return (
-              <button key={v} onClick={() => { setFilter(v); setPage(1) }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] max-md:min-h-[44px] text-[11px] rounded-lg border transition-colors ${
-                  active
-                    ? 'bg-accent/10 text-accent border-accent/40'
-                    : 'bg-surface-2/60 hover:bg-surface-2 text-ink-2 border-transparent hover:border-line-strong'
-                }`}>
-                <span className="capitalize">{v}</span>
-              </button>
-            )
-          })}
-        </div>
+        <CategoryRail
+          small
+          className="mb-4"
+          label="Status"
+          options={statuses.map(v => ({ key: v, label: v[0].toUpperCase() + v.slice(1), hue: v === 'failed' ? 'var(--rose)' : undefined }))}
+          value={filter}
+          onChange={(v) => { setFilter(v); setPage(1) }}
+        />
       )}
 
       {loadError && !loading && data.items.length > 0 && (
