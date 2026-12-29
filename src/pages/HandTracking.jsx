@@ -10,6 +10,7 @@ import { FILTERS, GESTURE_DEFAULTS, FAMILY_ORDER, FAMILY_LABELS } from '../compo
 import { cssVar, onThemeChange } from '../components/redesign/theme'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
+import { Result } from '../components/redesign/motion'
 import CameraPermission from '../components/vision/CameraPermission'
 
 // Hand-tracking page. MediaPipe HandLandmarker runs in WebAssembly on
@@ -650,7 +651,7 @@ export default function HandTracking() {
             hidden on touch devices since pointer-by-finger is pointless
             on a touchscreen. On phone the row scrolls horizontally
             instead of wrapping so the chips stay one neat strip. */}
-        <div className="flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 mb-4
+        <div data-mo-tabs className="flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 mb-4
                         overflow-x-auto -mx-1 px-1 pb-1
                         snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {[
@@ -662,7 +663,7 @@ export default function HandTracking() {
           ].map(m => {
             const active = mode === m.id
             return (
-              <button key={m.id} onClick={() => setMode(m.id)}
+              <button key={m.id} onClick={() => setMode(m.id)} aria-pressed={active}
                 className={`shrink-0 snap-start inline-flex items-center gap-1.5
                             px-3 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0
                             rounded-lg text-[11px] sm:text-xs font-bold
@@ -705,7 +706,7 @@ export default function HandTracking() {
             existing video element stays mounted so flipping back to other
             modes is instant. */}
         {mode === 'laser' && (
-          <div className="relative rounded-lg overflow-hidden border border-emerald-500/40 bg-bg"
+          <div className="mo-rise relative rounded-lg overflow-hidden border border-emerald-500/40 bg-bg"
             style={{ aspectRatio: '16 / 10' }}>
             <iframe
               title="Laser Hands AR"
@@ -736,6 +737,7 @@ export default function HandTracking() {
             prompt and cut off its Start button. */}
         <div className={`relative rounded-lg overflow-hidden border border-line bg-bg ${running ? '' : 'min-h-[28rem]'}`}
           style={{ aspectRatio: '4 / 3', display: mode === 'laser' ? 'none' : 'block' }}>
+          <Result on={running} how="shutter">
           <video ref={videoRef}
             className="absolute inset-0 w-full h-full block object-cover"
             style={{
@@ -745,6 +747,7 @@ export default function HandTracking() {
               transition: 'opacity 200ms',
             }}
             playsInline muted />
+          </Result>
           {/* Whiteboard background — visible only when the video is hidden */}
           {mode === 'draw' && whiteboard && (
             <div className="absolute inset-0 bg-bg" />
@@ -821,7 +824,7 @@ export default function HandTracking() {
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Mode-specific tool panel */}
           {mode === 'draw' && (
-            <div className="glass-surface rounded-card p-3">
+            <div key="draw" className="mo-rise glass-surface rounded-card p-3">
               <div className="text-[10px] uppercase tracking-wider text-ink-3 font-bold mb-2 flex items-center justify-between">
                 <span>Drawing — pinch index + thumb to draw</span>
                 <button onClick={() => setWhiteboard(w => !w)}
@@ -860,15 +863,15 @@ export default function HandTracking() {
 
           {/* Cursor mode — pick a cursor style */}
           {mode === 'cursor' && (
-            <div className="glass-surface rounded-card p-3">
+            <div key="cursor" className="mo-rise glass-surface rounded-card p-3">
               <div className="text-[10px] uppercase tracking-wider text-ink-3 font-bold mb-2 inline-flex items-center gap-1.5">
                 <AimOutlined /> Cursor — pick a style
               </div>
-              <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+              <div data-mo-tabs="frame" className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
                 {CURSORS.map(c => {
                   const active = cursorStyle === c.id
                   return (
-                    <button key={c.id} onClick={() => setCursorStyle(c.id)}
+                    <button key={c.id} onClick={() => setCursorStyle(c.id)} aria-pressed={active}
                       className={`flex flex-col items-center justify-center gap-1 p-2 rounded-lg
                                   border-2 transition-colors ${
                         active
@@ -891,12 +894,12 @@ export default function HandTracking() {
           {/* Filters mode — gesture map + a chip strip for the full catalog.
               Auto mode lets gestures choose; clicking a chip locks in a pick. */}
           {mode === 'filters' && (
-            <div className="glass-surface rounded-card p-3 sm:col-span-2">
+            <div key="filters" className="mo-rise glass-surface rounded-card p-3 sm:col-span-2">
               <div className="text-[10px] uppercase tracking-wider text-ink-3 font-bold mb-2 flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5"><BgColorsOutlined /> Filters — {userPickedFilter ? 'manual pick' : 'gesture-driven (Auto)'}</span>
                 <div className="flex items-center gap-1.5">
                   {activeFilter && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded
+                    <span key={activeFilter} className="mo-pop text-[10px] font-mono px-1.5 py-0.5 rounded
                                      bg-cyan-500/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-cyan-500/40">
                       gesture: {activeFilter}
                     </span>
@@ -925,7 +928,7 @@ export default function HandTracking() {
                   const on = !userPickedFilter && activeFilter === g.id
                   return (
                     <div key={g.id}
-                      className={`p-2 rounded-lg border ${
+                      className={`p-2 rounded-lg border transition-colors ${
                         on
                           ? 'border-cyan-400 bg-cyan-500/10'
                           : 'border-line bg-surface-1/40'
@@ -1001,7 +1004,7 @@ export default function HandTracking() {
 
           {/* View mode — small instruction card */}
           {mode === 'view' && (
-            <div className="glass-surface rounded-card p-3">
+            <div key="view" className="mo-rise glass-surface rounded-card p-3">
               <div className="text-[10px] uppercase tracking-wider text-ink-3 font-bold mb-2 inline-flex items-center gap-1.5">
                 <EyeOutlined /> Skeleton view
               </div>
