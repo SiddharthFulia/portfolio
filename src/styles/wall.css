@@ -1,0 +1,108 @@
+/* The library of 3D models: a wall of the models themselves. --hue is the
+   colour of a model and lights the wall behind it. */
+.wall-title { font-size: clamp(1.7rem, 3vw, 2.5rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; }
+
+.wall { --gap: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.wall > li { min-width: 0; min-height: 0; aspect-ratio: 100 / 112; contain-intrinsic-block-size: auto 0px; --hue: #8d84b4; }
+/* The newest one is the large one, the others flow around it. */
+.wall > li:first-child { grid-column: span 2; grid-row: span 2; align-self: stretch; }
+@media (min-width: 720px) { .wall { --gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1140px) { .wall { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.wall-tile.sid-btn { position: relative; display: block; width: 100%; height: 100% !important; padding: 0 !important; overflow: hidden; border: 0 !important; border-radius: 22px !important; text-align: left; white-space: normal; color: rgb(var(--ink-1-c)) !important; background: radial-gradient(76% 66% at 50% 40%, color-mix(in oklab, var(--hue) 52%, #1c1426), color-mix(in oklab, var(--hue) 20%, #16101f) 62%, color-mix(in oklab, var(--hue) 9%, #100c18)) !important; }
+[data-theme="light"] .wall-tile.sid-btn { background: radial-gradient(76% 66% at 50% 40%, color-mix(in oklab, var(--hue) 16%, #fffaf5), color-mix(in oklab, var(--hue) 32%, #fbeee4) 66%, color-mix(in oklab, var(--hue) 44%, #f3dfd2)) !important; }
+/* The light on the floor it stands on */
+.wall-tile.sid-btn::after { content: ""; position: absolute; left: 6%; right: 6%; top: 62%; height: 26%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in oklab, var(--hue) 45%, #ffd9b8), transparent); opacity: 0.3; pointer-events: none; }
+[data-theme="light"] .wall-tile.sid-btn::after { background: radial-gradient(closest-side, #fff, transparent); opacity: 0.8; }
+
+.wall-view { position: absolute; inset: 0 0 auto; aspect-ratio: 1; z-index: 1; display: grid; place-items: center; }
+.wall-view > * { grid-area: 1 / 1; }
+.wall-view > img, .wall-view > canvas { display: block; width: 100%; height: 100%; }
+/* The shadow fades out before the words. */
+.wall-view > :is(.wall-still, canvas) { -webkit-mask-image: linear-gradient(#000 80%, transparent 95%); mask-image: linear-gradient(#000 80%, transparent 95%); }
+.wall-still { object-fit: contain; animation: wall-in 520ms var(--ease-out) backwards; }
+@keyframes wall-in { from { opacity: 0; transform: translateY(6%) scale(0.94); } }
+.wall-view > canvas { opacity: 0; transition: opacity 260ms; }
+.wall-view[data-spin] > canvas { opacity: 1; }
+.wall-view[data-spin] > .wall-still { visibility: hidden; transition: visibility 0s 260ms; }
+.wall-photo { object-fit: cover; -webkit-mask-image: linear-gradient(#000 44%, transparent 82%); mask-image: linear-gradient(#000 44%, transparent 82%); }
+/* These have more to say, so what stands above the words moves up a little. */
+.wall-tile:not([data-state="completed"]) .wall-view { transform: translateY(-7%) scale(0.88); }
+
+.wall-mark { width: 40%; height: 40%; color: color-mix(in oklab, var(--hue) 60%, rgb(var(--ink-1-c))); opacity: 0.8; }
+.wall-mark[data-state="coming"] { opacity: 0.28; }
+.wall-mark[data-state="failed"] { color: var(--rose); }
+.wall-mark[data-state="processing"] { color: var(--accent); }
+
+.wall-tile span { white-space: normal !important; }
+.wall-words { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: grid; gap: 3px; padding: 0 16px 14px; }
+.wall-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 16px; font-weight: 600; line-height: 1.25; }
+.wall-maker, .wall-state { font-size: 14px; font-weight: 500; line-height: 1.35; color: rgb(var(--ink-2-c)); }
+.wall-state { display: grid; gap: 6px; }
+.wall-bar { position: relative; display: block; height: 6px; overflow: hidden; border-radius: 9px; background: rgb(var(--ink-1-c) / 0.16); }
+.wall-bar > div { height: 100%; }
+/* It works, but does not say how far it is. */
+.wall-bar[data-open]::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: inherit; background: var(--accent); animation: wall-bar 1600ms ease-in-out infinite alternate; }
+@keyframes wall-bar { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
+.wall > li:first-child .wall-words { padding: 0 26px 22px; }
+.wall > li:first-child .wall-name { font-size: clamp(18px, 2vw, 26px); letter-spacing: -0.01em; }
+.wall > li:first-child .wall-maker, .wall > li:first-child .wall-state { font-size: 16px; }
+@media (max-width: 719px) {
+  .wall-tile.sid-btn { border-radius: 18px !important; }
+  .wall-words { padding: 0 12px 11px; }
+  .wall-name { font-size: 15px; line-height: 1.2; }
+  .wall > li:not(:first-child) .wall-maker { display: none; }
+  .wall > li:not(:first-child) .wall-tile:not([data-state="completed"]) .wall-name { -webkit-line-clamp: 1; }
+  .wall > li:not(:first-child) .wall-tile:not([data-state="completed"]) .wall-view { transform: translateY(-13%) scale(0.7); }
+  .wall > li:first-child .wall-words { padding: 0 18px 16px; }
+}
+.wall > .al-bone { border-radius: 22px; }
+.wall-bones { display: grid; align-content: end; gap: 8px; height: 100%; padding: 16px; }
+
+/* Nothing on it yet */
+.wall-empty { display: grid; align-items: center; gap: 20px 48px; }
+.wall-one { list-style: none; width: min(100%, 440px); }
+.wall-one > li { aspect-ratio: 1; }
+.wall-one .wall-words { display: none; }
+.wall-empty h2 { font-size: clamp(1.9rem, 4vw, 3.2rem); font-weight: 800; line-height: 1.04; letter-spacing: -0.02em; }
+.wall-empty p { max-width: 34ch; margin: 14px 0 24px; font-size: 18px; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+@media (min-width: 860px) { .wall-empty { grid-template-columns: 440px 1fr; } }
+
+/* ── One model, large ──────────────────────────────────────────────── */
+.room { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: clamp(0px, 3vw, 40px); background: rgb(6 5 10 / 0.82); color: rgb(var(--ink-1-c)); }
+.room-panel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 360px; width: min(1320px, 100%); height: min(820px, 100%); overflow: hidden; border-radius: 26px; background: rgb(var(--surface-1-c)); box-shadow: 0 0 0 1px var(--line-strong), 0 40px 120px rgb(0 0 0 / 0.5); outline: none; }
+.room-stage.sight-stage { border-radius: 0; height: 100%; }
+.room-poster { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: contain; pointer-events: none; transition: opacity 320ms, visibility 0s 320ms; }
+.room-poster[data-gone] { opacity: 0; visibility: hidden; }
+.room-wait { position: absolute; inset: 0; display: grid; place-items: center; }
+.room-wait > * { grid-area: 1 / 1; }
+.room-wait img { width: 100%; height: 100%; object-fit: contain; opacity: 0.45; }
+.room-wait .room-block { width: 78%; height: 78%; opacity: 1; -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); }
+.room-wait .wall-mark { width: min(38%, 240px); height: auto; }
+.room-words { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 76px 28px 20px; }
+.room-words h2 { font-size: clamp(1.5rem, 2.2vw, 2rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.room-words h2 + p { margin-top: 12px; font-size: 16px; line-height: 1.5; color: rgb(var(--ink-2-c)); }
+.room-close.sid-btn { position: absolute !important; top: 14px; right: 14px; z-index: 5; }
+.room-stage > .right-3 { right: 14px; top: 14px; }
+.room-delete.sid-btn { align-self: flex-start; height: 44px !important; margin: auto 0 0 -12px; padding: 0 12px !important; font-size: 15px; }
+.room-delete.sid-btn:hover { color: var(--rose) !important; }
+.room-facts { display: grid; gap: 9px; padding: 10px 0 18px; font-size: 15px; line-height: 1.4; }
+.room-facts > div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 12px; }
+.room-facts dt { color: rgb(var(--ink-2-c)); }
+.room-facts dd { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.room-facts a { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 859px) {
+  .room { padding: 0; }
+  .room-panel { display: block; height: 100%; overflow-y: auto; overscroll-behavior: contain; border-radius: 0; }
+  .room-stage.sight-stage { height: 62vh; height: 62svh; min-height: 330px; }
+  .room-words { overflow: visible; padding: 22px 20px 20px; }
+  .room-delete.sid-btn { margin-top: 14px; }
+  /* The cross takes the corner the tools have otherwise, and stays there. */
+  .room-close.sid-btn { position: fixed !important; }
+  .room-stage > .right-3 { right: 66px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wall-still, .wall-bar[data-open]::after { animation: none; }
+  .wall-view > canvas, .room-poster { transition: none; }
+}

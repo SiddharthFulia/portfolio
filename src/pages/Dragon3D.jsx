@@ -2,7 +2,7 @@
 // (PromptToThree), a model from the 5090 (PromptToMesh), every model made so
 // far (MeshLibrary), your own file (MeshVisualize), the island that used to
 // open the site, and a Spline scene.
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useRef, useState } from 'react'
 import GestureHint from '../components/ui/GestureHint'
 import useQueryState from '../hooks/useQueryState'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -63,7 +63,8 @@ export default function Dragon3D() {
   // Kept in the address, so a refresh or a shared link opens the same tab.
   const [tab, setTab] = useQueryState('tab', 'generate', { allowed: TABS.map((t) => t.key) })
   // A model picked in the library opens in the Model tab, which has the viewer.
-  const [presetGlbUrl, setPresetGlbUrl] = useState('')
+  const [preset, setPreset] = useState(null)
+  const clearPreset = useCallback(() => setPreset(null), [])
   const active = TABS.find((t) => t.key === tab) || TABS[0]
   // A tab stays as you left it once it was open.
   const opened = useRef(new Set())
@@ -71,14 +72,14 @@ export default function Dragon3D() {
 
   const onPickFromLibrary = (row) => {
     if (!row?.glbUrl) return
-    setPresetGlbUrl(row.glbUrl)
+    setPreset(row)
     setTab('5090')
   }
 
   const views = {
     generate: () => <PromptToThree />,
-    5090: () => <PromptToMesh presetGlbUrl={presetGlbUrl} clearPreset={() => setPresetGlbUrl('')} />,
-    library: () => <MeshLibrary onPickRow={onPickFromLibrary} />,
+    5090: () => <PromptToMesh presetGlbUrl={preset?.glbUrl} presetMaker={preset?.model} clearPreset={clearPreset} />,
+    library: () => <MeshLibrary shown={active.key === 'library'} onPickRow={onPickFromLibrary} onMake={() => setTab('5090')} />,
     visualize: () => <MeshVisualize />,
     island: () => <div className="sight-card overflow-hidden"><IslandFlyScene heightClass="h-[72vh]" /></div>,
     showcase: () => <Showcase />,
