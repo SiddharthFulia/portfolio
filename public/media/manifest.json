@@ -39,14 +39,6 @@
     },
     "video": "/media/ai.webm"
   },
-  "ai-studio": {
-    "title": "AI Studio",
-    "poster": {
-      "dark": "/media/ai-studio.dark.webp",
-      "light": "/media/ai-studio.light.webp"
-    },
-    "video": "/media/ai-studio.webm"
-  },
   "ai-video": {
     "title": "AI Video Studio",
     "poster": {
