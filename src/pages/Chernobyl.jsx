@@ -27,6 +27,7 @@ import katex from 'katex'
 import useQueryState from '../hooks/useQueryState'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import { Arrive, Draw, Result, Roll, play } from '../components/redesign/motion'
 import CoreChannelMap from '../components/chernobyl/CoreChannelMap'
 import InstrumentCluster from '../components/chernobyl/InstrumentCluster'
 import ScramButton from '../components/chernobyl/ScramButton'
@@ -924,6 +925,7 @@ function MaterialAccountingPanel({ series, last }) {
       </div>
 
       <div className='mt-4 grid grid-cols-1 md:grid-cols-2 gap-3'>
+        <Draw>
         <div>
           <p className='eyebrow-mono font-bold mb-1 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[11px]'>Radiation output (dose rate @ 1 m, log scale)</p>
           <DoseBar label='α'   sv={doseAlpha}   c='#fbbf24' help='Alpha — Helium nuclei. Stopped by paper. Deadly if inhaled/ingested.' />
@@ -935,6 +937,7 @@ function MaterialAccountingPanel({ series, last }) {
             <span className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'> Lethal dose (LD-50) is 4.5 Sv acute whole-body.</span>
           </p>
         </div>
+        </Draw>
         <div>
           <p className='eyebrow-mono font-bold mb-1 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-[11px]'>Energy accounting</p>
           <div className='text-[11px] leading-snug text-fg-muted space-y-1'>
@@ -974,7 +977,7 @@ function DoseBar({ label, sv, c, help }) {
         <span style={{ color: `color-mix(in srgb, ${c} 55%, rgb(var(--ink-1-c)))` }}>{sv.toFixed(4)} Sv/h</span>
       </div>
       <div className='w-full h-1.5 bg-ink-1/10 rounded overflow-hidden mt-0.5'>
-        <div className='h-full' style={{ width: `${pct}%`, background: c }} />
+        <div data-grow='x' className='h-full origin-left' style={{ width: `${pct}%`, background: c }} />
       </div>
     </div>
   )
@@ -995,6 +998,21 @@ function RadiationExplainer() {
   // Defensive: if some future Segmented picks an unknown value, keep the
   // panel from crashing — default to `passes` so the UI still tells a story.
   const stopsResult = STOPS[material]?.[ray] || 'passes'
+
+  // Each new pair is fired once along the edge of the answer: it stops at the
+  // shield, loses strength in it, or goes through.
+  const rayRef = useRef(null)
+  const fired = useRef(false)
+  useEffect(() => {
+    if (!fired.current) { fired.current = true; return }
+    const reach = stopsResult === 'stops' ? '-50% 0' : '0% 0'
+    play(rayRef.current, [
+      { translate: '-100% 0', opacity: 1 },
+      { translate: '-50% 0', opacity: stopsResult === 'partial' ? 0.35 : 1, offset: 0.5 },
+      { translate: reach, opacity: stopsResult === 'partial' ? 0.35 : 1, offset: 0.85 },
+      { translate: reach, opacity: 0 },
+    ], { duration: 700, easing: 'linear' })
+  }, [material, ray, stopsResult])
 
   return (
     <div className='luxe-glass p-4'>
@@ -1057,13 +1075,14 @@ function RadiationExplainer() {
               ]} />
           </div>
         </div>
-        <div className={`mt-3 rounded border px-3 py-2 text-[12px] font-mono
+        <div className={`relative overflow-hidden mt-3 rounded border px-3 py-2 text-[12px] font-mono
                          ${stopsResult === 'stops'   ? 'border-emerald-500/40 bg-emerald-500/10 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
                          : stopsResult === 'partial' ? 'border-amber-500/40   bg-amber-500/10   text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
                                                      : 'border-rose-500/40    bg-rose-500/10    text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'}`}>
           {stopsResult === 'stops'   && `✓  ${label(material)} stops ${label(ray)}.`}
           {stopsResult === 'partial' && `~  ${label(material)} partially attenuates ${label(ray)} — additional shielding recommended.`}
           {stopsResult === 'passes'  && `✗  ${label(ray)} passes through ${label(material)}. Choose a denser or hydrogen-rich shield.`}
+          <span ref={rayRef} aria-hidden className='absolute inset-x-0 bottom-0 h-[3px] opacity-0' style={{ background: 'linear-gradient(90deg, transparent, currentColor)' }} />
         </div>
       </div>
     </div>
@@ -1222,6 +1241,7 @@ function FissionBreakdownPanel() {
       <p className='text-[10px] text-fg-muted mt-1'>Two peaks at A ≈ 95 and A ≈ 137; symmetric fission (A ≈ 118) is ~600× less likely.</p>
 
       <p className='eyebrow-mono font-bold mt-3 mb-1 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-[11px]'>Energy release breakdown (per fission)</p>
+      <Draw>
       <div className='space-y-1.5'>
         {parts.map((p, i) => (
           <div key={i}>
@@ -1230,11 +1250,12 @@ function FissionBreakdownPanel() {
               <span style={{ color: `color-mix(in srgb, ${p.c} 55%, rgb(var(--ink-1-c)))` }}>{p.mev} MeV</span>
             </div>
             <div className='w-full h-2 bg-ink-1/10 rounded overflow-hidden'>
-              <div className='h-full' style={{ width: `${(p.mev / total) * 100}%`, background: p.c }} />
+              <div data-grow='x' className='h-full origin-left' style={{ width: `${(p.mev / total) * 100}%`, background: p.c }} />
             </div>
           </div>
         ))}
       </div>
+      </Draw>
       <p className='text-[10px] text-fg-muted mt-2'>
         Total ≈ <b className='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'>{total} MeV</b> = 3.2 × 10⁻¹¹ J.
         The 10 MeV in antineutrinos escapes the shielding entirely — the reason reactor thermal output is ~190 MeV recoverable per fission, not 200.
@@ -1259,6 +1280,7 @@ function FuelBurnupCard() {
           <InfoCircleOutlined className='text-fg-muted text-[10px]' />
         </Tooltip>
       </p>
+      <Arrive how='row'>
       <div className='grid grid-cols-2 md:grid-cols-4 gap-2 text-[11px]'>
         {stages.map((s, i) => (
           <div key={i} className='rounded-md border border-line bg-surface-2/60 p-2'>
@@ -1270,6 +1292,7 @@ function FuelBurnupCard() {
           </div>
         ))}
       </div>
+      </Arrive>
       <p className='text-[10px] text-fg-muted mt-2'>Watch the grid — high-power runs accelerate the compressed burnup timeline so you can see the colour march in seconds.</p>
     </div>
   )
@@ -1312,6 +1335,13 @@ export default function Chernobyl() {
   const [beError, setBeError]     = useState('')
   const [az5Fired, setAz5Fired]   = useState(false)
 
+  // The charts are drawn afresh for a preset or a server run, not while a
+  // slider is dragged.
+  const [runs, setRuns] = useState(0)
+  const presetRef = useRef(scenario)
+  if (scenario !== 'custom') presetRef.current = scenario
+  const plotRun = `${presetRef.current}:${runs}`
+
   // Live event ticker from the RectangularReactorGrid — SCRAM, fission bursts.
   // Kept short (last 6) so it always renders in-viewport.
   const [gridEvents, setGridEvents] = useState([])
@@ -1345,6 +1375,7 @@ export default function Chernobyl() {
       if (r && r.series) setData(r)
       else if (r && Array.isArray(r?.data?.series)) setData(r.data)
       else throw new Error('The server returned no data')
+      setRuns((n) => n + 1)
     } catch (e) {
       setBeError(`${e?.message || 'Server compute failed'} — showing the in-browser preview instead.`)
       setData(fallbackSeries({ rod, flow, power: powerSet, xenon: xenon0, duration, dt, scenario }))
@@ -1364,6 +1395,7 @@ export default function Chernobyl() {
       const out = r?.series ? r : r?.data
       if (!Array.isArray(out?.series)) throw new Error('The server returned no data')
       setData(out)
+      setRuns((n) => n + 1)
     } catch (e) {
       setBeError(`${e?.message || 'AZ-5 endpoint unavailable'} — showing the in-browser preview instead.`)
       const s = SCENARIOS['az5-scram']
@@ -1658,11 +1690,11 @@ export default function Chernobyl() {
               </span>
             </div>
             {gridEvents.length > 0 && (
-              <div className='mt-2 w-full rounded border border-line bg-surface-2/60 px-2 py-1.5 max-h-40 overflow-y-auto'>
+              <div className='mo-unfold mt-2 w-full rounded border border-line bg-surface-2/60 px-2 py-1.5 max-h-40 overflow-y-auto'>
                 <div className='text-[9px] font-mono text-fg-dim uppercase mb-1'>event log</div>
                 <ul className='space-y-1 w-full'>
                   {gridEvents.map(e => (
-                    <li key={e.id} className='w-full flex items-start gap-2 text-[10px] font-mono'>
+                    <li key={e.id} className='mo-rise w-full flex items-start gap-2 text-[10px] font-mono'>
                       <span className='shrink-0 text-fg-muted tabular-nums'>Event {e.id}</span>
                       <span className={`flex-1 min-w-0 break-words ${e.kind === 'critical' ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'}`}>
                         {e.text}
@@ -1860,7 +1892,7 @@ export default function Chernobyl() {
               </span>
             </div>
             {beError && (
-              <div className='rounded border border-rose-500/40 bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs px-3 py-2 font-mono'>
+              <div className='mo-unfold rounded border border-rose-500/40 bg-rose-500/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs px-3 py-2 font-mono'>
                 {beError}
               </div>
             )}
@@ -1879,27 +1911,27 @@ export default function Chernobyl() {
 
         {/* ── 3 · Telemetry chart row ────────────────────────── */}
         <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4'>
-          <ChartPanel title='Neutron power (log MW)' color='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
+          <ChartPanel run={plotRun} title='Neutron power (log MW)' color='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#f472b6' /> P(t)</>}>
             <canvas ref={chartPowerRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
-          <ChartPanel title='Fuel · coolant temperature' color='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
+          <ChartPanel run={plotRun} title='Fuel · coolant temperature' color='text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#fbbf24' /> Tf &nbsp;<Dot c='#22d3ee' /> Tc &nbsp;<Dot c='#f43f5e' /> melt</>}>
             <canvas ref={chartTempRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
-          <ChartPanel title='Reactivity components (Δk/k)' color='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
+          <ChartPanel run={plotRun} title='Reactivity components (Δk/k)' color='text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#22d3ee' /> ρ_c &nbsp;<Dot c='#f472b6' /> ρ_v &nbsp;<Dot c='#4ade80' /> ρ_d &nbsp;<Dot c='#a78bfa' /> ρ_Xe</>}>
             <canvas ref={chartRhoRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
-          <ChartPanel title='I-135 · Xe-135 concentration' color='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'
+          <ChartPanel run={plotRun} title='I-135 · Xe-135 concentration' color='text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#fbbf24' /> I &nbsp;<Dot c='#a78bfa' /> Xe</>}>
             <canvas ref={chartXeRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
-          <ChartPanel title='Void fraction · coolant flow' color='text-[color-mix(in_srgb,theme(colors.pink.400)_55%,rgb(var(--ink-1-c)))]'
+          <ChartPanel run={plotRun} title='Void fraction · coolant flow' color='text-[color-mix(in_srgb,theme(colors.pink.400)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#f472b6' /> α &nbsp;<Dot c='#22d3ee' /> W</>}>
             <canvas ref={chartVoidRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
-          <ChartPanel title='Delayed neutron precursors ΣCᵢ' color='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
+          <ChartPanel run={plotRun} title='Delayed neutron precursors ΣCᵢ' color='text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
                       legend={<><Dot c='#fbbf24' /> ΣCᵢ</>}>
             <canvas ref={chartCRef} style={{ display: 'block', width: '100%', height: '100%' }} />
           </ChartPanel>
@@ -1910,11 +1942,12 @@ export default function Chernobyl() {
           <div className='flex items-center gap-2 mb-3'>
             <ExperimentOutlined className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' />
             <p className='eyebrow-mono font-bold text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>Event timeline</p>
-            <span className='ml-auto text-[10px] font-mono text-fg-muted'>{events.length} events</span>
+            <span className='ml-auto text-[10px] font-mono text-fg-muted'><Roll quiet value={events.length} /> events</span>
           </div>
           {events.length === 0 ? (
             <p className='text-[11px] text-fg-muted italic'>No noteworthy events yet — the reactor is stable at the current set-point. Try withdrawing the rods above 90 % or reducing coolant flow, then hit <b className='text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'>AZ-5 SCRAM</b>.</p>
           ) : (
+            <Arrive how='row' watch={events.map((e) => e.text || e.message).join()}>
             <ol className='space-y-2'>
               {events.map((e, i) => (
                 <li key={i} className='flex items-start gap-3'>
@@ -1931,6 +1964,7 @@ export default function Chernobyl() {
                 </li>
               ))}
             </ol>
+            </Arrive>
           )}
         </div>
 
@@ -2067,14 +2101,14 @@ export default function Chernobyl() {
 }
 
 // ─── Sub-components ────────────────────────────────────────────
-function ChartPanel({ title, color, legend, children }) {
+function ChartPanel({ title, color, legend, run, children }) {
   return (
     <div className='luxe-glass p-3 flex flex-col' style={{ height: 240 }}>
       <div className='flex items-center justify-between mb-2 flex-wrap gap-1'>
         <p className={`eyebrow-mono font-bold ${color}`}>{title}</p>
         <div className='text-[10px] font-mono text-fg-muted flex items-center gap-1'>{legend}</div>
       </div>
-      <div className='flex-1 min-h-0'>{children}</div>
+      <div className='flex-1 min-h-0'><Result on={run} how='plot'>{children}</Result></div>
     </div>
   )
 }
@@ -2101,7 +2135,7 @@ function VerdictBadge({ verdict }) {
     meltdown: { c: 'bg-rose-500/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-rose-500/40',          label: 'MELTDOWN' },
   }
   const m = map[verdict] || map.stable
-  return <span className={`inline-block px-2 py-0.5 rounded-md border font-mono text-[10px] ${m.c}`}>{m.label}</span>
+  return <span key={verdict} className={`mo-pop inline-block px-2 py-0.5 rounded-md border font-mono text-[10px] ${m.c}`}>{m.label}</span>
 }
 
 function severityDot(s) {
