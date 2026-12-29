@@ -50,6 +50,9 @@ import { Arrive, Roll } from '../components/redesign/motion'
 const REDUCE_MOTION = typeof window !== 'undefined'
   && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
+// A found route draws itself for this long; heavier work waits until then.
+const DRAW_MS = 650
+
 // ─── Map palette — resolved from design tokens so the canvas renders a
 //     night map in dark mode and a paper map in light mode, and repaints
 //     on theme flips (rebuilt by a useSiteTheme effect in the component).
@@ -1877,11 +1880,14 @@ export default function Pathfinding() {
         const runId = ++altRunIdRef.current
         setAltPaths([])
         setTimeout(() => {
-          if (runId !== altRunIdRef.current) return
+          // cleared, run again or left in the meantime
+          if (runId !== altRunIdRef.current || pathRef.current !== path) return
           const alts = computeAlternateRoutes(g, revAdj, src, dst, path, 2)
           if (runId !== altRunIdRef.current) return
+          // This held up the page for a moment: the light starts after it.
+          traceStartRef.current = performance.now() - DRAW_MS
           setAltPaths(alts)
-        }, 40)
+        }, DRAW_MS + 20)
       } else {
         setAltPaths([])
       }
@@ -1920,6 +1926,7 @@ export default function Pathfinding() {
   // The route draws itself after the search has stopped, so only leaving the
   // page ends it.
   useEffect(() => () => {
+    pathRef.current = null
     if (traceRafRef.current) cancelAnimationFrame(traceRafRef.current)
     traceRafRef.current = null
   }, [])
@@ -2068,7 +2075,6 @@ export default function Pathfinding() {
       const now = performance.now()
       if (!traceStartRef.current) traceStartRef.current = now
       const age = REDUCE_MOTION ? Infinity : now - traceStartRef.current
-      const DRAW_MS = 650
       const TRACE_MS = 1500
       const drawn = age >= DRAW_MS ? 1 : 1 - (1 - age / DRAW_MS) ** 3
       const last = Math.max(1, Math.round(drawn * (p.length - 1)))
