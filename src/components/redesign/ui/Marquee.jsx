@@ -2,10 +2,12 @@
 // the page does, so it never moves next to something being read.
 //
 // <Marquee items={["React", "Three.js", "WebAssembly", "RabbitMQ", "ComfyUI"]} />
+//
+// `decorative` hides it from screen readers, for words that only fill the page.
 import { motion, useScroll, useSpring, useTransform, useReducedMotion } from "framer-motion";
 import { useRef } from "react";
 
-export default function Marquee({ items, baseVelocity = -2, className = "" }) {
+export default function Marquee({ items, baseVelocity = -2, decorative = false, className = "" }) {
   const reduce = useReducedMotion();
   const root = useRef(null);
   const { scrollYProgress } = useScroll({ target: root, offset: ["start end", "end start"] });
@@ -25,7 +27,7 @@ export default function Marquee({ items, baseVelocity = -2, className = "" }) {
   );
 
   return (
-    <div ref={root} className={`relative overflow-hidden whitespace-nowrap [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)] ${className}`}>
+    <div ref={root} aria-hidden={decorative || undefined} className={`relative overflow-hidden whitespace-nowrap [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)] ${className}`}>
       <motion.div className="flex w-max" style={reduce ? undefined : { x }}>
         <div className="flex">{row}</div>
         <div className="flex" aria-hidden>{row}</div>
