@@ -14,12 +14,13 @@
   z-index: 54; /* under the header, which keeps its button in reach */
   margin-inline: auto;
   color: rgb(var(--ink-1-c));
-  background: rgb(var(--surface-1-c));
-  border: 1px solid var(--line-strong);
-  box-shadow: 0 40px 100px -30px rgb(0 0 0 / 0.7), 0 4px 18px rgb(0 0 0 / 0.18);
+  /* the edge of the header's glass (glass.css), without the bend: it is large and full of words */
+  border: 1px solid transparent;
+  background: linear-gradient(rgb(var(--surface-1-c)) 0 0) padding-box, var(--slab-rim) border-box, rgb(var(--surface-1-c));
+  box-shadow: var(--slab-in), 0 40px 100px -30px rgb(0 0 0 / 0.7), 0 4px 18px rgb(0 0 0 / 0.18);
   overscroll-behavior: contain;
 }
-[data-theme="light"] .wb { box-shadow: 0 40px 90px -34px rgb(40 30 20 / 0.42), 0 3px 14px rgb(40 30 20 / 0.08); }
+[data-theme="light"] .wb { box-shadow: var(--slab-in), 0 40px 90px -34px rgb(40 30 20 / 0.42), 0 3px 14px rgb(40 30 20 / 0.08); }
 .wb-panel {
   left: 16px;
   right: 16px;
