@@ -13,6 +13,7 @@ import BentoProjects from "../components/redesign/sections/BentoProjects";
 import FeaturedGrid from "../components/redesign/sections/FeaturedGrid";
 import ExperienceTimeline from "../components/redesign/sections/ExperienceTimeline";
 import WorkbenchIndex from "../components/redesign/sections/WorkbenchIndex";
+import PhotoSpiral from "../components/effects/photo-spiral";
 import { featuredRoutes, toolRoutes } from "../data/routes";
 
 // Stack keywords for the marquee strip under the hero. All real — each one
@@ -171,6 +172,8 @@ const Home = () => {
             ))}
           </RevealGroup>
         </section>
+
+        <PhotoSpiral />
 
         {/* 3 — BEST WORK: bento of flagships */}
         <section className="cv-auto-lg mx-auto max-w-container px-6 pb-24 md:pb-28">
