@@ -91,7 +91,12 @@ export function useMachine({ story, canvas, ring, labels, soundOn }) {
         sizes.observe(canvas.current);
         sizes.observe(story.current);
         fit();
-        seen = new IntersectionObserver((entries) => made.setSeen(entries.at(-1).isIntersecting));
+        // Out of sight it rests, and is hidden: the footer of the site lets the background through.
+        seen = new IntersectionObserver((entries) => {
+          const here = entries.at(-1).isIntersecting;
+          made.setSeen(here);
+          canvas.current?.toggleAttribute('data-away', !here);
+        });
         seen.observe(story.current);
         followPointer(made, signal);
         if (held.current) made.hold(true); // pressed before it was there

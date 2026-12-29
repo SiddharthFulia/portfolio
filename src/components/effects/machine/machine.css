@@ -5,6 +5,7 @@
 .mc-story { position: relative; }
 .mc-canvas { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100lvh; opacity: 0; pointer-events: none; transition: opacity 700ms var(--ease-out); }
 .mc[data-ready] .mc-canvas { opacity: 1; }
+.mc-canvas[data-away], .mc-canvas[data-away] + .mc-veil { visibility: hidden; }
 /* --edge: where the words in front end */
 .mc-veil { position: fixed; inset: 0; z-index: 0; opacity: 0; pointer-events: none; --edge: calc(max(2rem, 50vw - 35.5rem) + 27rem); background: linear-gradient(90deg, rgb(var(--bg-c)) calc(var(--edge) * 0.62), rgb(var(--bg-c) / 0.88) var(--edge), transparent calc(var(--edge) + 18vw)); }
 .mc-wrap { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: 1.25rem; }

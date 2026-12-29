@@ -425,6 +425,8 @@ const EFFECTS = [
       const held = await page.evaluate(() => window.__fx.frames)
       await page.waitForTimeout(700)
       ok('it rests when it is out of sight', await page.evaluate(() => window.__fx.frames) === held)
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
+      ok('nothing of it is behind the footer', await until(page, () => getComputedStyle(document.querySelector('.mc-canvas')).visibility === 'hidden'))
       ok('a tool below it opens', await follows(page, page.locator('.mc-tools a').first()))
     },
     async calm(page, ok) {
