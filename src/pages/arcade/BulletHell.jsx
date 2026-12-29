@@ -29,7 +29,8 @@
 // Engine tested on a mid-range laptop to sustain 60fps at ~700 live
 // bullets; degrades gracefully by lowering shadowBlur past that.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -687,38 +688,9 @@ export default function BulletHell() {
   )
 
   const overlay = status === 'ready' ? (
-    <div className="absolute inset-0 z-30 grid place-items-center bg-black/70 backdrop-blur">
-      <div className="text-center px-6 max-w-md">
-        <h2 className="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
-          Bullet Hell
-        </h2>
-        <p className="text-ink-1/70 mb-6">Tiny hitbox. Big bullets. Weave. Graze. Bomb.</p>
-        <div className="text-left text-ink-1/70 text-xs sm:text-sm mb-6 grid grid-cols-2 gap-y-1 gap-x-4">
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-mono">← ↑ → ↓</kbd> Move</div>
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-mono">Space</kbd> Fire (auto)</div>
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-mono">Shift</kbd> Focus (slow)</div>
-          <div><kbd className="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-mono">X</kbd> Bomb</div>
-        </div>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
-          Start
-        </button>
-      </div>
-    </div>
+    <GameOverlay won title="Bullet Hell" text="A tiny ship and a lot of bullets. Slip between them, graze them for points, drop a bomb when it gets tight." action="Start" onAction={start} />
   ) : status === 'over' ? (
-    <div className="absolute inset-0 z-30 grid place-items-center bg-black/85 backdrop-blur">
-      <div className="text-center px-6">
-        <h2 className="text-4xl font-bold text-rose-300 mb-2">Down</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-left">
-          <div><div className="text-[10px] uppercase text-ink-1/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>
-          <div><div className="text-[10px] uppercase text-ink-1/40">Wave</div><div className="text-2xl font-bold text-fuchsia-300">{wave}</div></div>
-          <div><div className="text-[10px] uppercase text-ink-1/40">Graze</div><div className="text-2xl font-bold text-fuchsia-300">{graze}</div></div>
-          <div><div className="text-[10px] uppercase text-ink-1/40">Peak</div><div className="text-2xl font-bold text-cyan-300">{maxBullets}</div></div>
-        </div>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-fuchsia-500 hover:bg-fuchsia-400 text-ink-1 font-bold text-lg">
-          Retry
-        </button>
-      </div>
-    </div>
+    <GameOverlay title="Shot down" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()], ['Wave', wave], ['Grazed', graze]]} action="Try again" onAction={start} />
   ) : null
 
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
