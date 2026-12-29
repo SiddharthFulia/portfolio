@@ -221,6 +221,34 @@ const EFFECTS = [
       ok('a card opens its page', await follows(page, slots.first().locator('a[href^="/"]').first()))
     },
     calm: async (page, ok) => ok('plain cards, no canvas', await page.locator('[data-genie-slot], canvas[data-genie]').count() === 0) },
+  { name: 'photo-spiral', path: '/', watch: '.ps-canvas',
+    async live(page, ok) {
+      const to = (p) => page.locator('.ps-track').evaluate((el, p) => scrollBy({ top: el.getBoundingClientRect().top + p * (el.offsetHeight - innerHeight), behavior: 'instant' }), p)
+      ok('nothing is loaded at the top of the page', await page.locator('.ps-canvas').count() === 0)
+      await to(0)
+      ok('the mouth turns by itself', await moving(page))
+      ok('pointing at a picture brings it forward with its name', await (async () => {
+        await page.mouse.move(980, 330); await page.mouse.move(1000, 340, { steps: 3 })
+        return until(page, () => document.querySelector('.ps-name[data-on]')?.textContent.trim().length > 1 && document.querySelector('.ps-link').hasAttribute('href'))
+      })())
+      const href = await page.locator('.ps-link').getAttribute('href'), y = await page.evaluate(() => scrollY)
+      await page.waitForTimeout(500)
+      await page.mouse.click(1000, 340)
+      ok('a click opens its page', await until(page, (h) => location.pathname + location.search === h, href), href)
+      await page.goBack()
+      ok('Back returns to the same place', await until(page, (y) => Math.abs(scrollY - y) < 4 && !!document.querySelector('.ps-canvas'), y))
+      const before = await page.evaluate(() => window.__fx.last)
+      await to(0.5)
+      ok('scrolling falls through it', await until(page, (b) => window.__fx.last !== b && +getComputedStyle(document.querySelector('.ps-words')).opacity === 0, before))
+      await page.locator('.ps-skip').click()
+      ok('Skip goes to Selected work', await until(page, () => { const t = document.getElementById('selected-work').getBoundingClientRect().top; return t >= 0 && t < 200 }))
+      await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+      ok('far away it is gone again', await until(page, () => !document.querySelector('.ps-canvas')))
+    },
+    async calm(page, ok) {
+      await show(page.locator('.ps-track'))
+      ok('a still picture, one screen high', await until(page, () => document.querySelector('.ps-still')?.naturalWidth > 0) && await page.evaluate(() => document.querySelector('.ps-track').offsetHeight === innerHeight && !document.querySelector('.ps-canvas')))
+    } },
 ]
 
 /* ── Run: each effect twice, live and calm, a few at a time ── */
