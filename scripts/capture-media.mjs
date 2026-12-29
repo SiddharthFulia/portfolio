@@ -21,11 +21,11 @@
 //
 // What it produces (public/media/):
 //   {slug}.dark.webp   1600×1000 poster, dark theme (full settle + game kick)
-//   {slug}.light.webp  1600×1000 poster, light theme (quick pass: load,
-//                      short settle, screenshot — no game kick, no loop)
+//   {slug}.light.webp  1600×1000 poster, light theme (games: a quick pass,
+//                      without the kick; no loop)
 //   {slug}.{theme}-400.webp   the same picture 400×250, for the small previews
 //                      (topics only: the others are cropped closer there)
-//   {slug}.webm        ~5s muted loop, dark only (≤1.5MB target; re-encoded
+//   {slug}.webm        ~5s muted loop, dark only (≤ 600 KB target; re-encoded
 //                      at higher CRF if the first pass overshoots)
 //   manifest.json      { slug: { title, poster: {dark, light}, thumb, video } }
 //
@@ -67,7 +67,7 @@ const GAMES = GAME_LOOPS || process.env.GAMES === '1'
 const TOPICS = process.env.TOPICS === '1'
 const FILTER = process.env.FILTER || ''
 const LOOP_SECONDS = 5
-const MAX_VIDEO_BYTES = 1.5 * 1024 * 1024
+const MAX_VIDEO_BYTES = 600_000 // loaded on hover, often over a phone connection
 
 // ── Target list. routes.js is plain data and imports as is; the game
 //    registry pulls in JSX, so it is parsed as text instead. ───────────
@@ -114,7 +114,7 @@ function buildTargets() {
   for (const t of TOPICS ? TOPIC_LIST : []) {
     targets.push({ slug: `algorithms-${t.slug}`, url: `/algorithms/${t.slug}`, title: t.title, kind: 'topic', postersOnly: true, shot: TOPIC_SHOTS[t.slug] ?? {} })
   }
-  return FILTER ? targets.filter((t) => FILTER.split(',').some((f) => t.slug.includes(f))) : targets
+  return FILTER ? targets.filter((t) => FILTER.split(',').some((f) => (f.startsWith('=') ? t.slug === f.slice(1) : t.slug.includes(f)))) : targets
 }
 
 // ── ffmpeg helpers ────────────────────────────────────────────────────
@@ -131,15 +131,15 @@ function pngToThumb(png, webp) {
 }
 
 function encodeLoop(input, output) {
-  // VP9 pass at a quality CRF, then step quality down until under budget.
-  for (const crf of [36, 42, 48]) {
-    ffmpeg(['-i', input, '-t', String(LOOP_SECONDS), '-an',
-      '-vf', 'scale=1280:-2:flags=lanczos',
+  // VP9 pass at a quality CRF, then step quality and size down until under budget.
+  for (const [crf, width] of [[36, 1280], [42, 1280], [48, 1280], [50, 960], [56, 800]]) {
+    ffmpeg(['-f', 'concat', '-safe', '0', '-i', input, '-t', String(LOOP_SECONDS), '-an',
+      '-vf', `fps=25,scale=${width}:-2:flags=lanczos`,
       '-c:v', 'libvpx-vp9', '-crf', String(crf), '-b:v', '0',
       '-cpu-used', '4', '-row-mt', '1', output])
     if (statSync(output).size <= MAX_VIDEO_BYTES) return
   }
-  console.warn(`  ! ${path.basename(output)} still over 1.5MB after CRF 48`)
+  console.warn(`  ! ${path.basename(output)} still over 600 KB after CRF 56`)
 }
 
 // ── preview server ────────────────────────────────────────────────────
@@ -174,6 +174,9 @@ async function startPreview() {
 const themeInit = (theme) => `
   try { localStorage.setItem('sid-theme', ${JSON.stringify(theme)}) } catch {}
 `
+
+// Pictures read from the live server, they never write to it.
+const readOnly = (ctx) => ctx.route((url) => url.hostname !== 'localhost', (r) => (['GET', 'HEAD', 'OPTIONS'].includes(r.request().method()) ? r.fallback() : r.abort()))
 
 async function settle(page, kind) {
   await page.waitForLoadState('domcontentloaded')
@@ -228,6 +231,7 @@ async function capturePosters(browser, target) {
   for (const theme of ['dark', 'light']) {
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, reducedMotion: 'no-preference' })
     await ctx.addInitScript(themeInit(theme))
+    await readOnly(ctx)
     const page = await ctx.newPage()
     const shot = PAGE_SHOTS[target.slug]
     try {
@@ -236,7 +240,7 @@ async function capturePosters(browser, target) {
       if (target.kind === 'topic') {
         const size = await stageTopic(page, target.shot)
         if (theme === 'dark') console.log(`  ${size}`)
-      } else if (theme === 'dark') {
+      } else if (theme === 'dark' || target.kind === 'route') {
         // full pass: wait out lazy chunks + entrance animations, nudge games
         await settle(page, target.kind)
         if (target.kind === 'game') await kickGame(page)
@@ -264,16 +268,43 @@ async function capturePosters(browser, target) {
   return { poster: posters, ...(thumbs.dark ? { thumb: thumbs } : {}) }
 }
 
+// Films the page while `act` runs. The frames come from the browser itself, so
+// Playwright's own ffmpeg is not needed, and the clip starts on a finished page.
+async function film(page, dir, act) {
+  mkdirSync(dir, { recursive: true })
+  const cdp = await page.context().newCDPSession(page)
+  const frames = []
+  cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
+    const file = path.join(dir, `${frames.length}.jpg`)
+    writeFileSync(file, Buffer.from(data, 'base64'))
+    frames.push({ file, at: metadata.timestamp })
+    cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {})
+  })
+  await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: 1280, maxHeight: 800 })
+  const start = Date.now() / 1000
+  await act()
+  await cdp.send('Page.stopScreencast')
+  if (!frames.length) return null
+  // A page that stands still sends no frames: the last one stays to the end.
+  const end = Math.max(start + LOOP_SECONDS, frames.at(-1).at + 0.04)
+  const line = ({ file }) => `file '${file.replaceAll('\\', '/')}'`
+  const list = frames.map((f, i) => `${line(f)}\nduration ${Math.max(0.001, (frames[i + 1]?.at ?? end) - f.at).toFixed(4)}`)
+  const listFile = path.join(dir, 'frames.txt')
+  writeFileSync(listFile, [...list, line(frames.at(-1))].join('\n'))
+  return listFile
+}
+
 async function captureLoop(browser, target) {
   const ctx = await browser.newContext({
     viewport: { width: 1280, height: 800 },
-    recordVideo: { dir: TMP, size: { width: 1280, height: 800 } },
     reducedMotion: 'no-preference',
   })
   await ctx.addInitScript(themeInit('dark'))
+  await readOnly(ctx)
   const page = await ctx.newPage()
   const shot = PAGE_SHOTS[target.slug]
-  let videoPath = null
+  const dir = path.join(TMP, target.slug)
+  let filmed = null
   try {
     if (shot?.answers) await mock(page, shot.answers)
     await page.goto(BASE + target.url, { timeout: 30000 })
@@ -281,20 +312,23 @@ async function captureLoop(browser, target) {
     if (shot?.prep) await shot.prep(hands(page))
     if (target.kind === 'game') {
       await kickGame(page)
-      await wiggle(page, LOOP_SECONDS * 1000)
+      filmed = await film(page, dir, () => wiggle(page, LOOP_SECONDS * 1000))
     } else {
       // gentle scroll so static pages show their reveal animations
-      await page.mouse.wheel(0, 300)
-      await sleep(LOOP_SECONDS * 1000)
+      filmed = await film(page, dir, async () => {
+        await sleep(1200)
+        await page.mouse.move(640, 400)
+        await page.mouse.wheel(0, shot?.scroll ?? 300)
+        await sleep(LOOP_SECONDS * 1000 - 1200)
+      })
     }
-    videoPath = await page.video().path()
   } finally {
-    await ctx.close() // flushes the recording to disk
+    await ctx.close()
   }
-  if (!videoPath || !existsSync(videoPath)) return null
+  if (!filmed) return null
   const out = path.join(OUT, `${target.slug}.webm`)
-  encodeLoop(videoPath, out)
-  rmSync(videoPath, { force: true })
+  encodeLoop(filmed, out)
+  rmSync(dir, { recursive: true, force: true })
   return `/media/${target.slug}.webm`
 }
 
@@ -307,7 +341,8 @@ async function main() {
   console.log(`· ${targets.length} targets`)
 
   const preview = await startPreview()
-  const browser = await chromium.launch({ channel: 'chrome' })
+  // the live API answers a local preview only without the browser's origin check
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--disable-web-security', '--disable-site-isolation-trials'] })
   const manifestPath = path.join(OUT, 'manifest.json')
   const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {}
 

@@ -65,8 +65,10 @@ const mb = (n) => Math.round(n * 1024 * 1024)
  * By slug of a page that opens empty.
  *   answers   replies of the backend, by the end of the request's path. Paths
  *             under /shots/ are files of public/.
+ *   scroll    how far the clip scrolls, 300 px if not said
  */
 export const PAGE_SHOTS = {
+  contact: { scroll: 0 }, // the address below the form stays out of the clip
   montage: {
     prep: async ({ page, wait }) => {
       const editor = page.frameLocator('iframe')
