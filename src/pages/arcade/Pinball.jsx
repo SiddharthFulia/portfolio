@@ -8,9 +8,15 @@
 //   - Flippers are rotational rigid bodies. Their rotational velocity gets
 //     imparted to the ball via v += omega * cross(r) at the contact point.
 //   - Bumpers are static circles with strong outward impulse on contact.
-//   - Slingshots are static triangles that fling the ball with extra energy.
-//   - Multiball at 20k / 50k / 100k score thresholds.
-//   - Tilt: three nudges within 4 s disables flippers for 5 s.
+//   - Slingshots are the slanted faces of the two triangles over the flippers;
+//     they fling the ball away harder than it came.
+//   - Multiball at the score set by the difficulty, then twice more.
+//   - Tilt: too many nudges within 4 s disable the flippers for 5 s.
+//
+// One loop runs for as long as the page is open. The score and the balls left
+// live in stateRef and are copied to React when they change; the loop reads
+// everything else through `live`. It used to restart on every point, and
+// setting the canvas size again on each restart wiped the picture.
 //
 // Effects: screen shake 40 ms on bumper hits, sparks on collisions, chromatic
 // aberration burst on multiball spawn, 7-seg font score digits.
@@ -18,15 +24,16 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
+import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
-  { heading: 'Goal', body: 'Score as many points as possible before you lose all your balls. The high-score digits use classic seven-segment red LEDs — beat your previous best to see the "NEW HIGH" flash.' },
+  { heading: 'Goal', body: 'Score as many points as possible before you lose all your balls. The score is shown in classic seven-segment digits: beat your previous best to see them say NEW HIGH.' },
   { heading: 'Controls', body: '← or A actuates the left flipper. → or D actuates the right flipper. Hold Space or ↓ to pull the plunger back, release to launch. P pauses. Nudge the table with N — but nudge too many times in 4 seconds and the machine tilts and locks your flippers for 5 seconds.' },
-  { heading: 'Table elements', body: '• Bumpers (round): +100 pts and a hard kick.\n• Slingshots (triangles): +25 pts and a fling toward the flippers.\n• Ramps: pass through for a smooth boost and combo count-up.\n• Drop targets: reset when you clear the whole bank.' },
-  { heading: 'Multiball', body: 'At 20k, 50k and 100k score you trigger multiball — one, two, then three balls simultaneously on the table. Losing all balls but one closes multiball and returns to single-ball mode.' },
-  { heading: 'Tilt', body: 'Small nudges are legal but stack. Three nudges inside a 4-second window lights TILT — your flippers lock up for the next 5 seconds. Very risky trade-off.' },
-  { heading: 'Physics', body: 'Impulse-based response — flippers impart both linear AND angular velocity to the ball, bumpers apply an outward kick, slingshots amplify the reflection. Air friction (0.9985) drains speed subtly over long shots.' },
+  { heading: 'Table elements', body: '• Bumpers (round): +100 pts and a hard kick.\n• Slingshots (triangles above the flippers): +25 pts and a hard fling off their slanted side.\n• Drop targets (three blue bars): +250 pts each. Drop all three for +1,000 and they come back up.' },
+  { heading: 'Multiball', body: 'At 20,000 points (15,000 on Easy, 30,000 on Hard) two extra balls drop onto the table, and twice more further up. You only lose a ball when the last one on the table drains.' },
+  { heading: 'Tilt', body: 'Small nudges are legal but they add up. Three within 4 seconds (five on Easy, a single one on Hard) light TILT, and your flippers go dead for 5 seconds.' },
+  { heading: 'Physics', body: 'The ball bounces off whatever it hits by impulse: a moving flipper adds its own swing, the more the closer to its tip, bumpers and slingshots kick outward. A little air friction slows long shots.' },
   { heading: 'Difficulty', body: 'Easy gives 5 balls, 20% stronger flippers, and a very forgiving tilt threshold. Hard gives 2 balls, weaker flippers, and 1-nudge tilt. Custom exposes ball count, flipper power, tilt threshold and multiball score threshold.' },
 ]
 
@@ -84,8 +91,8 @@ const WALLS = [
   [20, 60, 20, 560], [W - 20, 60, W - 20, 560],
   [20, 60, 60, 30], [60, 30, 130, 15], [130, 15, W - 130, 15],
   [W - 130, 15, W - 60, 30], [W - 60, 30, W - 20, 60],
-  [80, 460, 80, 520], [80, 460, 150, 500], [80, 520, 150, 500],
-  [W - 80, 460, W - 80, 520], [W - 80, 460, W - 150, 500], [W - 80, 520, W - 150, 500],
+  [80, 460, 80, 520], [80, 520, 150, 500],
+  [W - 80, 460, W - 80, 520], [W - 80, 520, W - 150, 500],
   // Inlanes end on the flipper pivots. They used to stop 30px lower, so any
   // ball down the side slipped under the flipper and drained.
   [20, 560, 126, 602], [W - 20, 560, W - 126, 602],
@@ -93,6 +100,8 @@ const WALLS = [
   [50, 200, 80, 160], [80, 160, 130, 140], [130, 140, 180, 150],
   [W - 50, 200, W - 80, 160], [W - 80, 160, W - 130, 140], [W - 130, 140, W - 180, 150],
 ]
+// The sides of the two triangles that face the table.
+const SLINGS = [[80, 460, 150, 500], [W - 80, 460, W - 150, 500]]
 // Where a new ball sits in the launch lane: above the outlane wall, so it
 // can't roll away before the plunger is pulled.
 const REST = { x: W - 40, y: 535 }
@@ -130,7 +139,8 @@ export default function Pinball() {
     plungerPower: 0, ballWaiting: true,
     targets: TARGETS_INIT.map(t => ({ ...t })),
     particles: [], shake: 0, chroma: 0,
-    tiltNudges: [], tilted: 0,
+    tiltNudges: [], tilted: 0, slingLit: [0, 0],
+    score: 0, ballsLeft: 3, oldBest: 0, newHigh: 0,
     nextMultiball: 20000, multiballLevel: 0,
     reduced: false,
   })
@@ -151,7 +161,7 @@ export default function Pinball() {
   const [soundOn, setSoundOn] = useState(true)
 
   useEffect(() => {
-    try { const b = +(localStorage.getItem('pinball-best') || 0); if (b > 0) setBest(b) } catch {}
+    try { const b = +(localStorage.getItem('pinball-best') || 0); if (b > 0) { setBest(b); stateRef.current.oldBest = b } } catch {}
   }, [])
 
   const audioRef = useRef(null)
@@ -168,6 +178,10 @@ export default function Pinball() {
     } catch {}
   }, [soundOn])
 
+  // What the loop needs from the latest render.
+  const live = useRef(null)
+  live.current = { paused, status, beep, best }
+
   const spawnBall = useCallback(() => {
     stateRef.current.balls.push({ ...REST, vx: 0, vy: 0, spin: 0 })
     stateRef.current.ballWaiting = true
@@ -180,6 +194,7 @@ export default function Pinball() {
     s.nextMultiball = cfgRef.current.multiballScore || 20000; s.multiballLevel = 0
     s.targets = TARGETS_INIT.map(t => ({ ...t }))
     s.ballsLeft = cfgRef.current.ballCount || 3
+    s.score = 0; s.newHigh = 0; s.oldBest = live.current.best
     setScore(0); setBalls(s.ballsLeft); setStatus('ready')
     spawnBall()
   }, [spawnBall])
@@ -196,7 +211,7 @@ export default function Pinball() {
         const now = Date.now()
         s.tiltNudges.push(now)
         s.tiltNudges = s.tiltNudges.filter(t => now - t < 4000)
-        if (s.tiltNudges.length >= (cfgRef.current.tiltThreshold || 3)) { s.tilted = 5000; s.tiltNudges = []; beep(120, 0.4, 'sawtooth') }
+        if (s.tiltNudges.length >= (cfgRef.current.tiltThreshold || 3)) { s.tilted = 5000; s.tiltNudges = []; live.current.beep(120, 0.4, 'sawtooth') }
         s.balls.forEach(b => { b.vx += (Math.random() - 0.5) * 3; b.vy -= 1 })
       }
     }
@@ -207,7 +222,7 @@ export default function Pinball() {
     }
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku)
     return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku) }
-  }, [beep])
+  }, [])
 
   useEffect(() => {
     const c = canvasRef.current
@@ -250,7 +265,14 @@ export default function Pinball() {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
-    canvas.width = W; canvas.height = H
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    canvas.width = W * dpr; canvas.height = H * dpr
+    ctx.scale(dpr, dpr)
+    const beep = (...a) => live.current.beep(...a)
+    const add = (points) => {
+      s.score += points
+      if (s.oldBest > 0 && s.score > s.oldBest && !s.newHigh) s.newHigh = 1
+    }
 
     const addParticles = (x, y, n, color) => {
       for (let i = 0; i < n; i++) {
@@ -273,6 +295,22 @@ export default function Pinball() {
           }
         }
       }
+      SLINGS.forEach(([x1, y1, x2, y2], i) => {
+        const hit = segCircle(x1, y1, x2, y2, ball.x, ball.y, BALL_R)
+        if (!hit) return
+        const [nx, ny, pen] = hit
+        ball.x += nx * pen; ball.y += ny * pen
+        const into = -(ball.vx * nx + ball.vy * ny)
+        if (into <= 0) return
+        // A ball that only rolls down the side is let go gently.
+        const kick = into > 1.5 ? into + 7 : into * 1.4
+        ball.vx += kick * nx; ball.vy += kick * ny
+        if (into <= 1.5) return
+        add(25)
+        s.slingLit[i] = 10
+        addParticles(ball.x, ball.y, 6, '#a78bfa')
+        beep(520, 0.05, 'square', 0.05)
+      })
       for (const [bx, by, br, points] of BUMPERS) {
         const dx = ball.x - bx, dy = ball.y - by
         const d = len(dx, dy)
@@ -282,19 +320,19 @@ export default function Pinball() {
           ball.x += nx * overlap; ball.y += ny * overlap
           ball.vx = nx * 9 + ball.vx * 0.2
           ball.vy = ny * 9 + ball.vy * 0.2
-          setScore(sc => sc + points)
+          add(points)
           addParticles(bx, by, 12, '#f472b6')
           if (!s.reduced) s.shake = Math.max(s.shake, 6)
           beep(660, 0.05, 'square', 0.06)
         }
       }
       s.targets.forEach(t => {
-        if (t.cooldown > 0) return
+        if (t.hit || t.cooldown > 0) return
         if (ball.x + BALL_R > t.x && ball.x - BALL_R < t.x + t.w &&
             ball.y + BALL_R > t.y && ball.y - BALL_R < t.y + t.h) {
           t.hit = true; t.cooldown = 180
           ball.vy = -Math.abs(ball.vy) - 2
-          setScore(sc => sc + t.points)
+          add(t.points)
           addParticles(t.x + t.w / 2, t.y + t.h / 2, 8, '#22d3ee')
           beep(880, 0.08, 'triangle', 0.05)
         }
@@ -353,7 +391,6 @@ export default function Pinball() {
           s.balls.splice(i, 1)
           if (s.balls.length === 0) {
             s.ballsLeft -= 1
-            setBalls(s.ballsLeft)
             if (s.ballsLeft <= 0) setStatus('over')
             else spawnBall()
           }
@@ -363,24 +400,23 @@ export default function Pinball() {
       s.targets.forEach(t => { if (t.cooldown > 0) t.cooldown-- })
       if (s.targets.every(t => t.hit)) {
         s.targets.forEach(t => { t.hit = false })
-        setScore(sc => sc + 1000)
+        add(1000)
         if (!s.reduced) s.chroma = 30
       }
 
-      setScore(sc => {
-        if (sc >= s.nextMultiball && s.multiballLevel < 3) {
-          s.multiballLevel++
-          s.nextMultiball = sc + (cfgRef.current.multiballScore || 20000) * 1.5 + s.multiballLevel * 15000
-          for (let k = 0; k < 2; k++) {
-            s.balls.push({ x: W / 2 + (Math.random() - 0.5) * 40, y: 150, vx: (Math.random() - 0.5) * 6, vy: 2, spin: 0 })
-          }
-          if (!s.reduced) { s.shake = 12; s.chroma = 40 }
-          beep(1200, 0.3, 'square', 0.08)
+      if (s.score >= s.nextMultiball && s.multiballLevel < 3 && !s.ballWaiting) {
+        s.multiballLevel++
+        s.nextMultiball = s.score + (cfgRef.current.multiballScore || 20000) * 1.5 + s.multiballLevel * 15000
+        for (let k = 0; k < 2; k++) {
+          s.balls.push({ x: W / 2 + (Math.random() - 0.5) * 40, y: 170, vx: (Math.random() - 0.5) * 6, vy: 2 })
         }
-        return sc
-      })
+        if (!s.reduced) { s.shake = 12; s.chroma = 40 }
+        beep(1200, 0.3, 'square', 0.08)
+      }
 
       if (s.tilted > 0) s.tilted -= dt
+      if (s.newHigh > 0 && s.newHigh < 240) s.newHigh++
+      s.slingLit = s.slingLit.map(v => Math.max(0, v - 1))
 
       s.particles = s.particles.filter(p => {
         p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.life--
@@ -399,14 +435,23 @@ export default function Pinball() {
       grd.addColorStop(0, '#1e1b4b'); grd.addColorStop(0.5, '#0f172a'); grd.addColorStop(1, '#020617')
       ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H)
 
-      drawScore(ctx, score, W / 2 - 55, 25, 13, 22)
+      drawScore(ctx, s.score, W / 2 - 55, 25, 13, 22)
       ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 11px monospace'
-      ctx.fillText(`BALLS ${balls}`, 25, 42)
-      if (s.tilted > 0) { ctx.fillStyle = '#fb7185'; ctx.fillText('TILT!', W / 2 - 15, 60) }
+      ctx.fillText(`BALLS ${s.ballsLeft}`, 28, 78)
+      // Shown for four seconds after the old best is beaten.
+      if (s.newHigh > 0 && s.newHigh < 240 && (s.reduced || s.newHigh % 40 < 28)) { ctx.fillStyle = '#4ade80'; ctx.textAlign = 'center'; ctx.fillText('NEW HIGH', W / 2, 62); ctx.textAlign = 'left' }
+      else if (s.tilted > 0) { ctx.fillStyle = '#fb7185'; ctx.fillText('TILT!', W / 2 - 15, 60) }
 
       ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3; ctx.lineCap = 'round'
       WALLS.forEach(([x1, y1, x2, y2]) => {
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke()
+      })
+
+      SLINGS.forEach(([x1, y1, x2, y2], i) => {
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x1, 520); ctx.closePath()
+        ctx.fillStyle = s.slingLit[i] ? 'rgba(167,139,250,0.55)' : 'rgba(167,139,250,0.14)'; ctx.fill()
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2)
+        ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = s.slingLit[i] ? 6 : 4; ctx.stroke()
       })
 
       BUMPERS.forEach(([bx, by, br]) => {
@@ -471,15 +516,20 @@ export default function Pinball() {
       ctx.restore()
     }
 
+    const due = fixedSteps()
     const loop = (now) => {
-      const dt = Math.min(50, now - lastTime); lastTime = now
-      if (!paused && status !== 'over') step(dt)
+      const dt = Math.max(0, Math.min(50, now - lastTime)); lastTime = now
+      const steps = due(now)
+      if (!live.current.paused && live.current.status !== 'over') {
+        for (let n = steps; n > 0 && s.ballsLeft > 0; n--) step(dt / steps)
+        setScore(s.score); setBalls(s.ballsLeft)
+      }
       draw()
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [paused, status, score, balls, beep, spawnBall])
+  }, [spawnBall])
 
   useEffect(() => {
     if (score > best) { setBest(score); try { localStorage.setItem('pinball-best', String(score)) } catch {} }
@@ -529,7 +579,7 @@ export default function Pinball() {
     >
       <canvas
         ref={canvasRef}
-        style={{ ...fitBoard(W, H), imageRendering: 'crisp-edges' }}
+        style={{ ...fitBoard(W, H), touchAction: 'none' }}
       />
     </GameShell>
   )
