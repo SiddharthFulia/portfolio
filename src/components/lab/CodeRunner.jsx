@@ -1,8 +1,10 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
+import CategoryRail from '../redesign/ui/CategoryRail'
+import { Act, Label } from './kit'
 
 const EXAMPLES = [
   {
-    label: 'Fibonacci (recursive vs memoized)',
+    label: 'Fibonacci, twice',
     code: `// Fibonacci: recursive vs memoized
 function fibRecursive(n) {
   if (n <= 1) return n
@@ -30,7 +32,7 @@ console.log('Memoized result:', r2, '| time:', (t3 - t2).toFixed(4) + 'ms')
 console.log('First 10:', Array.from({length:10}, (_,i) => fibMemo(i)))`,
   },
   {
-    label: 'Binary Search',
+    label: 'Binary search',
     code: `// Binary Search implementation
 function binarySearch(arr, target) {
   let left = 0, right = arr.length - 1, steps = 0
@@ -60,7 +62,7 @@ const r2 = binarySearch(arr, 100)
 console.log('Not found after', r2.steps, 'steps (array has', arr.length, 'elements)')`,
   },
   {
-    label: 'Quicksort with step counter',
+    label: 'Quicksort, counting steps',
     code: `// Quicksort with step counter
 let comparisons = 0, swaps = 0
 
@@ -98,7 +100,7 @@ console.log('Swaps:', swaps)
 console.log('Array length:', arr.length, '| O(n log n) ≈', Math.round(arr.length * Math.log2(arr.length)))`,
   },
   {
-    label: 'Palindrome checker',
+    label: 'Palindromes',
     code: `// Check if string is a palindrome (handles Unicode, spaces, punctuation)
 function isPalindrome(str) {
   const clean = str.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -130,11 +132,11 @@ const tests = [
 console.log('Palindrome tests:')
 tests.forEach(t => {
   const result = isPalindromePointer(t)
-  console.log((result ? '✓' : '✗') + ' "' + t + '"')
+  console.log((result ? 'yes' : 'no ') + '  "' + t + '"')
 })`,
   },
   {
-    label: 'Flatten nested array',
+    label: 'Flatten a nested list',
     code: `// Flatten nested arrays — multiple approaches
 function flattenRecursive(arr) {
   return arr.reduce((acc, val) =>
@@ -203,22 +205,22 @@ function startWorker(code, onMessage) {
 }
 
 function colorLine(text, type) {
-  if (type === 'error') return <span className="text-red-400">{text}</span>
-  if (type === 'warn')  return <span className="text-yellow-400">{text}</span>
+  if (type === 'error') return <span className="text-accent-rose">{text}</span>
+  if (type === 'warn')  return <span className="text-accent">{text}</span>
   // colorize numbers and strings
   const parts = []
   const regex = /("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)*')|(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)|(\btrue\b|\bfalse\b|\bnull\b|\bundefined\b)/g
   let last = 0
   let m
   while ((m = regex.exec(text)) !== null) {
-    if (m.index > last) parts.push(<span key={last} className="text-ink-2">{text.slice(last, m.index)}</span>)
-    if (m[1] || m[2]) parts.push(<span key={m.index} className="text-green-400">{m[0]}</span>)
-    else if (m[3])    parts.push(<span key={m.index} className="text-cyan-400">{m[0]}</span>)
-    else if (m[4])    parts.push(<span key={m.index} className="text-purple-400">{m[0]}</span>)
+    if (m.index > last) parts.push(<span key={last} className="text-ink-1">{text.slice(last, m.index)}</span>)
+    if (m[1] || m[2]) parts.push(<span key={m.index} className="text-accent-emerald">{m[0]}</span>)
+    else if (m[3])    parts.push(<span key={m.index} className="text-[#67e8f9]">{m[0]}</span>)
+    else if (m[4])    parts.push(<span key={m.index} className="text-[#d8b4fe]">{m[0]}</span>)
     last = m.index + m[0].length
   }
-  if (last < text.length) parts.push(<span key={last} className="text-ink-2">{text.slice(last)}</span>)
-  return parts.length > 0 ? parts : <span className="text-ink-2">{text}</span>
+  if (last < text.length) parts.push(<span key={last} className="text-ink-1">{text.slice(last)}</span>)
+  return parts.length > 0 ? parts : <span className="text-ink-1">{text}</span>
 }
 
 export default function CodeRunner() {
@@ -236,14 +238,14 @@ export default function CodeRunner() {
   }, [])
   useEffect(() => stop, [stop])
 
-  const execute = useCallback(() => {
-    if (!code.trim()) return
+  const execute = useCallback((source) => {
+    if (!source.trim()) return
     stop()
     setOutput({ logs: [], time: null })
     setRunning(true)
     let finished = false
     const addLine = line => setOutput(o => ({ ...o, logs: [...o.logs, line] }))
-    const worker = startWorker(code, msg => {
+    const worker = startWorker(source, msg => {
       if (msg.time === undefined) return addLine(msg)
       finished = true
       setRunning(false)
@@ -255,11 +257,14 @@ export default function CodeRunner() {
       stop()
     }, TIME_LIMIT)
     jobRef.current = { worker, timer }
-  }, [code, stop])
+  }, [stop])
+
+  // The first example has run by the time you look at it.
+  useEffect(() => { execute(EXAMPLES[0].code) }, [execute])
 
   const onKeyDown = (e) => {
-    if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); execute() }
-    if (e.key === 'Tab') {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); execute(code) }
+    if (e.key === 'Tab' && !e.shiftKey) {
       e.preventDefault()
       const start = e.target.selectionStart
       const newVal = code.substring(0, start) + '  ' + code.substring(e.target.selectionEnd)
@@ -270,60 +275,52 @@ export default function CodeRunner() {
 
   const lines = code.split('\n')
 
+  const pick = (label) => {
+    const ex = EXAMPLES.find((x) => x.label === label)
+    setCode(ex.code)
+    execute(ex.code)
+  }
+
   return (
-    <div className="bg-surface-1 rounded-xl p-5 text-ink-1">
-      <div className="flex flex-wrap gap-2 mb-3 items-center">
-        <select
-          onChange={e => { const ex = EXAMPLES.find(x => x.label === e.target.value); if (ex) setCode(ex.code) }}
-          className="bg-surface-2 border border-gray-700 text-ink-2 text-xs rounded px-2 py-1.5 focus:outline-none focus:border-cyan-600 font-mono"
-          value="">
-          <option value="" disabled>Load example…</option>
-          {EXAMPLES.map(ex => <option key={ex.label} value={ex.label}>{ex.label}</option>)}
-        </select>
-        <div className="ml-auto flex gap-2">
-          <button onClick={() => { stop(); setCode(''); setOutput(null) }}
-            className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-2 text-sm rounded-lg font-semibold transition-colors">Clear</button>
-          <button onClick={running ? stop : execute}
-            className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">{running ? 'Stop' : 'Run'}</button>
-          <span className="text-ink-3 text-xs font-mono self-center">Ctrl+Enter</span>
+    <div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <CategoryRail small label="Examples" options={EXAMPLES.map((ex) => ({ key: ex.label, label: ex.label }))} value={EXAMPLES.find((ex) => ex.code === code)?.label ?? ''} onChange={pick} className="max-w-full" />
+        <div className="flex gap-3">
+          <Act variant="primary" className="!min-w-[110px]" onClick={() => (running ? stop() : execute(code))} title="Ctrl + Enter">{running ? 'Stop' : 'Run'}</Act>
+          <Act onClick={() => { stop(); setCode(''); setOutput(null) }}>Clear</Act>
         </div>
       </div>
-
-      <div className="flex rounded-xl overflow-hidden border border-gray-700 bg-bg mb-4">
-        <div className="py-3 px-2 bg-surface-1/80 border-r border-line select-none min-w-[2.5rem] text-right">
-          {lines.map((_, i) => (
-            <div key={i} className="text-ink-3 font-mono text-xs leading-5 px-1">{i + 1}</div>
-          ))}
-        </div>
-        <textarea
-          ref={textareaRef}
-          value={code}
-          onChange={e => setCode(e.target.value)}
-          onKeyDown={onKeyDown}
-          spellCheck={false}
-          wrap="off"
-          rows={Math.max(lines.length, 8)}
-          className="flex-1 min-w-0 bg-transparent px-4 py-3 font-mono text-sm text-cyan-100 focus:outline-none resize-y leading-5"
-          style={{ minHeight: 200 }}
-        />
-      </div>
-
-      {output && (
-        <div className="bg-bg rounded-xl border border-line overflow-hidden">
-          <div className="bg-surface-2/60 px-4 py-2 flex items-center justify-between border-b border-gray-700">
-            <span className="text-ink-2 text-xs font-mono uppercase tracking-wide">Output</span>
-            <span className="text-ink-3 text-xs font-mono">{output.time ? `${output.time}ms` : running ? 'running…' : 'stopped'} · {output.logs.length} line{output.logs.length !== 1 ? 's' : ''}</span>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 overflow-hidden rounded-2xl border border-line-strong bg-bg focus-within:border-accent">
+          <div aria-hidden className="min-w-[44px] select-none py-4 pl-3 pr-2 text-right font-mono text-sm leading-6 text-ink-3">
+            {lines.map((_, i) => <div key={i}>{i + 1}</div>)}
           </div>
-          <div data-lenis-prevent className="p-4 font-mono text-sm leading-6 max-h-72 overflow-y-auto">
-            {output.logs.length === 0 && !running && <span className="text-ink-3">No output</span>}
-            {output.logs.map((log, i) => (
-              <div key={i} className="whitespace-pre-wrap break-all">
-                {colorLine(log.text, log.type)}
-              </div>
+          <textarea
+            ref={textareaRef}
+            value={code}
+            aria-label="Your code"
+            onChange={e => setCode(e.target.value)}
+            onKeyDown={onKeyDown}
+            spellCheck={false}
+            wrap="off"
+            rows={Math.max(lines.length, 14)}
+            className="min-w-0 flex-1 resize-none overflow-x-auto bg-transparent py-4 pl-3 pr-4 font-mono text-base leading-6 text-ink-1 focus:outline-none sm:text-sm sm:leading-6"
+          />
+        </div>
+        <div className="min-w-0" aria-live="polite">
+          <Label say={output?.time ? `${output.time} ms` : ''}>{!output ? 'Output' : running ? 'Running' : `${output.logs.length} line${output.logs.length === 1 ? '' : 's'} of output`}</Label>
+          <div data-lenis-prevent className="max-h-[480px] min-h-[160px] overflow-auto rounded-2xl bg-bg p-5 font-mono text-sm leading-7">
+            {!output && <span className="text-ink-2">Nothing has run yet</span>}
+            {output?.logs.length === 0 && !running && <span className="text-ink-2">It wrote nothing to the console</span>}
+            {output?.logs.map((log, i) => (
+              <div key={i} className="whitespace-pre-wrap break-words">{colorLine(log.text, log.type)}</div>
             ))}
           </div>
+          <p className="mt-4 text-[15px] leading-relaxed text-ink-2">
+            Your code runs apart from this page, so it cannot break anything. After five seconds it is stopped.
+          </p>
         </div>
-      )}
+      </div>
     </div>
   )
 }

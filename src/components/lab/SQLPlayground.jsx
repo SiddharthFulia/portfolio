@@ -1,4 +1,8 @@
-import { useState, useCallback, useRef } from 'react'
+import { useState, useRef } from 'react'
+import { AimOutlined, CheckOutlined, FilterOutlined, GroupOutlined, LinkOutlined, ProfileOutlined, ScissorOutlined, SortAscendingOutlined, TableOutlined } from '@ant-design/icons'
+import { Button } from '../ui'
+import CategoryRail from '../redesign/ui/CategoryRail'
+import { Act, Deck, Label } from './kit'
 
 // ─── Database ────────────────────────────────────────────────────────────────
 
@@ -403,17 +407,15 @@ function runQuery(sql) {
 // ─── Examples ────────────────────────────────────────────────────────────────
 
 const EXAMPLES = [
-  { label: 'Select all employees', sql: 'SELECT * FROM employees' },
-  { label: 'High-salary engineers', sql: "SELECT name, salary FROM employees WHERE department = 'Engineering' AND salary > 100000 ORDER BY salary DESC" },
-  { label: 'JOIN employees & projects', sql: 'SELECT employees.name, projects.name, projects.status FROM employees INNER JOIN projects ON employees.id = projects.employee_id' },
-  { label: 'Avg salary by department', sql: 'SELECT department, AVG(salary) AS avg_salary, COUNT(*) AS headcount FROM employees GROUP BY department ORDER BY avg_salary DESC' },
-  { label: 'LIKE name search', sql: "SELECT * FROM employees WHERE name LIKE '%a%'" },
-  { label: 'Top 5 highest paid', sql: 'SELECT name, salary, city FROM employees ORDER BY salary DESC LIMIT 5' },
-  { label: 'Active projects', sql: "SELECT * FROM projects WHERE status = 'Active' ORDER BY deadline ASC" },
-  { label: 'Department budgets', sql: 'SELECT name, budget, location FROM departments ORDER BY budget DESC' },
+  { label: 'Everyone who works here', sql: 'SELECT * FROM employees' },
+  { label: 'Well-paid engineers', sql: "SELECT name, salary FROM employees WHERE department = 'Engineering' AND salary > 100000 ORDER BY salary DESC" },
+  { label: 'Who works on what', sql: 'SELECT employees.name, projects.name, projects.status FROM employees INNER JOIN projects ON employees.id = projects.employee_id' },
+  { label: 'Average pay by department', sql: 'SELECT department, AVG(salary) AS avg_salary, COUNT(*) AS headcount FROM employees GROUP BY department ORDER BY avg_salary DESC' },
+  { label: 'Names with an a', sql: "SELECT * FROM employees WHERE name LIKE '%a%'" },
+  { label: 'The five highest salaries', sql: 'SELECT name, salary, city FROM employees ORDER BY salary DESC LIMIT 5' },
+  { label: 'Projects still running', sql: "SELECT * FROM projects WHERE status = 'Active' ORDER BY deadline ASC" },
+  { label: 'Budgets, largest first', sql: 'SELECT name, budget, location FROM departments ORDER BY budget DESC' },
 ]
-
-// ─── Component ───────────────────────────────────────────────────────────────
 
 // ─── Execution Plan Generator ─────────────────────────────────────────────
 
@@ -425,24 +427,22 @@ function generatePlan(sql) {
 
   // Step 1: Table scan
   steps.push({
-    op: 'TABLE SCAN',
+    op: 'Read the table',
     detail: ast.table,
     rows: tableRows,
     cost: tableRows,
-    color: 'from-blue-500 to-cyan-500',
-    icon: '📋',
+    Icon: TableOutlined,
   })
 
   // Step 2: JOIN
   if (ast.joinTable) {
     const joinRows = DB[ast.joinTable]?.length || 0
     steps.push({
-      op: 'NESTED LOOP JOIN',
-      detail: `${ast.table} ⋈ ${ast.joinTable}`,
+      op: 'Join two tables',
+      detail: `${ast.table} with ${ast.joinTable}`,
       rows: counts.join,
       cost: tableRows * joinRows,
-      color: 'from-purple-500 to-pink-500',
-      icon: '🔗',
+      Icon: LinkOutlined,
     })
   }
 
@@ -450,12 +450,11 @@ function generatePlan(sql) {
   if (ast.whereClause) {
     const condStr = formatCond(ast.whereClause)
     steps.push({
-      op: 'FILTER',
+      op: 'Keep what matches',
       detail: condStr,
       rows: counts.filter,
       cost: counts.join ?? tableRows,
-      color: 'from-yellow-500 to-orange-500',
-      icon: '🔍',
+      Icon: FilterOutlined,
     })
   }
 
@@ -463,35 +462,32 @@ function generatePlan(sql) {
   if (ast.groupBy || ast.columns.some(c => c.type === 'aggregate')) {
     const groups = counts.group
     steps.push({
-      op: ast.groupBy ? 'GROUP BY + AGGREGATE' : 'AGGREGATE',
-      detail: ast.groupBy ? `group on "${ast.groupBy}"` : ast.columns.filter(c => c.type === 'aggregate').map(c => `${c.fn}(${c.arg})`).join(', '),
+      op: ast.groupBy ? 'Group and count' : 'Count it up',
+      detail: ast.groupBy ? `by ${ast.groupBy}` : ast.columns.filter(c => c.type === 'aggregate').map(c => `${c.fn}(${c.arg})`).join(', '),
       rows: groups,
       cost: groups * 2,
-      color: 'from-green-500 to-emerald-500',
-      icon: '📊',
+      Icon: GroupOutlined,
     })
   }
 
   // Step 5: SELECT projection
   const colNames = ast.columns[0]?.type === 'star' ? '*' : ast.columns.map(c => c.alias || c.col).join(', ')
   steps.push({
-    op: 'PROJECT',
-    detail: colNames,
+    op: 'Pick the columns',
+    detail: colNames === '*' ? 'all of them' : colNames,
     rows: steps[steps.length - 1].rows,
     cost: 1,
-    color: 'from-cyan-500 to-blue-500',
-    icon: '📌',
+    Icon: ProfileOutlined,
   })
 
   // Step 6: DISTINCT
   if (ast.distinct) {
     steps.push({
-      op: 'DISTINCT',
-      detail: 'remove duplicates (hash)',
+      op: 'Drop the doubles',
+      detail: 'each row once',
       rows: counts.distinct,
       cost: steps[steps.length - 1].rows,
-      color: 'from-indigo-500 to-purple-500',
-      icon: '🎯',
+      Icon: AimOutlined,
     })
   }
 
@@ -499,35 +495,32 @@ function generatePlan(sql) {
   if (ast.orderBy) {
     const n = steps[steps.length - 1]?.rows || 0
     steps.push({
-      op: 'SORT',
+      op: 'Sort',
       detail: ast.orderBy.map(o => `${o.col} ${o.dir}`).join(', '),
       rows: n,
       cost: n > 0 ? Math.ceil(n * Math.log2(Math.max(2, n))) : 0,
-      color: 'from-amber-500 to-yellow-500',
-      icon: '↕️',
+      Icon: SortAscendingOutlined,
     })
   }
 
   // Step 8: LIMIT
   if (ast.limit != null) {
     steps.push({
-      op: 'LIMIT',
-      detail: `top ${ast.limit}`,
+      op: 'Cut it short',
+      detail: `the first ${ast.limit}`,
       rows: result.length,
       cost: 1,
-      color: 'from-red-500 to-orange-500',
-      icon: '✂️',
+      Icon: ScissorOutlined,
     })
   }
 
   // Step 9: RESULT
   steps.push({
-    op: 'RESULT',
+    op: 'Done',
     detail: `${result.length} row${result.length === 1 ? '' : 's'} returned`,
     rows: result.length,
     cost: 0,
-    color: 'from-green-400 to-emerald-400',
-    icon: '✅',
+    Icon: CheckOutlined,
   })
 
   return steps
@@ -544,94 +537,56 @@ function formatCond(c) {
   return ''
 }
 
-/* ── Plan Visualization ── */
+/* The way the answer was made, with a bar for the rows that are left after each step */
 function PlanView({ steps }) {
-  const totalCost = steps.reduce((s, step) => s + step.cost, 0)
+  const most = Math.max(1, ...steps.map((s) => s.rows))
   return (
-    <div className="mt-4 space-y-1">
-      <div className="text-xs text-ink-3 mb-3 flex items-center gap-3">
-        <span>Execution Plan</span>
-        <span className="text-cyan-400 font-mono">{steps.length} steps</span>
-        <span className="text-purple-400 font-mono">cost: {totalCost}</span>
-      </div>
-      {steps.map((step, i) => (
-        <div key={i} className="flex items-stretch gap-0">
-          {/* Connector */}
-          <div className="w-8 flex flex-col items-center shrink-0">
-            <div className={`w-3 h-3 rounded-full bg-gradient-to-br ${step.color} shrink-0 ring-2 ring-gray-900`} />
-            {i < steps.length - 1 && <div className="w-px flex-1 bg-gray-700" />}
-          </div>
-          {/* Node */}
-          <div className="flex-1 pb-3">
-            <div className="bg-surface-2/60 border border-gray-700/50 rounded-lg p-3 hover:border-gray-600 transition-colors">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-sm">{step.icon}</span>
-                <span className={`text-xs font-bold bg-gradient-to-r ${step.color} bg-clip-text text-transparent`}>{step.op}</span>
-                {step.cost > 0 && (
-                  <div className="ml-auto flex items-center gap-2">
-                    <span className="text-[10px] text-ink-3 font-mono">{step.rows} rows</span>
-                    <div className="w-16 h-1.5 bg-surface-1 rounded-full overflow-hidden">
-                      <div className={`h-full rounded-full bg-gradient-to-r ${step.color}`}
-                        style={{ width: `${Math.min(100, (step.cost / Math.max(1, totalCost)) * 100)}%` }} />
-                    </div>
-                  </div>
-                )}
-              </div>
-              <div className="text-[11px] text-ink-2 font-mono truncate" title={step.detail}>{step.detail}</div>
-            </div>
-          </div>
-        </div>
+    <ol className='space-y-1'>
+      {steps.map(({ Icon, ...step }, i) => (
+        <li key={i} className='mo-rise grid grid-cols-[44px_minmax(0,1fr)] items-center gap-x-4 gap-y-1 py-2 sm:grid-cols-[44px_170px_minmax(0,1fr)_120px]' style={{ animationDelay: `${i * 60}ms` }}>
+          <span className='row-span-2 grid h-11 w-11 place-items-center rounded-xl bg-surface-2 text-lg text-accent sm:row-span-1'><Icon /></span>
+          <span className='text-base font-semibold text-ink-1'>{step.op}</span>
+          <span className='col-start-2 min-w-0 break-words text-[15px] text-ink-2 sm:col-start-auto'>{step.detail}</span>
+          <span className='col-start-2 sm:col-start-auto'>
+            <span className='block text-[15px] tabular-nums text-ink-1 sm:text-right'>{step.rows} row{step.rows === 1 ? '' : 's'}</span>
+            <span aria-hidden className='mt-1 block h-1.5 overflow-hidden rounded-full bg-surface-2'><i className='block h-full rounded-full bg-accent' style={{ width: `${(step.rows / most) * 100}%` }} /></span>
+          </span>
+        </li>
       ))}
-    </div>
+    </ol>
   )
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
+// Runs a query and explains it. The page opens with the first example already answered.
+function answer(sql) {
+  const t0 = performance.now()
+  try {
+    const { rows } = runQuery(sql)
+    const time = (performance.now() - t0).toFixed(2)
+    return { rows, time, plan: generatePlan(sql) }
+  } catch (e) {
+    return { error: e.message }
+  }
+}
+
 export default function SQLPlayground() {
   const [sql, setSql] = useState(EXAMPLES[0].sql)
-  const [results, setResults] = useState(null)
-  const [error, setError] = useState(null)
-  const [time, setTime] = useState(null)
-  const [plan, setPlan] = useState(null)
-  const [showPlan, setShowPlan] = useState(false)
-  const [schemaOpen, setSchemaOpen] = useState(() => window.innerWidth >= 640)
+  const [out, setOut] = useState(() => answer(EXAMPLES[0].sql))
+  const [view, setView] = useState('rows') // rows | plan
   const textareaRef = useRef(null)
 
-  const execute = useCallback(() => {
-    if (!sql.trim()) return
-    const t0 = performance.now()
-    try {
-      const { rows } = runQuery(sql)
-      setResults(rows)
-      setError(null)
-      setTime((performance.now() - t0).toFixed(2))
-      // Auto-generate plan on run
-      try { setPlan(generatePlan(sql)) } catch { setPlan(null) }
-    } catch (e) {
-      setError(e.message)
-      setResults(null)
-      setTime(null)
-      setPlan(null)
-    }
-  }, [sql])
-
-  const explain = useCallback(() => {
-    if (!sql.trim()) return
-    try {
-      const steps = generatePlan(sql)
-      setPlan(steps)
-      setShowPlan(true)
-      setError(null)
-    } catch (e) {
-      setError(e.message)
-      setPlan(null)
-    }
-  }, [sql])
+  const execute = (text = sql, next = 'rows') => {
+    if (!text.trim()) return
+    setSql(text)
+    setOut(answer(text))
+    setView(next)
+  }
 
   const onKeyDown = (e) => {
-    if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); execute() }
-    if (e.key === 'Tab') {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); execute() }
+    if (e.key === 'Tab' && !e.shiftKey) {
       e.preventDefault()
       const start = e.target.selectionStart
       const end = e.target.selectionEnd
@@ -641,117 +596,79 @@ export default function SQLPlayground() {
     }
   }
 
-  const columns = results?.length ? Object.keys(results[0]) : []
+  const { rows, time, plan, error } = out
+  const columns = rows?.length ? Object.keys(rows[0]) : []
 
   return (
-    <div className="bg-surface-1 rounded-xl p-5 text-ink-1">
-      <div className="flex flex-col gap-4 sm:flex-row">
-        {schemaOpen && (
-          <div className="sm:w-44 shrink-0">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-ink-3 font-mono uppercase tracking-wide">Schema</span>
-              <button onClick={() => setSchemaOpen(false)} aria-label="Hide schema" className="text-ink-3 hover:text-ink-2 text-xs">✕</button>
-            </div>
-            {Object.entries(SCHEMA).map(([tbl, cols]) => (
-              <div key={tbl} className="mb-3">
-                <div className="text-cyan-400 font-mono text-xs font-bold mb-1">{tbl}</div>
-                {cols.map(c => (
-                  <div key={c} className="text-ink-3 font-mono text-xs pl-2 py-0.5">{c}</div>
-                ))}
-              </div>
-            ))}
+    <Deck
+      side={
+        <>
+          <div>
+            <Label>Try one of these</Label>
+            <ul className='-mx-3'>
+              {EXAMPLES.map((ex) => (
+                <li key={ex.label}>
+                  <Button variant='bare' onClick={() => execute(ex.sql)} aria-pressed={sql === ex.sql}
+                    className={`min-h-[46px] w-full rounded-xl px-3 text-left text-base transition-colors ${sql === ex.sql ? 'bg-surface-2 font-semibold text-ink-1' : 'text-ink-2 hover:bg-surface-2 hover:text-ink-1'}`}>
+                    {ex.label}
+                  </Button>
+                </li>
+              ))}
+            </ul>
           </div>
-        )}
-
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap gap-2 mb-3 items-center">
-            {!schemaOpen && (
-              <button onClick={() => setSchemaOpen(true)} className="px-2.5 py-1 bg-surface-2 hover:bg-gray-700 text-ink-2 text-xs rounded font-mono">Schema</button>
-            )}
-            <select
-              onChange={e => { const ex = EXAMPLES.find(x => x.label === e.target.value); if (ex) setSql(ex.sql) }}
-              className="bg-surface-2 border border-gray-700 text-ink-2 text-xs rounded px-2 py-1.5 focus:outline-none focus:border-cyan-600 font-mono"
-              value="">
-              <option value="" disabled>Examples…</option>
-              {EXAMPLES.map(ex => <option key={ex.label} value={ex.label}>{ex.label}</option>)}
-            </select>
-            <button onClick={explain}
-              className="px-3 py-1.5 bg-purple-600/30 hover:bg-purple-600/50 text-purple-400 text-xs rounded-lg font-semibold transition-colors ml-auto border border-purple-600/30">
-              Explain
-            </button>
-            <button onClick={execute}
-              className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">
-              Run
-            </button>
-            <span className="text-ink-3 text-xs font-mono">Ctrl+Enter</span>
+          <div>
+            <Label>The three tables</Label>
+            <ul className='space-y-3'>
+              {Object.entries(SCHEMA).map(([tbl, cols]) => (
+                <li key={tbl}>
+                  <Button variant='bare' onClick={() => execute(`SELECT * FROM ${tbl}`)} className='min-h-[44px] text-left text-base font-semibold text-accent underline-offset-4 hover:underline'>{tbl}</Button>
+                  <p className='break-words text-[15px] leading-relaxed text-ink-2'>{cols.join(', ')}</p>
+                </li>
+              ))}
+            </ul>
           </div>
+        </>
+      }
+    >
+      <textarea
+        ref={textareaRef} value={sql} aria-label='Your query' rows={5} spellCheck={false}
+        onChange={e => setSql(e.target.value)} onKeyDown={onKeyDown} placeholder='SELECT * FROM employees'
+        className='block min-h-[150px] w-full resize-y rounded-2xl border border-line-strong bg-bg px-5 py-4 font-mono text-base leading-relaxed text-ink-1 placeholder:text-ink-3 focus:border-accent focus:outline-none'
+      />
+      <div className='mt-4 flex flex-wrap items-center justify-between gap-3'>
+        <div className='flex gap-3'>
+          <Act variant='primary' onClick={() => execute()} title='Ctrl + Enter'>Run</Act>
+          <Act onClick={() => execute(sql, 'plan')}>Explain</Act>
+        </div>
+        {rows && <CategoryRail small label='Show' value={view} onChange={setView} options={[{ key: 'rows', label: 'Answer' }, { key: 'plan', label: 'How it got there' }]} />}
+      </div>
 
-          <textarea
-            ref={textareaRef}
-            value={sql}
-            onChange={e => setSql(e.target.value)}
-            onKeyDown={onKeyDown}
-            rows={5}
-            spellCheck={false}
-            className="w-full bg-bg border border-gray-700 rounded-xl px-4 py-3 font-mono text-sm text-cyan-200 focus:outline-none focus:border-cyan-600 resize-y placeholder-gray-700"
-            placeholder="SELECT * FROM employees"
-          />
+      {error && <p role='alert' className='mt-5 rounded-2xl bg-accent-rose/15 px-5 py-4 text-base text-ink-1'>{error}</p>}
 
-          {error && (
-            <div role="alert" className="mt-3 p-3 bg-red-950/60 border border-red-800 rounded-xl text-red-400 font-mono text-sm">
-              Error: {error}
-            </div>
-          )}
-
-          {results && (
-            <div className="mt-3">
-              <div className="flex items-center gap-3 mb-2">
-                <span className="text-ink-3 text-xs font-mono">{results.length} row{results.length !== 1 ? 's' : ''}</span>
-                {time && <span className="text-ink-3 text-xs font-mono">{time}ms</span>}
-              </div>
-              <div className="overflow-x-auto rounded-xl border border-line">
-                <table className="w-full text-sm font-mono">
-                  <thead>
-                    <tr className="bg-surface-2">
+      {rows && view === 'rows' && (
+        <div className='mt-5'>
+          <Label say={time && (+time < 0.1 ? 'under 0.1 ms' : `${time} ms`)}>{rows.length} row{rows.length === 1 ? '' : 's'}</Label>
+          {rows.length > 0 && (
+            <div className='overflow-x-auto rounded-2xl bg-bg'>
+              <table className='w-full text-left text-[15px]'>
+                <thead><tr>{columns.map(c => <th key={c} scope='col' className='whitespace-nowrap border-b border-line-strong px-4 py-3 font-semibold text-accent'>{c}</th>)}</tr></thead>
+                <tbody>
+                  {rows.map((row, i) => (
+                    <tr key={i} className='border-b border-line last:border-0'>
                       {columns.map(c => (
-                        <th key={c} className="px-4 py-2 text-left text-cyan-400 font-semibold text-xs uppercase tracking-wide border-b border-gray-700">{c}</th>
+                        <td key={c} className='whitespace-nowrap px-4 py-3 tabular-nums text-ink-1'>
+                          {row[c] === null || row[c] === undefined ? <span className='text-ink-2'>NULL</span> : String(row[c])}
+                        </td>
                       ))}
                     </tr>
-                  </thead>
-                  <tbody>
-                    {results.map((row, i) => (
-                      <tr key={i} className={i % 2 === 0 ? 'bg-bg' : 'bg-surface-1/50'}>
-                        {columns.map(c => (
-                          <td key={c} className="px-4 py-2 text-ink-2 border-b border-line/50 whitespace-nowrap">
-                            {row[c] === null || row[c] === undefined ? <span className="text-ink-3">NULL</span> : String(row[c])}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                    {results.length === 0 && (
-                      <tr><td colSpan={columns.length || 1} className="px-4 py-6 text-center text-ink-3">No rows returned</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* Execution Plan */}
-          {plan && (
-            <div>
-              <button onClick={() => setShowPlan(p => !p)}
-                className="flex items-center gap-1.5 text-xs text-purple-400 hover:text-purple-300 mt-3 mb-1 transition-colors">
-                <svg className={`w-3 h-3 transition-transform ${showPlan ? 'rotate-90' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                </svg>
-                Execution Plan
-              </button>
-              {showPlan && <PlanView steps={plan} />}
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
-      </div>
-    </div>
+      )}
+      {plan && view === 'plan' && <div className='mt-5'><PlanView steps={plan} /></div>}
+    </Deck>
   )
 }
