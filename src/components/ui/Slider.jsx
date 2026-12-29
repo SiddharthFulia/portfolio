@@ -41,6 +41,7 @@ export default function Slider({
   accent = 'amber',
   styles: callerStyles,                   // allow per-instance override
   className = '',
+  'aria-label': label,
   ...rest
 }) {
   const a = ACCENTS[accent] || ACCENTS.amber
@@ -62,6 +63,7 @@ export default function Slider({
     <AntSlider
       styles={styles}
       className={className}
+      ariaLabelForHandle={label}   // antd wants the name of the knob under this prop
       {...rest}
     />
   )
