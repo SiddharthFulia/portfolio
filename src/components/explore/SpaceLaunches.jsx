@@ -5,14 +5,17 @@
 // (see sid-be/services/nasa.js), so past launches are not reachable from here.
 //
 // The list loads itself 50 at a time while scrolling. Launch Library allows 15
-// calls an hour, so the pages come out of the server's cache.
+// calls an hour, so the server keeps the whole list and says how old it is. It
+// also keeps two small copies of each picture (`pictures`); where there is none,
+// or it does not come, the rocket is drawn.
 
 import { useState, useMemo, useSyncExternalStore } from 'react'
 import { Select } from 'antd'
-import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
+import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad } from '../ui'
 import { Roll } from '../redesign/motion'
 import { Dialog, ListAge, Notice, SearchField, SectionHeader, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
 import { fetchLaunches } from '../../api/nasa'
+import Rocket from './Rocket'
 
 const STATUS_HUE = { 1: '#35d07f', 2: '#9aa1ad', 3: '#35d07f', 4: '#ff5d6c', 5: '#ffb020', 6: '#4cc9f0', 7: '#ffb020', 8: '#ffb020' }
 
@@ -81,7 +84,10 @@ const Countdown = ({ launch, seconds, children }) => {
   return children(countdownParts(launch, clock))
 }
 
-const imageOf = (l) => {
+const SERVER = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
+/** size: 'small' for a row, 'large' for the stage and the dialog. */
+const pictureOf = (l, size) => {
+  if (l.pictures?.[size]) return SERVER + l.pictures[size]
   const img = l.image?.image_url || (typeof l.image === 'string' ? l.image : null)
   return img?.startsWith('http') ? img : null
 }
@@ -109,15 +115,12 @@ const Status = ({ status, className = '' }) => (
 
 function NextUp({ launch, onOpen }) {
   const { mission, rocket } = namesOf(launch)
-  const img = imageOf(launch)
   return (
     <Stage label="The next launch">
-      {img && (
-        <div className="relative h-64 overflow-hidden sm:h-80 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[58%]">
-          <img src={img} alt="" className="h-full w-full object-cover" />
-          <span aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,#05060a_12%,transparent_60%)] lg:bg-[linear-gradient(to_right,#05060a,rgb(5_6_10/0.55)_34%,transparent_75%)]" />
-        </div>
-      )}
+      <div className="relative h-64 overflow-hidden sm:h-80 lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[58%]">
+        <OutsidePicture src={pictureOf(launch, 'large')} className="h-full w-full object-cover" fallback={<Rocket launch={launch} />} />
+        <span aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,#05060a_12%,transparent_60%)] lg:bg-[linear-gradient(to_right,#05060a,rgb(5_6_10/0.55)_34%,transparent_75%)]" />
+      </div>
       <div className="relative -mt-6 p-6 pt-0 sm:p-10 sm:pt-0 lg:mt-0 lg:max-w-[46rem] lg:py-16">
         <p className="text-lg text-ink-2">Next to fly: {rocket || 'a rocket'}</p>
         <h2 className="mt-2 break-words text-[2.25rem] font-semibold leading-[1.02] tracking-[-0.03em] text-ink-1 sm:text-[3.25rem]">{mission}</h2>
@@ -143,7 +146,6 @@ function NextUp({ launch, onOpen }) {
 
 function Row({ launch: l, onOpen }) {
   const { mission, rocket } = namesOf(l)
-  const img = imageOf(l)
   const [large, small] = dateBlock(l)
   return (
     <button type="button" onClick={onOpen} className="group grid w-full grid-cols-[3.75rem_minmax(0,1fr)] items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-ink-1/[0.05] sm:grid-cols-[4.5rem_6rem_minmax(0,1fr)_auto] sm:gap-6 sm:px-4">
@@ -152,7 +154,7 @@ function Row({ launch: l, onOpen }) {
         <span className="mt-1 block text-sm text-ink-2">{small}</span>
       </span>
       <span className="hidden aspect-[4/3] overflow-hidden rounded-xl bg-surface-2 sm:block">
-        {img && <img src={img} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-110" />}
+        <OutsidePicture src={pictureOf(l, 'small')} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-110" fallback={<Rocket close launch={l} />} />
       </span>
       <span className="min-w-0">
         <span className="block break-words text-lg font-semibold leading-snug text-ink-1">{mission}</span>
@@ -170,7 +172,6 @@ function Row({ launch: l, onOpen }) {
 }
 
 function Details({ launch: l, onClose }) {
-  const img = imageOf(l)
   const rows = [
     ['When', formatDate(l)],
     ['Rocket', l.rocket?.configuration?.full_name],
@@ -179,7 +180,7 @@ function Details({ launch: l, onClose }) {
     ['Mission', [l.mission?.name, l.mission?.type].filter(Boolean).join(', ')],
   ].filter(([, v]) => v)
   return (
-    <Dialog label={l.name} onClose={onClose} picture={img && <img src={img} alt="" className="max-h-[42dvh] w-full object-cover lg:h-full lg:max-h-full" />}>
+    <Dialog label={l.name} onClose={onClose} picture={<OutsidePicture src={pictureOf(l, 'large')} className="h-[min(42dvh,20rem)] w-full object-cover lg:h-full" fallback={<Rocket launch={l} />} />}>
       <h2 className={dialogTitle}>{namesOf(l).mission}</h2>
       <Status status={l.status} className="text-lg text-ink-2" />
       <Countdown launch={l}>{(cd) => cd && <p className="text-[2rem] font-semibold leading-none tracking-tight tabular-nums text-ink-1"><Roll quiet value={cd.text} /></p>}</Countdown>
