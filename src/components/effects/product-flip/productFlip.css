@@ -88,9 +88,9 @@
   .pf-grid {
     max-width: 1280px; padding: 0 40px;
     height: clamp(620px, 100svh, 880px);
-    grid-template-columns: minmax(0, 1fr) minmax(400px, 480px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 456px) minmax(0, 1fr); /* "55 games," needs 316 px on the left */
     grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
-    column-gap: clamp(28px, 4vw, 64px);
+    column-gap: clamp(28px, 4vw, 48px);
   }
   .pf-head { grid-column: 1; grid-row: 2; }
   .pf-intro { grid-column: 1; grid-row: 3; margin-top: 20px; }
