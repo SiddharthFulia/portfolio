@@ -1,16 +1,14 @@
 // Rick & Morty character browser.
 //
-// The Rick & Morty API paginates at 20 chars/page and returns
-// `info.pages` for the total. We keep the classic pagination model
-// because there are 826 characters and infinite scroll gets ugly on
-// filtered result sets.
+// The Rick & Morty API answers with 20 characters a page and the total in
+// `info.count`; the next page is fetched while scrolling.
 
-import { useState, useEffect, useCallback, useRef } from 'react'
-import { Input, Tag, Modal, Descriptions, Select, Pagination } from 'antd'
+import { useState, useEffect } from 'react'
+import { Input, Tag, Modal, Descriptions, Select } from 'antd'
 import { SearchOutlined } from '@ant-design/icons'
-import { LuxeLoader } from '../loaders'
+import { AutoLoad, Bone, useAutoLoad } from '../ui'
 import AnimatedCard from './AnimatedCard'
-import { Arrive, Result } from '../redesign/motion'
+import { Result } from '../redesign/motion'
 import { fetchRickMorty } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
@@ -21,7 +19,7 @@ const STATUS_DOT = {
   unknown: 'bg-gray-500 shadow-gray-500/50',
 }
 
-// The API allows about 30 pictures every 10 seconds, so turning pages quickly
+// The API allows about 30 pictures every 10 seconds, so scrolling quickly
 // gets some refused. Those are asked for again; until then the name stands in.
 const RETRY_MS = [5000, 9000, 15000]
 const Avatar = ({ src, name, className, lazy, how }) => {
@@ -47,58 +45,33 @@ const Avatar = ({ src, name, className, lazy, how }) => {
 }
 
 const RickMorty = () => {
-  const [characters, setCharacters] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
-  const [page, setPage] = useState(1)
-  const [total, setTotal] = useState(0)
+  const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(null)
   const [statusFilter, setStatusFilter] = useState('')
   const [speciesFilter, setSpeciesFilter] = useState('')
 
-  const fetchData = useCallback(async (name, pg, status, species) => {
-    setLoading(true)
-    setError(null)
-    const params = { page: pg }
-    if (name.trim()) params.name = name.trim()
-    if (status) params.status = status
-    if (species) params.species = species
-    const { data, error: err } = await fetchRickMorty(params)
-    if (err) {
+  const feed = useAutoLoad({
+    key: `${query}|${statusFilter}|${speciesFilter}`,
+    gap: 900, // see RETRY_MS: the pictures are what the API counts
+    load: async ({ page, signal }) => {
+      const params = { page }
+      if (query) params.name = query
+      if (statusFilter) params.status = statusFilter
+      if (speciesFilter) params.species = speciesFilter
+      const { data, error } = await fetchRickMorty(params, { signal })
+      if (data?.results) return { items: data.results, total: data.info?.count }
       // A 404 only means nothing matched; the empty state says so.
-      if (!/404/.test(err)) setError(err)
-      setCharacters([])
-      setTotal(0)
-    } else if (data?.results) {
-      setCharacters(data.results)
-      setTotal(data.info?.count || 0)
-    } else {
-      setCharacters([])
-      setTotal(0)
-    }
-    setLoading(false)
-  }, [])
+      return /404/.test(error) ? { items: [], total: 0 } : { error: error || 'No answer' }
+    },
+  })
+  const { items: characters, total } = feed
 
-  useEffect(() => { fetchData(search, page, statusFilter, speciesFilter) },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [page, statusFilter, speciesFilter])
-
-  // Search-as-you-type: fire once the text settles for 400ms. The ref
-  // guards against refiring when the debounced value catches up with a
-  // search the button/Enter handler already ran.
+  // Search-as-you-type: fire once the text settles for 400ms. Enter and the
+  // button do not wait.
   const debouncedSearch = useDebouncedValue(search, 400)
-  const lastSearch = useRef('')
-  useEffect(() => {
-    const q = debouncedSearch.trim()
-    if (q === lastSearch.current) return
-    lastSearch.current = q
-    setPage(1)
-    fetchData(q, 1, statusFilter, speciesFilter)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch])
-
-  const handleSearch = (val) => { lastSearch.current = val.trim(); setPage(1); fetchData(val, 1, statusFilter, speciesFilter) }
+  useEffect(() => { setQuery(debouncedSearch.trim()) }, [debouncedSearch])
+  const handleSearch = (val) => setQuery(val.trim())
 
   return (
     <div className="space-y-6">
@@ -117,7 +90,7 @@ const RickMorty = () => {
           placeholder="Status"
           allowClear size="large"
           value={statusFilter || undefined}
-          onChange={v => { setStatusFilter(v || ''); setPage(1) }}
+          onChange={v => setStatusFilter(v || '')}
           style={{ minWidth: 140 }}
           options={[
             { value: 'alive', label: 'Alive' },
@@ -129,7 +102,7 @@ const RickMorty = () => {
           placeholder="Species"
           allowClear size="large"
           value={speciesFilter || undefined}
-          onChange={v => { setSpeciesFilter(v || ''); setPage(1) }}
+          onChange={v => setSpeciesFilter(v || '')}
           style={{ minWidth: 160 }}
           options={[
             { value: 'human', label: 'Human' },
@@ -147,23 +120,21 @@ const RickMorty = () => {
 
       <div className="flex items-center justify-between text-xs">
         <span className="text-ink-3">
-          {total > 0 ? `${total} characters` : loading ? '' : 'No characters found'}
+          {total > 0 ? `${total} characters` : feed.busy || feed.error ? '' : 'No characters found'}
         </span>
-        {error && <span className="tone-rose">{error}</span>}
       </div>
 
       {/* Grid */}
-      {loading && !characters.length ? (
-        <div className="flex justify-center py-14">
-          <LuxeLoader variant="cosmos" size="lg" label="Loading characters…" />
-        </div>
-      ) : characters.length === 0 ? (
-        <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
-          <p className="text-ink-2 text-sm">No characters match those filters.</p>
-        </div>
-      ) : (
-        <Arrive watch={characters}>
-        <div data-mo-wait={loading} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      <AutoLoad
+        feed={feed} unit={['character', 'characters']} first={12}
+        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"
+        skeleton={<><Bone className="aspect-square w-full !rounded-none" /><div className="space-y-2 p-3"><Bone className="h-4 w-3/4" /><Bone className="h-5 w-14" /></div></>}
+        empty={
+          <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
+            <p className="text-ink-2 text-sm">No characters match those filters.</p>
+          </div>
+        }
+      >
           {characters.map(c => (
             <AnimatedCard
               key={c.id}
@@ -187,23 +158,7 @@ const RickMorty = () => {
               </div>
             </AnimatedCard>
           ))}
-        </div>
-        </Arrive>
-      )}
-
-      {/* Pagination */}
-      {total > 20 && (
-        <div className="flex justify-center">
-          <Pagination
-            current={page}
-            total={total}
-            pageSize={20}
-            onChange={p => setPage(p)}
-            showSizeChanger={false}
-            showTotal={(t) => `${t} total`}
-          />
-        </div>
-      )}
+      </AutoLoad>
 
       {/* Detail modal */}
       <Modal
