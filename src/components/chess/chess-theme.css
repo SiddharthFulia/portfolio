@@ -290,3 +290,9 @@
 .gb-glyph { animation: gb-grow 1.4s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
 @keyframes gb-grow { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) { .gb-glyph { animation: none; } }
+.gb-result { animation: gb-card 420ms cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
+@keyframes gb-card { from { transform: translateY(26px) scale(0.94); opacity: 0; } }
+/* The result card is dark in both themes, so are its quiet buttons. */
+.gb-dark-btn.sid-btn { background: rgb(255 255 255 / 0.08) !important; border-color: rgb(255 255 255 / 0.2) !important; color: #f3eefc !important; }
+.gb-dark-btn.sid-btn:hover { background: rgb(255 255 255 / 0.16) !important; border-color: rgb(255 255 255 / 0.4) !important; }
+@media (prefers-reduced-motion: reduce) { .gb-result { animation: none; } }
