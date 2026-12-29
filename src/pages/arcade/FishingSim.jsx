@@ -509,7 +509,8 @@ export default function FishingSim() {
       scoreLabel="XP"
       bestLabel="Species"
       trackBest={false}
-      level={unlockedZones.length}
+      levelLabel="Waters open"
+      level={`${unlockedZones.length}/${ZONES.length}`}
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}

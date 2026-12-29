@@ -12,6 +12,8 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './mini-rts/rules'
 
+const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
 const COLS = 40
 const ROWS = 22
 const TILE = 22
@@ -766,7 +768,8 @@ export default function MiniRts() {
       category="Strategy"
       score={status === 'won' ? stateRef.current.score : 0}
       best={best}
-      level={Math.floor((stateRef.current?.elapsed || 0) / 30) + 1}
+      levelLabel="Time"
+      level={clock(stateRef.current?.elapsed || 0)}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}

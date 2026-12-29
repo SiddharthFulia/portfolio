@@ -541,7 +541,8 @@ export default function Pinball() {
       category="Physics"
       score={score}
       best={best}
-      level={stateRef.current.multiballLevel + 1}
+      levelLabel="Multiball"
+      level={`${stateRef.current.multiballLevel}/3`}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}

@@ -294,7 +294,8 @@ export default function IdleMiner() {
       scoreLabel="Total mined"
       bestLabel="Gold / s"
       trackBest={false}
-      level={prestigeMult}
+      levelLabel="Prestige"
+      level={`×${prestigeMult}`}
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
