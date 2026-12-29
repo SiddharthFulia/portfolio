@@ -169,6 +169,7 @@ export function Dialog({ open, onClose, title, children, footer, wide, className
   return createPortal(
     <dialog
       ref={ref} className={`ed-dialog ${className}`} data-wide={wide || undefined} data-sheet={sheet || undefined} aria-labelledby={titleId} data-lenis-prevent
+      {...OWN}
       onCancel={(e) => { if (e.target === ref.current) { e.preventDefault(); onClose(); } }}
       onMouseDown={(e) => { if (e.target === ref.current) onClose(); }}
       onKeyDown={(e) => e.stopPropagation()}
@@ -203,6 +204,13 @@ export function Confirm({ open, onClose, title, children, action = 'Delete', onC
   );
 }
 
+/**
+ * Menus and dialogs sit at the end of the page, but React sends their events on to where they were
+ * written, for example the timeline, which would take the pointer away from them.
+ */
+const hold = (e) => e.stopPropagation();
+const OWN = { onPointerDown: hold, onPointerMove: hold, onPointerUp: hold, onClick: hold, onDoubleClick: hold, onWheel: hold, onDragStart: hold };
+
 // ── Menu ───────────────────────────────────────────────────────
 
 /** A list of actions next to `anchor` (an element, or { x, y } for a right click). */
@@ -235,7 +243,7 @@ export function MenuList({ anchor, items, label, onClose }) {
     if (to !== undefined) { e.preventDefault(); all[to]?.focus(); } else if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); leave(true); }
   };
   return createPortal(
-    <div ref={ref} role="menu" aria-label={label} popover="manual" className="ed-menu" onKeyDown={onKeyDown} onContextMenu={(e) => e.preventDefault()}>
+    <div ref={ref} role="menu" aria-label={label} popover="manual" className="ed-menu" {...OWN} onKeyDown={onKeyDown} onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
       {items.filter(Boolean).map((it, i) => (it === '-' ? <hr key={`line${i}`} /> : (
         <Button key={it.label} variant="subtle" role="menuitem" tabIndex={-1} disabled={it.disabled} className={it.danger ? 'ed-danger' : ''}
           icon={it.icon && <it.icon size={16} strokeWidth={1.75} aria-hidden="true" />}
