@@ -392,12 +392,12 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                   placeholder="Describe one object" action={isWorking ? 'Making it' : 'Make it'}>
                   <Button variant="ghost" size="large" icon={<BulbOutlined />} disabled={isWorking} onClick={() => setHelperOpen(true)}>Help me write</Button>
                 </Composer>
-                <p className="px-2 pt-1 text-[14px] leading-7 text-ink-2">
+                <p className="px-2 pt-1 text-[15px] leading-7 text-ink-2 max-sm:leading-[44px]">
                   Try {SAMPLE_PROMPTS.map((p, i) => (
                     <Fragment key={p}>
                       <span className="whitespace-nowrap">
-                        <button type="button" className="idea" disabled={isWorking}
-                          onClick={(e) => { setPrompt(p); send(e.currentTarget, document.getElementById('mesh-prompt'), { nudge: false }) }}>{p}</button>
+                        <Button variant="subtle" className="idea" disabled={isWorking}
+                          onClick={(e) => { setPrompt(p); send(e.currentTarget, document.getElementById('mesh-prompt'), { nudge: false }) }}>{p}</Button>
                         {i < SAMPLE_PROMPTS.length - 2 ? ',' : i === SAMPLE_PROMPTS.length - 2 ? ' or' : '.'}
                       </span>{' '}
                     </Fragment>
