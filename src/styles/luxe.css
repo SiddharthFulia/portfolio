@@ -364,28 +364,6 @@
   justify-content: center;
 }
 
-/* ── h-ramp typography helpers (used by design-system v2 pages) ── */
-.text-h1 {
-  font-size: 32px;
-  line-height: 1.1;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--luxe-fg);
-}
-.text-h2 {
-  font-size: 24px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--luxe-fg);
-}
-.text-h3 {
-  font-size: 18px;
-  line-height: 1.3;
-  font-weight: 600;
-  color: var(--luxe-fg);
-}
-
 /* ── fg / line / surface helpers (used inline across components) ── */
 .text-fg-primary   { color: var(--luxe-fg); }
 .text-fg-secondary { color: rgb(var(--ink-2-c)); }
