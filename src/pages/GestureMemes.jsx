@@ -2,11 +2,9 @@
 // (Vite bundles it); WASM/models pulled from Google CDN at runtime.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { HandLandmarker, FaceLandmarker, FilesetResolver } from '@mediapipe/tasks-vision'
-import { Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
-import { Result } from '../components/redesign/motion'
-import CameraPermission from '../components/vision/CameraPermission'
+import GestureBoard from '../components/vision/GestureBoard'
 
 const MEDIAPIPE_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
 const HAND_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'
@@ -26,6 +24,23 @@ const GESTURE_MEMES = {
   sideEyeCat:          ['side eye cat.jpg'],
 }
 const memeUrl = (name) => `/gesture-memes/${encodeURI(name)}`
+
+const OPEN = { thumb: true, index: true, middle: true, ring: true, pinky: true }
+const happy = { mood: 'happy', features: { smiling: true } }
+// What to do, and how the drawn figure does it (see Puppet).
+const GESTURES = [
+  { id: 'default', name: 'Nothing in particular', how: 'Just look at the camera.', pose: {} },
+  { id: 'fist', name: 'Fist', how: 'Curl all four fingers.', pose: { hands: [null, [312, 176, 6]], face: { mood: 'angry' } } },
+  { id: 'rockstar', name: 'Rock star', how: 'Thumb and little finger out.', pose: { hands: [null, [312, 172, 8]], fingers: { thumb: true, pinky: true }, face: happy } },
+  { id: 'oneFingerUp', name: 'One finger up', how: 'Only the index finger, away from your face.', pose: { hands: [null, [312, 172, 0]], fingers: { index: true } } },
+  { id: 'shhh', name: 'Shhh', how: 'Index finger to your lips.', pose: { hands: [null, [212, 190, 0]], fingers: { index: true } } },
+  { id: 'twoFingersTogether', name: 'Fingertips', how: 'Touch your index fingers together.', pose: { hands: [[136, 238, 84], [264, 238, -84]], fingers: { index: true }, face: { mood: 'sad' } } },
+  { id: 'twoHandsOnHead', name: 'Hands on head', how: 'Both hands above your head.', pose: { hands: [[128, 74, 62], [272, 74, -62]], elbows: [[40, 150], [360, 150]], fingers: OPEN, face: { mood: 'surprised', features: { mouthOpen: 0.5 } } } },
+  { id: 'crashOutCat', name: 'Crash out', how: 'Both hands beside your face.', pose: { hands: [[108, 158, 8], [292, 158, -8]], fingers: OPEN, face: { mood: 'angry', features: { mouthOpen: 0.7 } } } },
+  { id: 'handCoverFace', name: 'Hide your face', how: 'Open hand where your mouth was.', pose: { hands: [null, [204, 196, 0, 0.86]], fingers: OPEN } },
+  { id: 'handStretchedOut', name: 'High five', how: 'Open hand, all fingers out.', pose: { hands: [null, [312, 172, 0]], fingers: OPEN, face: happy } },
+  { id: 'sideEyeCat', name: 'Side eye', how: 'Turn your head to the side.', pose: { turn: 1 } },
+].map((g) => ({ ...g, src: memeUrl(GESTURE_MEMES[g.id][0]) }))
 
 const STABLE_FRAMES_REQUIRED = 5
 const DEFAULT_FALLBACK_MS = 600
@@ -73,7 +88,7 @@ export default function GestureMemes() {
   const [error, setError] = useState(null)
   const [running, setRunning] = useState(false)
   const [starting, setStarting] = useState(false)
-  const [showHud, setShowHud] = useState(true)
+  const [showHud, setShowHud] = useState(false)
   const stateRef = useRef({
     handLM: null, faceLM: null, lastVideoTime: -1,
     current: 'default', candidate: 'default', streak: 0,
@@ -225,90 +240,19 @@ export default function GestureMemes() {
     return memeUrl(list[Math.floor(Math.random() * list.length)])
   }, [gesture])
 
-  // The line of the gesture that was just seen lights up in the list.
-  const hit = (g) => (running && gesture === g) || undefined
-
   return (
-    <div className='relative min-h-screen bg-bg text-ink-1 pt-24 sm:pt-28 pb-16 px-3 sm:px-6'>
+    <div className='relative min-h-screen overflow-hidden bg-bg pb-24 page-top text-ink-1'>
       <AmbientBackdrop hues={['var(--cat-game)', 'var(--accent)']} />
-      <div className='max-w-6xl mx-auto'>
-        <header className='mb-8'>
-          <SplitHeading as='h1' className='text-h1 font-extrabold tracking-tight' text='Pull a face, *summon a cat*' />
-          <p className='text-body text-ink-2 mt-3 max-w-2xl'>
-            Eleven hand and face gestures, each mapped to a cat meme that swaps in live as you move.
-          </p>
-          <div className='mt-4 flex flex-wrap gap-2 font-mono text-caption text-ink-3'>
-            <span className='px-2.5 py-1 rounded-full border border-line bg-surface-1'>11 gestures</span>
-            <span className='px-2.5 py-1 rounded-full border border-line bg-surface-1'>MediaPipe tasks-vision</span>
-            <span className='px-2.5 py-1 rounded-full border border-line bg-surface-1'>
-              {running ? <>live · <span className='text-accent'>{gesture}</span></> : 'runs in-browser'}
-            </span>
-          </div>
+      <div className='relative mx-auto max-w-container px-5 sm:px-6'>
+        <header className='mb-6'>
+          <SplitHeading as='h1' animateOnMount className='text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight' text='Pull a face, *summon a cat*' />
+          <p className='mt-3 text-[16px] leading-snug text-ink-2'>Ten gestures, ten cats. Your camera picture stays on this device.</p>
         </header>
-
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
-          <div className='glass-surface rounded-card p-3 flex flex-col gap-3'>
-            {/* A phone-width 4:3 box is shorter than the camera prompt and would
-                cut off its Start button, so keep it tall until the feed is on. */}
-            <div className={`relative rounded-lg overflow-hidden bg-bg aspect-[4/3] ${running ? '' : 'min-h-[28rem]'}`}>
-              <Result on={running} how='shutter'>
-              <video ref={videoRef} playsInline muted className='w-full h-full object-cover [transform:scaleX(-1)]' />
-              </Result>
-              {!running && (
-                <CameraPermission
-                  icon='hand'
-                  hue='var(--cat-game)'
-                  title='Camera needed for gestures'
-                  note='Hands and face are tracked entirely in your browser with MediaPipe — no frame ever leaves your device.'
-                  loading={starting}
-                  loadingLabel='Loading models…'
-                  error={error}
-                  onStart={start}
-                />
-              )}
-              {running && showHud && (
-                <div className='absolute top-2 left-2 px-2 py-1 rounded bg-bg/70 border border-line text-[11px] font-mono text-ink-2 leading-snug'>
-                  gesture: <span className='text-accent'>{gesture}</span><br />
-                  yaw: {yaw >= 0 ? '+' : ''}{yaw.toFixed(1)}°  (thr ±{SIDE_EYE_YAW_DEG})
-                </div>
-              )}
-            </div>
-            <div className='flex items-center justify-between'>
-              <Button variant='ghost' size='small' onClick={() => setShowHud(s => !s)}>
-                {showHud ? 'Hide' : 'Show'} debug
-              </Button>
-              {running && <Button variant='secondary' size='small' onClick={stop}>Stop camera</Button>}
-            </div>
-          </div>
-
-          <div className='glass-surface rounded-card p-3 flex items-center justify-center'>
-            <Result on={currentMeme} how='snap' quiet>
-            <img
-              key={gesture}
-              src={currentMeme}
-              alt={gesture}
-              className='max-w-full max-h-[420px] object-contain rounded-lg'
-            />
-            </Result>
-          </div>
-        </div>
-
-        <div className='mt-6 glass-surface rounded-card p-5'>
-          <p className='eyebrow font-mono mb-4'>How to trigger each meme</p>
-          <ul className='mo-hits grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-2 text-caption text-ink-2'>
-            <li data-hit={hit('fist')}><b className='text-ink-1 font-semibold'>Fist</b> — all four fingers curled</li>
-            <li data-hit={hit('rockstar')}><b className='text-ink-1 font-semibold'>Rockstar</b> — thumb + pinky out, others curled</li>
-            <li data-hit={hit('oneFingerUp')}><b className='text-ink-1 font-semibold'>One finger up</b> — index only, held away from face</li>
-            <li data-hit={hit('shhh')}><b className='text-ink-1 font-semibold'>Shhh</b> — index only, tip near mouth</li>
-            <li data-hit={hit('twoFingersTogether')}><b className='text-ink-1 font-semibold'>Two fingers together</b> — both index tips touching</li>
-            <li data-hit={hit('twoHandsOnHead')}><b className='text-ink-1 font-semibold'>Two hands on head</b> — both hands above head</li>
-            <li data-hit={hit('crashOutCat')}><b className='text-ink-1 font-semibold'>Crash-out cat</b> — hands beside face, not above</li>
-            <li data-hit={hit('handCoverFace')}><b className='text-ink-1 font-semibold'>Hand cover face</b> — palm where mouth just was</li>
-            <li data-hit={hit('handStretchedOut')}><b className='text-ink-1 font-semibold'>Hand stretched out</b> — open palm, all fingers extended</li>
-            <li data-hit={hit('sideEyeCat')}><b className='text-ink-1 font-semibold'>Side eye</b> — turn head to the side (yaw &gt; 15°)</li>
-            <li data-hit={hit('default')}><b className='text-ink-1 font-semibold'>Default</b> — nothing in particular</li>
-          </ul>
-        </div>
+        <GestureBoard
+          gestures={GESTURES} seen={gesture} pictureOf={(id) => (id === gesture && running ? currentMeme : GESTURES.find(g => g.id === id).src)}
+          videoRef={videoRef} running={running} starting={starting} error={error} onStart={start} onStop={stop} onForget={() => setError(null)}
+          showNumbers={showHud} onNumbers={setShowHud} numbers={`Head turned ${yaw >= 0 ? '+' : ''}${yaw.toFixed(1)}°, side eye from ${SIDE_EYE_YAW_DEG}°`}
+        />
       </div>
     </div>
   )

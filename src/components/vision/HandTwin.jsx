@@ -16,11 +16,10 @@ export const GESTURE_HANDS = {
 
 const BONES = [['index', 38, 50], ['middle', 54, 58], ['ring', 70, 52], ['pinky', 86, 40]]
 
-export default function HandTwin({ fingers = {}, pinch = false, mirror = false, plain = false, label, className = '' }) {
-  const hue = (f) => (plain ? 'currentColor' : FINGER_HUES[f])
-  const tint = (f, up) => ({ fill: `color-mix(in srgb, ${hue(f)} ${up ? 30 : 10}%, rgb(var(--surface-1-c)))`, stroke: hue(f), strokeOpacity: up ? 1 : 0.55 })
+export default function HandTwin({ fingers = {}, pinch = false, mirror = false, label, className = '', ...rest }) {
+  const tint = (f, up) => ({ fill: `color-mix(in srgb, ${FINGER_HUES[f]} ${up ? 30 : 10}%, rgb(var(--surface-1-c)))`, stroke: FINGER_HUES[f], strokeOpacity: up ? 1 : 0.55 })
   return (
-    <svg viewBox="0 0 120 150" className={className} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <svg viewBox="0 0 120 150" className={className} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} {...rest}>
       <g transform={mirror ? 'matrix(-1 0 0 1 120 0)' : undefined} strokeWidth="3">
         {BONES.map(([f, x, len]) => {
           const bent = pinch && f === 'index'
@@ -31,7 +30,7 @@ export default function HandTwin({ fingers = {}, pinch = false, mirror = false, 
           )
         })}
         <path d="M30 86c0-8 5-12 13-12h38c8 0 13 4 13 12v26c0 17-13 28-32 28s-32-11-32-28Z"
-          fill={`color-mix(in srgb, ${plain ? 'currentColor' : 'var(--cat-game)'} 12%, rgb(var(--surface-1-c)))`} stroke={plain ? 'currentColor' : 'var(--cat-game)'} />
+          fill="color-mix(in srgb, var(--cat-game) 12%, rgb(var(--surface-1-c)))" stroke="var(--cat-game)" />
         <rect x="24" y="62" width="15" height="52" rx="7.5" className="sight-finger" vectorEffect="non-scaling-stroke"
           style={{ ...tint('thumb', fingers.thumb || pinch), transform: pinch ? 'rotate(-4deg)' : fingers.thumb ? 'rotate(-38deg)' : 'rotate(42deg) scaleY(0.72)' }} />
       </g>

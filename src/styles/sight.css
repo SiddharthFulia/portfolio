@@ -107,3 +107,21 @@
 @media (max-width: 640px) {
   .sight-stage:has([data-camera-screen]) { aspect-ratio: auto !important; min-height: 380px; }
 }
+
+/* ── The wall of gestures ──────────────────────────────────────────── */
+.sight-card-button.sid-btn {
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0;
+  width: 100%; height: 100% !important; padding: 0 !important; overflow: hidden;
+  border-radius: 20px !important; text-align: left; white-space: normal;
+  background: rgb(var(--surface-1-c)); box-shadow: 0 0 0 1px var(--line) !important;
+  transition: translate 260ms var(--ease-out), box-shadow 200ms;
+}
+.sight-card-button > span:last-child, .sight-card-button span { white-space: normal !important; }
+.sight-card-button.sid-btn:hover, .sight-card-button.sid-btn:focus { background: rgb(var(--surface-1-c)) !important; translate: 0 -3px; }
+.sight-card-button[aria-pressed="true"].sid-btn { box-shadow: 0 0 0 3px var(--accent), 0 18px 40px -22px color-mix(in srgb, var(--accent) 60%, transparent) !important; }
+.sight-card-button[data-goal].sid-btn { box-shadow: 0 0 0 3px var(--cat-game) !important; }
+.sight-shot { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #07070c; }
+.sight-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: scale 500ms var(--ease-out); }
+.sight-card-button:hover img, .sight-card-button[aria-pressed="true"] img { scale: 1.05; }
+.sight-done { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--cat-game); color: #06130d; font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .sight-card-button.sid-btn, .sight-shot img { transition: none; } }
