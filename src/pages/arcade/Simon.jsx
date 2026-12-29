@@ -238,9 +238,10 @@ export default function Simon() {
         <button
           key={m}
           type="button"
+          aria-pressed={mode === m}
           disabled={status === 'playing'}
           onClick={() => setMode(m)}
-          className={`px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'} disabled:opacity-50 disabled:cursor-not-allowed`}
+          className={`min-h-11 px-4 rounded-full text-sm font-semibold transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'} disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           {m === 'easy' ? '4 pads' : '6 pads'}
         </button>
