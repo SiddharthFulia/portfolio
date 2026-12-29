@@ -360,15 +360,25 @@ const PageFade = ({ children }) => {
  * data-theme island, but CSS custom properties cascade from <html>, so
  * portaled surfaces resolve the active theme correctly.
  *
- * colorPrimary = rgb(var(--accent-c)) → amber 246 178 60 in dark,
- * darkened amber 161 98 7 in light — visually identical to the old
- * two-object setup. antd can't math hover/active tints out of a var()
- * string (its palette generator needs a parseable colour), so the
- * derived colorPrimary* shades are pinned explicitly with alpha forms.
+ * colorPrimary is the exception: antd works a whole palette out of it and
+ * reads a var() as black. So it starts from the real accent of each theme
+ * (ACCENT, the same as --accent-c), and `withAccent` puts the variable back
+ * afterwards, so controls in a data-theme island keep that island's accent.
+ * The shades that are not a colour of their own are alpha forms below.
  * The dark/default `algorithm` still switches per theme so every token
  * we DON'T bridge (errors, fills, shadows) stays theme-correct. */
+const ACCENT = { dark: '#f6b23c', light: '#a16207' };
+const rose = (share) => `color-mix(in srgb, var(--rose) ${share}%, rgb(var(--ink-1-c)))`;
+const withAccent = (seed, map) => ({
+  ...map,
+  colorPrimary: 'rgb(var(--accent-c))',
+  // Red as text and lines: antd's own is too pale on paper and too dark at
+  // night. The filled red button has its colours in luxe.css.
+  colorError: rose(70), colorErrorHover: rose(85), colorErrorActive: rose(70),
+});
+
 const ANTD_TOKENS = {
-  colorPrimary:            'rgb(var(--accent-c))',
+  fontFamily:              'inherit',
   colorPrimaryHover:       'rgb(var(--accent-c) / 0.85)',
   colorPrimaryActive:      'rgb(var(--accent-c) / 0.72)',
   colorPrimaryBg:          'rgb(var(--accent-c) / 0.12)',
@@ -394,7 +404,17 @@ const ANTD_TOKENS = {
 /* Popup-heavy components get their surfaces pinned to the elevated /
  * surface tokens so light-theme popovers read correctly (the old
  * hardcoded per-theme hexes left several popups near-black on paper). */
+const FIELD = { activeBorderColor: 'rgb(var(--accent-c))', hoverBorderColor: 'rgb(var(--ink-3-c))' };
 const ANTD_COMPONENTS = {
+  Button:      { primaryColor: 'rgb(var(--accent-ink-c))' },   // white is too pale on amber
+  Input:       FIELD,
+  InputNumber: FIELD,
+  Slider: {
+    handleColor:              'rgb(var(--accent-c))',
+    handleActiveColor:        'rgb(var(--accent-c))',
+    handleActiveOutlineColor: 'rgb(var(--accent-c) / 0.3)',
+    handleColorDisabled:      'rgb(var(--ink-3-c))',
+  },
   // antd derives these from an unparseable base and lands on black.
   Table: {
     headerBg:                'rgb(var(--surface-2-c))',
@@ -428,6 +448,7 @@ const ANTD_COMPONENTS = {
     colorFillAlter: 'rgb(var(--surface-2-c))',
   },
   Select: {
+    ...FIELD,
     selectorBg:          'rgb(var(--surface-1-c))',
     optionActiveBg:      'rgb(var(--surface-2-c))',
     optionSelectedBg:    'rgb(var(--accent-c) / 0.15)',
@@ -459,16 +480,26 @@ const useSiteTheme = () => {
   return mode;
 };
 
+const antdTheme = (mode) => ({
+  algorithm: [mode === 'light' ? theme.defaultAlgorithm : theme.darkAlgorithm, withAccent],
+  token: { ...ANTD_TOKENS, colorPrimary: ACCENT[mode] },
+  components: ANTD_COMPONENTS,
+});
+
+/* Modal.confirm() and message.*() are drawn outside the app and would know no
+ * theme: a white box on the dark page. */
+ConfigProvider.config({
+  holderRender: (children) => (
+    <ConfigProvider theme={antdTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark')}>{children}</ConfigProvider>
+  ),
+});
+
 const App = () => {
   const mode = useSiteTheme();
   useEffect(() => { installPerfTier(); installScrollPerf(); installGlassGating(); installRoutePrefetch(); }, []);
   useEffect(installMotion, []);
   return (
-    <ConfigProvider theme={{
-      algorithm: mode === 'light' ? theme.defaultAlgorithm : theme.darkAlgorithm,
-      token: ANTD_TOKENS,
-      components: ANTD_COMPONENTS,
-    }}>
+    <ConfigProvider theme={antdTheme(mode)}>
     <VaultProvider>
     <VaultModal />
     <GlassFilter />

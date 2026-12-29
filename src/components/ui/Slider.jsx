@@ -52,7 +52,7 @@ export default function Slider({
     tracks: { background: a.color, ...callerStyles?.tracks },   // for `range`
     handle: {
       borderColor: a.color,
-      borderRadius: '50%', // the halo is a shadow of the square box antd puts around the dot
+      borderRadius: '50%',   // the glow is on the square around the round knob
       boxShadow:   `0 0 0 4px ${a.glow}`,
       ...callerStyles?.handle,
     },

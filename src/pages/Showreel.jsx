@@ -1,302 +1,240 @@
-// /ai/video/showreel — Cinematic chapter sequence introducing the AI video
-// stack that's actually live on this site. Each chapter is a GSAP
-// ScrollTrigger pinned panel: a large model name fades + drifts in,
-// a description plate slides in next to it, and the chapter's hero
-// thumbnail mounts behind on a parallax curve. Once the user has
-// scrolled through the chapter, the trigger releases and the next
-// one takes over. Six chapters in total:
-//
-//   01. LTX-Video       — fast generalist, T2V + I2V
-//   02. Hunyuan         — Tencent DiT, T2V + I2V, 720p
-//   03. Wan 2.1         — cinematic-motion specialist, 14B I2V
-//   04. Mochi           — open-weight T2V
-//   05. Flux            — image bridge (T2I, fill, kontext)
-//   06. The Pipeline    — ComfyUI + RabbitMQ + worker orchestration
-//
-// Visual stack: obsidian backdrop + Three.js volumetric backdrop
-// (drei <Stars/>), GSAP-driven chapter pins, antd icon glyphs, the
-// same amber/rose accent palette as the cinematic hero. Closes with
-// a CTA pair pointing at the actual studios.
+// /ai/video/showreel: what the video tools really made. Every scene is a full
+// screen window onto one picture: the picture stands still, the page moves, so
+// scrolling cuts from one clip to the next. Clips, prompts and render times are
+// from finished jobs of this studio (public/media/showreel, a small version for
+// phones). A clip gets its file when it comes near and only plays on screen.
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Canvas } from "@react-three/fiber";
-import { Stars } from "@react-three/drei";
+import { ArrowRightOutlined, CaretRightOutlined, PauseOutlined } from "@ant-design/icons";
 import GestureHint from "../components/ui/GestureHint";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import {
-  ThunderboltOutlined,
-  VideoCameraOutlined,
-  ApiOutlined,
-  ExperimentOutlined,
-  PictureOutlined,
-  PlayCircleOutlined,
-  ArrowRightOutlined,
-  RocketOutlined,
-} from "@ant-design/icons";
-import { WorkerPulse } from "../components/ui";
-import { Roll, onScreen, play } from "../components/redesign/motion";
+import { Button, WorkerPulse } from "../components/ui";
+import { onScreen, play, still } from "../components/redesign/motion";
+import "../styles/showreel.css";
 
-gsap.registerPlugin(ScrollTrigger);
+const DIR = "/media/showreel/";
 
-const darkTheme = () => document.documentElement.getAttribute("data-theme") !== "light";
-
-const CHAPTERS = [
+const SCENES = [
   {
-    n: "01",
-    title: "LTX-Video",
-    tagline: "Fast generalist · T2V + I2V",
-    body:
-      "2 B-parameter text-to-video and image-to-video. The everyday workhorse on the 5090 — fast iteration, clean motion, opens any prompt in seconds. Ships in three weight variants: 0.9, 0.9.5, 0.9.6-distilled.",
-    accent: "from-accent-cyan/30 via-sky-500/15 to-accent-fuchsia/20",
-    glow: "shadow-[0_0_120px_-20px_rgba(34,211,238,0.45)]",
-    icon: <ThunderboltOutlined />,
-    dot: "bg-accent-cyan",
+    id: "still",
+    picture: "still-forest",
+    title: ["It starts as a", "still."],
+    text: "Flux paints one frame from a sentence. A frame is quick to redo, so this is where a shot gets settled.",
+    prompt: "… wide shot, the samurai walks through the misty forest, slow forward tracking, mist swirling around",
+    facts: ["Flux Dev", "1 frame", "26 seconds"],
   },
   {
-    n: "02",
-    title: "HunyuanVideo",
-    tagline: "Tencent DiT · T2V + I2V · 720p",
-    body:
-      "The big gun. 13 B parameter DiT for cinematic motion and physical realism. Auto-switched to low-VRAM mode when it hits the queue so a 32 GB card survives the VAE decode.",
-    accent: "from-accent-rose/30 via-pink-500/15 to-accent-fuchsia/20",
-    glow: "shadow-[0_0_120px_-20px_rgba(244,63,94,0.45)]",
-    icon: <VideoCameraOutlined />,
-    dot: "bg-accent-rose",
+    id: "ltx",
+    picture: "forest",
+    clip: true,
+    title: ["The same words,", "moving."],
+    text: "LTX-Video is the quick one, so it is the model for trying ideas.",
+    prompt: "wide shot, the samurai walks through the misty forest, slow forward tracking, mist swirling around",
+    facts: ["LTX-Video", "8 second clip", "87 seconds"],
   },
   {
-    n: "03",
-    title: "Wan 2.1",
-    tagline: "Cinematic motion · 14 B I2V",
-    body:
-      "Stillness to camera move — Wan reads the input frame and invents believable depth + parallax. Wrapper node ComfyUI-WanVideoWrapper handles the 480p I2V path and stitches into the same queue.",
-    accent: "from-accent/30 via-accent/15 to-accent-rose/20",
-    glow: "shadow-[0_0_120px_-20px_rgba(245,158,11,0.45)]",
-    icon: <PlayCircleOutlined />,
-    dot: "bg-accent",
-  },
-  {
-    n: "04",
-    title: "Mochi Preview",
-    tagline: "Open-weight T2V",
-    body:
-      "Mochi-1 preview weights for experimental open-source video generation. Slower than LTX but a useful diversity lane when the planner wants something neither LTX nor Hunyuan would have made.",
-    accent: "from-accent-emerald/30 via-teal-500/15 to-accent-cyan/20",
-    glow: "shadow-[0_0_120px_-20px_rgba(16,185,129,0.45)]",
-    icon: <ExperimentOutlined />,
-    dot: "bg-accent-emerald",
-  },
-  {
-    n: "05",
-    title: "Flux · the image bridge",
-    tagline: "Dev · Schnell · Fill · Kontext",
-    body:
-      "Every I2V chain starts from an image. Flux Dev does premium T2I, Schnell does fast iteration, Fill inpaints, Kontext does identity-aware edits — the upstream that feeds Wan and Hunyuan I2V.",
-    accent: "from-accent-fuchsia/30 via-accent-fuchsia/15 to-accent-rose/20",
-    glow: "shadow-[0_0_120px_-20px_rgba(139,92,246,0.45)]",
-    icon: <PictureOutlined />,
-    dot: "bg-accent-fuchsia",
-  },
-  {
-    n: "06",
-    title: "The Pipeline",
-    tagline: "ComfyUI · RabbitMQ · Oracle BE · Cloudinary",
-    body:
-      "Submit from the browser → BE pins a job in chat_jobs → RabbitMQ dispatches to the home 5090 → ComfyUI runs the workflow → output lands on Cloudinary → FE polls and the final clip drops into the gallery. End-to-end orchestration, observable per shot, restartable per job.",
-    accent: "from-accent/30 via-accent-rose/20 to-accent-fuchsia/25",
-    glow: "shadow-[0_0_120px_-20px_rgba(244,63,94,0.45)]",
-    icon: <ApiOutlined />,
-    dot: "bg-accent",
+    id: "hunyuan",
+    picture: "samurai-walk",
+    clip: true,
+    title: ["Slow, and", "worth it."],
+    text: "HunyuanVideo takes its time. Armour, cloth and weight hold together better than in anything else here.",
+    prompt: "samurai walks forward, slow dolly follows, misty trees occlude frame",
+    facts: ["HunyuanVideo", "3 second clip", "20 minutes"],
   },
 ];
 
+const WORLDS = [
+  { id: "wolves", name: "Wolves", facts: ["Wan 2.2", "5 second clip", "100 seconds"], prompt: "… hidden valley revealed, pack reunites with kin, slow dolly back at golden hour" },
+  { id: "bamboo", name: "Bamboo", facts: ["Wan 2.2", "5 second clip", "6 minutes"], prompt: "Samurai walks through misty bamboo forest at dawn, golden hour lighting casts long shadows …" },
+  { id: "surfer", name: "Sunrise", facts: ["Wan 2.2", "3 second clip", "54 seconds"], prompt: "Surfer paddles out to sea at sunrise, silhouetted against vibrant orange sky, low-angle wide shot …" },
+  { id: "neon", name: "Neon", facts: ["Wan 2.2", "5 second clip", "107 seconds"], prompt: "Detective walks alone down rainy neon-lit street at night, dimly lit, camera follows from behind …" },
+];
+
+const STEPS = [
+  ["You write", "One sentence and a few settings."],
+  ["It waits its turn", "The job goes into a queue, so nothing gets lost."],
+  ["The 5090 draws", "A desktop graphics card at home makes every frame."],
+  ["It comes back", "The clip is stored and lands in your library."],
+];
+
+const ALSO = [
+  ["Mochi 1", "A look of its own"],
+  ["SVD-XT", "Moves a picture without a prompt"],
+  ["Wan 2.1", "Camera moves from a still"],
+  ["Flux Fill", "Repaints one part of a frame"],
+  ["Flux Kontext", "Changes a frame, keeps the person"],
+];
+
+const small = () => window.matchMedia("(max-width: 767px)").matches;
+const calm = () => still() || navigator.connection?.saveData;
+
+function Clip({ name, eager, running, clip = true }) {
+  const box = useRef(null);
+  const video = useRef(null);
+  const [near, setNear] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const [moving, setMoving] = useState(false);
+
+  useEffect(() => {
+    if (!clip || calm()) return undefined;
+    const a = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "60% 0px" });
+    const b = new IntersectionObserver(([e]) => setSeen(e.isIntersecting));
+    a.observe(box.current);
+    b.observe(box.current);
+    return () => { a.disconnect(); b.disconnect(); };
+  }, [clip]);
+
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (seen && running) v.play().catch(() => {});
+    else v.pause();
+  }, [near, seen, running, name]);
+
+  return (
+    <div ref={box} className="reel-window" aria-hidden>
+      <div className="reel-picture">
+        <img src={`${DIR}${name}.webp`} alt="" decoding="async" loading={eager ? "eager" : "lazy"} fetchpriority={eager ? "high" : undefined} />
+        {clip && near && (
+          <video ref={video} key={name} src={`${DIR}${name}${small() ? ".sm" : ""}.webm`} muted loop playsInline preload="auto" tabIndex={-1}
+            data-on={moving === name ? "" : undefined} onPlaying={() => setMoving(name)} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Facts({ of }) {
+  return (
+    <ul className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-ink-1">
+      {of.map((f, i) => (
+        <li key={f} className={i ? "border-l border-line-strong pl-5" : "font-semibold"}>{f}</li>
+      ))}
+    </ul>
+  );
+}
+
+function Scene({ picture, clip, eager, running, onRunning, className = "", children }) {
+  return (
+    <section data-theme="dark" className={`reel-scene text-ink-1 ${className}`}>
+      <Clip name={picture} clip={clip} eager={eager} running={running} />
+      <div className="reel-text mx-auto flex w-full max-w-container flex-col px-5 sm:px-8">{children}</div>
+      {clip && onRunning && !calm() && (
+        <button type="button" onClick={onRunning} aria-label={running ? "Pause the clips" : "Play the clips"} className="reel-pause glass">
+          {running ? <PauseOutlined /> : <CaretRightOutlined />}
+        </button>
+      )}
+    </section>
+  );
+}
+
 export default function Showreel() {
   const navigate = useNavigate();
-  const containerRef = useRef(null);
-  // white stars: nothing to see (or to pay for) on the light page
-  const [stars, setStars] = useState(darkTheme);
+  const root = useRef(null);
+  const [running, setRunning] = useState(true);
+  const [world, setWorld] = useState(WORLDS[0]);
+  const toggle = () => setRunning((on) => !on);
+
+  // The words of a scene come up with its picture. They are never hidden while they wait.
   useEffect(() => {
-    const onTheme = () => setStars(darkTheme());
-    onTheme();
-    window.addEventListener("themechange", onTheme);
-    return () => window.removeEventListener("themechange", onTheme);
-  }, []);
-
-  useEffect(() => {
-    if (!containerRef.current) return undefined;
-    const ctx = gsap.matchMedia(containerRef);
-    ctx.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.utils.toArray(".chapter").forEach((panel) => {
-        const orb   = panel.querySelector(".chapter-orb");
-
-        // Orb drifts across as the chapter scrolls.
-        if (orb) {
-          gsap.fromTo(
-            orb,
-            { x: -40, scale: 0.9 },
-            {
-              x: 40,
-              scale: 1.1,
-              ease: "none",
-              scrollTrigger: {
-                trigger: panel,
-                start: "top bottom",
-                end:   "bottom top",
-                scrub: true,
-              },
-            }
-          );
-        }
-      });
-    });
-
-    return () => ctx.revert();
-  }, []);
-
-  // Each chapter opens like a film: the bars draw apart around the title and
-  // the text follows. The text is never hidden while it waits.
-  useEffect(() => {
-    const off = [...containerRef.current.querySelectorAll(".chapter")].map((panel) => onScreen(panel.querySelector(".chapter-title"), (_, now) => {
+    const off = [...root.current.querySelectorAll("[data-rise]")].map((el) => onScreen(el, (_, now) => {
       if (now) return;
-      play(panel.querySelector(".chapter-title"), [{ clipPath: "inset(50% 0 50% 0)", translate: "0 40px" }, { clipPath: "inset(0% 0 0% 0)", translate: "0 0" }], { duration: 560, easing: "cubic-bezier(0.5, 0, 0.1, 1)" });
-      play(panel.querySelector(".chapter-body"), [{ translate: "0 60px" }, { translate: "0 0" }], { duration: 560 });
+      [...el.children].forEach((line, i) => play(line, [{ translate: "0 56px", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 620, delay: i * 70 }));
     }));
     return () => off.forEach((stop) => stop());
   }, []);
 
   return (
-    <div ref={containerRef} className="relative isolate min-h-screen bg-bg text-ink-1 overflow-clip">
-      {/* Three.js volumetric backdrop — stays put behind every chapter. */}
-      {stars && (
-        <div aria-hidden className="absolute inset-0 -z-10">
-          <div className="sticky top-0 h-screen">
-            <Canvas
-              dpr={[1, 1.5]}
-              camera={{ position: [0, 0, 1], fov: 75 }}
-              gl={{ antialias: false, alpha: true }}
-              frameloop={window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "demand" : "always"}
-            >
-              <ambientLight intensity={0.4} />
-              <Stars radius={120} depth={60} count={3500} factor={4} fade speed={0.6} />
-            </Canvas>
-            <div className="absolute inset-0 bg-gradient-to-b from-bg/30 via-transparent to-bg" />
-          </div>
+    <>
+    <div ref={root} className="reel bg-bg text-ink-1">
+      <Scene picture="samurai-turn" clip eager running={running} onRunning={toggle} className="reel-first">
+        <h1 className="reel-title max-w-[12ch]">
+          Nobody <span className="serif-accent text-grad">filmed</span> this.
+        </h1>
+        <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-1">
+          Every clip on this page began as a written sentence and was made by the models in this studio.
+        </p>
+        <div className="mt-7 flex flex-wrap items-center gap-3">
+          <Button variant="primary" size="large" className="!h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/video")}>
+            Make a clip <ArrowRightOutlined />
+          </Button>
+          <Button size="large" className="glass !h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/video?tab=cinema")}>
+            Plan a longer film
+          </Button>
         </div>
-      )}
-
-      {/* Hero */}
-      <section className="relative page-top pb-24 px-6 sm:px-10 lg:px-16">
-        <div className="max-w-5xl mx-auto">
-          <h1 className="font-semibold tracking-tight leading-[0.95] text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-ink-1">
-            Every model that <br />
-            <span className="serif-accent text-grad">makes the cinema</span>.
-          </h1>
-          <p className="mt-8 max-w-2xl text-base sm:text-lg leading-relaxed text-ink-2">
-            Six chapters of the AI video stack actually running on the 5090
-            tonight. From a single image to a finished MP4, everything below
-            is real production lanes — not a marketing reel.
-          </p>
-          <WorkerPulse pill className="mt-8" />
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <button
-              onClick={() => navigate("/ai/video")}
-              className="group inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-[background-color]"
-            >
-              Open AI Video Studio
-              <ArrowRightOutlined className="text-[12px] transition-transform group-hover:translate-x-0.5" />
-            </button>
-            <button
-              onClick={() => navigate("/ai/video?tab=cinema")}
-              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 backdrop-blur text-ink-1 hover:border-accent/50 font-semibold text-sm transition-[border-color]"
-            >
-              Plan a Cinema render
-            </button>
-          </div>
-
-          <div className="mt-12 flex h-16 items-center">
-            <GestureHint id="showreel" of={containerRef} steps={["scroll"]} bare say="Scroll to start." />
-          </div>
+        <div className="mt-7 flex min-h-[64px] flex-wrap items-center gap-6">
+          <WorkerPulse pill />
+          <GestureHint id="showreel" of={root} steps={["scroll"]} bare say="Scroll to start." />
         </div>
-      </section>
+      </Scene>
 
-      {/* Chapters */}
-      {CHAPTERS.map((c) => (
-        <section
-          key={c.n}
-          className="chapter relative min-h-[80vh] px-6 sm:px-10 lg:px-16 py-24 flex items-center"
-        >
-          {/* Soft accent orb that drifts on scroll. */}
-          <div
-            aria-hidden
-            className={`chapter-orb absolute top-1/2 -translate-y-1/2 left-1/2 -translate-x-1/2 w-[80vw] h-[80vw] max-w-[900px] max-h-[900px] rounded-full pointer-events-none bg-gradient-to-br ${c.accent} blur-3xl opacity-40`}
-          />
-
-          <div className="relative z-10 max-w-5xl mx-auto w-full">
-            <p className="chapter-n text-[10px] font-mono uppercase tracking-[0.32em] text-ink-3 mb-4">
-              Chapter <Roll value={c.n} />
-            </p>
-            <div className="chapter-title flex flex-col items-start gap-3 sm:flex-row sm:gap-6">
-              <div className={`shrink-0 mt-2 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-ink-1/[0.06] ring-1 ring-line-strong grid place-items-center text-2xl sm:text-3xl text-ink-1 ${c.glow}`}>
-                {c.icon}
-              </div>
-              <div className="min-w-0">
-                <h2 className="font-poppins font-black tracking-tight leading-[1.02] text-[clamp(1.75rem,9.4vw,2.25rem)] sm:text-5xl md:text-6xl text-ink-1">
-                  {c.title}
-                </h2>
-                <p className="mt-2 text-sm sm:text-base text-ink-2 inline-flex items-center gap-2">
-                  <span className={`w-1.5 h-1.5 rounded-full ${c.dot} motion-safe:animate-pulse`} />
-                  {c.tagline}
-                </p>
-              </div>
+      {SCENES.map((s) => (
+        <Scene key={s.id} picture={s.picture} clip={!!s.clip} running={running} onRunning={toggle}>
+          <div data-rise className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-end lg:gap-12">
+            <h2 className="reel-title">
+              {s.title[0]} <span className="serif-accent text-grad">{s.title[1]}</span>
+            </h2>
+            <div>
+              <p className="text-base leading-relaxed text-ink-1 sm:text-lg">{s.text}</p>
+              <blockquote className="reel-quote">{s.prompt}</blockquote>
+              <Facts of={s.facts} />
             </div>
-            <p className="chapter-body mt-8 max-w-2xl text-base sm:text-lg leading-relaxed text-ink-2">
-              {c.body}
-            </p>
           </div>
-        </section>
+        </Scene>
       ))}
 
-      {/* Closer */}
-      <section className="relative px-6 sm:px-10 lg:px-16 py-32">
-        <div className="max-w-3xl mx-auto text-center">
-          <p className="eyebrow">
-            That&apos;s the reel
-          </p>
-          <h2 className="mt-4 font-semibold tracking-tight leading-[0.95] text-4xl sm:text-5xl md:text-6xl text-ink-1">
-            Now go make <span className="serif-accent text-grad">something</span>.
-          </h2>
-          <p className="mt-6 text-ink-2 text-base leading-relaxed">
-            Every model above is a single tab away. Pick a lane and ship.
-          </p>
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            <button
-              onClick={() => navigate("/ai/video")}
-              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-[background-color]"
-            >
-              <RocketOutlined /> Studio
-            </button>
-            <button
-              onClick={() => navigate("/ai/video?tab=cinema")}
-              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-[border-color]"
-            >
-              Cinema
-            </button>
-            <button
-              onClick={() => navigate("/ai/3d/splat")}
-              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-[border-color]"
-            >
-              Splat Viewer
-            </button>
-            <button
-              onClick={() => navigate("/ai/3d/room")}
-              className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl border border-line-strong bg-surface-1/60 hover:border-accent/50 text-ink-1 font-semibold text-sm transition-[border-color]"
-            >
-              Room Designer
-            </button>
+      <Scene picture={world.id} clip running={running} onRunning={toggle}>
+        <div data-rise className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-end lg:gap-12">
+          <h2 className="reel-title">One model, <span className="serif-accent text-grad">any place.</span></h2>
+          <div>
+            <p className="text-base leading-relaxed text-ink-1 sm:text-lg">Wan 2.2 is the all-round one. Pick a place.</p>
+            <div role="group" aria-label="Clips made with Wan 2.2" className="mt-4 grid grid-cols-4 gap-2">
+              {WORLDS.map((w) => (
+                <button key={w.id} type="button" aria-pressed={w.id === world.id} onClick={() => setWorld(w)} className="reel-pick">
+                  <img src={`${DIR}${w.id}.webp`} alt="" loading="lazy" decoding="async" />
+                  <span>{w.name}</span>
+                </button>
+              ))}
+            </div>
+            <blockquote className="reel-quote min-h-[4.5rem]">{world.prompt}</blockquote>
+            <Facts of={world.facts} />
           </div>
+        </div>
+      </Scene>
+
+      <section className="mx-auto w-full max-w-container px-5 pt-24 sm:px-8 sm:pt-32">
+        <h2 className="max-w-[24ch] text-h2 font-semibold tracking-tight">From a sentence to a <span className="serif-accent text-grad">clip</span></h2>
+        <ol className="reel-path mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+          {STEPS.map(([name, text], i) => (
+            <li key={name} style={{ "--i": i }}>
+              <span aria-hidden className="reel-node" />
+              <h3 className="mt-5 text-lg font-semibold">{name}</h3>
+              <p className="mt-1.5 max-w-[28ch] text-[15px] leading-relaxed text-ink-2">{text}</p>
+            </li>
+          ))}
+        </ol>
+
+        <h3 className="mt-20 text-lg font-semibold">Also on the card</h3>
+        <dl className="mt-4 grid gap-x-10 border-t border-line sm:grid-cols-2 lg:grid-cols-3">
+          {ALSO.map(([name, text]) => (
+            <div key={name} className="flex items-baseline justify-between gap-4 border-b border-line py-4">
+              <dt className="shrink-0 font-semibold">{name}</dt>
+              <dd className="text-right text-sm text-ink-2">{text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="mx-auto w-full max-w-container px-5 py-24 text-center sm:px-8 sm:py-32">
+        <h2 className="reel-title">Now make <span className="serif-accent text-grad">yours.</span></h2>
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
+          <Button variant="primary" size="large" className="!h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/video")}>Make a clip</Button>
+          <Button size="large" className="!h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/video?tab=cinema")}>Plan a film</Button>
+          <Button size="large" className="!h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/3d/splat")}>Walk through a splat</Button>
+          <Button size="large" className="!h-12 !px-6 !font-semibold" onClick={() => navigate("/ai/3d/room")}>Design a room</Button>
         </div>
       </section>
     </div>
+    </>
   );
 }

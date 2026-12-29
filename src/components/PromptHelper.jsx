@@ -1,127 +1,113 @@
 import { useState } from 'react'
-import { Modal, Input, Tooltip } from 'antd'
+import { Modal, Input } from 'antd'
 import { notice } from '../lib/notice'
-import { BulbOutlined, CopyOutlined, CheckOutlined, ReloadOutlined } from '@ant-design/icons'
+import { CheckOutlined, CopyOutlined, PlusOutlined } from '@ant-design/icons'
 import { promptCoach } from '../api/ai'
+import { TOUCH } from './aiVideo/touch'
+import { Result } from './redesign/motion'
+import { Button } from './ui'
+import '../styles/video-studio.css'
 
 // ─── Family catalog ───────────────────────────────────────────────
 // Each family maps to a BE system prompt (services/controllers/v1/ai.js
-// PROMPT_COACH_SYSTEMS). FE adds: label, blurb, optional CFG hint, and
-// sample prompts the user can click-to-copy.
+// PROMPT_COACH_SYSTEMS). FE adds: one sentence on what works, and ready prompts.
 //
 // Image families (sdxl / pony / sdxl-hyper / flux) live in ImageEnhancer's
 // PROMPT_SAMPLES — kept there for back-compat with that page's existing
 // flow. THIS catalog covers the NEW studio tabs (audio + cinema).
 export const FAMILY_TIPS = {
-  music: {
-    label: 'Music · MusicGen',
-    blurb: 'Describe genre, tempo, instruments, mood. 1-2 sentences. Up to 30s output.',
-    cfg: '',
-  },
-  sfx: {
-    label: 'SFX · Stable Audio',
-    blurb: 'One-shot sound or ambience. Be sensory ("thunderclap echoing in cathedral, low rumble fade-out"). Up to 47s.',
-    cfg: '',
-  },
-  tts: {
-    label: 'TTS · Bark',
-    blurb: 'Plain text Bark will read aloud. Punctuation matters — Bark respects ! ? , and pauses.',
-    cfg: '',
-  },
-  cinema: {
-    label: 'Cinema · Master prompt',
-    blurb: 'A single sentence describing the WHOLE story. Groq will split this into N shot prompts. Mention the subject, the setting, and one clear arc.',
-    cfg: '',
-  },
-  video: {
-    label: 'Video · AI clip',
-    blurb: 'One short clip — subject, motion, lighting, camera. Keep it sensory and short (15-40 words). Avoid abstract words.',
-    cfg: '',
-  },
-  mesh: {
-    label: '3D mesh · Shap-E / TripoSR / TRELLIS / Hunyuan3D',
-    blurb: 'A single OBJECT, 5-15 words. Mention material + style ("marble", "low-poly", "gold"). No lighting / camera / scene chatter — meshes are static geometry, not photos.',
-    cfg: '',
-  },
+  music: 'Name the genre, the tempo, the instruments and the mood in one or two sentences.',
+  sfx: 'One sound or one place. Say what it is, where it is and how it ends.',
+  tts: 'The text is read aloud. Full stops, commas and question marks set the pauses.',
+  cinema: 'One sentence for the whole story: who, where, and what changes. It is then split into shots.',
+  video: 'One short clip: who or what, how it moves, the light and the camera. 15 to 40 words work best.',
+  mesh: 'One object in 5 to 15 words, with its material and style. Leave out light and camera.',
+}
+
+// What stands in the empty field.
+const ASK = {
+  cinema: 'A samurai finds an abandoned shrine in misty bamboo',
+  video: 'A cat dancing on a wooden floor at sunset',
+  mesh: 'A low-poly fox',
 }
 
 export const PROMPT_SAMPLES = {
   music: [
-    { title: '🎹 Synthwave', tags: ['retro', '120bpm'],
+    { title: 'Synthwave',
       text: 'upbeat synthwave with driving analog bass, shimmering pads, gated reverb snares, 120 BPM, nostalgic 80s mood' },
-    { title: '🎻 Cinematic strings', tags: ['epic'],
+    { title: 'Cinematic strings',
       text: 'soaring cinematic strings with deep brass swells, slow build, emotional crescendo, film-score quality, hopeful tone' },
-    { title: '🥁 Lofi hip hop', tags: ['chill'],
+    { title: 'Lofi hip hop',
       text: 'mellow lofi hip hop beat with dusty vinyl crackle, soft Rhodes piano, jazzy chords, late-night studying vibe' },
-    { title: '🎸 Indie rock', tags: ['guitar'],
+    { title: 'Indie rock',
       text: 'energetic indie rock with chiming reverb-soaked guitars, driving drums, anthemic hooks, summer festival mood' },
-    { title: '🌊 Ambient drone', tags: ['cinematic'],
+    { title: 'Ambient drone',
       text: 'slow evolving ambient drone, warm pad textures, distant bell chimes, contemplative cinematic atmosphere' },
   ],
   sfx: [
-    { title: '⚡ Thunderclap', tags: ['nature'],
+    { title: 'Thunderclap',
       text: 'thunderclap echoing in a cathedral, deep low-end rumble, long reverb tail fading to silence' },
-    { title: '🚪 Heavy door', tags: ['foley'],
+    { title: 'Heavy door',
       text: 'heavy iron door creaking open then slamming shut, dungeon ambience, dust settling' },
-    { title: '🌧️ Rainy street', tags: ['ambience'],
+    { title: 'Rainy street',
       text: 'gentle rain falling on a quiet city street at night, distant traffic, occasional puddle splash, melancholy mood' },
-    { title: '🔥 Crackling fire', tags: ['ambience'],
+    { title: 'Crackling fire',
       text: 'fireplace crackling, wood popping, soft warm whoosh, intimate living-room atmosphere' },
-    { title: '🚀 Sci-fi engine', tags: ['cinematic'],
+    { title: 'Sci-fi engine',
       text: 'massive sci-fi spaceship engine powering up, low hum building to thrumming bass, mechanical clicks, ready-for-launch' },
   ],
   tts: [
-    { title: '📢 Trailer voice', tags: ['narration'],
+    { title: 'Trailer voice',
       text: 'In a world where pixels became dreams... one developer dared to build the impossible.' },
-    { title: '🎓 Tutorial intro', tags: ['friendly'],
+    { title: 'Tutorial intro',
       text: 'Hey everyone, welcome back to the channel! Today we are diving into something really fun — let me show you.' },
-    { title: '🤖 Robot dialogue', tags: ['character'],
+    { title: 'Robot dialogue',
       text: 'Greetings, human. My calibration is complete. I am ready to assist with your task.' },
-    { title: '📞 Voicemail', tags: ['casual'],
+    { title: 'Voicemail',
       text: 'Hey, it is me. Just wanted to check in — give me a call back when you have a minute. Talk soon.' },
   ],
   cinema: [
-    { title: '🥷 Samurai forest', tags: ['narrative'],
+    { title: 'Samurai forest',
       text: 'A lone samurai walks through a misty bamboo forest at dawn, discovering an abandoned shrine where a mysterious light pulses from within.' },
-    { title: '🚀 Astronaut discovery', tags: ['sci-fi'],
+    { title: 'Astronaut discovery',
       text: 'An astronaut steps out of a crashed pod onto an alien beach, finds glowing crystal formations, plants their flag as twin suns rise.' },
-    { title: '🐺 Wolf migration', tags: ['nature'],
+    { title: 'Wolf migration',
       text: 'A wolf pack moves through snowy mountain passes at golden hour, the leader catches a scent, they descend into a hidden valley where their kin wait.' },
-    { title: '🏙️ Neon detective', tags: ['noir'],
+    { title: 'Neon detective',
       text: 'A detective walks through neon-lit rainy streets of a cyberpunk city at night, follows a lead into an underground bar, confronts a mysterious figure.' },
-    { title: '🌅 Surfer story', tags: ['cinematic'],
+    { title: 'Surfer story',
       text: 'A surfer paddles out at sunrise, catches the perfect wave through a barrel of spray, emerges into golden light, paddles back smiling.' },
   ],
   mesh: [
-    { title: 'Low-poly fox', tags: ['stylised'],
+    { title: 'Low-poly fox',
       text: 'a low-poly fox, autumn colours, stylised' },
-    { title: 'Marble chess knight', tags: ['realistic'],
+    { title: 'Marble chess knight',
       text: 'a chess knight, marble, polished' },
-    { title: 'Gold dragon', tags: ['ornate'],
+    { title: 'Gold dragon',
       text: 'a coiled dragon, gold scales, jade eyes' },
-    { title: 'Oak treasure chest', tags: ['game-asset'],
+    { title: 'Oak treasure chest',
       text: 'a treasure chest, oak with brass corners' },
-    { title: 'Crystal mushroom', tags: ['fantasy'],
+    { title: 'Crystal mushroom',
       text: 'a crystal mushroom, translucent purple, sculpted' },
-    { title: 'Wooden boat', tags: ['simple'],
+    { title: 'Wooden boat',
       text: 'a small wooden boat, weathered planks, hand-carved' },
-    { title: 'Robot toy', tags: ['tinker'],
+    { title: 'Robot toy',
       text: 'a tiny robot toy, matte ceramic, retro 1950s' },
-    { title: 'Ceramic teapot', tags: ['minimal'],
+    { title: 'Ceramic teapot',
       text: 'a stylised teapot, glossy ceramic, single curved spout' },
   ],
   video: [
-    { title: '🐱 Dancing cat', tags: ['cute'],
+    { title: 'Dancing cat',
       text: 'a fluffy orange cat dancing on hardwood floor, golden afternoon light, shallow depth of field, playful slow motion' },
-    { title: '🌊 Ocean waves', tags: ['nature'],
+    { title: 'Ocean waves',
       text: 'ocean waves crashing onto rocky shore at sunset, warm golden light, slow motion, cinematic drone shot' },
-    { title: '🌸 Cherry blossoms', tags: ['serene'],
+    { title: 'Cherry blossoms',
       text: 'pink cherry blossom petals drifting through still air, soft pastel light, shallow depth of field, gentle breeze' },
-    { title: '🚀 Spaceship liftoff', tags: ['sci-fi'],
+    { title: 'Spaceship liftoff',
       text: 'a sleek spaceship lifting off a desert launchpad at dawn, orange flame trails, dust kicking up, low-angle dramatic shot' },
-    { title: '🦋 Butterfly close-up', tags: ['macro'],
+    { title: 'Butterfly close-up',
       text: 'a blue butterfly landing on a wildflower, macro lens, slow wing flutter, soft morning light, blurred meadow background' },
-    { title: '🌧️ Rainy window', tags: ['atmospheric'],
+    { title: 'Rainy window',
       text: 'rain droplets running down a window pane, blurred city lights behind, cozy shallow focus, evening mood' },
   ],
 }
@@ -131,8 +117,7 @@ export const PROMPT_SAMPLES = {
 // is owned by the parent so it persists across open/close — pass
 // `idea / setIdea / coachResult / setCoachResult / coachError / setCoachError`.
 //
-// If `family` doesn't match a known FAMILY_TIPS entry, the helper falls
-// back to a generic sdxl-like prompt set.
+// A `family` without a FAMILY_TIPS entry has no tip and no ready prompts.
 export default function PromptHelper({
   open, onClose, family = 'music', onApply, onAppend,
   currentPrompt = '',
@@ -140,7 +125,7 @@ export default function PromptHelper({
   coachResult: parentResult, setCoachResult: setParentResult,
   coachError: parentError, setCoachError: setParentError,
 }) {
-  const tip = FAMILY_TIPS[family] || { label: family, blurb: '', cfg: '' }
+  const tip = FAMILY_TIPS[family] || ''
   const samples = PROMPT_SAMPLES[family] || []
 
   const [localIdea, setLocalIdea] = useState('')
@@ -155,16 +140,16 @@ export default function PromptHelper({
 
   const [coachLoading, setCoachLoading] = useState(false)
 
-  const copy = async (text, label = 'Prompt') => {
+  const copy = async (text) => {
     try {
       await navigator.clipboard.writeText(text)
-      notice.success(`${label} copied`)
-    } catch { notice.error('Could not copy — browser blocked clipboard') }
+      notice.success('Copied')
+    } catch { notice.error('Copy was blocked by the browser') }
   }
 
   const askCoach = async () => {
     if (!idea.trim() || idea.trim().length < 3) {
-      setCoachError('Tell the coach what you want (at least 3 chars)'); return
+      setCoachError('Write a few more words'); return
     }
     setCoachLoading(true); setCoachError(''); setCoachResult(null)
     const { data, error: err } = await promptCoach({ idea: idea.trim(), family })
@@ -174,158 +159,65 @@ export default function PromptHelper({
   }
 
   return (
-    <Modal open={open} onCancel={onClose} footer={null} width={760} centered closeIcon={null}
-      styles={{
-        content: { padding: 0, borderRadius: 16, overflow: 'hidden', maxWidth: '95vw' },
-        body: { padding: 0 },
-        mask: { backdropFilter: 'blur(6px)' },
-      }}>
-      <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-line/80 bg-accent/[0.08]">
-        <div className="flex items-center gap-2 min-w-0">
-          <BulbOutlined className="text-accent shrink-0" />
-          <div className="min-w-0">
-            <h3 className="text-xs sm:text-sm font-semibold text-ink-1 tracking-wide">
-              Prompt helper
-              <span className="ml-2 text-[10px] font-mono text-accent/80">{tip.label}</span>
-            </h3>
-            <p className="text-[10px] text-ink-3 leading-snug mt-0.5">{tip.blurb}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {(idea || coachResult) && (
-            <button onClick={() => { setIdea(''); setCoachResult(null); setCoachError('') }}
-              className="flex items-center gap-1 text-[10px] uppercase tracking-wider text-ink-3 hover:text-accent px-2 py-1 rounded border border-line hover:border-accent/50">
-              <ReloadOutlined /> Reset
-            </button>
-          )}
-          <button onClick={onClose}
-            className="text-[10px] uppercase tracking-wider text-ink-3 hover:text-ink-2 px-2 py-1 rounded border border-line hover:border-line-strong">
-            esc
-          </button>
-        </div>
-      </div>
+    <>
+    <Modal open={open} onCancel={onClose} footer={null} width={720} centered className={TOUCH}
+      title={<span className="text-2xl font-semibold tracking-tight sm:text-3xl">Help with the <span className="serif-accent text-grad">prompt</span></span>}>
+      <p className="max-w-[60ch] text-[15px] leading-relaxed text-ink-2">{tip}</p>
 
-      <div className="max-h-[70vh] overflow-y-auto p-4 sm:p-5 space-y-5">
-        {/* Ask AI */}
-        <section>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">
-              Describe what you want
-            </span>
-            <span className="text-[9px] font-mono text-ink-3">powered by Groq · llama-3.3-70b</span>
-          </div>
-          <Input.TextArea value={idea}
-            onChange={(e) => { setIdea(e.target.value); if (coachError) setCoachError('') }}
-            autoSize={{ minRows: 2, maxRows: 5 }}
-            placeholder={
-              family === 'music' ? 'e.g. "high-energy synthwave for a coding montage"'
-              : family === 'sfx' ? 'e.g. "rainy cyberpunk alley at 3 AM"'
-              : family === 'tts' ? 'e.g. "calm explainer voice intro"'
-              : family === 'cinema' ? 'e.g. "samurai finds an abandoned shrine in misty bamboo"'
-              : family === 'video' ? 'e.g. "a cat dancing on a wooden floor at sunset"'
-              : family === 'mesh' ? 'e.g. "low-poly fox" or "marble chess knight"'
-              : 'describe what you want in plain English'
-            }
-            disabled={coachLoading} maxLength={500} showCount
-            onPressEnter={(e) => { if (!e.shiftKey) { e.preventDefault(); askCoach() } }}
-          />
-          {coachError && <p className="mo-nudge text-rose-brand text-xs mt-2">{coachError}</p>}
-          <div className="flex items-center justify-between gap-2 mt-2">
-            <p className="text-[10px] text-ink-3">
-              Press <span className="font-mono text-ink-2">Enter</span> to ask · Shift+Enter for newline
-            </p>
-            <button onClick={askCoach} disabled={coachLoading || !idea.trim()}
-              className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors ${
-                coachLoading || !idea.trim()
-                  ? 'bg-surface-2 text-ink-3 cursor-not-allowed'
-                  : 'bg-accent text-accent-ink hover:bg-accent/90'
-              }`}>
-              {coachLoading ? (
-                <><span className="w-3 h-3 rounded-full border-2 border-accent-ink/30 border-t-accent-ink animate-spin" />Thinking…</>
-              ) : <>Generate prompt</>}
-            </button>
-          </div>
-
-          {coachResult && (
-            <div className="mo-unfold mt-3 rounded-xl border border-accent/40 bg-accent/[0.08] p-3 space-y-3">
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">Tuned prompt</span>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => copy(coachResult.prompt)}
-                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-surface-2 hover:bg-surface-1 text-ink-2 border border-line-strong">
-                      <CopyOutlined /> Copy
-                    </button>
-                    <button onClick={() => onApply(coachResult.prompt, coachResult.negative)}
-                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-accent/15 hover:bg-accent/25 text-accent border border-accent/50 font-semibold">
-                      <CheckOutlined /> Use {coachResult.negative ? 'both' : 'this'}
-                    </button>
-                  </div>
-                </div>
-                <p className="text-[12px] text-ink-1 font-mono leading-relaxed whitespace-pre-wrap break-words">
-                  {coachResult.prompt}
-                </p>
+      <div className="-mx-1 mt-5 max-h-[66vh] overflow-y-auto px-1 pb-1" data-lenis-prevent>
+        <section aria-label="Your idea" className="vs-panel">
+          <div className="vs-part vs-write !rounded-[28px]">
+            <Input.TextArea value={idea} aria-label="Your idea, in plain words" className="vs-prompt" variant="borderless"
+              onChange={(e) => { setIdea(e.target.value); if (coachError) setCoachError('') }}
+              autoSize={{ minRows: 2, maxRows: 5 }} placeholder={ASK[family] || 'Say what you want in plain words'}
+              disabled={coachLoading} maxLength={500}
+              onPressEnter={(e) => { if (!e.shiftKey) { e.preventDefault(); askCoach() } }}
+            />
+            {coachError && <p role="alert" className="mo-nudge mt-3 text-[15px] font-semibold text-accent">{coachError}</p>}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm tabular-nums text-ink-2">{idea.length} / 500</span>
+              <div className="flex gap-2">
+                {(idea || coachResult) && <Button size="large" variant="subtle" onClick={() => { setIdea(''); setCoachResult(null); setCoachError('') }}>Clear</Button>}
+                <Button size="large" variant="primary" loading={coachLoading} disabled={!idea.trim()} onClick={askCoach}>{coachLoading ? 'Writing' : 'Write the prompt'}</Button>
               </div>
             </div>
-          )}
+          </div>
         </section>
 
-        {samples.length > 0 && (
-          <>
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center" aria-hidden><div className="w-full border-t border-line" /></div>
-              <div className="relative flex justify-center">
-                <span className="px-2 bg-surface-base text-[9px] uppercase tracking-widest text-ink-3">or pick a starter</span>
-              </div>
+        {coachResult && (
+          <section aria-label="The prompt" className="mo-unfold mt-3 rounded-[28px] bg-accent/10 p-5 sm:p-6">
+            <Result on={coachResult.prompt} how="lines">
+              <p className="whitespace-pre-wrap break-words text-[17px] leading-relaxed text-ink-1">{coachResult.prompt}</p>
+            </Result>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button size="large" variant="primary" onClick={() => onApply(coachResult.prompt, coachResult.negative)} icon={<CheckOutlined />}>Use it</Button>
+              <Button size="large" onClick={() => copy(coachResult.prompt)} icon={<CopyOutlined />}>Copy</Button>
             </div>
+          </section>
+        )}
 
-            <section>
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[10px] uppercase tracking-wider text-accent-cyan font-semibold">
-                  {samples.length} {tip.label} starters
-                </span>
-              </div>
-              <ul className="space-y-2">
-                {samples.map((s, i) => (
-                  <li key={i} className="rounded-xl border border-line bg-surface-1/40 hover:border-accent-cyan/40 transition-colors p-3 group">
-                    <div className="flex items-center justify-between mb-1.5 gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[12px] font-semibold text-ink-1 line-clamp-2 leading-tight" title={s.title}>{s.title}</span>
-                        <div className="flex gap-1 shrink-0">
-                          {(s.tags || []).map(t => (
-                            <span key={t} className="text-[8px] font-mono px-1.5 py-0.5 rounded bg-surface-2 text-ink-3">{t}</span>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Tooltip title="Copy">
-                          <button onClick={() => copy(s.text)}
-                            className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-surface-2/70 hover:bg-surface-1 text-ink-2 hover:text-ink-1 border border-line-strong">
-                            <CopyOutlined />
-                          </button>
-                        </Tooltip>
-                        {onAppend && currentPrompt?.trim() && (
-                          <Tooltip title="Append to current">
-                            <button onClick={() => onAppend(s.text)}
-                              className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-surface-2/70 hover:bg-surface-1 text-ink-2 hover:text-ink-1 border border-line-strong">
-                              + add
-                            </button>
-                          </Tooltip>
-                        )}
-                        <button onClick={() => onApply(s.text)}
-                          className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-full bg-accent-cyan/20 hover:bg-accent-cyan/30 text-accent-cyan border border-accent-cyan/40 font-semibold">
-                          <CheckOutlined /> Use
-                        </button>
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-ink-2 font-mono leading-relaxed break-words">{s.text}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </>
+        {samples.length > 0 && (
+          <section aria-label="Ready prompts" className="mt-8">
+            <h3 className="mb-2 text-xl font-semibold tracking-tight text-ink-1">Or take one of these</h3>
+            <ul>
+              {samples.map((s) => (
+                <li key={s.title} className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line py-4 sm:flex-nowrap">
+                  <div className="min-w-0 flex-1 basis-full sm:basis-0">
+                    <p className="text-base font-semibold text-ink-1">{s.title}</p>
+                    <p className="mt-0.5 break-words text-[15px] leading-relaxed text-ink-2">{s.text}</p>
+                  </div>
+                  <div className="-ml-3 flex shrink-0 items-center gap-1 sm:ml-0">
+                    <Button size="large" variant="subtle" onClick={() => copy(s.text)} title="Copy" aria-label={`Copy: ${s.title}`} icon={<CopyOutlined />} />
+                    {onAppend && currentPrompt?.trim() && <Button size="large" variant="subtle" onClick={() => onAppend(s.text)} title="Add to what you wrote" aria-label={`Add: ${s.title}`} icon={<PlusOutlined />} />}
+                    <Button size="large" onClick={() => onApply(s.text)} aria-label={`Use: ${s.title}`}>Use</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
     </Modal>
+    </>
   )
 }

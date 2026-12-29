@@ -1,0 +1,57 @@
+/* Cinema: the film strip and the storyboard. */
+.strip { overflow-x: auto; border-radius: 22px; background: #0b0b0f; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); scrollbar-width: none; }
+.strip::-webkit-scrollbar { display: none; }
+.strip-film { position: relative; display: flex; gap: 6px; width: max-content; min-width: 100%; padding: 26px 14px; }
+/* the holes */
+.strip-film::before, .strip-film::after { content: ""; position: absolute; left: 0; right: 0; height: 10px; background: repeating-linear-gradient(90deg, transparent 0 7px, #34343e 7px 21px, transparent 21px 28px); }
+.strip-film::before { top: 8px; }
+.strip-film::after { bottom: 8px; }
+.strip-frame { position: relative; display: block; overflow: hidden; height: clamp(108px, 10vw, 138px); aspect-ratio: var(--ratio); border-radius: 6px; text-align: left; color: rgb(var(--ink-1-c)); background: linear-gradient(150deg, #24242d, #15151b); }
+.strip-frame img { width: 100%; height: 100%; object-fit: cover; }
+.strip-text { position: absolute; inset: 10px 12px 34px; overflow: hidden; font-size: 13px; line-height: 1.4; }
+.strip-no { position: absolute; inset: auto 0 0; display: flex; align-items: baseline; justify-content: space-between; padding: 18px 10px 7px; font-size: 13px; font-variant-numeric: tabular-nums; color: #fff; background: linear-gradient(to top, rgb(0 0 0 / 0.8), transparent); }
+.strip-no b { font-size: 17px; font-weight: 650; }
+.strip[data-tall] .strip-no { flex-direction: column; padding-top: 26px; line-height: 1.25; }
+button.strip-frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 0 rgb(var(--accent-c)); }
+@media (hover: hover) { button.strip-frame:hover::after { box-shadow: inset 0 0 0 3px rgb(var(--accent-c)); } }
+button.strip-frame:focus-visible { outline-offset: -3px; }
+
+/* ── A shot ───────────────────────────────────────────────────────── */
+.shot { scroll-margin-top: 110px; }
+.shot-no { font-size: 2.25rem; font-weight: 650; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.shot-risk { display: inline-flex; align-items: center; gap: 0.625rem; font-size: 14px; }
+.shot-risk i { position: relative; overflow: hidden; width: 72px; height: 8px; border-radius: 99px; background: rgb(var(--ink-1-c) / 0.12); }
+@media (max-width: 479px) { .shot-risk { gap: 0.4rem; margin-right: -0.75rem; } .shot-risk i { width: 24px; } }
+.shot-risk i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--risk); transform: translateX(calc(var(--score) * 1% - 100%)); transition: transform 400ms var(--ease-out); }
+@media (prefers-reduced-motion: reduce) { .shot-risk i::after { transition: none; } }
+
+/* ── Renders in the works ─────────────────────────────────────────── */
+.film-frames { display: flex; gap: 4px; max-width: 420px; }
+.film-frames i { flex: 1; height: 14px; border-radius: 4px; background: rgb(var(--ink-1-c) / 0.12); }
+.film-frames i[data-on] { background: rgb(var(--accent-c)); }
+.film-frames i[data-now] { background: rgb(var(--accent-c)); animation: film-now 1.4s ease-in-out infinite alternate; }
+@keyframes film-now { from { opacity: 0.25; } to { opacity: 0.9; } }
+.shot-pic { position: relative; display: grid; place-items: center; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 18px; background: linear-gradient(150deg, #24242d, #101015); }
+.shot-pic[data-state="processing"] { background: radial-gradient(120% 130% at 0% 100%, rgb(var(--accent-c) / 0.4), transparent 70%), #101015; }
+.shot-pic[data-state="failed"] { background: radial-gradient(120% 130% at 0% 100%, rgb(244 63 94 / 0.4), transparent 70%), #101015; }
+@media (prefers-reduced-motion: reduce) { .film-frames i[data-now] { animation: none; opacity: 0.5; } }
+
+/* ── Combine: the cut ─────────────────────────────────────────────── */
+body:has(.cut-dock) { overflow-x: clip; }
+.cut-dock { --ratio: 1.7778; position: sticky; z-index: 20; top: 10px; transition: top 300ms var(--ease-out); }
+.cut-dock[data-below-nav] { top: calc(var(--nav-bottom) + 8px); }
+.cut-dock .strip { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 26px 40px -26px rgb(0 0 0 / 0.8); }
+.cut-tools { position: absolute; inset: 0 0 auto; display: flex; align-items: center; padding-left: 12px; color: #fff; background: linear-gradient(to bottom, rgb(0 0 0 / 0.75), transparent); }
+.cut-tools b { margin-right: auto; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.cut-tools button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; font-size: 15px; }
+.cut-tools button:disabled { opacity: 0.35; }
+.cut-tools button:focus-visible { outline-offset: -4px; }
+@media (hover: hover) { .cut-tools button:not(:disabled):hover { background: rgb(255 255 255 / 0.22); } }
+.cut-open { display: grid; place-items: center; padding: 0 12px; text-align: center; font-size: 15px; font-weight: 600; background: rgb(255 255 255 / 0.05); }
+@media (prefers-reduced-motion: reduce) { .cut-dock { transition: none; } }
+.cut-pick { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border-radius: 18px; background: #101015; text-align: left; }
+.cut-pick::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.cut-pick[aria-pressed="true"]::after { box-shadow: inset 0 0 0 4px rgb(var(--accent-c)); }
+@media (hover: hover) { .cut-pick:not([aria-pressed="true"]):hover::after { box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.7); } }
+.cut-pick:focus-visible { outline-offset: -3px; }
+.cut-name { position: absolute; inset: auto 0 0; overflow: hidden; padding: 26px 12px 9px; font-size: 13px; color: #fff; text-overflow: ellipsis; white-space: nowrap; background: linear-gradient(to top, rgb(0 0 0 / 0.85), transparent); }

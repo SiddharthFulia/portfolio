@@ -1,0 +1,88 @@
+/* Film looks on a still (components/aiVideo/LookPreview.jsx). */
+.look { position: relative; isolation: isolate; overflow: hidden; width: 100%; height: 100%; background: #000; }
+.look > * { position: absolute; inset: 0; pointer-events: none; }
+.look-cam img { display: block; width: 100%; height: 100%; object-fit: cover; transform-origin: 48% 44%; transition: transform 800ms var(--ease-out); }
+.look i { opacity: 0; }
+
+/* Lens: how close, and how much of the edge falls out of focus */
+.look-soft { -webkit-mask-image: radial-gradient(ellipse 46% 62% at 48% 48%, transparent 45%, #000 100%); mask-image: radial-gradient(ellipse 46% 62% at 48% 48%, transparent 45%, #000 100%); }
+.look[data-lens="35mm-anamorphic"] img { transform: scale(1.05); }
+.look[data-lens="50mm-prime"] img { transform: scale(1.22); }
+.look[data-lens="85mm-portrait"] img { transform: scale(1.65); }
+.look[data-lens="macro"] img { transform: scale(3); }
+.look[data-lens="35mm-anamorphic"] .look-soft { opacity: 1; backdrop-filter: blur(1.5px); }
+.look[data-lens="50mm-prime"] .look-soft { opacity: 1; backdrop-filter: blur(2.5px); }
+.look[data-lens="85mm-portrait"] .look-soft { opacity: 1; backdrop-filter: blur(5px); }
+.look[data-lens="macro"] .look-soft { opacity: 1; backdrop-filter: blur(9px); }
+.look-flare {
+  mix-blend-mode: screen;
+  background:
+    linear-gradient(90deg, transparent 8%, rgb(120 190 255 / 0.75) 46%, rgb(215 238 255 / 0.95) 52%, rgb(120 190 255 / 0.7) 58%, transparent 94%) 0 21% / 100% 2px no-repeat,
+    radial-gradient(ellipse 46% 5% at 52% 21%, rgb(110 180 255 / 0.55), transparent);
+}
+.look[data-lens="35mm-anamorphic"] .look-flare { opacity: 0.9; }
+
+/* Light */
+.look-light { mix-blend-mode: screen; }
+.look[data-light="golden-hour"] .look-light { opacity: 1; background: radial-gradient(90% 110% at 82% 0%, rgb(255 158 54 / 0.72), rgb(255 116 40 / 0.22) 48%, transparent 76%); }
+.look[data-light="overcast-natural"] .look-cam { filter: contrast(0.8) saturate(0.7) brightness(1.12); }
+.look[data-light="practical-night"] .look-cam { filter: brightness(0.42) saturate(0.7) hue-rotate(14deg); }
+.look[data-light="practical-night"] .look-light {
+  opacity: 1;
+  background:
+    radial-gradient(circle at 17% 38%, rgb(255 178 84 / 0.95), rgb(255 140 50 / 0.3) 7%, transparent 19%),
+    radial-gradient(circle at 83% 34%, rgb(255 178 84 / 0.9), rgb(255 140 50 / 0.28) 6%, transparent 17%),
+    linear-gradient(180deg, rgb(36 78 150 / 0.4), transparent 80%);
+}
+.look[data-light="studio-key-fill"] .look-cam { filter: contrast(1.12) saturate(0.85) brightness(1.08); }
+.look[data-light="studio-key-fill"] .look-light { opacity: 1; mix-blend-mode: multiply; background: radial-gradient(ellipse 27% 66% at 48% 60%, #fff 40%, #1b1c20 86%, #08080a); }
+.look[data-light="volumetric"] .look-cam { filter: brightness(0.72) contrast(1.05); }
+.look[data-light="volumetric"] .look-light {
+  opacity: 1;
+  background: repeating-conic-gradient(from 146deg at 50% -14%, rgb(255 236 196 / 0.62) 0deg 3deg, transparent 6deg 9deg, rgb(255 236 196 / 0.34) 11deg 12deg, transparent 15deg 17deg);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 92%);
+  mask-image: linear-gradient(180deg, #000, transparent 92%);
+  filter: blur(5px);
+}
+.look[data-light="neon-noir"] .look-cam { filter: brightness(0.48) contrast(1.15) saturate(0.6); }
+.look[data-light="neon-noir"] .look-light { opacity: 1; background: linear-gradient(98deg, rgb(0 214 255 / 0.72), rgb(0 120 255 / 0.12) 44%, rgb(255 0 150 / 0.12) 56%, rgb(255 20 160 / 0.74)); }
+
+/* Colour */
+.look[data-tone="warm-teal"] img { filter: contrast(1.08) saturate(1.2); }
+.look[data-tone="warm-teal"] .look-grade { opacity: 1; mix-blend-mode: soft-light; background: linear-gradient(180deg, rgb(255 150 62 / 0.75), rgb(0 124 150 / 0.85)); }
+.look[data-tone="desaturated"] img { filter: saturate(0.4) contrast(0.9) brightness(1.1); }
+.look[data-tone="bleach"] img { filter: saturate(0.28) contrast(1.5) brightness(1.08); }
+
+/* Film stock */
+.look-grain { mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='3' intercept='-1'/%3E%3CfeFuncG type='linear' slope='3' intercept='-1'/%3E%3CfeFuncB type='linear' slope='3' intercept='-1'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23m)'/%3E%3C/svg%3E"); }
+.look[data-grain="kodak-vision3"] .look-grain { opacity: 0.16; background-size: 150px; }
+.look[data-grain="super-16"] .look-grain { opacity: 0.32; background-size: 220px; }
+.look[data-grain="super-8"] .look-grain { opacity: 0.46; background-size: 300px; }
+.look[data-grain="super-16"] { filter: saturate(0.85) sepia(0.12); }
+.look[data-grain="super-8"] { filter: sepia(0.42) saturate(1.15) contrast(0.92); }
+
+/* Camera move: only the compositor works, and only while it is on screen */
+@media (prefers-reduced-motion: no-preference) {
+  .look[data-move="subtle"] .look-cam { animation: look-hand 7s ease-in-out infinite; }
+  .look[data-move="slow-push"] .look-cam { animation: look-push 8s ease-in-out infinite alternate; }
+  .look[data-move="orbit"] .look-cam { animation: look-orbit 9s ease-in-out infinite alternate; }
+}
+@keyframes look-hand {
+  0%, 100% { transform: scale(1.03); }
+  22% { transform: scale(1.03) translate(0.5%, -0.6%) rotate(0.2deg); }
+  48% { transform: scale(1.035) translate(-0.55%, 0.35%) rotate(-0.16deg); }
+  74% { transform: scale(1.03) translate(0.3%, 0.6%) rotate(0.1deg); }
+}
+@keyframes look-push { from { transform: scale(1); } to { transform: scale(1.2); } }
+@keyframes look-orbit { from { transform: perspective(900px) scale(1.16) translateX(3.4%) rotateY(-7deg); } to { transform: perspective(900px) scale(1.16) translateX(-3.4%) rotateY(7deg); } }
+
+/* ── The preset tiles ─────────────────────────────────────────────── */
+.look-tile { position: relative; overflow: hidden; height: 104px; border-radius: 18px; text-align: left; transition: transform 160ms var(--ease-out); }
+@media (min-width: 1024px) { .look-tile { height: 124px; } }
+.look-tile:active { transform: scale(0.98); }
+.look-tile > .look { position: absolute; inset: 0; }
+.look-tile::after { content: ""; position: absolute; inset: 0; border: 0 solid rgb(var(--accent-c)); border-radius: inherit; }
+.look-tile[aria-pressed="true"]::after { border-width: 3px; }
+.look-tile > span { position: absolute; inset: auto 0 0; z-index: 1; padding: 2rem 0.875rem 0.75rem; font-size: 14px; font-weight: 600; line-height: 1.2; color: #fff; background: linear-gradient(to top, rgb(0 0 0 / 0.86), rgb(0 0 0 / 0.6) 45%, transparent); }
+.look-tile .look-cam img { transition: transform 500ms var(--ease-out); }
+@media (hover: hover) { .look-tile:hover .look-cam { transform: scale(1.06); } }
