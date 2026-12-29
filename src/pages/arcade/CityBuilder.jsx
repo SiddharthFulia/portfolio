@@ -110,7 +110,7 @@ export default function CityBuilder() {
   const [best, setBest] = useState(0)
   const [tool, setTool] = useState(TOOL.R)
   const [tax, setTax] = useState(7)
-  const [tick, setTick] = useState(0)
+  const [, setTick] = useState(0)
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => { try { setBest(Number(localStorage.getItem('sid-city-best') || 0)) } catch {} }, [])
