@@ -1,0 +1,54 @@
+/* A sky behind a whole page (effects/sunset). The page is the parent. */
+/* Everything inherits its colour from <html>. If that faded, the whole page
+   would be restyled in every frame of the fade. */
+html.has-sunset { transition: none; }
+.sunset { position: absolute; inset: 0; pointer-events: none; }
+.sunset-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100lvh;
+  overflow: hidden;
+  /* The first moment in plain colours, until the picture is there. */
+  background: linear-gradient(#a9cae6, #dee7ec 38%, #fbe5c1 62%, #fccf8c 75%, #dcd3bd 75%, #a9b7bb);
+}
+[data-theme='dark'] .sunset-stage { background: linear-gradient(#121533, #2f2450 38%, #8b3f55 62%, #cf5a34 75%, #5d3040 75%, #1c1830); }
+.sunset-canvas, .sunset-still { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sunset-canvas { opacity: 0; transition: opacity 700ms ease-out; }
+.sunset-canvas[data-on] { opacity: 1; }
+.sunset-still { object-fit: cover; object-position: 80% 100%; }
+/* The river runs on into the footer. */
+.sunset::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 7rem;
+  background: linear-gradient(transparent, rgb(var(--bg-c)));
+}
+
+/* On a phone held sideways the first text reaches down to the skyline. */
+@media (max-height: 520px) {
+  .sky-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0 35% 0 -10%;
+    background: radial-gradient(closest-side, rgb(var(--bg-c) / 0.8) 45%, transparent);
+  }
+  .sky-hero > * { position: relative; }
+}
+
+/* Text stands on sheets the sky shines through. */
+.sky-card, .sky-sheets > section {
+  background: rgb(var(--surface-1-c) / 0.84);
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 1px var(--line), 0 30px 70px -40px rgb(20 12 24 / 0.55);
+}
+[data-theme='dark'] .sky-card, [data-theme='dark'] .sky-sheets > section { background: rgb(var(--bg-c) / 0.8); box-shadow: inset 0 0 0 1px var(--line), 0 30px 70px -40px #000; }
+
+/* The sections of the page: a sheet each, with open sky between them. */
+.sky-sheets { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(7rem, 26svh, 15rem); max-width: 1248px; margin-inline: auto; padding: clamp(7rem, 26svh, 15rem) 0.75rem 0; }
+.sky-sheets > section { scroll-margin-top: 6rem; padding: 1.5rem 1.125rem; }
+@media (min-width: 640px) { .sky-sheets { padding-inline: 1.5rem; } .sky-sheets > section { padding: 2.25rem; } }
+.sky-clear { display: flex; align-items: flex-start; min-height: 92svh; }
+.sky-end { align-self: start; min-height: 74svh; color: rgb(232 233 240); }
+@media (prefers-reduced-transparency: reduce) { .sky-card, .sky-sheets > section { background: rgb(var(--surface-1-c)) !important; } }
