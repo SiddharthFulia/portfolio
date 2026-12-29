@@ -257,8 +257,12 @@ const EFFECTS = [
       await until(page, () => location.pathname === '/about' && !!document.querySelector('h1'))
       await page.goBack()
       await page.locator('.landing-scene').waitFor()
-      await page.waitForTimeout(600)
-      ok('Back returns to the same place', Math.abs(await spot() - left) < 40 && await page.evaluate(() => scrollY) > 1500)
+      // The page is put back once its sections have their heights, which takes longer on a busy machine.
+      // Slow frames can also lower the tier on the way. The photo spiral is then a still, two screens
+      // shorter, and the place is gone for good: the note says so.
+      const near = async () => Math.abs(await spot() - left) < 40 && await page.evaluate(() => scrollY) > 1500
+      for (let i = 0; i < 30 && !(await near()); i++) await page.waitForTimeout(100)
+      ok('Back returns to the same place', await near(), `${Math.round(Math.abs(await spot() - left))} px away, tier ${await page.evaluate(() => document.documentElement.dataset.tier)}`)
       // Again, and turn the wheel the moment the page is back.
       await page.evaluate(() => document.querySelector('a[href="/contact"]').click())
       await until(page, () => location.pathname === '/contact' && !!document.querySelector('h1'))
