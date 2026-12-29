@@ -484,6 +484,16 @@ export const MADE = [
     text: 'a ninja street-runner character in a running pose, black tactical hood and mask, red sash belt, sleek dark uniform, twin daggers strapped to the back, low-poly 3D render, vibrant saturated colors, solid pure black background, soft rim lighting, single subject, sharp focus' },
 ]
 
+// What the quick tab shows before the first picture. Made for this page with Flux
+// Dev from exactly these words, not by the hosted models the tab itself asks.
+export const QUICK = [
+  { id: 'dragon', text: 'A majestic dragon in space' },
+  { id: 'robot', text: 'Cute robot reading a book' },
+  { id: 'fluid', text: 'Abstract colorful fluid art' },
+  { id: 'tokyo', text: 'Cyberpunk Tokyo street' },
+  { id: 'watercolor', text: 'Watercolor mountain landscape' },
+].map((q) => ({ ...q, name: q.text, by: 'Flux Dev' }))
+
 export const SHAPES = [
   { key: '1024x1024', label: 'Square', w: 1024, h: 1024 },
   { key: '1344x768', label: 'Wide', w: 1344, h: 768 },
