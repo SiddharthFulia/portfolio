@@ -10,6 +10,7 @@
 // world: subway, bridge, tunnel, with its own sky, ground and pillar colour. Best score (metres) stored under `arcade.subway.best`.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -354,18 +355,7 @@ export default function SubwayRunner() {
   }
 
   const overlay = status === 'over' && gameOver ? (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="bg-slate-900/90 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-[80%]">
-        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">Crashed</div>
-        <div className="text-ink-1 text-3xl font-bold mb-1">{gameOver.score}m</div>
-        <div className="text-amber-300 text-sm mb-3">{gameOver.coins} coins collected</div>
-        <div className="text-ink-1/60 text-xs mb-4">Best: {best}m</div>
-        <button type="button" onClick={reset}
-          className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-cyan-400 to-fuchsia-400 text-slate-900 hover:brightness-110 transition">
-          Run again
-        </button>
-      </div>
-    </div>
+    <GameOverlay title="Crashed" stats={[['Distance', `${gameOver.score.toLocaleString()} m`], ['Best', `${best.toLocaleString()} m`], ['Coins', gameOver.coins]]} action="Run again" onAction={reset} />
   ) : null
 
   return (
