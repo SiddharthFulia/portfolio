@@ -2,6 +2,7 @@
 // opens, then it follows the pointer or a finger, splashes on a press, and
 // takes a slow turn round the headline by itself when nobody moves.
 import { createLiquid } from './liquid';
+import { covered } from './covered';
 import { getTier } from '../../../lib/perfTier';
 
 const CHIP = [0.4926, 0.5956]; // where the chip sits in every frame, 0..1
@@ -9,9 +10,6 @@ const BURST_MS = 1500;
 const IDLE_FIRST = 4200, IDLE_EVERY = 7000, IDLE_MS = 3000, IDLE_TURNS = 6;
 const PRESSABLE = 'a, button, input, [role="button"]';
 
-// A dialog or the big menu is open: the hero is only a backdrop then.
-const covered = () => document.body.classList.contains('workshop-open')
-  || [...document.querySelectorAll('[role="dialog"]')].some((d) => d.getClientRects().length);
 const between = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // root: the hero. host: where the canvas goes. content: the text block.
