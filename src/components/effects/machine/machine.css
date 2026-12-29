@@ -5,7 +5,8 @@
 .mc-story { position: relative; }
 .mc-canvas { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100lvh; opacity: 0; pointer-events: none; transition: opacity 700ms var(--ease-out); }
 .mc[data-ready] .mc-canvas { opacity: 1; }
-.mc-veil { position: fixed; inset: 0; z-index: 0; opacity: 0; pointer-events: none; background: linear-gradient(90deg, rgb(var(--bg-c)) 20%, rgb(var(--bg-c) / 0.82) 36%, transparent 58%); }
+/* --edge: where the words in front end */
+.mc-veil { position: fixed; inset: 0; z-index: 0; opacity: 0; pointer-events: none; --edge: calc(max(2rem, 50vw - 35.5rem) + 27rem); background: linear-gradient(90deg, rgb(var(--bg-c)) calc(var(--edge) * 0.62), rgb(var(--bg-c) / 0.88) var(--edge), transparent calc(var(--edge) + 18vw)); }
 .mc-wrap { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: 1.25rem; }
 .mc-scene, .mc-hero { position: relative; z-index: 1; }
 .mc-words { display: grid; gap: 1.25rem; justify-items: start; max-width: 27rem; }
@@ -119,7 +120,10 @@
   .mc-hero .mc-words { gap: 1rem; max-width: 34rem; }
   /* names only; the sentence of one part after the other stands at the bottom */
   .mc:not([data-still]) .mc-column { top: calc(var(--nav-bottom) + 6.5rem); bottom: 11.5rem; width: 5.5rem; }
-  .mc:not([data-still]) .mc-column b { font-size: 0.8125rem; line-height: 1.25; gap: 0.375rem; }
+  /* one word per line, so there is always room for the line to the part */
+  .mc:not([data-still]) .mc-column b { display: grid; grid-template-columns: min-content 1fr; font-size: 0.8125rem; line-height: 1.25; gap: 0.375rem; }
+  .mc:not([data-still]) .mc-column[data-side="right"] b { grid-template-columns: 1fr min-content; }
+  .mc:not([data-still]) .mc-column[data-side="right"] b::after { order: -1; }
   .mc:not([data-still]) .mc-column span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .mc:not([data-still]) .mc-caption { display: block; }
   .mc:not([data-still]) .mc-column li[data-active] b { color: rgb(var(--accent-words-c)); }
