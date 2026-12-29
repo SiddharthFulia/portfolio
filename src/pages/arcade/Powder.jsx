@@ -33,6 +33,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { strokeCells } from '../../components/arcade/strokeCells'
 import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -373,14 +374,15 @@ export default function Powder() {
   const onDown = (e) => {
     e.preventDefault()
     const p = posFromEvent(e); if (!p) return
-    drawRef.current = { erase: e.button === 2 || e.ctrlKey }
+    drawRef.current = { erase: e.button === 2 || e.ctrlKey, at: p }
     paintBrush(p.x, p.y, drawRef.current.erase ? EMPTY : material)
   }
   const onMove = (e) => {
     if (!drawRef.current) return
     e.preventDefault()
     const p = posFromEvent(e); if (!p) return
-    paintBrush(p.x, p.y, drawRef.current.erase ? EMPTY : material)
+    for (const c of strokeCells(drawRef.current.at, p)) paintBrush(c.x, c.y, drawRef.current.erase ? EMPTY : material)
+    drawRef.current.at = p
   }
   const onUp = () => { drawRef.current = null }
 
