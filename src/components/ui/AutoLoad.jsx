@@ -20,6 +20,16 @@ import './autoLoad.css'
 const BUSY = /429|rate.?limit|too many/i
 const FOCUSABLE = 'a[href], button:not(:disabled), [tabindex="0"]'
 
+// The panel or dialog the list scrolls in; null when that is the page itself.
+const scrollerOf = (el) => {
+  let up = el.parentElement
+  while (up && up !== document.body) {
+    if (/auto|scroll/.test(getComputedStyle(up).overflowY)) return up
+    up = up.parentElement
+  }
+  return null
+}
+
 /** One grey bar of a placeholder card. */
 export const Bone = ({ className = '' }) => <span aria-hidden className={`al-bar ${className}`} />
 
@@ -104,9 +114,6 @@ export default function AutoLoad({
 
   useEffect(() => {
     if (status !== 'idle' || feed.old) return undefined
-    // In a dialog or a panel that scrolls by itself, that is what is watched.
-    let root = marker.current.parentElement
-    while (root && !(root !== document.body && /auto|scroll/.test(getComputedStyle(root).overflowY))) root = root.parentElement
     // Watching starts anew after every part, so one that does not fill the
     // screen is followed by the next.
     const io = new IntersectionObserver((seen) => {
@@ -114,11 +121,23 @@ export default function AutoLoad({
       io.disconnect()
       measure()
       next()
-    }, { root: root === document.documentElement ? null : root, rootMargin: '0px 0px 100% 0px' })
+    }, { root: scrollerOf(marker.current), rootMargin: '0px 0px 100% 0px' })
     io.observe(marker.current)
     return () => io.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, feed.old, feed.items, count, next])
+
+  // Another search or filter is another list: it is read from its first card.
+  const shown = useRef(feed.key)
+  useLayoutEffect(() => {
+    const el = host.current || marker.current
+    const before = shown.current
+    shown.current = feed.key
+    if (before === undefined || before === feed.key) return
+    const box = scrollerOf(el)
+    const above = el.getBoundingClientRect().top - (box ? box.getBoundingClientRect().top : 0)
+    if (above < 0) (box || window).scrollBy({ top: above - (box ? 0 : 120), behavior: 'instant' })
+  }, [feed.key, host])
 
   // The button that asked for more is gone when the answer is here: the keyboard
   // goes on with the first new card.
