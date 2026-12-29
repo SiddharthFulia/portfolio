@@ -16,9 +16,9 @@
 //   3. Continue playing  — wrapping flex row from localStorage recency
 //                          (codex.recent, written by GameShell) with a
 //                          best-score fallback. Never a horizontal scroller.
-//   4. Search + jump chips — chips ANCHOR-SCROLL to category sections,
-//                          they never hide content. Search is the only
-//                          user-driven filter.
+//   4. Search + category row — SectionRail: links that jump to the category
+//                          sections, never hide content, and stay in reach
+//                          while scrolling. Search is the only filter.
 //   5. Category sections — ALL games stacked by category, each card
 //                          a gameplay poster (MediaPoster `codex-<slug>`)
 //                          with difficulty bars, est. time + personal best.
@@ -34,20 +34,24 @@ import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SectionRail from '../components/redesign/ui/SectionRail'
+import CategoryHead from '../components/redesign/ui/CategoryHead'
+import { CountLine } from '../components/redesign/ui/CountRoll'
 import MediaPoster from '../components/redesign/media/MediaPoster'
 import { GameFlipHero } from '../components/effects/product-flip'
 
-/* ── Category hue — small dot / label only, per the --cat-* convention ── */
+/* ── Category hue — for marks and dots. Nine categories, nine colours: the
+ *    five --cat-* hues and four between them. ── */
 const CAT_HUES = {
   Arcade:   'var(--cat-ai)',
   Puzzle:   'var(--cat-eng)',
   Board:    'var(--cat-game)',
   Physics:  'var(--cat-sim)',
   Runner:   'var(--cat-tool)',
-  Retro:    'var(--cat-ai)',
-  Strategy: 'var(--cat-eng)',
-  Reflex:   'var(--cat-tool)',
-  Sim:      'var(--cat-game)',
+  Retro:    '#fb8a5c',
+  Strategy: '#6ea8fe',
+  Reflex:   '#d97bf0',
+  Sim:      '#a9d64b',
 }
 
 /* One-line flavour per category section. */
@@ -66,14 +70,7 @@ const CAT_BLURBS = {
 /* Estimated session length comes from each registry entry's `estMinutes`
  * field (src/components/arcade/gameRegistry.js) — read as game.estMinutes. */
 
-/* Sections off screen are not laid out yet (cv-auto-lg), so their real height
-   only appears once the jump gets there. Aim again until the target holds still. */
-const landOn = (id) => {
-  const el = document.getElementById(id)
-  let frames = 0
-  const aim = () => { el?.scrollIntoView(); if (++frames < 8) requestAnimationFrame(aim) }
-  requestAnimationFrame(aim)
-}
+const GAMES_UNIT = ['game', 'games']
 
 /* ── localStorage reads (READ-ONLY — GameShell owns the keys) ── */
 function readBestScores() {
@@ -362,26 +359,21 @@ export default function Codex() {
                 className="w-full min-h-[44px] pl-10 pr-4 rounded-full bg-surface-1 border border-line focus:border-accent/60 focus:bg-surface-2 outline-none text-sm text-ink-1 placeholder:text-ink-3 transition-colors"
               />
             </div>
-            <div className="text-xs text-ink-3 font-mono whitespace-nowrap tabular-nums">
-              {shownCount} / {PLAYABLE_GAMES.length} showing{soonCount > 0 && ` · ${soonCount} coming soon`}
-            </div>
-          </div>
-
-          <div className="mb-12 flex flex-wrap gap-2">
-            {sections.filter((s) => s.games.length + s.soon.length > 0).map(({ cat, total }) => (
-              <a
-                key={cat}
-                href={`#codex-${cat.toLowerCase()}`}
-                onClick={() => landOn(`codex-${cat.toLowerCase()}`)}
-                className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold border rounded-full px-4 bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1 transition-colors"
-              >
-                <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: CAT_HUES[cat] || 'var(--accent)' }} />
-                {cat}
-                <span className="tabular-nums text-[10px] font-mono text-ink-3">{total}</span>
-              </a>
-            ))}
+            <CountLine count={shownCount} total={PLAYABLE_GAMES.length} unit={GAMES_UNIT} more={soonCount > 0 && `${soonCount} coming soon`} />
           </div>
         </Reveal>
+        <SectionRail
+          label="Jump to a category"
+          unit={GAMES_UNIT}
+          className="mb-14"
+          sections={sections.map(({ cat, games, soon, total }) => ({
+            id: `codex-${cat.toLowerCase()}`,
+            label: cat,
+            hue: CAT_HUES[cat],
+            count: games.length + soon.length,
+            total: Math.max(total, games.length + soon.length),
+          }))}
+        />
 
         {/* ── Category sections — ALL games, stacked ── */}
         {shownCount + soonCount === 0 ? (
@@ -392,15 +384,8 @@ export default function Codex() {
           <div className="space-y-14">
             {sections.filter((s) => s.games.length + s.soon.length > 0).map(({ cat, games, soon, total }) => (
               <section key={cat} id={`codex-${cat.toLowerCase()}`} className="cv-auto-lg scroll-mt-28" aria-label={`${cat} games`}>
-                <Reveal className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-semibold tracking-tight text-ink-1">
-                    <span aria-hidden className="w-2 h-2 rounded-full" style={{ background: CAT_HUES[cat] || 'var(--accent)' }} />
-                    {cat}
-                  </h2>
-                  <span className="text-caption font-mono tabular-nums text-ink-3">
-                    {q ? `${games.length} / ${total}` : `${total} ${total === 1 ? 'game' : 'games'}`}{soon.length > 0 && ` · ${soon.length} coming soon`}
-                  </span>
-                  <span className="text-caption text-ink-3 basis-full sm:basis-auto">{CAT_BLURBS[cat]}</span>
+                <Reveal className="mb-6">
+                  <CategoryHead title={cat} count={games.length} total={total} unit={GAMES_UNIT} hue={CAT_HUES[cat]} about={CAT_BLURBS[cat]} />
                 </Reveal>
                 <div className="grid grid-cols-1 min-[440px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                   {[...games, ...soon].map((g, i) => (
