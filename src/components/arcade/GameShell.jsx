@@ -288,6 +288,7 @@ export default function GameShell({
   trackBest = true,          // false when a bigger `score` isn't better —
                              // nothing is then saved as a high score
   level,                     // optional — hidden if not passed
+  levelLabel = 'Level',      // what that number is: 'Wave', 'Hole', …
   status = 'playing',        // playing | paused | over | won | ready | idle | soon
   onRestart,
   onPause,
@@ -532,7 +533,7 @@ export default function GameShell({
           <div className="game-stats glass-surface rounded-2xl p-1.5 lg:p-3">
             {!comingSoon && <Stat label={scoreLabel} value={scoreStr} big accent="amber" />}
             {!comingSoon && <Stat label={bestLabel} value={bestStr}       accent="rose" />}
-            {typeof level === 'number' && <Stat label="Level" value={level} accent="fuchsia" />}
+            {level != null && <Stat label={levelLabel} value={level} accent="fuchsia" />}
             <div className="game-stats-more">{extraStats}</div>
             <div className="hidden lg:block basis-full mt-1">
               <StatusPill status={status} reducedMotion={reducedMotion} />
