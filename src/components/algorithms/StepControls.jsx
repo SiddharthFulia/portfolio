@@ -11,12 +11,6 @@
 //   canStepBack  — optional dim guard
 //   canStepNext  — optional dim guard
 //   canPlay      — optional dim guard, false while there is nothing to play
-//   step, totalSteps — informational
-//   disabled     — lock everything
-//   compact      — skip the "Shortcuts" hint row (tight layouts)
-//
-// Backward-compat shim: if the caller only passes `onPlayPause`, we
-// wire it to the play button.
 //
 // Keyboard: Space = play/pause · ← / → = step · R = reset.
 // Ignored while an <input>/<textarea> has focus so parameter editors
@@ -66,7 +60,6 @@ export default function StepControls({
   playing = false,
   onPlay,
   onPause,
-  onPlayPause,
   onStep,
   onReset,
   speed = 1,
@@ -74,20 +67,15 @@ export default function StepControls({
   canStepBack = true,
   canStepNext = true,
   canPlay = true,
-  step,
-  totalSteps,
-  disabled = false,
-  compact = false,
 }) {
   const togglePlay = () => {
-    if (onPlayPause) return onPlayPause()
     if (playing) return onPause?.()
     return onPlay?.()
   }
 
   useEffect(() => {
     const onKey = (e) => {
-      if (disabled || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.ctrlKey || e.metaKey || e.altKey) return
       if (ownsKey(document.activeElement, e)) return
       if (e.code === 'Space')       { e.preventDefault(); togglePlay() }
       else if (e.key === 'ArrowLeft')  { e.preventDefault(); onStep?.(-1) }
@@ -96,11 +84,11 @@ export default function StepControls({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-    // togglePlay depends on onPlay/onPause/onPlayPause/playing — listing
+    // togglePlay depends on onPlay/onPause/playing — listing
     // primitives here is enough (function identities don't matter for
     // correctness, only that the handler reads latest state).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disabled, onPlay, onPause, onPlayPause, playing, onStep, onReset])
+  }, [onPlay, onPause, playing, onStep, onReset])
 
   const speedLabel = speed >= 1 ? `${speed.toFixed(2).replace(/\.?0+$/, '')}x` : `${speed}x`
 
@@ -111,7 +99,7 @@ export default function StepControls({
           variant="ghost"
           size="small"
           className={TAP}
-          disabled={disabled || !canStepBack}
+          disabled={!canStepBack}
           onClick={() => onStep?.(-1)}
           icon={<StepBackwardOutlined />}
           title="Step back (Left arrow)"
@@ -121,7 +109,7 @@ export default function StepControls({
           variant={playing ? 'danger' : 'primary'}
           className={TAP}
           onClick={togglePlay}
-          disabled={disabled || (!canPlay && !playing)}
+          disabled={!canPlay && !playing}
           icon={
             <AnimatePresence mode="wait" initial={false}>
               <motion.span
@@ -146,7 +134,7 @@ export default function StepControls({
           variant="ghost"
           size="small"
           className={TAP}
-          disabled={disabled || !canStepNext}
+          disabled={!canStepNext}
           onClick={() => onStep?.(+1)}
           icon={<StepForwardOutlined />}
           title="Step forward (Right arrow)"
@@ -156,7 +144,6 @@ export default function StepControls({
           variant="subtle"
           size="small"
           className={TAP}
-          disabled={disabled}
           onClick={onReset}
           icon={<ReloadOutlined />}
           title="Reset (R)"
@@ -174,7 +161,6 @@ export default function StepControls({
               step={0.25}
               value={speed}
               onChange={onSpeed}
-              disabled={disabled}
               tooltip={{ formatter: (v) => `${v}x` }}
             />
           </div>
@@ -182,28 +168,18 @@ export default function StepControls({
             {speedLabel}
           </span>
         </div>
-
-        {typeof step === 'number' && typeof totalSteps === 'number' && (
-          <div className="text-[11px] font-mono text-ink-2 whitespace-nowrap shrink-0">
-            Step <span className="text-ink-1">{step}</span>
-            <span className="text-ink-3"> / </span>
-            <span className="text-ink-2">{totalSteps}</span>
-          </div>
-        )}
       </div>
 
-      {!compact && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-ink-3 leading-snug">
-          <span className="font-bold uppercase tracking-widest text-ink-3">Shortcuts</span>
-          <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">Space</kbd>
-          <span className="text-ink-3">Play/pause</span>
-          <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">←</kbd>
-          <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">→</kbd>
-          <span className="text-ink-3">Step</span>
-          <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">R</kbd>
-          <span className="text-ink-3">Reset</span>
-        </div>
-      )}
+      <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] text-ink-3 leading-snug">
+        <span className="font-bold uppercase tracking-widest text-ink-3">Shortcuts</span>
+        <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">Space</kbd>
+        <span className="text-ink-3">Play/pause</span>
+        <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">←</kbd>
+        <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">→</kbd>
+        <span className="text-ink-3">Step</span>
+        <kbd className="px-1.5 py-[1px] rounded bg-ink-1/[0.04] border border-line text-ink-2 font-mono">R</kbd>
+        <span className="text-ink-3">Reset</span>
+      </div>
     </div>
   )
 }
