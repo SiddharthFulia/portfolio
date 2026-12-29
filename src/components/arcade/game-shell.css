@@ -251,6 +251,8 @@ body:has(> * .game-shell) { overflow-x: clip; }
   font-weight: 700;
   transition: transform 0.08s ease-out;
 }
+.touch-key svg { flex-shrink: 0; }
+@media (max-width: 359px) { .touch-key { gap: 4px; font-size: 0.8125rem; } .touch-key svg { width: 15px; height: 15px; } }
 .touch-key:active { transform: translateY(2px); }
 .touch-key[data-tone='fire'] { border-color: transparent; background: var(--accent); color: rgb(var(--accent-ink-c)); }
 .touch-key[data-tone='rare'] { border-color: color-mix(in srgb, var(--fuchsia) 55%, transparent); background: color-mix(in srgb, var(--fuchsia) 20%, rgb(var(--surface-1-c))); }
