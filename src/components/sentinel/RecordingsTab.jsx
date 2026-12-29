@@ -4,14 +4,11 @@
 
 import { Link } from 'react-router-dom'
 import { Modal } from 'antd'
-import {
-  PlayCircleOutlined, DeleteOutlined, TeamOutlined, FireOutlined,
-  ClockCircleOutlined, VideoCameraOutlined, ReloadOutlined,
-} from '@ant-design/icons'
-import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
+import { DeleteOutlined, FireOutlined, ReloadOutlined, UploadOutlined } from '@ant-design/icons'
+import { AutoLoad, Bone, Button, NearVideo, useAutoLoad } from '../ui'
 import { notice } from '../../lib/notice'
 import { listRecordings, deleteRecording } from './api'
-import { fmtDuration } from './constants'
+import { fmtDuration, PRESETS } from './constants'
 import { Roll } from '../redesign/motion'
 
 const fmtDate = (iso) => {
@@ -24,6 +21,11 @@ const fmtDate = (iso) => {
 }
 
 const PAGE = 24
+const MODE = { upload: 'Uploaded video', live: 'Live camera' }
+
+// The recording itself is its picture: it plays while the mouse is on the card.
+const run = (e) => { const v = e.currentTarget.querySelector('video'); v?.play().catch(() => {}) }
+const rest = (e) => { const v = e.currentTarget.querySelector('video'); if (v) { v.pause(); v.currentTime = 0 } }
 
 export default function RecordingsTab() {
   // The server sends no total: a part that is not full is the last one.
@@ -60,64 +62,49 @@ export default function RecordingsTab() {
   return (
     <div className='space-y-4'>
       {items.length > 0 && (
-        <div className='flex items-center justify-between gap-2'>
-          <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'><Roll quiet value={items.length} />{feed.status === 'done' ? '' : '+'} recording{items.length === 1 ? '' : 's'}</p>
-          <Button icon={<ReloadOutlined />} onClick={() => feed.refresh()} className='min-h-[44px]'>Refresh</Button>
+        <div className='flex items-center justify-between gap-3'>
+          <p className='text-[16px] text-ink-2'><Roll quiet value={items.length} />{feed.status === 'done' ? '' : '+'} recording{items.length === 1 ? '' : 's'}, newest first</p>
+          <Button icon={<ReloadOutlined />} onClick={() => feed.refresh()}>Refresh</Button>
         </div>
       )}
 
       <AutoLoad
-        feed={feed} unit={['recording', 'recordings']} first={6} className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'
-        skeleton={<div className='space-y-3 p-4'><Bone className='h-3.5 w-1/2' /><Bone className='h-2.5 w-1/3' /><Bone className='h-3 w-2/5' /><Bone className='h-11 w-full' /></div>}
+        feed={feed} unit={['recording', 'recordings']} first={6} className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5'
+        skeleton={<div className='sight-card overflow-hidden'><Bone className='aspect-video w-full !rounded-none' /><div className='space-y-3 p-5'><Bone className='h-4 w-1/2' /><Bone className='h-3.5 w-3/4' /></div></div>}
         empty={
-          <div className='glass-surface rounded-card py-14 px-6 text-center'>
-            <VideoCameraOutlined aria-hidden className='text-3xl text-ink-3 mb-2' />
-            <p className='text-sm text-ink-2'>No recordings yet.</p>
-            <p className='text-xs text-ink-3 mt-1'>Process an upload or run a live session — every run lands here, replayable.</p>
+          <div className='sight-card grid items-center overflow-hidden md:grid-cols-2'>
+            <img src='/samples/factory.webp' alt='A factory gate in Lyon, filmed in 1895' className='h-full max-h-[380px] w-full object-cover' />
+            <div className='p-6 sm:p-10'>
+              <h2 className='text-[clamp(1.6rem,2.6vw,2.1rem)] font-extrabold leading-tight tracking-tight'>Nothing recorded yet</h2>
+              <p className='mt-3 text-[16px] leading-relaxed text-ink-2'>Each video you upload ends up here with its boxes, its curve and its alerts, ready to play again.</p>
+              <Link to='/ai/vision/sentinel' tabIndex={-1} className='mt-6 inline-block'><Button variant='primary' size='large' icon={<UploadOutlined />}>Upload the first one</Button></Link>
+            </div>
           </div>
         }
       >
-        {items.map(rec => (
-          <div key={rec.id} className='glass-surface rounded-card p-4 flex flex-col gap-3'>
-            <div className='flex items-start justify-between gap-2'>
-              <div className='min-w-0'>
-                <p className='text-sm font-semibold text-ink-1'>{fmtDate(rec.created_at)}</p>
-                <p className='text-[10px] font-mono text-ink-3 mt-0.5 uppercase tracking-wider'>
-                  {rec.mode || 'session'} · {rec.preset || '—'}
-                </p>
-              </div>
-              {(rec.alert_count ?? 0) > 0 && (
-                <span className='shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-red-500/40 bg-red-500/10 text-[10px] font-bold text-red-500'>
-                  <FireOutlined aria-hidden /> {rec.alert_count}
+        {items.map(rec => {
+          const src = rec.annotated_url || rec.raw_url
+          const alerts = rec.alert_count ?? 0
+          return (
+            <article key={rec.id} className='sight-card film-card' onPointerEnter={run} onPointerLeave={rest}>
+              <Link to={`/ai/vision/sentinel/r/${rec.id}`} aria-label={`Replay the recording of ${fmtDate(rec.created_at)}`}>
+                <span className='film-shot' data-theme='dark'>
+                  {src && <NearVideo src={src} muted playsInline loop preload='metadata' tabIndex={-1} aria-hidden />}
+                  <b>{fmtDuration(rec.duration_s)}</b>
                 </span>
-              )}
-            </div>
-
-            <div className='flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono text-ink-2 tabular-nums'>
-              <span className='inline-flex items-center gap-1'>
-                <ClockCircleOutlined aria-hidden className='text-ink-3' /> {fmtDuration(rec.duration_s)}
-              </span>
-              <span className='inline-flex items-center gap-1'>
-                <TeamOutlined aria-hidden className='text-ink-3' /> peak {rec.peak_people ?? 0}
-              </span>
-            </div>
-
-            <div className='mt-auto flex items-center gap-2'>
-              <Link to={`/ai/vision/sentinel/r/${rec.id}`} className='flex-1'>
-                <Button variant='primary' block icon={<PlayCircleOutlined />} className='min-h-[44px]'>
-                  Replay
-                </Button>
+                <span className='block px-5 pt-4'>
+                  <strong className='block text-[18px] font-bold tracking-tight'>{fmtDate(rec.created_at)}</strong>
+                  <span className='mt-1 block text-[15px] text-ink-2'>{MODE[rec.mode] || 'Session'}{rec.preset && `, ${PRESETS.find((p) => p.id === rec.preset)?.label || rec.preset}`}</span>
+                </span>
               </Link>
-              <Button
-                variant='danger'
-                aria-label='Delete recording'
-                icon={<DeleteOutlined />}
-                onClick={() => requestDelete(rec)}
-                className='min-h-[44px] min-w-[44px]'
-              />
-            </div>
-          </div>
-        ))}
+              <div className='flex items-center gap-4 py-3 pl-5 pr-3 text-[15px]'>
+                <span className='text-ink-2'><b className='font-semibold tabular-nums text-ink-1'>{rec.peak_people ?? 0}</b> people at most</span>
+                {alerts > 0 && <span className='inline-flex items-center gap-1.5 font-semibold text-ink-1'><FireOutlined aria-hidden className='text-red-500' />{alerts} {alerts === 1 ? 'alert' : 'alerts'}</span>}
+                <Button variant='subtle' aria-label='Delete recording' icon={<DeleteOutlined />} onClick={() => requestDelete(rec)} className='!ml-auto !h-11 !w-11 !rounded-full' />
+              </div>
+            </article>
+          )
+        })}
       </AutoLoad>
     </div>
   )

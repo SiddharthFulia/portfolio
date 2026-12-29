@@ -137,3 +137,12 @@
 .film-alert .anticon { font-size: 28px; }
 .film-alert b { display: block; font-size: 18px; }
 .film-alert span { font-size: 15px; font-variant-numeric: tabular-nums; }
+
+/* A recording as its own picture */
+.film-card { overflow: hidden; transition: translate 260ms var(--ease-out); }
+.film-card > a { display: block; color: inherit; border-radius: 23px 23px 0 0; }
+.film-card > a:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.film-shot { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; background: radial-gradient(80% 90% at 50% 40%, #1b1c26, #07070c); }
+.film-shot video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 600ms var(--ease-out); }
+.film-shot b { position: absolute; right: 12px; bottom: 12px; padding: 4px 10px; border-radius: 999px; background: rgb(7 7 12 / 0.74); color: #f4f4f6; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .film-card:hover { translate: 0 -3px; } .film-card:hover video { scale: 1.03; } }
