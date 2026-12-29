@@ -461,7 +461,7 @@ export default function AudioStudio() {
                       ? <video src={sttDataUrl} controls className="w-full max-h-48 rounded-lg" />
                       : <audio src={sttDataUrl} controls className="w-full" />}
                     <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                      <span className="truncate">{sttFile?.name || 'uploaded song'}</span>
+                      <span className="truncate" title={sttFile?.name || 'uploaded song'}>{sttFile?.name || 'uploaded song'}</span>
                       <button onClick={() => { setSttFile(null); setSttDataUrl(''); setSepResult(null) }}
                         className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
@@ -535,7 +535,7 @@ export default function AudioStudio() {
                   <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                     <audio src={sttDataUrl} controls className="w-full" />
                     <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                      <span className="truncate">{sttFile?.name || 'recorded audio'}</span>
+                      <span className="truncate" title={sttFile?.name || 'recorded audio'}>{sttFile?.name || 'recorded audio'}</span>
                       <button onClick={() => { setSttFile(null); setSttDataUrl(''); setSttResult(null) }}
                         className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
@@ -585,7 +585,7 @@ export default function AudioStudio() {
                   <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                     <audio src={vcRefDataUrl} controls className="w-full" />
                     <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                      <span className="truncate">{vcRefFile?.name || 'recorded clip'}</span>
+                      <span className="truncate" title={vcRefFile?.name || 'recorded clip'}>{vcRefFile?.name || 'recorded clip'}</span>
                       <button onClick={() => { setVcRefFile(null); setVcRefDataUrl('') }}
                         className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                         <SyncOutlined className="text-[9px]" /> Replace
@@ -622,7 +622,7 @@ export default function AudioStudio() {
                     <div className="rounded-xl border border-line bg-surface-1 p-3 space-y-2">
                       <audio src={vcMelodyDataUrl} controls className="w-full" />
                       <div className="flex items-center justify-between gap-2 text-[10px] text-ink-3 font-mono">
-                        <span className="truncate">{vcMelodyFile?.name || 'hummed melody'}</span>
+                        <span className="truncate" title={vcMelodyFile?.name || 'hummed melody'}>{vcMelodyFile?.name || 'hummed melody'}</span>
                         <button onClick={() => { setVcMelodyFile(null); setVcMelodyDataUrl('') }}
                           className="max-sm:min-h-[44px] inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg border border-accent-rose/40 hover:border-accent-rose bg-accent-rose/10 hover:bg-accent-rose/20 text-accent-rose hover:text-accent-rose transition-colors">
                           <SyncOutlined className="text-[9px]" /> Replace
@@ -962,7 +962,7 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
     }`} onClick={handleClick}>
       <div className="flex items-center gap-2 mb-2">
         <span className="text-base text-accent">{kindIcon}</span>
-        <span className="min-w-0 truncate text-[10px] uppercase tracking-wider text-ink-3 font-mono">{item.model}</span>
+        <span className="min-w-0 truncate text-[10px] uppercase tracking-wider text-ink-3 font-mono" title={item.model}>{item.model}</span>
         <span className="text-[10px] text-ink-3 ml-auto whitespace-nowrap">
           {item.kind === 'separate' && stemsObj ? `${Object.keys(stemsObj).filter(k => k !== 'lyrics').length} stems`
            : item.kind === 'stt' && item.transcript ? `${item.transcript.length} ch`
@@ -998,7 +998,7 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       ) :
       /* STT completed cards: show the transcript snippet inline */
       item.kind === 'stt' && item.transcript ? (
-        <div className="rounded-md border border-line bg-surface-elevated p-2 text-[11px] text-ink-2 leading-snug line-clamp-3"
+        <div className="rounded-md border border-line bg-surface-elevated p-2 text-[11px] text-ink-2 leading-snug line-clamp-3" title={item.transcript}
           onClick={e => e.stopPropagation()}>
           {item.transcript}
         </div>
@@ -1020,12 +1020,12 @@ function AudioCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
       )}
       {/* Lyrics teaser line on stem-split cards */}
       {item.kind === 'separate' && stemsObj?.lyrics && (
-        <p className="text-[10px] text-accent/70 mt-2 line-clamp-2 leading-snug italic">
+        <p className="text-[10px] text-accent/70 mt-2 line-clamp-2 leading-snug italic" title={stemsObj.lyrics}>
           <EditOutlined /> {stemsObj.lyrics.slice(0, 100)}{stemsObj.lyrics.length > 100 ? '…' : ''}
         </p>
       )}
       {!(item.kind === 'separate' || item.kind === 'stt') && (
-        <p className="text-[10px] text-ink-3 mt-2 line-clamp-2 leading-snug">{item.prompt}</p>
+        <p className="text-[10px] text-ink-3 mt-2 line-clamp-2 [overflow-wrap:anywhere] leading-snug" title={item.prompt}>{item.prompt}</p>
       )}
       {item.status === 'failed' && item.error && (
         <p className="text-[10px] text-rose-brand mt-1 line-clamp-2 leading-snug break-words" title={item.error}>{item.error}</p>
