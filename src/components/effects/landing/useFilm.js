@@ -171,6 +171,9 @@ export default function useFilm({ mode, refs, progressRef, lenis }) {
     ;(async () => {
       await loadOne(0)
       if (cancelled) return
+      // Back on a page left further down: that picture first.
+      if (progressRef.current > 0) await loadOne(Math.round(progressRef.current * (count - 1)))
+      if (cancelled) return
       draw()
       await Promise.all(Array.from({ length: eager - 1 }, (_, k) => loadOne(k + 1)))
       const scheduleNext = (cursor) => {

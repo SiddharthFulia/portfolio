@@ -228,6 +228,42 @@ const EFFECTS = [
       for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(60) }
       await page.waitForTimeout(400)
       ok('an open menu holds the film still', await page.evaluate(() => scrollY) === 0)
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(500)
+      for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 200); await page.waitForTimeout(40) }
+      await page.waitForTimeout(1200)
+      const spot = () => page.evaluate(() => [...document.querySelectorAll('#below h2')].map((h) => h.getBoundingClientRect().top).find((t) => t > -300))
+      const left = await spot()
+      await page.evaluate(() => document.querySelector('a[href="/about"]').click())
+      await until(page, () => location.pathname === '/about' && !!document.querySelector('h1'))
+      await page.goBack()
+      await page.locator('.landing-scene').waitFor()
+      await page.waitForTimeout(600)
+      ok('Back returns to the same place', Math.abs(await spot() - left) < 40 && await page.evaluate(() => scrollY) > 1500)
+      // Again, and turn the wheel the moment the page is back.
+      await page.evaluate(() => document.querySelector('a[href="/contact"]').click())
+      await until(page, () => location.pathname === '/contact' && !!document.querySelector('h1'))
+      await page.waitForTimeout(600)
+      await page.goBack()
+      await until(page, () => !!document.querySelector('.landing-scene') && scrollY > 1500)
+      const y = await page.evaluate(() => scrollY)
+      for (let i = 0; i < 5; i++) { await page.mouse.wheel(0, 60); await page.waitForTimeout(30) }
+      await page.waitForTimeout(600)
+      ok('and the wheel goes on from there at once', await page.evaluate(() => scrollY) > y)
+      await page.goto('about:blank')
+      await page.goto(`${BASE}/#workbench`)
+      ok('a link to a section lands on it', await until(page, () => { const t = document.getElementById('workbench')?.getBoundingClientRect().top; return t > 0 && t < 200 }))
+      // The sections above have not been on screen yet: their heights must not make the page jump.
+      await page.mouse.move(720, 450)
+      await page.evaluate(() => {
+        const el = document.getElementById('workbench'), top = () => el.getBoundingClientRect().top
+        let last = top()
+        window.__back = 0
+        const watch = () => { window.__back = Math.min(window.__back, top() - last); last = top(); requestAnimationFrame(watch) }
+        watch()
+      })
+      for (let i = 0; i < 30; i++) { await page.mouse.wheel(0, -100); await page.waitForTimeout(50) }
+      ok('scrolling up from there never jumps', await until(page, () => document.getElementById('workbench').getBoundingClientRect().top > 2500) && await page.evaluate(() => window.__back > -4), `${await page.evaluate(() => Math.round(window.__back))} px against the wheel`)
     },
     async calm(page, ok) {
       ok('a still picture, no canvas', await until(page, () => !!document.querySelector('.landing-still')) && await page.locator('.landing-scene canvas').count() === 0)

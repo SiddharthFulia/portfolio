@@ -17,6 +17,7 @@ import { ArrowRightOutlined, RightOutlined } from '@ant-design/icons'
 import LandingLiquid from './effects/landing/LandingLiquid'
 import useFilm, { FRAME_COUNT, framePath } from './effects/landing/useFilm'
 import useHold from './effects/landing/useHold'
+import useReturnPlace from './effects/landing/useReturnPlace'
 import { useLenis } from './redesign/motion/SmoothScroll'
 import { getTier } from '../lib/perfTier'
 
@@ -125,6 +126,7 @@ export default function ScrollCinematicHero({
     },
   })
   useHold(still ? null : lenis)
+  useReturnPlace(lenis)
 
   const glideTo = (y) => (lenis ? lenis.scrollTo(y) : window.scrollTo({ top: y, behavior: 'smooth' }))
   const onSign = (e) => {

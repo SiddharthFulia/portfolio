@@ -16,9 +16,10 @@
 // routes also get  html[data-route-kind="app"]  so tokens.css can drop the
 // film grain overlay (it sits over canvases and muddies them).
 //
-// "/" (homepage) is smooth like the rest: its film follows the scroll position.
+// "/" (homepage) puts itself in place after Back and at "/#section"; every
+// other page starts at the top (see effects/landing/useReturnPlace.js).
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigationType } from "react-router-dom";
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 
@@ -38,7 +39,8 @@ const isAppRoute = (pathname) =>
 export default function SmoothScroll({ children }) {
   const [lenis, setLenis] = useState(null);
   const rafRef = useRef(0);
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  const kind = useNavigationType();
 
   const appRoute = isAppRoute(pathname);
 
@@ -79,8 +81,10 @@ export default function SmoothScroll({ children }) {
   // happens BEFORE the new page paints (useEffect runs post-paint and
   // let one frame of the new page flash at the old scroll offset).
   useLayoutEffect(() => {
+    if (pathname === "/" && (kind === "POP" || hash)) return;
     if (lenis) lenis.scrollTo(0, { immediate: true });
     else window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, lenis]);
 
   return <LenisContext.Provider value={lenis}>{children}</LenisContext.Provider>;
