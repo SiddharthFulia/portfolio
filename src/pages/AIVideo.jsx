@@ -11,7 +11,7 @@ import {
   VideoCameraOutlined, ThunderboltOutlined, CopyOutlined, CheckOutlined,
   DownloadOutlined, ReloadOutlined, LinkOutlined, AppstoreOutlined,
   PlayCircleOutlined, CaretRightOutlined, BulbOutlined,
-  GlobalOutlined, LockOutlined, PictureOutlined,
+  LockOutlined, PictureOutlined,
 } from '@ant-design/icons'
 import {
   generateVideo, getJobStatus, getTodayVideo, listVideos, deleteVideo, videoBulkAction,
@@ -26,7 +26,7 @@ import { useWorkerBusy } from '../hooks/useWorkerStatus'
 import { workerForProvider } from '../lib/workerStatus'
 import { AutoLoad, Bone, Button, WorkerPulse, WorkerPanel, useAutoLoad } from '../components/ui'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
-import StudioTheme from '../components/aiVideo/StudioTheme'
+import StudioTheme, { useDialog } from '../components/aiVideo/StudioTheme'
 import RenderStatus from '../components/aiVideo/RenderStatus'
 import Monitor, { MonitorClip } from '../components/aiVideo/Monitor'
 import { Choice, Field, ShapePick, SwitchRow } from '../components/aiVideo/fields'
@@ -36,7 +36,8 @@ import EmptyState from '../components/redesign/studio/EmptyState'
 import saveVideo from '../components/aiVideo/saveVideo'
 import { bulk } from '../lib/bulk'
 import { TOUCH } from '../components/aiVideo/touch'
-import { Result } from '../components/redesign/motion'
+import { Fill, Result } from '../components/redesign/motion'
+import { plainLog } from '../components/aiVideo/logText'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
@@ -1008,45 +1009,44 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
 // Cards stream live updates only while user is on this tab — refresh on
 // status filter change, page change, or every 4s if there are still active
 // jobs (queued/processing). Completed-only view = no polling at all.
-const JOB_STATUS_META = {
-  queued:     { tone: 'amber',   ring: 'border-accent/60',   chip: 'bg-accent/15 text-accent border-accent/40',   label: 'Queued' },
-  processing: { tone: 'cyan',    ring: 'border-accent-cyan/70',    chip: 'bg-accent-cyan/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40',     label: 'Processing' },
-  completed:  { tone: 'emerald', ring: 'border-accent-emerald/50', chip: 'bg-accent-emerald/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-accent-emerald/40', label: 'Completed' },
-  failed:     { tone: 'rose',    ring: 'border-accent-rose/60',    chip: 'bg-accent-rose/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-accent-rose/40',     label: 'Failed' },
+const JOB_STATUS = {
+  queued:     { label: 'In the queue', hue: 'var(--cat-ai)' },
+  processing: { label: 'Rendering',    hue: 'var(--cat-eng)' },
+  failed:     { label: 'Failed',       hue: 'var(--rose)' },
 }
 
-const LANE_COPY = {
-  optimized: { label: 'Studio Turbo', bg: 'bg-accent-cyan' },
-  local:     { label: 'Studio Max',   bg: 'bg-accent' },
-  worker:    { label: 'GPU Worker',     bg: 'bg-accent-emerald' },
-  zsky:      { label: 'ZSky',           bg: 'bg-sky-500' },
-}
+const MODEL_NAME = Object.fromEntries([...MODELS_BY_PROVIDER.local.map(m => [m.value, m.name]), ['ltx-distilled', 'LTX distilled']])
 
 const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSelect }) => {
-  const meta = JOB_STATUS_META[job.status] || JOB_STATUS_META.queued
-  const lane = LANE_COPY[job.lane] || { label: job.lane || '?', bg: 'bg-surface-2' }
+  const status = JOB_STATUS[job.status]
+  const lane = PROVIDER_NAME[job.lane] || job.lane
   const created = job.createdAt ? new Date(job.createdAt) : null
-  const ago = created ? timeAgo(created) : ''
-  const errShort = (job.error || '').slice(0, 120)
   const isLive = job.status === 'queued' || job.status === 'processing'
   const selectable = typeof onToggleSelect === 'function'
+  const thumb = job.videoUrl && thumbFromVideo(resolveVideoUrl(job.videoUrl), { width: 640 })
+  const startedAt = job.status === 'processing' && job.startedAt ? new Date(job.startedAt).getTime() : 0
+  const pct = startedAt && job.estimatedSeconds ? Math.min(99, ((Date.now() - startedAt) / 10) / job.estimatedSeconds) : null
 
   return (
-    <div className={`luxe-card luxe-card-hover group relative overflow-hidden ring-1 transition-shadow ${
-      checked ? 'ring-accent' : meta.ring.replace('border-', 'ring-')
-    }`}>
-      <div className="aspect-video bg-bg/40 relative overflow-hidden">
+    <article className="vs-job group" data-checked={checked || undefined}>
+      <div className="vs-job-pic" data-theme="dark" style={{ '--hue': status?.hue }}>
         <Link to={`/ai/video/${encodeURIComponent(job.videoId)}`}
           aria-label={`Open job: ${job.prompt || job.videoId}`}
-          className="block w-full h-full">
+          className="block h-full w-full">
           {job.status === 'completed' && job.videoUrl ? (
-            <video src={resolveVideoUrl(job.videoUrl)} poster={thumbFromVideo(resolveVideoUrl(job.videoUrl)) || undefined}
+            <video src={resolveVideoUrl(job.videoUrl)} poster={thumb || undefined}
               preload="none" muted loop playsInline
               onMouseEnter={(e) => e.currentTarget.play().catch(()=>{})}
               onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0 }}
-              className="w-full h-full object-cover" />
+              className="h-full w-full object-cover" />
           ) : (
-            <span className={`block w-full h-full ${lane.bg} opacity-25`} />
+            <span className="vs-job-wait" data-live={job.status === 'processing' || undefined}>
+              {pct != null && <span aria-hidden className="mo-frames absolute inset-0 opacity-30"><Fill pct={pct} className="bg-accent-cyan" /></span>}
+              <span className="relative text-lg font-semibold text-ink-1">{status?.label || job.status}</span>
+              {job.status === 'failed'
+                ? <span className="relative mt-1 line-clamp-3 max-w-full break-words text-sm leading-snug text-ink-1" title={job.error}>{job.error || 'No reason was given.'}</span>
+                : job.progressMessage && <span className="relative mt-1 line-clamp-2 text-sm leading-snug text-ink-1">{plainLog(job.progressMessage)}</span>}
+            </span>
           )}
         </Link>
         {/* Once a selection is going, a tap on the picture toggles instead of
@@ -1055,73 +1055,45 @@ const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSe
           <button type="button" tabIndex={-1} aria-hidden onClick={onToggleSelect} className="absolute inset-0 w-full h-full" />
         )}
         {selectable && (
-          <button
-            type="button"
-            onClick={onToggleSelect}
-            aria-label={checked ? 'Deselect job' : 'Select job'}
-            className={`absolute bottom-2 left-2 z-10 w-11 h-11 sm:w-7 sm:h-7 rounded-md grid place-items-center border transition ${
-              checked
-                ? 'border-accent bg-accent text-accent-ink'
-                : 'border-line-strong bg-bg/70 text-ink-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
-            }`}>
-            {checked ? '✓' : '☐'}
+          <button type="button" onClick={onToggleSelect} aria-pressed={checked} aria-label={checked ? 'Deselect job' : 'Select job'}
+            className="vs-job-btn left-3" data-on={checked || undefined}>
+            {checked ? <CheckOutlined /> : <span aria-hidden className="h-5 w-5 rounded-md border-2 border-white/90" />}
           </button>
         )}
-        <div className={`glass pointer-events-none absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${meta.chip}`}>
-          {meta.label}
-        </div>
-        <div className={`pointer-events-none absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[9px] font-semibold uppercase tracking-wider ${lane.bg} text-accent-ink`}>
-          {lane.label}
-        </div>
-        {/* Delete / cancel — top-right corner, only renders if a handler
-            was passed (the JobsTab passes one; other consumers might not).
-            Tooltip swaps label based on whether the row is live or
-            terminal. e.stopPropagation so the card's hover-play doesn't
-            grab the click. */}
         {onDelete && (
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onDelete(job) }}
+          <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(job) }}
             title={isLive ? 'Cancel this job' : 'Delete this job'}
             aria-label={isLive ? 'Cancel job' : 'Delete job'}
-            className="absolute bottom-2 right-2 w-11 h-11 sm:w-8 sm:h-8 rounded-md grid place-items-center
-                       border border-accent-rose/40 bg-bg/80 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]
-                       hover:bg-accent-rose/25 hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] transition-colors
-                       [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
-            <DeleteOutlined className="text-xs" />
+            className="vs-job-btn right-3">
+            <DeleteOutlined />
           </button>
         )}
       </div>
-      <div className="p-3 space-y-1.5">
-        <p className="text-xs text-ink-2 line-clamp-2 break-words leading-snug min-h-[2.4em]" title={job.prompt}>
-          {job.prompt || '(no prompt)'}
-        </p>
-        <div className="flex items-center justify-between text-[10px] text-ink-3 font-mono">
-          <span>{job.model || '?'} · {job.duration ?? '?'}s · {job.resolution}</span>
-          <span>{ago}</span>
-        </div>
-        {job.status === 'failed' && errShort && (
-          <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono line-clamp-2 break-words pt-1 border-t border-accent-rose/20" title={errShort}>
-            {errShort}
-          </p>
-        )}
-      </div>
-    </div>
+      <p className="mt-3 line-clamp-2 min-h-[2.75em] break-words text-[15px] leading-snug text-ink-1" title={job.prompt}>
+        {job.prompt || 'No prompt'}
+      </p>
+      <p className="mt-1.5 flex items-baseline justify-between gap-3 text-sm text-ink-2">
+        <span className="truncate">{[lane, MODEL_NAME[job.model] || job.model, job.duration && `${job.duration} s`].filter(Boolean).join(', ')}</span>
+        <span className="shrink-0 tabular-nums">{created ? timeAgo(created) : ''}</span>
+      </p>
+    </article>
   )
 }
 
 const timeAgo = (date) => {
   const sec = Math.floor((Date.now() - date.getTime()) / 1000)
-  if (sec < 60) return `${sec}s ago`
-  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`
-  if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`
-  return `${Math.floor(sec / 86400)}d ago`
+  if (sec < 60) return 'just now'
+  if (sec < 3600) return `${Math.floor(sec / 60)} min ago`
+  if (sec < 86400) return `${Math.floor(sec / 3600)} h ago`
+  const days = Math.floor(sec / 86400)
+  return days < 60 ? `${days} d ago` : date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
 }
 
 const isLiveJob = (j) => j.status === 'queued' || j.status === 'processing'
 const jobKey = (j) => `${j.src}-${j.videoId}`
 
-const JobsTab = ({ refreshKey }) => {
+const JobsTab = ({ refreshKey, onStart }) => {
+  const dialog = useDialog()
   const [statusFilter, setStatusFilter] = useQueryState('jobStatus', 'all', { allowed: ['all', 'queued', 'processing', 'completed', 'failed'] })
   // Multi-select state for bulk delete. Set of videoIds; reset on
   // filter / refresh change.
@@ -1135,7 +1107,7 @@ const JobsTab = ({ refreshKey }) => {
     load: async ({ page, limit }) => {
       const { data, error } = await listJobs({ status: statusFilter, page, limit })
       listFailsRef.current = error ? listFailsRef.current + 1 : 0
-      if (listFailsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
+      if (listFailsRef.current === 5) notice.error("The server does not answer. Trying again in the background.")
       return error ? { error } : { items: data.items, total: data.total, meta: data.counts }
     },
   })
@@ -1163,13 +1135,10 @@ const JobsTab = ({ refreshKey }) => {
   const onBulkDelete = () => {
     if (selected.size === 0) return
     const ids = Array.from(selected)
-    Modal.confirm({
+    dialog.confirm({
       title: `Delete ${ids.length} job${ids.length === 1 ? '' : 's'}?`,
       content: (
-        <div className="text-xs space-y-2">
-          <p>Removes the row(s) + Cloudinary asset(s) for completed videos. In-flight jobs are cancelled (the GPU may still finish the current one but the row is gone).</p>
-          <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">Cannot be undone.</p>
-        </div>
+        <p className="text-sm text-ink-2">Finished videos are deleted for good. Jobs that still run are cancelled.</p>
       ),
       okText: 'Delete', cancelText: 'Back',
       okType: 'danger', okButtonProps: { danger: true },
@@ -1218,16 +1187,16 @@ const JobsTab = ({ refreshKey }) => {
   // failed, or completed.
   const requestDelete = (job) => {
     const isLive = job.status === 'queued' || job.status === 'processing'
-    Modal.confirm({
-      title: isLive ? `Cancel job ${job.videoId.slice(-8)}?` : `Delete job ${job.videoId.slice(-8)}?`,
+    dialog.confirm({
+      title: isLive ? 'Cancel this job?' : 'Delete this job?',
       content: isLive
-        ? "This removes the row before the worker finishes. If the worker has already started, the result lands in the database orphaned — you'll see it in Library and can delete it from there too."
-        : "This removes the row + Cloudinary asset. Can't be undone.",
+        ? 'If the render has already begun, it may still finish. The video then shows up in the Library.'
+        : 'The video is deleted for good.',
       okText:  isLive ? 'Cancel job' : 'Delete',
       okType:  'danger',
       okButtonProps: { danger: true },
       cancelText: 'Back',
-      autoFocusButton: 'cancel',
+      focusable: { autoFocusButton: 'cancel' },
       centered: true,
       onOk: async () => {
         const { error } = await deleteVideo(job.videoId)
@@ -1248,41 +1217,33 @@ const JobsTab = ({ refreshKey }) => {
 
   return (
     <div className="space-y-5">
-      <CategoryRail small marks={false} label="Job status" unit={['job', 'jobs']} options={filters} value={statusFilter} onChange={(v) => setStatusFilter(v)} />
-
-      {/* Multi-select action bar — only when there's at least one
-          selected, so the bar doesn't clutter the page on a fresh
-          load. "Select all" + bulk delete chip. */}
-      {items.length > 0 && (
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button onClick={selectAll}
-              className="min-h-[44px] sm:min-h-[32px] text-[11px] font-semibold px-3 py-1 rounded-lg border border-line hover:border-line-strong text-ink-2 inline-flex items-center gap-1">
-              {allSelected ? '☐ Clear selection' : '☑ Select all'}
-            </button>
-            <span className="text-[10px] font-mono text-ink-3">
-              {selected.size} selected · {items.length} loaded
-            </span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <CategoryRail small marks={false} label="Job status" unit={['job', 'jobs']} options={filters} value={statusFilter} onChange={(v) => setStatusFilter(v)} />
+        {items.length > 0 && (
+          <div className="flex min-h-[44px] flex-wrap items-center gap-2">
+            <Button size="large" onClick={selectAll}>{allSelected ? 'Clear selection' : 'Select all'}</Button>
+            {selected.size > 0 && (
+              <>
+                <Button size="large" variant="danger" onClick={onBulkDelete} loading={bulkActing} icon={<DeleteOutlined />} className="mo-from-right">
+                  Delete {selected.size} job{selected.size === 1 ? '' : 's'}
+                </Button>
+                {!allSelected && <Button size="large" variant="subtle" onClick={() => setSelected(new Set())}>Clear</Button>}
+              </>
+            )}
           </div>
-          {selected.size > 0 && (
-            <button onClick={onBulkDelete} disabled={bulkActing}
-              className="mo-from-right min-h-[44px] sm:min-h-[32px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-rose/20 inline-flex items-center gap-1.5 disabled:opacity-40">
-              <DeleteOutlined /> Delete {selected.size} job{selected.size === 1 ? '' : 's'}
-            </button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Cards grid */}
       <AutoLoad
-        feed={feed} unit={['job', 'jobs']} first={6} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-        skeleton={<><Bone className="aspect-video w-full !rounded-none" /><div className="space-y-2 p-3"><Bone className="h-3 w-1/3" /><Bone className="h-3 w-full" /><Bone className="h-3 w-2/3" /></div></>}
+        feed={feed} unit={['job', 'jobs']} first={6} className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
+        skeleton={<><Bone className="aspect-video w-full !rounded-[22px]" /><div className="mt-3 space-y-2.5"><Bone className="h-4 w-full" /><Bone className="h-4 w-2/3" /><Bone className="h-3 w-1/2" /></div></>}
         empty={
           <EmptyState
             icon={<VideoCameraOutlined />}
             title={statusFilter === 'all' ? 'No jobs yet' : `No ${statusFilter} jobs yet`}
-            hint="Start one in the Generate tab. Every job shows up here with live status."
-            example={statusFilter === 'all' ? 'Try: "a slow dolly through a neon market at dusk"' : undefined}
+            hint="Everything you generate shows up here while it is being made."
+            action={statusFilter === 'all' ? <Button size="large" variant="primary" onClick={onStart}>Make a video</Button> : undefined}
           />
         }
       >
@@ -1298,7 +1259,8 @@ const JobsTab = ({ refreshKey }) => {
   )
 }
 
-const LibraryTab = ({ refreshKey }) => {
+const LibraryTab = ({ refreshKey, onStart }) => {
+  const dialog = useDialog()
   const [filter, setFilter] = useQueryState('lane', 'all', { allowed: ['all', 'zsky', 'optimized', 'local', 'worker'] })
   const [selected, setSelected] = useState(null)
   const feed = useAutoLoad({
@@ -1334,12 +1296,10 @@ const LibraryTab = ({ refreshKey }) => {
   const askDeleteSelected = () => {
     const ids = [...selectedIds]
     if (ids.length === 0) return
-    Modal.confirm({
+    dialog.confirm({
       title: `Delete ${ids.length} video${ids.length === 1 ? '' : 's'}?`,
       content: (
-        <p className="text-xs text-ink-3">
-          Permanently removes them from Cloudinary. Can't be undone.
-        </p>
+        <p className="text-sm text-ink-2">They are deleted for good.</p>
       ),
       okText: `Delete ${ids.length}`,
       okButtonProps: { danger: true },
@@ -1359,12 +1319,12 @@ const LibraryTab = ({ refreshKey }) => {
   }
 
   const askDelete = (video) => {
-    Modal.confirm({
+    dialog.confirm({
       title: 'Delete this video?',
       content: (
-        <div className="text-sm text-ink-2">
-          <p className="mb-2 italic">"{video.prompt}"</p>
-          <p className="text-xs text-ink-3">This permanently removes the video from Cloudinary. Can't be undone.</p>
+        <div className="space-y-2 text-sm text-ink-2">
+          {video.prompt && <p className="line-clamp-4 text-ink-1">{video.prompt}</p>}
+          <p>It is deleted for good.</p>
         </div>
       ),
       okText: 'Delete',
@@ -1374,7 +1334,7 @@ const LibraryTab = ({ refreshKey }) => {
       onOk: async () => {
         const { error: err } = await deleteVideo(video.videoId)
         if (err) {
-          Modal.error({ title: 'Delete failed', content: err })
+          dialog.error({ title: 'Delete failed', content: err })
           return
         }
         if (selected?.videoId === video.videoId) setSelected(null)
@@ -1403,29 +1363,29 @@ const LibraryTab = ({ refreshKey }) => {
         <div className="flex items-center gap-2 flex-wrap">
           {!selectMode ? (
             <>
-              <span className="text-[11px] text-ink-3">
+              <span className="mr-2 text-sm tabular-nums text-ink-2">
                 {total > 0 ? `${total} video${total === 1 ? '' : 's'}` : ''}
               </span>
               {items.length > 0 && (
-                <Button size="small" onClick={() => setSelectMode(true)}>Select</Button>
+                <Button size="large" onClick={() => setSelectMode(true)}>Select</Button>
               )}
             </>
           ) : (
             <>
-              <span className="text-[11px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
+              <span className="mr-2 text-sm font-medium tabular-nums text-ink-1">
                 {selectedIds.size} selected
               </span>
-              <Button size="small" onClick={allSelected ? clearSelection : selectAll}>
+              <Button size="large" onClick={allSelected ? clearSelection : selectAll}>
                 {allSelected ? 'Clear' : 'Select all'}
               </Button>
-              <Button size="small" danger
+              <Button size="large" variant="danger"
                 disabled={selectedIds.size === 0}
                 loading={bulkDeleting}
                 icon={<DeleteOutlined />}
                 onClick={askDeleteSelected}>
-                Delete ({selectedIds.size})
+                Delete {selectedIds.size || ''}
               </Button>
-              <Button size="small" type="text" onClick={() => setSelectMode(false)}>
+              <Button size="large" variant="subtle" onClick={() => setSelectMode(false)}>
                 Cancel
               </Button>
             </>
@@ -1440,8 +1400,8 @@ const LibraryTab = ({ refreshKey }) => {
           <EmptyState
             icon={<AppstoreOutlined />}
             title={filter !== 'all' ? `No videos yet for ${filters.find(f => f.key === filter)?.label}` : 'No videos yet'}
-            hint="Generated videos appear here with thumbnails the moment a render finishes."
-            example={'Try: "cinematic drone shot over a misty coastline"'}
+            hint="Every finished video lands here."
+            action={<Button size="large" variant="primary" onClick={onStart}>Make a video</Button>}
           />
         }
       >
@@ -1551,7 +1511,7 @@ const AIVideo = () => {
             {
               key: 'library',
               label: 'Library',
-              children: <LibraryTab refreshKey={refreshKey} />,
+              children: <LibraryTab refreshKey={refreshKey} onStart={() => onTabChange('generate')} />,
             },
             {
               key: 'cinema',
@@ -1587,7 +1547,7 @@ const AIVideo = () => {
             {
               key: 'jobs',
               label: 'Jobs',
-              children: <JobsTab refreshKey={refreshKey} />,
+              children: <JobsTab refreshKey={refreshKey} onStart={() => onTabChange('generate')} />,
             },
           ]}
         />
@@ -1620,32 +1580,19 @@ function LibraryPickerModal({ open, onClose, onPick }) {
       open={open}
       onCancel={onClose}
       footer={null}
-      title="Pick an image from your library"
+      title="Choose a picture"
       width={920}
       centered
     >
       <div className='space-y-3'>
-        <Tabs
-          activeKey={tab}
-          onChange={setTab}
-          items={[
-            { key: 'public', label: <span className='inline-flex items-center gap-1.5'><GlobalOutlined /> Public</span> },
-            ...(hasVault ? [
-              { key: 'vault', label: <span className='inline-flex items-center gap-1.5'><LockOutlined /> Vault</span> },
-              { key: 'all',   label: 'All' },
-            ] : []),
-          ]}
-        />
-        {!hasVault && (
-          <p className='text-[11px] text-ink-3 inline-flex items-center gap-1.5'>
-            <LockOutlined /> Vault images are hidden — unlock the Vault on the Image Studio page first to see your private items here.
-          </p>
-        )}
+        {hasVault
+          ? <CategoryRail small label='Which images' value={tab} onChange={setTab} options={[{ key: 'public', label: 'Public' }, { key: 'vault', label: 'Vault' }, { key: 'all', label: 'All' }]} />
+          : <p className='text-sm text-ink-2'>Images from the Vault show up here once it is unlocked.</p>}
         <div className='max-h-[60vh] overflow-y-auto' data-lenis-prevent>
         <AutoLoad
           feed={feed} how='photo' unit={['image', 'images']} first={12} className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3'
           skeleton={<Bone className='aspect-square w-full' />}
-          empty={<p className='text-xs text-ink-3 py-6 text-center'>No images in this tab yet.</p>}
+          empty={<p className='py-10 text-center text-sm text-ink-2'>No pictures here yet.</p>}
         >
           {feed.items.map(item => {
             const url = item.outputUrl || item.sourceUrl
@@ -1657,16 +1604,16 @@ function LibraryPickerModal({ open, onClose, onPick }) {
                 type='button'
                 onClick={() => onPick(item)}
                 aria-label={`Use image: ${(item.prompt || 'untitled').slice(0, 60)}`}
-                className='group relative aspect-square rounded-lg overflow-hidden border border-line-strong hover:border-accent transition-colors'
+                className='vs-thumb group relative aspect-square overflow-hidden rounded-2xl'
               >
                 <img src={url} alt='' className='w-full h-full object-cover' onError={(e) => { e.currentTarget.style.opacity = 0.2 }} />
                 {isVault && (
-                  <span className='absolute top-1 right-1 text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-lg bg-accent text-accent-ink inline-flex items-center gap-1'>
+                  <span className='absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[13px] font-semibold text-accent-ink'>
                     <LockOutlined /> Vault
                   </span>
                 )}
-                <span className='absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent text-[10px] px-2 py-1 text-ink-2 opacity-0 group-hover:opacity-100 transition-opacity truncate'>
-                  {(item.prompt || '').slice(0, 60) || 'pick'}
+                <span aria-hidden className='absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/90 to-transparent px-3 pb-2 pt-6 text-left text-[13px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100'>
+                  {(item.prompt || '').slice(0, 60)}
                 </span>
               </button>
             )
