@@ -11,7 +11,8 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { fetchFireballs } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Arrive, Draw } from '../redesign/motion'
+import { Draw } from '../redesign/motion'
+import { AutoLoad, useReveal } from '../ui'
 
 // CNEOS sends two energies: `energy` is the light radiated (10^10 J) and
 // `impact-e` is the total impact energy, already in kt of TNT.
@@ -181,6 +182,7 @@ const FireballTracker = () => {
     else list.sort((a, b) => new Date(b.date) - new Date(a.date))
     return list
   }, [fireballs, sortBy])
+  const shown = useReveal(sorted, { key: sortBy, step: 60 })
 
   const mappable = useMemo(() => sorted.filter(fb => fb.lat && fb.lon), [sorted])
   const largest = useMemo(() => sorted.reduce((max, fb) => Math.max(max, ktOf(fb)), 0), [sorted])
@@ -283,19 +285,17 @@ const FireballTracker = () => {
           </div>
 
           <div>
-            <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">showing top {Math.min(sorted.length, 60)}</span>}>
+            <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">{sorted.length} in all</span>}>
               Events
             </SectionHeader>
             {sorted.length === 0 && !error && (
               <p className="luxe-card p-6 text-center text-ink-3 text-sm">No fireballs were logged in this range.</p>
             )}
-            <Arrive watch={sorted}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {sorted.slice(0, 60).map((fb) => (
+            <AutoLoad feed={shown} unit={['fireball', 'fireballs']} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {shown.items.map((fb) => (
                 <FireballCard key={`${fb.date}${fb.energy}${fb.lat}`} fb={fb} active={selected === fb} onSelect={() => setSelected(fb)} />
               ))}
-            </div>
-            </Arrive>
+            </AutoLoad>
           </div>
         </>
       )}

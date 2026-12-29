@@ -11,7 +11,8 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { fetchEarthEvents } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Arrive, Draw } from '../redesign/motion'
+import { Draw } from '../redesign/motion'
+import { AutoLoad, useReveal } from '../ui'
 
 /* ── Category config ── */
 const CATEGORIES = {
@@ -186,6 +187,7 @@ const EarthEvents = () => {
     return events.filter(e => categoryOf(e).key === filter)
   }, [events, filter])
 
+  const shown = useReveal(filtered, { key: filter })
   const mappable = useMemo(() => filtered.filter(pointOf), [filtered])
   const selectedEvent = filtered.find(e => e.id === selectedId)
 
@@ -247,9 +249,8 @@ const EarthEvents = () => {
               <p className="text-ink-3 text-sm">Try another filter or refresh in a bit.</p>
             </div>
           ) : (
-            <Arrive watch={filtered}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {filtered.slice(0, 24).map(ev => (
+            <AutoLoad feed={shown} unit={['event', 'events']} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {shown.items.map(ev => (
                 <EventCard
                   key={ev.id}
                   event={ev}
@@ -257,8 +258,7 @@ const EarthEvents = () => {
                   onSelect={setSelectedId}
                 />
               ))}
-            </div>
-            </Arrive>
+            </AutoLoad>
           )}
         </>
       )}

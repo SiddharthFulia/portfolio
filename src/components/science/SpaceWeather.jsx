@@ -12,7 +12,8 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { fetchFlares, fetchStorms, fetchCMEs, daysAgo, todayStr } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Arrive, Draw, Roll } from '../redesign/motion'
+import { Draw, Roll } from '../redesign/motion'
+import { AutoLoad, useReveal } from '../ui'
 
 /* ── Severity buckets ── */
 const severityFromFlare = (c = '') => {
@@ -201,6 +202,7 @@ const SpaceWeather = () => {
   const sortedEvents = useMemo(() => {
     return [...activeEvents].sort((a, b) => new Date(b.date) - new Date(a.date))
   }, [activeEvents])
+  const shown = useReveal(sortedEvents, { key: tab, step: 30 })
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -261,13 +263,11 @@ const SpaceWeather = () => {
                 </p>
               </div>
             ) : (
-              <Arrive watch={tab}>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {sortedEvents.slice(0, 30).map((ev, i) => (
+              <AutoLoad feed={shown} unit={['event', 'events']} className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {shown.items.map((ev, i) => (
                   <EventCard key={`${tab}-${i}`} event={ev} type={tab === 'flares' ? 'flare' : tab === 'storms' ? 'storm' : 'cme'} />
                 ))}
-              </div>
-              </Arrive>
+              </AutoLoad>
             )}
           </div>
         </>
