@@ -3,7 +3,7 @@
 // hidden only inside Codex games (GameShell owns its own viewport chrome).
 //
 // Sections: "Keep exploring" (3 related GlassCards + Surprise me) → statement
-// + copy-email → full sitemap (5 category columns from data/routes.js) →
+// + copy-email → full sitemap (every tool by name, from data/routes.js) →
 // bottom bar (©, Mumbai clock, back-to-top, theme toggle).
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -137,16 +137,16 @@ export default function MegaFooter() {
         </div>
       </div>
 
-      {/* ── Sitemap — five category columns + index ── */}
+      {/* ── Sitemap: every tool by name. The AI tools are half of it, so they get two columns ── */}
       <div className="border-t border-line">
-        <nav aria-label="Site map" className="mx-auto grid max-w-container grid-cols-2 gap-x-6 gap-y-10 px-6 py-14 md:grid-cols-3 xl:grid-cols-6">
+        <nav aria-label="Site map" className="mx-auto grid max-w-container grid-cols-2 gap-x-6 gap-y-10 px-6 py-14 md:grid-cols-3 xl:grid-cols-7">
           {byCategory.map((cat) => (
-            <div key={cat.id}>
-              <h3 className="eyebrow mb-4 flex items-center gap-2">
+            <div key={cat.id} className={cat.id === "ai" ? "col-span-2 md:col-span-3 xl:col-span-2" : ""}>
+              <h3 className="eyebrow mb-4 flex items-center gap-2 whitespace-nowrap">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: cat.hue }} />
                 {cat.label}
               </h3>
-              <ul className="space-y-1">
+              <ul className={cat.id === "ai" ? "gap-x-6 space-y-1 columns-2 md:columns-3 xl:columns-2" : "space-y-1"}>
                 {cat.items.map((r) => (
                   <li key={r.path}>
                     <Link to={r.path} className="inline-block py-1 text-[14px] text-ink-2 transition-colors hover:text-ink-1">

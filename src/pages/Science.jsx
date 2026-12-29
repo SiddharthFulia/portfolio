@@ -30,6 +30,7 @@ import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import Disintegrate from '../components/effects/disintegrate'
 import { Button } from '../components/ui'
+import { SCIENCE_MODULES as MODULES } from '../data/modules'
 
 /* ── Category chips ── */
 const CATEGORIES = [
@@ -48,22 +49,6 @@ const CAT_HUES = {
   objects:  'var(--cat-tool)',
   missions: 'var(--cat-sim)',
 }
-
-/* ── Module registry ──
- * `cat` maps to a chip. `live` = realtime data feed; false = static catalog. */
-const MODULES = [
-  { id: 'apod',       label: 'Picture of the Day',  api: 'APOD',         desc: 'Daily astronomy image with full expert context.',                cat: 'imagery',  live: true  },
-  { id: 'epic',       label: 'EPIC Earth Camera',    api: 'EPIC',         desc: 'Daily full-disk Earth photos from DSCOVR at L1, 1.5 M km out.',  cat: 'imagery',  live: true  },
-  { id: 'imagery',    label: 'Earth Imagery',         api: 'Landsat',      desc: 'Landsat 8 satellite crops of any lat / lng on the planet.',      cat: 'imagery',  live: false },
-  { id: 'media',      label: 'Media Library',        api: 'Images',       desc: 'Search 240,000+ NASA images, videos and audio files.',          cat: 'imagery',  live: false },
-  { id: 'weather',    label: 'Space Weather',        api: 'DONKI',        desc: 'Solar flares, geomagnetic storms & CMEs (last 30 days).',       cat: 'weather',  live: true  },
-  { id: 'earth',      label: 'Earth Events',         api: 'EONET',        desc: 'Live wildfires, volcanoes, storms tracked from orbit.',         cat: 'weather',  live: true  },
-  { id: 'asteroids',  label: 'Asteroid Tracker',     api: 'NeoWs',        desc: 'Every near-Earth object detected this week + hazard flags.',    cat: 'objects',  live: true  },
-  { id: 'fireballs',  label: 'Fireball Tracker',     api: 'CNEOS',        desc: 'Atmospheric fireball events — energy, velocity, impact zones.', cat: 'objects',  live: true  },
-  { id: 'satellites', label: 'Satellite Tracker',    api: 'TLE / ISS',    desc: 'Live ISS lat/lng, altitude, and orbital elements.',             cat: 'missions', live: true  },
-  { id: 'tech',       label: 'Tech Portal',          api: 'TechTransfer', desc: 'Search NASA patents, tech transfer catalogue, spinoffs.',       cat: 'missions', live: false },
-  { id: 'mars',       label: 'Mars Rovers',          api: 'Mars',         desc: 'Newest photos from Curiosity and Perseverance on the surface.',  cat: 'missions', live: true  },
-]
 
 /* ── Telemetry card dots — map the old tone names onto category hues ── */
 const TONE_DOTS = {

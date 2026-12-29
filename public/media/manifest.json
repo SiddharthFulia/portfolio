@@ -901,5 +901,19 @@
       "light": "/media/ai-vision-sentinel.light.webp"
     },
     "video": "/media/ai-vision-sentinel.webm"
+  },
+  "chess-classic": {
+    "title": "Chess engine, visualized",
+    "poster": {
+      "dark": "/media/chess-classic.dark.webp",
+      "light": "/media/chess-classic.light.webp"
+    }
+  },
+  "simple-game": {
+    "title": "Snake, line by line",
+    "poster": {
+      "dark": "/media/simple-game.dark.webp",
+      "light": "/media/simple-game.light.webp"
+    }
   }
 }

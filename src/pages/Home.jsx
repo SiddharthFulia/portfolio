@@ -35,7 +35,7 @@ const STACK = [
 // Real counts, matching what the destination pages actually show.
 const STATS = [
   { to: 55, label: "hand-coded games in Codex" },
-  { to: 30, label: "interactive lab demos" },
+  { to: 31, label: "interactive lab demos" },
   { to: 30, label: "algorithm visualisers" },
   { to: 11, label: "live NASA modules" },
 ];

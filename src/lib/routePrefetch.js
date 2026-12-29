@@ -1,5 +1,5 @@
-// Intent-based route prefetch: the moment a pointer hovers (or focus
-// lands on) any internal link, the destination's lazy chunk is fetched
+// Intent-based route prefetch: as soon as a pointer rests (or focus
+// stays) on any internal link, the destination's lazy chunk is fetched
 // and parsed — so the actual click lands on warm code instead of
 // paying download+parse during the transition. Import paths mirror
 // App.jsx's lazy() imports; Vite dedupes them into the same chunks.
@@ -106,12 +106,17 @@ export function installRoutePrefetch() {
   if (installed) return
   installed = true
   if (navigator.connection?.saveData) return
+  // Crossing the Workbench menu passes dozens of links: only the one the pointer
+  // stops at is worth a download.
+  let resting = 0
   const onIntent = (e) => {
+    clearTimeout(resting)
     const a = e.target.closest?.('a[href]')
     if (!a) return
     const href = a.getAttribute('href')
     if (!href || !href.startsWith('/') || href.startsWith('//')) return
-    prefetchRoute(href)
+    if (e.type === 'touchstart') prefetchRoute(href)
+    else resting = setTimeout(prefetchRoute, 90, href)
   }
   document.addEventListener('pointerover', onIntent, { passive: true })
   document.addEventListener('focusin', onIntent, { passive: true })

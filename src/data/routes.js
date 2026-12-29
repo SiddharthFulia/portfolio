@@ -1,17 +1,18 @@
-// Single registry for every page. The ⌘K command palette, the 404 search and the
-// home-page Workbench index all read from this, so adding a page = one line here.
-// Vault-gated (/deepfake, /settings) and legacy routes (/chess-classic,
-// /creative, /learn) are left out on purpose.
+// Single registry for every page. The Workbench menu, the ⌘K command palette, the
+// 404 search, the home-page index and the footer all read names and descriptions
+// from this, so adding a page = one line here (and its plain words in WHAT).
+// scripts/check-workbench.mjs fails when a route in App.jsx is missing.
 //
-// AI pages are not listed here: they come from ./aiStudios.js. The site shows
-// them as six studios; search still finds every tool by its own name.
-import { AI_HOME, AI_STUDIOS, AI_TOOLS, listedTools } from "./aiStudios.js";
+// AI pages are not listed here: they come from ./aiStudios.js. How the menu
+// arranges it all: ./workbench.js. The games, demos, topics and modules behind
+// a `drawer` page: ./collections.js.
+import { AI_HOME, AI_TOOLS } from "./aiStudios.js";
 
 export const CATEGORIES = [
   { id: "ai", label: "AI Studios", hue: "var(--cat-ai)" },
   { id: "eng", label: "Engineered", hue: "var(--cat-eng)" },
   { id: "sim", label: "Science & sims", hue: "var(--cat-sim)" },
-  { id: "game", label: "Hand-tracking", hue: "var(--cat-game)" },
+  { id: "game", label: "Hand gestures", hue: "var(--cat-game)" },
   { id: "tool", label: "Toolbox", hue: "var(--cat-tool)" },
 ];
 
@@ -27,50 +28,92 @@ const PAGES = [
   { path: "/pathfinding", title: "City Pathfinding", blurb: "A* and Dijkstra on real OpenStreetMap cities", cat: "eng" },
 
   // Science & simulations
-  { path: "/science", title: "Cosmos", blurb: "11 live NASA feeds", cat: "sim", featured: true },
+  { path: "/science", title: "Cosmos", blurb: "Space, live from NASA: 11 feeds", cat: "sim", featured: true, drawer: "science" },
   { path: "/physics", title: "Double Pendulum", blurb: "Chaos, phase portraits, Lyapunov exponents", cat: "sim" },
   { path: "/chernobyl", title: "Chernobyl RBMK", blurb: "Reactor physics you can push too far", cat: "sim" },
   { path: "/atoms", title: "Atom Playground", blurb: "Periodic table and isotopes, WASM physics", cat: "sim" },
-  { path: "/explore", title: "Explore", blurb: "9 public-API playgrounds", cat: "sim" },
+  { path: "/explore", title: "Web Playground", blurb: "9 public APIs to play with: Pokemon, rockets, memes, countries", cat: "sim", drawer: "explore", keywords: "explore api" },
 
   // Hand-tracking
   { path: "/runner", title: "Hand Runner", blurb: "Endless runner you steer with your hand", cat: "game", featured: true },
-  { path: "/hand", title: "Air Drawing", blurb: "Draw in the air with hand landmarks", cat: "game" },
+  { path: "/hand", title: "Hand Tracking", blurb: "Draw in the air, move a cursor and wear filters with your bare hands", cat: "game", keywords: "air drawing filters laser" },
   { path: "/gesture-memes", title: "Gesture Memes", blurb: "Your gestures pick the meme", cat: "game" },
-  { path: "/gesture-hammy", title: "Gesture Hammy", blurb: "A hamster that reacts to your hands", cat: "game" },
+  { path: "/gesture-hammy", title: "Hammy Hamster", blurb: "A hamster that reacts to your face and hands", cat: "game", keywords: "gesture hammy" },
 
   // Toolbox
-  { path: "/codex", title: "Codex", blurb: "55 hand-built browser games", cat: "tool", featured: true },
+  { path: "/codex", title: "Codex", blurb: "55 hand-built browser games", cat: "tool", featured: true, drawer: "codex", keywords: "games arcade play" },
   { path: "/osint", title: "OSINT Hub", blurb: "31 live lookup tools and a directory of 1,000+ more", cat: "tool" },
-  { path: "/lab", title: "Interactive Lab", blurb: "31 browser-native demos", cat: "tool", primary: true },
-  { path: "/algorithms", title: "Algorithms", blurb: "30 step-through DSA topics with a code runner", cat: "tool" },
-  { path: "/yt-dl", title: "YouTube DL", blurb: "yt-dlp behind a clean front end", cat: "tool" },
+  { path: "/lab", title: "Interactive Lab", blurb: "31 browser-native demos", cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects" },
+  { path: "/algorithms", title: "Algorithms", blurb: "30 step-through DSA topics with a code runner", cat: "tool", drawer: "algorithms", keywords: "learn data structures" },
+  // Two older pages that belong with the algorithms; the menu keeps them in that drawer
+  { path: "/chess-classic", title: "Chess engine, visualized", what: "How it picks a move", blurb: "Watch a small engine search: move tree, scores and cut-offs", cat: "tool", inside: "algorithms", keywords: "minimax alpha beta" },
+  { path: "/simple-game", title: "Snake, line by line", what: "The game beside its code", blurb: "The game and its code side by side, one step at a time", cat: "tool", inside: "algorithms", keywords: "code python learn" },
+  { path: "/yt-dl", title: "YouTube DL", blurb: "Paste a YouTube link, get the MP3 or MP4", cat: "tool", keywords: "youtube downloader download yt-dlp" },
 ];
+
+// Behind the vault password. In the menu and in ⌘K, marked with a lock.
+export const VAULT_PAGES = [
+  { path: "/deepfake", title: "Persona Studio", what: "Face swap, voice clone", blurb: "Face swap and voice clone. Needs the vault password.", vault: true, keywords: "deepfake vault" },
+  { path: "/settings", title: "Settings", what: "Server and queues", blurb: "Server, database and queues. Needs the vault password.", vault: true, keywords: "admin monitoring vault" },
+];
+
+// What it is, in two to four plain words: the line under the name in the menu.
+const WHAT = {
+  "/about": "Work and research", "/projects": "Things I shipped", "/contact": "Say hello",
+  "/chess": "Play, solve, analyze", "/qr": "QR codes that scan", "/pathfinding": "Routes on real maps",
+  "/science": "Live from NASA", "/explore": "Memes, dogs, cards",
+  "/physics": "Chaos you can drag", "/chernobyl": "Run the reactor", "/atoms": "Nuclear physics",
+  "/runner": "Steer with your hand", "/hand": "Draw in the air", "/gesture-memes": "Faces into memes", "/gesture-hammy": "He copies you",
+  "/codex": "Browser games", "/lab": "Small experiments", "/algorithms": "Watch them run",
+  "/osint": "31 lookup tools", "/yt-dl": "Save as MP3 or MP4",
+};
+for (const p of PAGES) p.what ??= WHAT[p.path] ?? "";
 
 // media: poster slug in public/media/manifest.json (paths moved, captures didn't).
 const aiHub = {
-  path: AI_HOME, title: "AI Studios", cat: "ai", media: "ai-hub", featured: true,
+  path: AI_HOME, title: "AI Studios", what: "All on one page", cat: "ai", media: "ai-hub", featured: true,
   blurb: "Chat, video, image, audio, 3D and vision, all in one place", keywords: "ai home artificial intelligence",
 };
 
 const aiTools = AI_TOOLS.map((t) => ({
-  path: t.path, title: t.name, blurb: t.blurb, cat: "ai", media: t.media, featured: t.featured,
-  keywords: `${t.studio.name} ${t.keywords ?? ""}`,
-}));
-
-const aiStudios = AI_STUDIOS.map((s) => ({
-  path: s.path, title: s.name, blurb: s.blurb, cat: "ai", media: s.tools[0].media,
-  keywords: listedTools(s).map((t) => `${t.name} ${t.keywords ?? ""}`).join(" "),
+  path: t.path, title: t.name, what: t.what, blurb: t.blurb, cat: "ai", media: t.media, featured: t.featured, added: t.added,
+  studio: t.studio.id, shelf: t.shelf, unlisted: t.unlisted, keywords: `${t.studio.name} ${t.keywords ?? ""}`,
 }));
 
 /** Everything a search should find: every page and every single AI tool. */
 export const ROUTES = [...PAGES.filter((r) => r.primary), aiHub, ...aiTools, ...PAGES.filter((r) => !r.primary)];
 
-/** What the site lists: the same pages, with AI as its six studios. */
-export const toolRoutes = [...aiStudios, ...PAGES.filter((r) => r.cat)];
+/** What the site lists: every tool by its own name, without the pages inside another tool. */
+export const toolRoutes = [...aiTools.filter((t) => !t.unlisted || t.shelf), ...PAGES.filter((r) => r.cat && !r.inside)];
+
+export const routeAt = (path) => ROUTES.find((r) => r.path === path) ?? VAULT_PAGES.find((r) => r.path === path);
+
+/** Poster slug: named on the route when the capture predates its URL, otherwise the path itself. */
+export const mediaSlug = (r) => r.media ?? (r.path.replace(/^\//, "").replace(/\//g, "-") || "home");
+
+/** Newly added tools carry a "New" tag for their first weeks. */
+export const isNew = (r) => !!r.added && Date.now() - Date.parse(r.added) < 45 * 864e5;
 
 /** Does a route match a free-text query? Shared by the 404 page and the Workbench filter. */
-export const searchText = (r) => `${r.title} ${r.blurb} ${r.path} ${r.keywords ?? ""}`.toLowerCase();
+export const searchText = (r) => `${r.title} ${r.what ?? ""} ${r.blurb ?? ""} ${r.path} ${r.keywords ?? ""}`.toLowerCase();
+
+/** How well a route answers a query: 0 is no match. Shared by the menu's search and ⌘K. */
+export function matchScore(query, r) {
+  const q = query.trim().toLowerCase();
+  if (!q) return 1;
+  const title = r.title.toLowerCase();
+  if (title === q) return 7;
+  if (title.startsWith(q)) return 6;
+  if (r.what?.toLowerCase().startsWith(q)) return 5;
+  if (title.includes(q)) return 4;
+  const text = searchText(r);
+  if (text.includes(q)) return 3;
+  return q.split(/\s+/).every((word) => text.includes(word)) ? 2 : 0;
+}
+
+/** The best answers first; equal ones keep the order of the list. */
+export const search = (query, list) =>
+  list.map((r) => [matchScore(query, r), r]).filter(([s]) => s).sort((a, b) => b[0] - a[0]).map(([, r]) => r);
 
 export const primaryRoutes = ROUTES.filter((r) => r.primary);
 export const featuredRoutes = ROUTES.filter((r) => r.featured);

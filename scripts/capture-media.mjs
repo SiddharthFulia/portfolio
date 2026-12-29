@@ -76,7 +76,7 @@ const slugify = (p) =>
   p.replace(/^\//, '').replace(/[?=&/]+/g, '-').replace(/-+$/, '') || 'home'
 
 // Detail pages that live behind URL params, so they never appear in
-// routes.js — ids mirror the MODULES tables in Science.jsx / Explore.jsx.
+// routes.js — ids mirror the lists in src/data/modules.js.
 // Posters only: a still is enough for a detail tile, and 20 extra loops
 // would double the runtime.
 const SUB_MODULES = [
