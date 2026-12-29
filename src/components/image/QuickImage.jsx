@@ -4,16 +4,17 @@ import { useRef, useState } from 'react'
 import { Input } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
 import { generateImage } from '../../api/ai'
+import { QUICK } from '../../data/imageStudio'
 import { aiError } from '../../lib/aiError'
 import { Result, send } from '../redesign/motion'
 import { Bench, Choices } from '../studio/Studio'
 import { Button } from '../ui'
+import { Made } from './ImageStage'
 
 const PROVIDERS = [
   { value: 'cloudflare', label: 'Instant', text: 'For trying out words.' },
   { value: 'huggingface', label: 'More detail', text: 'Takes a little longer.' },
 ]
-const IDEAS = ['A majestic dragon in space', 'Cute robot reading a book', 'Abstract colorful fluid art', 'Cyberpunk Tokyo street', 'Watercolor mountain landscape']
 const BUSY = /429|rate.?limit|quota|too many/i
 
 export default function QuickImage() {
@@ -23,7 +24,17 @@ export default function QuickImage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [provider, setProvider] = useState('cloudflare')
+  const [samples, setSamples] = useState(QUICK) // the first one is on the stage
   const box = useRef(null)
+  const [shown, ...others] = samples
+
+  // The clicked picture and the one on the stage change places.
+  const startFrom = (sample, from) => {
+    setSamples((was) => was.map((s) => (s === sample ? was[0] : s === was[0] ? sample : s)))
+    setPrompt(sample.text)
+    setImage(null); setError(null)
+    send(from, box.current)
+  }
 
   const generate = async () => {
     const words = prompt.trim()
@@ -43,40 +54,44 @@ export default function QuickImage() {
     a.click()
   }
 
+  const idle = !image && !loading && !error
+
   return (
     <Bench deck={(
-      <div className="st-stage">
-        {image && <img src={image} alt="" aria-hidden className="st-glow" />}
-        <div className="st-room">
-          {image ? (
-            <Result on={image} how="scan"><img src={image} alt={made} /></Result>
-          ) : loading ? (
-            <div className="absolute inset-0" role="status" aria-label="Drawing"><span aria-hidden className="st-scan" /></div>
-          ) : error ? (
-            <div role="alert" className="mo-nudge max-w-[40ch] px-6 text-center">
-              <p className="text-xl font-semibold tracking-tight">{BUSY.test(error) ? 'Too many requests right now' : 'That did not work'}</p>
-              <p className="mt-2 break-words text-sm leading-relaxed text-ink-2">
-                {error.includes('loading') ? 'The model is warming up. Try again in half a minute.' : BUSY.test(error) ? 'Wait a moment, then try again.' : aiError(error)}
-              </p>
-              <Button className="mt-5 min-h-[44px] !px-5 font-semibold" onClick={generate}>Try again</Button>
+      <>
+        <div className="st-stage">
+          {image && <img src={image} alt="" aria-hidden className="st-glow" />}
+          <div className="st-room">
+            {image ? (
+              <Result on={image} how="scan"><img src={image} alt={made} /></Result>
+            ) : loading ? (
+              <div className="absolute inset-0" role="status" aria-label="Drawing"><span aria-hidden className="st-scan" /></div>
+            ) : error ? (
+              <div role="alert" className="mo-nudge max-w-[40ch] px-6 text-center">
+                <p className="text-xl font-semibold tracking-tight">{BUSY.test(error) ? 'Too many requests right now' : 'That did not work'}</p>
+                <p className="mt-2 break-words text-sm leading-relaxed text-ink-2">
+                  {error.includes('loading') ? 'The model is warming up. Try again in half a minute.' : BUSY.test(error) ? 'Wait a moment, then try again.' : aiError(error)}
+                </p>
+                <Button className="mt-5 min-h-[44px] !px-5 font-semibold" onClick={generate}>Try again</Button>
+              </div>
+            ) : (
+              // The small one is there already and stands in until the large one is.
+              <Result on={shown.id} how="focus">
+                <img src={`/cards/image/${shown.id}.webp`} alt="" data-cover style={{ background: `url(/cards/image/${shown.id}-s.webp) center / cover` }} />
+              </Result>
+            )}
+          </div>
+          {idle && <p key={shown.id} className="st-words mo-rise">{shown.text}</p>}
+          {image && (
+            <div data-theme="dark" className="st-bar glass-surface">
+              <span className="min-w-0 flex-1 truncate pl-3 text-sm" title={made}>{made}</span>
+              <Button variant="primary" className="min-h-[44px] !px-5 font-semibold" icon={<DownloadOutlined />} onClick={download}>Download</Button>
             </div>
-          ) : (
-            <ul className="st-ideas">
-              {IDEAS.map((idea) => (
-                <li key={idea}>
-                  <Button variant="subtle" onClick={(e) => { setPrompt(idea); send(e.currentTarget, box.current) }}>{idea}</Button>
-                </li>
-              ))}
-            </ul>
           )}
         </div>
-        {image && (
-          <div data-theme="dark" className="st-bar glass-surface">
-            <span className="min-w-0 flex-1 truncate pl-3 text-sm" title={made}>{made}</span>
-            <Button variant="primary" className="min-h-[44px] !px-5 font-semibold" icon={<DownloadOutlined />} onClick={download}>Download</Button>
-          </div>
-        )}
-      </div>
+        <Made items={others} onPick={startFrom} />
+        <p className="st-note mt-3">The samples were made on my own graphics card with {shown.by}. Quick itself asks a hosted model.</p>
+      </>
     )}>
       <div ref={box}>
         <label className="st-label" htmlFor="quick-prompt">Describe the picture</label>

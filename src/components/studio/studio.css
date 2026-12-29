@@ -164,10 +164,8 @@ html[data-tier="low"] .st-glow { display: none; }
 .st-made > .ant-btn:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 3px; }
 @media (hover: hover) { .st-made > .ant-btn:hover img { scale: 1.06; } }
 
-/* Ideas in large type, for a stage that has no picture yet. */
-.st-ideas { width: 100%; padding: 12px; }
-.st-ideas .ant-btn { width: 100%; height: auto; min-height: 52px; justify-content: flex-start; padding: 6px 20px; border-radius: 16px; font-family: var(--font-serif); font-style: italic; font-size: clamp(1.25rem, 0.6rem + 5.2cqw, 2.35rem); line-height: 1.15; letter-spacing: -0.02em; text-align: left; transition: translate 260ms var(--ease-out), color 160ms; }
-@media (hover: hover) { .st-ideas .ant-btn:hover { translate: 10px 0; color: rgb(var(--accent-c)) !important; } }
+/* The words a sample picture was made from, set on it. */
+.st-words { position: absolute; z-index: 3; inset: auto 0 0; margin: 0; padding: 84px 24px 22px; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / 0.62) 46%, rgb(0 0 0 / 0.82)); font-family: var(--font-serif); font-style: italic; font-size: clamp(1.75rem, 1.1rem + 2.4vw, 2.75rem); line-height: 1.08; letter-spacing: -0.02em; text-wrap: balance; }
 
 /* ── Before and after ────────────────────────────────────────────── */
 @property --cut { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
