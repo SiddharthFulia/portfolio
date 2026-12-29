@@ -199,6 +199,7 @@ const TechPortal = () => {
 
         <div className="mt-3">
           <FilterChips
+            label="Suggested searches"
             options={QUICK_TERMS.map(t => ({ key: t, label: t }))}
             value={query}
             onChange={onQuick}

@@ -252,6 +252,7 @@ const FireballTracker = () => {
         </form>
         <div className="mt-3">
           <FilterChips
+            label="Sort fireballs"
             options={[
               { key: 'energy',   label: 'Biggest first' },
               { key: 'velocity', label: 'Fastest first' },

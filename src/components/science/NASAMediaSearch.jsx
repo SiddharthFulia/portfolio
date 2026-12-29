@@ -241,11 +241,13 @@ const NASAMediaSearch = () => {
 
         <div className="mt-4 space-y-3">
           <FilterChips
+            label="Suggested searches"
             options={SUGGESTIONS.map(s => ({ key: s, label: s }))}
             value={query}
             onChange={onSuggest}
           />
           <FilterChips
+            label="Kind of media"
             options={[
               { key: 'image', label: 'Images' },
               { key: 'video', label: 'Videos' },

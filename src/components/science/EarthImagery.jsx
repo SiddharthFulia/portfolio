@@ -185,6 +185,7 @@ const EarthImagery = () => {
       <div>
         <SectionHeader>Quick locations</SectionHeader>
         <FilterChips
+          label="Quick locations"
           options={PRESETS.map(p => ({ key: p.key, label: p.label }))}
           value={presetKey}
           onChange={setPreset}

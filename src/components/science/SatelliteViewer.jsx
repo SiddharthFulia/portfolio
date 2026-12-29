@@ -294,6 +294,7 @@ const SatelliteViewer = () => {
 
             <div className="mt-3">
               <FilterChips
+                label="Well-known satellites"
                 options={FAMOUS_SATS.map(s => ({ key: s, label: s }))}
                 value={searchQuery.toUpperCase()}
                 onChange={onQuickPick}

@@ -90,7 +90,7 @@ const MarsRover = () => {
 
       <div>
         <SectionHeader>Choose a rover</SectionHeader>
-        <FilterChips options={ROVERS} value={rover} onChange={setRover} />
+        <FilterChips label="Rover" options={ROVERS} value={rover} onChange={setRover} />
       </div>
 
       <div>
