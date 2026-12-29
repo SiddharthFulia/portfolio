@@ -9,11 +9,7 @@
 // inside that window, so fast loads never flash a loader; only genuinely
 // slow boots (cold cache, slow network) surface the skeleton.
 
-export default function PageBoot({ variant, delay = 300 }) {
-  // `variant` is accepted for backwards compat with any callers but is
-  // no longer used.
-  void variant
-  void delay
+export default function PageBoot() {
   return (
     <div className='min-h-screen w-full bg-bg' aria-hidden>
       {/* .boot-in keeps this invisible for 300ms (tokens.css) — warm-cache

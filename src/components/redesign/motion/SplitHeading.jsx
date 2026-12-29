@@ -23,9 +23,7 @@ function tokenize(source) {
   );
 }
 
-// animateOnMount is what happens to every heading on screen; the prop stays for its callers.
-// eslint-disable-next-line no-unused-vars
-export default function SplitHeading({ text, children, as = "h1", className = "", delay = 0, stagger = 0.06, animateOnMount = false }) {
+export default function SplitHeading({ text, children, as = "h1", className = "" }) {
   const ref = useRef(null);
   const source = text ?? (typeof children === "string" ? children : "");
   const words = tokenize(source);
@@ -35,9 +33,9 @@ export default function SplitHeading({ text, children, as = "h1", className = ""
     () =>
       onScreen(ref.current, () => {
         const parts = [...ref.current.querySelectorAll("[data-word]")];
-        const step = Math.min(stagger * 1000, 170 / Math.max(1, parts.length - 1));
+        const step = Math.min(60, 170 / Math.max(1, parts.length - 1));
         parts.forEach((el, i) =>
-          play(el, [{ translate: "0 110%", rotate: "4deg" }, { translate: "0 0", rotate: "0deg" }], { duration: 430, delay: Math.min(delay * 1000, 60) + i * step })
+          play(el, [{ translate: "0 110%", rotate: "4deg" }, { translate: "0 0", rotate: "0deg" }], { duration: 430, delay: i * step })
         );
       }),
     // a new title is a new entrance

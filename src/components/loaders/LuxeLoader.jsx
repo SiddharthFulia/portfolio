@@ -1,8 +1,6 @@
-// LuxeLoader — branded per-page loader, refactored to render a
-// `thinking-orbs` ThinkingOrb instead of the old hand-rolled SVGs.
+// LuxeLoader — branded per-page loader: a `thinking-orbs` ThinkingOrb.
 //
-// The public API is unchanged — the same `variant`, `size`, `label` and
-// `className` props every call site passes. Under the hood each variant
+// Every call site passes `variant`, `size` and `label`. Each variant
 // picks the ThinkingOrb `state` whose semantics match:
 //
 //   physics · solving   (reasoning / computing)
@@ -18,8 +16,7 @@
 //
 // Sizes map to the two tuned orb designs — `sm` → 20 (inline text scale),
 // `md`/`lg`/`xl` → 64 (avatar scale). The orb pauses when offscreen and
-// respects `prefers-reduced-motion` on its own, so we no longer need the
-// ShimmerBar fallback here.
+// respects `prefers-reduced-motion` on its own.
 
 import { ThinkingOrb } from 'thinking-orbs'
 
@@ -38,9 +35,7 @@ const STATE_FOR_VARIANT = {
 }
 
 // sm renders the 20-px inline design; everything else renders the 64-px
-// avatar design. The old sizes were pixel-driven (40/80/140/320) but the
-// orb has only two tuned presets — bumping large loaders to 64 keeps them
-// visually anchored without over-scaling and losing the tuning.
+// avatar design: the orb has only these two tuned presets.
 const ORB_SIZE_FOR_SIZE = {
   sm: 20,
   md: 64,
@@ -52,7 +47,6 @@ export default function LuxeLoader({
   variant = 'generic',
   size    = 'md',
   label   = '',
-  className = '',
 }) {
   const state   = STATE_FOR_VARIANT[variant] || 'working'
   const orbSize = ORB_SIZE_FOR_SIZE[size]   || 64
@@ -60,7 +54,7 @@ export default function LuxeLoader({
   const isSmall = size === 'sm'
 
   const body = (
-    <div className={`flex flex-col items-center justify-center text-center ${className}`}>
+    <div className="flex flex-col items-center justify-center text-center">
       <ThinkingOrb state={state} size={orbSize} theme='auto' />
       {label && (
         <div className={`${isSmall ? 'text-[10px]' : 'text-[11px]'} text-ink-3 mt-2 leading-tight max-w-[16rem]`}>

@@ -487,10 +487,11 @@ export default function Sudoku() {
               const bb = r === 8
               const br = c === 8
               return (
+                // Nothing leaves the cell: a line taller than it used to take taps meant for the cell above.
                 <button
                   key={i}
                   onClick={() => setSelected(i)}
-                  className="relative flex items-center justify-center font-bold transition-colors focus:outline-none"
+                  className="relative flex items-center justify-center overflow-hidden font-bold leading-none transition-colors focus:outline-none"
                   style={{
                     width: cellPx, height: cellPx,
                     background:
@@ -515,9 +516,10 @@ export default function Sudoku() {
                 >
                   {val > 0 ? val : (
                     p ? (
-                      <div className="grid grid-cols-3 gap-0 w-full h-full text-xs leading-none text-ink-2 font-mono">
+                      // Three lines of notes always fit the cell.
+                      <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 leading-none text-ink-2 font-mono" style={{ fontSize: Math.min(12, Math.max(9, cellPx * 0.3)) }}>
                         {Array.from({ length: 9 }, (_, j) => (
-                          <div key={j} className="flex items-center justify-center">
+                          <div key={j} className="flex min-h-0 items-center justify-center">
                             {(p & (1 << j)) ? j + 1 : ''}
                           </div>
                         ))}

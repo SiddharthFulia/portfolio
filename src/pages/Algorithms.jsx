@@ -167,7 +167,6 @@ export default function Algorithms() {
               as="h1"
               className="text-h1 font-semibold tracking-tight text-ink-1"
               text="Every *algorithm* worth memorising"
-              animateOnMount
             />
             <Reveal>
               <p className="mt-5 max-w-2xl text-body sm:text-base text-ink-2 leading-relaxed">

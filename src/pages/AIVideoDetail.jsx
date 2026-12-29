@@ -62,7 +62,6 @@ export default function AIVideoDetail() {
     accentClass="text-ink-1"
     backTo="/ai/video"
     getStatus={getJobStatus}
-    idKey="videoId"
     workerOf={(job) => workerForProvider(job.provider)}
     renderOutput={(job) => <VideoOutput job={job} />}
   />

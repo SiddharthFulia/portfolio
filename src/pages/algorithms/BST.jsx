@@ -138,7 +138,7 @@ function edges(root) {
 
 /* ---------- render ---------- */
 
-function TreeSVG({ root, current, path, title, tone = 'amber' }) {
+function TreeSVG({ root, current, path, title }) {
   if (!root) return <div className="text-ink-3 text-xs p-3">(empty)</div>
   const pos = layout(root)
   const ed = edges(root)
@@ -314,12 +314,12 @@ export default function BST() {
         </ControlsPanel>
       </VisualiserSection>
 
-      <VisualiserSection title="Skewed vs balanced (same 7 sorted values)">
+      <VisualiserSection>
         <VizPanel>
-          <TreeSVG root={skewed} title={`Skewed — inserted in sorted order — height ${heightOf(skewed)}`} tone="rose" />
+          <TreeSVG root={skewed} title={`Skewed — inserted in sorted order — height ${heightOf(skewed)}`} />
         </VizPanel>
         <VizPanel>
-          <TreeSVG root={balanced} title={`Balanced — midpoint construction — height ${heightOf(balanced)}`} tone="emerald" />
+          <TreeSVG root={balanced} title={`Balanced — midpoint construction — height ${heightOf(balanced)}`} />
         </VizPanel>
       </VisualiserSection>
 

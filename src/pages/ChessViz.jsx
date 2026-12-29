@@ -36,7 +36,6 @@ export default function ChessViz() {
             as='h1'
             className='text-h1 font-semibold tracking-tight'
             text='A chess engine, *visualized.*'
-            animateOnMount
           />
           <p className='text-ink-3 text-xs sm:text-sm mt-2'>Live visualization of the engine running in your browser</p>
 

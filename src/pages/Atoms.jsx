@@ -90,19 +90,14 @@ const HELP = {
   Z:      'Atomic number Z — the number of protons in the nucleus. Uniquely identifies the element.',
   A:      'Mass number A = Z + N — total nucleons. Isotopes of a given element differ only in A.',
   N:      'Neutron count N = A − Z.',
-  Ry:     'Rydberg energy Ry = 13.6057 eV. Bohr binding of hydrogen 1s. E_n = −Ry·Z²/n² for hydrogen-like ions.',
   a0:     'Bohr radius a₀ = 5.29177 × 10⁻¹¹ m. Natural length scale of atomic physics; r_n = n²a₀/Z for a hydrogen-like ion.',
   BperA:  'Binding energy per nucleon (MeV). Rises from ~1 MeV/A at deuterium, peaks at 8.79 MeV near ⁶²Ni, falls to ~7.6 MeV/A at U-238. The falling side is what powers fission; the rising side is what powers fusion.',
   Qalpha: 'Q_α = [M(A, Z) − M(A−4, Z−2) − M(⁴He)]·c². Positive Q → α decay is energetically allowed. Actinides typically Q_α ≈ 4–9 MeV.',
   QbetaM: 'Q_β⁻ = [M(A, Z) − M(A, Z+1)]·c². Positive Q → β⁻ allowed. n → p + e⁻ + ν̄, so a neutron-rich nuclide sheds an electron and a antineutrino to move toward stability.',
   QbetaP: 'Q_β⁺ = [M(A, Z) − M(A, Z−1)]·c² − 2m_e c². Positive Q → β⁺ allowed. p → n + e⁺ + ν, so a proton-rich nuclide emits a positron and a neutrino.',
   NoverZ: 'N/Z ratio. Stability follows a curve: 1.0 for light nuclei, rising to ~1.6 at U-238. Deviations trigger the corresponding β decay.',
-  chain:  'Radioactive decay chain — every heavy nuclide decays step-by-step through daughters until it reaches a stable lead isotope. U-238 → 14 steps → Pb-206.',
   fission:'Neutron-induced fission of ²³⁵U: n + ²³⁵U → ²³⁶U* → two daughters + 2–3 neutrons + ~200 MeV. The two-hump yield curve peaks near mass 95 (Kr, Rb) and 137 (Ba, Cs).',
-  chain_reaction: 'If each emitted neutron triggers another fission on average, k_eff = 1 — steady. k > 1 → super-critical (bomb / prompt-critical excursion). k < 1 → sub-critical (dies out).',
   cloud:  'Quantum cloud mode replaces the Bohr orbit with points sampled from the electron probability density |ψ_nℓm|² for a hydrogen-like ion. Bright regions are where the electron is most likely to be found on measurement.',
-  SEMF:   'Semi-empirical mass formula, Bethe–Weizsäcker (1935). Treats the nucleus as a charged incompressible liquid drop with five terms: volume, surface, Coulomb, asymmetry, pairing.',
-  Bohr:   'Bohr model — quantised circular orbits, r_n = n²a₀/Z, E_n = −Ry Z²/n². Superseded by full quantum mechanics but excellent for intuition (and dead accurate for hydrogen-like ions).',
 }
 
 // ─── Colours — resolved from design tokens (tokens.css) so the canvas
@@ -412,8 +407,7 @@ export default function Atoms() {
     try {
       const N = 100000
       const t0 = performance.now()
-      // eslint-disable-next-line no-unused-vars
-      const out = sampleOrbitalJs(2, 1, 0, N)
+      sampleOrbitalJs(2, 1, 0, N)
       const ms = performance.now() - t0
       setBenchJs({ ms, samplesPerSec: N / (ms / 1000) })
     } finally {
@@ -823,7 +817,7 @@ export default function Atoms() {
               const dx = p.x - cell.x, dy = p.y - cell.y
               if (dx*dx + dy*dy < 24*24) {
                 cell.spent = true; cell.glow = 1
-                spawnFissionProducts(cell.x, cell.y, emissionsRef, pushEvent, /* chainOn */ true, Z, A)
+                spawnFissionProducts(cell.x, cell.y, emissionsRef, pushEvent, /* chainOn */ true)
                 p.canFission = false
                 break
               }
@@ -832,7 +826,7 @@ export default function Atoms() {
             // single nucleus at center
             const dx = p.x - cx, dy = p.y - cy
             if (dx*dx + dy*dy < 36*36) {
-              spawnFissionProducts(cx, cy, emissionsRef, pushEvent, /* chainOn */ false, Z, A)
+              spawnFissionProducts(cx, cy, emissionsRef, pushEvent, /* chainOn */ false)
               p.canFission = false
               // switch nuclide to U-236* → immediately split → conceptually
               // "used", so keep visual but stop the neutron.
@@ -1651,7 +1645,7 @@ function DecayGraph({ chain, currentSym, onPick }) {
 // ─── Fission products spawner ─────────────────────────────────
 // Canonical U-235 thermal-neutron fission — Kr-92 + Ba-141 + 2-3 n.
 // Energy release ~200 MeV total (170 MeV kinetic + 30 MeV delayed).
-function spawnFissionProducts(x, y, emissionsRef, pushEvent, chainOn, curZ, curA) {
+function spawnFissionProducts(x, y, emissionsRef, pushEvent, chainOn) {
   const P = atomPalette()
   const nNeut = 2 + Math.round(Math.random())    // 2 or 3
   // Two heavy daughters — asymmetric (canonical yield curve).

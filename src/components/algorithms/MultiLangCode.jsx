@@ -12,8 +12,6 @@
 //
 // Props:
 //   title        — panel title (bold)
-//   active       — legacy prop, forwarded to activeLines.pseudo if that
-//                  slot isn't explicitly set
 //   code         — { pseudo, c, cpp, python, java, rust } — strings, one
 //                  language per key. Missing keys just skip that tab.
 //   activeLines  — { pseudo?, c?, cpp?, python?, java?, rust? } — 0-indexed
@@ -21,11 +19,7 @@
 //                  editor value matches the canonical source — otherwise
 //                  the user is editing and highlighting the wrong line
 //                  would be misleading).
-//   comments     — optional footer legend
-//   className    — extra classes on the outer card
-//   runnable     — bool (default true). Set false on read-only pages
-//                  (Learn tutorials, etc.) to hide the Run + editor
-//                  controls; falls back to a read-only Monaco view.
+//   samples      — optional [{ name, description, stdin, expected }]
 
 import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Tooltip, Switch } from 'antd'
@@ -212,13 +206,9 @@ function downloadTextFile(filename, text) {
 
 export default function MultiLangCode({
   title = 'Implementation',
-  active = null,       // legacy → maps to activeLines.pseudo
   code = {},
   activeLines = {},
-  comments,
-  className = '',
-  runnable = true,
-  samples = null,      // optional [{ name, description, stdin, expected }]
+  samples = null,
 }) {
   const available = TABS.filter(t => typeof code[t.key] === 'string' && code[t.key].length > 0)
   const fallback = available[0]?.key || 'pseudo'
@@ -317,9 +307,8 @@ export default function MultiLangCode({
   const activeIdx = useMemo(() => {
     if (source !== canonical) return -1
     if (activeLines && typeof activeLines[lang] === 'number') return activeLines[lang]
-    if (lang === 'pseudo' && typeof active === 'number') return active
     return -1
-  }, [source, canonical, activeLines, lang, active])
+  }, [source, canonical, activeLines, lang])
 
   const onCopy = useCallback(async () => {
     try {
@@ -340,7 +329,7 @@ export default function MultiLangCode({
     } catch { /* clipboard blocked */ }
   }, [source])
 
-  const isRunnable = runnable && RUNNABLE.has(lang) && source.trim().length > 0
+  const isRunnable = RUNNABLE.has(lang) && source.trim().length > 0
 
   // Core run function — used by both the Run button and auto-run. The
   // `silent` flag lets auto-run avoid stealing the output-tab focus.
@@ -458,7 +447,6 @@ export default function MultiLangCode({
   const isDirty = source !== canonical
   const exitOk = runResult?.exit_code === 0 || ranWithWarnings(runResult)
   const tracksLine = typeof activeLines?.[lang] === 'number'
-    || (lang === 'pseudo' && typeof active === 'number')
   const sample = Array.isArray(samples) ? samples.find(s => s.name === activeSample) : null
   const outputHeaderClass = runResult
     ? exitOk
@@ -487,10 +475,9 @@ export default function MultiLangCode({
     return ''
   }, [runResult, runTab])
 
-  const editorReadOnly = !runnable
 
   return (
-    <div className={`luxe-card rounded-2xl border border-line overflow-hidden ${className}`}>
+    <div className="luxe-card rounded-2xl border border-line overflow-hidden">
       {/* Header */}
       <div className="flex items-start sm:items-center justify-between gap-3 px-4 py-2.5 border-b border-line bg-ink-1/[0.02] flex-wrap">
         <p className="text-[11px] uppercase tracking-[0.2em] font-bold text-ink-1">{title}</p>
@@ -597,7 +584,6 @@ export default function MultiLangCode({
             onChange={onEdit}
             activeLine={activeIdx}
             height="360px"
-            readOnly={editorReadOnly}
             reducedMotion={reducedMotion}
           />
         </Suspense>
@@ -610,7 +596,7 @@ export default function MultiLangCode({
       )}
 
       {/* Run controls + auto-run + export + reset */}
-      {runnable && !analyzeOn && (
+      {!analyzeOn && (
         <div className="flex flex-col gap-2 px-3 py-2 border-b border-line bg-ink-1/[0.015]">
           {/* Test cases. None of the reference programs read stdin, so a
               chip explains the case; stdin is only filled when it has one. */}
@@ -783,7 +769,7 @@ export default function MultiLangCode({
       )}
 
       {/* Output panel */}
-      {runnable && !analyzeOn && runResult && (
+      {!analyzeOn && runResult && (
         <Result on={runResult} how="open" quiet={runPhase === 'idle' && !runElapsed}>
         <div className="border-t border-line">
           <div data-mo-tabs className={`flex items-center gap-1 px-3 py-2 border-b ${outputHeaderClass}`}>
@@ -834,12 +820,6 @@ export default function MultiLangCode({
           </pre>
         </div>
         </Result>
-      )}
-
-      {comments && (
-        <div className="px-4 py-2 border-t border-line bg-ink-1/[0.015] text-[11px] text-ink-2">
-          {comments}
-        </div>
       )}
     </div>
   )

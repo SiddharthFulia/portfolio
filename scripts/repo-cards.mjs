@@ -446,7 +446,8 @@ card('groq-llm-router', 'AI', 3.6, () => {
     s.add(g)
     return { x, y: h + 0.05, g }
   }
-  const a = tower(-2.35, 1.15, 1.05, '8B'), b = tower(-0.2, 1.5, 1.75, '70B'), c = tower(2.45, 1.9, 2.45, '120B')
+  const a = tower(-2.35, 1.15, 1.05, '8B'), b = tower(-0.2, 1.5, 1.75, '70B')
+  tower(2.45, 1.9, 2.45, '120B')
   const lid = at(cyl(0.45, 0.45, 0.09, mat(ROSE, { roughness: 0.5 })), a.x, 1.2, 0)
   s.add(lid)
   const sign = at(group(at(box(0.92, 0.5, 0.07, mat(ROSE, { roughness: 0.5 }), 0.06), 0, 0.42, 0), at(decal(0.92, 0.5, words('429', 98, '#fff')), 0, 0.42, 0.04), at(box(0.05, 0.4, 0.05, '#4a4a57', 0.01), 0, 0.1, 0)), a.x - 0.35, 1.1, -0.42)
@@ -719,7 +720,7 @@ card('comfyui-job-queue', 'AI', 4, () => {
   const lamps = L.map((_, i) => { s.add(at(box(0.05, 0.62, dz - 0.24, '#0c0c10', 0.02), 3.1, 0.56, z0 + i * dz)); return s.add(at(cyl(0.12, 0.12, 0.05, glow(hue, 1), 32), 3.7, 1.37, z0 + i * dz)) })
   return { s, update: (t) => {
     const busy = L.map(() => 0)
-    items.forEach(({ b, k, n, pitch, len, move, z, x }, j) => {
+    items.forEach(({ b, k, n, pitch, len, move, z, x }) => {
       const span = n * pitch, p = (k * pitch + t * move * pitch + pitch * 0.35) % span
       b.position.set(x + p, 0.53, z); b.visible = x + p - len / 2 < 3.9
       const i = Math.round((z - z0) / dz); if (Math.abs(x + p - 3.4) < len / 2 + 0.12) busy[i] = 1
@@ -891,7 +892,7 @@ card('ffmpeg-edit-server', 'Video', 4.2, async ({ parts, voice, music }) => {
   s.add(a, b, c)
   s.add(at(box(11, 0.14, 2.5, mat('#33333f', { roughness: 0.6 }), 0.06), 0, 0.07, -0.72))
   const n = voice.length, pegs = []
-  for (let i = 0; i < n; i++) for (const [row, v, col, z] of [['v', voice, PAPER, 1.55], ['m', music, hue, 2.15]]) {
+  for (let i = 0; i < n; i++) for (const [v, col, z] of [[voice, PAPER, 1.55], [music, hue, 2.15]]) {
     const h = 0.08 + 0.85 * v[i], o = s.add(at(box(0.19, h, 0.34, mat(col, { roughness: 0.55 }), 0.05), (i - (n - 1) / 2) * 0.27, h / 2, z))
     pegs.push({ o, i, h })
   }

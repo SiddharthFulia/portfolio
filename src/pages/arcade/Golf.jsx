@@ -278,7 +278,7 @@ export default function Golf() {
   }, [beep])
 
   useEffect(() => {
-    let raf, lastTime = performance.now()
+    let raf
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')

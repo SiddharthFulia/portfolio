@@ -108,7 +108,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
       }
     }
     for (const f of ev.faces || []) {
-      const [x1, y1, x2, y2] = f.box || []
+      const [x1, y1, x2] = f.box || []
       if (x2 == null || !f.name) continue
       ctx.fillStyle = '#fb7185'
       ctx.fillText(f.name, x1 * sx + 3, Math.max(12, y1 * sy - 4))

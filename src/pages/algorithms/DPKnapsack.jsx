@@ -316,8 +316,7 @@ const activeLinesFor = lineMap(CODE, {
   },
 })
 
-function DPGrid({ dp, cur, taken = [], phase }) {
-  const rows = dp.length
+function DPGrid({ dp, cur, phase }) {
   const cols = dp[0]?.length || 0
   const cellW = 26
   const cellH = 22
@@ -425,7 +424,7 @@ export default function DPKnapsack() {
 
       <VisualiserSection>
         <VizPanel>
-          <DPGrid dp={f.dp} cur={f} taken={f.taken} phase={f.phase} />
+          <DPGrid dp={f.dp} cur={f} phase={f.phase} />
           <ItemsList items={items} taken={f.taken} />
           <div className='mt-3 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f.msg}
