@@ -23,6 +23,7 @@ import {
 } from '../api/nasa'
 import { LuxeLoader } from '../components/loaders'
 import Reveal from '../components/redesign/motion/Reveal'
+import { Arrive, Roll } from '../components/redesign/motion'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import CardPicture from '../components/redesign/ui/CardPicture'
@@ -151,7 +152,7 @@ const StatCard = ({ tone = 'amber', label, icon, value, ctx, loading, href }) =>
       {loading ? (
         <div className='py-1'><LuxeLoader variant='cosmos' size='sm' /></div>
       ) : (
-        <div className="text-ink-1 font-semibold text-base sm:text-lg leading-tight truncate" title={typeof value === 'string' ? value : undefined}>{value ?? '—'}</div>
+        <div className="text-ink-1 font-semibold text-base sm:text-lg leading-tight truncate" title={typeof value === 'string' ? value : undefined}><Roll value={value ?? '—'} /></div>
       )}
       {ctx && <div className="text-caption text-ink-3 mt-1 leading-snug break-words">{ctx}</div>}
     </div>
@@ -423,7 +424,7 @@ const Science = () => {
       <div className="mx-auto max-w-container px-6 pt-6 pb-16">
         <Reveal>
           <h2 id="feeds" tabIndex={-1} className="eyebrow mb-3 outline-none">Filter feeds</h2>
-          <div className="flex flex-wrap items-center gap-2 mb-6">
+          <div data-mo-tabs className="flex flex-wrap items-center gap-2 mb-6">
             {CATEGORIES.map(c => {
               const isActive = filter === c.key
               const count = c.key === 'all' ? MODULES.length : MODULES.filter(m => m.cat === c.key).length
@@ -432,6 +433,7 @@ const Science = () => {
                   key={c.key}
                   type="button"
                   onClick={() => setFilter(c.key)}
+                  aria-pressed={isActive}
                   className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-colors ${
                     isActive
                       ? 'bg-accent text-accent-ink border-transparent'
@@ -446,17 +448,19 @@ const Science = () => {
                 </button>
               )
             })}
-            <span className="text-ink-3 text-xs ml-2 tabular-nums">{filtered.length} shown</span>
+            <span className="text-ink-3 text-xs ml-2 tabular-nums"><Roll quiet value={filtered.length} /> shown</span>
           </div>
         </Reveal>
 
+        <Arrive watch={filtered}>
         <div className="cv-auto-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {filtered.map((m, i) => (
-            <Reveal key={m.id} delay={(i % 3) * 0.06} className="h-full">
+          {filtered.map((m) => (
+            <div key={m.id} className="h-full">
               <ModuleCard m={m} live={live[m.id]} />
-            </Reveal>
+            </div>
           ))}
         </div>
+        </Arrive>
 
         {filtered.length === 0 && (
           <div className="text-center py-20 rounded-card border border-line bg-surface-1 mt-6 p-8">
@@ -485,7 +489,7 @@ const Science = () => {
               { n: '10 min', l: 'cache TTL',       sub: 'stale fallback on 429' },
             ].map(({ n, l, sub }) => (
               <div key={l} className="rounded-card border border-line bg-surface-1 p-4 sm:p-5 min-w-0">
-                <div className="text-2xl sm:text-3xl font-semibold tabular-nums text-ink-1">{n}</div>
+                <div className="text-2xl sm:text-3xl font-semibold tabular-nums text-ink-1"><Roll value={n} /></div>
                 <div className="text-caption text-ink-3 uppercase tracking-[0.18em] font-mono mt-1">{l}</div>
                 <div className="text-caption text-ink-3 mt-1 leading-snug break-words">{sub}</div>
               </div>
