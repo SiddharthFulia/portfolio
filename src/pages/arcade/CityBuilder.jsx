@@ -11,6 +11,7 @@ import { fitBoard } from '../../components/arcade/fitBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Slider } from '../../components/ui'
 
 const RULES = [
   { heading: 'Goal', body: 'This is an open-ended sim — there\'s no fixed win state. Grow the population as high as you can without going bankrupt. The score is your population right now; the highest one is saved as your best.' },
@@ -573,10 +574,12 @@ export default function CityBuilder() {
       type="button"
       key={t}
       onClick={() => setTool(t)}
-      className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold transition-[border-color,background-color,color] ${tool === t ? 'border-amber-400 bg-amber-400/10' : 'border-white/15 hover:border-white/30'}`}
-      style={tool === t ? {} : { color }}
+      aria-pressed={tool === t}
+      className="game-tool flex items-center gap-2"
     >
-      {label} <span className="text-ink-1/50">${TOOL_COSTS[t]}</span>
+      <span className="h-3.5 w-3.5 shrink-0 rounded-sm" style={{ background: color }} aria-hidden="true" />
+      <span className="flex-1">{label}</span>
+      <span className="text-ink-2 tabular-nums">${TOOL_COSTS[t]}</span>
     </button>
   )
 
@@ -623,24 +626,20 @@ export default function CityBuilder() {
         <div className="mt-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3 lg:col-span-2">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Tools</div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="game-tools sm:[--cols:3]">
               {toolBtn(TOOL.BULLDOZE, 'Bulldoze', '#f87171')}
               {toolBtn(TOOL.ROAD, 'Road', '#fbbf24')}
               {toolBtn(TOOL.POWER, 'Power', '#facc15')}
-              {toolBtn(TOOL.R, 'Zone R', '#4ade80')}
-              {toolBtn(TOOL.C, 'Zone C', '#60a5fa')}
-              {toolBtn(TOOL.I, 'Zone I', '#eab308')}
+              {toolBtn(TOOL.R, 'Homes', '#4ade80')}
+              {toolBtn(TOOL.C, 'Shops', '#60a5fa')}
+              {toolBtn(TOOL.I, 'Industry', '#eab308')}
             </div>
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Tax rate</div>
-            <input
-              type="range" min={0} max={20} value={tax}
-              onChange={(e) => setTax(Number(e.target.value))}
-              className="w-full accent-amber-400"
-            />
+            <Slider min={0} max={20} value={tax} onChange={setTax} ariaLabelForHandle="Tax rate" />
             <div className="text-xs text-ink-1/60 mt-1">
-              {tax < 4 ? 'Low tax — pop grows fast, cash slow' : tax > 12 ? 'High tax — cash flows, growth slows' : 'Balanced'}
+              {tax < 4 ? 'Low: people move in fast, little income' : tax > 12 ? 'High: good income, few move in' : 'Balanced'}
             </div>
           </div>
         </div>
