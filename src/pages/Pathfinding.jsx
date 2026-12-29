@@ -3458,7 +3458,7 @@ export default function Pathfinding() {
       citiesCount: list.length,
     }
   }, [cities, citySlug])
-  const fetchedIso = cityMeta?.fetched_at ? new Date(cityMeta.fetched_at).toISOString() : null
+  const fetchedIso = cityMeta?.fetched_at ? `${new Date(cityMeta.fetched_at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : null
   const currentCenterLabel = cityMeta?.center
     ? `${cityMeta.center.lat.toFixed(4)}°N · ${cityMeta.center.lng.toFixed(4)}°E`
     : '—'
@@ -3762,7 +3762,7 @@ export default function Pathfinding() {
                               className='rounded-sm shrink-0'
                               onError={(e) => { e.currentTarget.style.display = 'none' }}
                             />
-                            <span className='truncate'>{host}</span>
+                            <span className='truncate' title={host}>{host}</span>
                           </a>
                         )
                       })}
@@ -4065,7 +4065,7 @@ export default function Pathfinding() {
                     className='max-w-[150px] min-h-[44px] sm:min-h-[36px]'
                     title='Change city (⌘K)'
                   >
-                    <span className='truncate'>{currentCityLabel || 'Pick city'}</span>
+                    <span className='truncate' title={currentCityLabel || 'Pick city'}>{currentCityLabel || 'Pick city'}</span>
                   </Button>
                   <select
                     value={algo}
@@ -4757,7 +4757,7 @@ function Metric({ label, value, color, mono }) {
   return (
     <div className='rounded-lg border border-line bg-surface-elevated px-3 py-2'>
       <div className='text-[10px] uppercase tracking-widest text-fg-muted'>{label}</div>
-      <div className={`text-sm ${mono ? 'font-mono' : 'font-mono font-semibold'} ${color} tabular-nums truncate`}>{value}</div>
+      <div className={`text-sm ${mono ? 'font-mono' : 'font-mono font-semibold'} ${color} tabular-nums [overflow-wrap:anywhere]`}>{value}</div>
     </div>
   )
 }
@@ -5055,7 +5055,7 @@ function SuggestionRow({ p, q, active, onMouseEnter, onMouseDown, srcNodeLatLng 
     >
       <span className='text-base leading-none shrink-0 w-6 text-center'>{iconForKind(p.kind)}</span>
       <span className='flex-1 min-w-0'>
-        <span className='block text-sm text-fg-primary truncate'>
+        <span className='block text-sm text-fg-primary break-words'>
           <HighlightedName name={p.name} q={q} />
         </span>
         <span className='block text-[11px] text-fg-muted truncate'>
