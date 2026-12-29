@@ -3,6 +3,7 @@
 // every interaction is forwarded to the page shell.
 
 import { useEffect, useRef } from 'react'
+import { Coins, Hand, Pause, Play } from 'lucide-react'
 import { play } from '../../redesign/motion'
 import { useGameState } from './hooks/useGameState'
 
@@ -37,7 +38,7 @@ export default function HUD({
             {fmtScore(score)}
           </div>
           <div className='mt-1.5 flex items-center gap-3 text-[11px] sm:text-xs text-ink-2'>
-            <span ref={purse} className='inline-flex items-center gap-1'><span aria-hidden>🪙</span> {coins}</span>
+            <span ref={purse} className='inline-flex items-center gap-1'><Coins size={14} className='text-accent' aria-hidden /> {coins}</span>
             <span className='text-ink-3'>{fmtMeters(distance)}</span>
           </div>
           {highScore > 0 && (
@@ -54,8 +55,8 @@ export default function HUD({
           <button
             onClick={onPause}
             aria-label={status === 'paused' ? 'Resume' : 'Pause'}
-            className='glass-surface text-sm font-semibold rounded-full text-ink-1 hover:text-accent transition-colors min-h-[44px] min-w-[44px]'>
-            {status === 'paused' ? '▶' : '⏸'}
+            className='glass-surface grid place-items-center rounded-full text-ink-1 hover:text-accent transition-colors min-h-[44px] min-w-[44px]'>
+            {status === 'paused' ? <Play size={16} fill='currentColor' aria-hidden /> : <Pause size={16} fill='currentColor' aria-hidden />}
           </button>
         </div>
       </div>
@@ -77,7 +78,7 @@ export default function HUD({
             {handStatus?.error
               ? <span className='text-rose-brand'>{handStatus.error}</span>
               : handStatus?.active
-                ? <>👋 {handStatus.lastGesture || 'tracking'}</>
+                ? <span className='inline-flex items-center gap-1'><Hand size={12} aria-hidden /> {handStatus.lastGesture || 'tracking'}</span>
                 : 'starting…'}
           </div>
         </div>
