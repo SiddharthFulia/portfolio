@@ -346,11 +346,11 @@ export const projects = [
     },
     {
         name: 'video-poster-frames',
-        description: 'Extracts representative poster frames from any video. Scene-score based picking with FFmpeg + perceptual hash dedup.',
+        description: 'Pulls poster frames from any video with FFmpeg: one representative frame, a thumbnail grid, or one per scene change.',
         link: 'https://github.com/SiddharthFulia/video-poster-frames',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
-        stack: ['FFmpeg', 'Scene score', 'pHash dedup'],
+        stack: ['FFmpeg', 'Scene score', 'Thumbnail grid'],
     },
     {
         name: 'scene-cut-detector',
