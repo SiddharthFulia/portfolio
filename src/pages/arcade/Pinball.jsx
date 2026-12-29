@@ -15,8 +15,10 @@
 //
 // One loop runs for as long as the page is open. The score and the balls left
 // live in stateRef and are copied to React when they change; the loop reads
-// everything else through `live`. It used to restart on every point, and
-// setting the canvas size again on each restart wiped the picture.
+// everything else through `live`.
+//
+// The table stands in an arcade hall that fills the stage. Hall and table do
+// not change, so they are painted once each (view.stamp).
 //
 // Effects: screen shake 40 ms on bumper hits, sparks on collisions, chromatic
 // aberration burst on multiball spawn, 7-seg font score digits.
@@ -25,9 +27,10 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
-import { fitBoard } from '../../components/arcade/fitBoard'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { drawGlow, pick } from '../../components/arcade/scenery'
+import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
 
 const RULES = [
   { heading: 'Goal', body: 'Score as many points as possible before you lose all your balls. The score is shown in classic seven-segment digits: the table tells you when you beat your best.' },
@@ -119,6 +122,110 @@ const FLIPPER_LEN = 74
 const LEFT_FLIP  = { x: 130, y: 610, len: FLIPPER_LEN, rest: 0.5,  active: -0.7 }
 const RIGHT_FLIP = { x: W-130, y: 610, len: FLIPPER_LEN, rest: Math.PI - 0.5, active: Math.PI + 0.7 }
 
+// The hall behind the table: other machines, out of focus.
+function drawHall(g, view) {
+  const back = g.createLinearGradient(0, view.top, 0, view.bottom)
+  back.addColorStop(0, '#241433'); back.addColorStop(0.62, '#170e26'); back.addColorStop(0.63, '#1d1220'); back.addColorStop(1, '#0a0710')
+  g.fillStyle = back
+  g.fillRect(view.left, view.top, view.w, view.h)
+  if (view.left > -40) return
+  const floor = view.top + view.h * 0.63
+  for (const side of [-1, 1]) for (let i = 0; i < 6; i++) {
+    const x = W / 2 + side * (318 + i * 128), tall = 262, wide = 92
+    const [hue, rgb] = [['#f59e0b', '245, 158, 11'], ['#38bdf8', '56, 189, 248'], ['#f43f5e', '244, 63, 94'], ['#a3e635', '163, 230, 53']][Math.floor(pick(i * 2 + (side > 0 ? 1 : 0)) * 4)]
+    const top = floor + 34 - tall
+    drawGlow(g, x, top + 80, 170, rgb, 0.2)
+    drawGlow(g, x, floor + 60, 120, rgb, 0.12)
+    g.fillStyle = '#0d0916'
+    g.beginPath(); g.moveTo(x - wide / 2, floor + 34); g.lineTo(x - wide / 2, top + 14); g.lineTo(x - wide / 2 + 8, top); g.lineTo(x + wide / 2 - 8, top); g.lineTo(x + wide / 2, top + 14); g.lineTo(x + wide / 2, floor + 34); g.fill()
+    g.globalAlpha = 0.5
+    g.fillStyle = hue
+    g.beginPath(); g.roundRect(x - 36, top + 9, 72, 18, 4); g.fill()
+    g.globalAlpha = 0.24
+    g.beginPath(); g.roundRect(x - 35, top + 42, 70, 62, 6); g.fill()
+    g.globalAlpha = 0.16
+    g.beginPath(); g.moveTo(x - 42, top + 128); g.lineTo(x + 42, top + 128); g.lineTo(x + 46, top + 144); g.lineTo(x - 46, top + 144); g.fill()
+    g.globalAlpha = 1
+  }
+  // the table's own light on the floor and its shadow
+  drawGlow(g, W / 2, H * 0.55, 460, '251, 146, 60', 0.18)
+}
+
+// Everything on the table that never moves.
+function drawTable(g) {
+  // cabinet
+  const wood = g.createLinearGradient(-6, 0, W + 6, 0)
+  wood.addColorStop(0, '#7c2d12'); wood.addColorStop(0.025, '#c2410c'); wood.addColorStop(0.05, '#431407'); wood.addColorStop(0.95, '#431407'); wood.addColorStop(0.975, '#c2410c'); wood.addColorStop(1, '#7c2d12')
+  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(-20, -10, W + 40, H + 20)
+  g.fillStyle = wood; g.fillRect(-6, -10, W + 12, H + 20)
+
+  // playfield, inside the outer rails
+  g.save()
+  g.beginPath()
+  g.moveTo(20, H); g.lineTo(20, 60); g.lineTo(60, 30); g.lineTo(130, 15); g.lineTo(W - 130, 15); g.lineTo(W - 60, 30); g.lineTo(W - 20, 60); g.lineTo(W - 20, H)
+  g.clip()
+  const field = g.createLinearGradient(0, 0, 0, H)
+  field.addColorStop(0, '#0f3057'); field.addColorStop(0.5, '#1c2a63'); field.addColorStop(1, '#0b1030')
+  g.fillStyle = field; g.fillRect(0, 0, W, H)
+  // a sun with rays, and a planet, printed on the wood
+  g.save()
+  g.translate(W / 2, 430)
+  for (let i = 0; i < 24; i++) {
+    g.rotate(Math.PI / 12)
+    g.fillStyle = i % 2 ? 'rgba(56,189,248,0.07)' : 'rgba(253,224,71,0.075)'
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(420, -28); g.lineTo(420, 28); g.fill()
+  }
+  g.restore()
+  drawGlow(g, W / 2, 430, 190, '251, 191, 36', 0.3)
+  const sun = g.createRadialGradient(W / 2 - 18, 408, 4, W / 2, 430, 58)
+  sun.addColorStop(0, '#fde68a'); sun.addColorStop(0.6, '#f59e0b'); sun.addColorStop(1, '#b45309')
+  g.globalAlpha = 0.75
+  g.fillStyle = sun; g.beginPath(); g.arc(W / 2, 430, 54, 0, Math.PI * 2); g.fill()
+  g.globalAlpha = 1
+  g.strokeStyle = 'rgba(255,247,237,0.55)'; g.lineWidth = 3
+  g.beginPath(); g.arc(W / 2, 430, 62, 0, Math.PI * 2); g.stroke()
+  g.fillStyle = 'rgba(255,255,255,0.7)'
+  for (let i = 0; i < 46; i++) { const r = 0.6 + pick(i + 30) * 1.1; g.beginPath(); g.arc(28 + pick(i) * (W - 56), 66 + pick(i + 90) * 330, r, 0, Math.PI * 2); g.fill() }
+  // arrows that show the ways up
+  for (const [x, y, turn, colour] of [[52, 330, 0, '#38bdf8'], [52, 362, 0, '#38bdf8'], [W - 52, 330, 0, '#38bdf8'], [W - 52, 362, 0, '#38bdf8'], [112, 318, 0.35, '#fb7185'], [W - 112, 318, -0.35, '#fb7185']]) {
+    g.save(); g.translate(x, y); g.rotate(turn)
+    g.fillStyle = colour; g.globalAlpha = 0.65
+    g.beginPath(); g.moveTo(0, -12); g.lineTo(10, 8); g.lineTo(0, 3); g.lineTo(-10, 8); g.fill()
+    g.restore()
+  }
+  // shadows of what stands on it
+  g.strokeStyle = 'rgba(0,0,0,0.38)'; g.lineWidth = 7; g.lineCap = 'round'
+  for (const [x1, y1, x2, y2] of WALLS) { g.beginPath(); g.moveTo(x1 + 4, y1 + 8); g.lineTo(x2 + 4, y2 + 8); g.stroke() }
+  g.fillStyle = 'rgba(0,0,0,0.38)'
+  for (const [x, y, r] of BUMPERS) { g.beginPath(); g.arc(x + 5, y + 10, r + 1, 0, Math.PI * 2); g.fill() }
+  for (const [x1, y1, x2, y2] of SLINGS) { g.beginPath(); g.moveTo(x1 + 4, y1 + 8); g.lineTo(x2 + 4, y2 + 8); g.lineTo(x1 + 4, 528); g.fill() }
+  // the way out, and the two plates beside it
+  const out = g.createLinearGradient(0, 590, 0, H)
+  out.addColorStop(0, 'rgba(0,0,0,0)'); out.addColorStop(1, 'rgba(0,0,0,0.85)')
+  g.fillStyle = out; g.fillRect(20, 590, W - 40, H - 590)
+  for (const side of [0, 1]) {
+    g.save()
+    if (side) { g.translate(W, 0); g.scale(-1, 1) }
+    const plate = g.createLinearGradient(0, 560, 0, H)
+    plate.addColorStop(0, '#9a3412'); plate.addColorStop(1, '#431407')
+    g.fillStyle = plate
+    g.beginPath(); g.moveTo(20, 562); g.lineTo(122, 603); g.lineTo(116, H); g.lineTo(20, H); g.fill()
+    g.restore()
+  }
+  g.restore()
+
+  // the score window
+  g.fillStyle = '#0a0a12'; g.strokeStyle = '#d6b36a'; g.lineWidth = 1.5
+  g.beginPath(); g.roundRect(W / 2 - 63, 20, 126, 32, 6); g.fill(); g.stroke()
+
+  // steel rails
+  const lines = () => { for (const [x1, y1, x2, y2] of WALLS) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke() } }
+  g.lineCap = 'round'
+  g.strokeStyle = '#1e293b'; g.lineWidth = 7; lines()
+  g.strokeStyle = '#94a3b8'; g.lineWidth = 4.6; lines()
+  g.strokeStyle = '#f8fafc'; g.lineWidth = 1.6; lines()
+}
+
 const segCircle = (x1, y1, x2, y2, cx, cy, r) => {
   const dx = x2 - x1, dy = y2 - y1
   const len2 = dx * dx + dy * dy
@@ -141,7 +248,7 @@ export default function Pinball() {
     plungerPower: 0, ballWaiting: true,
     targets: TARGETS_INIT.map(t => ({ ...t })),
     particles: [], shake: 0, chroma: 0,
-    tiltNudges: [], tilted: 0, slingLit: [0, 0],
+    tiltNudges: [], tilted: 0, slingLit: [0, 0], bumperLit: [0, 0, 0],
     score: 0, ballsLeft: 3, oldBest: 0, newHigh: 0,
     nextMultiball: 20000, multiballLevel: 0,
     reduced: false,
@@ -267,9 +374,7 @@ export default function Pinball() {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    canvas.width = W * dpr; canvas.height = H * dpr
-    ctx.scale(dpr, dpr)
+    const view = stageCanvas(canvas, W, H, { box: [2, 4, 416, 670], redraw: () => draw() })
     const beep = (...a) => live.current.beep(...a)
     const add = (points) => {
       s.score += points
@@ -313,7 +418,7 @@ export default function Pinball() {
         addParticles(ball.x, ball.y, 6, '#a78bfa')
         beep(520, 0.05, 'square', 0.05)
       })
-      for (const [bx, by, br, points] of BUMPERS) {
+      BUMPERS.forEach(([bx, by, br, points], i) => {
         const dx = ball.x - bx, dy = ball.y - by
         const d = len(dx, dy)
         if (d < br + BALL_R) {
@@ -323,11 +428,12 @@ export default function Pinball() {
           ball.vx = nx * 9 + ball.vx * 0.2
           ball.vy = ny * 9 + ball.vy * 0.2
           add(points)
-          addParticles(bx, by, 12, '#f472b6')
+          s.bumperLit[i] = 12
+          addParticles(bx, by, 12, '#fda4af')
           if (!s.reduced) s.shake = Math.max(s.shake, 6)
           beep(660, 0.05, 'square', 0.06)
         }
-      }
+      })
       s.targets.forEach(t => {
         if (t.hit || t.cooldown > 0) return
         if (ball.x + BALL_R > t.x && ball.x - BALL_R < t.x + t.w &&
@@ -419,6 +525,7 @@ export default function Pinball() {
       if (s.tilted > 0) s.tilted -= dt
       if (s.newHigh > 0 && s.newHigh < 240) s.newHigh++
       s.slingLit = s.slingLit.map(v => Math.max(0, v - 1))
+      s.bumperLit = s.bumperLit.map(v => Math.max(0, v - 1))
 
       s.particles = s.particles.filter(p => {
         p.x += p.vx; p.y += p.vy; p.vy += 0.1; p.life--
@@ -431,65 +538,103 @@ export default function Pinball() {
     const draw = () => {
       const shakeX = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
       const shakeY = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
+      view.stamp(ctx, 'hall', '', (g) => drawHall(g, view))
       ctx.save(); ctx.translate(shakeX, shakeY)
-
-      const grd = ctx.createRadialGradient(W / 2, H * 0.3, 40, W / 2, H / 2, 500)
-      grd.addColorStop(0, '#1e1b4b'); grd.addColorStop(0.5, '#0f172a'); grd.addColorStop(1, '#020617')
-      ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H)
+      view.stamp(ctx, 'table', '', drawTable)
 
       drawScore(ctx, s.score, W / 2 - 55, 25, 13, 22)
-      ctx.font = 'bold 14px monospace'
       // Shown for four seconds after the old best is beaten.
-      if (s.newHigh > 0 && s.newHigh < 240 && (s.reduced || s.newHigh % 40 < 28)) { ctx.fillStyle = '#4ade80'; ctx.textAlign = 'center'; ctx.fillText('New high score', W / 2, 62); ctx.textAlign = 'left' }
-      else if (s.tilted > 0) { ctx.fillStyle = '#fb7185'; ctx.fillText('TILT!', W / 2 - 15, 60) }
-
-      ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 3; ctx.lineCap = 'round'
-      WALLS.forEach(([x1, y1, x2, y2]) => {
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke()
-      })
+      const news = s.newHigh > 0 && s.newHigh < 240 && (s.reduced || s.newHigh % 40 < 28) ? 'New high score' : s.tilted > 0 ? 'Tilt!' : ''
+      if (news) {
+        ctx.font = `800 ${Math.max(17, 14 * view.dot)}px Poppins, sans-serif`; ctx.textAlign = 'center'
+        ctx.fillStyle = s.tilted > 0 ? '#fda4af' : '#86efac'
+        ctx.fillText(news, W / 2, 74)
+      }
+      // How far the three multiballs have come
+      for (let i = 0; i < 3; i++) {
+        const lit = i < s.multiballLevel
+        if (lit) drawGlow(ctx, W / 2 - 26 + i * 26, 352, 24, '253, 224, 71', 0.7)
+        ctx.fillStyle = lit ? '#fde047' : '#4a4326'
+        ctx.beginPath(); ctx.arc(W / 2 - 26 + i * 26, 352, 7, 0, Math.PI * 2); ctx.fill()
+      }
 
       SLINGS.forEach(([x1, y1, x2, y2], i) => {
-        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x1, 520); ctx.closePath()
-        ctx.fillStyle = s.slingLit[i] ? 'rgba(167,139,250,0.55)' : 'rgba(167,139,250,0.14)'; ctx.fill()
+        const lit = s.slingLit[i] > 0, side = x1 < W / 2 ? 1 : -1
+        ctx.beginPath(); ctx.moveTo(x1 + 4 * side, y1 + 9); ctx.lineTo(x2 - 5 * side, y2 + 1); ctx.lineTo(x1 + 4 * side, 514); ctx.closePath()
+        const face = ctx.createLinearGradient(0, y1, 0, 520)
+        face.addColorStop(0, lit ? '#fff7ed' : '#fb923c'); face.addColorStop(1, lit ? '#fdba74' : '#9a3412')
+        ctx.fillStyle = face; ctx.fill()
+        ctx.lineCap = 'round'
         ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2)
-        ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = s.slingLit[i] ? 6 : 4; ctx.stroke()
+        ctx.strokeStyle = '#1c0f0a'; ctx.lineWidth = 7; ctx.stroke()
+        ctx.strokeStyle = lit ? '#fff' : '#fecaca'; ctx.lineWidth = lit ? 5 : 3.5; ctx.stroke()
       })
 
-      BUMPERS.forEach(([bx, by, br]) => {
-        const bg = ctx.createRadialGradient(bx - br * 0.3, by - br * 0.3, 0, bx, by, br)
-        bg.addColorStop(0, '#fef3c7'); bg.addColorStop(0.6, '#f472b6'); bg.addColorStop(1, '#831843')
-        ctx.fillStyle = bg
-        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill()
-        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.stroke()
+      BUMPERS.forEach(([bx, by, br], i) => {
+        const lit = s.bumperLit[i] / 12, r = br + lit * 2.5
+        if (lit) drawGlow(ctx, bx, by, br * 3.2, '254, 205, 211', 0.75 * lit)
+        ctx.fillStyle = '#f8fafc'
+        ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill()
+        const cap = ctx.createRadialGradient(bx - br * 0.35, by - br * 0.4, 1, bx, by, r)
+        cap.addColorStop(0, lit ? '#fff' : '#fda4af'); cap.addColorStop(0.45, '#e11d48'); cap.addColorStop(1, '#881337')
+        ctx.fillStyle = cap
+        ctx.beginPath(); ctx.arc(bx, by, r - 3.5, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = '#fff1f2'
+        ctx.beginPath()
+        for (let k = 0; k < 10; k++) {
+          const a = k * Math.PI / 5 - Math.PI / 2, q = k % 2 ? br * 0.2 : br * 0.48
+          ctx.lineTo(bx + Math.cos(a) * q, by + Math.sin(a) * q)
+        }
+        ctx.fill()
       })
 
       s.targets.forEach(t => {
-        ctx.fillStyle = t.hit ? '#334155' : '#22d3ee'
-        ctx.fillRect(t.x, t.y, t.w, t.h)
-        if (!t.hit) { ctx.strokeStyle = '#67e8f9'; ctx.strokeRect(t.x, t.y, t.w, t.h) }
+        if (!t.hit) drawGlow(ctx, t.x + t.w / 2, t.y + 4, 30, '45, 212, 191', 0.35)
+        ctx.fillStyle = t.hit ? '#0b1120' : '#0f766e'
+        ctx.beginPath(); ctx.roundRect(t.x + 1, t.y, t.w - 2, t.h + 4, 2.5); ctx.fill()
+        if (t.hit) return
+        ctx.fillStyle = '#5eead4'
+        ctx.beginPath(); ctx.roundRect(t.x + 1, t.y, t.w - 2, t.h, 2.5); ctx.fill()
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(t.x + 4, t.y + 1.5, t.w - 8, 1.6)
       })
 
+      // The plunger, and next to it how far it is pulled
+      const pull = s.ballWaiting ? s.plungerPower : 0
+      const head = REST.y + BALL_R + 2 + pull * 0.8
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.lineCap = 'round'
+      ctx.beginPath()
+      for (let i = 0; i < 9; i++) { const y = head + 8 + i * (650 - head - 8) / 8; ctx.lineTo(REST.x + (i % 2 ? 6 : -6), y) }
+      ctx.stroke()
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(REST.x - 2, head, 4, 676 - head)
+      ctx.fillStyle = '#dc2626'
+      ctx.beginPath(); ctx.roundRect(REST.x - 9, head, 18, 8, 3); ctx.fill()
+      if (pull > 0) {
+        const full = pull / MAX_PLUNGE
+        ctx.fillStyle = '#0b0a14'
+        ctx.beginPath(); ctx.roundRect(W - 14, 420, 9, 132, 4.5); ctx.fill()
+        ctx.fillStyle = full > 0.8 ? '#f43f5e' : full > 0.45 ? '#fbbf24' : '#34d399'
+        ctx.beginPath(); ctx.roundRect(W - 12, 422 + 128 * (1 - full), 5, 128 * full, 2.5); ctx.fill()
+      }
+
       const drawFlipper = (fx, fy, ang, len_, active) => {
-        ctx.save(); ctx.translate(fx, fy); ctx.rotate(ang)
-        const grd2 = ctx.createLinearGradient(0, -6, 0, 6)
-        grd2.addColorStop(0, '#fef3c7'); grd2.addColorStop(1, active ? '#f43f5e' : '#dc2626')
-        ctx.fillStyle = grd2
-        ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(len_, -3); ctx.lineTo(len_, 3); ctx.lineTo(0, 8); ctx.closePath()
-        ctx.fill()
-        ctx.strokeStyle = '#831843'; ctx.lineWidth = 1; ctx.stroke()
-        ctx.fillStyle = '#a78bfa'; ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill()
-        ctx.restore()
+        const shape = (dx, dy, grow) => {
+          ctx.save(); ctx.translate(fx + dx, fy + dy); ctx.rotate(ang)
+          ctx.beginPath()
+          ctx.arc(0, 0, 10 + grow, Math.PI / 2, -Math.PI / 2); ctx.arc(len_ - 2, 0, 4.5 + grow, -Math.PI / 2, Math.PI / 2); ctx.closePath()
+          ctx.fill(); ctx.restore()
+        }
+        ctx.fillStyle = 'rgba(0,0,0,0.4)'; shape(3, 7, 0)
+        ctx.fillStyle = active ? '#f43f5e' : '#b91c1c'; shape(0, 0, 0)
+        ctx.fillStyle = '#fef9ee'; shape(0, 0, -2.6)
+        ctx.fillStyle = '#b91c1c'; ctx.beginPath(); ctx.arc(fx, fy, 4.2, 0, Math.PI * 2); ctx.fill()
       }
       drawFlipper(LEFT_FLIP.x, LEFT_FLIP.y, s.flipL, LEFT_FLIP.len, s.keys.left)
       drawFlipper(RIGHT_FLIP.x, RIGHT_FLIP.y, s.flipR, RIGHT_FLIP.len, s.keys.right)
 
-      if (s.ballWaiting && s.plungerPower > 0) {
-        ctx.fillStyle = '#fbbf24'; ctx.fillRect(W - 30, H - 100 - s.plungerPower * 3, 8, s.plungerPower * 3)
-        ctx.strokeStyle = '#fef3c7'; ctx.strokeRect(W - 30, H - 160, 8, 60)
-      }
-
       const chromaOffset = s.chroma > 0 && !s.reduced ? s.chroma * 0.15 : 0
       s.balls.forEach(ball => {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'
+        ctx.beginPath(); ctx.arc(ball.x + 3, ball.y + 6, BALL_R, 0, Math.PI * 2); ctx.fill()
         const drawBall = (dx, dy, alpha, tint) => {
           const bg = ctx.createRadialGradient(
             ball.x + dx - BALL_R * 0.4, ball.y + dy - BALL_R * 0.4, BALL_R * 0.1,
@@ -529,7 +674,7 @@ export default function Pinball() {
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    return () => { cancelAnimationFrame(raf); view.stop() }
   }, [spawnBall])
 
   useEffect(() => {
@@ -575,10 +720,7 @@ export default function Pinball() {
         <GameOverlay title="Game over" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Play again" onAction={reset} />
       ) : null}
     >
-      <canvas
-        ref={canvasRef}
-        style={{ ...fitBoard(W, H), touchAction: 'none' }}
-      />
+      <canvas ref={canvasRef} style={fillStage} />
       {status === 'ready' && <StartHint tap="Hold, then let go to launch" keys="Hold Space, then let go to launch" />}
     </GameShell>
   )
