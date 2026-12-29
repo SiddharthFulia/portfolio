@@ -454,7 +454,8 @@ input.ed-track-name { height: 26px; padding: 0 6px; border: 0; border-radius: 6p
 .ed[data-phone] .ed-save { padding-left: 2px; }
 .ed[data-phone] .ed-save span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ed[data-phone] .ed-export { min-width: 0; margin-left: 4px; height: 40px; }
-.ed[data-phone] .ant-btn.ed-icon { width: 44px; min-width: 40px; height: 44px; }
+.ed[data-phone] .ed-middle { min-width: 0; }
+.ed[data-phone] .ant-btn.ant-btn.ed-icon { width: 44px; min-width: 40px; height: 44px; min-height: 44px; }
 .ed[data-phone] .ed-stage { margin: 8px 8px 2px; }
 .ed[data-phone] .ed-transport { padding: 0 4px 0 12px; }
 .ed[data-phone] .ed-meter { display: none; }

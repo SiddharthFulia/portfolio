@@ -1,7 +1,7 @@
 // Name of the project, what the saving is doing, undo and redo, export.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Check, ChevronLeft, CloudOff, Download, FilePlus2, Frame, Keyboard, LoaderCircle, MoreHorizontal, PencilLine, Redo2, Search, Undo2 } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, CloudOff, Download, FilePlus2, Frame, Keyboard, LoaderCircle, MoreHorizontal, PencilLine, Redo2, Repeat, Search, Undo2 } from 'lucide-react';
 import { Button } from '../ui';
 import { IconBtn, Keys, MenuBtn } from './ui';
 import { useEditor, useKit } from './ctx';
@@ -77,6 +77,7 @@ export default function TopBar({ phone }) {
           { label: 'Find a tool', icon: Search, run: ui.openFinder },
           { label: 'Shape and background', icon: Frame, run: ui.openProject },
           { label: 'Add files', icon: FilePlus2, run: ui.pickFiles },
+          { label: store.get().loop ? 'Stop playing in a loop' : 'Play in a loop', icon: Repeat, run: () => ui.run('loop') },
           { label: 'Keyboard shortcuts', icon: Keyboard, run: ui.openKeys },
         ]} />
       )}

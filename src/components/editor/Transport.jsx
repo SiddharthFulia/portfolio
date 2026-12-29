@@ -31,7 +31,7 @@ export default function Transport({ phone }) {
   const Vol = volume.muted || !volume.v ? VolumeX : volume.v < 0.5 ? Volume1 : Volume2;
   return (
     <div className="ed-transport" role="group" aria-label="Playback">
-      <p className="ed-time"><span className="sr-only">Playhead at </span><b ref={time}>{clock(player.time, fps)}</b><i aria-hidden="true">/</i><span className="sr-only">of </span><span>{clock(length, fps)}</span>{stalled && <em role="status">Loading</em>}</p>
+      <p className="ed-time"><span className="sr-only">Playhead at </span><b ref={time}>{clock(player.time, fps)}</b><i aria-hidden="true">/</i><span className="sr-only">of </span><span>{phone ? clock(length) : clock(length, fps)}</span>{stalled && <em role="status">Loading</em>}</p>
       <div className="ed-transport-main">
         {!phone && <IconBtn label="To the cut before" icon={SkipBack} keys="ArrowUp" onClick={() => actions.nextStop(-1)} />}
         <IconBtn label="Back one frame" icon={StepBack} keys="ArrowLeft" onClick={() => player.step(-1)} />
@@ -40,7 +40,7 @@ export default function Transport({ phone }) {
         {!phone && <IconBtn label="To the next cut" icon={SkipForward} keys="ArrowDown" onClick={() => actions.nextStop(1)} />}
       </div>
       <div className="ed-transport-side">
-        <IconBtn label="Play in a loop" icon={Repeat} keys="Shift+L" on={loop} onClick={() => ui.run('loop')} />
+        {!phone && <IconBtn label="Play in a loop" icon={Repeat} keys="Shift+L" on={loop} onClick={() => ui.run('loop')} />}
         <span className="ed-volume">
           <IconBtn label={volume.muted ? 'Sound on' : 'Sound off'} icon={Vol} onClick={() => player.setVolume(player.volume || 1, !player.muted)} />
           {!phone && <Slider min={0} max={1} step={0.01} value={volume.muted ? 0 : volume.v} onChange={(v) => player.setVolume(v, v === 0)} tooltip={{ open: false }} ariaLabelForHandle="Volume of the preview" />}
