@@ -282,7 +282,7 @@ const Lab = () => {
                 type='search'
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder='Try "particles", "matrix", "sort"…'
+                placeholder='Try "particles" or "sort"…'
                 className='w-full sm:w-96 min-h-[44px] px-4 rounded-full bg-surface-1 border border-line text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-colors text-sm'
               />
               <p className='text-caption text-ink-3 mt-1.5'>
