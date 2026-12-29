@@ -1,4 +1,4 @@
-// Shared AI tool components, embedded by the Image, Audio and Summarizer pages.
+// Shared AI tool components, embedded by the Audio and Summarizer pages.
 
 import { useState, useRef, useEffect } from 'react'
 import { Input, Select } from 'antd'
@@ -7,119 +7,15 @@ import {
   PictureOutlined, SoundOutlined, FileTextOutlined, EyeOutlined,
   DownloadOutlined, CopyOutlined, CheckOutlined,
 } from '@ant-design/icons'
-import { generateImage, geminiVision, summarizeText, textToSpeech } from '../api/ai'
+import { geminiVision, summarizeText, textToSpeech } from '../api/ai'
 import ReactMarkdown from 'react-markdown'
 import CameraCapture from './CameraCapture'
 import { notice } from '../lib/notice'
 import { aiError } from '../lib/aiError'
-import { Result, Roll, send } from './redesign/motion'
+import { Result, Roll } from './redesign/motion'
 import Wave from './redesign/motion/Wave'
 
 const P = 'animate-pulse bg-surface-2 rounded-xl'
-
-// ─── Fast Image Gen ───
-// Two routing tiers — neutral labels keep the user from caring about
-// which third-party host runs it. Internally still routed to Cloudflare
-// and HuggingFace respectively (`id` stays the same), only the label
-// the user sees changes.
-const PROVIDERS = [
-  { id: 'cloudflare',  label: '⚡ Instant',  desc: 'Sub-second · best for quick iterations' },
-  { id: 'huggingface', label: '🎨 Quality',  desc: 'Slightly slower · richer detail' },
-]
-
-const BUSY = /429|rate.?limit|quota|too many/i
-
-export function FastImageGen() {
-  const [prompt, setPrompt] = useState('')
-  const [image, setImage] = useState(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
-  const [provider, setProvider] = useState('cloudflare')
-
-  const generate = async () => {
-    if (!prompt.trim()) return
-    setLoading(true); setError(null); setImage(null)
-    const { data, error: err } = await generateImage(prompt.trim(), { provider })
-    if (err) setError(err)
-    else if (data?.image) setImage(data.image)
-    else setError('The model sent no image back. Try again or reword the prompt.')
-    setLoading(false)
-  }
-
-  const download = () => {
-    if (!image) return
-    const a = document.createElement('a')
-    a.href = image; a.download = `ai-${Date.now()}.png`; a.click()
-  }
-
-  return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">Provider</p>
-        <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {PROVIDERS.map(p => (
-            <button key={p.id} aria-pressed={provider === p.id} onClick={() => setProvider(p.id)}
-              className={`p-3 rounded-lg border text-left transition-colors ${
-                provider === p.id
-                  ? 'border-fuchsia-500 bg-fuchsia-500/10'
-                  : 'border-line-strong bg-surface-2/40 hover:bg-surface-2'
-              }`}>
-              <div className={`text-sm font-semibold ${provider === p.id ? 'text-[color-mix(in_srgb,theme(colors.accent.fuchsia)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-2'}`}>{p.label}</div>
-              <div className="text-[10px] text-ink-3 mt-0.5">{p.desc}</div>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="flex gap-2">
-        <Input.TextArea id="fast-prompt" value={prompt} onChange={e => setPrompt(e.target.value)}
-          placeholder="A futuristic city at sunset, cyberpunk style, neon lights..."
-          autoSize={{ minRows: 2, maxRows: 4 }} className="flex-1" />
-        <Button variant="primary" onClick={generate} loading={loading} disabled={!prompt.trim()}
-          icon={<PictureOutlined />} style={{ height: 'auto', minHeight: 60 }}>
-          {loading ? 'Generating…' : 'Generate'}
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {['A majestic dragon in space', 'Cute robot reading a book', 'Abstract colorful fluid art', 'Cyberpunk Tokyo street', 'Watercolor mountain landscape'].map(s => (
-          <button key={s} onClick={(e) => { setPrompt(s); send(e.currentTarget, document.getElementById('fast-prompt'), { nudge: false }) }}
-            className="max-sm:min-h-[44px] px-3 py-1.5 bg-surface-2 hover:bg-surface-1 text-ink-2 text-xs rounded-lg transition-colors">{s}</button>
-        ))}
-      </div>
-
-      {error && (
-        <div className="p-4 bg-surface-2/60 border border-line-strong rounded-xl">
-          <p className="text-accent text-sm font-medium">
-            {BUSY.test(error) ? 'High demand right now' : 'Generation failed'}
-          </p>
-          <p className="text-ink-3 text-xs mt-0.5">
-            {error.includes('loading') ? 'The AI model is warming up. Please try again in 30 seconds.' :
-             BUSY.test(error) ? 'Too many requests. Please wait a moment and try again.' : aiError(error)}
-          </p>
-        </div>
-      )}
-
-      {loading && <div className={`${P} h-80 w-full flex items-center justify-center`}><span className="text-ink-3 text-sm">Generating image…</span></div>}
-
-      {image && (
-        <div className="rounded-2xl overflow-hidden border border-line-strong">
-          <Result on={image} how="scan"><img src={image} alt={prompt} className="w-full max-h-[500px] object-contain bg-bg" /></Result>
-          <div className="flex items-center justify-between p-3 bg-surface-2/60">
-            <span className="text-ink-2 text-xs truncate max-w-[70%]" title={prompt}>{prompt}</span>
-            <Button icon={<DownloadOutlined />} onClick={download} size="small">Download</Button>
-          </div>
-        </div>
-      )}
-
-      {!image && !loading && !error && (
-        <div className="h-64 rounded-2xl border border-line bg-surface-1/50 flex items-center justify-center">
-          <div className="text-center text-ink-3"><PictureOutlined style={{ fontSize: 40 }} /><p className="text-sm mt-2">Type a prompt and click Generate</p></div>
-        </div>
-      )}
-    </div>
-  )
-}
 
 // ─── Vision AI (Gemini Vision) ───
 // Gemini image-out is the only model that performs vision-to-text here;
