@@ -35,6 +35,7 @@
 
   /* Brand accent (amber) */
   --accent-c: 246 178 60;
+  --accent-words-c: 246 178 60;   /* the accent as words on a tint of itself */
   --accent-ink-c: 26 18 6;
 
   /* Glass system */
@@ -65,6 +66,7 @@
   /* Accent — darkened amber for WCAG AA on paper (≥4.5:1 as text on bg
      AND with --accent-ink on top when used as a button fill) */
   --accent-c: 161 98 7;
+  --accent-words-c: 119 74 13;   /* deeper here: the accent is only just 4.5:1 on plain paper */
   --accent-ink-c: 255 252 245;
 
   /* Glass system */

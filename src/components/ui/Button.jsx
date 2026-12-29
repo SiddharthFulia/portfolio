@@ -48,7 +48,8 @@ const VARIANTS = {
     type: 'primary',
     className:
       '!bg-accent !border-accent !text-accent-ink ' +
-      'hover:!bg-accent/90 hover:!border-accent/90',
+      // darker, not see-through: on paper that made white words hard to read
+      'hover:!bg-[color-mix(in_srgb,var(--accent)_92%,black)] hover:!border-[color-mix(in_srgb,var(--accent)_92%,black)]',
   },
   secondary: {
     type: 'default',
@@ -61,7 +62,7 @@ const VARIANTS = {
     ghost: true,
     className:
       '!border-line-strong !text-ink-2 ' +
-      'hover:!border-accent/60 hover:!text-accent',
+      'hover:!border-accent/60 hover:!text-[rgb(var(--accent-words-c))]',
   },
   subtle: {
     type: 'text',
@@ -72,7 +73,7 @@ const VARIANTS = {
     type: 'default',
     className:
       '!bg-accent-emerald/10 !border-accent-emerald/40 ' +
-      '!text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] ' +
+      '!text-[color-mix(in_srgb,theme(colors.accent.emerald)_45%,rgb(var(--ink-1-c)))] ' +
       'hover:!bg-accent-emerald/20 hover:!border-accent-emerald/70',
   },
   danger: {
@@ -95,7 +96,7 @@ const VARIANTS = {
   tonal: {
     type: 'default',
     className:
-      '!bg-accent/10 !border-accent/40 !text-accent ' +
+      '!bg-accent/10 !border-accent/40 !text-[rgb(var(--accent-words-c))] ' +
       'hover:!bg-accent/20 hover:!border-accent/70',
   },
   // Cyan, used for informational toggles (eval display, telemetry).
@@ -103,7 +104,7 @@ const VARIANTS = {
     type: 'default',
     className:
       '!bg-accent-cyan/10 !border-accent-cyan/40 ' +
-      '!text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] ' +
+      '!text-[color-mix(in_srgb,theme(colors.accent.cyan)_45%,rgb(var(--ink-1-c)))] ' +
       'hover:!bg-accent-cyan/20 hover:!border-accent-cyan/70',
   },
 }
