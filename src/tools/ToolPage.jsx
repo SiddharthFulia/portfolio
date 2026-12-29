@@ -28,10 +28,11 @@ const WHERE = {
 
 function Bench({ tool, def }) {
   const [start, given] = useMemo(() => {
-    if (def.kind === "page") return [def.start ?? {}, null];
+    // a page of its own kind with a list of fields gets presets and the address like the others
+    if (def.kind === "page" && !def.fields) return [def.start ?? {}, null];
     const fields = typeof def.fields === "function" ? def.fields([]) : def.fields;
     const values = valuesIn(window.location.search, fields);
-    const empty = { input: "", second: "", values: startValues(fields, tool.preset) };
+    const empty = { input: "", second: "", ...def.start, values: startValues(fields, tool.preset) };
     return [empty, Object.keys(values).length ? { ...empty, values: { ...empty.values, ...values } } : null];
   }, [def, tool]);
   const titleOf = useCallback((state, files) => def.titleOf?.(state, files) || files[0]?.name || state.input?.trim().split("\n")[0] || Object.values(state.values ?? {}).filter((v) => typeof v === "string" && v).slice(0, 3).join(", "), [def]);
