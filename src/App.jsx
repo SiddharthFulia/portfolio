@@ -76,7 +76,6 @@ const About = lazyWithReload(() => import("./pages/About"));
 const Projects = lazyWithReload(() => import("./pages/Projects"));
 const Contact = lazyWithReload(() => import("./pages/Contact"));
 const Lab = lazyWithReload(() => import("./pages/Lab"));
-const Learn = lazyWithReload(() => import("./pages/Learn"));
 const Algorithms = lazyWithReload(() => import("./pages/Algorithms"));
 const AlgorithmsShell = lazyWithReload(() => import("./pages/AlgorithmsShell"));
 
