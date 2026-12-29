@@ -769,7 +769,7 @@ function PresetCard({ rows = 4, icon, title, entries, value, onPick, failed, onR
               }`}
             >
               <p className={`text-[11px] font-mono ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-2"}`}>{e.key}</p>
-              <p className="text-[10px] text-ink-3 truncate">{e.label}</p>
+              <p className="text-[10px] text-ink-3 leading-snug">{e.label}</p>
             </button>
           );
         })}

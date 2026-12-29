@@ -241,7 +241,7 @@ function PendingTile({ entry, onOpen }) {
       </div>
       <div className="px-3 py-2.5">
         <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={entry.title}>{entry.title}</p>
-        <p className="text-[11px] text-accent/80 truncate font-mono">{entry.progressMessage || "Worker is processing…"}</p>
+        <p className="text-[11px] text-accent/80 truncate font-mono" title={entry.progressMessage || "Worker is processing…"}>{entry.progressMessage || "Worker is processing…"}</p>
       </div>
     </button>
   );
@@ -293,7 +293,7 @@ function Tile({ item, onView, onLogs, onDelete }) {
       <div className="px-3 py-2.5 bg-bg/40 backdrop-blur-sm">
         <p className="text-sm font-semibold text-ink-1 line-clamp-2 leading-tight" title={item.title}>{item.title}</p>
         <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p className="text-[11px] text-ink-3 truncate flex-1 min-w-0">
+          <p className="text-[11px] text-ink-3 leading-snug flex-1 min-w-0">
             {[item.resolution, item.steps ? `${item.steps} steps` : null, fmtDate(item.createdAt)].filter(Boolean).join(" · ")}
           </p>
           <div className="shrink-0 flex items-center gap-0.5">
