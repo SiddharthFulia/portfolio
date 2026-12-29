@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { useCellSize } from '../../components/arcade/useCellSize'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -372,15 +373,7 @@ export default function Reversi() {
   }, [humanMoves, aiThinking, gameOver, turn])
 
   const overlay = gameOver ? (
-    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center pointer-events-none">
-      <div className="text-center">
-        <div className="text-3xl sm:text-5xl font-black mb-2"
-          style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          {black > white ? 'You Win!' : black < white ? 'AI Wins' : 'Draw'}
-        </div>
-        <div className="text-ink-1/70 text-sm">Black {black} — White {white}</div>
-      </div>
-    </div>
+    <GameOverlay won={black > white} title={black > white ? 'You win' : black < white ? 'The AI wins' : 'A draw'} stats={[['You (black)', black], ['AI (white)', white]]} action="New game" onAction={resetGame} />
   ) : null
 
   const difficultyLabel = depth <= 3 ? 'Easy' : depth <= 6 ? 'Medium' : 'Hard'
@@ -394,6 +387,7 @@ export default function Reversi() {
       scoreLabel="You (black)"
       bestLabel="AI (white)"
       trackBest={false}
+      levelLabel="Look-ahead"
       level={depth}
       status={status}
       soundOn={soundOn}
@@ -429,24 +423,12 @@ export default function Reversi() {
         <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {[2, 6, 8].map((d) => (
-                <Button
-                  key={d}
-                  variant={depth === d ? 'primary' : 'ghost'}
-                  size="small"
-                  onClick={() => setShellDifficulty(d === 2 ? 'Easy' : d === 6 ? 'Medium' : 'Hard')}
-                >
-                  {d === 2 ? 'Easy' : d === 6 ? 'Medium' : 'Hard'}
-                </Button>
-              ))}
+              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· looks {depth} moves ahead</span></p>
             </div>
             <Button variant="primary" onClick={resetGame}>New game</Button>
           </div>
-          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
             AI blends positional weights (corners +120, X-squares -40), mobility differential, corner ownership, and frontier discs. With {shellCfg.endgameEmpties} or fewer empty squares it searches to the last disc.
           </p>
         </div>

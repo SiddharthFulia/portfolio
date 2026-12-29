@@ -1,6 +1,6 @@
 // MeshLibrary — grid of every mesh-generation job on the account, filled
 // while scrolling. Mirrors VideoCombiner's Library tab: status filter chips,
-// per-row card with thumbnail (reference image if present), prompt,
+// per-row card with thumbnail (reference image, else a drawn mesh), prompt,
 // engine + params, download button for the generated GLB, and a click
 // to expand the full param set.
 //
@@ -10,7 +10,7 @@
 // 2s when any job is in flight, slows to 15s otherwise.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Modal, Progress, Tag } from 'antd'
+import { Modal, Tag } from 'antd'
 import { notice } from '../../lib/notice'
 import { sseSupported, watchJobEvents, pollBeside } from '../../lib/jobWatcher'
 import {
@@ -20,9 +20,11 @@ import { listMeshJobs, deleteMeshJob } from '../../api/ai'
 import notify from '../../utils/notify'
 import useQueryState from '../../hooks/useQueryState'
 import { saveFile } from '../../lib/saveFile'
+import { progressOf } from '../../lib/jobProgress'
 import { resolveGlbUrl } from './MeshViewerCanvas'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { CountLine } from '../redesign/ui/CountRoll'
+import { Fill } from '../redesign/motion'
 import { AutoLoad, Bone, useAutoLoad } from '../ui'
 
 const PAGE_SIZE = 20
@@ -52,23 +54,36 @@ function StatusTag({ status }) {
   return <Tag key={status} color={meta.color} className="mo-pop !text-[10px] !uppercase !tracking-wider !m-0">{meta.label}</Tag>
 }
 
+// Stands in for the reference picture of a mesh that was made from words.
+const MeshMark = ({ className }) => (
+  <svg viewBox="0 0 48 48" aria-hidden className={`h-14 w-14 sm:h-16 sm:w-16 ${className}`}
+    fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" strokeLinecap="round">
+    <path d="M24 4 41.3 14v20L24 44 6.7 34V14Z" />
+    <path d="M24 14.5 33.2 30.5H14.8Z" fill="currentColor" fillOpacity="0.12" />
+    <path d="M24 4v10.5M6.7 14 24 14.5 41.3 14M6.7 14l8.1 16.5L6.7 34M41.3 14l-8.1 16.5 8.1 3.5M14.8 30.5 24 44l9.2-13.5" strokeOpacity="0.6" />
+  </svg>
+)
+
 // Single library card. Click toggles the inputs panel so the user can
 // see every param + the reference image that drove this generation.
 function MeshCard({ row, onView, onDelete }) {
   const [open, setOpen] = useState(false)
-  const isLive = row.status === 'queued' || row.status === 'processing'
+  const [noPicture, setNoPicture] = useState(!row.imageUrl)
+  const isLive = isLiveRow(row)
+  const { pct, step } = row.status === 'processing' ? progressOf(row) : { pct: null, step: '' }
   return (
     <li className="rounded-lg border border-line bg-surface-1/40 overflow-hidden">
       <div className="flex flex-col sm:flex-row gap-3 p-3">
-        {/* Thumbnail — reference image if provided, otherwise a neutral
-            placeholder so the row height stays consistent. */}
-        <div className="shrink-0 w-full sm:w-32 aspect-square rounded-md overflow-hidden border border-line bg-bg/80 grid place-items-center">
-          {row.imageUrl ? (
+        {/* Thumbnail — reference image if provided, otherwise a drawn mesh,
+            in a low box on phones. A light passes over it while the job runs. */}
+        <div className={`shrink-0 w-full sm:w-32 sm:aspect-square sm:self-start rounded-md overflow-hidden border border-line bg-bg/80 grid place-items-center ${
+          noPicture ? 'aspect-[3/1]' : 'aspect-square'} ${isLive ? 'mo-sweep' : ''}`}>
+          {noPicture ? (
+            <MeshMark className={row.status === 'failed' ? 'text-rose-brand' : row.status === 'queued' ? 'text-ink-3' : 'text-accent'} />
+          ) : (
             <img src={row.imageUrl} alt="Reference"
               className="w-full h-full object-cover"
-              onError={(e) => { e.currentTarget.style.display = 'none' }} />
-          ) : (
-            <span className="text-[10px] font-mono text-ink-3">no ref image</span>
+              onError={() => setNoPicture(true)} />
           )}
         </div>
         {/* Body */}
@@ -82,10 +97,13 @@ function MeshCard({ row, onView, onDelete }) {
           <p className="text-xs text-ink-1 leading-snug break-words line-clamp-2" title={row.prompt}>
             {row.prompt}
           </p>
+          {pct != null && (
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2"><Fill pct={pct} className="bg-accent" /></div>
+          )}
           {isLive && (
-            <Progress percent={row.progress || 0} size="small" showInfo={false}
-              strokeColor="#fbbf24" trailColor="#1f2937"
-              className="!mt-2 !mb-0" />
+            <p className="mt-1.5 text-xs text-ink-2 break-words line-clamp-2">
+              {row.status === 'queued' ? 'Waiting for its turn' : [pct != null && `${pct}%`, step || row.progressMessage].filter(Boolean).join(' · ') || 'Working on it'}
+            </p>
           )}
           {row.error && (
             <p className="mt-1.5 text-[10px] font-mono text-rose-brand break-words">{row.error}</p>

@@ -17,13 +17,13 @@ const DogExplorer = () => {
   const [selectedBreed, setSelectedBreed] = useState(null)
   const [round, setRound] = useState(0)
   const [selected, setSelected] = useState(null)
-  // Every request is a random dozen or two. A breed ends when nothing new comes.
+  // Every request is two dozen random ones. A breed ends when nothing new comes.
   const feed = useAutoLoad({
-    key: `${selectedBreed || 'mix'}|${round}`, id: (url) => url, gap: 800, endless: true,
+    key: `${selectedBreed || 'mix'}|${round}`, id: (url) => url, gap: 800,
     load: async ({ signal }) => {
       const { data, error } = selectedBreed
         ? await fetchDogBreed({ breed: selectedBreed, count: 24 }, { signal })
-        : await fetchRandomDog({ count: 12 }, { signal })
+        : await fetchRandomDog({ count: 24 }, { signal })
       return Array.isArray(data?.message) ? { items: data.message, done: false } : { error: error || 'No answer' }
     },
   })

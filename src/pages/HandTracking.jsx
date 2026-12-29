@@ -166,8 +166,6 @@ export default function HandTracking() {
   useEffect(() => { activeFilterIdRef.current = activeFilterId }, [activeFilterId])
   useEffect(() => { userPickedFilterRef.current = userPickedFilter }, [userPickedFilter])
 
-  useEffect(() => { document.title = 'Hand Tracking · Sid' }, [])
-
   // The model (5 MB) is fetched when somebody reaches for the camera, not
   // when the page opens. A failed load can be tried again.
   const goneRef = useRef(false)

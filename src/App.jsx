@@ -24,7 +24,8 @@ import { installPerfTier } from './lib/perfTier';
 import { installScrollPerf } from './lib/scrollPerf';
 import { installGlassGating } from './lib/glassObserver';
 import { installMotion } from './components/redesign/motion';
-import { AI_HOME, LEGACY_AI_PATHS, aiTitle, isAIPath, isChatPath, isEditorPath } from './data/aiStudios';
+import PageHead from './components/PageHead';
+import { AI_HOME, LEGACY_AI_PATHS, isAIPath, isChatPath, isEditorPath } from './data/aiStudios';
 import AISection from './pages/ai/AISection';
 
 // Lazy import wrapper that auto-recovers from Vite/Vercel chunk-hash
@@ -80,7 +81,7 @@ const Learn = lazyWithReload(() => import("./pages/Learn"));
 const Algorithms = lazyWithReload(() => import("./pages/Algorithms"));
 const AlgorithmsShell = lazyWithReload(() => import("./pages/AlgorithmsShell"));
 
-/* ── Algorithms topic pages (30 total). Every route lives at
+/* ── Algorithms topic pages. Every route lives at
  *    /algorithms/:slug and mounts a page that composes shared
  *    primitives from src/components/algorithms. Kept as separate
  *    chunks so each visualiser is only fetched when its route is
@@ -115,7 +116,7 @@ const AlgGraphTraversal  = lazyWithReload(() => import("./pages/algorithms/Graph
 const AlgFloydWarshall   = lazyWithReload(() => import("./pages/algorithms/FloydWarshall"));
 const AlgDijkstraBellman = lazyWithReload(() => import("./pages/algorithms/DijkstraBellman"));
 const AlgTopologicalSort = lazyWithReload(() => import("./pages/algorithms/TopologicalSort"));
-// /creative was merged into /lab (30 demos, one page). Old URLs now
+// /creative was merged into /lab (one page for all demos). Old URLs now
 // redirect via the route below — no more standalone Creative page.
 const ChessViz = lazyWithReload(() => import("./pages/ChessViz"));
 const ChessPage = lazyWithReload(() => import("./pages/Chess"));
@@ -425,72 +426,6 @@ const ConditionalNavbar = () => {
   return <Navbar />;
 };
 
-/* ── Document title manager ──
- * Sets the browser-tab title based on the active route. Previously
- * only a subset of pages (Chess, Settings, AIChat, etc.) called
- * document.title in their own useEffect, so navigating to one of
- * those and then to About / Home left the *previous* page's title
- * stuck. This component runs once on every navigation and writes a
- * route-specific title. Pages that still set document.title locally
- * will fire AFTER this effect and take precedence on their own
- * route — both behaviors are intentional. */
-const ROUTE_TITLES = {
-  '/'              : 'Siddharth Fulia · AI Engineer',
-  '/about'         : 'About · Sid',
-  '/projects'      : 'Projects · Sid',
-  '/contact'       : 'Contact · Sid',
-  '/lab'           : 'Interactive Lab · Sid',
-  '/learn'         : 'Algorithms · Sid',
-  '/algorithms'    : 'Algorithms · Sid',
-  '/chess'         : 'Chess · Sid',
-  '/chess-classic' : 'Chess (classic) · Sid',
-  '/chess-viz'     : 'Chess Viz · Sid',
-  '/hand'          : 'Hand Tracking · Sid',
-  '/runner'        : 'Hand Runner · Sid',
-  '/game'          : 'Hand Runner · Sid',
-  '/simple-game'   : 'Simple Games · Sid',
-  '/physics'       : 'Physics Lab · Sid',
-  '/engineering'   : 'Physics Lab · Sid',
-  '/pathfinding'   : 'Pathfinding Lab · Sid',
-  '/routes'        : 'Pathfinding Lab · Sid',
-  '/chernobyl'     : 'Chernobyl RBMK · Sid',
-  '/atoms'         : 'Atom · Nuclear Playground · Sid',
-  '/gesture-memes' : 'Gesture Memes · Sid',
-  '/gesture-hammy' : 'Hammy Hamster · Sid',
-  '/yt-dl'         : 'YouTube DL · Sid',
-  '/science'       : 'Cosmos · NASA hub · Sid',
-  '/explore'       : 'Web Playground · Sid',
-  '/deepfake'      : 'Persona Studio · Sid',
-  '/persona'       : 'Persona Studio · Sid',
-  '/settings'      : 'Settings · Sid',
-  '/osint'           : 'OSINT Hub · Sid',
-  '/tools'           : 'OSINT Hub · Sid',
-  '/qr'              : 'QR Compiler · Sid',
-  '/qr/s'            : 'Scan · Sid',
-  '/codex'           : 'Codex · 55 games · Sid',
-  '/arcade'          : 'Codex · 55 games · Sid',
-};
-const DEFAULT_TITLE = 'Siddharth Fulia · AI Engineer';
-const TitleManager = () => {
-  const { pathname, search } = useLocation();
-  // AI titles come from the AI config; ?tab= matters there (Cinema is a tab).
-  const ai = isAIPath(pathname) ? aiTitle(pathname, search) : null;
-  useEffect(() => {
-    if (ai) { document.title = ai; return; }
-    // Exact match first; then prefix match for nested routes
-    // like /science/:module, /explore/:module, /render/:id, etc.
-    let title = ROUTE_TITLES[pathname];
-    if (!title) {
-      const prefix = Object.keys(ROUTE_TITLES).find(
-        (p) => p !== '/' && pathname.startsWith(p + '/')
-      );
-      title = prefix ? ROUTE_TITLES[prefix] : DEFAULT_TITLE;
-    }
-    document.title = title;
-  }, [pathname, ai]);
-  return null;
-};
-
 /* ── Site-wide route error boundary ──
  * Wraps every <Routes> render. Keying it on pathname means each
  * navigation mounts a FRESH boundary instance, so an error on one page
@@ -662,7 +597,7 @@ const App = () => {
     <GlassFilter />
     <main>
       <Router>
-        <TitleManager />
+        <PageHead />
         <ViewTransitionNav />
         <ConditionalNavbar />
         <CommandPalette />
@@ -677,7 +612,7 @@ const App = () => {
           <Route path='/contact' element={<Suspense fallback={<PageBoot />}><Contact /></Suspense>} />
           <Route path='/lab' element={<Suspense fallback={<PageBoot />}><Lab /></Suspense>} />
           {/* /learn was renamed to /algorithms — DSA hub rebuilt from
-              markdown tutorials into 30 interactive visualisers with
+              markdown tutorials into interactive visualisers with
               scrubbable animation, KaTeX proofs, and a real-world use
               case per topic. Old URL kept as a permanent redirect. */}
           <Route path='/learn'      element={<Navigate to='/algorithms' replace />} />
@@ -793,7 +728,7 @@ const App = () => {
           <Route path='/atoms'           element={<Suspense fallback={<PageBoot />}><Atoms /></Suspense>} />
           <Route path='/gesture-memes'   element={<Suspense fallback={<PageBoot />}><GestureMemes /></Suspense>} />
           <Route path='/gesture-hammy'   element={<Suspense fallback={<PageBoot />}><GestureHammy /></Suspense>} />
-          {/* OSINT Powerhouse — 31 lookup tools (live telemetry + full catalog).
+          {/* OSINT Powerhouse — lookup tools (live telemetry + full catalog).
               `/tools` is an alias so both URLs resolve to the same page. */}
           <Route path='/osint'           element={<Suspense fallback={<PageBoot />}><Osint /></Suspense>} />
           <Route path='/tools'           element={<Suspense fallback={<PageBoot />}><Osint /></Suspense>} />
@@ -806,7 +741,7 @@ const App = () => {
           <Route path='/hand'            element={<Suspense fallback={<PageBoot />}><HandTracking /></Suspense>} />
           <Route path='/hands'           element={<Suspense fallback={<PageBoot />}><HandTracking /></Suspense>} />
           <Route path='/draw'            element={<Suspense fallback={<PageBoot />}><HandTracking /></Suspense>} />
-          {/* Codex — hub grid + 50 individual game routes. Every game
+          {/* Codex — hub grid + one route per game. Every game
               is a lazy chunk so /codex itself stays lean; only the
               clicked game's code loads. Was formerly "/arcade" — the
               catch-all `/arcade/*` route below now redirects into

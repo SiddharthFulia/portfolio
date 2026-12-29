@@ -19,21 +19,11 @@
 .wb-slide-in { --fx: calc(var(--x, 0%) * -0.6); --fy: calc(var(--y, 0%) * -0.6); }
 @keyframes wb-in { from { transform: translate3d(var(--x, 0), var(--y, 0), 0); } to { transform: none; } }
 @keyframes wb-in-far { from { transform: translate3d(var(--fx), var(--fy), 0); } to { transform: none; } }
-.wb-glyph {
+.wb-drawn {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 0 24px;
-  font-family: var(--font-serif);
-  font-size: 76px;
-  font-style: italic;
-  line-height: 1;
-  text-align: center;
-  color: rgb(var(--ink-1-c));
-  background: radial-gradient(90% 90% at 85% 0%, color-mix(in srgb, var(--h, var(--accent)) 34%, transparent), transparent 70%);
+  background: radial-gradient(90% 90% at 85% 0%, color-mix(in srgb, currentColor 30%, transparent), transparent 70%);
 }
-.wb-glyph-long { font-size: 52px; }
 
 @media (prefers-reduced-motion: reduce) {
   .wb-slide, .wb-slide-in { animation: none; }

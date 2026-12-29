@@ -95,8 +95,6 @@ export default function GestureMemes() {
     lastNonDefaultAt: performance.now(), lastFace: null, lastFaceSeen: false,
   })
 
-  useEffect(() => { document.title = 'Gesture Memes · Sid' }, [])
-
   const start = async () => {
     setError(null)
     setStarting(true)

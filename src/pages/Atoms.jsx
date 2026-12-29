@@ -284,8 +284,6 @@ function packNucleus(A) {
 
 // ─── The page ─────────────────────────────────────────────────
 export default function Atoms() {
-  useEffect(() => { document.title = 'Atom · Nuclear Playground · Sid' }, [])
-
   // ── Theme — rebuild the canvas palette on every flip. The rAF loop
   //    reads atomPalette() each frame, so the repaint is instant.
   const siteTheme = useSiteTheme()

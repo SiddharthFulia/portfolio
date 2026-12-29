@@ -30,9 +30,11 @@
 //   grayed until earned.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Construction, Drill, Earth, Factory, HardHat, Mountain, Pickaxe, Star, Wrench } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Button } from '../../components/ui'
 
 const RULES = [
   { heading: 'Goal', body: 'This is a classic idle-clicker. Click to earn gold, spend gold on upgrades, spend upgrades on generating more gold per second. Prestige when growth stalls to unlock a permanent multiplier and start again faster.' },
@@ -60,18 +62,18 @@ const CUSTOM_SCHEMA = {
 
 // ── Upgrade tiers ── 12 tiers. Costs scale on purchase via 1.15^owned.
 const TIERS = [
-  { id: 'wooden',   name: 'Wooden Pickaxe',   baseCost: 15,        cps: 0.1,     icon: '⛏️' },
-  { id: 'stone',    name: 'Stone Pickaxe',    baseCost: 100,       cps: 1,       icon: '🪨' },
-  { id: 'iron',     name: 'Iron Pickaxe',     baseCost: 1100,      cps: 8,       icon: '🔩' },
-  { id: 'gold',     name: 'Gold Pickaxe',     baseCost: 12000,     cps: 47,      icon: '🏆' },
-  { id: 'diamond',  name: 'Diamond Pickaxe',  baseCost: 130000,    cps: 260,     icon: '💎' },
-  { id: 'shaft-1',  name: 'Small Shaft Crew', baseCost: 1.4e6,     cps: 1400,    icon: '👷' },
-  { id: 'shaft-2',  name: 'Big Shaft Crew',   baseCost: 20e6,      cps: 7800,    icon: '🚧' },
-  { id: 'shaft-3',  name: 'Mining Rig',       baseCost: 330e6,     cps: 44000,   icon: '🛠️' },
-  { id: 'drill',    name: 'Auto-Drill',       baseCost: 5.1e9,     cps: 260000,  icon: '🌀' },
-  { id: 'quarry',   name: 'Quarry',           baseCost: 75e9,      cps: 1.6e6,   icon: '🏔️' },
-  { id: 'refinery', name: 'Refinery',         baseCost: 1e12,      cps: 10e6,    icon: '🏭' },
-  { id: 'core',     name: 'Planetary Core',   baseCost: 14e12,     cps: 65e6,    icon: '🌋' },
+  { id: 'wooden',   name: 'Wooden Pickaxe',   baseCost: 15,        cps: 0.1,     Icon: Pickaxe, tint: '#d6a676' },
+  { id: 'stone',    name: 'Stone Pickaxe',    baseCost: 100,       cps: 1,       Icon: Pickaxe, tint: '#a8b0bd' },
+  { id: 'iron',     name: 'Iron Pickaxe',     baseCost: 1100,      cps: 8,       Icon: Pickaxe, tint: '#dbe4f0' },
+  { id: 'gold',     name: 'Gold Pickaxe',     baseCost: 12000,     cps: 47,      Icon: Pickaxe, tint: '#fbbf24' },
+  { id: 'diamond',  name: 'Diamond Pickaxe',  baseCost: 130000,    cps: 260,     Icon: Pickaxe, tint: '#67e8f9' },
+  { id: 'shaft-1',  name: 'Small Shaft Crew', baseCost: 1.4e6,     cps: 1400,    Icon: HardHat, tint: '#fbbf24' },
+  { id: 'shaft-2',  name: 'Big Shaft Crew',   baseCost: 20e6,      cps: 7800,    Icon: Construction, tint: '#fb923c' },
+  { id: 'shaft-3',  name: 'Mining Rig',       baseCost: 330e6,     cps: 44000,   Icon: Wrench, tint: '#cbd5e1' },
+  { id: 'drill',    name: 'Auto-Drill',       baseCost: 5.1e9,     cps: 260000,  Icon: Drill, tint: '#67e8f9' },
+  { id: 'quarry',   name: 'Quarry',           baseCost: 75e9,      cps: 1.6e6,   Icon: Mountain, tint: '#c4b5fd' },
+  { id: 'refinery', name: 'Refinery',         baseCost: 1e12,      cps: 10e6,    Icon: Factory, tint: '#fda4af' },
+  { id: 'core',     name: 'Planetary Core',   baseCost: 14e12,     cps: 65e6,    Icon: Earth, tint: '#f0abfc' },
 ]
 
 // ── Achievements ──
@@ -294,7 +296,8 @@ export default function IdleMiner() {
       scoreLabel="Total mined"
       bestLabel="Gold / s"
       trackBest={false}
-      level={prestigeMult}
+      levelLabel="Prestige"
+      level={`×${prestigeMult}`}
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
@@ -317,7 +320,6 @@ export default function IdleMiner() {
       }
       controls={[
         { key: 'Click', label: 'Swing pickaxe' },
-        { key: 'Tap',   label: 'Mine (mobile)' },
       ]}
     >
       <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row min-h-[60vh]">
@@ -359,7 +361,7 @@ export default function IdleMiner() {
               className="absolute top-2 left-2 right-2 sm:right-auto p-3 rounded-lg bg-black/70 border border-amber-400/40 text-amber-100 text-sm cursor-pointer"
               onClick={() => setOffline(0)}
             >
-              💤 Welcome back — you earned <b className="text-amber-200">{fmt(offlineMsg)}</b> gold while away. <span className="text-ink-1/50">(tap to dismiss)</span>
+              Welcome back. You earned <b className="text-amber-200">{fmt(offlineMsg)}</b> gold while away. <span className="text-ink-2">(tap to dismiss)</span>
             </div>
           )}
         </div>
@@ -368,10 +370,10 @@ export default function IdleMiner() {
         <div className="w-full lg:w-96 shrink-0 space-y-3">
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="flex items-center justify-between mb-2">
-              <div className="text-[11px] uppercase tracking-widest text-ink-1/40">Upgrades</div>
-              <div className="text-[11px] text-ink-1/50">Cost ×{cfg.costMult.toFixed(2)} per owned</div>
+              <div className="text-xs uppercase tracking-wider text-ink-2">Upgrades</div>
+              <div className="text-xs text-ink-2">Cost ×{cfg.costMult.toFixed(2)} per owned</div>
             </div>
-            <div className="space-y-1.5 max-h-96 overflow-y-auto pr-1">
+            <div className="space-y-1.5">
               {TIERS.map((t, idx) => {
                 const have = owned[t.id] || 0
                 const cost = costOf(t, have, cfg.costMult)
@@ -384,17 +386,17 @@ export default function IdleMiner() {
                     type="button"
                     onClick={() => buy(t)}
                     disabled={!canAfford}
-                    className={`w-full text-left px-3 py-2 rounded-lg border transition-colors flex items-center gap-3 ${canAfford ? 'bg-amber-500/10 border-amber-400/30 hover:bg-amber-500/20 text-ink-1' : 'bg-white/5 border-line text-ink-1/40 cursor-not-allowed'}`}
+                    className={`w-full text-left px-3 py-2 rounded-lg border transition-colors flex items-center gap-3 ${canAfford ? 'bg-amber-500/10 border-amber-400/30 hover:bg-amber-500/20 text-ink-1' : 'bg-white/5 border-line text-ink-2 cursor-not-allowed'}`}
                   >
-                    <span className="text-2xl leading-none">{t.icon}</span>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg" style={{ color: t.tint, background: `color-mix(in srgb, ${t.tint} 16%, transparent)` }}><t.Icon size={22} aria-hidden="true" /></span>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-baseline">
                         <span className="font-semibold text-sm truncate" title={t.name}>{t.name}</span>
-                        <span className="text-[11px] text-ink-1/50 shrink-0 ml-2">×{have}</span>
+                        <span className="text-xs text-ink-2 shrink-0 ml-2">×{have}</span>
                       </div>
-                      <div className="flex justify-between text-[11px]">
+                      <div className="flex justify-between text-xs">
                         <span className="text-emerald-300">+{fmtRate(t.cps)}/s</span>
-                        <span className={canAfford ? 'text-amber-300' : 'text-ink-1/40'}>{fmt(cost)}g</span>
+                        <span className={canAfford ? 'text-amber-300' : 'text-ink-2'}>{fmt(cost)}g</span>
                       </div>
                     </div>
                   </button>
@@ -404,33 +406,26 @@ export default function IdleMiner() {
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Prestige</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Prestige</div>
             <div className="text-xs text-ink-1/60 mb-2">
               Current multiplier: <span className="text-fuchsia-300 font-mono">×{prestigeMult}</span>
               &nbsp;·&nbsp; Resets: <span className="text-ink-1/80 font-mono">{prestiges}</span>
             </div>
-            <button
-              type="button"
-              onClick={doPrestige}
-              disabled={prestigeGain < 1}
-              className={`w-full px-3 py-2 rounded-lg font-semibold border transition-colors text-sm ${prestigeGain >= 1 ? 'bg-fuchsia-500/20 border-fuchsia-400/40 text-fuchsia-100 hover:bg-fuchsia-500/30' : 'bg-white/5 border-line text-ink-1/40 cursor-not-allowed'}`}
-            >
-              Prestige +{prestigeGain}×
-            </button>
-            <p className="mt-2 text-[11px] text-ink-1/50">Reset gold + upgrades. Keep the permanent multiplier.{prestigeGain < 1 && ` Unlocks at ${fmt(nextPrestigeAt)} total mined.`}</p>
+            <div className="game-tools" style={{ '--cols': 1 }}><Button variant="accent" onClick={doPrestige} disabled={prestigeGain < 1}>{prestigeGain < 1 ? 'Prestige' : `Prestige, +${prestigeGain}× for good`}</Button></div>
+            <p className="mt-2 text-xs text-ink-2">Reset gold + upgrades. Keep the permanent multiplier.{prestigeGain < 1 && ` Unlocks at ${fmt(nextPrestigeAt)} total mined.`}</p>
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Achievements ({Object.keys(unlocked).length} / {ACHIEVEMENTS.length})</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Achievements ({Object.keys(unlocked).length} / {ACHIEVEMENTS.length})</div>
             <div className="space-y-1">
               {ACHIEVEMENTS.map((a) => {
                 const got = !!unlocked[a.id]
                 return (
-                  <div key={a.id} className={`text-[11px] flex gap-2 items-start ${got ? 'text-emerald-300' : 'text-ink-1/40'}`}>
-                    <span>{got ? '★' : '☆'}</span>
+                  <div key={a.id} className={`text-xs flex gap-2 items-start ${got ? 'text-emerald-300' : 'text-ink-2'}`}>
+                    <Star size={14} className="mt-0.5 shrink-0" fill={got ? 'currentColor' : 'none'} aria-label={got ? 'Done' : 'Open'} />
                     <div>
                       <div className="font-semibold">{a.name}</div>
-                      <div className="text-ink-1/50">{a.desc}</div>
+                      <div className="text-ink-2">{a.desc}</div>
                     </div>
                   </div>
                 )
@@ -441,10 +436,10 @@ export default function IdleMiner() {
 
         {/* Achievement toast */}
         {toast && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-100 shadow-lg">
-            <div className="text-[11px] uppercase tracking-widest text-emerald-300/80">Achievement</div>
+          <div role="status" className="pointer-events-none fixed bottom-6 left-1/2 z-50 w-max max-w-[88vw] -translate-x-1/2 rounded-xl border border-emerald-400/50 bg-surface-2 px-4 py-3 text-ink-1 shadow-lg">
+            <div className="text-sm text-emerald-300">Achievement</div>
             <div className="font-semibold">{toast.name}</div>
-            <div className="text-xs opacity-80">{toast.desc}</div>
+            <div className="text-sm text-ink-2">{toast.desc}</div>
           </div>
         )}
       </div>

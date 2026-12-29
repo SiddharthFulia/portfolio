@@ -10,7 +10,9 @@
 // world: subway, bridge, tunnel, with its own sky, ground and pillar colour. Best score (metres) stored under `arcade.subway.best`.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -354,18 +356,7 @@ export default function SubwayRunner() {
   }
 
   const overlay = status === 'over' && gameOver ? (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="bg-slate-900/90 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-[80%]">
-        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">Crashed</div>
-        <div className="text-ink-1 text-3xl font-bold mb-1">{gameOver.score}m</div>
-        <div className="text-amber-300 text-sm mb-3">{gameOver.coins} coins collected</div>
-        <div className="text-ink-1/60 text-xs mb-4">Best: {best}m</div>
-        <button type="button" onClick={reset}
-          className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-cyan-400 to-fuchsia-400 text-slate-900 hover:brightness-110 transition">
-          Run again
-        </button>
-      </div>
-    </div>
+    <GameOverlay title="Crashed" stats={[['Distance', `${gameOver.score.toLocaleString()} m`], ['Best', `${best.toLocaleString()} m`], ['Coins', gameOver.coins]]} action="Run again" onAction={reset} />
   ) : null
 
   return (
@@ -394,19 +385,17 @@ export default function SubwayRunner() {
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Coins</span>
             <span className="text-xl font-bold text-amber-300 tabular-nums">{coins}</span>
           </div>
-          {powerup ? (
-            <div className="flex flex-col items-start">
-              <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Power</span>
-              <span className="text-sm font-semibold text-cyan-300 uppercase">{powerup === 'multiplier' ? 'boost' : powerup}</span>
-            </div>
-          ) : null}
+          <div className="flex flex-col items-start">
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Power-up</span>
+            <span className={`text-sm font-semibold capitalize ${powerup ? 'text-cyan-300' : 'text-ink-2'}`}>{!powerup ? 'None' : powerup === 'multiplier' ? 'Boost' : powerup}</span>
+          </div>
         </>
       }
       controls={[
         { key: '← / →', label: 'Switch lane' },
         { key: '↑ / Space', label: 'Jump' },
         { key: '↓', label: 'Slide' },
-        { key: 'Swipe', label: 'Move (mobile)' },
+        { key: 'Swipe', label: 'Change lane, jump or slide' },
         { key: 'P', label: 'Pause' },
         { key: 'R', label: 'Restart' },
       ]}
@@ -415,6 +404,7 @@ export default function SubwayRunner() {
         ref={canvasRef}
         style={{ ...fitBoard(3, 4), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint title="Keep running" text="Sideways changes lane, up jumps, down slides." tap="Swipe to start" keys="Press an arrow key to start" />}
     </GameShell>
   )
 }
@@ -566,18 +556,6 @@ function draw(ctx, canvas, s, status, reduced) {
   const label = env.name.toUpperCase()
   ctx.strokeText(label, LOGICAL_W - 12, 24)
   ctx.fillText(label, LOGICAL_W - 12, 24)
-
-  if (status === 'ready') {
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'
-    ctx.fillRect(30, LOGICAL_H / 2 - 60, LOGICAL_W - 60, 120)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#fff'
-    ctx.font = 'bold 22px system-ui, sans-serif'
-    ctx.fillText('Swipe or use arrows', LOGICAL_W / 2, LOGICAL_H / 2 - 10)
-    ctx.font = '13px system-ui, sans-serif'
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'
-    ctx.fillText('Left/Right = lane, Up = jump, Down = slide.', LOGICAL_W / 2, LOGICAL_H / 2 + 18)
-  }
 
   ctx.restore()
 }

@@ -59,6 +59,9 @@ const ROUTES = {
   '/ai/vision/sentinel': () => import('../pages/Sentinel'),
 }
 
+// One game or one topic: the file behind its address.
+const inside = (path) => import('./prefetchInside').then((m) => m.loadInside(path))
+
 const PREFIX_RULES = [
   // most specific first — the first matching prefix wins
   ['/ai/chat/', () => import('../pages/ai/AgentChat')],
@@ -74,11 +77,15 @@ const PREFIX_RULES = [
   ['/qr/s/', () => import('../pages/QRShare')],
   ['/science/', () => import('../pages/ScienceModule')],
   ['/explore/', () => import('../pages/ExploreModule')],
-  ['/algorithms/', () => import('../pages/AlgorithmsShell')],
-  ['/codex/', () => import('../pages/Codex')],
+  ['/algorithms/', (path) => Promise.all([import('../pages/AlgorithmsShell'), inside(path)])],
+  ['/codex/', (path) => inside(path)],
   ['/chess/', () => import('../pages/ChessLive')],
   ['/simple-game/', () => import('../pages/SimpleGame')],
 ]
+
+/** What to download for a path, or nothing when the page is not known. */
+export const importerFor = (path) => ROUTES[path] ?? PREFIX_RULES.find(([prefix]) => path.startsWith(prefix))?.[1]
+export const PREFETCHED = Object.keys(ROUTES)
 
 const seen = new Set()
 
@@ -90,13 +97,9 @@ export function prefetchRoute(href) {
   const pathname = ROUTES[path] ? path : path.split('?')[0]
   if (seen.has(pathname)) return
   seen.add(pathname)
-  let importer = ROUTES[pathname]
-  if (!importer) {
-    const rule = PREFIX_RULES.find(([prefix]) => pathname.startsWith(prefix))
-    if (rule) importer = rule[1]
-  }
+  const importer = importerFor(pathname)
   if (!importer) return
-  const run = () => importer().catch(() => seen.delete(pathname))
+  const run = () => importer(pathname).catch(() => seen.delete(pathname))
   if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 1500 })
   else setTimeout(run, 0)
 }

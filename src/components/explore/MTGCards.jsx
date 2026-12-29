@@ -90,7 +90,6 @@ const MTGCards = () => {
 
   const feed = useAutoLoad({
     key: query ? `find ${query}` : `hand ${hand}`,
-    endless: true,
     load: ({ page, signal }) => (query ? find(page, signal) : deal(signal)),
   })
   const { items: cards } = feed

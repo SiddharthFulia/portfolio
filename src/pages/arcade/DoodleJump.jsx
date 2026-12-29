@@ -13,7 +13,9 @@
 // (max height in metres) stored under `arcade.doodle.best`.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -340,17 +342,7 @@ export default function DoodleJump() {
   }
 
   const overlay = status === 'over' && gameOver ? (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="bg-slate-900/90 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-[80%]">
-        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">Game Over</div>
-        <div className="text-ink-1 text-3xl font-bold mb-2">Score: {gameOver.score}</div>
-        <div className="text-ink-1/60 text-xs mb-4">Best: {best}</div>
-        <button type="button" onClick={reset}
-          className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-emerald-400 to-lime-400 text-slate-900 hover:brightness-110 transition">
-          Play again
-        </button>
-      </div>
-    </div>
+    <GameOverlay title="You fell" stats={[['Score', gameOver.score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Play again" onAction={reset} />
   ) : null
 
   return (
@@ -380,7 +372,7 @@ export default function DoodleJump() {
       ) : null}
       controls={[
         { key: '←/→', label: 'Move' },
-        { key: 'Tap L/R', label: 'Move (mobile)' },
+        { key: 'Tap L/R', label: 'Move' },
         { key: 'Tilt', label: 'Move (device)' },
         { key: 'P', label: 'Pause' },
         { key: 'R', label: 'Restart' },
@@ -390,6 +382,7 @@ export default function DoodleJump() {
         ref={canvasRef}
         style={{ ...fitBoard(2, 3), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint title="Up and up" text="Springs throw you higher, clouds vanish. Land on monsters to beat them." tap="Tap left or right to start" keys="Press ← or → to start" />}
     </GameShell>
   )
 }
@@ -458,18 +451,6 @@ function draw(ctx, canvas, s, status, reduced) {
   ctx.textAlign = 'left'
   ctx.strokeText(`${s.score}`, 12, 26)
   ctx.fillText(`${s.score}`, 12, 26)
-
-  if (status === 'ready') {
-    ctx.fillStyle = 'rgba(0,0,0,0.4)'
-    ctx.fillRect(30, LOGICAL_H / 2 - 60, LOGICAL_W - 60, 120)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#fff'
-    ctx.font = 'bold 22px system-ui, sans-serif'
-    ctx.fillText('Press ← or → to start', LOGICAL_W / 2, LOGICAL_H / 2 - 10)
-    ctx.font = '13px system-ui, sans-serif'
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'
-    ctx.fillText('Springs boost. Clouds vanish. Monsters — jump on them.', LOGICAL_W / 2, LOGICAL_H / 2 + 18)
-  }
   ctx.restore()
 }
 

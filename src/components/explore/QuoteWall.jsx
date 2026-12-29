@@ -4,8 +4,8 @@
 // Quotes have no stable id, so "quote|author" is one, also for duplicates.
 // ZenQuotes 429s aggressively (~5 req / 30s per IP): the pages keep a distance.
 
-import { useMemo, useState } from 'react'
-import { Input, Tooltip, message } from 'antd'
+import { memo, useCallback, useMemo, useState } from 'react'
+import { Input, message } from 'antd'
 import { HeartOutlined, HeartFilled, CopyOutlined, SearchOutlined } from '@ant-design/icons'
 import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
 import { Roll } from '../redesign/motion'
@@ -39,8 +39,48 @@ const loadQuotes = async ({ page, signal }) => {
   }
 }
 
+const copyQuote = async (q) => {
+  const text = `"${q.content}" — ${q.author}`
+  try {
+    await navigator.clipboard.writeText(text)
+    message.success('Copied to clipboard')
+  } catch {
+    message.error('Could not copy')
+  }
+}
+
+// More than a thousand of these can be on the page: only new ones are drawn,
+// and their buttons have plain titles (a Tooltip each made the page heavy).
+const Quote = memo(function Quote({ q, tint, isFav, onFav }) {
+  return (
+    <div className={`rounded-xl border bg-gradient-to-br p-5 transition-colors hover:border-white/20 ${tint}`}>
+      <svg className="w-6 h-6 text-ink-3 mb-2" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
+        <path d="M4.583 17.321C3.553 16.227 3 15 3 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311C9.591 11.69 11 13.17 11 15c0 1.93-1.57 3.5-3.5 3.5-1.073 0-2.099-.49-2.917-1.179zM14.583 17.321C13.553 16.227 13 15 13 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311C19.591 11.69 21 13.17 21 15c0 1.93-1.57 3.5-3.5 3.5-1.073 0-2.099-.49-2.917-1.179z" />
+      </svg>
+      <p className="text-ink-1 text-sm leading-relaxed mb-3">{q.content}</p>
+      <div className="flex items-center justify-between">
+        <span className="text-ink-2 text-xs font-medium">— {q.author}</span>
+        <div className="flex items-center gap-1">
+          <button onClick={() => copyQuote(q)}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-ink-3 hover:opacity-80 hover:bg-white/5 transition-colors"
+            title="Copy" aria-label="Copy quote">
+            <CopyOutlined />
+          </button>
+          <button onClick={() => onFav(q)}
+            className={`w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/5 transition-colors ${
+              isFav ? 'tone-rose' : 'text-ink-3 hover:opacity-80'
+            }`}
+            title={isFav ? 'Unfavourite' : 'Favourite'} aria-label={isFav ? 'Remove favourite' : 'Add favourite'}>
+            {isFav ? <HeartFilled className="mo-pop" /> : <HeartOutlined />}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+})
+
 const QuoteWall = () => {
-  const feed = useAutoLoad({ key: 'wall', load: loadQuotes, id: sig, gap: 1500, endless: true })
+  const feed = useAutoLoad({ key: 'wall', load: loadQuotes, id: sig, gap: 1500 })
   const quotes = feed.items
   const [search, setSearch] = useState('')
   const [showFavsOnly, setShowFavsOnly] = useState(false)
@@ -49,29 +89,15 @@ const QuoteWall = () => {
     catch { return new Set() }
   })
 
-  const persistFavs = (next) => {
-    try { localStorage.setItem(FAV_KEY, JSON.stringify([...next])) } catch {}
-  }
-
-  const toggleFav = (q) => {
+  const toggleFav = useCallback((q) => {
     const key = sig(q)
     setFavs(prev => {
       const next = new Set(prev)
       if (next.has(key)) next.delete(key); else next.add(key)
-      persistFavs(next)
+      try { localStorage.setItem(FAV_KEY, JSON.stringify([...next])) } catch {}
       return next
     })
-  }
-
-  const copyQuote = async (q) => {
-    const text = `"${q.content}" — ${q.author}`
-    try {
-      await navigator.clipboard.writeText(text)
-      message.success('Copied to clipboard')
-    } catch {
-      message.error('Could not copy')
-    }
-  }
+  }, [])
 
   // Favourites come from storage, not from the batch on screen: a saved
   // quote is rarely in today's batch.
@@ -136,40 +162,9 @@ const QuoteWall = () => {
           </div>
         }
       >
-          {rows.map((q, i) => {
-            const key = sig(q)
-            const isFav = favs.has(key)
-            return (
-              <div key={key}
-                className={`rounded-xl border bg-gradient-to-br p-5 transition-colors hover:border-white/20 ${COLORS[i % COLORS.length]}`}>
-                <svg className="w-6 h-6 text-ink-3 mb-2" fill="currentColor" viewBox="0 0 24 24" aria-hidden>
-                  <path d="M4.583 17.321C3.553 16.227 3 15 3 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311C9.591 11.69 11 13.17 11 15c0 1.93-1.57 3.5-3.5 3.5-1.073 0-2.099-.49-2.917-1.179zM14.583 17.321C13.553 16.227 13 15 13 13.011c0-3.5 2.457-6.637 6.03-8.188l.893 1.378c-3.335 1.804-3.987 4.145-4.247 5.621.537-.278 1.24-.375 1.929-.311C19.591 11.69 21 13.17 21 15c0 1.93-1.57 3.5-3.5 3.5-1.073 0-2.099-.49-2.917-1.179z" />
-                </svg>
-                <p className="text-ink-1 text-sm leading-relaxed mb-3">{q.content}</p>
-                <div className="flex items-center justify-between">
-                  <span className="text-ink-2 text-xs font-medium">— {q.author}</span>
-                  <div className="flex items-center gap-1">
-                    <Tooltip title="Copy">
-                      <button onClick={() => copyQuote(q)}
-                        className="w-8 h-8 rounded-full flex items-center justify-center text-ink-3 hover:opacity-80 hover:bg-white/5 transition-colors"
-                        aria-label="Copy quote">
-                        <CopyOutlined />
-                      </button>
-                    </Tooltip>
-                    <Tooltip title={isFav ? 'Unfavourite' : 'Favourite'}>
-                      <button onClick={() => toggleFav(q)}
-                        className={`w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/5 transition-colors ${
-                          isFav ? 'tone-rose' : 'text-ink-3 hover:opacity-80'
-                        }`}
-                        aria-label={isFav ? 'Remove favourite' : 'Add favourite'}>
-                        {isFav ? <HeartFilled className="mo-pop" /> : <HeartOutlined />}
-                      </button>
-                    </Tooltip>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
+          {rows.map((q, i) => (
+            <Quote key={sig(q)} q={q} tint={COLORS[i % COLORS.length]} isFav={favs.has(sig(q))} onFav={toggleFav} />
+          ))}
       </AutoLoad>
     </div>
   )

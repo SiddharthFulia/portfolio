@@ -7,7 +7,7 @@
 //   4. Masonry grid of result cards
 //   5. Detail modal — HD image + full description + keywords + credit
 
-import { useState, useEffect, useMemo } from 'react'
+import { memo, useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fetchMediaSearch, fetchMediaAsset } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -28,6 +28,34 @@ const shapeOf = (item) => {
 
 const PAGE = 24
 const REACH = 10_000 // the library answers no further than this
+
+// Hundreds of these can be on the page: only new ones are drawn.
+const Hit = memo(function Hit({ item, onOpen }) {
+  const data = item.data[0]
+  const link = thumbOf(item)
+  return (
+    <button
+      onClick={() => onOpen(item)}
+      className="w-full group relative rounded-xl overflow-hidden border border-line hover:border-blue-500/40 transition-[border-color] duration-300 block text-left"
+    >
+      <img
+        src={link}
+        alt={data.title}
+        style={shapeOf(item)}
+        className="w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+        loading="lazy"
+        onError={(e) => { e.currentTarget.style.display = 'none' }}
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      <div data-theme="dark" className="absolute bottom-0 inset-x-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+        <p className="text-ink-1 text-xs font-semibold line-clamp-2" title={data.title}>{data.title}</p>
+        {data.date_created && (
+          <p className="text-ink-2 text-[10px] mt-1 font-mono">{new Date(data.date_created).getFullYear()}</p>
+        )}
+      </div>
+    </button>
+  )
+})
 
 const DetailModal = ({ item, onClose }) => {
   const data = item?.data?.[0]
@@ -146,7 +174,7 @@ const NASAMediaSearch = () => {
   const [selectedItem, setSelectedItem] = useState(null)
 
   const feed = useAutoLoad({
-    key: `${mediaType}|${asked}`, id: (item) => item.data[0].nasa_id, endless: true,
+    key: `${mediaType}|${asked}`, id: (item) => item.data[0].nasa_id,
     load: async ({ page, signal }) => {
       const { data, error } = await fetchMediaSearch({ q: asked, media_type: mediaType, page, page_size: PAGE }, { signal })
       if (!data?.collection) return { error: error || 'No answer' }
@@ -253,33 +281,7 @@ const NASAMediaSearch = () => {
           </div>
         }
       >
-            {results.map((item) => {
-              const data = item.data[0]
-              const link = thumbOf(item)
-              return (
-                <button
-                  key={data.nasa_id}
-                  onClick={() => setSelectedItem(item)}
-                  className="w-full group relative rounded-xl overflow-hidden border border-line hover:border-blue-500/40 transition-[border-color] duration-300 block text-left"
-                >
-                  <img
-                    src={link}
-                    alt={data.title}
-                    style={shapeOf(item)}
-                    className="w-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                    loading="lazy"
-                    onError={(e) => { e.currentTarget.style.display = 'none' }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  <div data-theme="dark" className="absolute bottom-0 inset-x-0 p-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <p className="text-ink-1 text-xs font-semibold line-clamp-2" title={data.title}>{data.title}</p>
-                    {data.date_created && (
-                      <p className="text-ink-2 text-[10px] mt-1 font-mono">{new Date(data.date_created).getFullYear()}</p>
-                    )}
-                  </div>
-                </button>
-              )
-            })}
+            {results.map((item) => <Hit key={item.data[0].nasa_id} item={item} onOpen={setSelectedItem} />)}
       </AutoLoad>
 
       {selectedItem && <DetailModal item={selectedItem} onClose={() => setSelectedItem(null)} />}

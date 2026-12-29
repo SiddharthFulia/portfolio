@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /deepfake
+Disallow: /settings
+
+Sitemap: https://www.siddharthfulia.com/sitemap.xml

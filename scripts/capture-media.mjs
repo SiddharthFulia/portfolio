@@ -7,18 +7,26 @@
 //   GAMES=1 node scripts/capture-media.mjs         also the posters of the
 //                                                  55 Codex games
 //   GAME_LOOPS=1 node scripts/capture-media.mjs    games with loops (slow)
+//   TOPICS=1 node scripts/capture-media.mjs        the 30 topics of /algorithms
+//   BASE=http://localhost:3000 node scripts/...    a server that already runs
+//   FFMPEG=<path> node scripts/...                 when it is not on PATH
 //
 // Games are left out unless asked for: their pictures in public/media were
 // taken in the middle of real play, and this script only starts a game and taps
-// the arrow keys. Add FILTER=codex-<slug> to do one new game.
+// the arrow keys. Add FILTER=codex-<slug> to do one new game. Topics too: the
+// picture is their drawing alone, in a state chosen in media-shots.mjs. One new
+// topic: TOPICS=1 FILTER=algorithms-<slug>. Pages that open empty get something
+// to show from media-shots.mjs as well.
 //
 // What it produces (public/media/):
 //   {slug}.dark.webp   1600×1000 poster, dark theme (full settle + game kick)
 //   {slug}.light.webp  1600×1000 poster, light theme (quick pass: load,
 //                      short settle, screenshot — no game kick, no loop)
+//   {slug}.{theme}-400.webp   the same picture 400×250, for the small previews
+//                      (topics only: the others are cropped closer there)
 //   {slug}.webm        ~5s muted loop, dark only (≤1.5MB target; re-encoded
 //                      at higher CRF if the first pass overshoots)
-//   manifest.json      { slug: { title, poster: {dark, light}, video } }
+//   manifest.json      { slug: { title, poster: {dark, light}, thumb, video } }
 //
 // Targets
 //   - every route in src/data/routes.js, saved under its `media` slug when it
@@ -40,18 +48,22 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { TOPICS as TOPIC_LIST } from '../src/components/algorithms/topics.js'
 import { ROUTES } from '../src/data/routes.js'
+import { PAGE_SHOTS, TOPIC_SHOTS, frameDrawing, hands, mock } from './media-shots.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const OUT = path.join(ROOT, 'public', 'media')
 const TMP = path.join(os.tmpdir(), 'sid-capture')
 const PORT = Number(process.env.PREVIEW_PORT || 4173)
-const BASE = `http://localhost:${PORT}`
+const BASE = process.env.BASE || `http://localhost:${PORT}`
+const FFMPEG = process.env.FFMPEG || 'ffmpeg'
 const SKIP_BUILD = process.env.SKIP_BUILD === '1'
 const POSTERS_ONLY = process.env.POSTERS_ONLY === '1'
 const GAME_LOOPS = process.env.GAME_LOOPS === '1'
 const GAMES = GAME_LOOPS || process.env.GAMES === '1'
+const TOPICS = process.env.TOPICS === '1'
 const FILTER = process.env.FILTER || ''
 const LOOP_SECONDS = 5
 const MAX_VIDEO_BYTES = 1.5 * 1024 * 1024
@@ -98,16 +110,23 @@ function buildTargets() {
     seen.add(slug)
     targets.push({ slug, url: `/codex/${g.slug}`, title: g.title, kind: 'game', postersOnly: !GAME_LOOPS })
   }
-  return FILTER ? targets.filter((t) => t.slug.includes(FILTER)) : targets
+  for (const t of TOPICS ? TOPIC_LIST : []) {
+    targets.push({ slug: `algorithms-${t.slug}`, url: `/algorithms/${t.slug}`, title: t.title, kind: 'topic', postersOnly: true, shot: TOPIC_SHOTS[t.slug] ?? {} })
+  }
+  return FILTER ? targets.filter((t) => FILTER.split(',').some((f) => t.slug.includes(f))) : targets
 }
 
 // ── ffmpeg helpers ────────────────────────────────────────────────────
 function ffmpeg(args) {
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' })
+  execFileSync(FFMPEG, ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' })
 }
 
 function pngToWebp(png, webp) {
   ffmpeg(['-i', png, '-c:v', 'libwebp', '-quality', '82', webp])
+}
+
+function pngToThumb(png, webp) {
+  ffmpeg(['-i', png, '-vf', 'scale=400:250:flags=lanczos', '-c:v', 'libwebp', '-preset', 'picture', '-compression_level', '6', '-quality', '76', webp])
 }
 
 function encodeLoop(input, output) {
@@ -130,6 +149,7 @@ const portFree = (port) =>
   })
 
 async function startPreview() {
+  if (process.env.BASE) return null
   if (!SKIP_BUILD) {
     console.log('· vite build')
     execFileSync('npm', ['run', 'build'], { cwd: ROOT, stdio: 'inherit', shell: process.platform === 'win32' })
@@ -186,15 +206,33 @@ async function wiggle(page, ms) {
   }
 }
 
+// A topic: use it as its line in media-shots.mjs says, then frame the drawing.
+async function stageTopic(page, shot) {
+  await page.locator('section[aria-label="Interactive visualiser"]').first().waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  await sleep(1200)
+  await shot.prep?.(hands(page))
+  await sleep(600)
+  const { w, h, k } = await page.evaluate(frameDrawing, { ...shot, prep: undefined })
+  await sleep(500)
+  return `${w}×${h} drawn at ${k}`
+}
+
 async function capturePosters(browser, target) {
   const posters = {}
+  const thumbs = {}
   for (const theme of ['dark', 'light']) {
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, reducedMotion: 'no-preference' })
     await ctx.addInitScript(themeInit(theme))
     const page = await ctx.newPage()
+    const shot = PAGE_SHOTS[target.slug]
     try {
+      if (shot?.answers) await mock(page, shot.answers)
       await page.goto(BASE + target.url, { timeout: 30000 })
-      if (theme === 'dark') {
+      if (target.kind === 'topic') {
+        const size = await stageTopic(page, target.shot)
+        if (theme === 'dark') console.log(`  ${size}`)
+      } else if (theme === 'dark') {
         // full pass: wait out lazy chunks + entrance animations, nudge games
         await settle(page, target.kind)
         if (target.kind === 'game') await kickGame(page)
@@ -205,16 +243,21 @@ async function capturePosters(browser, target) {
         await page.waitForLoadState('networkidle').catch(() => {})
         await sleep(800)
       }
+      if (shot?.prep) await shot.prep(hands(page))
       const png = path.join(TMP, `${target.slug}.${theme}.png`)
       await page.screenshot({ path: png, type: 'png' })
       const webp = path.join(OUT, `${target.slug}.${theme}.webp`)
       pngToWebp(png, webp)
       posters[theme] = `/media/${target.slug}.${theme}.webp`
+      if (target.kind === 'topic') {
+        thumbs[theme] = `/media/${target.slug}.${theme}-400.webp`
+        pngToThumb(png, path.join(OUT, `${target.slug}.${theme}-400.webp`))
+      }
     } finally {
       await ctx.close()
     }
   }
-  return posters
+  return { poster: posters, ...(thumbs.dark ? { thumb: thumbs } : {}) }
 }
 
 async function captureLoop(browser, target) {
@@ -257,7 +300,7 @@ async function main() {
   console.log(`· ${targets.length} targets`)
 
   const preview = await startPreview()
-  const browser = await chromium.launch()
+  const browser = await chromium.launch({ channel: 'chrome' })
   const manifestPath = path.join(OUT, 'manifest.json')
   const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : {}
 
@@ -265,11 +308,11 @@ async function main() {
     for (const target of targets) {
       console.log(`→ ${target.slug}`)
       try {
-        const poster = await capturePosters(browser, target)
+        const pictures = await capturePosters(browser, target)
         const video = POSTERS_ONLY || target.postersOnly
           ? manifest[target.slug]?.video ?? null
           : await captureLoop(browser, target)
-        manifest[target.slug] = { title: target.title, poster, ...(video ? { video } : {}) }
+        manifest[target.slug] = { title: target.title, ...pictures, ...(video ? { video } : {}) }
         writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
       } catch (err) {
         console.warn(`  ! ${target.slug} failed: ${err.message}`)
@@ -277,7 +320,7 @@ async function main() {
     }
   } finally {
     await browser.close()
-    preview.kill()
+    preview?.kill()
     rmSync(TMP, { recursive: true, force: true })
   }
   console.log(`✓ wrote ${manifestPath}`)

@@ -1,13 +1,14 @@
 // Pictures for the Workbench: the same captures the pages use (public/media,
 // public/cards), cut to size. An entry names its picture itself: `card` is an id
-// in cardPictures.js, `media` a poster slug, `glyph` a few characters to draw
-// large when there is nothing to photograph (an algorithm's Big-O).
+// in cardPictures.js, `media` a poster slug. If the file is missing, a small
+// drawing takes its place.
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { CARD_PICTURES } from "../../../../data/cardPictures";
 import { mediaSlug } from "../../../../data/routes";
-import { FOCUS } from "../../../../data/workbench";
+import { FOCUS, hueFor } from "../../../../data/workbench";
 import { loadMediaManifest } from "../../media/MediaPoster";
+import Drawn from "../../ui/Drawn";
 import { useSiteTheme } from "../../theme";
 import "./pictures.css";
 
@@ -23,13 +24,15 @@ const cut = ([x, y, zoom]) => ({ objectPosition: `${x}% ${y}%`, transformOrigin:
 
 /** Where the files of an entry are: { still, clip, style } or null while the list of posters loads. */
 async function resolve(entry, theme, { small = false } = {}) {
-  if (entry.glyph) return { glyph: entry.glyph };
   if (entry.card) {
     return { still: `/cards/${entry.card}-${small ? 400 : 800}.webp`, clip: CARD_PICTURES[entry.card] === "clip" ? `/cards/${entry.card}.webm` : null };
   }
   const slug = entry.path ? mediaSlug(entry) : entry.media;
   const found = (await loadMediaManifest())[slug];
-  if (!found) return { glyph: entry.title ?? "" };
+  if (!found) return { none: true };
+  // Taken for this size and already framed: nothing to cut off.
+  const own = found.thumb && (small ? found.thumb : found.poster);
+  if (own) return { still: own[theme] ?? own.dark };
   return {
     still: found.poster?.[theme] ?? found.poster?.dark,
     // Clips are filmed in the dark theme; next to a light still they would flash.
@@ -44,7 +47,7 @@ export function usePicture(entry, options) {
   const key = entry && (entry.card ?? entry.media ?? entry.path);
   useEffect(() => {
     let here = true;
-    if (entry) resolve(entry, theme, options).then((p) => here && setPic({ ...p, key }));
+    if (entry) resolve(entry, theme, options).then((p) => here && setPic({ ...p, key, kind: entry.kind, hue: entry.hue ?? hueFor(entry) }));
     return () => { here = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, theme]);
@@ -54,9 +57,12 @@ export function usePicture(entry, options) {
 /** A small crop that shows the interesting part of a picture. */
 export function Crop({ entry, className = "" }) {
   const pic = usePicture(entry, { small: true });
+  const [broken, setBroken] = useState(null);
+  const none = pic && (!pic.still || pic.still === broken);
   return (
     <span aria-hidden className={`relative block overflow-hidden bg-surface-2 ${className}`}>
-      {pic?.still && <img src={pic.still} alt="" loading="lazy" decoding="async" draggable={false} style={pic.style} className="wb-img absolute inset-0 h-full w-full object-cover" />}
+      {none ? <Drawn kind={pic.kind} hue={pic.hue} className="absolute inset-0" />
+        : pic && <img src={pic.still} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBroken(pic.still)} style={pic.style} className="wb-img absolute inset-0 h-full w-full object-cover" />}
     </span>
   );
 }
@@ -81,11 +87,11 @@ export function Stage({ entry, from = "down", className = "" }) {
   useEffect(() => {
     if (!pic) return undefined;
     let here = true;
-    const show = () => here && setLayers((old) => [...old.slice(-1), { id: ++id.current, from: old.length ? side.current : "none", ...pic }]);
+    const show = (extra) => here && setLayers((old) => [...old.slice(-1), { id: ++id.current, from: old.length ? side.current : "none", ...pic, ...extra }]);
     if (pic.still) {
       const img = new Image();
       img.src = pic.still;
-      img.decode().then(show, show);
+      img.decode().then(() => show(), () => show({ still: null }));
     } else show();
     return () => { here = false; };
   }, [pic]);
@@ -110,7 +116,7 @@ export function Stage({ entry, from = "down", className = "" }) {
         >
           <div className="wb-slide-in">
             {l.still && <img src={l.still} alt="" style={l.style} className="absolute inset-0 h-full w-full object-cover" />}
-            {l.glyph != null && <span className={`wb-glyph ${l.glyph.length > 11 ? "wb-glyph-long" : ""}`}>{l.glyph}</span>}
+            {!l.still && <Drawn kind={l.kind} hue={l.hue} className="wb-drawn" />}
             {clip === l.id && <Loop src={l.clip} style={l.style} />}
           </div>
         </div>

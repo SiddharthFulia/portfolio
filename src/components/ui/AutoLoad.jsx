@@ -16,9 +16,10 @@ import { Children, forwardRef, useCallback, useEffect, useLayoutEffect, useRef, 
 import { Arrive, onScreen, play, SPRING } from '../redesign/motion'
 import Button from './Button'
 import { placeMasonry } from './masonry'
+import { restFarCards } from './farCards'
+import { BUSY } from './useAutoLoad'
 import './autoLoad.css'
 
-const BUSY = /429|rate.?limit|too many/i
 const FOCUSABLE = 'a[href], button:not(:disabled), [tabindex="0"]'
 
 // The panel or dialog the list scrolls in; null when that is the page itself.
@@ -77,6 +78,29 @@ function End({ count, total, unit }) {
   )
 }
 
+/** A busy source is asked again by itself: says so, and how long that takes. */
+function Waiting({ from, until }) {
+  const left = () => Math.max(0, Math.ceil((until - Date.now()) / 1000))
+  const [seconds, setSeconds] = useState(left)
+  const ring = useRef(null)
+  useEffect(() => {
+    setSeconds(left())
+    const tick = setInterval(() => setSeconds(left()), 250)
+    const run = play(ring.current, [{ strokeDashoffset: 0 }, { strokeDashoffset: 100 }], { duration: until - from, easing: 'linear' })
+    if (run) run.currentTime = Date.now() - from
+    return () => { clearInterval(tick); run?.cancel() }
+  }, [from, until]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="al-wait mo-rise">
+      <span aria-hidden className="al-clock">
+        <svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="20" /><circle ref={ring} cx="22" cy="22" r="20" pathLength="100" /></svg>
+        <b>{seconds}</b>
+      </span>
+      <p><strong>The source is busy</strong>{seconds ? 'It limits requests, so this tries again by itself.' : 'Asking again now.'}</p>
+    </div>
+  )
+}
+
 export default function AutoLoad({
   feed, rows = feed.items, unit = ['item', 'items'], as = 'div', layout, how, className = '', skeleton,
   first = 8, empty = null, children, ...rest
@@ -94,10 +118,11 @@ export default function AutoLoad({
   // The page can filter everything away while there is still more to look through.
   const searching = !count && status === 'idle'
   const filling = status === 'more' || searching
+  // While a busy source is waited for, the message stands there instead.
   // As many as came last time, so the page below stays where it is when they arrive.
   const usual = rows === feed.items ? Math.min(feed.added, 60) : 0
   const bones = !count && (feed.busy || searching) && status !== 'error' ? first
-    : filling && !feed.old ? Math.max(usual, ((cols - (count % cols)) % cols) + Math.max(cols * 2, 3)) : 0
+    : filling && !feed.old && !feed.waits ? Math.max(usual, ((cols - (count % cols)) % cols) + Math.max(cols * 2, 3)) : 0
 
   // Placeholders and cards that are not drawn yet get the height of a real card.
   const measure = () => {
@@ -143,6 +168,8 @@ export default function AutoLoad({
 
   useEffect(() => () => { document.documentElement.style.overflowAnchor = '' }, [])
 
+  useLayoutEffect(() => (host.current ? restFarCards(host.current, scrollerOf(host.current)) : undefined), [rows, count, host])
+
   // Another search or filter is another list: it is read from its first card.
   const shown = useRef(feed.key)
   useLayoutEffect(() => {
@@ -185,12 +212,14 @@ export default function AutoLoad({
   const all = feed.total == null ? null : feed.total - heads
   const local = rows !== feed.items      // the page's own filter is on
   const done = status === 'done' && !feed.old
-  const paused = status === 'paused' && !feed.old
-  const why = status !== 'error' ? '' : BUSY.test(feed.error) ? 'Too many requests right now.'
+  const why = status !== 'error' ? '' : BUSY.test(feed.error) ? 'The source is still busy. Please try again in a few minutes.'
     : count ? 'The next ones did not load.' : 'This did not load.'
+
+  const waits = feed.busy && feed.waits && <Waiting {...feed.waits} />
 
   return (
     <>
+      {(!count || feed.old) && waits}
       {(count > 0 || bones > 0) && (
         <Arrive how={how} watch={rows}>
           <Cards
@@ -205,26 +234,21 @@ export default function AutoLoad({
           </Cards>
         </Arrive>
       )}
-      {!count && (done || paused) && empty}
+      {!count && done && empty}
 
       <div ref={marker} aria-hidden className="al-marker" />
       <div ref={foot} tabIndex={-1} className="al-foot">
+        {count > 0 && !feed.old && waits}
         {why && (
           <div className="al-stop mo-rise">
             <p>{why}</p>
             <Button size="large" onClick={press}>Try again</Button>
           </div>
         )}
-        {paused && (
-          <div className="al-stop">
-            {count > 0 && <End count={count} total={local ? count : all} unit={unit} />}
-            <Button size="large" onClick={press}>Keep going</Button>
-          </div>
-        )}
         {done && count > 0 && batches > 1 && <End count={count} total={local ? count : all} unit={unit} />}
       </div>
       <p className="sr-only" role="status" aria-live="polite">
-        {why || (feed.busy || !count ? '' : `${count.toLocaleString()} ${unit[count === 1 ? 0 : 1]}${done ? ', that is all' : ' so far'}`)}
+        {why || (waits ? 'The source is busy, asking again by itself' : feed.busy || !count ? '' : `${count.toLocaleString()} ${unit[count === 1 ? 0 : 1]}${done ? ', that is all' : ' so far'}`)}
       </p>
     </>
   )

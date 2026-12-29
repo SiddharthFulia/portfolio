@@ -24,7 +24,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { Slider } from '../../components/ui'
+import { strokeCells } from '../../components/arcade/strokeCells'
+import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -356,7 +357,7 @@ export default function GameOfLife() {
     const alive = aliveRef.current, age = ageRef.current
     const i = p.y * COLS + p.x
     const mode = e.button === 2 ? 'erase' : 'add'
-    drawingRef.current = mode
+    drawingRef.current = { mode, at: p }
     alive[i] = mode === 'add' ? 1 : 0
     age[i]   = mode === 'add' ? 1 : 0
     setPop(countPop())
@@ -372,11 +373,11 @@ export default function GameOfLife() {
     e.preventDefault()
     if (!p) return
     const alive = aliveRef.current, age = ageRef.current
-    const i = p.y * COLS + p.x
-    const on = drawingRef.current === 'add'
-    if (!!alive[i] === on) return
-    alive[i] = on ? 1 : 0
-    age[i]   = on ? 1 : 0
+    const on = drawingRef.current.mode === 'add' ? 1 : 0
+    const cells = strokeCells(drawingRef.current.at, p)
+    if (!cells.length) return
+    for (const c of cells) alive[c.y * COLS + c.x] = age[c.y * COLS + c.x] = on
+    drawingRef.current.at = p
     setPop(countPop())
     paint()
   }
@@ -482,10 +483,11 @@ export default function GameOfLife() {
             />
             {armedPattern && (
               <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-100 text-xs flex items-center gap-2">
-                <span>Armed: <span className="font-semibold">{armedPattern}</span> — click to stamp</span>
+                <span><span className="font-semibold">{armedPattern}</span>: pick a place</span>
                 <button
                   type="button"
-                  className="text-ink-1/60 hover:text-ink-1 text-base leading-none"
+                  aria-label="Cancel"
+                  className="grid h-11 w-11 place-items-center -my-2 -mr-2 text-ink-1/80 hover:text-ink-1 text-xl leading-none"
                   onClick={() => setArmed(null)}
                 >×</button>
               </div>
@@ -502,11 +504,11 @@ export default function GameOfLife() {
               <Slider min={1} max={30} value={speed} onChange={setSpeed} accent="amber" />
             </div>
             <div className="p-3 rounded-xl bg-white/5 border border-line flex items-center gap-3 text-sm">
-              <label className="flex items-center gap-2 cursor-pointer">
+              <label className="flex min-h-11 items-center gap-2 cursor-pointer">
                 <input type="checkbox" checked={wrap} onChange={e => setWrap(e.target.checked)} className="accent-fuchsia-500" />
                 <span>Wraparound edges</span>
               </label>
-              <div className="ml-auto text-xs text-ink-1/50">Density <span className="text-emerald-300 font-mono">{density}%</span></div>
+              <div className="ml-auto text-xs text-ink-2">Density <span className="text-emerald-300 font-mono">{density}%</span></div>
             </div>
           </div>
         </div>
@@ -514,57 +516,30 @@ export default function GameOfLife() {
         {/* Side panel */}
         <div className="w-full lg:w-72 shrink-0 space-y-3">
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Simulation</div>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => setRunning(r => !r)}
-                className={`px-3 py-2 rounded-lg font-semibold border transition-colors text-sm ${running ? 'bg-rose-500/20 border-rose-400/40 text-rose-100 hover:bg-rose-500/30' : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-100 hover:bg-emerald-500/30'}`}>
-                {running ? 'Pause' : 'Play'}
-              </button>
-              <button type="button" onClick={stepOnce}
-                className="px-3 py-2 rounded-lg font-semibold border border-white/15 bg-white/5 hover:bg-white/10 text-sm">
-                Step
-              </button>
-              <button type="button" onClick={randomise}
-                className="px-3 py-2 rounded-lg font-semibold border border-fuchsia-400/40 bg-fuchsia-500/15 text-fuchsia-100 hover:bg-fuchsia-500/25 text-sm">
-                Random
-              </button>
-              <button type="button" onClick={clearAll}
-                className="px-3 py-2 rounded-lg font-semibold border border-white/15 bg-white/5 hover:bg-white/10 text-sm">
-                Clear
-              </button>
-              <button type="button" onClick={saveState}
-                className="col-span-2 px-3 py-2 rounded-lg font-semibold border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-sm">
-                Save state → copy URL
-              </button>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Simulation</div>
+            <div className="game-tools">
+              <Button variant={running ? 'danger' : 'primary'} onClick={() => setRunning(r => !r)}>{running ? 'Pause' : 'Play'}</Button>
+              <Button onClick={stepOnce}>One step</Button>
+              <Button onClick={randomise}>Random</Button>
+              <Button onClick={clearAll}>Clear</Button>
+              <Button className="col-span-2" onClick={saveState}>{copied ? 'Link copied' : 'Copy a link to this state'}</Button>
             </div>
-            {copied && (
-              <div className="mt-2 text-[11px] text-emerald-300">
-                URL copied to clipboard.
-              </div>
-            )}
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Pattern library</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Pattern library</div>
+            <div className="game-tools">
               {Object.keys(PATTERNS).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setArmed(p === armedPattern ? null : p)}
-                  className={`px-2.5 py-2 text-xs rounded-lg border text-left ${armedPattern === p ? 'bg-fuchsia-500/25 border-fuchsia-400/50 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
-                >
-                  {p}
-                </button>
+                <Button key={p} variant={armedPattern === p ? 'tonal' : 'secondary'} aria-pressed={armedPattern === p} onClick={() => setArmed(p === armedPattern ? null : p)}>{p}</Button>
               ))}
             </div>
-            <p className="mt-2 text-[11px] text-ink-1/50 leading-relaxed">
-              Pick a pattern, then click the grid to stamp it at the cursor.
+            <p className="mt-2 text-sm text-ink-2">
+              Pick a pattern, then the place on the grid.
             </p>
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">About</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">About</div>
             Rule in play: <span className="text-amber-300">{lifeRule.name}</span> — B is the neighbour count that brings a cell to life, S the counts that keep it alive.
             Older colonies redden then turn fuchsia as their ages accrue.
           </div>
