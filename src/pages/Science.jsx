@@ -6,9 +6,9 @@
 //                             space station, as you scroll (effects/disintegrate)
 //   2. Live telemetry row   — 6 cards, polled every 30 s
 //   3. Category chips       — All · Imagery · Space Weather · Objects · Missions
-//   4. Module grid          — 11 GlassCard tiles with category dot, icon,
-//                             description, a Live / Catalog pill, and an
-//                             on-hover preview (APOD thumb, EPIC frame, ISS coords)
+//   4. Module grid          — 11 GlassCard tiles with a picture (CardPicture),
+//                             category dot, icon, description and a Live /
+//                             Catalog pill. APOD, EPIC and ISS show today's data
 //   5. Stats footer         — proxied API count, cache TTL, archive size
 //
 // All existing /science/:module sub-routes still work — module ids are
@@ -25,6 +25,7 @@ import { LuxeLoader } from '../components/loaders'
 import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
+import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import Disintegrate from '../components/effects/disintegrate'
@@ -312,7 +313,7 @@ const TelemetryRow = ({ t }) => {
 }
 
 /* ── Module card ─────────────────────────────────────────── */
-const ModuleCard = ({ m, preview }) => {
+const ModuleCard = ({ m, live }) => {
   const hue = CAT_HUES[m.cat] || 'var(--accent)'
 
   return (
@@ -322,28 +323,18 @@ const ModuleCard = ({ m, preview }) => {
       hue={hue}
       className="flex h-full min-w-0 flex-col"
     >
-      {/* Header tile — live telemetry frame when available, else a
-          typographic API tile tinted by the category hue. Always visible. */}
-      <div className="relative h-24 shrink-0 overflow-hidden border-b border-line bg-surface-2">
-        {preview || (
-          <>
-            <div
-              aria-hidden
-              className="absolute inset-0 pointer-events-none"
-              style={{ background: `radial-gradient(130% 100% at 85% -15%, color-mix(in srgb, ${hue} 22%, transparent), transparent 62%)` }}
-            />
-            <span aria-hidden className="absolute top-2.5 left-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-3">
-              ./{m.id}
-            </span>
-            <span aria-hidden className="absolute -bottom-3 -right-1 select-none font-mono text-[56px] font-bold leading-none tracking-tighter text-ink-3/20">
-              {m.api}
-            </span>
-          </>
+      {/* A stored picture of the feed; today's own image or position goes on top */}
+      <CardPicture id={`science/${m.id}`} hue={hue} live={live?.src} liveClass={live?.fit} className="border-b border-line">
+        {live?.text && (
+          <span data-theme="dark" className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium tabular-nums text-ink-1">
+            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
+            {live.text}
+          </span>
         )}
-      </div>
+      </CardPicture>
 
       <div className="p-4 sm:p-5 flex flex-col flex-1 min-w-0">
-        <div className="flex items-start gap-3">
+        <div className="mb-4 flex items-start gap-3">
           <div className="shrink-0 text-ink-3 transition-colors group-hover:text-ink-1">
             {ICONS[m.id]}
           </div>
@@ -385,33 +376,23 @@ const Science = () => {
     [filter]
   )
 
-  // Per-module hover preview thumbnails — pulled from the telemetry hook so
-  // we don't fire another N HTTP requests for hover states.
-  const previews = useMemo(() => {
+  // Today's image or position for three of the cards, taken from the telemetry
+  // above so the cards cost no extra API calls.
+  const live = useMemo(() => {
     const map = {}
-    if (t.apod.data?.media_type === 'image' && t.apod.data?.url) {
-      map.apod = (
-        <img
-          src={t.apod.data.url}
-          alt=""
-          className="w-full h-full object-cover"
-          loading="lazy"
-        />
-      )
-    }
+    if (t.apod.data?.media_type === 'image' && t.apod.data?.url) map.apod = { src: t.apod.data.url }
     const latestEpic = Array.isArray(t.epic.data) && t.epic.data[0]
     if (latestEpic?.image && latestEpic?.date) {
       const d = latestEpic.date.split(' ')[0].replace(/-/g, '/')
-      const src = `https://epic.gsfc.nasa.gov/archive/natural/${d}/thumbs/${latestEpic.image}.jpg`
-      map.epic = <img src={src} alt="" className="w-full h-full object-cover" loading="lazy" />
+      // The thumbs/ version is only 120 px wide, too blurry at this size
+      map.epic = {
+        src: `https://epic.gsfc.nasa.gov/archive/natural/${d}/jpg/${latestEpic.image}.jpg`,
+        fit: 'object-contain bg-black',
+      }
     }
     if (t.iss.data?.iss_position) {
       const p = t.iss.data.iss_position
-      map.satellites = (
-        <div className="w-full h-full bg-surface-2 flex items-center justify-center font-mono text-ink-2 text-xs">
-          {(+p.latitude).toFixed(3)}°, {(+p.longitude).toFixed(3)}°
-        </div>
-      )
+      map.satellites = { text: `ISS now at ${(+p.latitude).toFixed(1)}°, ${(+p.longitude).toFixed(1)}°` }
     }
     return map
   }, [t.apod.data, t.epic.data, t.iss.data])
@@ -456,7 +437,7 @@ const Science = () => {
         <div className="cv-auto-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {filtered.map((m, i) => (
             <Reveal key={m.id} delay={(i % 3) * 0.06} className="h-full">
-              <ModuleCard m={m} preview={previews[m.id]} />
+              <ModuleCard m={m} live={live[m.id]} />
             </Reveal>
           ))}
         </div>

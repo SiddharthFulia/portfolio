@@ -4,6 +4,7 @@ import useQueryState from '../hooks/useQueryState'
 import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
+import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CountUp from '../components/redesign/ui/CountUp'
 import LabCluster from '../components/effects/momentum/LabCluster'
@@ -77,8 +78,8 @@ const CATEGORIES = [
 ]
 
 /* ── Demo registry ──
- * Card thumbnails are typographic tiles (PreviewTile) tinted by the
- * category hue token — theme-safe, cheap, always renders. */
+ * Each card shows a picture of the running demo (CardPicture), looked up
+ * by id in data/cardPictures. A demo without one gets a tinted tile. */
 const DEMOS = [
   // Motion (6)
   { id: 'aurora',      cat: 'motion',       title: 'Aurora Borealis',       desc: 'Pure CSS aurora + starfield · blend-modes · zero JS.',           tags: ['CSS', 'Starfield', 'Blend'],           Comp: AuroraEffect       },
@@ -175,35 +176,6 @@ const DemoFrame = ({ demo, onClose }) => {
           <Comp />
           {Customizer && <Customizer />}
         </Suspense>
-      </div>
-    </div>
-  )
-}
-
-/* ── Preview tile (used as the card thumbnail) ──
- * Typographic/mono tile — hue comes from the category token so it
- * re-resolves on theme flips, never from a hardcoded gradient. */
-const PreviewTile = ({ demo }) => {
-  const cat = CATEGORIES.find(c => c.id === demo.cat)
-  const hue = cat?.hue || 'var(--accent)'
-  return (
-    <div className='relative w-full h-28 rounded-[12px] overflow-hidden border border-line bg-surface-2'>
-      <div
-        aria-hidden
-        className='absolute inset-0 pointer-events-none'
-        style={{ background: `radial-gradient(130% 100% at 85% -15%, color-mix(in srgb, ${hue} 24%, transparent), transparent 62%)` }}
-      />
-      <span aria-hidden className='absolute top-2.5 left-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-3'>
-        ./{demo.id}
-      </span>
-      <span aria-hidden className='absolute -bottom-4 -right-1 select-none font-mono text-[68px] font-bold leading-none tracking-tighter text-ink-3/20'>
-        {demo.id.slice(0, 2)}
-      </span>
-      <div className='absolute bottom-2 left-3 flex items-center gap-1.5'>
-        <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: hue }} />
-        <span className='text-[10px] font-mono text-ink-2 uppercase tracking-[0.18em]'>
-          {cat?.label}
-        </span>
       </div>
     </div>
   )
@@ -382,38 +354,46 @@ const Lab = () => {
                     type='button'
                     onClick={() => openDemo(d.id)}
                     hue={cat?.hue}
-                    className={`flex h-full w-full min-w-0 flex-col p-4 text-left ${
+                    className={`flex h-full w-full min-w-0 flex-col text-left ${
                       isOpen ? 'ring-1 ring-accent/60' : ''
                     }`}
                   >
-                    <PreviewTile demo={d} />
+                    <CardPicture id={`lab/${d.id}`} hue={cat?.hue} className='border-b border-line' />
 
-                    <h3 className='mt-4 text-ink-1 font-semibold text-[15px] leading-snug break-words'>
-                      {d.title}
-                    </h3>
-
-                    <p className='mt-1.5 text-ink-2 text-body leading-relaxed break-words'>
-                      {d.desc}
-                    </p>
-
-                    <div className='mt-4 flex items-center justify-between gap-3 pt-3 border-t border-line'>
-                      <div className='flex gap-1.5 flex-wrap min-w-0'>
-                        {CUSTOMIZERS[d.id] && (
-                          <span className='text-caption text-accent bg-accent/10 px-1.5 py-0.5 rounded-md border border-accent/30'>
-                            Export
-                          </span>
-                        )}
-                        {d.tags.slice(0, 2).map(t => (
-                          <span key={t} className='text-caption text-ink-3 bg-surface-2 px-1.5 py-0.5 rounded-md border border-line'>
-                            {t}
-                          </span>
-                        ))}
+                    <div className='flex w-full min-w-0 flex-1 flex-col p-4 sm:p-5'>
+                      <div className='flex items-baseline justify-between gap-3'>
+                        <h3 className='min-w-0 text-ink-1 font-semibold text-[15px] leading-snug break-words'>
+                          {d.title}
+                        </h3>
+                        <span className='inline-flex shrink-0 items-center gap-1.5 text-caption text-ink-3'>
+                          <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: cat?.hue }} />
+                          {cat?.label}
+                        </span>
                       </div>
-                      <span className={`shrink-0 text-xs font-semibold transition-colors ${
-                        isOpen ? 'text-accent' : 'text-ink-3 group-hover:text-ink-1'
-                      }`}>
-                        {isOpen ? 'Close ←' : 'Open →'}
-                      </span>
+
+                      <p className='mt-1.5 mb-4 text-ink-2 text-body leading-relaxed break-words'>
+                        {d.desc}
+                      </p>
+
+                      <div className='mt-auto flex items-center justify-between gap-3 pt-3 border-t border-line'>
+                        <div className='flex gap-1.5 flex-wrap min-w-0'>
+                          {CUSTOMIZERS[d.id] && (
+                            <span className='text-caption text-accent bg-accent/10 px-1.5 py-0.5 rounded-md border border-accent/30'>
+                              Export
+                            </span>
+                          )}
+                          {d.tags.slice(0, 2).map(t => (
+                            <span key={t} className='text-caption text-ink-3 bg-surface-2 px-1.5 py-0.5 rounded-md border border-line'>
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                        <span className={`shrink-0 text-xs font-semibold transition-colors ${
+                          isOpen ? 'text-accent' : 'text-ink-3 group-hover:text-ink-1'
+                        }`}>
+                          {isOpen ? 'Close ←' : 'Open →'}
+                        </span>
+                      </div>
                     </div>
                   </GlassCard>
                 </Reveal>

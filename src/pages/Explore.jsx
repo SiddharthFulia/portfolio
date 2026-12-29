@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
+import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import ModulePicker from '../components/effects/cylinder/ModulePicker'
 
@@ -40,26 +41,13 @@ const ModuleGrid = () => (
           hue={m.hue}
           className="flex h-full min-w-0 flex-col"
         >
-          {/* Typographic header tile tinted by the module hue */}
-          <div className="relative h-24 shrink-0 overflow-hidden border-b border-line bg-surface-2">
-            <div
-              aria-hidden
-              className="absolute inset-0 pointer-events-none"
-              style={{ background: `radial-gradient(130% 100% at 85% -15%, color-mix(in srgb, ${m.hue} 22%, transparent), transparent 62%)` }}
-            />
-            <span aria-hidden className="absolute top-2.5 left-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-3">
-              ./{m.id}
-            </span>
-            <span aria-hidden className="absolute -bottom-3 -right-1 select-none font-mono text-[56px] font-bold leading-none tracking-tighter text-ink-3/20">
-              {m.id.slice(0, 4)}
-            </span>
-            <span className="absolute bottom-2.5 left-3 text-ink-3 transition-colors group-hover:text-ink-1">{ICONS[m.id]}</span>
-          </div>
+          <CardPicture id={`explore/${m.id}`} hue={m.hue} className="border-b border-line" />
 
           <div className="flex flex-1 min-w-0 flex-col p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="text-[17px] font-semibold text-ink-1 break-words">{m.label}</h3>
-              <svg className="w-4 h-4 mt-1 shrink-0 text-ink-3 transition-colors group-hover:text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+            <div className="flex items-center gap-3">
+              <span className="shrink-0 text-ink-3 transition-colors group-hover:text-ink-1">{ICONS[m.id]}</span>
+              <h3 className="min-w-0 text-[17px] font-semibold text-ink-1 break-words">{m.label}</h3>
+              <svg className="w-4 h-4 ml-auto shrink-0 text-ink-3 transition-colors group-hover:text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
               </svg>
             </div>
