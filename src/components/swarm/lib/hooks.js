@@ -15,6 +15,17 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 /** True when movement should be skipped: the person asked for less, or the device is slow. */
 export const isCalm = () => getTier() === 'low' || reducedMotion.matches;
 
+/** Stays true for a moment after `on` ends, so what is leaving can leave gracefully. */
+export function useLinger(on, ms) {
+  const [held, setHeld] = useState(on);
+  useEffect(() => {
+    if (on) { setHeld(true); return undefined; }
+    const t = setTimeout(() => setHeld(false), ms);
+    return () => clearTimeout(t);
+  }, [on, ms]);
+  return on || (held && !isCalm());
+}
+
 /**
  * Text arrives in bursts; this lets it out evenly so reading feels smooth.
  * The further behind it is, the faster it goes, so it never lags the network.
@@ -27,12 +38,15 @@ export function usePacedText(target, live) {
 
   useEffect(() => {
     if (!live || isCalm()) return undefined;
-    const gap = getTier() === 'high' ? 30 : 46;   // ms between renders
+    const gap = getTier() === 'high' ? 36 : 50;   // ms between renders
     const step = (now) => {
       const behind = state.target.length - state.length;
       if (behind > 0 && now - state.at >= gap) {
         state.at = now;
         let next = state.length + Math.min(behind, Math.max(3, Math.ceil(behind * 0.28)));
+        // Up to the end of a word, so words arrive whole.
+        const space = state.target.slice(next, next + 24).search(/\s/);
+        if (space >= 0) next += space + 1;
         const code = state.target.charCodeAt(next - 1);
         if (code >= 0xd800 && code <= 0xdbff) next += 1;   // never cut an emoji in half
         state.length = next;
@@ -66,22 +80,26 @@ export function useStickToEnd(resetKey) {
   const scroller = useRef(null);
   const content = useRef(null);
   const [away, setAway] = useState(false);
-  const s = useRef({ held: true, top: 0, frame: 0, touching: false }).current;
+  const s = useRef({ held: true, top: 0, frame: 0, touching: false, at: 0 }).current;
 
   const glide = useCallback((jump) => {
     if (s.frame) return;
-    const step = () => {
+    const step = (now) => {
       s.frame = 0;
       const el = scroller.current;
       if (!el || !s.held || s.touching) return;
+      if (!jump && now - s.at < 7) { s.frame = requestAnimationFrame(step); return; }     // 120 steps a second are plenty
       const gap = el.scrollHeight - el.clientHeight - el.scrollTop;
       if (gap < 1) return;
       const far = jump || gap > el.clientHeight || isCalm();
-      el.scrollTop += far ? gap : Math.max(1, gap * 0.25);
+      // By time, not by frame: the same glide on a 60 Hz and a 240 Hz screen.
+      const passed = now - s.at < 64 ? now - s.at : 16;
+      s.at = now;
+      el.scrollTop += far ? gap : Math.max(1, gap * (1 - Math.exp(-passed / 58)));
       s.top = el.scrollTop;
       if (!far) s.frame = requestAnimationFrame(step);
     };
-    if (jump) step(); else s.frame = requestAnimationFrame(step);
+    if (jump) step(performance.now()); else s.frame = requestAnimationFrame(step);
   }, [s]);
 
   const toEnd = useCallback((jump) => { s.held = true; setAway(false); glide(jump); }, [s, glide]);

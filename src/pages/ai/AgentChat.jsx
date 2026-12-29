@@ -6,6 +6,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getWorkspaceKey, keyFromHash } from '../../api/swarm';
 import { notice } from '../../lib/notice';
 import { preloadMarkdown } from '../../components/swarm/Answer';
+import { warmUp as warmUpCord } from '../../components/swarm/cord/scene';
 import ChatList from '../../components/swarm/ChatList';
 import Composer from '../../components/swarm/Composer';
 import Dialog from '../../components/swarm/Dialog';
@@ -50,7 +51,7 @@ export default function AgentChat() {
   useEffect(() => enter(), []);
   useEffect(() => { openChat(chatId); }, [chatId]);
   useEffect(() => {
-    const warm = () => { preloadMarkdown(); loadPanel().catch(() => {}); };
+    const warm = () => { preloadMarkdown(); loadPanel().catch(() => {}); warmUpCord(app.current); };
     if (!window.requestIdleCallback) { const t = setTimeout(warm, 1200); return () => clearTimeout(t); }
     const idle = requestIdleCallback(warm, { timeout: 3000 });
     return () => cancelIdleCallback(idle);

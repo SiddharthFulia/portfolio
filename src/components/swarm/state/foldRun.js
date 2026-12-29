@@ -44,6 +44,9 @@ const upsert = (list, item, key) => {
   return next;
 };
 
+// A tool call is reported when it starts and again when it ends. `at` stays the start.
+const addCall = (list, call) => upsert(list, { ...call, at: list.find((t) => t.callId === call.callId)?.at ?? call.at }, 'callId');
+
 const patchAgent = (view, agentId, patch) => {
   const agent = view.agents[agentId];
   if (!agent) return view;
@@ -102,8 +105,8 @@ const HANDLERS = {
     const call = { callId: e.callId, tool: e.tool, label: e.label || e.tool, state: e.state, at: e.at ?? null };
     if (e.detail) call.detail = e.detail;
     if (e.links?.length) call.links = e.links;
-    if (e.id === 'lead') return { ...view, tools: upsert(view.tools, call, 'callId') };
-    return patchAgent(view, e.id, (a) => ({ tools: upsert(a.tools, call, 'callId') }));
+    if (e.id === 'lead') return { ...view, tools: addCall(view.tools, call) };
+    return patchAgent(view, e.id, (a) => ({ tools: addCall(a.tools, call) }));
   },
 
   'agent.done': (view, e) => patchAgent(view, e.id, (a) => ({

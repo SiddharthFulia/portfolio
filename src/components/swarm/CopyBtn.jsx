@@ -26,7 +26,7 @@ export default function CopyBtn({ text, label = 'Copy', done = 'Copied', compact
   const Icon = copied ? Check : link ? Link2 : Copy;
   if (compact) return <IconBtn label={copied ? done : label} icon={Icon} size={16} onClick={copy} {...rest} />;
   return (
-    <Button icon={<Icon size={16} aria-hidden="true" />} onClick={copy} {...rest}>
+    <Button icon={<Icon key={copied ? 'done' : 'copy'} size={rest.size === 'small' ? 14 : 16} strokeWidth={copied ? 2.25 : 1.75} className={copied ? 'sw-copied' : ''} aria-hidden="true" />} onClick={copy} {...rest} aria-label={copied ? done : rest['aria-label']}>
       {copied ? done : label}
     </Button>
   );

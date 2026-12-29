@@ -2,64 +2,23 @@ import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, LoaderCircle, Minus, X } from 'lucide-react';
 import { Button } from '../ui';
 import Answer from './Answer';
-import Lanes, { lanesOf } from './Lanes';
-import { toLocalTime, useNow } from './lib/clock';
-import { duration, hostOf, plural, safeLink } from './lib/format';
-import { isCalm } from './lib/hooks';
-import { specialist } from './specialists';
+import Cord from './cord/Cord';
+import RunGlyph, { lanesOf } from './cord/RunGlyph';
+import RunStatus, { Elapsed } from './RunStatus';
+import { duration, gist, hostOf, plural, safeLink } from './lib/format';
+import { specialist, strandHues } from './specialists';
 import { runStore } from './state/runs';
 import { useStore } from './state/tinyStore';
 
-export function Elapsed({ from }) {
-  const now = useNow(!!from);
-  return from ? <span className="sw-time">{duration(now - toLocalTime(from))}</span> : null;
-}
-
 const MARK = { done: Check, failed: X, stopped: Minus };
-
-function Badge({ agent }) {
-  const { icon: Icon, hue } = specialist(agent.specialist);
-  return <span className="sw-badge" style={{ '--h': hue }}><Icon size={15} strokeWidth={1.75} aria-hidden="true" /></span>;
-}
-
 const STATE_TEXT = { waiting: 'Starting', running: 'Working', done: 'Done', failed: "Couldn't finish", stopped: 'Stopped' };
 
-// What an agent is doing right now, in one line.
+// One line: what an agent is doing right now, and afterwards what it found.
 function doing(agent) {
+  if (agent.status === 'done') return gist(agent.output) || STATE_TEXT.done;
   if (agent.status !== 'running') return STATE_TEXT[agent.status];
-  const call = agent.tools.findLast ? agent.tools.findLast((t) => t.state === 'running') : [...agent.tools].reverse().find((t) => t.state === 'running');
+  const call = [...agent.tools].reverse().find((t) => t.state === 'running');
   return call ? call.label : agent.tools.length ? 'Reading the results' : 'Thinking';
-}
-
-function LiveCard({ store, id, index, picked, onPick, detailId }) {
-  const agent = useStore(store, (s) => s.agents[id]);
-  if (!agent) return null;
-  const Mark = MARK[agent.status];
-  return (
-    <Button
-      variant="subtle"
-      block
-      className="sw-card"
-      data-state={agent.status}
-      aria-expanded={picked}
-      aria-controls={picked ? detailId : undefined}
-      style={{ '--h': specialist(agent.specialist).hue, '--i': index }}
-      onClick={() => onPick(picked ? null : id)}
-    >
-      <span className="sw-card-in">
-        <Badge agent={agent} />
-        <span className="sw-card-name">{agent.name}</span>
-        <span className="sw-card-end">
-          {agent.status === 'running' ? <Elapsed from={agent.startedAt} />
-            : agent.ms != null && <span className="sw-time">{duration(agent.ms)}</span>}
-          {Mark && <Mark size={14} strokeWidth={2.25} aria-hidden="true" className="sw-mark" />}
-        </span>
-        <span className="sw-card-title">{agent.title || agent.goal}</span>
-        <span className="sw-card-doing">{doing(agent)}</span>
-        <span className="sw-card-bar" aria-hidden="true"><i /></span>
-      </span>
-    </Button>
-  );
 }
 
 const TOOL_MARK = { running: LoaderCircle, done: Check, failed: X };
@@ -105,112 +64,124 @@ function AgentDetail({ agent, id }) {
   );
 }
 
-function LiveWave({ store, wave, earlier }) {
-  const [picked, setPicked] = useState(null);
-  const detailId = useId();
-  const agent = useStore(store, (s) => (picked ? s.agents[picked] : null));
-  return (
-    <div className="sw-wave" data-earlier={earlier || undefined}>
-      <div className="sw-cards" data-count={wave.ids.length}>
-        {wave.ids.map((id, i) => (
-          <LiveCard key={id} store={store} id={id} index={i} picked={picked === id} onPick={setPicked} detailId={detailId} />
-        ))}
-      </div>
-      {agent && <AgentDetail agent={agent} id={detailId} />}
-    </div>
-  );
-}
-
-function FinishedRow({ agent, lane }) {
+// One specialist and its strand. The canvas draws on `.sw-string`; the row
+// itself is an ordinary button that opens what the specialist did.
+function Strand({ store, id, index, hue }) {
+  const agent = useStore(store, (s) => s.agents[id]);
   const [open, setOpen] = useState(false);
-  const id = useId();
-  const Mark = MARK[agent.status] || Check;
+  const detailId = useId();
+  if (!agent) return null;
+  const Mark = MARK[agent.status];
+  const Icon = specialist(agent.specialist).icon;
+  const now = doing(agent);
   return (
-    <li>
-      <Button variant="subtle" block className="sw-row" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)} data-state={agent.status}>
-        <span className="sw-row-in">
-          <Badge agent={agent} />
-          <span className="sw-row-text"><b>{agent.name}</b> <span>{agent.title || agent.goal}</span></span>
-          <span className="sw-row-lane" aria-hidden="true">
-            <i style={{ '--h': specialist(agent.specialist).hue, left: `${Math.min(97, lane.from * 100)}%`, width: `${Math.max(3, (lane.to - lane.from) * 100)}%` }} />
+    <li className="sw-strand" data-state={agent.status} style={{ '--h': hue, '--i': index }}>
+      <Button variant="subtle" block className="sw-strand-btn" aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={() => setOpen(!open)}>
+        <span className="sw-strand-in">
+          <span className="sw-strand-who"><Icon size={15} strokeWidth={1.75} aria-hidden="true" /><b>{agent.name}</b></span>
+          <span className="sw-strand-task">{agent.title || agent.goal}</span>
+          <span className="sw-strand-end">
+            {agent.status === 'running' ? <Elapsed from={agent.startedAt} />
+              : agent.ms != null && <span className="sw-time">{duration(agent.ms)}</span>}
+            {Mark && <Mark size={14} strokeWidth={2.25} role="img" aria-label={STATE_TEXT[agent.status]} className="sw-mark" />}
           </span>
-          <span className="sw-time">{agent.ms != null ? duration(agent.ms) : ''}</span>
-          <Mark size={14} strokeWidth={2.25} className="sw-mark" aria-label={STATE_TEXT[agent.status]} />
-          <ChevronDown size={16} aria-hidden="true" className="sw-chevron" />
+          <span className="sw-string" data-agent={id} aria-hidden="true" />
+          <span key={now} className="sw-strand-doing">{now}</span>
         </span>
       </Button>
-      {open && <AgentDetail agent={agent} id={id} />}
+      {open && <AgentDetail agent={agent} id={detailId} />}
     </li>
   );
 }
 
-function Finished({ store, elapsedMs, startOpen }) {
+const useHues = (store) => {
+  const waves = useStore(store, (s) => s.waves);
+  // A specialist's kind never changes once its wave has started.
+  return useMemo(() => strandHues(waves, store.get().agents), [waves, store]);
+};
+
+const Waves = ({ store, waves, hues }) => waves.map((w) => (
+  <ul key={w.wave} className="sw-wave">
+    {w.ids.map((id, i) => <Strand key={id} store={store} id={id} index={i} hue={hues.get(id)} />)}
+  </ul>
+));
+
+/**
+ * An answer being worked on: the cord, the specialists on it, and what the lead
+ * is doing. `leaving` winds it all back in while the answer begins below.
+ */
+export function Work({ runId, behindAnother, intro, leaving }) {
+  const store = runStore(runId);
+  const waves = useStore(store, (s) => s.waves);
+  const hues = useHues(store);
+  return (
+    <div className="sw-work" data-leaving={leaving || undefined} aria-hidden={leaving || undefined} inert={leaving ? '' : undefined}>
+      <Waves store={store} waves={waves} hues={hues} />
+      <RunStatus runId={runId} behindAnother={behindAnother} />
+      <Cord store={store} hues={hues} intro={intro} reel={leaving} />
+    </div>
+  );
+}
+
+const NONE = new Map();
+/** The same, small, below text that is already there: the lead looks something up. */
+export function WorkMore({ runId, behindAnother }) {
+  return (
+    <div className="sw-work" data-tail>
+      <RunStatus runId={runId} behindAnother={behindAnother} />
+      <Cord store={runStore(runId)} hues={NONE} kind="tail" />
+    </div>
+  );
+}
+
+/** Who worked on an answer: a small drawing of the run and one line. Opens into the whole thing. */
+export function Team({ runId, live, elapsedMs, startOpen = false }) {
+  const store = runStore(runId);
   const [open, setOpen] = useState(startOpen);
   const id = useId();
   const waves = useStore(store, (s) => s.waves);
   const agents = useStore(store, (s) => s.agents);
   const tools = useStore(store, (s) => s.tools);
   const usage = useStore(store, (s) => s.usage);
+  const hues = useHues(store);
   const team = useMemo(() => waves.flatMap((w) => w.ids.map((x) => agents[x])).filter(Boolean), [waves, agents]);
-  const lanes = useMemo(() => lanesOf(team), [team]);
+  const lanes = useMemo(() => lanesOf(team, hues), [team, hues]);
   const failed = team.filter((a) => a.status === 'failed').length;
-  const ms = usage?.ms ?? elapsedMs;
+  const ms = live ? null : usage?.ms ?? elapsedMs;
+
+  // Asked for from the foot of a long answer: go to where it opened.
+  const box = useRef(null);
+  useLayoutEffect(() => {
+    if (!startOpen || !box.current) return;
+    box.current.scrollIntoView({ block: 'start' });
+    box.current.querySelector('button').focus({ preventScroll: true });
+  }, [startOpen]);
+
+  if (!team.length) return null;
   return (
-    <div className="sw-finished">
+    <div ref={box} className="sw-team">
       <Button variant="subtle" className="sw-summary" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
         <span className="sw-summary-in">
-          <Lanes lanes={lanes} />
+          <RunGlyph lanes={lanes} />
           <span>
-            {plural(team.length, 'specialist')}{ms != null && <> · {duration(ms)}</>}
-            {failed > 0 && <> · {failed} couldn't finish</>}
+            {plural(team.length, 'specialist')} worked on this{ms ? ` for ${duration(ms)}` : ''}
+            {failed > 0 && `, ${failed} couldn't finish`}
           </span>
           <ChevronDown size={16} aria-hidden="true" className="sw-chevron" />
         </span>
       </Button>
       {open && (
-        <div id={id} className="sw-team">
-          <ul>{team.map((a, i) => <FinishedRow key={a.id} agent={a} lane={lanes[i]} />)}</ul>
+        <div id={id} className="sw-work" data-still>
+          <Waves store={store} waves={waves} hues={hues} />
           {tools.length > 0 && (
             <div className="sw-lead-tools">
-              <p>The lead agent also did this itself</p>
+              <p>The lead agent did this itself</p>
               <ToolList tools={tools} />
             </div>
           )}
+          <Cord store={store} hues={hues} kind="still" />
         </div>
       )}
-    </div>
-  );
-}
-
-/**
- * The specialists of one answer: cards while they work, one line afterwards.
- * Renders nothing when the lead answered alone.
- */
-export default function SwarmView({ runId, live, elapsedMs, startOpen = false }) {
-  const store = runStore(runId);
-  const waves = useStore(store, (s) => s.waves);
-  const box = useRef(null);
-  const was = useRef({ live, top: 0 });
-
-  // Cards fold into one line when the answer is done. What follows them glides
-  // to its new place instead of jumping. (The DOM still has the old layout here.)
-  const following = () => box.current?.nextElementSibling;
-  if (was.current.live && !live && box.current) was.current.top = following()?.getBoundingClientRect().top ?? 0;
-  useLayoutEffect(() => {
-    const folded = was.current.live && !live;
-    was.current.live = live;
-    const el = following();
-    if (!folded || !el || isCalm()) return;
-    const shift = was.current.top - el.getBoundingClientRect().top;
-    if (Math.abs(shift) > 2) el.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
-  }, [live]);
-
-  if (!waves.length) return null;
-  return (
-    <div ref={box} className="sw-swarm">
-      {live
-        ? waves.map((w, i) => <LiveWave key={w.wave} store={store} wave={w} earlier={i < waves.length - 1} />)
-        : <Finished store={store} elapsedMs={elapsedMs} startOpen={startOpen} />}
     </div>
   );
 }

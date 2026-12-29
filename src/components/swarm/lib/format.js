@@ -40,4 +40,10 @@ export const safeImage = (url) => (typeof url === 'string' && OUR_UPLOAD.test(ur
 
 export const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
 
+/** The first thing a specialist's report says, as plain words for one line. */
+export function gist(text) {
+  const line = (text || '').replace(/```[\s\S]*?(?:```|$)/g, '').split('\n').find((l) => /[a-z\d]/i.test(l) && !/^\s*[|#]/.test(l)) || '';
+  return line.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^\s*(?:[-*+>]|\d+[.)])\s+/, '').replace(/[*_`~]+/g, '').replace(/\s+/g, ' ').replace(/:$/, '').trim().slice(0, 220);
+}
+
 export const fileName = (title) => `${(title || 'document').replace(/[\\/:*?"<>|\n\r]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'document'}.md`;
