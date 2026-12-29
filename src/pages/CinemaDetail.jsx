@@ -235,6 +235,7 @@ export default function CinemaDetail() {
     backTo="/ai/video?tab=cinema"
     getStatus={getCinemaStatus}
     idKey="projectId"
+    workerOf={() => null}
     hideLogs
     renderOutput={(job) => <CinemaOutput job={job} />}
   />

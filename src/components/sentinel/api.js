@@ -37,10 +37,6 @@ export async function stopSession(id) {
   return unwrap(await post(`${ENDPOINTS.SENTINEL_SESSIONS}/${id}/stop`))
 }
 
-export async function fetchWorkerStatus() {
-  return unwrap(await get(ENDPOINTS.SENTINEL_STATUS))
-}
-
 export async function listRecordings(limit = 60, offset = 0) {
   const res = unwrap(await get(ENDPOINTS.SENTINEL_RECORDINGS, { limit, offset }))
   if (Array.isArray(res)) return res

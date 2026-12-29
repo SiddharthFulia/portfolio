@@ -7,6 +7,7 @@ import {
   XAxis, YAxis, Tooltip, CartesianGrid, Legend,
 } from 'recharts'
 import VaultGate from '../components/VaultGate'
+import { WorkerPulse } from '../components/ui'
 import DbExplorer from '../components/settings/DbExplorer'
 import KeepAliveTab from '../components/settings/KeepAliveTab'
 import AgentsTab from '../components/settings/AgentsTab'
@@ -1148,10 +1149,10 @@ function WorkersCard({ rows, loading }) {
                 </p>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-[10px] text-ink-2 font-mono">{fmtDate(w.lastSeenAt)}</p>
                 {w.status && (
-                  <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] uppercase tracking-wider">{w.status}</p>
+                  <WorkerPulse status={w.status === 'online' ? 'online' : 'offline'} source={w.role === 'local' ? 'local' : 'cloud'} />
                 )}
+                <p className="text-[10px] text-ink-2 font-mono mt-0.5">seen {fmtDate(w.lastSeenAt)}</p>
               </div>
             </div>
           ))}

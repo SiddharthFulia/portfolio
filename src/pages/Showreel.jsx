@@ -34,6 +34,7 @@ import {
   ArrowRightOutlined,
   RocketOutlined,
 } from "@ant-design/icons";
+import { WorkerPulse } from "../components/ui";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -206,7 +207,8 @@ export default function Showreel() {
             tonight. From a single image to a finished MP4, everything below
             is real production lanes — not a marketing reel.
           </p>
-          <div className="mt-12 flex flex-wrap items-center gap-4">
+          <WorkerPulse pill className="mt-8" />
+          <div className="mt-8 flex flex-wrap items-center gap-4">
             <button
               onClick={() => navigate("/ai/video")}
               className="group inline-flex items-center gap-2 px-6 py-3 min-h-[44px] rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold text-sm transition-[background-color]"

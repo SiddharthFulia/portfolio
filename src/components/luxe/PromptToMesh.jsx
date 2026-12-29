@@ -26,6 +26,7 @@ import { watchJob } from '../../lib/jobWatcher'
 import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import PromptHelper from '../PromptHelper'
 import useQueryState from '../../hooks/useQueryState'
+import { WorkerPulse, WorkerWait } from '../ui'
 import MeshViewerCanvas, {
   MATERIAL_MODES, ENV_PRESETS, BACKGROUND_PRESETS, CAMERA_VIEWS,
 } from './MeshViewerCanvas'
@@ -185,14 +186,12 @@ function Section({ title, eyebrow, children, collapsible = false, defaultOpen = 
 }
 
 // ── CanvasOverlay (idle / loading / error) ───────────────────────────
-function CanvasOverlay({ kind, progressMessage, elapsedMs, error }) {
+function CanvasOverlay({ kind, progressMessage, elapsedMs, error, status }) {
   if (kind === 'idle') {
     return (
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <div data-theme="dark" className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="flex flex-col items-center gap-3 text-center px-6">
-          <span className="luxe-card px-3 py-1 text-[11px] text-accent border border-amber-500/30">
-            5090 only
-          </span>
+          <WorkerPulse pill />
           <p className="text-sm text-ink-2 max-w-xs">
             Type a description on the right and hit Generate to spin up a
             real mesh on the GPU.
@@ -203,11 +202,11 @@ function CanvasOverlay({ kind, progressMessage, elapsedMs, error }) {
   }
   if (kind === 'loading') {
     return (
-      <div className="absolute inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center">
+      <div data-theme="dark" className="absolute inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-center px-6">
-          <div className="w-10 h-10 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+          <WorkerWait working={status === 'processing'} sign={progressMessage} />
           <p className="text-sm text-gray-200">
-            {progressMessage || 'Sampling latents · ~30-60s on 5090'}
+            {progressMessage || 'Usually takes 30 to 60 seconds.'}
           </p>
           {elapsedMs > 0 && (
             <p className="text-[11px] text-ink-3 font-mono">
@@ -524,6 +523,7 @@ export default function PromptToMesh({ presetGlbUrl = '', clearPreset } = {}) {
                 progressMessage={progressMessage}
                 elapsedMs={elapsedMs}
                 error={error}
+                status={status}
               />
 
               {/* ── Floating toolbar (top-right) ── */}

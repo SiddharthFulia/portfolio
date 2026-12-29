@@ -13,7 +13,7 @@ import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
 import { aiError } from '../lib/aiError'
 import { saveFile } from '../lib/saveFile'
-import { Button, Slider } from '../components/ui'
+import { Button, Slider, WorkerPulse, WorkerWait } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 
 const KINDS = [
@@ -405,6 +405,7 @@ export default function AudioStudio() {
           <p className="mt-3 text-[15px] text-ink-2 max-w-2xl leading-relaxed">
             Generate music, sound effects, or voice from text prompts. MusicGen + Stable Audio Open + Bark TTS, all on the 5090.
           </p>
+          <WorkerPulse pill className="mt-4" />
         </header>
 
         {/* Kind picker — 3D tilt cards. 4 kinds now (music/sfx/tts/stt) so
@@ -835,8 +836,14 @@ export default function AudioStudio() {
             </>
           ) : working ? (
             <div className="py-6 flex flex-col items-center gap-2">
-              <div className="w-8 h-8 rounded-full border-2 border-accent/30 border-t-accent motion-safe:animate-spin" />
-              <p className="text-accent text-sm font-semibold">{job?.status === 'processing' ? 'Generating audio…' : 'Queued'}</p>
+              {job?.jobId ? (
+                <WorkerWait working={job.status === 'processing'} sign={job.logs?.length} />
+              ) : (
+                <>
+                  <div className="w-8 h-8 rounded-full border-2 border-accent/30 border-t-accent motion-safe:animate-spin" />
+                  <p className="text-accent text-sm font-semibold">Sending…</p>
+                </>
+              )}
               {Array.isArray(job?.logs) && job.logs.length > 0 && (
                 <ul className="mt-3 w-full max-h-40 overflow-y-auto bg-surface-elevated rounded-lg p-2 space-y-0.5">
                   {job.logs.slice(-10).map((l, i) => (

@@ -8,7 +8,8 @@ import { submitCinema, listCinemaProjects, cinemaBulkAction, createCinemaRender,
 import PromptHelper from '../components/PromptHelper'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import StudioLibrary, { SelectCheckbox } from '../components/StudioLibrary'
-import { Button, Slider } from '../components/ui'
+import { Button, Slider, WorkerPulse } from '../components/ui'
+import { workerForProvider } from '../lib/workerStatus'
 import useQueryState from '../hooks/useQueryState'
 import { TOUCH } from '../components/aiVideo/touch'
 
@@ -698,6 +699,7 @@ function PlannedShotsPanel({ project, navigate, onShotsChange }) {
                 }`}>
                 <p className="text-xs font-semibold text-ink-1">{p.label}</p>
                 <p className="text-[11px] text-ink-2 mt-0.5">{p.blurb}</p>
+                {workerForProvider(p.id) && <WorkerPulse source={workerForProvider(p.id)} className="mt-1.5" />}
               </button>
             ))}
           </div>

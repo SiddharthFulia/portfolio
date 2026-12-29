@@ -11,13 +11,14 @@ import {
   ReloadOutlined,
   CheckCircleFilled,
   CloseCircleFilled,
-  LoadingOutlined,
   CopyOutlined,
 } from "@ant-design/icons";
 import { notice } from "../lib/notice";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
-import { Button } from "../components/ui";
+import { Button, WorkerPanel } from "../components/ui";
+import { useWorkerBusy } from "../hooks/useWorkerStatus";
+import { workerForProvider } from "../lib/workerStatus";
 import saveVideo from "../components/aiVideo/saveVideo";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
@@ -89,6 +90,9 @@ export default function RealismJob() {
   const status   = row?.status   || (lost ? "unavailable" : "queued");
   const isDone   = status === "completed" && !!videoUrl;
   const isFailed = status === "failed" || lost;
+  const active   = !isDone && !isFailed;
+  const worker   = workerForProvider(row?.provider) || "local";
+  useWorkerBusy(active && status === "processing", `${logs.length}${row?.progressMessage}`, worker);
 
   return (
     <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden">
@@ -134,22 +138,33 @@ export default function RealismJob() {
                      "ring-accent/40 bg-accent/10"
         }`}>
           <div className="flex items-center gap-3 flex-wrap">
-            <span className="text-2xl">
-              {isDone ? <CheckCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]" /> :
-               isFailed ? <CloseCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" /> :
-               <LoadingOutlined spin className="text-accent" />}
-            </span>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-ink-1">
-                {isDone ? "Render complete" : lost ? "Couldn’t open this render" : isFailed ? "Render failed" : `Worker · ${status}`}
-              </p>
-              <p className="text-xs text-ink-2 break-words">
-                {lost ? "The link may be old, or the job was deleted. Your finished renders are in the library."
-                  : isFailed ? (row?.error || "The worker reported no reason.")
-                  : isDone ? "Video ready below."
-                  : row?.progressMessage || row?.message || "Streaming live updates…"}
-              </p>
-            </div>
+            {active ? (
+              <WorkerPanel size="md" source={worker} className="flex-1"
+                online="Your render is in line and starts soon."
+                working="Your render is running. You can leave this page, it keeps going."
+                offline="Your render is saved and starts when it's back.">
+                {(row?.progressMessage || row?.message) && (
+                  <p className="mt-1 text-xs text-ink-2 break-words">{row.progressMessage || row.message}</p>
+                )}
+              </WorkerPanel>
+            ) : (
+              <>
+                <span className="text-2xl">
+                  {isDone ? <CheckCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]" />
+                    : <CloseCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-ink-1">
+                    {isDone ? "Render complete" : lost ? "Couldn’t open this render" : "Render failed"}
+                  </p>
+                  <p className="text-xs text-ink-2 break-words">
+                    {lost ? "The link may be old, or the job was deleted. Your finished renders are in the library."
+                      : isFailed ? (row?.error || "The worker reported no reason.")
+                      : "Video ready below."}
+                  </p>
+                </div>
+              </>
+            )}
             {entry && (
               <div className="text-[10px] text-ink-2 font-mono shrink-0 text-right">
                 {entry.model && <p>model · {entry.model}</p>}

@@ -48,7 +48,7 @@ import {
 import { useVault } from "../contexts/VaultContext";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
-import { Button } from "../components/ui";
+import { Button, WorkerPulse, WorkerWait } from "../components/ui";
 import saveVideo from "../components/aiVideo/saveVideo";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
@@ -160,7 +160,7 @@ export default function Realism() {
             } else if (row.status === "failed") {
               setStatus({ state: "failed", progressMessage: row.error || "Worker reported failure" });
             } else {
-              setStatus({ state: row.status || "processing", progressMessage: row.progressMessage || "Resumed — generating…" });
+              setStatus({ state: row.status || "processing", progressMessage: row.progressMessage || "Picked up where you left off." });
               beginPoll(top.jobId);
             }
           })
@@ -389,6 +389,7 @@ export default function Realism() {
                 <span className="w-1 h-1 rounded-full bg-accent-rose motion-safe:animate-pulse" />
                 Experimental · doesn’t touch AI Video
               </span>
+              <WorkerPulse pill />
             </div>
             <h1 className="font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
               Seedance-grade <span className="serif-accent text-grad">realism</span>
@@ -502,9 +503,13 @@ export default function Realism() {
                 ) : (
                   <div className="aspect-video bg-bg grid place-items-center text-center px-4">
                     <div>
-                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[11px] mb-3 font-mono uppercase tracking-[0.2em]">
-                        {status.state}
-                      </div>
+                      {status.state === "failed" || !jobId ? (
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[11px] mb-3 font-mono uppercase tracking-[0.2em]">
+                          {status.state}
+                        </div>
+                      ) : (
+                        <WorkerWait className="mb-3" working={status.state === "processing"} sign={`${logs.length}${status.progressMessage}`} />
+                      )}
                       <p className="text-sm text-ink-2">{status.progressMessage}</p>
                       {status.state !== "failed" && jobId && (
                         <button

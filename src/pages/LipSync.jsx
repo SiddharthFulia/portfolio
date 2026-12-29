@@ -9,7 +9,7 @@ import AudioRecorder from '../components/AudioRecorder'
 import CameraCapture from '../components/CameraCapture'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
-import { Button } from '../components/ui'
+import { Button, WorkerPulse, WorkerWait } from '../components/ui'
 import saveVideo from '../components/aiVideo/saveVideo'
 import { TOUCH } from '../components/aiVideo/touch'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -144,6 +144,7 @@ export default function LipSync() {
             mouth tracks the audio perfectly. Runs LatentSync on the 5090 — no
             cloud, no watermark.
           </p>
+          <WorkerPulse pill className="mt-4" />
         </header>
 
         {/* mb-8 (was mb-6) — gives the recorder button below the dropzone
@@ -263,11 +264,17 @@ export default function LipSync() {
             </>
           ) : working ? (
             <div className="py-6 flex flex-col items-center gap-2">
-              <div className="w-8 h-8 rounded-full border-2 border-accent-emerald/30 border-t-accent-emerald motion-safe:animate-spin" />
-              <p className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-sm font-semibold">{job?.status === 'processing' ? 'Generating lip-sync…' : 'Queued'}</p>
+              {job?.jobId ? (
+                <WorkerWait working={job.status === 'processing'} sign={job.logs?.length} />
+              ) : (
+                <>
+                  <div className="w-8 h-8 rounded-full border-2 border-accent-emerald/30 border-t-accent-emerald motion-safe:animate-spin" />
+                  <p className="text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] text-sm font-semibold">Sending…</p>
+                </>
+              )}
               {job?.jobId && (
                 <Link to={`/ai/video/lipsync/${encodeURIComponent(job.jobId)}`} className="inline-flex min-h-[44px] items-center text-xs text-ink-2 underline underline-offset-4">
-                  Open the job page, it keeps going if you leave
+                  Open the job page
                 </Link>
               )}
               {Array.isArray(job?.logs) && job.logs.length > 0 && (

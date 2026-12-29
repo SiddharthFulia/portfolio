@@ -10,7 +10,7 @@ import {
   CheckCircleOutlined, VideoCameraOutlined,
 } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
-import Button from '../ui/Button'
+import { Button, WorkerPanel, WorkerPulse } from '../ui'
 import LuxeLoader from '../loaders/LuxeLoader'
 import { notice } from '../../lib/notice'
 import { createSentinelSocket, createCanvasFeed } from '../../lib/sentinel'
@@ -197,6 +197,10 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
           <p className='text-xs text-ink-3 mt-1.5'>
             Uploads in 4MB chunks · the GPU decodes + annotates it live · everything becomes a replayable recording
           </p>
+          <WorkerPulse source='sentinel' className='wp-wrap mt-4' labels={{
+            online: '5090 online. Ready for your video.',
+            offline: "5090 offline. You can upload now and start when it's back.",
+          }} />
         </div>
       </Upload.Dragger>
     )
@@ -229,26 +233,21 @@ export default function UploadTab({ preset, budgetMs, detect, custom, faces, wor
       )}
 
       {phase === 'assembled' && (
-        <div className='glass-surface rounded-card p-5 space-y-3'>
-          <p className='text-sm text-ink-2'>
-            Upload complete — the GPU will decode it and stream back an annotated feed.
-          </p>
+        <div className='glass-surface rounded-card p-5 space-y-5'>
+          <WorkerPanel source='sentinel'
+            online='Your upload is ready. It decodes the video and streams it back with the detections drawn in.'
+            offline="Your upload is saved. The button unlocks when the 5090 is back, no need to reload." />
           <div className='flex flex-wrap items-center gap-3'>
             <Button
               variant='primary'
               onClick={start}
               disabled={!workerOnline}
               icon={<PlayCircleOutlined />}
-              className='min-h-[44px]'>
+              className='min-h-[44px] disabled:!opacity-40'>
               Start processing
             </Button>
             <Button onClick={resetAll} icon={<ReloadOutlined />} className='min-h-[44px]'>Pick another video</Button>
           </div>
-          {!workerOnline && (
-            <p className='text-[11px] text-rose-brand'>
-              The GPU worker is offline — processing can't start until it reconnects. Your upload is saved; try again in a bit.
-            </p>
-          )}
         </div>
       )}
 

@@ -26,7 +26,7 @@ import {
 import { uploadAndAnalyze, startRender, getRoomStatus, newRoomJobId } from "../api/room";
 import { watchJob } from "../lib/jobWatcher";
 import { saveFile } from "../lib/saveFile";
-import { Button } from "../components/ui";
+import { Button, WorkerPulse } from "../components/ui";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 
 // Curated furniture catalog — V2.1 uses these. V2.2 swaps for a live catalog
@@ -348,10 +348,7 @@ export default function RoomDesign() {
         {/* Heading */}
         <header className="mb-8 sm:mb-10">
           <div className="flex items-center gap-3 mb-3">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent-emerald/10 ring-1 ring-accent-emerald/30 text-ink-1">
-              <span className="w-1 h-1 rounded-full bg-accent-emerald motion-safe:animate-pulse" />
-              V2 · live · BE + worker wired
-            </span>
+            <WorkerPulse pill />
           </div>
           <h1 className="font-semibold tracking-tight text-4xl sm:text-5xl md:text-6xl text-ink-1">
             Show me your room.{" "}
@@ -692,6 +689,9 @@ function ControlPanel({ stage, file, pickedCount, onAnalyze, onRender, onReset }
             Compositing items into frames…
           </div>
         )}
+        {stage === "rendering" && (
+          <WorkerPulse className="wp-wrap px-1 py-1" labels={{ offline: "5090 offline. The render starts when it's back." }} />
+        )}
 
         <Button
           variant="ghost"
@@ -721,7 +721,7 @@ function LogStrip({ logs, stage }) {
         </p>
       </div>
       {tail.length === 0 ? (
-        <p className="text-[11px] text-ink-3 font-mono">waiting for first log line…</p>
+        <p className="text-[11px] text-ink-3 font-mono">Waiting for the first log line</p>
       ) : (
         <div className="space-y-1 max-h-[260px] overflow-y-auto pr-1">
           {tail.map((line, i) => {

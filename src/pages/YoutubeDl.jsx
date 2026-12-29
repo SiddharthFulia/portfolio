@@ -12,7 +12,8 @@ import { ytdlCreate, ytdlStatus, ytdlList, ytdlDelete, ytdlFileUrl } from '../ap
 import useQueryState from '../hooks/useQueryState'
 import { sseSupported, watchJobEvents, pollBeside } from '../lib/jobWatcher'
 import { notice } from '../lib/notice'
-import { Button } from '../components/ui'
+import { Button, WorkerPulse, WorkerWait } from '../components/ui'
+import { useWorkerBusy } from '../hooks/useWorkerStatus'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 
@@ -262,6 +263,8 @@ export default function YoutubeDl() {
     () => history.filter(j => trackedIds.includes(j.id) && (j.status === 'queued' || j.status === 'processing')),
     [history, trackedIds]
   )
+  const running = inFlightJobs.filter(j => j.worker === 'home' && j.status === 'processing')
+  useWorkerBusy(running.length > 0, running.map(j => j.progress).join())
   // Jobs the user submitted and that are ready to grab (cross-refresh).
   const readyJobs = useMemo(
     () => history.filter(j => trackedIds.includes(j.id) && j.status === 'completed' && j.hasFile),
@@ -416,6 +419,15 @@ export default function YoutubeDl() {
                   ? 'Queuing…'
                   : (<><DownloadOutlined /> {`Download as ${format.toUpperCase()}${format === 'mp4' ? ` · ${quality === 'best' ? 'best quality' : quality + 'p'}` : ` · ${quality} kbps`}`}</>)}
               </Button>
+              {worker === 'home' && (
+                <div className='flex justify-center'>
+                  <WorkerPulse className='wp-wrap' labels={{
+                    online: '5090 online. Your download starts right after you press the button.',
+                    busy: '5090 working. Your download is on its way.',
+                    offline: "5090 offline. Your download waits and starts when it's back.",
+                  }} />
+                </div>
+              )}
               {formError && <p role='alert' className='text-xs text-rose-brand text-center break-words'>{formError}</p>}
               <p className='text-[11px] text-ink-3 text-center inline-flex items-center justify-center gap-1.5 w-full'>
                 <LockOutlined aria-hidden /> File deletes from the server the moment you save it.
@@ -529,7 +541,7 @@ export default function YoutubeDl() {
                         className='!mb-0 !mt-2'
                       />
                       <div className='flex items-center justify-between mt-1.5 text-[10px] font-mono text-ink-3 tabular-nums'>
-                        <span>{j.status === 'queued' ? (j.worker === 'home' ? 'Waiting for the 5090 worker…' : 'Waiting for a free worker…') : `${j.progress || 0}%`}</span>
+                        <span>{j.status === 'queued' ? (j.worker === 'home' ? <WorkerWait inline className='font-sans' /> : 'Waiting for a free worker…') : `${j.progress || 0}%`}</span>
                         <button onClick={() => requestDelete(j)} className='min-h-[44px] sm:min-h-[28px] text-rose-brand/80 hover:text-rose-brand inline-flex items-center gap-1'>
                           <DeleteOutlined /> cancel
                         </button>

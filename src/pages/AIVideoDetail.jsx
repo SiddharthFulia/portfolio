@@ -2,6 +2,7 @@ import { Button } from '../components/ui'
 import { DownloadOutlined, LinkOutlined } from '@ant-design/icons'
 import JobDetailPage from '../components/JobDetailPage'
 import { getJobStatus } from '../api/ai'
+import { workerForProvider } from '../lib/workerStatus'
 import { notice } from '../lib/notice'
 import saveVideo from '../components/aiVideo/saveVideo'
 
@@ -62,6 +63,7 @@ export default function AIVideoDetail() {
     backTo="/ai/video"
     getStatus={getJobStatus}
     idKey="videoId"
+    workerOf={(job) => workerForProvider(job.provider)}
     renderOutput={(job) => <VideoOutput job={job} />}
   />
 }

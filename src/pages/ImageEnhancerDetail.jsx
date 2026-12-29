@@ -49,6 +49,7 @@ export default function ImageEnhancerDetail() {
     backTo="/ai/image"
     getStatus={getImageStatus}
     idKey="imageId"
+    workerOf={(job) => (job.engine === 'cloud' ? null : 'local')}
     renderOutput={(job) => <ImageOutput job={job} />}
   />
 }

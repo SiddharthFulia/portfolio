@@ -12,6 +12,7 @@ import { submitDeepfakeJob, getDeepfakeStatus, listDeepfakeJobs, fileToDataUrl }
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import { WorkerPulse, WorkerWait } from '../components/ui'
 import EmptyState from '../components/redesign/studio/EmptyState'
 
 // /deepfake — Vault-gated lane. Behind the same sid-vault-token gate as
@@ -187,6 +188,7 @@ function DeepfakeInner() {
             Personal-use lane. Face swap + unrestricted voice clone. Behind the
             Vault password — not exposed to public visitors.
           </p>
+          <WorkerPulse pill className="mt-4" />
         </header>
 
         {/* Tabs */}
@@ -359,10 +361,14 @@ function DeepfakeInner() {
             )
           ) : working ? (
             <div className="py-6 flex flex-col items-center gap-3">
-              <div className="w-8 h-8 rounded-full border-2 border-accent-rose/30 border-t-accent-rose motion-safe:animate-spin" />
-              <p className="text-accent-rose text-sm font-semibold">
-                {status === 'processing' ? 'Working on the 5090…' : 'Queued'}
-              </p>
+              {job?.jobId ? (
+                <WorkerWait working={status === 'processing'} sign={job.progressMessage} />
+              ) : (
+                <>
+                  <div className="w-8 h-8 rounded-full border-2 border-accent-rose/30 border-t-accent-rose motion-safe:animate-spin" />
+                  <p className="text-accent-rose text-sm font-semibold">Sending…</p>
+                </>
+              )}
               {job?.jobId && (
                 <div className="w-full">
                   <JobLogsAgentPlan lane="deepfake" jobId={job.jobId}

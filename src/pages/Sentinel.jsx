@@ -13,7 +13,9 @@ import useQueryState from '../hooks/useQueryState'
 import { useVault } from '../contexts/VaultContext'
 import { notice } from '../lib/notice'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
-import WorkerStatusPill from '../components/sentinel/WorkerStatusPill'
+import { WorkerPulse } from '../components/ui'
+import useWorkerStatus from '../hooks/useWorkerStatus'
+import { pushWorkerStatus } from '../lib/workerStatus'
 import PresetPicker from '../components/sentinel/PresetPicker'
 import UploadTab from '../components/sentinel/UploadTab'
 import LiveTab from '../components/sentinel/LiveTab'
@@ -21,7 +23,7 @@ import RecordingsTab from '../components/sentinel/RecordingsTab'
 import LiveStats from '../components/sentinel/LiveStats'
 import FaceEnrollment from '../components/sentinel/FaceEnrollment'
 import useSentinelFeed from '../components/sentinel/useSentinelFeed'
-import { fetchWorkerStatus, listFaces } from '../components/sentinel/api'
+import { listFaces } from '../components/sentinel/api'
 import { DEFAULT_DETECT, DEFAULT_BUDGET_MS, DEFAULT_CUSTOM } from '../components/sentinel/constants'
 
 export default function Sentinel() {
@@ -33,33 +35,15 @@ export default function Sentinel() {
   const [detect, setDetect] = useState(DEFAULT_DETECT)
   const [custom, setCustom] = useState(DEFAULT_CUSTOM)
 
-  // null until the first /status answer so the pill can show "checking"
-  // instead of flashing offline on load.
-  const [workerOnline, setWorkerOnline] = useState(null)
+  const workerOnline = useWorkerStatus('sentinel').status === 'online'
   const [sessionActive, setSessionActive] = useState(false)
   const [faces, setFaces] = useState([])
 
   const feed = useSentinelFeed()
 
-
-  // REST poll is the baseline; worker_status WS events (pushed up from
+  // The shared poll is the baseline; worker_status events (pushed up from
   // whichever tab holds an open socket) override it instantly.
-  useEffect(() => {
-    let alive = true
-    const poll = async () => {
-      try {
-        const res = await fetchWorkerStatus()
-        if (alive) setWorkerOnline(!!res?.workerOnline)
-      } catch {
-        if (alive) setWorkerOnline(false)
-      }
-    }
-    poll()
-    const id = setInterval(poll, 15000)
-    return () => { alive = false; clearInterval(id) }
-  }, [])
-
-  const onWorkerStatus = useCallback((online) => setWorkerOnline(online), [])
+  const onWorkerStatus = useCallback((online) => pushWorkerStatus('sentinel', online), [])
 
   const reloadFaces = useCallback(async () => {
     try {
@@ -92,7 +76,7 @@ export default function Sentinel() {
             <h1 className='text-h1 font-extrabold tracking-tight bg-gradient-to-r from-amber-300 via-rose-400 to-fuchsia-400 bg-clip-text text-transparent'>
               Sentinel
             </h1>
-            <WorkerStatusPill online={workerOnline} />
+            <WorkerPulse source='sentinel' pill busy={sessionActive} />
           </div>
           <p className='mt-3 text-sm text-ink-2 max-w-2xl'>
             Live video decode + detection on my RTX 5090 — people tracking, face recognition, fire alerts.
@@ -133,7 +117,7 @@ export default function Sentinel() {
             detect={detect}
             custom={custom}
             faces={faces}
-            workerOnline={!!workerOnline}
+            workerOnline={workerOnline}
             feed={feed}
             onSessionActive={setSessionActive}
             onWorkerStatus={onWorkerStatus}
@@ -147,7 +131,7 @@ export default function Sentinel() {
             detect={detect}
             custom={custom}
             faces={faces}
-            workerOnline={!!workerOnline}
+            workerOnline={workerOnline}
             feed={feed}
             onSessionActive={setSessionActive}
             onWorkerStatus={onWorkerStatus}

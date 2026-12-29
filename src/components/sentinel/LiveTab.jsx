@@ -14,7 +14,7 @@ import {
   LockOutlined, VideoCameraOutlined, StopOutlined, ReloadOutlined,
   CheckCircleOutlined, PlayCircleOutlined,
 } from '@ant-design/icons'
-import Button from '../ui/Button'
+import { Button, WorkerPanel } from '../ui'
 import LuxeLoader from '../loaders/LuxeLoader'
 import { notice } from '../../lib/notice'
 import { useVault } from '../../contexts/VaultContext'
@@ -281,25 +281,22 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
   if (phase === 'permission') {
     return (
       <div className='glass-surface rounded-card p-8 sm:p-10 text-center max-w-xl mx-auto'>
-        <VideoCameraOutlined aria-hidden className='text-3xl text-accent mb-3' />
         <h2 className='text-lg font-bold text-ink-1'>Go live from your camera</h2>
         <p className='text-sm text-ink-2 mt-2 max-w-md mx-auto'>
           1280×720 at 15fps streams to the RTX 5090; boxes, names and alerts come back in real time.
           Everything is recorded and replayable.
         </p>
+        <WorkerPanel source='sentinel' center className='mt-7'
+          online='Ready. Start your camera.'
+          offline="The camera can't start without it. This page notices when it's back, no need to reload." />
         <Button
           variant='primary'
           icon={<VideoCameraOutlined />}
           onClick={startCamera}
           disabled={!workerOnline}
-          className='mt-5 min-h-[44px]'>
+          className='mt-5 min-h-[44px] disabled:!opacity-40'>
           Start camera
         </Button>
-        {!workerOnline && (
-          <p className='text-[11px] text-rose-brand mt-3'>
-            The GPU worker is offline — live sessions need it connected. Check back shortly.
-          </p>
-        )}
       </div>
     )
   }

@@ -22,7 +22,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Modal, Progress } from 'antd'
 import { notice } from '../../lib/notice'
 import { DownloadOutlined } from '@ant-design/icons'
-import { Button } from '../ui'
+import { Button, WorkerPulse } from '../ui'
+import { useWorkerBusy } from '../../hooks/useWorkerStatus'
+import { workerForProvider } from '../../lib/workerStatus'
 import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import {
   generateVideo, getJobStatus, uploadSourceImage,
@@ -247,6 +249,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
           jobId: result.jobId,
           videoId: job.videoId || result.jobId,
           status:  job.status   || shotRow.status,
+          reported: true,   // from the server, not the guess made on mount
           videoUrl: job.videoUrl || shotRow.videoUrl || null,
           progressPercent: typeof job.progress === 'number' ? job.progress : shotRow.progressPercent,
           error: job.error || shotRow.error,
@@ -780,6 +783,9 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
     })
   }
 
+  const worker = workerForProvider(initialRender?.provider || 'optimized')
+  useWorkerBusy(shots.some(s => s.reported && s.status === 'processing'), shots.map(s => `${s.status}${s.progressPercent}`).join(), worker)
+
   if (!shotPrompts.length) return null
 
   const phaseMeta = PHASES[phase] || PHASES.idle
@@ -797,6 +803,9 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
           <p className="mt-1 text-xs text-fg-muted">
             Sequential chain — last frame of each shot becomes the first frame of the next.
           </p>
+          {worker && phase !== 'done' && (
+            <WorkerPulse source={worker} className="wp-wrap mt-2" labels={isRunning ? { offline: "5090 offline. The next shot starts when it's back." } : undefined} />
+          )}
         </div>
         <div className="flex items-center gap-2">
           <span className={`text-[11px] font-mono uppercase tracking-wider ${phaseMeta.tone}`}>

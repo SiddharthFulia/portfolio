@@ -15,7 +15,7 @@ import {
   FullscreenOutlined, GlobalOutlined, LockOutlined, PictureOutlined,
 } from '@ant-design/icons'
 import {
-  generateVideo, getJobStatus, getTodayVideo, getVideoProviders, listVideos, deleteVideo, videoBulkAction,
+  generateVideo, getJobStatus, getTodayVideo, listVideos, deleteVideo, videoBulkAction,
   uploadSourceImage, listJobs, listEnhancedImages,
 } from '../api/ai'
 import { getVaultToken } from '../components/VaultGate'
@@ -23,6 +23,9 @@ import { UploadOutlined } from '@ant-design/icons'
 import { DeleteOutlined } from '@ant-design/icons'
 import PromptHelper from '../components/PromptHelper'
 import useQueryState from '../hooks/useQueryState'
+import { useWorkerBusy } from '../hooks/useWorkerStatus'
+import { workerForProvider } from '../lib/workerStatus'
+import { WorkerPulse, WorkerPanel, WorkerWait } from '../components/ui'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
 import { ThinkingOrb } from 'thinking-orbs'
@@ -52,7 +55,7 @@ const PROVIDERS = [
   {
     id: 'worker',
     label: 'GPU Worker',
-    desc: 'ComfyUI on Lightning • offline for now',
+    desc: 'ComfyUI on Lightning',
     badge: 'Off',
     accent: 'from-accent-emerald to-accent-cyan',
     border: 'border-accent-emerald/60',
@@ -303,7 +306,7 @@ const logTone = (text) => {
   return 'text-ink-2'
 }
 
-const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
+const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause }) => {
   const [logsOpen, setLogsOpen] = useState(false)
   // Toggle between the classic flat log list and the AgentPlan tree view.
   // Default is 'plan' — same tree the deepfake / mesh / voice clones use,
@@ -353,16 +356,18 @@ const Skeleton = ({ jobId, status, job, paused = false, onTogglePause }) => {
     <div className="rounded-lg border border-line bg-surface-1/40 overflow-hidden">
       <div className="aspect-[9/16] sm:aspect-video bg-surface-2/60 flex items-center justify-center relative overflow-hidden">
         <div className="relative text-center space-y-3 px-6 max-w-sm w-full">
-          <div className="flex items-center justify-center">
-            <ThinkingOrb state={orbState} size={64} theme="auto" aria-label={`${copy.label} — ${orbState}`} />
-          </div>
-          <p className="text-ink-2 text-sm font-semibold">{copy.label}…</p>
-
-          {job?.progressMessage ? (
-            <p className="text-ink-2 text-xs leading-relaxed">{job.progressMessage}</p>
+          {worker && orbState === 'weaving' ? (
+            <WorkerWait source={worker} />
           ) : (
-            <p className="text-ink-3 text-xs">{copy.hint}</p>
+            <>
+              <div className="flex items-center justify-center">
+                <ThinkingOrb state={orbState} size={64} theme="auto" aria-label={`${copy.label} — ${orbState}`} />
+              </div>
+              <p className="text-ink-2 text-sm font-semibold">{copy.label}…</p>
+              {!job?.progressMessage && <p className="text-ink-3 text-xs">{copy.hint}</p>}
+            </>
           )}
+          {job?.progressMessage && <p className="text-ink-2 text-xs leading-relaxed">{job.progressMessage}</p>}
 
           {pct != null && (
             <>
@@ -570,11 +575,11 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   const [job, setJob] = useState(null)
   const [video, setVideo] = useState(null)
   const [error, setError] = useState(null)
-  const [workerOnline, setWorkerOnline] = useState(false)
-  const [localOnline, setLocalOnline] = useState(false)
   const [copied, setCopied] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [logsPaused, setLogsPaused] = useState(false)
+  const jobWorker = workerForProvider(job?.provider || provider)
+  useWorkerBusy(loading && job?.status === 'processing', `${job?.logs?.length}${job?.progressMessage}`, jobWorker)
   const pollTimer = useRef(null)
   // Ref mirrors logsPaused so the setInterval closure reads fresh state
   // without needing to recreate the timer when the user toggles.
@@ -652,12 +657,6 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   }
 
   useEffect(() => {
-    getVideoProviders().then(({ data }) => {
-      if (!data) return
-      setWorkerOnline(!!(data.workers?.worker?.online ?? data.workerOnline))
-      setLocalOnline(!!data.workers?.local?.online)
-    })
-
     // Resume an in-flight job after a page refresh. If the BE has it as
     // queued/processing → reattach the spinner + start polling. If it already
     // completed → show the finished video. If failed → surface the error.
@@ -837,7 +836,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {PROVIDERS.map(p => {
               const active = provider === p.id
-              const isOnline = p.id === 'worker' ? workerOnline : p.id === 'local' ? localOnline : null
+              const gpu = workerForProvider(p.id)
               return (
                 <button key={p.id} onClick={() => { if (p.disabled) return; setProvider(p.id) }} type="button"
                   aria-pressed={active}
@@ -856,20 +855,13 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                     </div>
                   )}
                   <div className="relative flex items-start justify-between gap-1 mb-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className={`text-sm font-bold ${active ? 'text-ink-1' : 'text-ink-2'}`}>{p.label}</span>
-                      {isOnline === true && (
-                        <span title="Worker online" className="w-1.5 h-1.5 rounded-full bg-accent-emerald motion-safe:animate-pulse" />
-                      )}
-                      {isOnline === false && (
-                        <span title="Worker offline" className="w-1.5 h-1.5 rounded-full bg-gray-600" />
-                      )}
-                    </div>
+                    <span className={`text-sm font-bold ${active ? 'text-ink-1' : 'text-ink-2'}`}>{p.label}</span>
                     <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-lg bg-accent/10 border border-accent/40 text-accent whitespace-nowrap">
                       {p.badge}
                     </span>
                   </div>
                   <p className={`relative text-[11px] leading-snug ${active ? 'text-ink-2' : 'text-ink-3'}`}>{p.desc}</p>
+                  {gpu && <WorkerPulse source={gpu} className="mt-2.5" />}
                 </button>
               )
             })}
@@ -1167,28 +1159,17 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           {loading ? 'Generating…' : 'Generate Video'}
         </Button>
 
-        <div className="relative overflow-hidden rounded-lg border border-accent/25 bg-accent/8">
-          <div className="relative p-3.5 flex items-start gap-3">
-            <div className="shrink-0 mt-0.5 w-7 h-7 rounded-lg bg-accent flex items-center justify-center">
-              <ThunderboltOutlined className="text-accent-ink text-xs" />
-            </div>
-            <div className="text-[11px] leading-relaxed">
-              <p className="mb-0.5">
-                <span className="font-semibold text-accent tracking-wide">
-                  Studio Max
-                </span>
-                <span className="text-ink-3"> · the personal lane</span>
-              </p>
-              <p className="text-ink-2">
-                A real RTX 5090 in Siddharth's home studio — it picks jobs off the queue the moment they land. Renders the same workflows that ship in ComfyUI's official examples — LTX, Wan, Hunyuan, Mochi, SVD —
-                with thermal-managed power capping and progress streamed live to this page.
-              </p>
-              <p className="text-[10px] text-ink-3 mt-1 flex flex-wrap gap-x-2 gap-y-0.5">
-                <span>· status dot on each card shows live availability</span>
-                <span>· capped at {`${import.meta.env.VITE_GPU_POWER_LIMIT_W || 525}W`} for cool-running stability</span>
-              </p>
-            </div>
-          </div>
+        <div className="rounded-lg border border-line bg-surface-1/60 p-4">
+          <WorkerPanel size="md"
+            online="It picks up a video the moment you send it."
+            working="It is on a job now. A new video starts after it."
+            offline="You can still send a video. It waits in line and starts when the 5090 is back. ZSky doesn't need it." />
+          <p className="mt-3 text-[12px] leading-relaxed text-ink-2">
+            Studio Turbo and Studio Max run on a real RTX 5090 in Siddharth's home studio, with the
+            workflows from ComfyUI's official examples: LTX, Wan, Hunyuan, Mochi and SVD. It is capped
+            at {`${import.meta.env.VITE_GPU_POWER_LIMIT_W || 525}W`} to stay cool, and its progress
+            streams to this page.
+          </p>
         </div>
       </div>
 
@@ -1198,6 +1179,7 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
           {loading && (
             <div className="space-y-3">
               <Skeleton
+                worker={jobWorker}
                 jobId={job?.jobId || job?.videoId}
                 job={job}
                 status={

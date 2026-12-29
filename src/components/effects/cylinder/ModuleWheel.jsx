@@ -45,8 +45,7 @@ const Card = memo(function Card({ module: m, index, isFront, phone }) {
           <p className="mt-1 text-[15px] leading-normal text-ink-2">{m.desc}</p>
         </div>
         <div className="drum-cap drum-cap-side font-mono text-caption text-ink-2">
-          <span aria-hidden="true" className="block leading-[1.6rem]">./{m.id}</span>
-          <span className="mt-1 flex items-center justify-end gap-2">
+          <span className="flex items-center justify-end gap-2 leading-[1.6rem]">
             <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: m.hue }} />
             Live module
           </span>

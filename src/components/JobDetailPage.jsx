@@ -9,6 +9,7 @@ import {
   CheckCircleOutlined, CloseCircleOutlined,
 } from '@ant-design/icons'
 import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
+import { WorkerWait } from './ui'
 
 // Shared detail page for any single job/asset in the studio stack. URL pattern:
 //   <tool>/:id    →  /ai/video/<videoId>, /ai/image/<imageId>, /ai/audio/<jobId>,
@@ -31,6 +32,7 @@ import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
 //   getStatus    — async (id) => { data, error }; returns the job row
 //   renderOutput — (job) => JSX; lane-specific completed/output card
 //   renderError? — optional (job) => JSX for failed jobs (default: generic)
+//   workerOf?    — (job) => 'local' | 'cloud' | null; which GPU runs it (default: the 5090)
 //   idKey        — id field on the job ('videoId' | 'jobId' | 'imageId' | 'projectId')
 
 // Status tones — token layer only (semantic accent scale), so the chip
@@ -79,6 +81,7 @@ const fmtSec = (s) => {
 export default function JobDetailPage({
   lane, title, accentClass, backTo,
   getStatus, renderOutput, renderError, idKey = 'jobId',
+  workerOf = () => 'local',
   // hideLogs — for lanes whose logs live in a separate stream (e.g.
   // Cinema, where logs are tagged by cinemaRenderId, not the project's
   // own jobId). The renderOutput callback can show its own log panel
@@ -156,6 +159,7 @@ export default function JobDetailPage({
   const status = job?.status || (error ? 'failed' : 'queued')
   const missing = !job && error === 'Job not found'
   const tone = TONE_COLORS[status] || TONE_COLORS.queued
+  const worker = job && !error ? workerOf(job) : null
 
   // Progress math
   const startedAt = job?.startedAt ? new Date(job.startedAt).getTime() : null
@@ -227,15 +231,22 @@ export default function JobDetailPage({
           )}
           {(status === 'queued' || status === 'processing') && (
             <div className="rounded-card border-2 border-dashed border-line-strong py-12 flex flex-col items-center gap-2">
-              <div className="w-12 h-12 rounded-full border-2 border-accent/30 border-t-accent motion-safe:animate-spin" />
-              <p className="text-sm text-ink-2 font-semibold">
-                {status === 'processing' ? 'Generating…' : 'Queued…'}
-              </p>
-              <p className="text-[11px] text-ink-3 max-w-sm text-center px-4 leading-relaxed">
-                {error
-                  ? `Live updates stopped: ${error}. Reload the page to check again.`
-                  : 'This page survives refreshes — close the tab and come back any time. The worker keeps rendering even if you leave.'}
-              </p>
+              {worker ? (
+                <WorkerWait size="lg" source={worker} className="px-4"
+                  working={status === 'processing'} sign={`${allLogs.length}${job.progressMessage}`} />
+              ) : (
+                <>
+                  <div className="w-12 h-12 rounded-full border-2 border-accent/30 border-t-accent motion-safe:animate-spin" />
+                  <p className="text-sm text-ink-2 font-semibold">
+                    {status === 'processing' ? 'Generating…' : job ? 'Queued…' : 'Loading…'}
+                  </p>
+                  <p className="text-[11px] text-ink-3 max-w-sm text-center px-4 leading-relaxed">
+                    {error
+                      ? `Live updates stopped: ${error}. Reload the page to check again.`
+                      : 'This page survives refreshes — close the tab and come back any time. The worker keeps rendering even if you leave.'}
+                  </p>
+                </>
+              )}
             </div>
           )}
         </section>

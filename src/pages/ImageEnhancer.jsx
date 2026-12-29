@@ -22,7 +22,8 @@ import { watchJob } from '../lib/jobWatcher'
 import { saveFile } from '../lib/saveFile'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import EmptyState from '../components/redesign/studio/EmptyState'
-import { Button } from '../components/ui'
+import { Button, WorkerPulse, WorkerWait } from '../components/ui'
+import { useWorkerBusy } from '../hooks/useWorkerStatus'
 
 // localStorage key — persists the in-flight enhancement across refreshes
 const INFLIGHT_KEY = 'sid-imgenh-inflight'
@@ -578,7 +579,7 @@ export default function ImageEnhancer() {
   const [error, setError] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const pollTimer = useRef(null)
-
+  useWorkerBusy(working && job?.engine !== 'cloud' && job?.status === 'processing', `${job?.logs?.length}${job?.progressMessage}`)
 
   // When the user picks a different Atelier workflow, hydrate its defaults
   // into the tuning sliders. They can still tweak afterwards.
@@ -796,18 +797,18 @@ export default function ImageEnhancer() {
             <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-1 border border-line">
               {[
                 // { id: 'cloud',   label: 'Cloud',   icon: <CloudOutlined />,   sub: 'Gemini · 10-15s' },
-                { id: 'atelier', label: 'Atelier', icon: <DesktopOutlined />, sub: `5090 local · ${ATELIER_WORKFLOWS.length} workflows` },
+                { id: 'atelier', label: 'Atelier', icon: <WorkerPulse />, sub: `${ATELIER_WORKFLOWS.length} workflows` },
               ].map(opt => (
                 <button key={opt.id} onClick={() => setEngine(opt.id)}
                   disabled={working}
-                  className={`max-sm:min-h-[44px] flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs transition-colors ${
+                  className={`max-sm:min-h-[44px] flex items-center gap-2.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs transition-colors ${
                     engine === opt.id
                       ? 'bg-accent-cyan/15 text-ink-1 border border-accent-cyan/40'
                       : 'text-ink-2 hover:text-ink-1'
                   } ${working ? 'opacity-50 cursor-not-allowed' : ''}`}>
-                  {opt.icon}
                   <span className="font-semibold">{opt.label}</span>
-                  <span className="hidden sm:inline text-[9px] opacity-60">{opt.sub}</span>
+                  <span className="hidden sm:inline text-[11px] text-ink-2">{opt.sub}</span>
+                  {opt.icon}
                 </button>
               ))}
             </div>
@@ -1211,6 +1212,7 @@ function GenerateSection({
   familyFilter: familyFilterProp = 'all',
   setFamilyFilter,
 }) {
+  const onWorker = !!job && job.engine !== 'cloud'
   // Toggle between the flat in-page log tail and the AgentPlan tree view.
   // Local to this section — nothing else on the page reads it.
   const [logsView, setLogsView] = useState('flat')
@@ -1379,20 +1381,14 @@ function GenerateSection({
             ) : working ? (
               <div className="flex-1 flex flex-col gap-2 py-4">
                 <div className="flex items-center gap-3 px-2">
-                  <div className={`w-8 h-8 rounded-full border-2 shrink-0 motion-safe:animate-spin ${
-                    status === 'processing'
-                      ? 'border-accent-cyan/30 border-t-accent-cyan'
-                      : 'border-accent/30 border-t-accent'
-                  }`} />
+                  {!onWorker && (
+                    <div className="w-8 h-8 rounded-full border-2 shrink-0 motion-safe:animate-spin border-accent/30 border-t-accent" />
+                  )}
                   <div className="flex-1">
                     <p className="text-xs font-semibold flex items-center gap-1.5">
-                      {status === 'queued' ? (
-                        <><span className="w-1.5 h-1.5 rounded-full bg-accent motion-safe:animate-pulse" /><span className="text-accent">Queued</span><span className="text-ink-3 font-normal">— waiting for worker</span></>
-                      ) : status === 'processing' ? (
-                        <><span className="w-1.5 h-1.5 rounded-full bg-accent-cyan motion-safe:animate-pulse" /><span className="text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">Processing</span><span className="text-ink-3 font-normal">— on the 5090</span></>
-                      ) : (
-                        <span className="text-ink-2">Enhancing…</span>
-                      )}
+                      {onWorker ? <WorkerWait inline working={status === 'processing'} sign={job?.logs?.length} />
+                        : status === 'queued' ? <span className="text-accent">Queued</span>
+                        : <span className="text-ink-2">Enhancing…</span>}
                     </p>
                     {job?.imageId && <p className="text-[9px] text-ink-3 font-mono break-all">{job.imageId}</p>}
                   </div>

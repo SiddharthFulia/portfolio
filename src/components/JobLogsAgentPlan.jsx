@@ -233,14 +233,14 @@ export default function JobLogsAgentPlan({
   // empty group titles and the user thinks the polling is broken.
   const noLogsYet = logs.length === 0 && !error
   const waitingLabel = status === 'queued'
-    ? '⏳ Queued — waiting for worker to pick this up…'
+    ? 'Waiting in line. The log starts when the job does.'
     : status === 'processing'
-    ? '🟢 Worker active — first log line incoming…'
+    ? 'Started. The first log line is on its way.'
     : status === 'completed'
-    ? '✓ Completed (no logs were captured for this job)'
+    ? 'Done. No log was kept for this job.'
     : status === 'failed'
-    ? '✗ Failed'
-    : 'Listening for events…'
+    ? 'Failed'
+    : 'Waiting for the first log line'
 
   return (
     <div className="rounded-xl border border-line bg-surface-elevated overflow-hidden">
@@ -253,7 +253,7 @@ export default function JobLogsAgentPlan({
             <p className="text-xs text-rose-400 mt-1">{error}</p>
           )}
           {noLogsYet && !progressMessage && !error && (
-            <p className="text-xs text-cyan-200 font-mono">{waitingLabel}</p>
+            <p className="text-xs text-ink-2">{waitingLabel}</p>
           )}
         </div>
       )}
