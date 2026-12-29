@@ -151,10 +151,9 @@ export function Dialog({ open, onClose, title, children, footer, wide, className
   useLayoutEffect(() => {
     const el = ref.current;
     if (open && el && !el.open) {
-      const asked = el.contains(document.activeElement) ? document.activeElement : null;   // a field with autoFocus
       el.showModal();
-      // Otherwise the browser would pick the close button.
-      (asked || document.getElementById(titleId))?.focus({ preventScroll: true });
+      // Left alone, the browser would pick the close button.
+      (el.querySelector('[data-first]') || document.getElementById(titleId))?.focus({ preventScroll: true });
     }
     if (!open && el?.open) el.close();
   }, [open, mounted, titleId]);
@@ -197,7 +196,7 @@ export function Confirm({ open, onClose, title, children, action = 'Delete', onC
     try { await onConfirm(); close(); } catch (err) { setError(err.message); } finally { setBusy(false); }
   };
   return (
-    <Dialog open={open} onClose={close} title={title} footer={<><Button onClick={close} autoFocus>Cancel</Button><Button variant={danger ? 'danger' : 'primary'} loading={busy} onClick={go}>{action}</Button></>}>
+    <Dialog open={open} onClose={close} title={title} footer={<><Button onClick={close} data-first>Cancel</Button><Button variant={danger ? 'danger' : 'primary'} loading={busy} onClick={go}>{action}</Button></>}>
       <div className="ed-prose">{children}</div>
       {error && <p role="alert" className="ed-error">{error}</p>}
     </Dialog>

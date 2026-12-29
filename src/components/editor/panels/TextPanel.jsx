@@ -103,7 +103,7 @@ export function CaptionsPanel() {
         </>
       )}>
         <label className="ed-field"><span>The text is cut into short lines and spread from the playhead to the end. Move the lines afterwards to fit the speech.</span>
-          <textarea rows={8} value={paste || ''} onChange={(e) => setPaste(e.target.value)} autoFocus />
+          <textarea rows={8} value={paste || ''} onChange={(e) => setPaste(e.target.value)} data-first />
         </label>
       </Dialog>
     </>

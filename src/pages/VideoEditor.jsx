@@ -180,7 +180,7 @@ function Rename({ open, project, onClose, onSave }) {
   };
   return (
     <Dialog open={open} onClose={onClose} title="Rename" footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" loading={busy} disabled={!name.trim()} onClick={save}>Save</Button></>}>
-      <input className="ed-words" value={name} maxLength={120} aria-label="Name of the project" autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} />
+      <input className="ed-words" value={name} maxLength={120} aria-label="Name of the project" data-first onFocus={(e) => e.target.select()} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} />
       {error && <p className="ed-error mt-3" role="alert">{error}</p>}
     </Dialog>
   );

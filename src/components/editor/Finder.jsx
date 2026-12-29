@@ -33,7 +33,7 @@ export function Finder({ open, onClose }) {
       <label className="ed-finder-field">
         <Search size={18} aria-hidden="true" />
         <input
-          type="text" autoFocus value={query} placeholder="What do you want to do?" aria-label="Find a tool" role="combobox" aria-expanded="true" aria-controls="ed-found" aria-activedescendant={found[active] && `found-${found[active].id}`}
+          type="text" data-first value={query} placeholder="What do you want to do?" aria-label="Find a tool" role="combobox" aria-expanded="true" aria-controls="ed-found" aria-activedescendant={found[active] && `found-${found[active].id}`}
           onChange={(e) => { setQuery(e.target.value); setAt(0); }}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown') { e.preventDefault(); setAt((active + 1) % Math.max(1, found.length)); }
