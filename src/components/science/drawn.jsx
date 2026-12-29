@@ -81,17 +81,26 @@ export const DrawnPlan = memo(function DrawnPlan({ name = '', words }) {
   )
 })
 
-/** A place from above, out of the still map of the Earth on our own server, with a line every five degrees. */
+const degrees = (n, [plus, minus]) => (n % 180 === 0 ? `${Math.abs(n)}°` : `${Math.abs(n)}° ${n > 0 ? plus : minus}`)
+const lngOf = (n) => ((((n + 180) % 360) + 360) % 360) - 180
+
+/** A chart of a place: our own still map of the Earth under a line every five degrees, with its numbers. */
 export function DrawnGround({ at: [lng, lat], span = 30 }) {
   const left = lng + 180 - span / 2
   const top = 90 - lat - span / 2
-  const lines = Array.from({ length: Math.ceil(span / 5) + 1 }, (_, i) => i * 5)
-  const grid = lines.map((n) => `M${Math.floor(left / 5) * 5 + n} ${top}v${span}M${left} ${Math.floor(top / 5) * 5 + n}h${span}`).join('')
+  const from = (n) => Array.from({ length: Math.floor((n + span) / 5) - Math.ceil(n / 5) + 1 }, (_, i) => (Math.ceil(n / 5) + i) * 5)
+  const xs = from(left)
+  const ys = from(top)
+  const small = span * 0.03
   return (
     <svg viewBox={`${left} ${top} ${span} ${span}`} {...fill} style={{ background: '#0b2036' }}>
       {[0, left < 0 ? -360 : 360].map((x) => <image key={x} href="/media/earth/day-2048.webp" x={x} y="0" width="360" height="180" />)}
       <rect x={left} y={top} width={span} height={span} fill="#2f74b5" opacity=".2" />
-      <path d={grid} fill="none" stroke="#cfe6ff" strokeWidth="1" opacity=".3" vectorEffect="non-scaling-stroke" />
+      <path d={xs.map((x) => `M${x} ${top}v${span}`).join('') + ys.map((y) => `M${left} ${y}h${span}`).join('')} fill="none" stroke="#cfe6ff" strokeWidth="1" opacity=".3" vectorEffect="non-scaling-stroke" />
+      <g fill="#e6f2ff" fontSize={small} style={{ fontVariantNumeric: 'tabular-nums' }}>
+        {xs.filter((x) => x < left + span * 0.82).map((x) => <text key={`x${x}`} x={x + small * 0.4} y={90 - lat - span * 0.26}>{degrees(lngOf(x - 180), 'EW')}</text>)}
+        {ys.filter((y) => Math.abs(y - 90 + lat) < span * 0.29).map((y) => <text key={`y${y}`} x={left + span * 0.03} y={y - small * 0.4}>{degrees(90 - y, 'NS')}</text>)}
+      </g>
     </svg>
   )
 }
