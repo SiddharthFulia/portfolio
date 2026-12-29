@@ -6,7 +6,7 @@
 //   filters  50 effects that follow the fingertip or a gesture
 //   laser    the standalone page public/laserhands.html
 // Until a camera runs, HandSample shows every mode on a known picture.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { VideoCameraOutlined, DownloadOutlined, ReloadOutlined, SwapOutlined, FullscreenOutlined } from '@ant-design/icons'
 import { Button, Slider } from '../components/ui'
@@ -107,8 +107,10 @@ export default function HandTracking() {
   // Canvas overlay palette — resolved from design tokens once, then
   // re-resolved whenever the site theme flips (canvas can't read CSS
   // vars natively, and per-frame getComputedStyle would be too slow).
+  // A layout effect: the example hand below draws in an effect of its own,
+  // and those of children run first.
   const paletteRef = useRef(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const resolve = () => {
       paletteRef.current = {
         joint:  cssVar('--accent'),                                   // landmark dots
