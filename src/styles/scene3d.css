@@ -1,0 +1,55 @@
+/* The 3D page: scenes from words, models from the 5090, your own files. */
+
+/* ── The line you ask in ───────────────────────────────────────────── */
+.ask { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; width: 100%; padding: 8px; border-radius: 22px; background: rgb(var(--ink-1-c) / 0.055); box-shadow: 0 0 0 1px var(--line-strong) inset; transition: box-shadow 200ms; }
+.ask:focus-within { box-shadow: 0 0 0 2px var(--accent) inset; }
+.ask textarea { flex: 1 1 260px; min-width: 0; min-height: 44px; padding: 10px 12px; resize: none; border: 0; outline: none; background: transparent; color: rgb(var(--ink-1-c)); font: 500 16px/24px "Work Sans", system-ui, sans-serif; }
+.ask textarea::placeholder { color: rgb(var(--ink-3-c)); opacity: 1; }
+.ask-row { display: flex; flex: 0 1 auto; align-items: center; justify-content: flex-end; gap: 6px; margin-left: auto; }
+
+/* A button on the picture itself, dark glass in both themes. */
+.on-stage.sid-btn { min-width: 44px; height: 44px !important; padding: 0 16px !important; border-radius: 999px !important; background: rgb(10 10 14 / 0.55) !important; color: #f4f4f6 !important; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16) inset !important; -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); font-weight: 500; }
+.on-stage.sid-btn:hover { background: rgb(40 40 52 / 0.7) !important; }
+.on-stage.sid-btn[aria-pressed="true"] { background: var(--accent) !important; color: rgb(var(--accent-ink-c, 20 14 4)) !important; }
+.on-stage.sid-btn.ant-btn-icon-only { width: 44px; padding: 0 !important; }
+
+/* Tiles that carry their own surface need no line around them. */
+.scene-pick.sid-btn, .engine.sid-btn, .look-ball.sid-btn, .scene-made.sid-btn, .on-stage.sid-btn { border-color: transparent !important; }
+
+/* ── A scene to start from ─────────────────────────────────────────── */
+.scene-pick.sid-btn { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; width: 100%; height: 100% !important; padding: 0 !important; overflow: hidden; border-radius: 16px !important; text-align: left; white-space: normal; background: rgb(var(--ink-1-c) / 0.05); box-shadow: none !important; }
+.scene-pick.sid-btn:hover { background: rgb(var(--ink-1-c) / 0.09); }
+.scene-pick.sid-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent) !important; }
+.scene-pick span { white-space: normal !important; }
+.scene-shot { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; background: #0a0a12; }
+.scene-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 500ms var(--ease-out); }
+.scene-pick:hover img { scale: 1.06; }
+.scene-name { display: block; padding: 8px 12px 9px; font-size: 14px; font-weight: 500; line-height: 1.3; }
+
+/* What you made: a list of the words that made it. */
+.scene-made.sid-btn { justify-content: flex-start; border-radius: 12px !important; font-size: 15px; font-weight: 500; }
+.scene-made > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+
+/* Three blocks stack up while a scene is being placed. */
+.scene-build { display: inline-flex; align-items: flex-end; gap: 3px; height: 16px; }
+.scene-build i { width: 6px; height: 16px; border-radius: 2px; background: var(--accent); transform-origin: bottom; animation: scene-build 900ms var(--ease-out) infinite alternate; }
+.scene-build i:nth-child(2) { animation-delay: 140ms; }
+.scene-build i:nth-child(3) { animation-delay: 280ms; }
+@keyframes scene-build { from { transform: scaleY(0.25); } }
+@media (max-width: 640px) { .scene-stage .sight-stage { aspect-ratio: 1 / 1 !important; } }
+
+/* ── Fields that change one shape ──────────────────────────────────── */
+.shape-field { display: block; font-size: 14px; font-weight: 500; color: rgb(var(--ink-2-c)); }
+.shape-field select, .shape-field input[type="number"], .shape-field input[type="text"], .shape-field textarea { display: block; width: 100%; min-height: 44px; margin-top: 6px; padding: 8px 12px; border: 0; border-radius: 12px; background: rgb(var(--ink-1-c) / 0.06); box-shadow: 0 0 0 1px var(--line-strong) inset; color: rgb(var(--ink-1-c)); font: 500 15px/1.4 "Work Sans", system-ui, sans-serif; }
+.shape-field select option { background: rgb(var(--surface-1-c)); color: rgb(var(--ink-1-c)); }
+.shape-field :is(select, input, textarea):focus-visible { outline: none; box-shadow: 0 0 0 2px var(--accent) inset; }
+.shape-row { display: flex; align-items: flex-end; gap: 8px; }
+.shape-row input { flex: 1; min-width: 0; }
+.shape-colour { position: relative; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px 6px 6px; border-radius: 14px; background: rgb(var(--ink-1-c) / 0.06); font-size: 14px; font-weight: 500; color: rgb(var(--ink-1-c)); cursor: pointer; }
+.shape-colour input { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.shape-colour input::-webkit-color-swatch-wrapper { padding: 0; }
+.shape-colour input::-webkit-color-swatch { border: 0; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-strong), inset 0 -6px 10px rgb(0 0 0 / 0.25), inset 0 3px 5px rgb(255 255 255 / 0.3); }
+.shape-colour input::-moz-color-swatch { border: 0; border-radius: 50%; }
+.shape-colour:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+
+@media (prefers-reduced-motion: reduce) { .scene-shot img { transition: none; } .scene-build i { animation: none; } }

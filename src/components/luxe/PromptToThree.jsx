@@ -6,16 +6,23 @@
 // matches our schema, and we sanity-check every field before it
 // reaches Three.js. Generation runs on Groq Llama 3.3 70B (~1-2s).
 
-import { Suspense, useMemo, useRef, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
+import * as THREE from 'three'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { OrbitControls, Stars, Float } from '@react-three/drei'
+import { OrbitControls, Stars, Float, Environment, Lightformer } from '@react-three/drei'
+import { CheckOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { sendGroq } from '../../api/ai'
 import notify from '../../utils/notify'
-import { Slider } from '../ui'
+import useSeen from '../../hooks/useSeen'
+import { Button, Slider } from '../ui'
+import { Bench, Stage, Panel, Toggle } from '../vision/Stage'
 import Born from './Born'
-import { Arrive, send } from '../redesign/motion'
+import Composer from './Composer'
+import { EXAMPLES } from './scenes'
+import { Arrive, send, still } from '../redesign/motion'
 import GestureHint from '../ui/GestureHint'
 import { orbitNudge } from '../ui/hintMoves'
+import '../../styles/scene3d.css'
 
 // ── Whitelisted geometry constructors ──────────────────────────────
 const GEOMETRIES = {
@@ -32,9 +39,15 @@ const GEOMETRIES = {
   capsule:      (a = [0.5, 1.4, 8, 16]) => <capsuleGeometry args={a} />,
   plane:        (a = [4, 4])            => <planeGeometry args={a} />,
 }
-const GEOMETRY_KEYS = Object.keys(GEOMETRIES)
+const GEOMETRY_NAMES = {
+  box: 'Box', sphere: 'Ball', icosahedron: 'Gem, 20 sides', dodecahedron: 'Gem, 12 sides', octahedron: 'Gem, 8 sides',
+  tetrahedron: 'Pyramid', torus: 'Ring', torusKnot: 'Knot', cone: 'Cone', cylinder: 'Cylinder', capsule: 'Capsule', plane: 'Sheet',
+}
 
-const ANIMATIONS = ['none', 'spin-y', 'spin-x', 'spin-xy', 'float', 'pulse', 'orbit-center']
+const ANIMATION_NAMES = {
+  none: 'Stands still', 'spin-y': 'Turns', 'spin-x': 'Rolls', 'spin-xy': 'Tumbles', float: 'Floats', pulse: 'Pulses', 'orbit-center': 'Circles the middle',
+}
+const ANIMATIONS = Object.keys(ANIMATION_NAMES)
 
 // Sanitise raw LLM JSON → safe scene spec. Trust boundary. Anything
 // out-of-schema gets dropped, anything missing gets sensible defaults.
@@ -148,6 +161,34 @@ function Animated({ animation, basePosition, baseRotation, baseScale, onClick, c
   )
 }
 
+// A soft halo behind small things that shine, so a lamp looks like one.
+let haloMap
+const halo = () => {
+  if (haloMap) return haloMap
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const g = c.getContext('2d')
+  const fill = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+  fill.addColorStop(0, 'rgba(255,255,255,0.85)')
+  fill.addColorStop(0.3, 'rgba(255,255,255,0.28)')
+  fill.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = fill
+  g.fillRect(0, 0, 64, 64)
+  haloMap = new THREE.CanvasTexture(c)
+  return haloMap
+}
+const ROUND = ['sphere', 'icosahedron', 'dodecahedron', 'octahedron', 'tetrahedron']
+function Halo({ spec }) {
+  const { emissive, emissiveIntensity } = spec.material
+  if (emissiveIntensity < 1 || emissive === '#000000' || !ROUND.includes(spec.geometry)) return null
+  const size = (spec.args?.[0] ?? 1) * Math.max(...spec.scale) * 5
+  return (
+    <sprite scale={[size, size, 1]} raycast={() => null}>
+      <spriteMaterial map={halo()} color={emissive} transparent opacity={Math.min(0.85, emissiveIntensity * 0.32)} depthWrite={false} blending={THREE.AdditiveBlending} />
+    </sprite>
+  )
+}
+
 function MeshFromSpec({ spec, order, selected, onSelect }) {
   const geom = GEOMETRIES[spec.geometry](spec.args)
   const mat  = (
@@ -170,6 +211,7 @@ function MeshFromSpec({ spec, order, selected, onSelect }) {
         {geom}
         {mat}
       </mesh>
+      <Halo spec={spec} />
       {selected && (
         <mesh scale={spec.scale.map(s => s * 1.04)}>
           {GEOMETRIES[spec.geometry](spec.args)}
@@ -202,10 +244,17 @@ function SceneRoot({ scene, selectedIndex, onSelect }) {
     <>
       <color attach="background" args={[scene.background]} />
       <Stars radius={30} depth={50} count={1500} factor={3} fade speed={0.4} />
+      {/* Something for shiny surfaces to mirror; drawn once, nothing to download. */}
+      <Environment frames={1} resolution={64}>
+        <Lightformer form="rect" intensity={1.6} color="#ffffff" position={[0, 5, 2]} rotation={[Math.PI / 2, 0, 0]} scale={[7, 4, 1]} />
+        <Lightformer form="rect" intensity={1.1} color="#ffe2c4" position={[-5, 1, 3]} rotation={[0, Math.PI / 2, 0]} scale={[5, 3, 1]} />
+        <Lightformer form="rect" intensity={0.9} color="#a9c4ff" position={[5, 0, -2]} rotation={[0, -Math.PI / 2, 0]} scale={[5, 4, 1]} />
+      </Environment>
+      {/* The model writes point lights as if they reached everything: a slow falloff keeps that. */}
       {scene.lights.map((l, i) => {
         if (l.type === 'ambient')     return <ambientLight key={i} intensity={l.intensity} color={l.color} />
-        if (l.type === 'directional') return <directionalLight key={i} position={l.position} intensity={l.intensity} color={l.color} />
-        return <pointLight key={i} position={l.position} intensity={l.intensity} color={l.color} />
+        if (l.type === 'directional') return <directionalLight key={i} position={l.position} intensity={l.intensity} color={l.color} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0008} />
+        return <pointLight key={i} position={l.position} intensity={l.intensity * 4} decay={1} color={l.color} />
       })}
       {scene.meshes.map((m, i) => (
         <MeshFromSpec key={`${scene.born}-${i}`} spec={m} order={i < scene.count ? i : 0}
@@ -216,42 +265,40 @@ function SceneRoot({ scene, selectedIndex, onSelect }) {
   )
 }
 
-// Default opening scene.
-const DEFAULT_SCENE = sanitiseScene({
-  background: '#06060a',
-  lights: [
-    { type: 'ambient', intensity: 0.35 },
-    { type: 'point', position: [4, 6, 4], color: '#8b5cf6', intensity: 1.8 },
-    { type: 'point', position: [-4, -3, -2], color: '#22d3ee', intensity: 1.2 },
-  ],
-  meshes: [
-    { geometry: 'icosahedron', args: [1.2, 0], position: [0, 0, 0], material: { color: '#7c3aed', emissive: '#3b0764', emissiveIntensity: 0.6, roughness: 0.25, metalness: 0.7 }, animation: 'spin-xy' },
-    { geometry: 'torus', args: [2, 0.05, 16, 100], position: [0, 0, 0], rotation: [1.2, 0, 0], material: { color: '#22d3ee', emissive: '#0e7490', emissiveIntensity: 0.7, roughness: 0.4, metalness: 0.8 }, animation: 'spin-y' },
-    { geometry: 'sphere', args: [0.18, 24, 24], position: [2.4, 0, 0], material: { color: '#ec4899', emissive: '#831843', emissiveIntensity: 1.2, roughness: 0.3 }, animation: 'orbit-center' },
-  ],
-})
+const SCENES = EXAMPLES.map((e) => ({ ...e, scene: sanitiseScene(e.scene) }))
+
+// Until a hand takes over, the camera sways around the front. The controls
+// count in frames, so the speed is worked out from the time that passed.
+function Sway({ controls, on }) {
+  const t = useRef(0)
+  useFrame((_, dt) => {
+    const c = controls.current
+    if (!c) return
+    c.autoRotate = on
+    if (!on) return
+    const step = Math.min(dt, 0.05)
+    t.current += step
+    c.autoRotateSpeed = Math.cos(t.current * 0.4) * 2.2 * step * 60
+  })
+  return null
+}
 
 // Another scene builds itself up shape by shape; edits to it don't.
 const fresh = (scene) => ({ ...scene, born: Date.now(), count: scene.meshes.length })
 
-const SAMPLE_PROMPTS = [
-  'a coiled crystal dragon with glowing red eyes',
-  'cyberpunk neon city in the rain',
-  'a crystal lotus flower with a glowing core',
-  'a small temple under aurora lights',
-  'a friendly robot waving hello',
-  'octopus made of stained glass',
-]
-
 export default function PromptToThree() {
   const [prompt, setPrompt]   = useState('')
-  const [scene, setScene]     = useState(() => fresh(DEFAULT_SCENE))
+  const [scene, setScene]     = useState(() => fresh(SCENES[0].scene))
+  const [example, setExample] = useState(SCENES[0].id) // which of ours is on, '' for the model's
   const [loading, setLoading] = useState(false)
   const [history, setHistory] = useState([])     // [{prompt, scene}]
   const [selectedIndex, setSelectedIndex] = useState(-1)
   const stageRef = useRef(null)
   const controlsRef = useRef(null)
   const [nudge] = useState(() => orbitNudge(() => controlsRef.current)) // the hint swinging the camera
+  const [turning, setTurning] = useState(() => !still()) // until a hand takes over
+  const seen = useSeen(stageRef)
+  const [narrow] = useState(() => window.innerWidth < 640) // a square picture needs more distance
 
   const sel = selectedIndex >= 0 && scene.meshes[selectedIndex]
 
@@ -300,48 +347,51 @@ export default function PromptToThree() {
       try { parsed = JSON.parse(cleaned) }
       catch {
         const m = cleaned.match(/\{[\s\S]*\}/)
-        if (!m) throw new Error('Model returned unparseable output')
+        if (!m) throw new Error('The answer was not a scene. Try once more.')
         parsed = JSON.parse(m[0])
       }
       const safe = sanitiseScene(parsed)
-      if (!safe || !safe.meshes.length) throw new Error('Scene came back empty')
-      setScene(fresh(safe))
-      setSelectedIndex(-1)
+      if (!safe || !safe.meshes.length) throw new Error('The scene came back empty. Try other words.')
+      show(safe)
       setHistory(h => [{ prompt: text, scene: safe, at: Date.now() }, ...h].slice(0, 8))
-      notify.success(`${safe.meshes.length} mesh${safe.meshes.length === 1 ? '' : 'es'}`, { title: 'Scene generated' })
+      notify.success(`Built from ${safe.meshes.length} shape${safe.meshes.length === 1 ? '' : 's'}`, { title: 'Your scene is here' })
     } catch (e) {
-      notify.error(e.message || 'Generation failed')
+      notify.error(e.message || 'That did not work. Try once more.')
     } finally {
       setLoading(false)
     }
   }
 
-  const onKey = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !loading) { e.preventDefault(); generate() }
+  // Another scene starts from the front, swaying until a hand takes it.
+  const show = (next, id = '') => {
+    setScene(fresh(next)); setExample(id); setSelectedIndex(-1); setTurning(!still())
+    controlsRef.current?.reset()
+  }
+
+  const openExample = (e, button) => {
+    setPrompt(e.say)
+    send(button, document.getElementById('scene-prompt'), { nudge: false })
+    show(e.scene, e.id)
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-      {/* 3D stage */}
-      <div className="lg:col-span-3 luxe-card overflow-hidden">
-        <div ref={stageRef} className="relative w-full" style={{ height: 'min(60vh, 540px)' }}>
-          <Canvas camera={{ position: [0, 0, 7], fov: 50 }} shadows
-            onPointerMissed={() => setSelectedIndex(-1)}>
-            <Suspense fallback={null}>
-              <SceneRoot scene={scene} selectedIndex={selectedIndex} onSelect={setSelectedIndex} />
-              <OrbitControls ref={controlsRef} enablePan={false} enableZoom autoRotate={false} />
-            </Suspense>
-          </Canvas>
-
-          {/* What is selected, or how to select */}
-          {sel && (
-            <div className="!absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-ink-2 pointer-events-none">
-              <span key={selectedIndex} className="mo-rise flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-violet-400" />
-                {`Selected mesh #${selectedIndex + 1} · edit in sidebar →`}
-              </span>
-            </div>
-          )}
+    <Bench wide
+      stage={
+        <Stage ratio="16 / 10" className="scene-stage"
+          dock={
+            <Composer id="scene-prompt" label="Describe a scene" value={prompt} onChange={setPrompt} onSend={() => generate()} busy={loading}
+              placeholder="Describe a scene, for example a coiled dragon" action={loading ? 'Building' : 'Build it'} />
+          }>
+          <div ref={stageRef} className="absolute inset-0">
+            <Canvas camera={{ position: narrow ? [0.4, 1.7, 8.6] : [0.4, 1.5, 7.2], fov: 50 }} shadows dpr={[1, 1.75]} frameloop={seen ? 'always' : 'never'}
+              onPointerMissed={() => setSelectedIndex(-1)}>
+              <Suspense fallback={null}>
+                <SceneRoot scene={scene} selectedIndex={selectedIndex} onSelect={(i) => { setSelectedIndex(i); setTurning(false) }} />
+                <OrbitControls ref={controlsRef} enablePan={false} enableZoom onStart={() => setTurning(false)} />
+                <Sway key={scene.born} controls={controlsRef} on={turning && !loading} />
+              </Suspense>
+            </Canvas>
+          </div>
           <GestureHint
             id="scene-editor" of={stageRef} steps={['tap', 'drag']} over
             say="Click a shape to edit it. Drag empty space to turn the scene."
@@ -349,102 +399,59 @@ export default function PromptToThree() {
             ready={!loading && !sel}
             act={nudge}
           />
-
-          {loading && (
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
-              <div className="flex flex-col items-center gap-3">
-                <div className="w-10 h-10 border-2 border-violet-400 border-t-transparent rounded-full animate-spin" />
-                <p className="text-sm text-ink-2">Composing scene…</p>
-                <p className="text-[11px] text-ink-3 font-mono">Groq Llama 3.3 70B</p>
+          <Button variant="ghost" className="on-stage absolute right-3 top-3 z-[2]" icon={<PlusOutlined />} disabled={loading} onClick={addMesh}>Add a shape</Button>
+          {loading && <p role="status" className="sight-note flex items-center gap-2.5"><span aria-hidden className="scene-build"><i /><i /><i /></span>Placing the shapes</p>}
+        </Stage>
+      }
+      panel={
+        <Panel>
+          {sel ? (
+            <MeshEditor
+              spec={sel}
+              index={selectedIndex}
+              total={scene.meshes.length}
+              onPatch={p => updateMesh(selectedIndex, p)}
+              onDelete={deleteMesh}
+              onDeselect={() => setSelectedIndex(-1)}
+            />
+          ) : (
+            <>
+              <h2 className="text-[20px] font-bold tracking-tight">Start from one of these</h2>
+              <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2">
+                {SCENES.map((e) => (
+                  <Button key={e.id} variant="ghost" className="scene-pick" aria-pressed={example === e.id} disabled={loading}
+                    onClick={(ev) => openExample(e, ev.currentTarget)}>
+                    <span className="scene-shot"><img src={`/samples/3d/${e.id}.webp`} alt="" width="320" height="240" loading="lazy" /></span>
+                    <span className="scene-name">{e.name}</span>
+                  </Button>
+                ))}
               </div>
+            </>
+          )}
+          {history.length > 0 && !sel && (
+            <div className="mo-rise mt-6 border-t border-line pt-5">
+              <h3 className="mb-2 text-[16px] font-semibold">You made</h3>
+              <Arrive how="row" watch={history}>
+                <ul className="-mx-3">
+                  {history.map((h) => (
+                    <li key={h.at}>
+                      <Button variant="ghost" size="large" block className="scene-made" title={h.prompt}
+                        onClick={() => show(h.scene)}>{h.prompt}</Button>
+                    </li>
+                  ))}
+                </ul>
+              </Arrive>
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Right column */}
-      <div className="lg:col-span-2 space-y-3">
-        {/* Prompt */}
-        <div className="luxe-card p-4">
-          <p className="luxe-eyebrow text-ink-2 mb-2">Describe a scene</p>
-          <textarea
-            id="scene-prompt"
-            value={prompt}
-            onChange={e => setPrompt(e.target.value)}
-            onKeyDown={onKey}
-            placeholder='e.g. "a coiled crystal dragon with glowing red eyes"'
-            rows={3}
-            className="luxe-textarea text-sm"
-            disabled={loading}
-          />
-          <div className="flex items-center justify-between mt-3 gap-2">
-            <span className="text-[10px] text-ink-3">
-              Enter to generate · Shift+Enter for newline
-            </span>
-            <button onClick={() => generate()} disabled={loading || !prompt.trim()}
-              className={`luxe-btn luxe-btn-primary ${loading ? 'opacity-60 cursor-wait' : ''}`}>
-              {loading ? 'Generating…' : 'Generate'}
-            </button>
-          </div>
-        </div>
-
-        {/* Mesh editor — visible only when a mesh is selected */}
-        {sel ? (
-          <MeshEditor
-            spec={sel}
-            index={selectedIndex}
-            total={scene.meshes.length}
-            onPatch={p => updateMesh(selectedIndex, p)}
-            onDelete={deleteMesh}
-            onDeselect={() => setSelectedIndex(-1)}
-          />
-        ) : (
-          <div className="luxe-card p-4">
-            <div className="flex items-center justify-between mb-2">
-              <p className="luxe-eyebrow text-ink-2">Try one</p>
-              <button onClick={addMesh}
-                className="luxe-btn luxe-btn-secondary text-[11px] px-2 py-1">
-                + Add mesh
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {SAMPLE_PROMPTS.map(s => (
-                <button key={s} onClick={(e) => { setPrompt(s); send(e.currentTarget, document.getElementById('scene-prompt'), { nudge: false }); generate(s) }}
-                  disabled={loading}
-                  className="luxe-btn luxe-btn-ghost text-[11px] px-2.5 py-1.5 !whitespace-normal text-left">
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Recent */}
-        {history.length > 0 && (
-          <div className="mo-rise luxe-card p-4">
-            <p className="luxe-eyebrow text-ink-2 mb-2">Recent</p>
-            <Arrive how="row" watch={history}>
-            <ul className="space-y-1.5">
-              {history.map((h) => (
-                <li key={h.at}>
-                  <button onClick={() => { setScene(fresh(h.scene)); setSelectedIndex(-1) }} title={h.prompt}
-                    className="w-full text-left text-xs text-ink-2 hover:text-ink-1 truncate px-2 py-1.5 rounded-md hover:bg-ink-1/[0.04] transition-colors">
-                    {h.prompt}
-                  </button>
-                </li>
-              ))}
-            </ul>
-            </Arrive>
-          </div>
-        )}
-      </div>
-    </div>
+        </Panel>
+      }
+    />
   )
 }
 
-// ── Inline mesh editor ────────────────────────────────────────────
-// Lives in the sidebar when the user selects a mesh in the canvas.
-// Every control patches the parent scene state via onPatch.
+// ── One shape, up close ───────────────────────────────────────────
+// Takes the panel's place while a shape is selected. Every control patches the
+// scene straight away.
 function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
   const setVec3 = (key, axis, val) => {
     const n = parseFloat(val)
@@ -454,93 +461,64 @@ function MeshEditor({ spec, index, total, onPatch, onDelete, onDeselect }) {
     onPatch({ [key]: v })
   }
   return (
-    <div className="mo-unfold luxe-card p-4 space-y-3">
-      <div className="flex items-center justify-between">
-        <p className="luxe-eyebrow text-accent">
-          — Editing mesh #{index + 1} / {total}
-        </p>
-        <button onClick={onDeselect}
-          className="luxe-btn luxe-btn-ghost text-[10px] px-2 py-0.5">
-          ✕ close
-        </button>
+    <div className="mo-unfold flex h-full flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-[20px] font-bold tracking-tight">Shape {index + 1} <span className="font-medium text-ink-3">of {total}</span></h2>
+        <Button variant="ghost" icon={<CheckOutlined />} className="!min-h-[44px]" onClick={onDeselect}>Done</Button>
       </div>
 
-      <div>
-        <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">Geometry</label>
-        <select value={spec.geometry}
-          onChange={e => onPatch({ geometry: e.target.value, args: undefined })}
-          className="luxe-input text-xs">
-          {GEOMETRY_KEYS.map(k => <option key={k} value={k}>{k}</option>)}
-        </select>
-      </div>
-
-      <div className="grid grid-cols-2 gap-2">
-        <div>
-          <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">Color</label>
-          <input type="color" value={spec.material.color}
-            onChange={e => onPatch({ material: { color: e.target.value } })}
-            className="w-full h-9 rounded-md bg-transparent border border-line cursor-pointer" />
-        </div>
-        <div>
-          <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">Glow color</label>
-          <input type="color" value={spec.material.emissive}
-            onChange={e => onPatch({ material: { emissive: e.target.value } })}
-            className="w-full h-9 rounded-md bg-transparent border border-line cursor-pointer" />
-        </div>
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-1">
-          <label className="text-[10px] uppercase tracking-wider text-ink-3">Glow strength</label>
-          <span className="text-[10px] font-mono text-ink-2">{spec.material.emissiveIntensity.toFixed(2)}</span>
-        </div>
-        <Slider accent="violet" min={0} max={3} step={0.05}
-          value={spec.material.emissiveIntensity}
-          onChange={v => onPatch({ material: { emissiveIntensity: v } })} />
-      </div>
-
-      <div className="grid grid-cols-3 gap-2">
-        {['x', 'y', 'z'].map((axis, i) => (
-          <div key={`pos-${i}`}>
-            <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">pos {axis}</label>
-            <input key={index} type="number" step="0.1" aria-label={`Position ${axis}`} defaultValue={+spec.position[i].toFixed(2)}
-              onChange={e => setVec3('position', i, e.target.value)}
-              className="luxe-input text-xs px-2 py-1" />
-          </div>
-        ))}
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-1">
-          <label className="text-[10px] uppercase tracking-wider text-ink-3">Scale (uniform)</label>
-          <span className="text-[10px] font-mono text-ink-2">{spec.scale[0].toFixed(2)}</span>
-        </div>
-        <Slider accent="violet" min={0.1} max={3} step={0.05}
-          value={spec.scale[0]}
-          onChange={s => onPatch({ scale: [s, s, s] })} />
-      </div>
-
-      <div>
-        <label className="block text-[10px] uppercase tracking-wider text-ink-3 mb-1">Animation</label>
-        <select value={spec.animation}
-          onChange={e => onPatch({ animation: e.target.value })}
-          className="luxe-input text-xs">
-          {ANIMATIONS.map(a => <option key={a} value={a}>{a}</option>)}
-        </select>
-      </div>
-
-      <div className="flex items-center justify-between gap-2 pt-2">
-        <label className="inline-flex items-center gap-2 text-[11px] text-ink-2 cursor-pointer">
-          <input type="checkbox" checked={spec.material.wireframe}
-            onChange={e => onPatch({ material: { wireframe: e.target.checked } })}
-            className="accent-violet-400" />
-          Wireframe
+      <div className="grid grid-cols-2 gap-3">
+        <label className="shape-field">Form
+          <select value={spec.geometry} onChange={e => onPatch({ geometry: e.target.value, args: undefined })}>
+            {Object.entries(GEOMETRY_NAMES).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+          </select>
         </label>
-        <button onClick={onDelete}
-          className="luxe-btn luxe-btn-secondary text-[11px] !border-rose-500/40 !text-rose-brand hover:!bg-rose-500/10">
-          Delete mesh
-        </button>
+        <label className="shape-field">Movement
+          <select value={spec.animation} onChange={e => onPatch({ animation: e.target.value })}>
+            {Object.entries(ANIMATION_NAMES).map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+          </select>
+        </label>
+        <label className="shape-colour">
+          <input type="color" value={spec.material.color} onChange={e => onPatch({ material: { color: e.target.value } })} />Colour
+        </label>
+        <label className="shape-colour">
+          <input type="color" value={spec.material.emissive} onChange={e => onPatch({ material: { emissive: e.target.value } })} />Glow
+        </label>
       </div>
+
+      <div className="grid gap-3">
+        <Dial label="Glow strength" value={spec.material.emissiveIntensity} min={0} max={3} onChange={v => onPatch({ material: { emissiveIntensity: v } })} />
+        <Dial label="Size" value={spec.scale[0]} min={0.1} max={3} onChange={s => onPatch({ scale: [s, s, s] })} />
+      </div>
+
+      <fieldset>
+        <legend className="text-[14px] font-medium text-ink-2">Position</legend>
+        <div className="grid grid-cols-3 gap-2">
+          {['x', 'y', 'z'].map((axis, i) => (
+            <label key={axis} className="shape-field relative">
+              <span className="absolute left-3 top-[17px] text-ink-3">{axis.toUpperCase()}</span>
+              <input key={index} type="number" step="0.1" aria-label={`Position ${axis}`} defaultValue={+spec.position[i].toFixed(2)}
+                className="!pl-8" onChange={e => setVec3('position', i, e.target.value)} />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+        <Toggle on={spec.material.wireframe} onChange={v => onPatch({ material: { wireframe: v } })}>Only its lines</Toggle>
+        <Button variant="danger" className="!min-h-[44px]" icon={<DeleteOutlined />} onClick={onDelete}>Delete</Button>
+      </div>
+    </div>
+  )
+}
+
+function Dial({ label, value, min, max, step = 0.05, onChange }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between text-[14px] font-medium text-ink-2">
+        <span>{label}</span><span className="tabular-nums text-ink-1">{value.toFixed(2)}</span>
+      </div>
+      <Slider ariaLabelForHandle={label} min={min} max={max} step={step} value={value} onChange={onChange} />
     </div>
   )
 }
