@@ -484,7 +484,7 @@ export default function FarmingSim() {
 
 // ── Tile ──
 function Tile({ tile, onClick, tool }) {
-  const base = 'aspect-square rounded-lg border cursor-pointer flex items-center justify-center select-none transition-colors'
+  const base = 'relative aspect-square rounded-lg border cursor-pointer flex items-center justify-center select-none transition-colors'
   let bg = 'bg-green-800/60 border-green-700/40 hover:border-green-500/60'
   let content = null
 
@@ -519,7 +519,7 @@ function Tile({ tile, onClick, tool }) {
     <div className={`${base} ${bg}`} onClick={onClick} title={tile.kind}>
       {content}
       {wet && tile.kind !== 'grass' && (
-        <span className="absolute mt-6 ml-6 w-1.5 h-1.5 rounded-full bg-cyan-400" style={{ position: 'relative' }} />
+        <span className="absolute bottom-[10%] right-[10%] w-1.5 h-1.5 rounded-full bg-cyan-400" />
       )}
       {/* Tool preview ring */}
       {tool && !content && tile.kind === 'grass' && tool === 'hoe' && (
