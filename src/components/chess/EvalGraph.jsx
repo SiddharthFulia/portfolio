@@ -1,51 +1,72 @@
-// Eval-over-time line chart. Pure SVG, no recharts dependency.
-// Centipawn axis clamped to ±500 (5 pawns); mate scores pinned to the edge.
-//
-// Theming: all paint comes from CSS custom properties (resolved by the
-// browser at paint time), so the chart re-skins itself on theme flips
-// with zero JS. White-advantage half shades with --ink-1-c, black half
-// with --bg-c; the line + current-move marker use --accent.
+// Evaluation over the game. When a move arrives the curve slides to its new
+// shape instead of jumping; between moves nothing runs.
 //
 // Props:
 //   history — Array<{score: { type: 'cp'|'mate', value: number } | null, depth }>
-//   width   — px, defaults 280
-//   height  — px, defaults 80
+//   ply     — move being looked at (marks it on the curve), default the last
 
-export default function EvalGraph({ history, width = 280, height = 80 }) {
-  const pts = history.map((e, i) => {
-    if (!e?.score) return null
-    const cp = e.score.type === 'mate'
-      ? (e.score.value > 0 ? 500 : -500)
-      : Math.max(-500, Math.min(500, e.score.value))
-    const x = (i / Math.max(1, history.length - 1)) * width
-    const y = height / 2 - (cp / 1000) * height
-    return [x, y]
-  }).filter(Boolean)
-  if (!pts.length) return null
-  const path = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')
-  const last = pts[pts.length - 1]
+import { useEffect, useRef } from 'react'
+import { whiteShare } from './EvalBar'
+import { prefersStill } from './boardFx'
+
+const W = 300
+const H = 64
+
+// The game starts even. Moves without a score take the value before them, so
+// the line has no holes.
+const values = (history) => {
+  let last = 50
+  return [50, ...history.map(e => { if (e?.score) last = whiteShare(e.score); return last })]
+}
+
+function shapes(ys, span) {
+  const x = (i) => (span > 1 ? (i / (span - 1)) * W : W)
+  const pts = ys.map((v, i) => `${x(i).toFixed(1)},${(H - (v / 100) * H).toFixed(1)}`)
+  if (!pts.length) return ['', '', [W, H / 2]]
+  const line = `M${pts.join('L')}`
+  return [line, `${line}L${x(ys.length - 1).toFixed(1)},${H}L0,${H}Z`, pts.at(-1).split(',')]
+}
+
+export default function EvalGraph({ history }) {
+  const lineRef = useRef(null)
+  const areaRef = useRef(null)
+  const dotRef = useRef(null)
+  const shown = useRef(null)
+  const key = values(history).map(v => v.toFixed(1)).join(' ')
+
+  useEffect(() => {
+    const target = key ? key.split(' ').map(Number) : []
+    const draw = (ys, span) => {
+      const [line, area, dot] = shapes(ys, span)
+      lineRef.current?.setAttribute('d', line)
+      areaRef.current?.setAttribute('d', area)
+      dotRef.current?.setAttribute('cx', dot[0]); dotRef.current?.setAttribute('cy', dot[1])
+    }
+    const from = shown.current
+    shown.current = target
+    if (!from?.length || !target.length || prefersStill()) { draw(target, target.length); return }
+    // New points start where the curve ended and travel from there.
+    const start = target.map((_, i) => from[i] ?? from.at(-1))
+    const t0 = performance.now()
+    let raf
+    const step = (t) => {
+      const p = Math.min(1, (t - t0) / 420)
+      const e = 1 - (1 - p) ** 3
+      draw(target.map((v, i) => start[i] + (v - start[i]) * e), Math.max(2, from.length + (target.length - from.length) * e))
+      if (p < 1) raf = requestAnimationFrame(step)
+      else draw(target, target.length)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [key])
+
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} className="w-full" aria-label="Evaluation over time" role="img">
-      {/* Advantage shading — top half = white (ink), bottom = black (bg) */}
-      <rect x={0} y={0} width={width} height={height / 2}
-        style={{ fill: 'rgb(var(--ink-1-c) / 0.06)' }} />
-      <rect x={0} y={height / 2} width={width} height={height / 2}
-        style={{ fill: 'rgb(var(--bg-c) / 0.5)' }} />
-      {/* Centre line — above = white advantage, below = black */}
-      <line x1={0} y1={height / 2} x2={width} y2={height / 2}
-        style={{ stroke: 'rgb(var(--ink-3-c) / 0.6)' }}
-        strokeWidth={0.5} strokeDasharray="2 2" />
-      <path d={path} style={{ stroke: 'var(--accent)' }} strokeWidth={1.5} fill="none"
-        strokeLinejoin="round" strokeLinecap="round" />
-      {pts.slice(0, -1).map((p, i) => (
-        <circle key={i} cx={p[0]} cy={p[1]} r={1.3}
-          style={{ fill: 'rgb(var(--ink-2-c))' }} />
-      ))}
-      {/* Current-move marker — accent, ringed so it pops on both halves */}
-      {last && (
-        <circle cx={last[0]} cy={last[1]} r={2.4}
-          style={{ fill: 'var(--accent)', stroke: 'rgb(var(--bg-c))' }} strokeWidth={0.8} />
-      )}
+    <svg viewBox={`0 0 ${W} ${H}`} className="block w-full overflow-hidden rounded-md" preserveAspectRatio="none" style={{ height: H, background: '#26262d' }}
+      aria-label="Evaluation over the game" role="img">
+      <path ref={areaRef} fill="#f4efe4" opacity="0.92" />
+      <line x1="0" y1={H / 2} x2={W} y2={H / 2} stroke="#8b8b96" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+      <path ref={lineRef} fill="none" stroke="#f6b23c" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <circle ref={dotRef} r="3" fill="#f6b23c" />
     </svg>
   )
 }
