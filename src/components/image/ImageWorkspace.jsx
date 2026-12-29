@@ -75,8 +75,9 @@ export default function ImageWorkspace({
 
   const action = make ? 'Make the picture' : cloud ? 'Enhance photo' : goal.button
   const waits = !make && !source
+  const wordless = asks && !waits && !prompt.trim()
   const button = (
-    <Button variant={waits ? 'secondary' : 'primary'} className="st-go" disabled={working} onClick={waits ? undefined : go}>
+    <Button variant={waits || wordless ? 'secondary' : 'primary'} className="st-go" disabled={working} onClick={waits ? undefined : go}>
       {working ? 'Working on it' : action}{!working && !cloud && <span className="st-time ml-2">about {wf.eta}</span>}
     </Button>
   )
@@ -110,11 +111,9 @@ export default function ImageWorkspace({
                 <label className="st-label" htmlFor="image-prompt">{make ? 'Describe the picture' : goal.ask}</label>
                 <Input.TextArea id="image-prompt" className="mt-2.5" value={prompt} onChange={(e) => setPrompt(e.target.value)}
                   autoSize={{ minRows: make ? 4 : 3, maxRows: 9 }} maxLength={2000} showCount
-                  aria-invalid={ask || undefined} aria-describedby="image-prompt-note"
+                  aria-invalid={ask || undefined} aria-describedby="image-prompt-note image-start-note"
                   placeholder={{ t2i: 'A wolf in a misty forest, golden hour, 35mm film', edit: 'Make the shirt red, keep everything else the same' }[wf.family] || 'Sharpen the face, natural skin and light'} />
-                <p id="image-prompt-note" className={`mt-2 text-[13px] leading-relaxed ${ask ? 'st-bad' : 'text-ink-2'}`}>
-                  {ask ? 'Write a few words first.' : FAMILY_TIPS[family]?.blurb}
-                </p>
+                <p id="image-prompt-note" className="st-note mt-2">{FAMILY_TIPS[family]?.blurb}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Select className="min-w-[150px] flex-1" placeholder="Templates" value={null} aria-label="Start from a template"
                     options={groupedTemplates(make ? ['New picture', 'Look and light'] : goal.templates)} showSearch
@@ -176,6 +175,7 @@ export default function ImageWorkspace({
       <div className="st-goes">
         {waits && !working ? <PickPhoto onFile={onFile}>{button}</PickPhoto> : button}
         {waits && !working && <p className="st-note mt-3 text-center">Choose a photo first, then it can start.</p>}
+        {wordless && !working && <p id="image-start-note" className={`st-note mt-3 text-center ${ask ? 'st-bad' : ''}`}>Write a few words first, then it can start.</p>}
       </div>
     </Bench>
   )

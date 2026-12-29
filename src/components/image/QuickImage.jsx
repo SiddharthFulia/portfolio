@@ -1,13 +1,13 @@
 // A picture in a moment, from a hosted model instead of the graphics card:
 // Cloudflare first, Hugging Face for more detail. Nothing is kept.
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Input } from 'antd'
 import { DownloadOutlined } from '@ant-design/icons'
 import { generateImage } from '../../api/ai'
 import { QUICK } from '../../data/imageStudio'
 import { aiError } from '../../lib/aiError'
 import { Result, send } from '../redesign/motion'
-import { Bench, Choices } from '../studio/Studio'
+import { Bench, Choices, nudge } from '../studio/Studio'
 import { Button } from '../ui'
 import { Made } from './ImageStage'
 
@@ -25,8 +25,12 @@ export default function QuickImage() {
   const [error, setError] = useState(null)
   const [provider, setProvider] = useState('cloudflare')
   const [samples, setSamples] = useState(QUICK) // the first one is on the stage
+  const [ask, setAsk] = useState(false)
   const box = useRef(null)
   const [shown, ...others] = samples
+  const ready = !!prompt.trim()
+
+  useEffect(() => { if (ready) setAsk(false) }, [ready])
 
   // The clicked picture and the one on the stage change places.
   const startFrom = (sample, from) => {
@@ -38,7 +42,12 @@ export default function QuickImage() {
 
   const generate = async () => {
     const words = prompt.trim()
-    if (!words) { box.current?.querySelector('textarea')?.focus(); return }
+    if (!words) {
+      setAsk(true)
+      box.current?.querySelector('textarea')?.focus()
+      nudge(box.current)
+      return
+    }
     setLoading(true); setError(null); setImage(null)
     const { data, error: err } = await generateImage(words, { provider })
     if (err) setError(err)
@@ -97,10 +106,14 @@ export default function QuickImage() {
         <label className="st-label" htmlFor="quick-prompt">Describe the picture</label>
         <Input.TextArea id="quick-prompt" className="mt-2.5" value={prompt} onChange={(e) => setPrompt(e.target.value)}
           autoSize={{ minRows: 4, maxRows: 9 }} placeholder="A city at sunset, neon signs, wet streets"
+          aria-invalid={ask || undefined} aria-describedby={ready ? undefined : 'quick-note'}
           onPressEnter={(e) => { if (!e.shiftKey && !loading) { e.preventDefault(); generate() } }} />
       </div>
       <Choices label="Model" options={PROVIDERS} value={provider} onChange={setProvider} />
-      <Button variant="primary" className="st-go" loading={loading} onClick={generate}>{loading ? 'Drawing' : 'Make the picture'}</Button>
+      <div>
+        <Button variant={ready || loading ? 'primary' : 'secondary'} className="st-go" loading={loading} onClick={generate}>{loading ? 'Drawing' : 'Make the picture'}</Button>
+        {!ready && !loading && <p id="quick-note" className={`st-note mt-3 text-center ${ask ? 'st-bad' : ''}`}>Write a few words first, or pick a picture.</p>}
+      </div>
     </Bench>
   )
 }
