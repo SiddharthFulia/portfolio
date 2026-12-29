@@ -35,6 +35,7 @@ import {
   RocketOutlined,
 } from "@ant-design/icons";
 import { WorkerPulse } from "../components/ui";
+import { Roll, onScreen, play } from "../components/redesign/motion";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -125,31 +126,8 @@ export default function Showreel() {
     if (!containerRef.current) return undefined;
     const ctx = gsap.matchMedia(containerRef);
     ctx.add("(prefers-reduced-motion: no-preference)", () => {
-      // Each chapter pins for ~1 viewport then releases. Headline +
-      // body slide on a curve; numbered glyph counter floats.
-      gsap.utils.toArray(".chapter").forEach((panel, idx) => {
-        const num   = panel.querySelector(".chapter-n");
-        const title = panel.querySelector(".chapter-title");
-        const body  = panel.querySelector(".chapter-body");
+      gsap.utils.toArray(".chapter").forEach((panel) => {
         const orb   = panel.querySelector(".chapter-orb");
-
-        gsap.fromTo(
-          [num, title, body],
-          { y: 60, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 1,
-            stagger: 0.12,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: panel,
-              start: "top 75%",
-              end:   "top 25%",
-              toggleActions: "play none none reverse",
-            },
-          }
-        );
 
         // Orb drifts across as the chapter scrolls.
         if (orb) {
@@ -173,6 +151,17 @@ export default function Showreel() {
     });
 
     return () => ctx.revert();
+  }, []);
+
+  // Each chapter opens like a film: the bars draw apart around the title and
+  // the text follows. The text is never hidden while it waits.
+  useEffect(() => {
+    const off = [...containerRef.current.querySelectorAll(".chapter")].map((panel) => onScreen(panel.querySelector(".chapter-title"), (_, now) => {
+      if (now) return;
+      play(panel.querySelector(".chapter-title"), [{ clipPath: "inset(50% 0 50% 0)", translate: "0 40px" }, { clipPath: "inset(0% 0 0% 0)", translate: "0 0" }], { duration: 560, easing: "cubic-bezier(0.5, 0, 0.1, 1)" });
+      play(panel.querySelector(".chapter-body"), [{ translate: "0 60px" }, { translate: "0 0" }], { duration: 560 });
+    }));
+    return () => off.forEach((stop) => stop());
   }, []);
 
   return (
@@ -224,7 +213,7 @@ export default function Showreel() {
             </button>
           </div>
 
-          <p className="mt-16 text-[10px] font-mono uppercase tracking-[0.28em] text-ink-3 motion-safe:animate-bounce" style={{ animationDuration: "2.6s" }}>
+          <p className="mt-16 text-[10px] font-mono uppercase tracking-[0.28em] text-ink-3 motion-safe:animate-bounce" style={{ animationIterationCount: 3, animationDuration: "2.6s" }}>
             ↓ scroll to start
           </p>
         </div>
@@ -244,7 +233,7 @@ export default function Showreel() {
 
           <div className="relative z-10 max-w-5xl mx-auto w-full">
             <p className="chapter-n text-[10px] font-mono uppercase tracking-[0.32em] text-ink-3 mb-4">
-              Chapter {c.n}
+              Chapter <Roll value={c.n} />
             </p>
             <div className="chapter-title flex items-start gap-4 sm:gap-6">
               <div className={`shrink-0 mt-2 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-ink-1/[0.06] ring-1 ring-line-strong grid place-items-center text-2xl sm:text-3xl text-ink-1 ${c.glow}`}>
