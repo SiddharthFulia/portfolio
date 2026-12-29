@@ -123,7 +123,7 @@ const FaceDetection = () => {
                 <div className={`text-xs sm:text-sm font-bold ${isActive ? 'text-ink-1' : 'text-ink-2'}`}>
                   {t.label}
                 </div>
-                <div className="text-[10px] sm:text-[11px] text-ink-3 mt-0.5 leading-snug line-clamp-2">
+                <div className="text-[10px] sm:text-[11px] text-ink-3 mt-0.5 leading-snug">
                   {t.blurb}
                 </div>
               </button>
