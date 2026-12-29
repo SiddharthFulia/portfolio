@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
+import { strokeCells } from '../../components/arcade/strokeCells'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -189,15 +190,15 @@ export default function CityBuilder() {
     s.dragging = true
     e.currentTarget.setPointerCapture?.(e.pointerId)
     const { c, r } = mouseToCell(e)
-    s.lastCell = r * COLS + c
+    s.lastCell = { x: c, y: r }
     applyTool(c, r)
   }
   const onCanvasMove = (e) => {
     const s = stateRef.current; if (!s || !s.dragging) return
     const { c, r } = mouseToCell(e)
-    if (r * COLS + c === s.lastCell) return // one action per tile, not per pointer event
-    s.lastCell = r * COLS + c
-    applyTool(c, r)
+    // One action per tile, not per pointer event, and none left out.
+    for (const t of strokeCells(s.lastCell, { x: c, y: r })) applyTool(t.x, t.y)
+    s.lastCell = { x: c, y: r }
   }
   const onCanvasUp = () => {
     const s = stateRef.current; if (!s) return
