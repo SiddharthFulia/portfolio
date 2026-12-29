@@ -2,21 +2,21 @@
 // watch it being played on a small board.
 //
 // Nothing is fetched until the book is opened. Then, one step at a time:
-//   1. the list, 40 openings a page
+//   1. the list, 60 openings at a time while it is scrolled
 //   2. the full record of the opening that is opened (moves, position)
 //   3. what masters played next, from the Lichess explorer. This is the only
 //      part that needs a service outside our own server, so it has a switch.
 
 import { useCallback, useEffect, useState } from 'react'
 import { Switch } from 'antd'
-import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, Search } from 'lucide-react'
-import { Button } from '../ui'
+import { BookOpen, Check, ChevronDown, Copy, Search } from 'lucide-react'
+import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 import MiniBoard from './MiniBoard'
 import { renderPairs } from './OpeningHeading'
 import { positionsOf, sanToUci } from '../../lib/chessTrack'
 import { chessListOpenings, chessGetOpening, lichessMasters } from '../../api/ai'
 
-const PAGE = 40
+const PAGE = 60
 
 function useDebounced(value, delay) {
   const [v, setV] = useState(value)
@@ -114,25 +114,20 @@ function Detail({ row, showMasters }) {
 
 export default function OpeningExplorer({ defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen)
-  const [data, setData] = useState(null)             // { items, total }
-  const [error, setError] = useState(null)
-  const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
   const q = useDebounced(query.trim(), 300)
   const [picked, setPicked] = useState(null)
   const [showMasters, setShowMasters] = useState(true)
 
-  useEffect(() => {
-    if (!open) return
-    let gone = false
-    setError(null); setPicked(null)
-    chessListOpenings({ page, limit: PAGE, q }).then(({ data: d, error: err }) => {
-      if (gone) return
-      if (err) setError(err)
-      else setData({ items: Array.isArray(d?.items) ? d.items : [], total: d?.total || 0 })
-    })
-    return () => { gone = true }
-  }, [open, page, q])
+  const feed = useAutoLoad({
+    key: open ? q : null, id: (row) => row.slug, size: PAGE,
+    load: async ({ page, limit }) => {
+      const { data, error } = await chessListOpenings({ page, limit, q })
+      return error ? { error } : { items: Array.isArray(data?.items) ? data.items : [], total: data?.total || 0 }
+    },
+  })
+  const { total } = feed
+  useEffect(() => { setPicked(null) }, [q])
 
   return (
     <section className="glass-card mt-4 overflow-hidden rounded-2xl" aria-labelledby="chess-openings">
@@ -151,7 +146,7 @@ export default function OpeningExplorer({ defaultOpen = false }) {
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4">
             <label className="relative w-full sm:w-80">
               <Search size={16} aria-hidden className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-2" />
-              <input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1) }}
+              <input type="search" value={query} onChange={e => setQuery(e.target.value)}
                 placeholder="Najdorf, B90, Catalan" aria-label="Find an opening by name or code"
                 className="h-11 w-full rounded-xl border border-line bg-surface-elevated pl-9 pr-3 text-[14px] text-ink-1 placeholder:text-ink-2 focus:border-accent/60 focus:outline-none" />
             </label>
@@ -159,18 +154,21 @@ export default function OpeningExplorer({ defaultOpen = false }) {
               <Switch size="small" checked={showMasters} onChange={setShowMasters} aria-label="Show what masters play next" />
               Show what masters play next
             </label>
-            {data && !error && <p className="text-[13px] text-ink-2 sm:ml-auto" role="status">{data.total.toLocaleString()} {data.total === 1 ? 'opening' : 'openings'}</p>}
+            {total != null && <p className="text-[13px] text-ink-2 sm:ml-auto" role="status">{total.toLocaleString()} {total === 1 ? 'opening' : 'openings'}</p>}
           </div>
 
-          {error ? <p role="alert" className="px-5 pb-6 text-[14px] text-ink-2">The book could not be opened: {error}</p>
-            : !data ? <div className="h-[420px]" aria-label="Loading the openings" />
-            : !data.items.length ? <p className="px-5 pb-8 text-[14px] text-ink-2">{q ? 'No opening with that name or code.' : 'The book is empty on this server.'}</p>
-            : (
-              <ul className="border-t border-line md:columns-2 md:gap-0">
-                {data.items.map(row => {
+          {/* Its own scroll area: the book has thousands of lines. */}
+          <div className="max-h-[70vh] overflow-y-auto border-t border-line" data-lenis-prevent>
+            <AutoLoad
+              feed={feed} as="ul" how="row" unit={['opening', 'openings']} first={16}
+              className="grid grid-flow-row-dense md:grid-cols-2 [&>.al-bone]:!rounded-none [&>.al-bone]:!border-0 [&>.al-bone]:!bg-transparent"
+              skeleton={<div className="flex h-11 items-center gap-3 px-5"><Bone className="h-3 w-9" /><Bone className="h-3 w-1/2" /></div>}
+              empty={<p className="px-5 py-8 text-[14px] text-ink-2">{q ? 'No opening with that name or code.' : 'The book is empty on this server.'}</p>}
+            >
+                {feed.items.map(row => {
                   const on = picked === row.slug
                   return (
-                    <li key={row.slug} className={`break-inside-avoid border-b border-line/70 ${on ? 'bg-surface-2/30 md:[column-span:all]' : ''}`}>
+                    <li key={row.slug} className={`border-b border-line/70 ${on ? 'bg-surface-2/30 md:col-span-2' : ''}`}>
                       <button type="button" onClick={() => setPicked(on ? null : row.slug)} aria-expanded={on}
                         className="flex min-h-[44px] w-full items-center gap-3 px-5 text-left transition-colors hover:bg-surface-2/50">
                         <span className="w-9 shrink-0 font-mono text-[12.5px] font-semibold text-accent">{row.eco}</span>
@@ -181,15 +179,8 @@ export default function OpeningExplorer({ defaultOpen = false }) {
                     </li>
                   )
                 })}
-              </ul>
-            )}
-          {data?.total > PAGE && !error && (
-            <nav aria-label="Pages of the book" className="flex items-center justify-center gap-3 px-4 py-4">
-              <Button variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)} icon={<ChevronLeft size={16} />} className="!min-h-[44px] !rounded-xl">Back</Button>
-              <span className="min-w-[7.5rem] text-center text-[13px] tabular-nums text-ink-2">Page {page} of {Math.ceil(data.total / PAGE)}</span>
-              <Button variant="ghost" disabled={page * PAGE >= data.total} onClick={() => setPage(page + 1)} icon={<ChevronRight size={16} />} iconPlacement="end" className="!min-h-[44px] !rounded-xl">Next</Button>
-            </nav>
-          )}
+            </AutoLoad>
+          </div>
         </div>
       )}
     </section>
