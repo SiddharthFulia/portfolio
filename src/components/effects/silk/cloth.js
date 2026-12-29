@@ -19,13 +19,6 @@ function foldAt(x, v, wide) {
 export function createCloth({ left, width, height, cell, foldWidth }) {
   const cols = Math.round(width / cell) + 1, rows = Math.round(height / cell) + 1, n = cols * rows;
   const home = new Float32Array(n * 3), now = new Float32Array(n * 3), before = new Float32Array(n * 3);
-  for (let r = 0, i = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++, i += 3) {
-      const x = left + (c / (cols - 1)) * width, v = r / (rows - 1);
-      home[i] = x; home[i + 1] = v * height; home[i + 2] = foldAt(x, v, foldWidth);
-    }
-  }
-  now.set(home); before.set(home);
 
   // Threads as [a, b, rest length, pull, push]. Along and across they do not
   // stretch; on the bias they give, which is what makes silk drape. None of them
@@ -33,7 +26,7 @@ export function createCloth({ left, width, height, cell, foldWidth }) {
   const ends = [], traits = [];
   const thread = (a, b, pull, push) => {
     ends.push(a * 3, b * 3);
-    traits.push(Math.hypot(home[a * 3] - home[b * 3], home[a * 3 + 1] - home[b * 3 + 1], home[a * 3 + 2] - home[b * 3 + 2]), pull, push);
+    traits.push(0, pull, push); // the rest length comes from cut()
   };
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -49,10 +42,21 @@ export function createCloth({ left, width, height, cell, foldWidth }) {
   const pairs = Int32Array.from(ends), trait = Float32Array.from(traits);
   // No point gets further from its place on the bar than the sheet is long there.
   const length = new Float32Array(n);
-  for (let a = cols; a < n; a++) {
-    const i = a * 3, up = i - cols * 3;
-    length[a] = length[a - cols] + Math.hypot(home[i] - home[up], home[i + 1] - home[up + 1], home[i + 2] - home[up + 2]);
+
+  // Everything that follows from the height of the sheet.
+  const apart = (a, b) => Math.hypot(home[a] - home[b], home[a + 1] - home[b + 1], home[a + 2] - home[b + 2]);
+  function cut() {
+    for (let r = 0, i = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++, i += 3) {
+        const x = left + (c / (cols - 1)) * width, v = r / (rows - 1);
+        home[i] = x; home[i + 1] = v * height; home[i + 2] = foldAt(x, v, foldWidth);
+      }
+    }
+    for (let k = 0, t = 0; k < pairs.length; k += 2, t += 3) trait[t] = apart(pairs[k], pairs[k + 1]);
+    for (let a = cols; a < n; a++) length[a] = length[a - cols] + apart(a * 3, (a - cols) * 3);
   }
+  cut();
+  now.set(home); before.set(home);
 
   // finger: { x, y, dx, dy, r, press, grip } for this step, or press 0
   function step(time, finger) {
@@ -80,15 +84,16 @@ export function createCloth({ left, width, height, cell, foldWidth }) {
   }
 
   // A round fingertip leans on the sheet and takes the silk along by friction.
+  // The dent moves `before` too: with its speed the hem would fly up.
   function touch({ x, y, dx, dy, r, press, grip }) {
-    const deep = r * 0.48 * press, r2 = r * r, whip = Math.hypot(dx, dy) * 0.12;
+    const deep = r * 0.48 * press, r2 = r * r, whip = Math.hypot(dx, dy) * 0.036 * press;
     for (let i = cols * 3; i < n * 3; i += 3) {
       const ex = now[i] - x, ey = now[i + 1] - y, d2 = ex * ex + ey * ey;
       if (d2 > r2) continue;
-      const f = (1 - d2 / r2) ** 2, skin = r * (d2 / r2) - deep, take = f * grip * press;
-      if (now[i + 2] > skin) now[i + 2] += (skin - now[i + 2]) * 0.22 * f;
-      now[i] += dx * take; now[i + 1] += dy * take; now[i + 2] -= whip * f * press;
-      before[i] += dx * take * 0.45; before[i + 1] += dy * take * 0.45;
+      const f = (1 - d2 / r2) ** 2, dent = Math.min(0, r * (d2 / r2) - deep - now[i + 2]) * 0.22 * f;
+      const slip = Math.max(0, 1 - Math.abs(now[i] - home[i]) / (r * 0.4)), take = f * grip * press * slip;
+      now[i] += dx * take; now[i + 1] += dy * take; now[i + 2] += dent - whip * f;
+      before[i] += dx * take * 0.8; before[i + 1] += dy * take * 0.45; before[i + 2] += dent;
     }
   }
 
@@ -107,6 +112,13 @@ export function createCloth({ left, width, height, cell, foldWidth }) {
 
   return {
     cols, rows, step,
+    // Lets the sheet out, or takes it in, while it hangs.
+    lengthen(to) {
+      const by = to / height;
+      height = to;
+      cut();
+      for (let i = 1; i < n * 3; i += 3) { now[i] *= by; before[i] *= by; }
+    },
     // Gathered up under the bar; gravity lets it down.
     gather() {
       for (let i = cols * 3; i < n * 3; i += 3) now[i + 1] = before[i + 1] = home[i + 1] * 0.07;

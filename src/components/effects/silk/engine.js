@@ -36,20 +36,20 @@ export async function hangSilk(sheet, hero, { onLost, gone }) {
 
   const h1 = hero.querySelector('h1'), quit = new AbortController(), { signal } = quit;
   let sharpest = window.matchMedia('(hover: none)').matches ? 1.75 : 2, scale = 1;
-  let cloth, points, corner, width = 0;
+  let cloth, points, corner, width = 0, height = 0;
   let raf = 0, last = 0, debt = 0, time = 0, slow = 0, seen = false, resized = 0;
   let printed = false, worn = 0;
 
   const fit = () => {
     scale = Math.min(window.devicePixelRatio || 1, sharpest);
-    weave.size(canvas.offsetWidth, canvas.offsetHeight, scale);
+    weave.size(canvas.offsetWidth, canvas.offsetHeight, scale, height);
   };
   const paint = () => { cloth.write(points, debt / STEP); weave.draw(ease(worn)); };
   const hang = () => {
-    width = hero.offsetWidth;
+    width = hero.offsetWidth; height = hero.offsetHeight - GAP;
     const box = hero.getBoundingClientRect(), foldWidth = clamp(width / 7, 104, 200), spare = foldWidth * 0.6;
     corner = { left: box.left + window.scrollX, top: box.top + window.scrollY };
-    const sheetSize = { left: -spare, width: width + spare * 2, height: hero.offsetHeight - GAP, foldWidth };
+    const sheetSize = { left: -spare, width: width + spare * 2, height, foldWidth };
     cloth = createCloth({ ...sheetSize, cell: width < 700 ? 13 : 19 });
     points = weave.hang({ ...sheetSize, cols: cloth.cols, rows: cloth.rows });
     fit();
@@ -120,9 +120,15 @@ export async function hangSilk(sheet, hero, { onLost, gone }) {
   const eyes = new IntersectionObserver(([e]) => { seen = e.isIntersecting; run(); });
   eyes.observe(hero);
   document.addEventListener('visibilitychange', run, { signal });
-  // Another width is another sheet. While it changes, the page shows its own words.
+  // The box grows with what is typed: the sheet is let out in the same frame.
+  // Another width is another sheet; while it changes, the page shows its own words.
   const sizes = new ResizeObserver(() => {
-    if (hero.offsetWidth === width) return;
+    if (hero.offsetWidth === width) {
+      const tall = hero.offsetHeight - GAP;
+      if (resized || tall === height) return;
+      height = tall; cloth.lengthen(tall); fit(); paint();
+      return;
+    }
     if (printed) unprint();
     clearTimeout(resized);
     resized = setTimeout(() => { resized = 0; hang(); }, 180);

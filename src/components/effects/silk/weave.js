@@ -55,8 +55,8 @@ export async function createWeave(canvas) {
   let grid = null, corners = 0;
 
   return {
-    // A sheet of this many points and this size; returns the array they go into.
-    hang({ cols, rows, left, width, height, foldWidth }) {
+    // A sheet of this many points and this width; returns the array they go into.
+    hang({ cols, rows, left, width, foldWidth }) {
       const across = Math.min(320, Math.ceil(width / 5)), row = across + 1;
       const mesh = new Float32Array(row * (DOWN + 1) * 2), order = new Uint16Array(across * DOWN * 6);
       for (let r = 0, i = 0; r <= DOWN; r++) for (let c = 0; c <= across; c++) { mesh[i++] = c / across; mesh[i++] = r / DOWN; }
@@ -66,17 +66,17 @@ export async function createWeave(canvas) {
       gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, order, gl.STATIC_DRAW);
       corners = order.length;
-      grid = { w: cols + 2, h: rows + 2, points: new Float32Array((cols + 2) * (rows + 2) * 4) };
+      grid = { left, width, w: cols + 2, h: rows + 2, points: new Float32Array((cols + 2) * (rows + 2) * 4) };
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, grid.w, grid.h, 0, gl.RGBA, gl.FLOAT, null);
-      const common = { uGrid: [cols, rows], uSpan: [left, width, height, EYE] };
-      set(silk, { ...common, uFold: foldWidth * 0.14 });
-      set(shade, { ...common, uDrop: 46 });
+      set(silk, { uGrid: [cols, rows], uFold: foldWidth * 0.14 });
+      set(shade, { uGrid: [cols, rows], uDrop: 46 });
       return grid.points;
     },
-    size(w, h, scale) {
+    // Size of the canvas, and how far down the sheet reaches on it.
+    size(w, h, scale, height) {
       canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
       gl.viewport(0, 0, canvas.width, canvas.height);
-      set(silk, { uSize: [w, h] }); set(shade, { uSize: [w, h] });
+      for (const program of [silk, shade]) set(program, { uSize: [w, h], uSpan: [grid.left, grid.width, height, EYE] });
     },
     dye({ dark, ...colors }) { set(silk, colors); set(shade, { uDark: dark }); },
     // null takes the words off again
