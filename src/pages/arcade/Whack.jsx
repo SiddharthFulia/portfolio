@@ -17,6 +17,7 @@
 // Best score persisted to localStorage under 'sid-arcade-whack-best'.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -334,34 +335,9 @@ export default function Whack() {
   )
 
   const overlay = status === 'ready' ? (
-    <div data-lenis-prevent className="absolute inset-0 z-20 flex overflow-y-auto bg-black/70 backdrop-blur">
-      <div className="m-auto text-center px-4 py-3 sm:px-6">
-        <h2 className="text-2xl sm:text-5xl font-bold bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent mb-2">
-          Whack them all
-        </h2>
-        <p className="text-ink-1/70 text-[13px] leading-snug sm:text-base max-w-md mx-auto mb-3 sm:mb-6">
-          Tap moles as they pop up. Golden moles wear tiny hats and pay triple. Miss = combo resets.
-        </p>
-        <button type="button" onClick={start} className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-lg">
-          Start ({cfg.gameLen}s)
-        </button>
-      </div>
-    </div>
+    <GameOverlay won title="Whack them all" text="Hit the moles as they pop up. Golden ones pay triple, a miss ends your combo." action={`Start (${cfg.gameLen} s)`} onAction={start} />
   ) : status === 'over' ? (
-    <div className="absolute inset-0 z-20 grid place-items-center bg-black/80 backdrop-blur">
-      <div className="text-center px-6">
-        <h2 className="text-4xl font-bold text-rose-300 mb-2">Time up</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6 text-left">
-          <div><div className="text-[10px] uppercase text-ink-1/40">Score</div><div className="text-2xl font-bold text-amber-300">{score.toLocaleString()}</div></div>
-          <div><div className="text-[10px] uppercase text-ink-1/40">Best</div><div className="text-2xl font-bold text-rose-300">{best.toLocaleString()}</div></div>
-          <div><div className="text-[10px] uppercase text-ink-1/40">Max Combo</div><div className="text-2xl font-bold text-orange-300">×{maxCombo}</div></div>
-          <div><div className="text-[10px] uppercase text-ink-1/40">Accuracy</div><div className="text-2xl font-bold text-emerald-300">{accuracy}%</div></div>
-        </div>
-        <button type="button" onClick={restart} className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-lg">
-          Play again
-        </button>
-      </div>
-    </div>
+    <GameOverlay title="Time is up" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()], ['Longest combo', `×${maxCombo}`], ['Accuracy', `${accuracy}%`]]} action="Play again" onAction={restart} />
   ) : null
 
   const shakeStyle = shake && !reduced.current
