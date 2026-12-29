@@ -289,9 +289,14 @@
 .gb-stage[data-open='false'] .gb-stage-ui { opacity: 0; pointer-events: none; }
 .gb-stage > div.gb-stage-ui { background: linear-gradient(0deg, rgb(10 9 16 / 0.92), transparent); }
 /* The flat drawing of a game: lines grow upwards once. */
-.gb-glyph { animation: gb-grow 1.4s cubic-bezier(0.4, 0, 0.2, 1) backwards; }
-@keyframes gb-grow { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
-@media (prefers-reduced-motion: reduce) { .gb-glyph { animation: none; } }
+.gb-glyph {
+  --t-white: #f3ddac; --t-white-royal: #ffb52e; --t-black: #9284fa; --t-black-royal: #f0528f;
+  --t-idle: rgb(255 255 255 / 0.13); --t-ahead: rgb(255 255 255 / 0.34); --t-now: rgb(255 226 166 / 0.55);
+  animation: gb-grow 1.4s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gb-glyph { animation: none; }
+}
 .gb-result { animation: gb-card 420ms cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
 @keyframes gb-card { from { transform: translateY(26px) scale(0.94); opacity: 0; } }
 /* The result card is dark in both themes, so are its quiet buttons. */
