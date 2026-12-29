@@ -157,7 +157,7 @@ export default function SoundDeck({
                   </div>
                 ))}
               </div>
-              <div className="st-sound-more"><Again onClick={onReset} /></div>
+              {onReset && <div className="st-sound-more"><Again onClick={onReset} /></div>}
             </>
           ) : (
             <>
@@ -212,5 +212,5 @@ export default function SoundDeck({
 }
 
 const Remove = ({ onClick }) => <Button variant="subtle" className="st-tool" icon={<CloseOutlined />} title="Remove the file" aria-label="Remove the file" onClick={onClick} />
-const Again = ({ onClick }) => <Button variant="subtle" className="st-tool" icon={<CloseOutlined />} title="Start over" aria-label="Start over" onClick={onClick} />
+const Again = ({ onClick }) => onClick && <Button variant="subtle" className="st-tool" icon={<CloseOutlined />} title="Start over" aria-label="Start over" onClick={onClick} />
 const Copy = ({ text }) => <Button variant="primary" className="min-h-[48px] !px-5 font-semibold" icon={<CopyOutlined />} disabled={!text} onClick={() => copyText(text)}>Copy</Button>
