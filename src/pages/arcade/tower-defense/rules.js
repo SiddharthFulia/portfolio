@@ -5,7 +5,7 @@
 
 export const RULES = [
   { heading: 'Goal', body: 'Survive every wave of enemies walking down the cobbled road. Enemies that reach the end drain your lives. Zero lives ends the run.' },
-  { heading: 'Controls', body: 'Left-click a grass tile to place the selected tower. Left-click an existing tower to open its panel — upgrade or sell. Number keys 1-4 switch tower type. Space starts the next wave immediately (bonus gold).' },
+  { heading: 'Controls', body: 'Pick a tower, then click or tap a grass tile to place it. Click a tower that stands to upgrade or sell it (U and S); Esc or a click beside it closes the card. Number keys 1-4 switch tower type. Space starts the next wave immediately (bonus gold).' },
   { heading: 'Towers', body: 'Arrow (yellow) — fast, single-target, cheap. Best all-rounder for early waves.\nCannon (orange) — slow shell with splash. Handles tight groups.\nFrost (cyan) — low damage but chills a wide radius, slowing everything.\nLightning (violet) — chains between multiple enemies at range.' },
   { heading: 'Economy', body: 'You start with a limited gold budget. Every killed enemy pays a bounty. Wave clear bonus scales with the wave number. Selling a tower refunds most of its cost. Upgrades cost more each tier but scale damage / range / fire rate substantially.' },
   { heading: 'Enemies', body: 'Grunt — baseline red.\nRunner — fast but frail (yellow).\nTank — slow but tanky (grey).\nShielded — 40% damage reduction (violet).\nBoss — every 10th wave, huge HP, huge bounty.' },

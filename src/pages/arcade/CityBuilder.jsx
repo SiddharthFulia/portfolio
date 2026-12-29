@@ -7,16 +7,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import ToolList, { ToolArt } from '../../components/arcade/ToolList'
 import { fitBoard } from '../../components/arcade/fitBoard'
+import useWide from '../../components/arcade/puzzle/useWide'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
+import { put, speck, sprite } from '../../components/arcade/sprite'
 import { strokeCells } from '../../components/arcade/strokeCells'
+import { boardPoint, useUpright } from '../../components/arcade/turnBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Slider } from '../../components/ui'
+import { CHIMNEYS, drawBolt, drawFlame, drawGround, drawLot, drawPylon, drawRoad, drawRubble, drawTrees, drawYard, HOUSES, PICTURES, WIRE_Y } from './city-builder/art'
+import './city-builder/city-builder.css'
 
 const RULES = [
   { heading: 'Goal', body: 'This is an open-ended sim — there\'s no fixed win state. Grow the population as high as you can without going bankrupt. The score is your population right now; the highest one is saved as your best.' },
-  { heading: 'Controls', body: 'Left-click and drag on the map to apply the selected tool.\nTool bar (bottom), or keys 1-6: Bulldoze, Road, Power, R-zone, C-zone, I-zone.\nTax slider adjusts income vs desirability. Space pauses the clock; R starts a fresh city.' },
+  { heading: 'Controls', body: 'Left-click and drag on the map to apply the selected tool.\nPick the tool beside the map, or with keys 1-6: Bulldoze, Road, Power, Homes, Shops, Industry.\nTax slider adjusts income vs desirability. Space pauses the clock; R starts a fresh city.' },
   { heading: 'Zoning', body: 'Homes (green), shops (blue) and factories (yellow) all need a road next to them and power. Power spreads from a power line through roads and zones, up to 14 tiles.\nHomes grow when there are shops and factories to work in, shops and factories grow when there are homes.' },
   { heading: 'Economy', body: 'Every 6 seconds you earn population × tax % × 0.05 and pay upkeep for roads and power lines.\nTax above 7% slows growth, tax below 7% speeds it up but brings in less.' },
   { heading: 'Disasters', body: 'Once more than 40 people live in the city, disaster can strike every 25-50 seconds:\n• Fire — burns down one building.\n• Earthquake — turns 6 to 10 tiles into rubble; bulldoze to clear.' },
@@ -55,11 +62,7 @@ const K = {
   RUBBLE: 7,
 }
 
-const ZONE_COLORS = {
-  [K.R]: '#22c55e',
-  [K.C]: '#3b82f6',
-  [K.I]: '#eab308',
-}
+const ZONES = { [K.R]: 'r', [K.C]: 'c', [K.I]: 'i' }
 
 const TOOL = {
   BULLDOZE: 'bulldoze',
@@ -90,6 +93,36 @@ function seedMap() {
     }
   }
   return m
+}
+
+const TOOLS = [
+  { id: TOOL.BULLDOZE, name: 'Bulldoze' },
+  { id: TOOL.ROAD, name: 'Road' },
+  { id: TOOL.POWER, name: 'Power' },
+  { id: TOOL.R, name: 'Homes' },
+  { id: TOOL.C, name: 'Shops' },
+  { id: TOOL.I, name: 'Industry' },
+]
+
+// Every drawing at the scale of the canvas. `cell` finds the tile that lies at
+// a place of the picture, which is turned on an upright phone.
+function makeArt(k, upright) {
+  const [cols, rows] = upright ? [ROWS, COLS] : [COLS, ROWS]
+  const cell = upright ? (c, r) => c * COLS + r : (c, r) => r * COLS + c
+  const water = seedMap()
+  const w = cols * TILE, h = rows * TILE
+  const tile = (draw, ...how) => sprite(k, 24, 24, (ctx) => draw(ctx, ...how))
+  return {
+    k, upright, cols, rows, cell, w, h,
+    at: upright ? (x, y) => [y, x] : (x, y) => [x, y],
+    ground: sprite(k, w, h, (ctx) => { ctx.translate(-w / 2, -h / 2); drawGround(ctx, cols, rows, TILE, (c, r) => c >= 0 && r >= 0 && c < cols && r < rows && water[cell(c, r)] === K.WATER) }),
+    roads: Array.from({ length: 16 }, (_, m) => tile(drawRoad, [m & 1, m & 2, m & 4, m & 8])),
+    trees: Array.from({ length: 6 }, (_, i) => tile(drawTrees, i * 7 + 1)),
+    pylon: tile(drawPylon), rubble: tile(drawRubble), flame: tile(drawFlame), bolt: tile(drawBolt),
+    lot: { r: tile(drawLot, 'r'), c: tile(drawLot, 'c'), i: tile(drawLot, 'i') },
+    yard: { r: tile(drawYard, 'r'), c: tile(drawYard, 'c'), i: tile(drawYard, 'i') },
+    houses: Object.fromEntries(Object.entries(HOUSES).map(([zone, sizes]) => [zone, sizes.map((draw) => [0, 1].map((v) => sprite(k, 28, 60, (ctx) => { ctx.translate(0, 10); draw(ctx, v) })))])),
+  }
 }
 
 export default function CityBuilder() {
@@ -123,7 +156,6 @@ export default function CityBuilder() {
       density: new Float32Array(COLS * ROWS),  // 0..3 building height
       powered: new Uint8Array(COLS * ROWS),
       agents: [],
-      particles: [],
       floats: [],       // floating +/- money text
       moneyFloat: cfgRef.current.startFunds,
       elapsed: 0,
@@ -140,11 +172,12 @@ export default function CityBuilder() {
 
   useEffect(() => { reset() }, [reset])
 
+  const wide = useWide()
+  const upright = useUpright()
+  const hoverRef = useRef(null)
+  const artRef = useRef(null)
   const mouseToCell = (e) => {
-    const rect = canvasRef.current.getBoundingClientRect()
-    const dpr = window.devicePixelRatio || 1
-    const x = (e.clientX - rect.left) * (canvasRef.current.width / rect.width) / dpr
-    const y = (e.clientY - rect.top) * (canvasRef.current.height / rect.height) / dpr
+    const { x, y } = boardPoint(e, CANVAS_W, CANVAS_H, upright)
     return { c: Math.floor(x / TILE), r: Math.floor(y / TILE) }
   }
 
@@ -194,8 +227,10 @@ export default function CityBuilder() {
     applyTool(c, r)
   }
   const onCanvasMove = (e) => {
-    const s = stateRef.current; if (!s || !s.dragging) return
+    const s = stateRef.current; if (!s) return
     const { c, r } = mouseToCell(e)
+    hoverRef.current = e.pointerType === 'mouse' ? { c, r } : null
+    if (!s.dragging) return
     // One action per tile, not per pointer event, and none left out.
     for (const t of strokeCells(s.lastCell, { x: c, y: r })) applyTool(t.x, t.y)
     s.lastCell = { x: c, y: r }
@@ -205,13 +240,11 @@ export default function CityBuilder() {
     s.dragging = false
   }
 
+  useEffect(() => sharpCanvas(canvasRef.current, ...(upright ? [CANVAS_H, CANVAS_W] : [CANVAS_W, CANVAS_H])), [upright])
+
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const dpr = Math.max(1, window.devicePixelRatio || 1)
-    const cw = Math.round(CANVAS_W * dpr)
-    if (canvas.width !== cw) { canvas.width = cw; canvas.height = Math.round(CANVAS_H * dpr) }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     let raf = 0
     let last = performance.now()
@@ -379,108 +412,92 @@ export default function CityBuilder() {
     }
 
     const draw = () => {
-      const s = stateRef.current; if (!s) return
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0) // an earthquake moves it, see below
-      // Base map
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const idx = r*COLS + c
-          const k = s.map[idx]
-          let fill = '#2e5a35'
-          if ((c + r) % 2 === 1) fill = '#28522f'
-          if (k === K.WATER) fill = '#0e7490'
-          else if (k === K.ROAD) fill = '#3f3f46'
-          else if (k === K.POWER) fill = '#450a0a'
-          else if (k === K.RUBBLE) fill = '#78716c'
-          ctx.fillStyle = fill
-          ctx.fillRect(c*TILE, r*TILE, TILE, TILE)
-          // Road markings
-          if (k === K.ROAD) {
-            ctx.fillStyle = '#fef3c7'
-            ctx.fillRect(c*TILE + TILE/2 - 1, r*TILE + 4, 2, 4)
-            ctx.fillRect(c*TILE + TILE/2 - 1, r*TILE + TILE - 8, 2, 4)
+      const s = stateRef.current, k = Number(canvas.dataset.k)
+      if (!s || !k) return
+      if (artRef.current?.k !== k || artRef.current.upright !== upright) artRef.current = makeArt(k, upright)
+      const art = artRef.current, { at, cell, cols, rows } = art
+      const mid = (i) => (i + 0.5) * TILE
+      const quake = s.disaster?.type === 'quake' ? Math.sin(s.elapsed * 40) * 2.4 * k : 0
+      ctx.setTransform(k, 0, 0, k, quake, quake)
+      put(ctx, art.ground, art.w / 2, art.h / 2)
+
+      const kindAt = (c, r) => (c < 0 || r < 0 || c >= cols || r >= rows ? -1 : s.map[cell(c, r)])
+      const road = (c, r) => art.roads[(kindAt(c, r - 1) === K.ROAD) | (kindAt(c + 1, r) === K.ROAD) << 1 | (kindAt(c, r + 1) === K.ROAD) << 2 | (kindAt(c - 1, r) === K.ROAD) << 3]
+
+      // What lies flat comes first, then what stands on it, row by row from the back.
+      ctx.strokeStyle = 'rgba(226,246,255,0.5)'; ctx.lineWidth = 0.9; ctx.lineCap = 'round'
+      ctx.beginPath()
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const idx = cell(c, r), kind = s.map[idx], zone = ZONES[kind]
+        if (kind === K.ROAD) put(ctx, road(c, r), mid(c), mid(r))
+        else if (zone) put(ctx, (s.density[idx] > 0.4 ? art.yard : art.lot)[zone], mid(c), mid(r))
+        else if (kind === K.WATER && speck(c, r) > 0.45) {
+          const drift = ((s.elapsed * 3 + speck(r, c) * 14) % 14) - 7
+          ctx.moveTo(mid(c) - 3, mid(r) + drift); ctx.quadraticCurveTo(mid(c), mid(r) + drift - 1.8, mid(c) + 3, mid(r) + drift)
+        }
+      }
+      ctx.stroke()
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const idx = cell(c, r), kind = s.map[idx], x = mid(c), y = mid(r), zone = ZONES[kind]
+        if (kind === K.GRASS) { if (speck(idx, 5) > 0.87) put(ctx, art.trees[Math.floor(speck(idx, 6) * 6)], x, y) }
+        else if (kind === K.RUBBLE) put(ctx, art.rubble, x, y)
+        else if (kind === K.POWER) {
+          ctx.strokeStyle = '#20242e'; ctx.lineWidth = 0.8
+          ctx.beginPath()
+          for (const [dc, dr] of [[1, 0], [0, 1]]) if (kindAt(c + dc, r + dr) === K.POWER) for (const side of [-5.6, 5.6]) {
+            ctx.moveTo(x + side, y + WIRE_Y); ctx.quadraticCurveTo(x + side + dc * 10, y + WIRE_Y + dr * 10 + 2.6, x + side + dc * TILE, y + WIRE_Y + dr * TILE)
           }
-          // Power lines
-          if (k === K.POWER) {
-            ctx.strokeStyle = '#facc15'
-            ctx.lineWidth = 1
-            ctx.beginPath(); ctx.moveTo(c*TILE + 2, r*TILE + 2); ctx.lineTo(c*TILE + TILE - 2, r*TILE + TILE - 2); ctx.stroke()
-            ctx.beginPath(); ctx.moveTo(c*TILE + TILE - 2, r*TILE + 2); ctx.lineTo(c*TILE + 2, r*TILE + TILE - 2); ctx.stroke()
-          }
-          // Zones
-          if (k === K.R || k === K.C || k === K.I) {
-            ctx.fillStyle = ZONE_COLORS[k] + '30'
-            ctx.fillRect(c*TILE, r*TILE, TILE, TILE)
-            const density = s.density[idx]
-            if (density > 0.4) {
-              const h = Math.min(TILE - 3, density * 5 + 3)
-              const w = TILE - 6
-              const bx = c*TILE + 3
-              const by = r*TILE + TILE - h - 2
-              // Shadow
-              ctx.fillStyle = 'rgba(0,0,0,0.35)'
-              ctx.fillRect(bx + 2, by + 2, w, h)
-              // Building
-              ctx.fillStyle = ZONE_COLORS[k]
-              ctx.fillRect(bx, by, w, h)
-              ctx.strokeStyle = '#000'; ctx.lineWidth = 1
-              ctx.strokeRect(bx, by, w, h)
-              // Windows
-              ctx.fillStyle = 'rgba(254,240,138,0.6)'
-              for (let wr = 2; wr < h - 2; wr += 3) {
-                for (let wc = 2; wc < w - 2; wc += 3) {
-                  ctx.fillRect(bx + wc, by + wr, 1, 1)
-                }
-              }
-              // No power overlay
-              if (!s.powered[idx]) {
-                ctx.fillStyle = 'rgba(0,0,0,0.55)'
-                ctx.fillRect(bx, by, w, h)
-                const mx = c*TILE + TILE/2, my = r*TILE + TILE/2
-                ctx.fillStyle = '#fde047' // a small bolt: no power here
-                ctx.beginPath()
-                ctx.moveTo(mx + 2, my - 6); ctx.lineTo(mx - 4, my + 1); ctx.lineTo(mx, my + 1)
-                ctx.lineTo(mx - 2, my + 6); ctx.lineTo(mx + 4, my - 1); ctx.lineTo(mx, my - 1)
-                ctx.closePath(); ctx.fill()
-              }
+          ctx.stroke()
+          put(ctx, art.pylon, x, y)
+        } else if (zone) {
+          const d = s.density[idx], size = d > 2.2 ? 2 : d > 1.2 ? 1 : 0
+          if (d > 0.4) {
+            const house = art.houses[zone][size][speck(idx, 8) > 0.5 ? 1 : 0]
+            if (!s.powered[idx]) ctx.globalAlpha = 0.62
+            put(ctx, house, x, y - 10)
+            ctx.globalAlpha = 1
+            if (zone === 'i' && s.powered[idx]) for (const [sx, sy] of CHIMNEYS[size]) for (let i = 0; i < 2; i++) {
+              const up = (s.elapsed * 0.45 + speck(idx, i) + i / 2) % 1
+              ctx.fillStyle = `rgba(222,226,234,${0.5 * (1 - up)})`
+              ctx.beginPath(); ctx.arc(x + sx + up * 5, y + sy - up * 11, 1.4 + up * 2.6, 0, Math.PI * 2); ctx.fill()
             }
           }
-          if (k === K.RUBBLE) {
-            ctx.fillStyle = '#292524'
-            ctx.fillRect(c*TILE + 3, r*TILE + 3, 4, 4)
-            ctx.fillRect(c*TILE + TILE - 8, r*TILE + TILE - 8, 5, 5)
-          }
+          if (!s.powered[idx]) put(ctx, art.bolt, x, y) // no power here
         }
       }
 
-      // Agents
       for (const a of s.agents) {
-        ctx.fillStyle = a.color
-        ctx.fillRect(a.x - 1, a.y - 1, 2, 2)
+        const [x, y] = at(a.x, a.y)
+        ctx.fillStyle = 'rgba(8,14,20,0.6)'; ctx.beginPath(); ctx.arc(x + 0.5, y + 0.7, 2.1, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = a.color; ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill()
       }
 
-      // Floating money text
+      if (s.disaster?.type === 'fire') {
+        const [x, y] = at(mid(s.disaster.idx % COLS), mid(Math.floor(s.disaster.idx / COLS)))
+        const g = ctx.createRadialGradient(x, y, 2, x, y, 34)
+        g.addColorStop(0, 'rgba(251,146,60,0.55)'); g.addColorStop(1, 'rgba(239,68,68,0)')
+        ctx.fillStyle = g; ctx.fillRect(x - 34, y - 34, 68, 68)
+        for (const [dx, n] of [[-5, 0], [5, 2], [0, 1]]) { ctx.save(); ctx.translate(x + dx, y + 4); ctx.scale(1, 1 + Math.sin(s.elapsed * 14 + n * 2) * 0.16); put(ctx, art.flame, 0, -4); ctx.restore() }
+      }
+
+      const hover = hoverRef.current
+      if (hover && !s.dragging && s.map[hover.r * COLS + hover.c] !== undefined) {
+        const [x, y] = at(mid(hover.c), mid(hover.r)), kind = s.map[hover.r * COLS + hover.c]
+        const fits = tool === TOOL.BULLDOZE ? kind !== K.GRASS && kind !== K.WATER : kind === K.GRASS || kind === K.RUBBLE
+        ctx.beginPath(); ctx.roundRect(x - 9.5, y - 9.5, 19, 19, 3.5)
+        ctx.fillStyle = fits ? 'rgba(255,255,255,0.22)' : 'rgba(239,68,68,0.26)'; ctx.fill()
+        ctx.strokeStyle = fits ? '#fff' : '#fca5a5'; ctx.lineWidth = 1.1; ctx.stroke()
+      }
+
+      // 12 px on the smallest screen, and in step with the map on a large one.
+      ctx.font = `700 ${Math.max(9, (12 * art.w) / canvas.clientWidth)}px Poppins, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'
       for (const f of s.floats) {
-        ctx.fillStyle = f.color + Math.floor(Math.min(1, f.life/0.9) * 255).toString(16).padStart(2,'0')
-        ctx.font = 'bold 10px ui-monospace, monospace'
-        ctx.textAlign = 'center'
-        ctx.fillText(f.text, f.x, f.y)
+        const [x, y] = f.fixed ? [art.w - 34, f.y] : at(f.x, f.y)
+        ctx.globalAlpha = Math.min(1, f.life / 0.5)
+        ctx.strokeStyle = 'rgba(10,14,12,0.75)'; ctx.lineWidth = 2.6; ctx.strokeText(f.text, x, y)
+        ctx.fillStyle = f.color; ctx.fillText(f.text, x, y)
       }
-
-      // Disaster overlay
-      if (s.disaster) {
-        if (s.disaster.type === 'fire' && s.disaster.idx != null) {
-          const c = s.disaster.idx % COLS; const r = Math.floor(s.disaster.idx / COLS)
-          ctx.fillStyle = 'rgba(239,68,68,0.6)'
-          ctx.fillRect(c*TILE, r*TILE, TILE, TILE)
-        } else if (s.disaster.type === 'quake') {
-          const shake = Math.sin(s.elapsed * 40) * 3
-          ctx.setTransform(dpr, 0, 0, dpr, shake, shake)
-        }
-      }
-
-      // Population growth indicator — pulsing green ring on newly grown buildings
-      // (handled visually via building drawing; we skip an extra pass for perf)
+      ctx.globalAlpha = 1
     }
 
     const step = (now) => {
@@ -510,8 +527,9 @@ export default function CityBuilder() {
         const income = Math.floor(pop * tax * 0.05)
         const upkeep = Math.floor(s.map.reduce((acc, k) => acc + (k === K.ROAD ? 0.2 : k === K.POWER ? 0.3 : 0), 0))
         s.moneyFloat += income - upkeep
-        if (income) s.floats.push({ x: CANVAS_W - 40, y: 20, text: `+$${income}`, color: '#4ade80', life: 1.2 })
-        if (upkeep) s.floats.push({ x: CANVAS_W - 40, y: 32, text: `-$${upkeep}`, color: '#f87171', life: 1.2 })
+        // In the corner of the map, whichever way it lies.
+        if (income) s.floats.push({ fixed: true, y: 26, text: `+$${income}`, color: '#4ade80', life: 1.6 })
+        if (upkeep) s.floats.push({ fixed: true, y: 42, text: `-$${upkeep}`, color: '#fca5a5', life: 1.6 })
       }
 
       // Year every 30 seconds
@@ -557,7 +575,7 @@ export default function CityBuilder() {
 
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [tool, tax, best, population, year, status])
+  }, [tool, tax, best, population, year, status, upright])
 
   const onPause = () => {
     if (!stateRef.current) return
@@ -570,19 +588,29 @@ export default function CityBuilder() {
   const toolKeys = [TOOL.BULLDOZE, TOOL.ROAD, TOOL.POWER, TOOL.R, TOOL.C, TOOL.I]
   useGameKeys((key) => { if (toolKeys[key - 1] !== undefined) setTool(toolKeys[key - 1]) })
 
-  const toolBtn = (t, label, color) => (
-    <button
-      type="button"
-      key={t}
-      onClick={() => setTool(t)}
-      aria-pressed={tool === t}
-      className="game-tool flex items-center gap-2"
-    >
-      <span className="h-3.5 w-3.5 shrink-0 rounded-sm" style={{ background: color }} aria-hidden="true" />
-      <span className="flex-1">{label}</span>
-      <span className="text-ink-2 tabular-nums">${TOOL_COSTS[t]}</span>
-    </button>
+  const tools = (
+    <>
+      <ToolList
+        label="Tools"
+        cols={6}
+        pairs
+        items={TOOLS.map(({ id, name }) => ({ id, name, art: <ToolArt draw={PICTURES[id]} view={23} />, price: `$${TOOL_COSTS[id]}`, poor: money < TOOL_COSTS[id], on: tool === id, onPick: () => setTool(id) }))}
+      />
+      <div className="city-tax">
+        <div className="tool-head"><span>Tax<span className="city-says">: {tax < 4 ? 'low, many move in' : tax > 12 ? 'high, few move in' : 'balanced'}</span></span><b className="text-amber-300 tabular-nums">{tax}%</b></div>
+        <Slider min={0} max={20} value={tax} onChange={setTax} aria-label="Tax rate" />
+      </div>
+    </>
   )
+
+  // What the city is still waiting for, until the first people live there.
+  const s = stateRef.current
+  const has = (kind) => s?.map.includes(kind)
+  const advice = !s || population || status === 'over' ? null
+    : !has(K.ROAD) ? 'Draw a road first, then homes and shops beside it'
+      : !has(K.R) ? 'Now homes beside the road'
+        : !has(K.POWER) ? 'They need power: a power line that touches the road'
+          : !has(K.C) && !has(K.I) ? 'People move in when there are shops or factories' : null
 
   return (
     <GameShell
@@ -590,6 +618,7 @@ export default function CityBuilder() {
       category="Strategy"
       score={population}
       best={best}
+      scoreLabel="People"
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
@@ -619,40 +648,27 @@ export default function CityBuilder() {
         { key: '1-6', label: 'Pick tool' },
         { key: 'Space', label: 'Pause' },
       ]}
-      footer={
-        <div className="mt-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
-          <div className="rounded-xl border border-line bg-white/5 p-3 lg:col-span-2">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Tools</div>
-            <div className="game-tools sm:[--cols:3]">
-              {toolBtn(TOOL.BULLDOZE, 'Bulldoze', '#f87171')}
-              {toolBtn(TOOL.ROAD, 'Road', '#fbbf24')}
-              {toolBtn(TOOL.POWER, 'Power', '#facc15')}
-              {toolBtn(TOOL.R, 'Homes', '#4ade80')}
-              {toolBtn(TOOL.C, 'Shops', '#60a5fa')}
-              {toolBtn(TOOL.I, 'Industry', '#eab308')}
-            </div>
-          </div>
-          <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2 flex justify-between">Tax rate <span className="text-sm font-bold tabular-nums text-amber-300">{tax}%</span></div>
-            <Slider min={0} max={20} value={tax} onChange={setTax} ariaLabelForHandle="Tax rate" />
-            <div className="text-xs text-ink-1/60 mt-1">
-              {tax < 4 ? 'Low: people move in fast, little income' : tax > 12 ? 'High: good income, few move in' : 'Balanced'}
-            </div>
-          </div>
-        </div>
-      }
+      footer={wide && <div className="tool-group">{tools}</div>}
       overlay={status === 'over' ? (
         <GameOverlay title="Bankrupt" text="The city has run out of money." stats={[['Most people ever', best.toLocaleString()]]} action="Build a new city" onAction={onRestart} />
       ) : null}
     >
-      <canvas
-        ref={canvasRef}
-        onPointerDown={onCanvasDown}
-        onPointerMove={onCanvasMove}
-        onPointerUp={onCanvasUp}
-        onPointerCancel={onCanvasUp}
-        style={{ ...fitBoard(CANVAS_W, CANVAS_H), touchAction: 'none', cursor: 'crosshair' }}
-      />
+      <div className="stage-col tool-stage">
+        <div className="stage-board">
+          <canvas
+            ref={canvasRef}
+            aria-label="The map of the city"
+            onPointerDown={onCanvasDown}
+            onPointerMove={onCanvasMove}
+            onPointerUp={onCanvasUp}
+            onPointerCancel={onCanvasUp}
+            onPointerLeave={() => { hoverRef.current = null }}
+            style={{ ...(upright ? fitBoard(CANVAS_H, CANVAS_W) : fitBoard(CANVAS_W, CANVAS_H)), touchAction: 'none', cursor: 'crosshair' }}
+          />
+          {advice && <p className="board-note">{advice}</p>}
+        </div>
+        {!wide && <div className="tool-dock">{tools}</div>}
+      </div>
     </GameShell>
   )
 }

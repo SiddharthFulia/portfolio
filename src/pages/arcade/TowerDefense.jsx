@@ -5,22 +5,29 @@
 //
 // Rendered on a single <canvas>. All simulation happens in refs so we
 // don't rerender React on every frame — HUD state comes from a small
-// snapshot pushed once per animation frame.
+// snapshot pushed ten times a second. The drawings are in tower-defense/art.js.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import ToolList, { ToolArt } from '../../components/arcade/ToolList'
 import { fitBoard } from '../../components/arcade/fitBoard'
+import useWide from '../../components/arcade/puzzle/useWide'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
+import { put, putTurned, sprite } from '../../components/arcade/sprite'
+import { boardPoint, useUpright } from '../../components/arcade/turnBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { Button } from '../../components/ui'
+import { drawBase, drawCave, drawGround, drawKeep, ENEMIES, HEADS, TOPS, towerPicture } from './tower-defense/art'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './tower-defense/rules'
+import './tower-defense/tower-defense.css'
 
 // ── Grid & path ────────────────────────────────────────────────
 const COLS = 20
 const ROWS = 12
-const TILE = 36            // rendered tile size in css pixels
+const TILE = 36            // one tile in the units of the game
 const CANVAS_W = COLS * TILE
 const CANVAS_H = ROWS * TILE
 
@@ -86,6 +93,7 @@ const TOWERS = {
   },
 }
 const TOWER_KEYS = Object.keys(TOWERS)
+const TOWER_PICTURES = Object.fromEntries(TOWER_KEYS.map((k) => [k, towerPicture(k, TOWERS[k].accent)]))
 
 function buildWave(n) {
   const isBoss = n % 10 === 0
@@ -114,6 +122,7 @@ const ENEMY_KINDS = {
   shielded: { hp: 60,  speed: 1.4, gold: 10, color: '#c4b5fd', size: 11, armor: 0.4 },
   boss:     { hp: 900, speed: 0.8, gold: 80, color: '#ef4444', size: 18 },
 }
+const ENEMY_PICTURES = Object.fromEntries(Object.entries(ENEMY_KINDS).map(([k, { size }]) => [k, (ctx) => ENEMIES[k](ctx, size)]))
 
 function scaleEnemy(kind, wave, hpScale = 1) {
   const s = (1 + Math.pow(wave, 1.35) * 0.055) * hpScale
@@ -125,6 +134,30 @@ function scaleEnemy(kind, wave, hpScale = 1) {
     color: kind.color,
     size: kind.size,
     armor: kind.armor || 0,
+  }
+}
+
+// Every drawing at the scale of the canvas. The road leads from edge to edge.
+function makeArt(k, upright) {
+  const at = upright ? (x, y) => [y, x] : (x, y) => [x, y]
+  const [w, h] = upright ? [CANVAS_H, CANVAS_W] : [CANVAS_W, CANVAS_H]
+  const road = [[-TILE / 2, PATH_POINTS[0].y], ...PATH_POINTS.map((p) => [p.x, p.y]), [CANVAS_W + TILE / 2, PATH_POINTS.at(-1).y]].map(([x, y]) => at(x, y))
+  const each = (list, make) => Object.fromEntries(Object.entries(list).map(([id, v]) => [id, make(id, v)]))
+  return {
+    k, upright, at, w, h,
+    ground: sprite(k, w, h, (ctx) => { ctx.translate(-w / 2, -h / 2); drawGround(ctx, w, h, TILE, road) }),
+    cave: sprite(k, 46, 46, drawCave),
+    keep: sprite(k, 52, 62, drawKeep),
+    base: each(TOWERS, (id, t) => t.tiers.map((_, tier) => sprite(k, 40, 44, (ctx) => drawBase(ctx, tier, t.accent)))),
+    head: each(HEADS, (id, draw) => [0, 1, 2].map((tier) => sprite(k, 52, 52, (ctx) => draw(ctx, tier)))),
+    top: each(TOPS, (id, draw) => [0, 1, 2].map((tier) => sprite(k, 52, 72, (ctx) => draw(ctx, tier)))),
+    enemy: each(ENEMY_KINDS, (id, { size }) => sprite(k, size * 4, size * 4, (ctx) => ENEMIES[id](ctx, size))),
+    chilled: each(ENEMY_KINDS, (id, { size }) => sprite(k, size * 4, size * 4, (ctx) => {
+      ENEMIES[id](ctx, size)
+      ctx.globalCompositeOperation = 'source-atop'
+      ctx.fillStyle = 'rgba(103,232,249,0.55)'
+      ctx.fillRect(-size * 2, -size * 2, size * 4, size * 4)
+    })),
   }
 }
 
@@ -146,6 +179,7 @@ export default function TowerDefense() {
   const [selectedType, setSelectedType] = useState('arrow')
   const [selectedTower, setSelectedTower] = useState(null)
   const hoverRef = useRef(null) // read by the draw loop; a state would restart it on every move
+  const artRef = useRef(null)
   const [soundOn, setSoundOn] = useState(true)
   const [inWave, setInWave] = useState(false)
   const [nextWavePreview, setNextWavePreview] = useState(buildWave(1))
@@ -187,13 +221,13 @@ export default function TowerDefense() {
   const startWave = useCallback(() => {
     if (inWave || status === 'over') return
     const n = wave + 1
-    const w = buildWave(n)
+    const w = nextWavePreview.n === n ? nextWavePreview : buildWave(n) // the one that was announced
     stateRef.current.spawnQueue = w.enemies.map((e) => ({ ...e }))
     stateRef.current.waveT = 0
     setInWave(true); setWave(n); setStatus('playing')
     setNextWavePreview(buildWave(n + 1))
     sfxRef.current.chirp()
-  }, [inWave, status, wave])
+  }, [inWave, status, wave, nextWavePreview])
 
   const placeTower = useCallback((c, r) => {
     const s = stateRef.current
@@ -234,42 +268,28 @@ export default function TowerDefense() {
     sfxRef.current.pop()
   }, [])
 
-  const onCanvasClick = useCallback((e) => {
-    const rect = canvasRef.current.getBoundingClientRect()
-    const dpr = window.devicePixelRatio || 1
-    const scaleX = canvasRef.current.width / rect.width
-    const scaleY = canvasRef.current.height / rect.height
-    const x = (e.clientX - rect.left) * scaleX / dpr
-    const y = (e.clientY - rect.top) * scaleY / dpr
-    const c = Math.floor(x / TILE)
-    const r = Math.floor(y / TILE)
-    if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return
-    const existingIdx = stateRef.current.towers.findIndex((t) => t.c === c && t.r === r)
-    if (existingIdx !== -1) { setSelectedTower(existingIdx); return }
-    if (isOnPath(c, r)) { sfxRef.current.hit(); return }
-    setSelectedTower(null)
-    placeTower(c, r)
-  }, [placeTower])
+  const wide = useWide()
+  const upright = useUpright()
 
-  const onCanvasMove = useCallback((e) => {
-    const rect = canvasRef.current.getBoundingClientRect()
-    const dpr = window.devicePixelRatio || 1
-    const scaleX = canvasRef.current.width / rect.width
-    const scaleY = canvasRef.current.height / rect.height
-    const x = (e.clientX - rect.left) * scaleX / dpr
-    const y = (e.clientY - rect.top) * scaleY / dpr
-    const c = Math.floor(x / TILE)
-    const r = Math.floor(y / TILE)
-    hoverRef.current = { c, r }
-  }, [])
+  const tileAt = (e) => {
+    const { x, y } = boardPoint(e, CANVAS_W, CANVAS_H, upright)
+    const c = Math.floor(x / TILE), r = Math.floor(y / TILE)
+    return c < 0 || c >= COLS || r < 0 || r >= ROWS ? null : { c, r }
+  }
+  const onCanvasClick = (e) => {
+    const t = tileAt(e); if (!t) return
+    const existingIdx = stateRef.current.towers.findIndex((q) => q.c === t.c && q.r === t.r)
+    if (existingIdx !== -1) { setSelectedTower(existingIdx === selectedTower ? null : existingIdx); return }
+    if (selectedTower != null) { setSelectedTower(null); return } // beside the open card: only closes it
+    if (isOnPath(t.c, t.r)) { sfxRef.current.hit(); return }
+    placeTower(t.c, t.r)
+  }
+
+  useEffect(() => sharpCanvas(canvasRef.current, ...(upright ? [CANVAS_H, CANVAS_W] : [CANVAS_W, CANVAS_H])), [upright])
 
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const dpr = Math.max(1, window.devicePixelRatio || 1)
-    canvas.width = CANVAS_W * dpr
-    canvas.height = CANVAS_H * dpr
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     let raf = 0
     let last = performance.now()
@@ -357,6 +377,7 @@ export default function TowerDefense() {
         if (!bestE) continue
         t.cd = info.fire
         const angle = Math.atan2(bestE.y - ty, bestE.x - tx)
+        t.angle = angle
         if (t.type === 'lightning') {
           const chainPts = [{ x: tx, y: ty }]
           const hit = new Set()
@@ -465,139 +486,127 @@ export default function TowerDefense() {
 
     const draw = () => {
       const s = stateRef.current
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const on = isOnPath(c, r)
-          if (on) {
-            ctx.fillStyle = '#5f4b3a'
-            ctx.fillRect(c*TILE, r*TILE, TILE, TILE)
-            ctx.fillStyle = '#7a6249'
-            const sx = c*TILE, sy = r*TILE
-            ctx.fillRect(sx+4, sy+4, 10, 8)
-            ctx.fillRect(sx+16, sy+6, 12, 10)
-            ctx.fillRect(sx+6, sy+20, 14, 10)
-            ctx.fillRect(sx+22, sy+22, 10, 8)
-            ctx.strokeStyle = 'rgba(0,0,0,0.25)'
-            ctx.lineWidth = 1
-            ctx.strokeRect(sx+4, sy+4, 10, 8)
-            ctx.strokeRect(sx+16, sy+6, 12, 10)
-            ctx.strokeRect(sx+6, sy+20, 14, 10)
-            ctx.strokeRect(sx+22, sy+22, 10, 8)
-          } else {
-            const shade = (c + r) % 2 === 0 ? '#22532a' : '#1f4a25'
-            ctx.fillStyle = shade
-            ctx.fillRect(c*TILE, r*TILE, TILE, TILE)
-            ctx.fillStyle = 'rgba(255,255,255,0.06)'
-            ctx.fillRect(c*TILE + ((c*7+r*11)%12) + 4, r*TILE + ((c*13+r*5)%12) + 4, 3, 2)
-            ctx.fillRect(c*TILE + ((c*3+r*17)%12) + 12, r*TILE + ((c*9+r*23)%12) + 18, 3, 2)
-          }
-        }
+      const k = Number(canvas.dataset.k)
+      if (!k) return
+      if (artRef.current?.k !== k || artRef.current.upright !== upright) artRef.current = makeArt(k, upright)
+      const art = artRef.current, { at } = art
+      put(ctx, art.ground, art.w / 2, art.h / 2)
+      const [caveX, caveY] = at(PATH_POINTS[0].x - 4, PATH_POINTS[0].y)
+      put(ctx, art.cave, caveX, upright ? 18 : caveY - 5)
+
+      const ring = (x, y, range, colour, dash) => {
+        ctx.beginPath(); ctx.arc(x, y, range * TILE, 0, Math.PI * 2)
+        ctx.fillStyle = colour + '1f'; ctx.fill()
+        ctx.strokeStyle = colour + 'cc'; ctx.lineWidth = 1.4
+        if (dash) ctx.setLineDash([5, 4])
+        ctx.stroke(); ctx.setLineDash([])
+      }
+      const tower = (type, tier, x, y, angle, kick = 0) => {
+        put(ctx, art.base[type][tier], x, y)
+        if (art.head[type]) putTurned(ctx, art.head[type][tier], x - Math.cos(angle) * kick * 4, y - 1 - Math.sin(angle) * kick * 4, angle)
+        else put(ctx, art.top[type][tier], x, y - 1)
       }
 
-      if (hoverRef.current && !inWave) {
-        const { c, r } = hoverRef.current
-        if (c >= 0 && c < COLS && r >= 0 && r < ROWS) {
-          if (isOnPath(c, r)) {
-            ctx.fillStyle = 'rgba(239,68,68,0.25)'
-          } else {
-            const existing = s.towers.some((t) => t.c === c && t.r === r)
-            ctx.fillStyle = existing ? 'rgba(255,255,255,0.10)' : 'rgba(251,191,36,0.30)'
-          }
-          ctx.fillRect(c*TILE, r*TILE, TILE, TILE)
-          if (!isOnPath(c, r) && !s.towers.some((t) => t.c === c && t.r === r)) {
-            const info = TOWERS[selectedType].tiers[0]
-            ctx.beginPath()
-            ctx.arc(c*TILE + TILE/2, r*TILE + TILE/2, info.range * TILE, 0, Math.PI*2)
-            ctx.fillStyle = 'rgba(251,191,36,0.10)'
-            ctx.fill()
-            ctx.strokeStyle = 'rgba(251,191,36,0.45)'
-            ctx.stroke()
-          }
+      const hover = hoverRef.current
+      const taken = hover && s.towers.some((t) => t.c === hover.c && t.r === hover.r)
+      if (hover) {
+        const [x, y] = at(hover.c * TILE + TILE / 2, hover.r * TILE + TILE / 2)
+        const free = !isOnPath(hover.c, hover.r)
+        ctx.beginPath(); ctx.roundRect(x - TILE / 2 + 1, y - TILE / 2 + 1, TILE - 2, TILE - 2, 7)
+        ctx.fillStyle = free ? 'rgba(255,255,255,0.14)' : 'rgba(239,68,68,0.28)'; ctx.fill()
+        ctx.strokeStyle = free ? 'rgba(255,255,255,0.55)' : 'rgba(252,165,165,0.8)'; ctx.lineWidth = 1.2; ctx.stroke()
+        if (free && !taken) {
+          ring(x, y, TOWERS[selectedType].tiers[0].range, TOWERS[selectedType].accent)
+          ctx.globalAlpha = 0.65
+          tower(selectedType, 0, x, y, -0.5)
+          ctx.globalAlpha = 1
         }
       }
 
       s.towers.forEach((t, idx) => {
         const info = TOWERS[t.type].tiers[t.tier]
-        const cx = t.c * TILE + TILE/2
-        const cy = t.r * TILE + TILE/2
-        if (selectedTower === idx) {
-          ctx.beginPath()
-          ctx.arc(cx, cy, info.range * TILE, 0, Math.PI*2)
-          ctx.fillStyle = TOWERS[t.type].accent + '20'
-          ctx.fill()
-          ctx.strokeStyle = TOWERS[t.type].accent
-          ctx.setLineDash([4, 3]); ctx.stroke(); ctx.setLineDash([])
-        }
-        drawTower(ctx, cx, cy, t.type, t.tier)
+        const [x, y] = at(t.c * TILE + TILE / 2, t.r * TILE + TILE / 2)
+        if (selectedTower === idx) ring(x, y, info.range, TOWERS[t.type].accent, true)
+        const [ax, ay] = at(Math.cos(t.angle ?? -0.5), Math.sin(t.angle ?? -0.5)), want = Math.atan2(ay, ax)
+        const off = Math.atan2(Math.sin(want - (t.shown ?? want)), Math.cos(want - (t.shown ?? want)))
+        t.shown = (t.shown ?? want) + off * 0.3 // turns there, not in one jump
+        tower(t.type, t.tier, x, y, t.shown, Math.max(0, t.cd / info.fire - 0.75) * 4)
       })
 
+      const bars = []
       for (const e of s.enemies) {
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'
-        ctx.beginPath(); ctx.ellipse(e.x, e.y + e.size*0.8, e.size*0.9, e.size*0.35, 0, 0, Math.PI*2); ctx.fill()
-        ctx.fillStyle = e.color
-        ctx.beginPath(); ctx.arc(e.x, e.y, e.size, 0, Math.PI*2); ctx.fill()
-        ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke()
-        if (s.tick < e.slowUntil) {
-          ctx.fillStyle = 'rgba(103,232,249,0.35)'
-          ctx.beginPath(); ctx.arc(e.x, e.y, e.size, 0, Math.PI*2); ctx.fill()
-        }
-        if (e.type === 'boss') {
-          ctx.fillStyle = '#fef08a'
-          ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'
-          ctx.fillText('★', e.x, e.y + 4)
-        }
-        const bw = e.size * 2.2
-        ctx.fillStyle = 'rgba(0,0,0,0.55)'
-        ctx.fillRect(e.x - bw/2, e.y - e.size - 8, bw, 4)
-        ctx.fillStyle = e.hp/e.maxHp > 0.5 ? '#22c55e' : e.hp/e.maxHp > 0.25 ? '#fbbf24' : '#ef4444'
-        ctx.fillRect(e.x - bw/2, e.y - e.size - 8, bw * (e.hp/e.maxHp), 4)
+        const [x, y0] = at(e.x, e.y), y = y0 - Math.abs(Math.sin(s.tick * e.speed * 4 + e.pathIdx)) * 2
+        const next = PATH_POINTS[e.pathIdx + 1] || PATH_POINTS[e.pathIdx], [nx] = at(next.x, next.y)
+        if (nx < x - 0.5) e.left = true; else if (nx > x + 0.5) e.left = false
+        ctx.fillStyle = 'rgba(20,12,4,0.35)'
+        ctx.beginPath(); ctx.ellipse(x, y0 + e.size * 0.95, e.size * 0.95, e.size * 0.36, 0, 0, Math.PI * 2); ctx.fill()
+        putTurned(ctx, (s.tick < e.slowUntil ? art.chilled : art.enemy)[e.type], x, y, 0, e.left ? -1 : 1)
+        if (e.hp < e.maxHp || e.type === 'boss') bars.push([x, y - e.size * (e.type === 'boss' ? 1.75 : 1.45) - 3, e.size, e.hp / e.maxHp])
+      }
+      const [keepX, keepY] = at(PATH_POINTS.at(-1).x, PATH_POINTS.at(-1).y)
+      put(ctx, art.keep, keepX + (upright ? 0 : -3), keepY - 8)
+      for (const [x, y, size, part] of bars) {
+        const w = size * 2.3
+        ctx.fillStyle = 'rgba(8,10,16,0.78)'
+        ctx.beginPath(); ctx.roundRect(x - w / 2 - 1, y - 1, w + 2, 5.4, 2.7); ctx.fill()
+        ctx.fillStyle = part > 0.5 ? '#4ade80' : part > 0.25 ? '#fbbf24' : '#f87171'
+        ctx.beginPath(); ctx.roundRect(x - w / 2, y, Math.max(3.4, w * part), 3.4, 1.7); ctx.fill()
       }
 
+      ctx.lineCap = 'round'
       for (const p of s.projectiles) {
-        ctx.strokeStyle = p.color
-        ctx.lineWidth = 2
-        ctx.beginPath()
-        for (let i = 0; i < p.trail.length; i++) {
-          const tr = p.trail[i]
-          if (i === 0) ctx.moveTo(tr.x, tr.y); else ctx.lineTo(tr.x, tr.y)
+        const [x, y] = at(p.x, p.y), from = p.trail[0]
+        if (from) {
+          const [fx, fy] = at(from.x, from.y)
+          ctx.strokeStyle = p.color; ctx.globalAlpha = 0.35; ctx.lineWidth = p.type === 'arrow' ? 2 : 5
+          ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(x, y); ctx.stroke()
+          ctx.globalAlpha = 1
         }
-        ctx.lineTo(p.x, p.y); ctx.stroke()
-        ctx.fillStyle = p.color
-        ctx.beginPath()
-        if (p.type === 'cannon' || p.type === 'frost') ctx.arc(p.x, p.y, 5, 0, Math.PI*2)
-        else ctx.arc(p.x, p.y, 3, 0, Math.PI*2)
-        ctx.fill()
+        if (p.type === 'arrow') {
+          const [vx, vy] = at(p.vx, p.vy), n = Math.hypot(vx, vy) || 1
+          ctx.strokeStyle = '#fff7df'; ctx.lineWidth = 2.4
+          ctx.beginPath(); ctx.moveTo(x - (vx / n) * 9, y - (vy / n) * 9); ctx.lineTo(x, y); ctx.stroke()
+        } else {
+          ctx.fillStyle = p.type === 'cannon' ? '#1b2230' : '#d8fbff'
+          ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill()
+          ctx.strokeStyle = p.color; ctx.lineWidth = 1.4; ctx.stroke()
+        }
       }
 
       for (const z of s.zaps) {
-        ctx.strokeStyle = `rgba(167,139,250,${z.ttl / 0.15})`
-        ctx.lineWidth = 2.5
-        ctx.beginPath()
-        for (let i = 0; i < z.chain.length; i++) {
-          const p = z.chain[i]
-          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x + (Math.random()*4-2), p.y + (Math.random()*4-2))
+        for (const [w, col] of [[6, 'rgba(139,92,246,0.45)'], [2, '#f5efff']]) {
+          ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha = Math.max(0, z.ttl / 0.15)
+          ctx.beginPath()
+          z.chain.forEach((p, i) => {
+            const [x, y] = at(p.x, p.y)
+            if (!i) { ctx.moveTo(x, y - 17); return }
+            const [bx, by] = at(z.chain[i - 1].x, z.chain[i - 1].y)
+            ctx.lineTo((x + bx) / 2 + Math.random() * 12 - 6, (y + by) / 2 + Math.random() * 12 - 6)
+            ctx.lineTo(x, y)
+          })
+          ctx.stroke()
         }
-        ctx.stroke()
       }
 
       for (const p of s.particles) {
-        ctx.globalAlpha = Math.max(0, p.life / 0.5)
+        const [x, y] = at(p.x, p.y)
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 0.5))
         ctx.fillStyle = p.color
-        ctx.fillRect(p.x, p.y, p.size, p.size)
+        ctx.beginPath(); ctx.arc(x, y, p.size * 0.8, 0, Math.PI * 2); ctx.fill()
       }
       ctx.globalAlpha = 1
 
-      ctx.font = 'bold 12px ui-monospace, monospace'; ctx.textAlign = 'center'
+      // 12 px on the smallest screen, and in step with the map on a large one.
+      ctx.font = `700 ${Math.max(11, (12 * art.w) / canvas.clientWidth)}px Poppins, sans-serif`; ctx.textAlign = 'center'; ctx.lineJoin = 'round'
       for (const d of s.damageNums) {
-        ctx.fillStyle = `rgba(254, 240, 138, ${Math.min(1, d.life/0.7)})`
-        ctx.fillText(String(d.val), d.x, d.y)
+        const [x, y] = at(d.x, d.y)
+        ctx.globalAlpha = Math.max(0, Math.min(1, d.life / 0.4))
+        ctx.strokeStyle = 'rgba(12,8,4,0.7)'; ctx.lineWidth = 3
+        ctx.strokeText(String(d.val), x, y)
+        ctx.fillStyle = '#fef3c7'
+        ctx.fillText(String(d.val), x, y)
       }
-
-      const g = ctx.createRadialGradient(CANVAS_W/2, CANVAS_H/2, CANVAS_W*0.4, CANVAS_W/2, CANVAS_H/2, CANVAS_W*0.75)
-      g.addColorStop(0, 'rgba(0,0,0,0)')
-      g.addColorStop(1, 'rgba(0,0,0,0.35)')
-      ctx.fillStyle = g
-      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
+      ctx.globalAlpha = 1
     }
 
     const step = (now) => {
@@ -613,7 +622,7 @@ export default function TowerDefense() {
 
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [selectedType, selectedTower, inWave, wave, best, syncHud])
+  }, [selectedType, selectedTower, inWave, wave, best, syncHud, upright])
 
   // Between waves a countdown runs; starting early pays 2 gold per second left.
   const [countdown, setCountdown] = useState(null)
@@ -638,6 +647,7 @@ export default function TowerDefense() {
     if (picks[key]) setSelectedType(picks[key])
     if (key === 'u' && selectedTower != null) upgradeTower(selectedTower)
     if (key === 's' && selectedTower != null) sellTower(selectedTower)
+    if (key === 'escape') setSelectedTower(null)
     if (key === ' ') { e.preventDefault(); startNow() }
   })
 
@@ -670,6 +680,50 @@ export default function TowerDefense() {
     </>
   )
 
+  const over = status === 'over'
+  const kinds = Object.entries(nextWavePreview.enemies.reduce((n, e) => ({ ...n, [e.type]: (n[e.type] || 0) + 1 }), {}))
+  const tools = (
+    <>
+      <ToolList
+        label="Towers"
+        items={TOWER_KEYS.map((id) => ({
+          id,
+          name: TOWERS[id].name,
+          hint: TOWERS[id].desc,
+          art: <ToolArt draw={TOWER_PICTURES[id]} view={44} />,
+          price: <span className="text-amber-300"><i />{costOf(TOWERS[id].tiers[0])}</span>,
+          poor: gold < costOf(TOWERS[id].tiers[0]),
+          on: id === selectedType,
+          onPick: () => setSelectedType(id),
+        }))}
+      />
+      <div className="td-wave">
+        <div className="td-next" title={`Wave ${nextWavePreview.n}`}>
+          <span>{inWave ? 'Then' : 'Next'}</span>
+          {kinds.map(([kind, n]) => <span key={kind} aria-label={`${n} ${kind}`}><ToolArt draw={ENEMY_PICTURES[kind]} view={ENEMY_KINDS[kind].size * 3.2} size={22} />{n}</span>)}
+        </div>
+        <Button variant="primary" onClick={startNow} disabled={inWave || over}>
+          {inWave ? `Wave ${wave} is on` : countdown > 0 ? (wide ? `Start now, +${countdown * 2} gold (${countdown} s)` : `+${countdown * 2} gold (${countdown} s)`) : `Start wave ${nextWavePreview.n}`}
+        </Button>
+      </div>
+    </>
+  )
+
+  // The card of a picked tower stands beside it, on the side with more room.
+  const card = towerAtSelected && (() => {
+    const { type, tier, c, r } = towerAtSelected
+    const [cols, rows, x, y] = upright ? [ROWS, COLS, r, c] : [COLS, ROWS, c, r]
+    const up = y > rows / 2
+    const next = TOWERS[type].tiers[tier + 1]
+    return (
+      <div className="td-card" data-up={up || undefined} style={{ '--x': `${((x + 0.5) / cols) * 100}%`, [up ? 'bottom' : 'top']: `${(((up ? rows - y : y + 1) + 0.2) / rows) * 100}%` }}>
+        <div className="td-card-name"><b style={{ color: TOWERS[type].accent }}>{TOWERS[type].name}</b> stage {tier + 1} of 3</div>
+        <Button variant="success" disabled={!next || gold < costOf(next)} onClick={() => upgradeTower(selectedTower)}>{next ? `Upgrade ${costOf(next)}` : 'Top stage'}</Button>
+        <Button variant="danger" onClick={() => sellTower(selectedTower)}>Sell</Button>
+      </div>
+    )
+  })()
+
   return (
     <GameShell
       title="Tower Defense"
@@ -694,138 +748,32 @@ export default function TowerDefense() {
       controls={[
         { key: '1-4', label: 'Pick tower type' },
         { key: 'Click', label: 'Place / select' },
-        { key: 'U', label: 'Upgrade selected' },
-        { key: 'S', label: 'Sell selected' },
+        { key: 'U', label: 'Upgrade' },
+        { key: 'S', label: 'Sell' },
         { key: 'Space', label: 'Start next wave' },
       ]}
-      footer={
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Buy tower</div>
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
-              {TOWER_KEYS.map((k) => {
-                const t = TOWERS[k]
-                const cost = costOf(t.tiers[0])
-                const active = k === selectedType
-                return (
-                  <button
-                    type="button"
-                    key={k}
-                    onClick={() => setSelectedType(k)}
-                    aria-pressed={active}
-                    className="game-tool rounded-lg"
-                  >
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <span className="w-3 h-3 shrink-0 rounded-full" style={{ background: t.accent }} />
-                      <span className="min-w-0 text-[13px] leading-tight font-semibold">{t.name}</span>
-                    </div>
-                    <div className="text-xs text-ink-2 leading-snug mb-1">{t.desc}</div>
-                    <div className="text-xs text-amber-300 font-bold">{cost}g</div>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-          <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Selected</div>
-            {towerAtSelected ? (
-              <div className="space-y-2">
-                <div className="text-sm">
-                  <span className="font-semibold" style={{ color: TOWERS[towerAtSelected.type].accent }}>
-                    {TOWERS[towerAtSelected.type].name}
-                  </span>{' '}
-                  <span className="text-ink-1/60">Tier {towerAtSelected.tier + 1}</span>
-                </div>
-                <div className="game-tools">
-                  <Button
-                    variant="success"
-                    disabled={towerAtSelected.tier >= 2 || gold < costOf(TOWERS[towerAtSelected.type].tiers[towerAtSelected.tier + 1])}
-                    onClick={() => upgradeTower(selectedTower)}
-                  >
-                    {towerAtSelected.tier < 2 ? `Upgrade, ${costOf(TOWERS[towerAtSelected.type].tiers[towerAtSelected.tier + 1])}g` : 'Fully upgraded'}
-                  </Button>
-                  <Button variant="danger" onClick={() => sellTower(selectedTower)}>Sell</Button>
-                </div>
-              </div>
-            ) : (
-              <div className="text-sm text-ink-2">Pick a tower on the map to upgrade or sell it.</div>
-            )}
-            <div className="mt-3 pt-3 border-t border-line">
-              <div className="text-xs uppercase tracking-wider text-ink-2 mb-1">Next wave preview</div>
-              <div className="text-xs text-ink-1/80">
-                Wave {nextWavePreview.n}{nextWavePreview.isBoss ? ', with a boss' : ''} · {nextWavePreview.enemies.length} enemies
-              </div>
-              <div className="game-tools mt-2" style={{ '--cols': 1 }}>
-                <Button variant="primary" onClick={startNow} disabled={inWave || status === 'over'}>
-                  {inWave ? 'Wave in progress' : countdown > 0 ? `Start now for +${countdown * 2}g, or in ${countdown} s` : 'Start next wave'}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      }
+      footer={wide && <div className="tool-group">{tools}</div>}
       overlay={status === 'over' ? (
         <GameOverlay title="They got through" stats={[['Wave', wave], ['Best wave', best]]} action="Try again" onAction={onRestart} />
       ) : null}
     >
-      <canvas
-        ref={canvasRef}
-        onClick={onCanvasClick}
-        onMouseMove={onCanvasMove}
-        onMouseLeave={() => { hoverRef.current = null }}
-        style={{ ...fitBoard(CANVAS_W, CANVAS_H), imageRendering: 'pixelated', cursor: 'crosshair' }}
-      />
+      <div className="stage-col tool-stage">
+        <div className="stage-board">
+          <div className="relative" style={upright ? fitBoard(CANVAS_H, CANVAS_W) : fitBoard(CANVAS_W, CANVAS_H)}>
+            <canvas
+              ref={canvasRef}
+              className="block h-full w-full cursor-crosshair"
+              aria-label="The map with the road"
+              onClick={onCanvasClick}
+              onPointerMove={(e) => { hoverRef.current = e.pointerType === 'mouse' ? tileAt(e) : null }}
+              onPointerLeave={() => { hoverRef.current = null }}
+            />
+            {card}
+          </div>
+          {wave === 0 && !stateRef.current.towers.length && !over && <p className="board-note">Pick a tower, then a place beside the road</p>}
+        </div>
+        {!wide && <div className="tool-dock">{tools}</div>}
+      </div>
     </GameShell>
   )
-}
-
-function drawTower(ctx, cx, cy, type, tier) {
-  const size = 14 + tier * 2
-  ctx.fillStyle = '#3f3f46'
-  ctx.beginPath(); ctx.arc(cx, cy + 6, size * 0.85, 0, Math.PI*2); ctx.fill()
-  ctx.strokeStyle = '#18181b'; ctx.lineWidth = 1.5; ctx.stroke()
-
-  if (type === 'arrow') {
-    ctx.fillStyle = '#78350f'
-    ctx.fillRect(cx - size*0.7, cy - size*0.2, size*1.4, size*0.4)
-    ctx.strokeRect(cx - size*0.7, cy - size*0.2, size*1.4, size*0.4)
-    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2
-    ctx.beginPath(); ctx.arc(cx, cy - 4, size*0.7, Math.PI*0.75, Math.PI*0.25); ctx.stroke()
-    ctx.strokeStyle = '#fef3c7'; ctx.lineWidth = 1.5
-    ctx.beginPath(); ctx.moveTo(cx, cy - 4); ctx.lineTo(cx + size*0.9, cy - 4); ctx.stroke()
-    if (tier >= 1) { ctx.fillStyle = '#fef08a'; ctx.font = '8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('★'.repeat(tier + 1), cx, cy + 14) }
-  } else if (type === 'cannon') {
-    ctx.fillStyle = '#78716c'
-    ctx.beginPath(); ctx.arc(cx, cy, size*0.65, 0, Math.PI*2); ctx.fill()
-    ctx.strokeStyle = '#1c1917'; ctx.stroke()
-    ctx.fillStyle = '#292524'
-    ctx.fillRect(cx - 3, cy - 2, size*0.9, 4)
-    ctx.strokeRect(cx - 3, cy - 2, size*0.9, 4)
-    ctx.fillStyle = '#f97316'
-    ctx.fillRect(cx + size*0.85, cy - 3, 3, 6)
-    if (tier >= 1) { ctx.fillStyle = '#fef08a'; ctx.font = '8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('★'.repeat(tier + 1), cx, cy + 14) }
-  } else if (type === 'frost') {
-    ctx.fillStyle = '#67e8f9'
-    ctx.beginPath()
-    ctx.moveTo(cx, cy - size*0.9)
-    ctx.lineTo(cx + size*0.55, cy)
-    ctx.lineTo(cx, cy + size*0.6)
-    ctx.lineTo(cx - size*0.55, cy)
-    ctx.closePath()
-    ctx.fill()
-    ctx.strokeStyle = '#0e7490'; ctx.lineWidth = 1.5; ctx.stroke()
-    ctx.fillStyle = '#e0f2fe'
-    ctx.fillRect(cx - 2, cy - 8, 2, 2)
-    ctx.fillRect(cx + 4, cy - 2, 2, 2)
-    if (tier >= 1) { ctx.fillStyle = '#a5f3fc'; ctx.font = '8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('★'.repeat(tier + 1), cx, cy + 14) }
-  } else if (type === 'lightning') {
-    ctx.fillStyle = '#6d28d9'
-    ctx.beginPath(); ctx.arc(cx, cy - 4, size*0.55, 0, Math.PI*2); ctx.fill()
-    ctx.strokeStyle = '#1e1b4b'; ctx.stroke()
-    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2
-    ctx.beginPath(); ctx.moveTo(cx - size*0.4, cy - 10); ctx.lineTo(cx, cy - size*1.1); ctx.lineTo(cx + size*0.4, cy - 10); ctx.stroke()
-    ctx.fillStyle = '#e9d5ff'
-    ctx.fillRect(cx - 1, cy - size*1.15, 2, 2)
-    if (tier >= 1) { ctx.fillStyle = '#c4b5fd'; ctx.font = '8px system-ui'; ctx.textAlign = 'center'; ctx.fillText('★'.repeat(tier + 1), cx, cy + 14) }
-  }
 }

@@ -1,0 +1,37 @@
+/* Tower Defense: the wave that comes, and the card of a picked tower. */
+
+.td-wave { display: grid; gap: 6px; }
+.td-wave > button { width: 100%; min-height: 42px; font-weight: 700; }
+.td-next { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 9px; min-height: 24px; font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(var(--ink-2-c)); }
+.td-next > span { display: inline-flex; align-items: center; gap: 3px; }
+
+.td-card {
+  position: absolute;
+  left: clamp(99px, var(--x), calc(100% - 99px));
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  width: 190px;
+  padding: 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgb(var(--surface-1-c) / 0.95);
+  box-shadow: 0 14px 34px -12px rgb(0 0 0 / 0.8);
+  transform: translateX(-50%);
+  animation: overlay-in 0.16s ease-out both;
+}
+.td-card-name { grid-column: 1 / -1; padding-inline: 2px; font-size: 0.8125rem; color: rgb(var(--ink-2-c)); }
+.td-card button { min-height: 40px; padding-inline: 10px; font-weight: 700; }
+
+@media (max-width: 1023px) {
+  .td-wave { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; }
+  .td-wave > button, .td-card button { min-height: 44px; }
+}
+@media (max-width: 1023px) and (orientation: landscape) {
+  .td-wave { grid-template-columns: 1fr; gap: 3px; }
+  .td-wave > button { padding-inline: 4px; font-size: 0.8125rem; white-space: normal; line-height: 1.15; }
+  .td-next > :first-child { display: none; }
+  .td-next { gap: 0 6px; }
+}
+@media (prefers-reduced-motion: reduce) { .td-card { animation: none; } }

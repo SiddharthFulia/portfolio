@@ -31,20 +31,26 @@
 //   quitting mid-game recovers exactly where you left off.
 //
 // Rendering:
-//   Pure CSS tile grid. Each tile is a colour + a small drawing; growth stages
-//   are represented by scaling the drawing from 30% → 100% + colour tint. No
-//   canvas needed — 36 tiles is trivial to render at 60fps.
+//   One canvas for the meadow, the beds and the crops (farming-sim/art.js),
+//   as large as the stage. Over it lies a grid of 36 invisible buttons, so the
+//   beds can be reached with the keyboard as well.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Cloud, CloudRain, Coins, Droplets, Flower2, Leaf, Shovel, ShoppingBasket, Snowflake, Sprout, Sun, Trash2 } from 'lucide-react'
+import { Cloud, CloudRain, Flower2, Leaf, Snowflake, Sun } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
-import { CropArt } from '../../components/arcade/LineArt'
+import ToolList, { ToolArt } from '../../components/arcade/ToolList'
+import fillCanvas from '../../components/arcade/fillCanvas'
+import useWide from '../../components/arcade/puzzle/useWide'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { put, putTurned, speck, sprite } from '../../components/arcade/sprite'
+import { Button } from '../../components/ui'
+import { BEDS, drawCrop, drawMeadow, FRUIT, TOOL_ART } from './farming-sim/art'
+import './farming-sim/farming-sim.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Grow crops, harvest them, sell them, buy more seeds. There\'s no fixed win state — best score is peak gold total. The clock only runs while the page is open.' },
-  { heading: 'Controls', body: 'Click a tool from the tool bar. Click a tile to apply it.\nHoe — tills grass into soil.\nWatering — waters a tilled tile.\nPlant — sows selected seed on a watered tile.\nHarvest — picks a ripe crop into inventory.\nClear — returns any tile to grass.' },
+  { heading: 'Controls', body: 'Pick a tool, then click or tap a bed.\nHoe — tills grass into soil.\nWater — waters a tilled bed.\nPlant — sows the picked seed on a watered bed.\nHarvest — picks a ripe crop into the basket.\nClear — returns any bed to grass.\nPicking a seed also picks the Plant tool.' },
   { heading: 'Crops', body: 'Seven crops with their own season / cost / growth time / sell price:\nTomato (spring/summer) — 8 → 22 in 12 h.\nCorn (summer) — 12 → 36 in 18 h.\nWheat (spring/autumn) — 5 → 14 in 8 h.\nPumpkin (autumn) — 20 → 80 in 30 h.\nBlueberry (summer/autumn) — 14 → 40 in 20 h.\nCarrot (spring) — 6 → 18 in 10 h.\nSunflower (summer) — 10 → 30 in 14 h.' },
   { heading: 'Seasons', body: 'Spring → Summer → Autumn → Winter, each 5 in-game days. Winter is fallow (growth multiplier 0). Different crops only accept plants in their allowed seasons.' },
   { heading: 'Weather', body: 'Rolled once per in-game day. Sunny (default) — normal growth. Rain — automatically waters every tile that day. Cloudy — 15% slower growth.' },
@@ -82,10 +88,10 @@ const CROPS = {
 const CROP_IDS = Object.keys(CROPS)
 
 const SEASONS = [
-  { id: 'spring', name: 'Spring', tint: 'from-emerald-500/30 to-lime-500/10',   Icon: Flower2, grow: 1.0 },
-  { id: 'summer', name: 'Summer', tint: 'from-amber-500/30 to-orange-500/10',   Icon: Sun, grow: 1.2 },
-  { id: 'autumn', name: 'Autumn', tint: 'from-orange-500/30 to-rose-500/10',    Icon: Leaf, grow: 0.9 },
-  { id: 'winter', name: 'Winter', tint: 'from-sky-500/30 to-slate-500/10',      Icon: Snowflake, grow: 0 },
+  { id: 'spring', name: 'Spring', Icon: Flower2, grow: 1.0 },
+  { id: 'summer', name: 'Summer', Icon: Sun, grow: 1.2 },
+  { id: 'autumn', name: 'Autumn', Icon: Leaf, grow: 0.9 },
+  { id: 'winter', name: 'Winter', Icon: Snowflake, grow: 0 },
 ]
 
 const WEATHERS = [
@@ -94,14 +100,14 @@ const WEATHERS = [
   { id: 'cloud', name: 'Cloudy', Icon: Cloud,  waters: false, growMult: 0.85 },
 ]
 
-// Tools
 const TOOLS = [
-  { id: 'hoe',    name: 'Hoe',       Icon: Shovel, desc: 'Turns grass into soil' },
-  { id: 'water', name: 'Watering',   Icon: Droplets, desc: 'Waters tilled soil' },
-  { id: 'seed',   name: 'Plant',     Icon: Sprout, desc: 'Sows the picked seed on watered soil' },
-  { id: 'harvest',name: 'Harvest',   Icon: ShoppingBasket, desc: 'Collects ripe crops' },
-  { id: 'sell',   name: 'Clear',     Icon: Trash2, desc: 'Turns a tile back into grass' },
+  { id: 'hoe',     name: 'Hoe',     desc: 'Turns grass into soil' },
+  { id: 'water',   name: 'Water',   desc: 'Waters tilled soil' },
+  { id: 'seed',    name: 'Plant',   desc: 'Sows the picked seed on watered soil' },
+  { id: 'harvest', name: 'Harvest', desc: 'Collects ripe crops' },
+  { id: 'sell',    name: 'Clear',   desc: 'Turns a bed back into grass' },
 ]
+const BED = 40 // the edge of a bed in the units of its drawings
 
 const STORAGE_KEY = 'sid-farming-sim-v1'
 const DAY_HOURS = 24              // real time per day = cfg.dayLength seconds
@@ -215,8 +221,70 @@ export default function FarmingSim() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weather, season.id])
 
-  const showFlash = (text, kind = 'bad') => {
-    setFlash({ text, kind, ts: Date.now() })
+  // ── Picture ──
+  const wide = useWide()
+  const canvasRef = useRef(null)
+  const viewRef = useRef(null)
+  viewRef.current = { tiles, weather, season: season.id }
+  const [field, setField] = useState(null) // where the beds are, for the buttons over them
+  useEffect(() => {
+    const canvas = canvasRef.current, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let room = null, art = null, raf = 0
+    const stop = fillCanvas(canvas, (w, h, k) => {
+      const size = Math.min(w, h), x = (w - size) / 2, y = (h - size) / 2, edge = size * 0.036
+      room = { w, h, k, x, y, size, left: x + edge, top: y + edge, bed: (size - edge * 2) / COLS }
+      art = null
+      setField({ left: room.left, top: room.top, width: room.bed * COLS, height: room.bed * ROWS })
+    })
+    const loop = () => {
+      raf = requestAnimationFrame(loop)
+      if (!room) return
+      const { tiles: beds, weather: sky, season: now } = viewRef.current
+      const { w, h, k, left, top, bed } = room, scale = bed / BED, ctx = canvas.getContext('2d')
+      if (art?.season !== now) {
+        const ground = sprite(k, w, h, (c) => { c.translate(-w / 2, -h / 2); drawMeadow(c, w, h, room, now) })
+        art = { season: now, ground, crops: {}, beds: Object.fromEntries(Object.entries(BEDS).map(([id, draw]) => [id, sprite(k, bed, bed, (c) => { c.scale(scale, scale); draw(c, now) })])) }
+      }
+      const t = still ? 0 : performance.now() / 1000
+      put(ctx, art.ground, w / 2, h / 2)
+      const middle = (i) => [left + ((i % COLS) + 0.5) * bed, top + (Math.floor(i / COLS) + 0.5) * bed]
+      beds.forEach((b, i) => put(ctx, art.beds[b.kind === 'grass' ? 'grass' : b.wetness > 0 ? 'wet' : 'dry'], ...middle(i)))
+      beds.forEach((b, i) => {
+        if (b.kind !== 'planted' || !CROPS[b.seedId]) return
+        const id = `${b.seedId}${b.stage}`, [x, y] = middle(i)
+        const crop = art.crops[id] ||= sprite(k, bed * 1.2, bed * 1.4, (c) => { c.scale(scale, scale); drawCrop(c, b.seedId, b.stage) })
+        if (b.stage === 3) {
+          const g = ctx.createRadialGradient(x, y, 0, x, y, bed * 0.6)
+          g.addColorStop(0, 'rgba(255,236,150,0.5)'); g.addColorStop(1, 'rgba(255,236,150,0)')
+          ctx.fillStyle = g; ctx.fillRect(x - bed * 0.6, y - bed * 0.6, bed * 1.2, bed * 1.2)
+        }
+        putTurned(ctx, crop, x, y - scale * (3 + (b.stage === 3 ? Math.abs(Math.sin(t * 2 + i)) * 1.6 : 0)), Math.sin(t * 1.3 + i * 0.9) * 0.025)
+      })
+      if (sky === 'sun') return
+      ctx.fillStyle = sky === 'rain' ? 'rgba(20,40,70,0.24)' : 'rgba(30,40,60,0.14)'
+      ctx.fillRect(0, 0, w, h)
+      if (sky === 'rain') {
+        ctx.strokeStyle = 'rgba(206,232,255,0.55)'; ctx.lineWidth = 1.4; ctx.lineCap = 'round'
+        ctx.beginPath()
+        const drops = Math.min(170, (w * h) / 4200)
+        for (let i = 0; i < drops; i++) {
+          const fall = (speck(i, 1) + t * (0.9 + speck(i, 2) * 0.5)) % 1, x = speck(i, 3) * (w + 60) - fall * 40, y = fall * (h + 40) - 20
+          ctx.moveTo(x, y); ctx.lineTo(x - 4, y + 15)
+        }
+        ctx.stroke()
+      } else for (let i = 0; i < 3; i++) {
+        const x = ((speck(i, 6) + t * 0.012) % 1) * (w * 1.6) - w * 0.3, y = h * (0.2 + i * 0.3), r = Math.max(w, h) * 0.26
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+        g.addColorStop(0, 'rgba(16,26,44,0.34)'); g.addColorStop(1, 'rgba(16,26,44,0)')
+        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2)
+      }
+    }
+    raf = requestAnimationFrame(loop)
+    return () => { cancelAnimationFrame(raf); stop() }
+  }, [])
+
+  const showFlash = (text) => {
+    setFlash({ text })
     setTimeout(() => setFlash(f => (f && f.text === text ? null : f)), 1400)
   }
 
@@ -232,11 +300,11 @@ export default function FarmingSim() {
       setTiles(t => t.map((x, i) => i === idx ? { ...x, wetness: 1, kind: x.kind === 'tilled' ? 'watered' : x.kind } : x))
       sfx.pop()
     } else if (tool === 'seed') {
-      if (tile.kind !== 'watered') { showFlash('Till + water first'); return }
+      if (tile.kind !== 'watered') { showFlash(tile.kind === 'planted' ? 'Something grows here already' : tile.kind === 'grass' ? 'Hoe and water this bed first' : 'Water this bed first'); return }
       const crop = CROPS[selectedSeed]
       if (!crop) return
       if (!crop.seasons.includes(season.id)) { showFlash(`${crop.name} won't grow in ${season.name}`); return }
-      if (!(seeds[selectedSeed] > 0)) { showFlash('Out of seeds'); return }
+      if (!(seeds[selectedSeed] > 0)) { showFlash(`No ${crop.name.toLowerCase()} seeds left: buy some`); return }
       setSeeds(s => ({ ...s, [selectedSeed]: (s[selectedSeed] || 0) - 1 }))
       setTiles(t => t.map((x, i) => i === idx ? {
         kind: 'planted',
@@ -248,7 +316,7 @@ export default function FarmingSim() {
       } : x))
       sfx.chirp()
     } else if (tool === 'harvest') {
-      if (tile.kind !== 'planted' || tile.stage < 3) { showFlash('Not ripe'); return }
+      if (tile.kind !== 'planted' || tile.stage < 3) { showFlash(tile.kind === 'planted' ? 'Not ripe yet' : 'Nothing grows here'); return }
       const cropId = tile.seedId
       setInventory(inv => ({ ...inv, [cropId]: (inv[cropId] || 0) + 1 }))
       setTiles(t => t.map((x, i) => i === idx ? { kind: 'tilled', wetness: 0 } : x))
@@ -288,7 +356,7 @@ export default function FarmingSim() {
   }
 
   const resetAll = () => {
-    if (!confirm('Reset the farm? This wipes gold, tiles, and inventory.')) return
+    if (!confirm('Reset the farm? This wipes gold, beds and basket.')) return
     const fresh = initialState(cfgRef.current.startFunds)
     setTiles(fresh.tiles); setInventory({}); setSeeds(fresh.seeds)
     setGold(fresh.gold); setHour(0); setWeather('sun')
@@ -303,6 +371,35 @@ export default function FarmingSim() {
     }
     return { value, count }
   }, [inventory])
+
+  const crop = CROPS[selectedSeed]
+  const shown = CROP_IDS.filter((id, i) => i < cfg.cropCount || seeds[id] > 0)
+  const pickSeed = (id) => { setSeedSel(id); setTool('seed') }
+  const picture = (draw, size = 30) => <ToolArt draw={draw} view={25} size={size} />
+
+  // The steps up to the first plant.
+  const untouched = !invTotal.count && tiles.every((t) => t.kind !== 'planted')
+  const advice = flash?.text || (!untouched || hour > DAY_HOURS * 3 ? null
+    : tiles.some((t) => t.kind === 'watered') ? 'Now pick a seed for this season and plant it'
+      : tiles.some((t) => t.kind === 'tilled') ? 'Water the soil: seeds only grow in wet beds'
+        : 'Take the hoe and turn some grass into soil')
+
+  const basket = (
+    <div className="farm-basket">
+      <div className="tool-head"><span>Basket</span>{invTotal.count > 0 && <span>worth <b className="text-amber-300">{invTotal.value} gold</b></span>}</div>
+      {invTotal.count > 0 ? (
+        <div className="farm-crops">
+          {CROP_IDS.filter((id) => inventory[id] > 0).map((id) => (
+            <Button key={id} variant="bare" className="tool farm-crop" onClick={() => sellCrop(id)} title={`Sell one for ${CROPS[id].sell} gold`} aria-label={`Sell one ${CROPS[id].name.toLowerCase()} for ${CROPS[id].sell} gold`}>
+              <span className="tool-art">{picture(FRUIT[id], 26)}<span className="tool-badge">{inventory[id]}</span></span>
+              <span className="tool-price">+{CROPS[id].sell}</span>
+            </Button>
+          ))}
+        </div>
+      ) : <p className="farm-empty">Ripe crops land here. Sell them one by one or all at once.</p>}
+    </div>
+  )
+  const sellButton = <Button variant="primary" block disabled={!invTotal.count} onClick={sellAll}>{invTotal.count ? `Sell all for ${invTotal.value}` : 'Nothing to sell'}</Button>
 
   return (
     <GameShell
@@ -326,7 +423,7 @@ export default function FarmingSim() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       extraStats={
-        <div className="flex gap-6">
+        <>
           <div className="flex flex-col">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Day</span>
             <span className="text-lg font-bold text-ink-1">{seasonDay} / 5</span>
@@ -339,142 +436,49 @@ export default function FarmingSim() {
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Weather</span>
             <span className="text-lg font-bold text-cyan-300 inline-flex items-center gap-1.5"><weatherObj.Icon size={16} aria-hidden="true" />{weatherObj.name}</span>
           </div>
-        </div>
+        </>
       }
+      footer={!wide && basket}
       controls={[
-        { key: 'Click', label: 'Use selected tool on tile' },
+        { key: 'Click', label: 'Use the picked tool on a bed' },
       ]}
     >
-      <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row">
-        {/* Field */}
-        <div className="flex-1 min-w-0">
-          <div className={`p-3 rounded-xl border border-line bg-gradient-to-br ${season.tint} bg-[#0b0b12]`}>
-            <div
-              className="grid gap-1.5"
-              style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}
-            >
-              {tiles.map((t, i) => <Tile key={i} tile={t} onClick={() => onTileClick(i)} tool={tool} />)}
-            </div>
-          </div>
-
-          {/* Toolbar */}
-          <div className="mt-3 grid grid-cols-5 gap-1.5">
-            {TOOLS.map((tl) => (
-              <button
-                key={tl.id}
-                type="button"
-                onClick={() => setTool(tl.id)}
-                className={`p-2 rounded-lg border text-xs flex flex-col items-center gap-0.5 transition-colors ${tool === tl.id ? 'bg-amber-500/25 border-amber-400/60 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
-                title={tl.desc}
-              >
-                <tl.Icon size={20} aria-hidden="true" />
-                <span className="text-xs max-[359px]:text-[11px]">{tl.name}</span>
-              </button>
-            ))}
-          </div>
-          {flash && (
-            <div className={`mt-2 text-xs text-center ${flash.kind === 'ok' ? 'text-emerald-300' : 'text-rose-300'}`}>
-              {flash.text}
+      <div className="stage-row farm">
+        <div className="stage-board">
+          <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />
+          {field && (
+            <div className="farm-beds" style={field}>
+              {tiles.map((t, i) => (
+                <Button key={i} variant="bare" className="farm-bed" onClick={() => onTileClick(i)} aria-label={`Bed ${i + 1}: ${bedName(t)}`} />
+              ))}
             </div>
           )}
+          {advice && <p className="board-note" role="status">{advice}</p>}
         </div>
-
-        {/* Side panel */}
-        <div className="w-full lg:w-80 shrink-0 space-y-3">
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-xs uppercase tracking-wider text-ink-2">Seeds</div>
-              <span className="text-sm text-amber-300 font-mono inline-flex items-center gap-1.5"><Coins size={16} aria-hidden="true" />{gold}g</span>
-            </div>
-            <div className="space-y-1.5">
-              {CROP_IDS.filter((id, i) => i < cfg.cropCount || seeds[id] > 0).map((id) => {
-                const c = CROPS[id]
-                const own = seeds[id] || 0
-                const inSeason = c.seasons.includes(season.id)
-                const isPicked = selectedSeed === id
+        <div className="stage-side tool-dock farm-side">
+          <ToolList label="Tools" cols={5} items={TOOLS.map(({ id, name, desc }) => ({ id, name, hint: desc, art: picture(TOOL_ART[id]), on: tool === id, onPick: () => setTool(id) }))} />
+          {wide ? (
+            <div className="farm-seeds" role="group" aria-label="Seeds">
+              {shown.map((id) => {
+                const c = CROPS[id], grows = c.seasons.includes(season.id)
                 return (
-                  <div key={id} className={`px-2 py-1.5 rounded-lg border flex items-center gap-2 ${isPicked ? 'bg-amber-500/15 border-amber-400/40' : 'bg-white/5 border-line'}`}>
-                    <button
-                      type="button"
-                      onClick={() => setSeedSel(id)}
-                      aria-pressed={isPicked}
-                      className="flex-1 min-h-11 text-left flex items-center gap-2"
-                    >
-                      <CropArt id={id} size={20} />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-semibold flex items-center gap-1">
-                          {c.name}
-                          {!inSeason && <span className="text-xs text-ink-2 border border-white/15 rounded px-1">off</span>}
-                        </div>
-                        <div className="text-xs text-ink-2">
-                          seed {c.seed}g · sell {c.sell}g · {c.time}h grow
-                        </div>
-                      </div>
-                    </button>
-                    <span className="text-xs text-ink-1/80 font-mono w-6 text-right">×{own}</span>
-                    <button
-                      type="button"
-                      onClick={() => buySeed(id)}
-                      disabled={gold < c.seed}
-                      aria-label={`Buy ${c.name}`}
-                      className={`min-h-11 min-w-12 px-3 rounded-lg text-sm font-semibold border ${gold >= c.seed ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25' : 'border-line bg-white/5 text-ink-2 cursor-not-allowed'}`}
-                    >
-                      Buy
-                    </button>
+                  <div key={id} className="farm-seed" data-off={!grows || undefined}>
+                    <Button variant="bare" className="farm-pick" aria-pressed={selectedSeed === id} onClick={() => pickSeed(id)} title={`Grows in ${c.seasons.join(' and ')}, ${c.time} hours, sells for ${c.sell}`}>
+                      <span className="tool-art">{picture(FRUIT[id])}{seeds[id] > 0 && <span className="tool-badge">{seeds[id]}</span>}</span>
+                      <span className="farm-words"><b>{c.name}</b><span>{grows ? `${c.time} h, sells for ${c.sell}` : `not in ${season.name.toLowerCase()}`}</span></span>
+                    </Button>
+                    <Button size="small" variant="success" disabled={gold < c.seed} onClick={() => buySeed(id)} aria-label={`Buy a ${c.name.toLowerCase()} seed for ${c.seed} gold`}>Buy {c.seed}</Button>
                   </div>
                 )
               })}
             </div>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-xs uppercase tracking-wider text-ink-2">Inventory</div>
-              <span className="text-xs text-ink-2">{invTotal.count} items · <span className="text-amber-300">{invTotal.value}g</span></span>
-            </div>
-            <div className="space-y-1">
-              {CROP_IDS.filter((id) => (inventory[id] || 0) > 0).length === 0 && (
-                <div className="text-xs text-ink-2 italic">Empty. Harvest ripe crops to fill it.</div>
-              )}
-              {CROP_IDS.map((id) => {
-                const n = inventory[id] || 0
-                if (!n) return null
-                const c = CROPS[id]
-                return (
-                  <div key={id} className="flex items-center gap-2 px-2 py-1 rounded bg-white/5 border border-line text-xs">
-                    <CropArt id={id} size={18} />
-                    <span className="flex-1">{c.name}</span>
-                    <span className="text-ink-1/60 font-mono">×{n}</span>
-                    <button
-                      type="button"
-                      onClick={() => sellCrop(id)}
-                      aria-label={`Sell ${c.name}`}
-                      className="min-h-11 min-w-12 px-3 rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-sm font-semibold"
-                    >Sell</button>
-                  </div>
-                )
-              })}
-            </div>
-            {invTotal.count > 0 && (
-              <button
-                type="button"
-                onClick={sellAll}
-                className="mt-2 w-full px-3 py-2 rounded-lg font-semibold border border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30 text-sm"
-              >
-                Sell all for {invTotal.value}g
-              </button>
-            )}
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Loop</div>
-            <ol className="list-decimal pl-4 space-y-0.5">
-              <li>Hoe the grass</li>
-              <li>Water the soil</li>
-              <li>Plant a seed matching this season</li>
-              <li>Wait — rain waters the whole field</li>
-              <li>Harvest ripe crops, sell for gold</li>
-            </ol>
+          ) : (
+            <ToolList label="Seeds" cols={7} items={shown.map((id) => ({ id, name: CROPS[id].name, art: picture(FRUIT[id], 28), price: CROPS[id].seasons.includes(season.id) ? CROPS[id].seed : 'off', badge: seeds[id], on: selectedSeed === id, onPick: () => pickSeed(id) }))} />
+          )}
+          {wide && basket}
+          <div className="farm-trade">
+            {!wide && <Button variant="success" block disabled={gold < crop.seed} onClick={() => buySeed(selectedSeed)}>Buy {crop.name.toLowerCase()}: {crop.seed}</Button>}
+            {sellButton}
           </div>
         </div>
       </div>
@@ -482,52 +486,9 @@ export default function FarmingSim() {
   )
 }
 
-// ── Tile ──
-function Tile({ tile, onClick, tool }) {
-  const base = 'relative aspect-square rounded-lg border cursor-pointer flex items-center justify-center select-none transition-colors'
-  let bg = 'bg-green-800/60 border-green-700/40 hover:border-green-500/60'
-  let content = null
-
-  if (tile.kind === 'tilled') {
-    bg = 'bg-amber-950/70 border-amber-800/50 hover:border-amber-500/50'
-  } else if (tile.kind === 'watered') {
-    bg = 'bg-amber-900/80 border-cyan-500/40 hover:border-cyan-300/60 shadow-inner'
-  } else if (tile.kind === 'planted') {
-    const crop = CROPS[tile.seedId]
-    const stage = tile.stage
-    const scale = stage === 0 ? 0.35 : stage === 1 ? 0.55 : stage === 2 ? 0.78 : 1
-    const ready = stage === 3
-    bg = ready
-      ? 'bg-amber-800/70 border-yellow-400/60 hover:border-yellow-300 shadow-[0_0_16px_-4px_rgba(251,191,36,0.4)]'
-      : `bg-amber-900/80 border-amber-700/50 hover:border-amber-500/60`
-    content = (
-      <span
-        className="w-[58%] transition-transform pointer-events-none"
-        style={{
-          transform: `scale(${scale}) translateY(${(1 - scale) * 6}px)`,
-          filter: ready ? 'drop-shadow(0 0 8px rgba(251,191,36,0.6))' : `saturate(${0.4 + stage * 0.2})`,
-        }}
-      >
-        {crop ? <CropArt id={tile.seedId} size="100%" /> : <Sprout size="100%" />}
-      </span>
-    )
-  }
-
-  // Wetness dot
-  const wet = tile.wetness > 0
-  return (
-    <div className={`${base} ${bg}`} onClick={onClick} title={tile.kind}>
-      {content}
-      {wet && tile.kind !== 'grass' && (
-        <span className="absolute bottom-[10%] right-[10%] w-1.5 h-1.5 rounded-full bg-cyan-400" />
-      )}
-      {/* Tool preview ring */}
-      {tool && !content && tile.kind === 'grass' && tool === 'hoe' && (
-        <span className="text-emerald-500/40 text-xs">·</span>
-      )}
-    </div>
-  )
-}
+const bedName = ({ kind, seedId, stage, wetness }) => (kind === 'planted'
+  ? `${CROPS[seedId]?.name || 'plant'}, ${stage === 3 ? 'ripe' : `stage ${stage + 1} of 4${wetness > 0 ? '' : ', dry'}`}`
+  : { grass: 'grass', tilled: 'soil', watered: 'wet soil' }[kind])
 
 // ── Time-step: advance every planted tile by 1 in-game hour ──
 function advanceCrops(tiles, hour, weather, season) {

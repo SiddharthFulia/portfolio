@@ -1,0 +1,15 @@
+/* City Builder: the tax under the tools. */
+
+.city-tax { padding: 6px 12px 2px; border: 1px solid var(--line); border-radius: 11px; background: rgb(var(--surface-1-c) / 0.7); }
+.city-tax .ant-slider { margin: 4px 6px; }
+.city-tax b { font-size: 0.875rem; }
+
+@media (max-width: 1023px) {
+  .city-tax { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding: 0 12px; min-height: 44px; }
+  .city-says { display: none; }
+  .city-tax .ant-slider { margin: 0 6px; }
+}
+@media (max-width: 1023px) and (orientation: portrait) {
+  .city-tax { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 10px; }
+}
+@media (max-width: 1023px) and (orientation: landscape) { .city-tax { padding: 4px 8px 0; } }

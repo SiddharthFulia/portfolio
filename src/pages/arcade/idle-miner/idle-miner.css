@@ -1,0 +1,42 @@
+/* Idle Miner: the cave as one big button, the shop beside it, goals in the rail. */
+
+.mine-cave { position: absolute; inset: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+.mine-cave:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.board-note.mine-back { pointer-events: auto; cursor: pointer; }
+.mine-back b { color: var(--accent); }
+
+.mine-toast {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 10px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: rgb(var(--bg-c) / 0.92);
+  color: var(--accent);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.mine-toast b, .mine-toast span { display: block; font-size: 0.875rem; line-height: 1.35; color: rgb(var(--ink-1-c)); }
+.mine-toast span { color: rgb(var(--ink-2-c)); }
+
+.mine-box { display: grid; gap: 8px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: rgb(var(--surface-1-c) / 0.7); }
+.mine-goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; margin: 0; padding: 0; list-style: none; font-size: 0.75rem; line-height: 1.25; color: rgb(var(--ink-2-c)); }
+.mine-goals li { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.mine-goals svg { flex: none; }
+.mine-goals [data-got] { color: rgb(var(--ink-1-c)); }
+.mine-goals [data-got] svg { color: var(--accent); }
+
+.mine-shop { align-content: start; border-left: 1px solid var(--line); background: rgb(var(--surface-1-c) / 0.82); }
+@media (min-width: 1024px) { .mine-shop .tool { min-height: 46px; } }
+@media (min-width: 1024px) and (min-height: 880px) { .mine-shop .tool { min-height: 58px; } }
+@media (max-width: 1023px) and (orientation: landscape) {
+  .mine { flex-direction: row; }
+  .mine > .tool-dock { --dock: 44%; }
+  .mine > .tool-dock .tools { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
