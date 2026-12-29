@@ -439,6 +439,58 @@ const EFFECTS = [
       await page.locator('.mc-blueprint').click()
       ok('the drawing is a picture too', await until(page, () => /blueprint/.test(document.querySelector('.mc-apart .mc-still').src)))
     } },
+  { name: 'shatter', path: '/not-a-page',
+    async live(page, ok) {
+      const card = page.locator('.vt-page a[href="/lab"]').first()
+      const glass = () => page.evaluate(() => { const l = document.querySelector('.shatter'); return l && { pieces: l.querySelectorAll('.shatter-piece').length, left: l.querySelectorAll('[id], [name], [href], video, audio').length, path: location.pathname } })
+      let broken = null
+      // A busy machine crossfades instead, as it should: then try once more.
+      for (let i = 0; i < 4 && !broken; i++) {
+        if (i) { await page.goto(`${BASE}/not-a-page`); await card.waitFor() }
+        await page.waitForTimeout(2500)
+        await show(card)
+        await card.click({ delay: 80 })
+        broken = await glass()
+      }
+      ok('a card breaks the page, the next one is behind it', broken?.pieces >= 14 && broken.path === '/lab', JSON.stringify(broken))
+      ok('the pieces hold no ids, links or media', broken?.left === 0)
+      await page.locator('header a[href="/about"]').first().click()
+      ok('a second click during the fall counts', await until(page, () => location.pathname === '/about' && !!document.querySelector('h1')))
+      ok('nothing of it stays', await until(page, () => !document.querySelector('.shatter') && !document.documentElement.classList.contains('vt-nav')))
+      await page.goBack()
+      ok('Back changes the page without breaking it', await until(page, () => location.pathname === '/lab') && !(await glass()))
+    },
+    calm: async (page, ok) => ok('the card just opens its page', await follows(page, page.locator('.vt-page a[href="/lab"]').first()) && await page.locator('.shatter').count() === 0) },
+  { name: 'flashlight', path: '/not-a-page',
+    async live(page, ok) {
+      const dark = (on) => until(page, (yes) => !!document.querySelector('.lamp') === yes, on)
+      const lit = (x, y) => until(page, ([a, b]) => { const r = document.querySelector('.lamp-beam canvas').getBoundingClientRect(); return Math.hypot(r.left + r.width / 2 - a, r.top + r.height / 2 - b) < 4 }, [x, y])
+      const out = page.locator('.vt-page').getByRole('button', { name: 'Lights out' })
+      ok('starts with the lights on', await page.locator('.lamp').count() === 0)
+      await out.click()
+      ok('Lights out makes it dark', await dark(true))
+      await page.mouse.move(420, 300)
+      ok('the light follows the pointer', await lit(420, 300))
+      ok('links work in the dark, and it lasts', await follows(page, page.locator('header a[href="/about"]').first()) && await dark(true))
+      await page.keyboard.press('Escape')
+      ok('Escape turns the lights on', await dark(false))
+      await page.keyboard.press('Control+k')
+      await page.getByRole('dialog').getByRole('textbox').fill('flashlight')
+      await page.keyboard.press('Enter')
+      ok('the command palette has the switch', await dark(true))
+      await page.locator('header a[href="/contact"]').first().click()
+      ok('a page with a form ends it and does not offer it', await dark(false) && await page.getByRole('button', { name: 'Lights out' }).count() === 0)
+    },
+    async calm(page, ok) {
+      await page.locator('.vt-page').getByRole('button', { name: 'Lights out' }).click()
+      await page.locator('.lamp').waitFor({ state: 'attached' })
+      await page.mouse.move(420, 300)
+      await page.waitForTimeout(100)
+      const [x, y] = await page.locator('.lamp-beam canvas').evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })
+      ok('the light jumps to the pointer', Math.hypot(x - 420, y - 300) < 4)
+      await page.getByRole('button', { name: 'Lights on' }).last().click()
+      ok('Lights on ends it at once', await page.locator('.lamp').count() === 0)
+    } },
   { name: 'workbench', path: '/lab',
     async live(page, ok) {
       const menu = page.locator('[data-nav-menu]'), field = menu.getByRole('textbox', { name: 'Search the Workbench' })
