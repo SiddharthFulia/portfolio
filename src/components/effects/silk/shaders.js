@@ -78,16 +78,19 @@ void main() {
   float satin = gleam(along, light, eye, 42.0) * hollow, soft = gleam(along, light, eye, 8.0);
   float back = gleam(along, vec3(0.86, 0.0, 0.5), eye, 22.0);   // a weak second light keeps the far sides alive
 
+  // Where the words sit. Dark silk shines less behind them, so they stay readable.
+  vec2 at = (mix(vSeen, vHome, uWorn) - uPrintBox.xy) / uPrintBox.zw, inside = min(at, 1.0 - at) * uPrintBox.zw;
+  float quiet = 1.0 - 0.55 * (1.0 - uBody.g) * uWorn * smoothstep(-40.0, 8.0, min(inside.x, inside.y));
+
   vec3 silk = mix(uDeep, uBody, day * (0.3 + 0.7 * hollow));
   // Shot silk: a second thread that shows amber, rose or fuchsia with the angle.
   float turn = clamp(0.62 - n.x * 0.55 + 0.42 * sin(vHome.x / uFold * 0.115 + vHome.y * 0.006 + 0.4), 0.0, 1.0);
   vec3 tint = turn < 0.5 ? mix(uFuchsia, uRose, turn * 2.0) : mix(uRose, uAmber, turn * 2.0 - 1.0);
   silk += (tint - silk) * uGlow.y * (0.6 * soft * (1.0 - satin) + 0.7 * back) * (0.3 + 0.7 * hollow);
-  silk += mix(uShine, tint, 0.2) * uGlow.x * (satin + 0.25 * soft * hollow) * (0.8 + 0.4 * threads(vHome));
+  silk += mix(uShine, tint, 0.2) * uGlow.x * quiet * (satin + 0.25 * soft * hollow) * (0.8 + 0.4 * threads(vHome));
   float hem = uSpan.z - vHome.y;                                // a sewn edge: one stitched line, then the fold
   silk *= 1.0 - 0.24 * smoothstep(1.6, 0.2, abs(hem - 10.0)) + 0.35 * smoothstep(2.5, 0.0, hem);
 
-  vec2 at = (mix(vSeen, vHome, uWorn) - uPrintBox.xy) / uPrintBox.zw;
   vec4 ink = texture(uPrint, at, -0.6);
   if (at.x < 0.0 || at.y < 0.0 || at.x > 1.0 || at.y > 1.0) ink = vec4(0.0);
   float shade = mix(1.0, 0.72 + 0.4 * day * hollow + 0.3 * satin, uGlow.z * uWorn);
