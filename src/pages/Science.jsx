@@ -1,7 +1,9 @@
 // Cosmos — the NASA hub landing page.
 //
 // Composition:
-//   1. Hero strip           — SplitHeading + subtitle + live pill
+//   1. Hero                 — SplitHeading + subtitle + live pill,
+//                             beside a Moon that crumbles into Saturn, then a
+//                             space station, as you scroll (effects/disintegrate)
 //   2. Live telemetry row   — 6 cards, polled every 30 s
 //   3. Category chips       — All · Imagery · Space Weather · Objects · Missions
 //   4. Module grid          — 11 GlassCard tiles with category dot, icon,
@@ -24,6 +26,9 @@ import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import { useLenis } from '../components/redesign/motion/SmoothScroll'
+import Disintegrate from '../components/effects/disintegrate'
+import { Button } from '../components/ui'
 
 /* ── Category chips ── */
 const CATEGORIES = [
@@ -153,46 +158,74 @@ const StatCard = ({ tone = 'amber', label, icon, value, ctx, loading, href }) =>
   return href ? <Link to={href} className="block h-full min-w-0">{body}</Link> : body
 }
 
-/* ── Hero — SplitHeading, live pill, refresh time ── */
-const Hero = ({ updated }) => {
+/* ── Hero — SplitHeading, live pill, refresh time. The telemetry
+ *    row docks at its foot, so live numbers stay on the first screen. ── */
+const Hero = ({ t }) => {
+  const { updated } = t
+  const lenis = useLenis()
+
   const relTime = useMemo(() => {
     if (!updated) return 'syncing…'
     return updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   }, [updated])
 
+  const iss = t.iss.data?.iss_position
+  const notes = [
+    { name: 'Moon', text: "Today's picture", to: '/science/apod' },
+    { name: 'Saturn', text: "Search NASA's archive", to: '/science/media' },
+    {
+      name: 'Space station',
+      text: iss ? `Now over ${(+iss.latitude).toFixed(1)}°, ${(+iss.longitude).toFixed(1)}°` : 'Track it live',
+      to: '/science/satellites',
+    },
+  ]
+
+  const toFeeds = () => {
+    const el = document.getElementById('feeds')
+    if (!el) return
+    if (lenis) lenis.scrollTo(el, { offset: -96 })
+    else window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 96 })
+    el.focus({ preventScroll: true })
+  }
+
   return (
-    <header className="mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-10">
-      <SplitHeading
-        as="h1"
-        className="text-h1 font-semibold tracking-tight text-ink-1"
-        text="A window on the *cosmos*"
-        delay={0.1}
-      />
+    <header>
+      <Disintegrate notes={notes} dock={<Reveal delay={0.05}><TelemetryRow t={t} /></Reveal>}>
+        <SplitHeading
+          as="h1"
+          className="text-h1 font-semibold tracking-tight text-ink-1"
+          text="A window on the *cosmos*"
+          animateOnMount
+        />
 
-      <Reveal delay={0.2}>
-        <p className="text-ink-2 mt-5 text-body sm:text-lg max-w-2xl leading-relaxed">
-          A single portal into eleven live space feeds — daily astronomy imagery,
-          near-Earth objects, solar weather, Earth events from orbit, and the
-          full NASA image archive. Every feed is cached, and no key ever
-          reaches your browser.
-        </p>
+        <Reveal>
+          <p className="text-ink-2 mt-5 text-body sm:text-lg max-w-2xl leading-relaxed">
+            A single portal into eleven live space feeds — daily astronomy imagery,
+            near-Earth objects, solar weather, Earth events from orbit, and the
+            full NASA image archive. Every feed is cached, and no key ever
+            reaches your browser.
+          </p>
 
-        <div className="mt-6 flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-caption font-semibold text-ink-2">
-            <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
-            Live · refresh 30 s
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-caption font-mono text-ink-3">
-            last sync {relTime}
-          </span>
-          <Link
-            to="/science/apod"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-accent/40 px-4 text-caption font-semibold text-accent transition-colors hover:border-accent"
-          >
-            Start with today's APOD →
-          </Link>
-        </div>
-      </Reveal>
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-caption font-semibold text-ink-2">
+              <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
+              Live · refresh 30 s
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-caption font-mono text-ink-3">
+              last sync {relTime}
+            </span>
+            <Link
+              to="/science/apod"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-accent/40 px-4 text-caption font-semibold text-accent transition-colors hover:border-accent"
+            >
+              Start with today's APOD →
+            </Link>
+            <Button variant="ghost" onClick={toFeeds} className="!min-h-[44px] !rounded-full !px-4 !text-caption !font-semibold">
+              Browse all {MODULES.length} feeds ↓
+            </Button>
+          </div>
+        </Reveal>
+      </Disintegrate>
     </header>
   )
 }
@@ -386,18 +419,13 @@ const Science = () => {
   return (
     <div className="relative isolate min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)', 'var(--cat-sim)']} />
-      {/* Hero */}
-      <Hero updated={t.updated} />
-
-      {/* Telemetry */}
-      <Reveal delay={0.05}>
-        <TelemetryRow t={t} />
-      </Reveal>
+      {/* Hero, with the telemetry row docked at its foot */}
+      <Hero t={t} />
 
       {/* Category chips + module grid */}
-      <div className="mx-auto max-w-container px-6 pb-16">
+      <div className="mx-auto max-w-container px-6 pt-6 pb-16">
         <Reveal>
-          <p className="eyebrow mb-3">Filter feeds</p>
+          <h2 id="feeds" tabIndex={-1} className="eyebrow mb-3 outline-none">Filter feeds</h2>
           <div className="flex flex-wrap items-center gap-2 mb-6">
             {CATEGORIES.map(c => {
               const isActive = filter === c.key

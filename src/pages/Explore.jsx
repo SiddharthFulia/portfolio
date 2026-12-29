@@ -3,6 +3,7 @@ import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import ModulePicker from '../components/effects/cylinder/ModulePicker'
 
 const MODULES = [
   { id: 'pokedex',   label: 'Pokedex',           hue: 'var(--cat-tool)', desc: '386 Pokemon across three generations, with stats, types, and abilities.' },
@@ -28,6 +29,52 @@ const ICONS = {
   quotes: <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" /></svg>,
 }
 
+/* The plain grid: every module at once. Also what reduced motion gets. */
+const ModuleGrid = () => (
+  <div className="cv-auto-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {MODULES.map((m, i) => (
+      <Reveal key={m.id} delay={(i % 3) * 0.06} className="h-full">
+        <GlassCard
+          as={Link}
+          to={`/explore/${m.id}`}
+          hue={m.hue}
+          className="flex h-full min-w-0 flex-col"
+        >
+          {/* Typographic header tile tinted by the module hue */}
+          <div className="relative h-24 shrink-0 overflow-hidden border-b border-line bg-surface-2">
+            <div
+              aria-hidden
+              className="absolute inset-0 pointer-events-none"
+              style={{ background: `radial-gradient(130% 100% at 85% -15%, color-mix(in srgb, ${m.hue} 22%, transparent), transparent 62%)` }}
+            />
+            <span aria-hidden className="absolute top-2.5 left-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-3">
+              ./{m.id}
+            </span>
+            <span aria-hidden className="absolute -bottom-3 -right-1 select-none font-mono text-[56px] font-bold leading-none tracking-tighter text-ink-3/20">
+              {m.id.slice(0, 4)}
+            </span>
+            <span className="absolute bottom-2.5 left-3 text-ink-3 transition-colors group-hover:text-ink-1">{ICONS[m.id]}</span>
+          </div>
+
+          <div className="flex flex-1 min-w-0 flex-col p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-[17px] font-semibold text-ink-1 break-words">{m.label}</h3>
+              <svg className="w-4 h-4 mt-1 shrink-0 text-ink-3 transition-colors group-hover:text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+              </svg>
+            </div>
+            <p className="mt-1.5 text-body text-ink-2 leading-relaxed break-words">{m.desc}</p>
+            <span className="mt-auto flex items-center gap-2 pt-5 text-caption font-mono uppercase tracking-[0.18em] text-ink-3">
+              <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: m.hue }} />
+              Live module
+            </span>
+          </div>
+        </GlassCard>
+      </Reveal>
+    ))}
+  </div>
+)
+
 const Explore = () => (
   <div className="relative isolate min-h-screen bg-bg text-ink-1">
     <AmbientBackdrop hues={['var(--accent)', 'var(--cat-game)', 'var(--cat-tool)']} />
@@ -37,9 +84,9 @@ const Explore = () => (
         as="h1"
         className="text-h1 font-semibold tracking-tight text-ink-1"
         text="Nine ways to *explore*"
-        delay={0.1}
+        animateOnMount
       />
-      <Reveal delay={0.2}>
+      <Reveal>
         <p className="mt-5 max-w-2xl text-body text-ink-2 leading-relaxed">
           Interactive live modules — Pokemon, rockets, food, memes, card games, and more.
         </p>
@@ -54,51 +101,8 @@ const Explore = () => (
       </Reveal>
     </header>
 
-    {/* ── Module grid ── */}
-    <div className="mx-auto max-w-container px-6 pb-24">
-      <div className="cv-auto-lg grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {MODULES.map((m, i) => (
-          <Reveal key={m.id} delay={(i % 3) * 0.06} className="h-full">
-            <GlassCard
-              as={Link}
-              to={`/explore/${m.id}`}
-              hue={m.hue}
-              className="flex h-full min-w-0 flex-col"
-            >
-              {/* Typographic header tile tinted by the module hue */}
-              <div className="relative h-24 shrink-0 overflow-hidden border-b border-line bg-surface-2">
-                <div
-                  aria-hidden
-                  className="absolute inset-0 pointer-events-none"
-                  style={{ background: `radial-gradient(130% 100% at 85% -15%, color-mix(in srgb, ${m.hue} 22%, transparent), transparent 62%)` }}
-                />
-                <span aria-hidden className="absolute top-2.5 left-3 font-mono text-[10px] uppercase tracking-[0.18em] text-ink-3">
-                  ./{m.id}
-                </span>
-                <span aria-hidden className="absolute -bottom-3 -right-1 select-none font-mono text-[56px] font-bold leading-none tracking-tighter text-ink-3/20">
-                  {m.id.slice(0, 4)}
-                </span>
-                <span className="absolute bottom-2.5 left-3 text-ink-3 transition-colors group-hover:text-ink-1">{ICONS[m.id]}</span>
-              </div>
-
-              <div className="flex flex-1 min-w-0 flex-col p-5 sm:p-6">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-[17px] font-semibold text-ink-1 break-words">{m.label}</h3>
-                  <svg className="w-4 h-4 mt-1 shrink-0 text-ink-3 transition-colors group-hover:text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-                  </svg>
-                </div>
-                <p className="mt-1.5 text-body text-ink-2 leading-relaxed break-words">{m.desc}</p>
-                <span className="mt-auto flex items-center gap-2 pt-5 text-caption font-mono uppercase tracking-[0.18em] text-ink-3">
-                  <span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: m.hue }} />
-                  Live module
-                </span>
-              </div>
-            </GlassCard>
-          </Reveal>
-        ))}
-      </div>
-    </div>
+    {/* ── Modules: a drum to spin, or the plain grid ── */}
+    <ModulePicker modules={MODULES} grid={<ModuleGrid />} />
   </div>
 )
 

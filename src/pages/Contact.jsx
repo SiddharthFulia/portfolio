@@ -1,19 +1,17 @@
 import emailjs from "@emailjs/browser";
-import { Canvas } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Form, Input, ConfigProvider, theme as antdTheme } from "antd";
 import { motion, useReducedMotion } from "framer-motion";
 import qrcode from "qrcode-generator";
 
-import { Fox } from "../models";
-import { Loader } from "../components";
 import { notice } from "../lib/notice";
 import { Button } from "../components/ui";
 import Reveal from "../components/redesign/motion/Reveal";
-import SplitHeading from "../components/redesign/motion/SplitHeading";
 import MagneticButton from "../components/redesign/ui/MagneticButton";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
+import HyperspaceHero from "../components/effects/hyperspace/HyperspaceHero";
 import { useSiteTheme, cssVar } from "../components/redesign/theme";
+import { getTier } from "../lib/perfTier";
 
 // ─── Support / Buy me a coffee ────────────────────────────────────
 // Ko-fi only. UPI was removed at the user's request — the tip jar is
@@ -76,6 +74,9 @@ function SupportQR({ payload, size = 200, fg = '#0a0a0e', bg = '#ffffff' }) {
 }
 
 const { useForm } = Form;
+
+// Solid, so the tunnel never runs behind anything you read or fill in.
+const CARD = 'glass-surface rounded-card !bg-surface-1 ![backdrop-filter:none] ![-webkit-backdrop-filter:none]';
 
 // Direct channels — labeled rows so the actual handles + email are
 // visible at a glance, not buried behind icons.
@@ -142,6 +143,115 @@ const CHANNELS = [
   },
 ];
 
+const EMAIL_ICON = (
+  <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
+    <rect x='2' y='4' width='20' height='16' rx='2' /><path d='m22 7-10 5L2 7' />
+  </svg>
+);
+
+// The quickest ways to reach me, on the first screen. Every channel, with its
+// handle, is in the Direct channels card.
+const QUICK_LINKS = [
+  { label: 'Email', href: `mailto:${EMAIL}`, icon: EMAIL_ICON },
+  ...['WhatsApp', 'Phone', 'LinkedIn', 'GitHub'].map((label) => CHANNELS.find((c) => c.label === label)),
+];
+const QUICK_LINK =
+  'flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-full border border-line-strong bg-surface-1 text-[14px] font-medium text-ink-1 transition-colors hover:border-accent/60 hover:text-accent sm:px-4';
+
+// The fox is a bonus. Without WebGL he is left out from the start, and if his
+// model fails to load he leaves without taking the contact form down with him.
+const hasWebGL = () => {
+  const gl = document.createElement('canvas').getContext('webgl');
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return !!gl;
+};
+class IfItLoads extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+// three.js and the fox are big, so they arrive after the page and its form are
+// up, and he only runs while he is on screen.
+const FoxScene = lazy(async () => {
+  const [{ Canvas }, { Fox }] = await Promise.all([import("@react-three/fiber"), import("../models/Fox")]);
+  return {
+    default: ({ currentAnimation, accentLight, frameloop }) => (
+      <Canvas camera={{ position: [0, 0, 5], fov: 75, near: 0.1, far: 1000 }} frameloop={frameloop}>
+        <directionalLight position={[0, 0, 1]} intensity={2.5} />
+        <ambientLight intensity={1} />
+        <pointLight position={[5, 10, 0]} intensity={2} />
+        {/* stage uplight — warm accent bounce from the plinth */}
+        <pointLight position={[0, -2, 2]} intensity={1.2} color={accentLight} />
+        <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={2} color={accentLight} />
+        <Suspense fallback={null}>
+          <Fox
+            currentAnimation={currentAnimation}
+            position={[0.5, 0.35, 0]}
+            rotation={[12.629, -0.6, 0]}
+            scale={[0.5, 0.5, 0.5]}
+          />
+        </Suspense>
+      </Canvas>
+    ),
+  };
+});
+
+// Plinth = two stacked ellipse tiers + an accent light pool, so the model
+// reads as staged, not floating. Hidden below lg, where he is not loaded at all.
+function FoxStage({ currentAnimation, accentLight }) {
+  const box = useRef(null);
+  const reduce = useReducedMotion();
+  const [ready, setReady] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
+
+  useEffect(() => {
+    let idle = 0;
+    const io = new IntersectionObserver(([entry]) => {
+      setOnScreen(entry.isIntersecting);
+      if (entry.isIntersecting && !idle) idle = setTimeout(() => setReady(true), 700);
+    });
+    io.observe(box.current);
+    return () => { io.disconnect(); clearTimeout(idle); };
+  }, []);
+
+  // With reduced motion he stands still, and walks only while you type.
+  const calm = reduce || getTier() === 'low';
+  const frameloop = !onScreen ? 'never' : calm && currentAnimation === 'idle' ? 'demand' : 'always';
+
+  return (
+    <div className='hidden lg:block'>
+      <div ref={box} className='relative h-[420px]'>
+        {/* base tier */}
+        <div
+          aria-hidden
+          className='pointer-events-none absolute inset-x-6 bottom-8 h-20 rounded-[50%] border border-line bg-surface-1 shadow-elevated'
+        />
+        {/* top tier with accent sheen */}
+        <div
+          aria-hidden
+          className='pointer-events-none absolute inset-x-12 bottom-12 h-14 rounded-[50%] border border-accent/30 bg-surface-2'
+          style={{ backgroundImage: 'radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%)' }}
+        />
+        {/* light pool spilling off the stage */}
+        <div
+          aria-hidden
+          className='pointer-events-none absolute inset-x-8 bottom-6 h-28 rounded-[50%] blur-2xl'
+          style={{ background: 'radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%)' }}
+        />
+        {ready && (
+          <Suspense fallback={null}>
+            <FoxScene currentAnimation={currentAnimation} accentLight={accentLight} frameloop={frameloop} />
+          </Suspense>
+        )}
+      </div>
+      <p className='mt-2 text-center text-caption text-ink-3'>
+        He walks when you type. <span className='serif-accent'>Try it.</span>
+      </p>
+    </div>
+  );
+}
+
 // ─── Send-success — check draws itself (circle sweep → tick), with a
 // soft emerald pulse. Reduced-motion users see the finished mark. ────
 function SuccessCard({ onReset }) {
@@ -187,7 +297,7 @@ function SuccessCard({ onReset }) {
         <Button
           variant='secondary'
           onClick={onReset}
-          className='!mt-8 !h-12 !rounded-full !px-6 !text-[15px]'
+          className='!mt-8 !min-h-[48px] !rounded-full !px-6 !text-[15px]'
           style={{ color: 'var(--text-1)', borderColor: 'var(--line-strong)' }}
         >
           Send another message
@@ -197,15 +307,36 @@ function SuccessCard({ onReset }) {
   );
 }
 
+// Watches the fields by itself, so a keystroke re-renders this button and not
+// the whole page with the tunnel and the fox running on it.
+function SendButton({ form, loading, onFocus, onBlur }) {
+  const values = Form.useWatch([], form);
+  const empty = !values?.name?.trim() || !values?.email?.trim() || !values?.message?.trim();
+  return (
+    <Button
+      variant='primary'
+      htmlType='submit'
+      loading={loading}
+      disabled={empty}
+      block
+      onFocus={onFocus}
+      onBlur={onBlur}
+      className='!min-h-[52px] !rounded-full !text-[16px] !font-semibold'
+    >
+      {loading ? 'Sending…' : 'Send message'}
+    </Button>
+  );
+}
+
 const Contact = () => {
   const [form] = useForm();
-  const watched = Form.useWatch([], form);
-  const formEmpty = !watched?.name?.trim() || !watched?.email?.trim() || !watched?.message?.trim();
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [currentAnimation, setCurrentAnimation] = useState("idle");
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [foxFits] = useState(hasWebGL);
+  const writing = currentAnimation === "walk"; // the fox walks, the tunnel eases off
   const mode = useSiteTheme();
   const reduce = useReducedMotion();
 
@@ -292,21 +423,29 @@ const Contact = () => {
 
   return (
     <ConfigProvider theme={antConfig}>
-      <section className='relative min-h-screen overflow-x-clip bg-bg pt-28 text-ink-1 sm:pt-32'>
+      <section className='relative min-h-screen overflow-x-clip bg-bg text-ink-1'>
         <AmbientBackdrop />
-        <div className='mx-auto max-w-container px-4 pb-24 sm:px-6'>
-          {/* Section header */}
-          <Reveal className='mb-12 sm:mb-16'>
-            <SplitHeading
-              as='h1'
-              className='text-h1 font-extrabold tracking-tight'
-              text="Get in *touch*"
-            />
-            <p className='mt-5 max-w-2xl leading-relaxed text-ink-2'>
-              Let's build something great together. Drop a note and I'll get back within 24 hours
-              — or reach me directly on any of the channels alongside.
-            </p>
-          </Reveal>
+        <HyperspaceHero slow={writing}>
+          <h1 className='text-[clamp(2.5rem,4.4vw,4rem)] font-extrabold leading-[1.05] tracking-tight'>
+            Get in <span className='serif-accent text-grad pr-[0.06em]'>touch</span>
+          </h1>
+          <p className='mx-auto mt-4 leading-relaxed text-ink-2'>
+            Let's build something great together. Drop a note and I'll get back within 24 hours
+            — or reach me directly on any of the channels below.
+          </p>
+          <ul className='mt-6 flex flex-wrap justify-center gap-2.5'>
+            {QUICK_LINKS.map((l) => (
+              <li key={l.label}>
+                <a href={l.href} title={l.label} {...(l.external ? { target: '_blank', rel: 'noreferrer' } : {})} className={QUICK_LINK}>
+                  <span aria-hidden className='text-ink-2'>{l.icon}</span>
+                  <span className='max-sm:sr-only'>{l.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </HyperspaceHero>
+
+        <div className='relative mx-auto max-w-container px-4 pb-24 sm:px-6'>
 
           {/* Two-column layout: form + tip jar left, fox + channels right */}
           <div className='grid grid-cols-1 items-start gap-10 lg:grid-cols-5 lg:gap-14'>
@@ -315,7 +454,7 @@ const Contact = () => {
               {submitted ? (
                 <SuccessCard onReset={handleReset} />
               ) : (
-                <Reveal y={20} className='glass-surface rounded-card p-5 sm:p-8'>
+                <div className={`${CARD} p-5 sm:p-8`}>
                   <Form
                     form={form}
                     layout='vertical'
@@ -334,7 +473,7 @@ const Contact = () => {
                     >
                       <Input
                         size='large'
-                        className='text-[16px]'
+                        className='min-h-[48px] text-[16px]'
                         placeholder='Your name'
                         onFocus={handleFocus}
                         onBlur={handleBlur}
@@ -351,7 +490,7 @@ const Contact = () => {
                     >
                       <Input
                         size='large'
-                        className='text-[16px]'
+                        className='min-h-[48px] text-[16px]'
                         placeholder='your@email.com'
                         onFocus={handleFocus}
                         onBlur={handleBlur}
@@ -361,6 +500,7 @@ const Contact = () => {
                     <Form.Item
                       label={<span className='eyebrow'>Message</span>}
                       name='message'
+                      className='!mb-9' // room for the counter above the button
                       rules={[
                         { required: true, message: 'Please write a short message' },
                         { min: 10, message: 'At least 10 characters so I have context' },
@@ -403,21 +543,10 @@ const Contact = () => {
                     )}
 
                     <Form.Item className='!mb-0'>
-                      <Button
-                        variant='primary'
-                        htmlType='submit'
-                        loading={loading}
-                        disabled={formEmpty}
-                        block
-                        onFocus={handleFocus}
-                        onBlur={handleBlur}
-                        className='!h-[52px] !rounded-full !text-[16px] !font-semibold'
-                      >
-                        {loading ? 'Sending…' : 'Send message'}
-                      </Button>
+                      <SendButton form={form} loading={loading} onFocus={handleFocus} onBlur={handleBlur} />
                     </Form.Item>
                   </Form>
-                </Reveal>
+                </div>
               )}
 
               {/* Support / Buy me a coffee — Ko-fi tip jar. Lives under the
@@ -430,77 +559,22 @@ const Contact = () => {
 
             {/* ── Right rail: staged fox, direct channels ───────────── */}
             <div className='flex flex-col gap-6 lg:col-span-2'>
-              {/* 3D Fox on a lit plinth — hidden below lg (heavy canvas).
-                  Plinth = two stacked ellipse tiers + an accent light pool,
-                  so the model reads as staged, not floating. Scene props
-                  untouched; stage lights read the accent token. */}
-              <div className='hidden lg:block'>
-                <div className='relative h-[420px]'>
-                  {/* base tier */}
-                  <div
-                    aria-hidden
-                    className='pointer-events-none absolute inset-x-6 bottom-8 h-20 rounded-[50%] border border-line bg-surface-1 shadow-elevated'
-                  />
-                  {/* top tier with accent sheen */}
-                  <div
-                    aria-hidden
-                    className='pointer-events-none absolute inset-x-12 bottom-12 h-14 rounded-[50%] border border-accent/30 bg-surface-2'
-                    style={{ backgroundImage: 'radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%)' }}
-                  />
-                  {/* light pool spilling off the stage */}
-                  <div
-                    aria-hidden
-                    className='pointer-events-none absolute inset-x-8 bottom-6 h-28 rounded-[50%] blur-2xl'
-                    style={{ background: 'radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%)' }}
-                  />
-                  <Canvas
-                    camera={{
-                      position: [0, 0, 5],
-                      fov: 75,
-                      near: 0.1,
-                      far: 1000,
-                    }}
-                  >
-                    <directionalLight position={[0, 0, 1]} intensity={2.5} />
-                    <ambientLight intensity={1} />
-                    <pointLight position={[5, 10, 0]} intensity={2} />
-                    {/* stage uplight — warm accent bounce from the plinth */}
-                    <pointLight position={[0, -2, 2]} intensity={1.2} color={accentLight} />
-                    <spotLight
-                      position={[10, 10, 10]}
-                      angle={0.15}
-                      penumbra={1}
-                      intensity={2}
-                      color={accentLight}
-                    />
-
-                    <Suspense fallback={<Loader />}>
-                      <Fox
-                        currentAnimation={currentAnimation}
-                        position={[0.5, 0.35, 0]}
-                        rotation={[12.629, -0.6, 0]}
-                        scale={[0.5, 0.5, 0.5]}
-                      />
-                    </Suspense>
-                  </Canvas>
-                </div>
-                <p className='mt-2 text-center text-caption text-ink-3'>
-                  He walks when you type. <span className='serif-accent'>Try it.</span>
-                </p>
-              </div>
+              {foxFits && (
+                <IfItLoads>
+                  <FoxStage currentAnimation={currentAnimation} accentLight={accentLight} />
+                </IfItLoads>
+              )}
 
               {/* Direct channels */}
-              <Reveal y={20} delay={0.08} className='glass-surface rounded-card p-5 sm:p-6'>
+              <div className={`${CARD} p-5 sm:p-6`}>
                 <p className='eyebrow mb-4'>Direct channels</p>
                 <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-1'>
                   {/* Email — row + dedicated copy button */}
                   <div className={`${CHANNEL_ROW} sm:col-span-2 lg:col-span-1`}>
                     <span className={CHANNEL_ICON}>
-                      <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2' strokeLinecap='round' strokeLinejoin='round'>
-                        <rect x='2' y='4' width='20' height='16' rx='2' /><path d='m22 7-10 5L2 7' />
-                      </svg>
+                      {EMAIL_ICON}
                     </span>
-                    <a href={`mailto:${EMAIL}`} className='flex min-w-0 flex-1 flex-col'>
+                    <a href={`mailto:${EMAIL}`} className='flex min-h-[44px] min-w-0 flex-1 flex-col justify-center'>
                       <span className='text-[10px] uppercase tracking-wider text-ink-3'>Email</span>
                       <span className='truncate text-sm text-ink-2 transition-colors group-hover/row:text-ink-1'>
                         {EMAIL}
@@ -511,7 +585,7 @@ const Contact = () => {
                       shape='circle'
                       onClick={copyEmail}
                       aria-label={copiedEmail ? 'Email copied' : 'Copy email address'}
-                      className='!flex !h-11 !w-11 !shrink-0 !items-center !justify-center !rounded-full !border !border-line hover:!border-line-strong'
+                      className='!flex !min-h-[44px] !w-11 !shrink-0 !items-center !justify-center !rounded-full !border !border-line hover:!border-line-strong'
                       icon={copiedEmail ? (
                         <svg width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='2.5' strokeLinecap='round' strokeLinejoin='round' className='text-accent-emerald'>
                           <polyline points='20 6 9 17 4 12' />
@@ -542,7 +616,7 @@ const Contact = () => {
                     </a>
                   ))}
                 </div>
-              </Reveal>
+              </div>
             </div>
           </div>
         </div>
@@ -587,7 +661,7 @@ function SupportPanel() {
         <Button
           variant='secondary'
           onClick={copyShare}
-          className='!h-11 !rounded-full !px-5 !text-[15px]'
+          className='!min-h-[44px] !rounded-full !px-5 !text-[15px]'
           style={{ color: 'var(--text-1)', borderColor: 'var(--line-strong)' }}
         >
           Copy link

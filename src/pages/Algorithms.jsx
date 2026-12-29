@@ -2,7 +2,8 @@
 // /algorithms/:slug and reuse <TopicShell />.
 //
 // Sections:
-//   1. Header — SplitHeading + intro + live count
+//   1. Header — SplitHeading + intro + live count, with a small
+//      swarm building algorithm shapes beside it (effects/agentic-build)
 //   2. Featured picks — 6 curated cards at a glance
 //   3. Data Structures grid  (I in the spec)
 //   4. Algorithms grid       (II in the spec)
@@ -28,6 +29,7 @@ import Reveal from '../components/redesign/motion/Reveal'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import AgenticBuild from '../components/effects/agentic-build'
 
 /* ── Category hue — small dot / label only, per the --cat-* convention ── */
 const CATEGORY_HUES = {
@@ -132,60 +134,70 @@ export default function Algorithms() {
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)']} />
       <div className="mx-auto max-w-container px-4 sm:px-6 lg:px-8">
 
-        {/* ── Header ── */}
-        <header className="mb-12">
-          <SplitHeading
-            as="h1"
-            className="text-h1 font-semibold tracking-tight text-ink-1"
-            text="Every *algorithm* worth memorising"
-            delay={0.1}
-          />
-          <Reveal delay={0.2}>
-            <p className="mt-5 max-w-2xl text-body sm:text-base text-ink-2 leading-relaxed">
-              A hands-on tour of every data structure and algorithm worth memorising —
-              each one with a scrubbable animation, KaTeX-typeset proofs,
-              an annotated pseudocode block, and a real-world use case so the abstraction sticks.
-            </p>
-          </Reveal>
-        </header>
-
-        {/* ── Search + filter chips ── */}
-        <Reveal className="mb-12 space-y-4">
-          <div className="max-w-md">
-            <Input
-              size="large"
-              allowClear
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search topics — dijkstra, sorting, DP…"
-              prefix={<SearchOutlined className="text-ink-3" />}
-              className="!min-h-[44px] !bg-surface-1 !border-line !text-ink-1 !rounded-full"
-              aria-label="Search topics"
+        {/* ── Hero: header, search, and the swarm beside them ── */}
+        <div className="relative">
+          <header className="mb-8 min-[1160px]:mb-12">
+            <SplitHeading
+              as="h1"
+              className="text-h1 font-semibold tracking-tight text-ink-1"
+              text="Every *algorithm* worth memorising"
+              animateOnMount
             />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                aria-pressed={activeFilter === f.key}
-                onClick={() => setActiveFilter(f.key)}
-                className={`inline-flex min-h-[44px] items-center text-xs font-semibold px-4 rounded-full whitespace-nowrap border transition-colors ${
-                  activeFilter === f.key
-                    ? 'bg-accent text-accent-ink border-transparent'
-                    : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-          {query && (
-            <p className="text-caption font-mono text-ink-3">
-              Showing <span className="text-ink-1">{shown}</span> of {total} topics
-            </p>
-          )}
-        </Reveal>
+            <Reveal>
+              <p className="mt-5 max-w-2xl text-body sm:text-base text-ink-2 leading-relaxed">
+                A hands-on tour of every data structure and algorithm worth memorising —
+                each one with a scrubbable animation, KaTeX-typeset proofs,
+                an annotated pseudocode block, and a real-world use case so the abstraction sticks.
+              </p>
+            </Reveal>
+          </header>
+
+          {/* Beside the heading when there is room, otherwise right under it, so it
+              is on the first screen of a phone too. It may lean into the page
+              margin, but never past the viewport. */}
+          <AgenticBuild
+            className="mb-10 h-[260px] min-[1160px]:absolute min-[1160px]:-top-7 min-[1160px]:left-[696px] min-[1160px]:right-[var(--lean)] min-[1160px]:mb-0 min-[1160px]:h-[312px]"
+            style={{ '--lean': 'calc(-1 * clamp(0px, (100vw - 1200px) / 2 - 24px, 96px))' }}
+          />
+
+          {/* ── Search + filter chips ── */}
+          <Reveal className="mb-12 space-y-4">
+            <div className="max-w-md">
+              <Input
+                size="large"
+                allowClear
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search topics — dijkstra, sorting, DP…"
+                prefix={<SearchOutlined className="text-ink-3" />}
+                className="!min-h-[44px] !bg-surface-1 !border-line !text-ink-1 !rounded-full"
+                aria-label="Search topics"
+              />
+            </div>
+            <div className="flex flex-wrap gap-2 min-[1160px]:max-w-[672px]">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  aria-pressed={activeFilter === f.key}
+                  onClick={() => setActiveFilter(f.key)}
+                  className={`inline-flex min-h-[44px] items-center text-xs font-semibold px-4 rounded-full whitespace-nowrap border transition-colors ${
+                    activeFilter === f.key
+                      ? 'bg-accent text-accent-ink border-transparent'
+                      : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            {query && (
+              <p className="text-caption font-mono text-ink-3">
+                Showing <span className="text-ink-1">{shown}</span> of {total} topics
+              </p>
+            )}
+          </Reveal>
+        </div>
 
         {/* ── Featured strip (hidden while searching) ── */}
         {!query && activeFilter === 'all' && featured.length > 0 && (

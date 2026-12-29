@@ -1,0 +1,116 @@
+/* ModuleWheel: cards on the outside of a large upright cylinder, seen from
+   slightly above. Every size follows from the card width --w. A card covers
+   18.6 degrees, so the radius is w / 0.32463 and the card's top and bottom
+   edges bend with the drum. */
+.drum {
+  --w: clamp(min(72vw, 340px), 36vw, 640px);
+  --h: calc(var(--w) * 0.58);
+  --r: calc(var(--w) * 3.0804);
+  --cap: 112px;
+  --top: calc(var(--w) * 0.1);
+  position: relative;
+  height: calc(var(--top) + var(--h) + var(--cap) + 20px);
+  overflow: hidden;
+  overflow: clip;
+  overscroll-behavior-x: contain;
+  perspective: calc(var(--w) * 2.7);
+  perspective-origin: 50% calc(var(--w) * -0.16);
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
+/* While dragging the stage holds the pointer, so its cursor is the one shown.
+   The ring sets its own, or the change would restyle every drawing below it. */
+.drum[data-dragging] { cursor: grabbing; }
+.drum-ring { cursor: grab; }
+
+.drum-ring,
+.drum-slot,
+.drum-card,
+.drum-art { transform-style: preserve-3d; }
+
+.drum-ring {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  will-change: transform;
+}
+.drum-slot {
+  position: absolute;
+  top: var(--top);
+  left: 50%;
+  width: var(--w);
+  height: calc(var(--h) + var(--cap));
+  margin-left: calc(var(--w) / -2);
+  pointer-events: none;
+}
+.drum-card {
+  position: absolute;
+  inset: 0;
+  display: block;
+  color: inherit;
+  pointer-events: auto;
+  backface-visibility: hidden;
+  -webkit-user-drag: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.drum-card:focus-visible { outline: none; } /* the ring is drawn on the curved edge below */
+
+/* A piece of the curved surface: swung about the drum's axis to its angle. */
+.drum-strip,
+.drum-cap {
+  position: absolute;
+  transform: translateZ(calc(var(--r) * -1)) rotateY(var(--a)) translateZ(var(--r));
+  backface-visibility: hidden;
+  will-change: transform;
+}
+.drum-art { position: absolute; inset: 0 0 auto; height: var(--h); display: block; }
+.drum-strip {
+  top: 0;
+  height: 100%;
+  left: 50%;
+  width: calc(var(--w) / var(--n) + 0.8px); /* a hair of overlap closes the seams */
+  margin-left: calc((var(--w) / var(--n) + 0.8px) / -2);
+  overflow: hidden;
+}
+.drum-strip svg { display: block; width: 100%; height: 100%; color: var(--hue); }
+.drum-strip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0 solid var(--line-strong);
+  border-block-width: 1px;
+  transition: border-color 200ms;
+}
+.drum-strip:first-child, .drum-strip:first-child::after { border-radius: 14px 0 0 14px; }
+.drum-strip:last-child, .drum-strip:last-child::after { border-radius: 0 14px 14px 0; }
+.drum-strip:first-child::after { border-left-width: 1px; }
+.drum-strip:last-child::after { border-right-width: 1px; }
+.drum-card[aria-current]:hover .drum-strip::after { border-color: var(--hue); }
+.drum-card:focus-visible .drum-strip::after { border-color: var(--accent); border-block-width: 3px; }
+.drum-card:focus-visible .drum-strip:first-child::after { border-left-width: 3px; }
+.drum-card:focus-visible .drum-strip:last-child::after { border-right-width: 3px; }
+
+/* Captions: two flat columns, each facing out at its own angle. */
+.drum-cap { top: calc(var(--h) + 14px); left: 50%; height: calc(var(--cap) - 14px); }
+.drum-cap-main { --a: -3.16deg; width: 66%; margin-left: -33%; }
+.drum-cap-side { --a: 6.32deg; width: 32%; margin-left: -16%; text-align: right; }
+.drum-arrow { transition: transform 300ms var(--ease-out), color 200ms; }
+.drum-card[aria-current]:hover .drum-arrow,
+.drum-card:focus-visible .drum-arrow { transform: translateX(4px); color: var(--accent); }
+
+/* The surface turns away from the light towards both sides. */
+.drum::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(var(--bg-c) / 0.4), transparent 22%, transparent 78%, rgb(var(--bg-c) / 0.4));
+}
+
+@media (max-width: 767px) {
+  .drum { --h: calc(var(--w) * 0.8); --cap: 120px; }
+  .drum-cap-main { --a: 0deg; width: 100%; margin-left: -50%; }
+  .drum-cap-side { display: none; }
+}

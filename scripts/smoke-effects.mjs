@@ -1,0 +1,256 @@
+// Do the signature effects work? For each one: it is on show and moving
+// after landing with no input, it reacts to its trigger, its links lead
+// somewhere, and reduced motion gets the calm version. Page errors fail the run.
+// Every host except localhost is blocked, so nothing is ever sent.
+//
+//   npm run build && npx vite preview        (port 4173)
+//   node scripts/smoke-effects.mjs           all of them
+//   node scripts/smoke-effects.mjs home lab  only these pages or effects
+//   BASE_URL=http://localhost:3000 node scripts/smoke-effects.mjs
+
+import { chromium } from 'playwright'
+
+const BASE = (process.env.BASE_URL || `http://localhost:${process.env.PREVIEW_PORT || 4173}`).replace(/\/$/, '')
+const ONLY = process.argv.slice(2)
+const LANES = 3 // pages open at a time
+const WAIT = 12_000
+
+const IGNORED = [
+  /Failed to load resource/i, /net::ERR_/i, /React Router Future Flag/i,
+  /Download the React DevTools/i, /\[antd:/i, /ResizeObserver loop/i,
+  /^Failed to fetch$/, // the 3D decoder on /contact comes from a blocked host
+]
+const ignorable = (msg) => !msg || IGNORED.some((re) => re.test(msg))
+
+// Runs in the page from the first frame. Counts the different pictures the
+// effect itself has shown on screen: canvases by their pixels, the rest by
+// their inline transform or clip. The animated page backdrop is not counted.
+const recorder = (sel) => {
+  // Keep each WebGL picture until the next one, or it is wiped before we look.
+  const real = HTMLCanvasElement.prototype.getContext
+  HTMLCanvasElement.prototype.getContext = function (type, opts) {
+    return real.call(this, type, /^webgl/.test(type) ? { ...opts, preserveDrawingBuffer: true } : opts)
+  }
+  const pad = document.createElement('canvas')
+  pad.width = pad.height = 48
+  const g = pad.getContext('2d', { willReadFrequently: true })
+  const seen = new Set()
+  window.__fx = { frames: 0, last: '' }
+  const look = () => {
+    const parts = []
+    for (const el of document.querySelectorAll(sel)) {
+      const r = el.getBoundingClientRect()
+      if (r.width < 40 || Math.min(r.bottom, innerHeight) - Math.max(r.top, 0) < 60) continue
+      if (el.tagName !== 'CANVAS') { parts.push(el.style.transform + el.style.clipPath); continue }
+      g.clearRect(0, 0, 48, 48)
+      try { g.drawImage(el, 0, 0, 48, 48) } catch { continue }
+      const d = g.getImageData(0, 0, 48, 48).data
+      let ink = 0, hash = 0
+      for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 24) ink++; hash = (hash * 31 + d[i] + d[i + 1] * 3 + d[i + 3]) | 0 }
+      if (ink > 6) parts.push(hash)
+    }
+    const now = parts.join('|')
+    if (now.replace(/\|/g, '')) { window.__fx.last = now; seen.add(now); window.__fx.frames = seen.size }
+    requestAnimationFrame(look)
+  }
+  requestAnimationFrame(look)
+}
+
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+let failures = 0, passes = 0
+
+async function visit(path, { watch = 'canvas', calm = false } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: calm ? 'reduce' : 'no-preference' })
+  await ctx.route((url) => url.hostname !== 'localhost', (route) => route.abort())
+  await ctx.addInitScript(recorder, watch)
+  const page = await ctx.newPage()
+  const errors = []
+  page.on('pageerror', (e) => { const msg = e?.message || String(e); if (!ignorable(msg)) errors.push(msg) })
+  await page.goto(BASE + path, { waitUntil: 'domcontentloaded', timeout: 30_000 })
+  await page.locator('h1').first().waitFor({ timeout: 20_000 })
+  return { ctx, page, errors }
+}
+
+// Waits for something to become true, in the page or here.
+const until = (page, fn, arg) => page.waitForFunction(fn, arg, { timeout: WAIT }).then(() => true, () => false)
+const moving = (page) => until(page, () => window.__fx.frames >= 6)
+const text = (loc) => loc.evaluate((el) => el.textContent.trim().replace(/\s+/g, ' '))
+const show = (loc) => loc.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+// Clicks a link for real and checks that a page with a heading opens there.
+async function follows(page, link) {
+  await show(link)
+  const to = await link.evaluate((a) => new URL(a.href).pathname)
+  await link.click({ timeout: WAIT })
+  return until(page, (p) => location.pathname === p && !!document.querySelector('h1, h2'), to)
+}
+
+/* ── One entry per effect: what to watch, the live checks, the calm check ── */
+const EFFECTS = [
+  { name: 'liquid-reveal', path: '/about', watch: '.absolute.inset-0 > canvas.h-full',
+    async live(page, ok) {
+      ok('opens by itself on landing', await moving(page))
+      const btn = page.getByRole('button', { name: 'Blueprint' }).first()
+      await btn.click()
+      ok('Blueprint switches on', await btn.getAttribute('aria-pressed') === 'true')
+    },
+    async calm(page, ok) {
+      await page.waitForTimeout(1500)
+      ok('stays closed until asked', await page.evaluate(() => window.__fx.frames) === 0)
+      const btn = page.getByRole('button', { name: 'Blueprint' }).first()
+      await btn.click()
+      ok('Blueprint still shows the drawing', await until(page, () => window.__fx.last !== ''))
+    } },
+  { name: 'momentum', path: '/lab', watch: '.lab-cluster__canvas canvas',
+    async live(page, ok) {
+      ok('shapes gather on landing', await moving(page))
+      const hue = () => page.locator('.lab-cluster').evaluate((el) => el.style.getPropertyValue('--cluster-hue'))
+      const before = await hue()
+      await page.getByRole('button', { name: 'Kick the shapes' }).click()
+      ok('a kick changes their colour', await until(page, (b) => document.querySelector('.lab-cluster').style.getPropertyValue('--cluster-hue') !== b, before))
+      await page.locator('header button', { hasText: /^Motion/ }).click()
+      ok('a category filters the demos', await until(page, () => location.search.includes('cat=motion')))
+    },
+    calm: async (page, ok) => ok('a still picture instead', await until(page, () => document.querySelector('.lab-cluster__still')?.naturalWidth > 0) && await page.locator('.lab-cluster canvas').count() === 0) },
+  { name: 'disintegrate', path: '/science', watch: '.dis-canvas canvas',
+    async live(page, ok) {
+      ok('the Moon gathers on landing', await moving(page))
+      const lit = (n) => until(page, (i) => document.querySelectorAll('.dis-note')[i]?.dataset.on === 'true', n)
+      ok('it starts at the Moon', await lit(0))
+      await page.evaluate(() => { const s = document.querySelector('.dis-live'); scrollTo({ top: s.offsetHeight - innerHeight, behavior: 'instant' }) })
+      ok('scrolling reaches the space station', await lit(2))
+      ok('its links work', await follows(page, page.locator('.dis-note a, a.dis-note').first()))
+    },
+    calm: async (page, ok) => ok('a still Moon, no scroll run', await until(page, () => window.__fx.last !== '') && await page.locator('.dis-live').count() === 0) },
+  { name: 'product-flip', path: '/codex', watch: '.pf-cart',
+    async live(page, ok) {
+      ok('the cartridge turns on landing', await moving(page))
+      const next = page.locator('.pf-arrow').last(), name = page.locator('.pf-info h2')
+      const promised = (await next.getAttribute('aria-label')).replace('Next game: ', '')
+      await next.click()
+      ok('Next flips to the game it names', await until(page, (n) => document.querySelector('.pf-info h2').textContent.trim() === n, promised), await text(name))
+      ok('Play opens it', await follows(page, page.locator('.pf-play')))
+    },
+    async calm(page, ok) {
+      const before = await text(page.locator('.pf-info h2'))
+      await page.locator('.pf-arrow').last().click()
+      ok('flat cartridge, Next still works', await until(page, (n) => document.querySelector('.pf-info h2').textContent.trim() !== n, before) && await page.locator('.pf-cart').count() === 0)
+    } },
+  { name: 'hyperspace', path: '/contact', watch: '.hyperspace-canvas',
+    async live(page, ok) {
+      ok('the tunnel is moving on landing', await moving(page))
+      ok('the form is there and Send waits for it', await page.locator('button[type="submit"]').isDisabled())
+    },
+    calm: async (page, ok) => ok('the tunnel stands still', await until(page, () => window.__fx.frames > 0) && (await page.waitForTimeout(1200), await page.evaluate(() => window.__fx.frames)) <= 3) },
+  { name: 'cylinder', path: '/explore', watch: '.drum-ring',
+    async live(page, ok) {
+      ok('the wheel rolls in on landing', await moving(page))
+      const front = page.locator('.drum-card[aria-current]')
+      const before = await front.getAttribute('href')
+      await page.getByRole('button', { name: 'Next module' }).click()
+      ok('Next brings another card to the front', await until(page, (h) => { const c = document.querySelector('.drum-card[aria-current]'); return c && c.getAttribute('href') !== h }, before))
+      await page.waitForTimeout(1200) // let it come to rest
+      ok('the front card opens its module', await follows(page, front))
+    },
+    calm: async (page, ok) => ok('a plain grid of nine', await page.locator('a[href^="/explore/"]:has(h3)').count() === 9 && await page.locator('.drum').count() === 0) },
+  { name: 'agentic-build', path: '/algorithms', watch: 'canvas:has(+ div .font-mono)',
+    async live(page, ok) {
+      ok('the crew is building on landing', await moving(page))
+      await page.getByRole('button', { name: 'Pause the building animation' }).click()
+      await page.waitForTimeout(300)
+      const held = await page.evaluate(() => window.__fx.frames)
+      await page.waitForTimeout(700)
+      ok('Pause holds it still', await page.evaluate(() => window.__fx.frames) === held)
+      await page.getByRole('button', { name: 'Geometry' }).click()
+      ok('the filter chips next to it can be clicked', await until(page, () => document.querySelector('button[aria-pressed="true"]')?.textContent === 'Geometry'))
+      ok('the shape links to its topic', await follows(page, page.locator('.font-mono a[href^="/algorithms/"]').first()))
+    },
+    calm: async (page, ok) => ok('a finished shape, nothing to pause', await until(page, () => window.__fx.last !== '') && await page.getByRole('button', { name: /building animation/ }).count() === 0) },
+  { name: 'flythrough', path: '/projects', watch: '[data-fly="tile"]',
+    async live(page, ok) {
+      ok('the tiles fly in on landing', await moving(page))
+      const btn = page.locator('.fly-btn')
+      await btn.click()
+      ok('the button takes off', await until(page, () => document.querySelector('.fly-btn')?.dataset.on === 'true' && !!document.querySelector('[data-fly="tile"][style*="matrix3d"]')))
+      await page.waitForTimeout(1500)
+      await page.keyboard.press('Escape')
+      ok('Esc puts every tile back', await until(page, () => ![...document.querySelectorAll('[data-fly="tile"]')].some((t) => t.style.transform.includes('matrix3d'))))
+      ok('a project link works', await follows(page, page.locator('[data-fly="tile"] a[href^="/"]').first()))
+    },
+    calm: async (page, ok) => ok('the flat page, no fly button', await page.locator('[data-fly="tile"]').count() > 3 && await page.locator('.fly-btn').count() === 0) },
+  { name: 'landing', path: '/', watch: '.landing-scene > div canvas',
+    async live(page, ok) {
+      ok('the liquid moves on landing', await moving(page))
+      await page.evaluate(() => { window.__sameVisit = true })
+      for (const [label, path] of [['Contact Me', '/contact'], ['View Projects', '/projects']]) {
+        ok(`${label} opens ${path}`, await follows(page, page.locator('.landing-scene ~ div a', { hasText: label })) && page.url().endsWith(path))
+        await page.goBack()
+        await page.locator('.landing-scene').waitFor()
+      }
+      ok('without a full reload', await page.evaluate(() => window.__sameVisit === true))
+      const below = () => until(page, () => Math.abs(document.getElementById('below').getBoundingClientRect().top) < 120)
+      await page.getByText('More below').click({ force: true }) // it bobs, so it is never "stable"
+      ok('More below goes to the page', await below())
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+      await page.mouse.move(720, 300)
+      for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(40) }
+      ok('scrolling plays the film first', await until(page, () => +/play\D*(\d+)%/i.exec(document.body.textContent)?.[1] > 20) && await page.evaluate(() => scrollY) === 0)
+      for (let i = 0; i < 16; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(40) }
+      ok('then the page', await until(page, () => scrollY > 100))
+    },
+    async calm(page, ok) {
+      ok('a still picture, no canvas', await until(page, () => !!document.querySelector('.landing-still')) && await page.locator('.landing-scene canvas').count() === 0)
+      await page.getByText('More below').click()
+      ok('More below goes to the page', await until(page, () => Math.abs(document.getElementById('below').getBoundingClientRect().top) < 120))
+    } },
+  { name: 'clip-reveal', path: '/', watch: '.cr-chapter',
+    async live(page, ok) {
+      await page.locator('[data-chapters]').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }))
+      ok('the first chapter opens as it arrives', await until(page, () => { const c = document.querySelector('.cr-chapter'); const r = c.getBoundingClientRect(); return /^inset\(0(px|%)?\b/.test(getComputedStyle(c).clipPath) && r.top < innerHeight / 2 && r.bottom > 200 }))
+      await page.locator('.cr-stop').nth(2).click()
+      ok('the rail opens the third chapter', await until(page, () => /^inset\(0(px|%)?\b/.test(getComputedStyle(document.querySelectorAll('.cr-chapter')[2]).clipPath) && document.querySelectorAll('.cr-stop')[2].hasAttribute('aria-current')))
+    },
+    calm: async (page, ok) => ok('all three jobs in plain view', await page.locator('[data-chapters="calm"]').count() === 1 && await page.evaluate(() => [...document.querySelectorAll('.cr-chapter')].filter((c) => getComputedStyle(c).clipPath === 'none').length === 3)) },
+  { name: 'genie', path: '/', watch: 'canvas[data-genie]',
+    async live(page, ok) {
+      const slots = page.locator('[data-genie-slot]')
+      // The pour follows the scroll, so arrive with the wheel like a visitor.
+      await page.locator('section:has([data-genie-slot])').evaluate((el) => scrollBy({ top: el.getBoundingClientRect().top - innerHeight, behavior: 'instant' }))
+      for (let i = 0; i < 14; i++) { await page.mouse.wheel(0, 70); await page.waitForTimeout(40) }
+      ok('the cards pour out as the grid arrives', await moving(page))
+      ok('every card on screen ends up readable', await until(page, () => { const on = [...document.querySelectorAll('[data-genie-slot]')].filter((s) => { const r = s.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight }); return on.length > 0 && on.every((s) => +getComputedStyle(s).opacity === 1) }))
+      ok('a card opens its page', await follows(page, slots.first().locator('a[href^="/"]').first()))
+    },
+    calm: async (page, ok) => ok('plain cards, no canvas', await page.locator('[data-genie-slot], canvas[data-genie]').count() === 0) },
+]
+
+/* ── Run: each effect twice, live and calm, a few at a time ── */
+const names = (e) => [e.name, e.path.slice(1) || 'home']
+const unknown = ONLY.filter((n) => !EFFECTS.some((e) => names(e).includes(n)))
+if (unknown.length) { console.log(`No effect or page called ${unknown.join(', ')}`); process.exit(1) }
+const jobs = EFFECTS.filter((e) => !ONLY.length || names(e).some((n) => ONLY.includes(n)))
+  .flatMap((e) => [{ e, calm: false }, { e, calm: true }])
+
+async function run({ e, calm }) {
+  const label = `${e.name}${calm ? ' (calm)' : ''}`
+  const lines = []
+  const ok = (what, pass, extra) => {
+    if (pass) passes++; else failures++
+    lines.push(`${pass ? 'OK  ' : 'FAIL'} ${label}: ${what}${extra ? `  [${extra}]` : ''}`)
+  }
+  let v
+  try {
+    v = await visit(e.path, { watch: e.watch, calm })
+    await e[calm ? 'calm' : 'live'](v.page, ok)
+    ok('no page errors', v.errors.length === 0, v.errors[0])
+  } catch (err) { ok('ran to the end', false, err.message.split('\n')[0]) }
+  await v?.ctx.close()
+  console.log(lines.join('\n'))
+}
+
+const started = Date.now()
+try {
+  await Promise.all(Array.from({ length: LANES }, async () => { while (jobs.length) await run(jobs.shift()) }))
+} finally { await browser.close() }
+
+console.log(`\n${passes} passed, ${failures} failed in ${Math.round((Date.now() - started) / 1000)} s  (${BASE})`)
+process.exit(failures ? 1 : 0)

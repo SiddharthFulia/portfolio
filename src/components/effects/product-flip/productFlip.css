@@ -1,0 +1,101 @@
+/* Codex hero: the cartridge stage. Colours come from the game on show.
+   Two small PNGs and plain radii stand in for gradients and percentage radii:
+   each of those needs its own shader, which held back the first screen. */
+.pf {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  overflow: clip;
+  background: rgb(var(--surface-2-c));
+  --ink-2-c: 238 237 243;
+  --ink-3-c: 228 227 235;
+}
+[data-theme="light"] .pf { --ink-2-c: 34 31 42; --ink-3-c: 42 39 50; }
+.pf .text-grad { background: none; color: inherit; }
+
+.pf-sheet { position: absolute; left: -14%; top: 0; width: 128%; height: 100%; z-index: 0; pointer-events: none; }
+/* a pool of light on the wall, behind the cartridge only: white fading out from the middle */
+.pf-rest::before {
+  content: ""; position: absolute; z-index: 1; inset: -12% -22% 0; pointer-events: none;
+  background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAQAAAAAYLlVAAAC2ElEQVR42t2Z7XLTMBBFC4UCoaFQvgoJSZsG+vH+7ydGvrreXa0U40w70jD3RzP+0XN2V3Zi6SScHJ0XKkf/l2OxLws5SmUuGqjTSkTkiQWIBuZVymsVXhORf9SYBxfsWSGiMkNiGg840UC9qUREoAGJowVQu4VHzNuUdyq8Rg0tcbAPh2tH2wEnGsBFIaICDUicJomZArp2C4+o95VQQ0tIH2YIEM+2A070ecpShddEAxJnSaKqMIVH7RYO5IcsIqIlpA8VhSk8awdcwBeFiAglpA9VhSk8axd4RH0c8kkFV6hBCelDVWEaz9oBF/BlFhGhhO5DVSEX8PjzhBd4xH0uhBqU4IrIFaoCrN/ilyMe8Ij6MuSrCq5AAxIXZhRUcD2ot3+RtV7DI/JbFmpQwo5iURuDFfDtXxo84BH3PeUqXI2foQGJS9UFP4aCgNR/CC/wCP6hQhFK1BWyHpTrr+MBj8ifWaABiZpCoQcU8PWX8QJfDVmHdfqkJUoKvgdKAAPw9ZfwgK+H/EpZJxFIeAXfg3EI+f3v68/xqxG9UaHGyin4HpjngR4A17+v3+IB3w65DtfpEyW0gu+BfR4kAT0Arn9fv+A3I/omhRobpeB7wHvBDMHeARgA17+vn3jAdyqUgILvAe8FPQQloO8AOwBf/zZVvgu34Tbsw374u0ud2BZ6UBrCuAryFcA7QA/A1w/8PvxO2ScF3wM9BHsnpFVQFsAK0AOw9RP/J8UqsAd6CHoVZAJ+CeoVYAeA+gV/F+7DfbhTCuiBHYJeBW4ZzhHAAFA/8Q/hYVRADzCEJxXQKwADQP0R/xgeBwX0AEPQq+D/EGg+gmdehM1vww4eRM0fxR18GTX+Om7+g6SDn2TNf5Q2/1newYtJ81ez5i+nHbyeN9+g6GCLpoNNqubbdB1sVHawVdvBZnUH2/UdHFh0cGTTwaFVF8d2HRxcdnF028nh9bMc3/8F/JOlETbftDgAAAAASUVORK5CYII=) 0 0 / 100% 100% no-repeat;
+}
+.pf-cart { position: absolute; top: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity 180ms linear; }
+.pf-cart[data-live] { opacity: 1; }
+
+.pf-grid { position: relative; display: flex; flex-direction: column; padding: 104px 16px 40px; }
+.pf-head, .pf-intro, .pf-info { position: relative; z-index: 5; }
+.pf-head h1 { font-size: clamp(2.1rem, 1.35rem + 2.5vw, 3.6rem); line-height: 1.02; }
+.pf-info h2 { font-size: clamp(1.7rem, 1.1rem + 1.4vw, 2.3rem); line-height: 1.1; }
+.pf-bay { order: 1; }
+.pf-info { order: 2; margin-top: 28px; }
+.pf-intro { order: 3; margin-top: 28px; }
+
+/* The console: a lit top surface with the slot, and the front with the controls. */
+.pf-rest { position: relative; height: 344px; }
+.pf-top {
+  position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 34px;
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(#ffffff1f, #ffffff00) rgb(var(--surface-2-c));
+}
+.pf-slot {
+  position: absolute; bottom: -4px; left: 50%; width: calc(var(--pf-u, 130px) * 2.62); height: 24px; margin-left: calc(var(--pf-u, 130px) * -1.31);
+  border-radius: 9px; background: #07070a; overflow: hidden; box-shadow: 0 1px 0 var(--line-strong);
+}
+.pf-glow { position: absolute; inset: 0; opacity: 0; background: radial-gradient(60% 130% at 50% 100%, var(--pf-pop), transparent 80%); }
+.pf-shadow { position: absolute; inset: 5px 6%; border-radius: 50%; background: #000; filter: blur(4px); }
+.pf-deck {
+  position: relative; z-index: 4; display: flex; align-items: center; gap: 12px;
+  padding: 22px 16px 18px; border-radius: 0 0 26px 26px;
+  background: rgb(var(--surface-1-c));
+  box-shadow: inset 0 9px rgb(var(--surface-2-c)), inset 0 10px var(--line-strong);
+}
+.pf .pf-arrow.pf-arrow {
+  flex: none; width: 52px; min-width: 52px; height: 52px; min-height: 52px; padding: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.pf-play {
+  flex: 1; min-width: 0; min-height: 52px; padding: 8px 18px;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  border-radius: 26px; font-weight: 700; line-height: 1.15;
+  background: var(--pf-pop); color: var(--pf-ink);
+  transition: background-color 200ms, transform 160ms var(--ease-out);
+}
+.pf-play:active { transform: translateY(2px); }
+.pf-play:focus-visible { outline: 3px solid rgb(var(--ink-1-c)); outline-offset: 3px; }
+
+.pf-grab { position: absolute; z-index: 4; bottom: 0; left: 50%; width: min(100%, calc(var(--pf-u, 130px) * 2.7)); transform: translateX(-50%); height: calc(var(--pf-u, 130px) * 2.4); touch-action: pan-y; cursor: grab; }
+.pf-grab:active { cursor: grabbing; }
+
+.pf-flat { position: absolute; z-index: 2; left: 50%; transform: translateX(-50%); --r: calc(var(--pf-u, 130px) * .16); --s: calc(var(--pf-u, 130px) * .07); border-radius: var(--r) var(--r) var(--s) var(--s); box-shadow: inset 0 2px 0 #ffffff55, inset 0 -8px 20px #0003; transition: background-color 200ms, opacity 180ms linear; }
+.pf-flat[data-hidden] { opacity: 0; }
+.pf-flat canvas { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 4%; }
+.pf-flat-ridges { position: absolute; left: 26%; right: 26%; height: 14%; background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAMCAQAAAAJgh/cAAAAFElEQVR42mP478Dw34GBQQ0JoQMAYRUDF3EZyHEAAAAASUVORK5CYII=); image-rendering: pixelated; }
+
+/* New name slides up into place. */
+.pf-swap { display: block; animation: pf-swap 420ms var(--ease-out); }
+@keyframes pf-swap { from { opacity: 0; transform: translateY(0.7em); } }
+
+@media (min-width: 768px) {
+  .pf-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; max-width: 1000px; margin: 0 auto; padding: 116px 24px 56px; }
+  .pf-head, .pf-bay { grid-column: 1 / -1; }
+  .pf-rest { height: 420px; }
+  .pf-bay { width: min(560px, 100%); justify-self: center; }
+}
+@media (min-width: 1180px) {
+  .pf-grid {
+    max-width: 1280px; padding: 0 40px;
+    height: clamp(620px, 100svh, 880px);
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 480px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto auto minmax(0, 1fr);
+    column-gap: clamp(28px, 4vw, 64px);
+  }
+  .pf-head { grid-column: 1; grid-row: 2; }
+  .pf-intro { grid-column: 1; grid-row: 3; margin-top: 20px; }
+  .pf-info { grid-column: 3; grid-row: 1 / -1; margin: 0; align-self: center; padding-top: 72px; }
+  .pf-head { padding-top: 72px; }
+  .pf-bay { grid-column: 2; grid-row: 1 / -1; width: 100%; justify-self: stretch; display: flex; flex-direction: column; }
+  .pf-rest { flex: 1; height: auto; min-height: 0; }
+  .pf-deck { border-radius: 0; padding-bottom: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .pf-swap { animation: none; } }
+html[data-tier="low"] .pf-swap { animation: none; }

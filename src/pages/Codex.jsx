@@ -9,8 +9,10 @@
 // so we didn't churn 60+ filenames.)
 //
 // Pass-2 layout:
-//   1. Header            — SplitHeading, intro, live counts
-//   2. Featured game     — rotates daily, live MediaPoster loop, Play CTA
+//   1. Cartridge hero    — SplitHeading, intro, live counts,
+//   2.                     and a 3D cartridge that flips from game to game
+//                          (components/effects/product-flip). Opens on the
+//                          daily featured game; live MediaPoster loop, Play CTA
 //   3. Continue playing  — wrapping flex row from localStorage recency
 //                          (codex.recent, written by GameShell) with a
 //                          best-score fallback. Never a horizontal scroller.
@@ -33,6 +35,7 @@ import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import MediaPoster from '../components/redesign/media/MediaPoster'
+import { GameFlipHero } from '../components/effects/product-flip'
 
 /* ── Category hue — small dot / label only, per the --cat-* convention ── */
 const CAT_HUES = {
@@ -62,6 +65,15 @@ const CAT_BLURBS = {
 
 /* Estimated session length comes from each registry entry's `estMinutes`
  * field (src/components/arcade/gameRegistry.js) — read as game.estMinutes. */
+
+/* Sections off screen are not laid out yet (cv-auto-lg), so their real height
+   only appears once the jump gets there. Aim again until the target holds still. */
+const landOn = (id) => {
+  const el = document.getElementById(id)
+  let frames = 0
+  const aim = () => { el?.scrollIntoView(); if (++frames < 8) requestAnimationFrame(aim) }
+  requestAnimationFrame(aim)
+}
 
 /* ── localStorage reads (READ-ONLY — GameShell owns the keys) ── */
 function readBestScores() {
@@ -167,47 +179,34 @@ function GameCard({ game, best }) {
   )
 }
 
-/* ── Featured hero — rotates daily ───────────────────── */
-function FeaturedHero({ game, best }) {
-  const hue = CAT_HUES[game.category] || 'var(--accent)'
+/* ── What the hero says about the game on show ───────── */
+// `onScreen` trails `game` until the cartridge lands, so quick flips
+// don't start a gameplay clip for every game they pass.
+function HeroDetails({ game, onScreen, best }) {
   return (
-    <GlassCard hue={hue} className="p-0 overflow-hidden">
-      <div className="grid md:grid-cols-[3fr_2fr]">
-        <MediaPoster
-          slug={`codex-${game.slug}`}
-          title={game.title}
-          alt={`${game.title} gameplay`}
-          className="aspect-[16/9] md:aspect-auto md:h-full md:min-h-[280px] border-b md:border-b-0 md:border-r border-line"
-          play="inView"
-        />
-        <div className="p-5 sm:p-7 flex flex-col justify-center min-w-0">
-          <p className="eyebrow mb-3">Featured today</p>
-          <h2 className="text-h2 font-semibold tracking-tight text-ink-1 break-words">{game.title}</h2>
-          <p className="mt-2 text-ink-2 text-body leading-relaxed break-words">{game.desc}</p>
+    <>
+      <div key={`about-${game.slug}`} className="pf-swap">
+        <h2 className="mt-2 text-h2 font-semibold tracking-tight text-ink-1 break-words">{game.title}</h2>
+        <p className="mt-2 text-ink-2 text-body leading-relaxed break-words">{game.desc}</p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <CategoryChip category={game.category} />
-            <DifficultyMeter level={game.difficulty} />
-            <span className="text-[11px] font-mono text-ink-3">~{game.estMinutes} min</span>
-            <span className="text-[11px] font-mono tabular-nums text-ink-3">
-              best {best ? <span className="text-accent font-semibold">{best.toLocaleString()}</span> : '—'}
-            </span>
-          </div>
-
-          <div className="mt-6">
-            <Link
-              to={`/codex/${game.slug}`}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent px-6 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90"
-            >
-              Play {game.title}
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </Link>
-          </div>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <CategoryChip category={game.category} />
+          <DifficultyMeter level={game.difficulty} />
+          <span className="text-[11px] font-mono text-ink-3">~{game.estMinutes} min</span>
+          <span className="text-[11px] font-mono tabular-nums text-ink-3">
+            best {best ? <span className="text-ink-1 font-semibold">{best.toLocaleString()}</span> : '—'}
+          </span>
         </div>
       </div>
-    </GlassCard>
+      <MediaPoster
+        key={`clip-${onScreen.slug}`}
+        slug={`codex-${onScreen.slug}`}
+        title={onScreen.title}
+        alt={`${onScreen.title} gameplay`}
+        className="mt-6 aspect-[8/5] max-w-[420px] rounded-card border border-line-strong"
+        play="inView"
+      />
+    </>
   )
 }
 
@@ -249,7 +248,7 @@ export default function Codex() {
   const featured = useMemo(() => {
     const now = new Date()
     const day = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 86400000)
-    return PLAYABLE_GAMES[day % PLAYABLE_GAMES.length]
+    return day % PLAYABLE_GAMES.length
   }, [])
 
   // "Continue playing": recency list written by GameShell; fall back to
@@ -289,19 +288,26 @@ export default function Codex() {
   const soonCount = sections.reduce((n, s) => n + s.soon.length, 0)
 
   return (
-    <section className="relative min-h-screen bg-bg text-ink-1 pt-28 pb-20 px-4 sm:px-6 lg:px-10 overflow-x-clip">
+    <section className="relative min-h-screen bg-bg text-ink-1 pb-20 overflow-x-clip">
       <AmbientBackdrop />
-      <div className="relative mx-auto max-w-container">
-        {/* ── Header ─────────────────────────── */}
-        <header className="mb-10 max-w-3xl">
-          <SplitHeading
-            as="h1"
-            className="text-h1 font-semibold tracking-tight text-ink-1"
-            text={`${PLAYABLE_GAMES.length} games, *engineered from scratch*`}
-            delay={0.1}
-          />
-          <Reveal delay={0.2}>
-            <p className="mt-5 text-ink-2 text-body sm:text-lg leading-relaxed">
+      {/* ── Header + today's game, as a cartridge you can flip ── */}
+      <GameFlipHero
+        games={PLAYABLE_GAMES}
+        first={featured}
+        firstLabel="Featured today"
+        heading={
+          <>
+            <SplitHeading
+              as="h1"
+              className="text-h1 font-semibold tracking-tight text-ink-1"
+              text={`${PLAYABLE_GAMES.length} games, *engineered from scratch*`}
+              animateOnMount
+            />
+          </>
+        }
+        intro={
+          <Reveal>
+            <p className="text-ink-2 text-body leading-relaxed">
               Real AI, real physics, real graphics — no emulators, no iframes.
               Every entry is a first-class page with a rulebook, difficulty
               modes, keyboard + touch controls, and locally persisted high
@@ -310,16 +316,22 @@ export default function Codex() {
             <p className="mt-3 text-caption font-mono text-ink-3">
               {PLAYABLE_GAMES.length} games · {CATEGORIES.length} categories · scores saved in your browser
             </p>
+            <a
+              href="#codex-all"
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-semibold text-ink-1 underline decoration-2 underline-offset-4 hover:no-underline"
+            >
+              See all {PLAYABLE_GAMES.length} games
+            </a>
           </Reveal>
-        </header>
+        }
+        details={(game, onScreen) => <HeroDetails game={game} onScreen={onScreen} best={bestBySlug[game.slug]} />}
+      />
 
-        {/* ── Featured + continue (hidden while searching) ── */}
+      <div className="px-4 pt-12 sm:px-6 lg:px-10">
+      <div className="relative mx-auto max-w-container">
+        {/* ── Continue playing (hidden while searching) ── */}
         {!q && (
           <>
-            <Reveal className="mb-8">
-              <FeaturedHero game={featured} best={bestBySlug[featured.slug]} />
-            </Reveal>
-
             {continueGames.length > 0 && (
               <Reveal className="cv-auto mb-10">
                 <p className="eyebrow mb-3">Continue playing</p>
@@ -334,6 +346,7 @@ export default function Codex() {
         )}
 
         {/* ── Search + category jump chips (anchors, never filters) ── */}
+        <div id="codex-all" className="scroll-mt-28" />
         <Reveal>
           <div className="mb-5 flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="relative flex-1 max-w-md min-w-0">
@@ -359,6 +372,7 @@ export default function Codex() {
               <a
                 key={cat}
                 href={`#codex-${cat.toLowerCase()}`}
+                onClick={() => landOn(`codex-${cat.toLowerCase()}`)}
                 className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold border rounded-full px-4 bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1 transition-colors"
               >
                 <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: CAT_HUES[cat] || 'var(--accent)' }} />
@@ -406,6 +420,7 @@ export default function Codex() {
             {PLAYABLE_GAMES.length} games · {CATEGORIES.length} categories · every score persisted locally.
           </p>
         </div>
+      </div>
       </div>
     </section>
   )

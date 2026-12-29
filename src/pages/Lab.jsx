@@ -6,6 +6,7 @@ import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CountUp from '../components/redesign/ui/CountUp'
+import LabCluster from '../components/effects/momentum/LabCluster'
 
 /* ─────────────────────────────────────────────────────────────────
  * Merged Lab page — was two pages (/lab + /creative). Now one home
@@ -256,92 +257,103 @@ const Lab = () => {
     <div className='relative isolate min-h-screen bg-bg text-ink-1'>
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-sim)', 'var(--cat-eng)']} />
       {/* ── Header ── */}
-      <header className='mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-6'>
-        <SplitHeading
-          as='h1'
-          className='text-h1 font-semibold tracking-tight text-ink-1'
-          text='The interactive *lab*'
-          delay={0.1}
-        />
-        <Reveal delay={0.2}>
-          <p className='text-ink-2 mt-5 text-body max-w-2xl leading-relaxed'>
-            Every browser-native experiment on the site, one page. Motion, shaders, particles,
-            physics, algorithms, games &amp; data — {DEMOS.length} hand-built demos, lazy-loaded on click,
-            all rendered locally in your browser with zero server calls.
-          </p>
+      <header className='relative isolate'>
+        <div className='mx-auto max-w-container px-6 pt-28 sm:pt-32 pb-6'>
+          <SplitHeading
+            as='h1'
+            className='text-h1 font-semibold tracking-tight text-ink-1'
+            text='The interactive *lab*'
+            animateOnMount
+          />
+          <Reveal>
+            <p className='text-ink-2 mt-5 text-body max-w-2xl lg:max-w-lg xl:max-w-2xl leading-relaxed'>
+              Every browser-native experiment on the site, one page. Motion, shaders, particles,
+              physics, algorithms, games &amp; data — {DEMOS.length} hand-built demos, lazy-loaded on click,
+              all rendered locally in your browser with zero server calls.
+            </p>
+          </Reveal>
 
-          {/* Stats */}
-          <div className='flex flex-wrap gap-x-10 gap-y-4 mt-8'>
-            <div>
-              <div className='text-3xl font-semibold tabular-nums text-ink-1'>
-                <CountUp to={DEMOS.length} />
+          {/* Stats, with the shape cluster beside them (right of the whole intro on desktop) */}
+          <div className='flex'>
+            <Reveal delay={0.05}>
+              <div className='flex flex-col lg:flex-row gap-x-10 gap-y-6 mt-8'>
+                <div>
+                  <div className='text-3xl font-semibold tabular-nums text-ink-1'>
+                    <CountUp to={DEMOS.length} />
+                  </div>
+                  <div className='text-caption text-ink-3 mt-1 uppercase tracking-[0.18em] font-mono'>Demos</div>
+                </div>
+                <div>
+                  <div className='text-3xl font-semibold tabular-nums text-ink-1'>
+                    <CountUp to={CATEGORIES.length} />
+                  </div>
+                  <div className='text-caption text-ink-3 mt-1 uppercase tracking-[0.18em] font-mono'>Categories</div>
+                </div>
               </div>
-              <div className='text-caption text-ink-3 mt-1 uppercase tracking-[0.18em] font-mono'>Demos</div>
-            </div>
-            <div>
-              <div className='text-3xl font-semibold tabular-nums text-ink-1'>
-                <CountUp to={CATEGORIES.length} />
-              </div>
-              <div className='text-caption text-ink-3 mt-1 uppercase tracking-[0.18em] font-mono'>Categories</div>
-            </div>
-          </div>
-        </Reveal>
-
-        {/* Search + filters */}
-        <Reveal delay={0.25} className='mt-10 space-y-5'>
-          {/* Search bar */}
-          <div>
-            <label htmlFor='lab-search' className='block text-xs font-semibold text-ink-2 mb-1.5'>
-              Search demos
-            </label>
-            <input
-              id='lab-search'
-              type='search'
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder='Try "particles", "matrix", "sort"…'
-              className='w-full sm:w-96 min-h-[44px] px-4 rounded-full bg-surface-1 border border-line text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-colors text-sm'
+            </Reveal>
+            <LabCluster
+              focusIndex={CATEGORIES.findIndex(c => c.id === activeCat)}
+              focusHue={CATEGORIES.find(c => c.id === activeCat)?.hue}
+              className='relative -mr-6 h-[270px] min-w-0 flex-1 sm:h-[360px] lg:absolute lg:bottom-[150px] lg:right-[max(0px,calc(50%-760px))] lg:top-[76px] lg:mr-0 lg:h-auto lg:w-[min(43%,640px)]'
             />
-            <p className='text-caption text-ink-3 mt-1.5'>
-              Filter by title, tag or description — instant, no submit.
-            </p>
           </div>
 
-          {/* Filter chips */}
-          <div>
-            <div className='block text-xs font-semibold text-ink-2 mb-1.5'>
-              Category
+          {/* Search + filters */}
+          <Reveal delay={0.1} className='mt-10 space-y-5'>
+            {/* Search bar */}
+            <div>
+              <label htmlFor='lab-search' className='block text-xs font-semibold text-ink-2 mb-1.5'>
+                Search demos
+              </label>
+              <input
+                id='lab-search'
+                type='search'
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder='Try "particles", "matrix", "sort"…'
+                className='w-full sm:w-96 min-h-[44px] px-4 rounded-full bg-surface-1 border border-line text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-colors text-sm'
+              />
+              <p className='text-caption text-ink-3 mt-1.5'>
+                Filter by title, tag or description — instant, no submit.
+              </p>
             </div>
-            <div className='flex flex-wrap gap-2'>
-              {[{ id: 'all', label: 'All' }, ...CATEGORIES].map(c => {
-                const isActive = activeCat === c.id
-                return (
-                  <button
-                    key={c.id}
-                    type='button'
-                    onClick={() => setActiveCat(c.id)}
-                    className={`inline-flex min-h-[44px] items-center gap-1.5 px-4 rounded-full text-xs font-semibold border transition-colors ${
-                      isActive
-                        ? 'bg-accent text-accent-ink border-transparent'
-                        : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
-                    }`}
-                  >
-                    {c.id !== 'all' && (
-                      <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: isActive ? 'var(--accent-ink)' : c.hue }} />
-                    )}
-                    {c.label}
-                    <span className={`font-mono text-[10px] tabular-nums ${isActive ? 'text-accent-ink/70' : 'text-ink-3'}`}>
-                      {catCounts[c.id]}
-                    </span>
-                  </button>
-                )
-              })}
+
+            {/* Filter chips */}
+            <div>
+              <div className='block text-xs font-semibold text-ink-2 mb-1.5'>
+                Category
+              </div>
+              <div className='flex flex-wrap gap-2'>
+                {[{ id: 'all', label: 'All' }, ...CATEGORIES].map(c => {
+                  const isActive = activeCat === c.id
+                  return (
+                    <button
+                      key={c.id}
+                      type='button'
+                      onClick={() => setActiveCat(c.id)}
+                      className={`inline-flex min-h-[44px] items-center gap-1.5 px-4 rounded-full text-xs font-semibold border transition-colors ${
+                        isActive
+                          ? 'bg-accent text-accent-ink border-transparent'
+                          : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
+                      }`}
+                    >
+                      {c.id !== 'all' && (
+                        <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: isActive ? 'var(--accent-ink)' : c.hue }} />
+                      )}
+                      {c.label}
+                      <span className={`font-mono text-[10px] tabular-nums ${isActive ? 'text-accent-ink/70' : 'text-ink-3'}`}>
+                        {catCounts[c.id]}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className='text-caption text-ink-3 mt-1.5'>
+                Chips filter the grid in place. Combine with search for tight matches.
+              </p>
             </div>
-            <p className='text-caption text-ink-3 mt-1.5'>
-              Chips filter the grid in place. Combine with search for tight matches.
-            </p>
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
       </header>
 
       {/* ── Grid ── */}

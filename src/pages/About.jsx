@@ -2,12 +2,13 @@ import { experiences, skills, publications, achievements, competitiveProgramming
 import GitHubHeatmap from "../components/GitHubHeatmap";
 import TypingTerminal from "../components/TypingTerminal";
 import Reveal from "../components/redesign/motion/Reveal";
-import SplitHeading from "../components/redesign/motion/SplitHeading";
 import GlassCard from "../components/redesign/ui/GlassCard";
 import CountUp from "../components/redesign/ui/CountUp";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import RatingArc from "../components/redesign/sections/RatingArc";
 import { PROJECT_COVERS } from "../components/redesign/covers";
+import LiquidReveal, { BlueprintButton } from "../components/effects/liquid-reveal/LiquidReveal";
+import HeroMark from "../components/effects/liquid-reveal/HeroMark";
 
 // ── Pill button recipes (kit tokens, ≥44px touch targets) ──
 const BTN_PRIMARY =
@@ -196,44 +197,46 @@ const EXP_META = {
 const About = () => {
   return (
     <>
-      <section className="relative min-h-screen overflow-x-clip bg-bg pb-28 pt-28 text-ink-1 sm:pt-32">
+      <section className="relative min-h-screen overflow-x-clip bg-bg pb-28 text-ink-1">
         <AmbientBackdrop hues={["var(--accent)", "var(--cat-sim)", "var(--cat-eng)"]} />
+        {/* The hero is one liquid surface. It opens by itself on landing, and
+            again wherever the pointer goes, onto the working drawing of the
+            same block. The opening is the entrance, so nothing in here fades in. */}
+        <LiquidReveal className="pb-12 pt-28 sm:pt-32">
+        <BlueprintButton className="absolute right-[max(1.5rem,calc(50%-576px))] top-[115px] z-20 hidden lg:block" />
         <div className="mx-auto max-w-container px-4 sm:px-6">
 
           {/* ── Flagship hero — recruiter dwell-time peaks here. ── */}
-          <div className="max-w-4xl">
-            <SplitHeading
-              as="h1"
-              animateOnMount
-              className="text-h1 font-extrabold text-ink-1"
-              text="Engineer at an *AI-agent* platform"
-            />
+          <div className="lg:grid lg:grid-cols-[minmax(0,42rem)_minmax(0,1fr)] lg:gap-10">
+          <div className="min-w-0">
+            <h1 className="text-h1 font-extrabold text-ink-1">
+              Engineer at an <span className="serif-accent text-grad pr-[0.06em]">AI-agent</span> platform
+            </h1>
 
             {/* Currently-at strip — the first thing recruiters see is the actual day job. */}
-            <Reveal delay={0.15} y={16}>
-              <div className="mt-6 flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-1 px-4 py-2">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-emerald opacity-75" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-accent-emerald" />
-                  </span>
-                  <span className="text-[13px] font-medium text-ink-2">
-                    Currently at{" "}
-                    <a href="https://getpassionfruit.com" target="_blank" rel="noreferrer"
-                       className="font-semibold text-accent underline-offset-4 hover:underline">
-                      Passionfruit
-                    </a>{" "}
-                    · Founding Engineer · Remote (NY)
-                  </span>
-                </div>
-                <div className="inline-flex items-center rounded-full border border-line bg-surface-1 px-4 py-2">
-                  <span className="text-[13px] font-medium text-ink-3">Based in Mumbai</span>
-                </div>
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-1 px-4 py-2">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-emerald opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-accent-emerald" />
+                </span>
+                <span className="text-[13px] font-medium text-ink-2">
+                  Currently at{" "}
+                  <a href="https://getpassionfruit.com" target="_blank" rel="noreferrer"
+                     className="font-semibold text-accent underline-offset-4 hover:underline">
+                    Passionfruit
+                  </a>{" "}
+                  · Founding Engineer · Remote (NY)
+                </span>
               </div>
-            </Reveal>
+              <div className="inline-flex items-center rounded-full border border-line bg-surface-1 px-4 py-2">
+                <span className="text-[13px] font-medium text-ink-3">Based in Mumbai</span>
+              </div>
+              <BlueprintButton className="relative z-20 lg:hidden" />
+            </div>
 
             {/* Day-job narrative — what Passionfruit actually is, what he builds there. */}
-            <Reveal delay={0.2} y={16}>
+            <div>
               <p className="mt-6 max-w-2xl text-[16px] leading-relaxed text-ink-2">
                 I'm a Founding Engineer at{" "}
                 <a href="https://getpassionfruit.com" target="_blank" rel="noreferrer"
@@ -274,43 +277,47 @@ const About = () => {
                 proof-of-work showcase I build in my own time. It's not what I ship at
                 Passionfruit; it's the surface area where I stretch beyond it.
               </p>
-            </Reveal>
+            </div>
+          </div>
+          <div className="hidden pt-10 lg:block">
+            <HeroMark />
+          </div>
           </div>
 
           {/* ── Stat strip — recruiter-readable proof points at a glance. ── */}
-          <Reveal delay={0.25}>
-            <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              {[
-                { node: <CountUp to={100} suffix="+" />,                    label: 'REST APIs shipped' },
-                { node: <CountUp to={10000} format="compact" suffix="+" />, label: 'Jobs / day' },
-                { node: <CountUp to={200} suffix="+" />,                    label: 'GSC / GA4 sites' },
-                { node: <CountUp to={186} />,                               label: 'Hacker Cup global' },
-              ].map((s) => (
-                <GlassCard key={s.label} className="flex min-w-0 flex-col gap-1.5 p-5 sm:p-6">
-                  <p className="w-fit font-serif text-3xl italic leading-none text-grad sm:text-4xl">{s.node}</p>
-                  <p className="text-[12px] uppercase tracking-wider text-ink-3">{s.label}</p>
-                </GlassCard>
-              ))}
-            </div>
-          </Reveal>
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {[
+              { node: <CountUp to={100} suffix="+" />,                    label: 'REST APIs shipped' },
+              { node: <CountUp to={10000} format="compact" suffix="+" />, label: 'Jobs / day' },
+              { node: <CountUp to={200} suffix="+" />,                    label: 'GSC / GA4 sites' },
+              { node: <CountUp to={186} />,                               label: 'Hacker Cup global' },
+            ].map((s) => (
+              <GlassCard key={s.label} className="flex min-w-0 flex-col gap-1.5 p-5 sm:p-6">
+                <p className="w-fit font-serif text-3xl italic leading-none text-grad sm:text-4xl">{s.node}</p>
+                <p className="text-[12px] uppercase tracking-wider text-ink-3">{s.label}</p>
+              </GlassCard>
+            ))}
+          </div>
 
-          <Reveal delay={0.3} y={16}>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a href="/resume.pdf" target="_blank" rel="noreferrer" className={BTN_PRIMARY}>
-                View / Download Resume
-              </a>
-              <a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer"
-                 className={BTN_SECONDARY}>
-                LinkedIn Profile
-              </a>
-              <a href="mailto:siddharthfulia7@gmail.com" className={BTN_SECONDARY}>
-                Email Me
-              </a>
-            </div>
-          </Reveal>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <a href="/resume.pdf" target="_blank" rel="noreferrer" className={BTN_PRIMARY}>
+              View / Download Resume
+            </a>
+            <a href="https://www.linkedin.com/in/siddharth-fulia/" target="_blank" rel="noreferrer"
+               className={BTN_SECONDARY}>
+              LinkedIn Profile
+            </a>
+            <a href="mailto:siddharthfulia7@gmail.com" className={BTN_SECONDARY}>
+              Email Me
+            </a>
+          </div>
 
+        </div>
+        </LiquidReveal>
+
+        <div className="mx-auto max-w-container px-4 sm:px-6">
           {/* ── Terminal ── */}
-          <Reveal className="cv-auto mt-16">
+          <Reveal className="cv-auto mt-4">
             <TypingTerminal />
           </Reveal>
 

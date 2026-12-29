@@ -1,14 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { projects, publications } from "../constants";
 import Reveal from "../components/redesign/motion/Reveal";
-import SplitHeading from "../components/redesign/motion/SplitHeading";
 import GlassCard from "../components/redesign/ui/GlassCard";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import CountUp from "../components/redesign/ui/CountUp";
 import MediaPoster from "../components/redesign/media/MediaPoster";
 import { PROJECT_COVERS } from "../components/redesign/covers";
+import FlyThrough from "../components/effects/flythrough/FlyThrough";
 
 /* ── Data mapping (presentation only — source of truth stays constants/index.js) ──
    Flagships = the entries that ship with an iconUrl (the 7 headline projects).
@@ -170,69 +170,71 @@ const FlagshipTile = ({ project, index }) => {
   const isXl = meta.size === "xl";
   const Cover = PROJECT_COVERS[project.name];
   return (
-    <Reveal delay={(index % 4) * 0.06} className={SPAN[meta.size] || ""}>
-      <GlassCard hue={meta.hue || "var(--accent)"} className="flex h-full min-w-0 flex-col">
-        {/* Art band */}
-        <div
-          className={`relative w-full shrink-0 overflow-hidden border-b border-line ${
-            isXl ? "min-h-[220px] flex-1" : "h-[150px] sm:h-[170px]"
-          }`}
-        >
-          <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:transform-none">
-            {Cover ? (
-              <Cover className="h-full w-full" />
-            ) : (
-              <MediaPoster
-                slug={meta.slug || project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
-                title={project.name}
-                alt={`${project.name} preview`}
-                play="hover"
-                className="h-full w-full"
-              />
-            )}
-          </div>
-        </div>
-
-        {/* Content — always fully visible */}
-        <div className="relative min-w-0 p-6 sm:p-7">
-          <span className="eyebrow">{project.tag}</span>
-          <h3 className={`mt-2 break-words font-bold tracking-tight text-ink-1 ${isXl ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
-            {project.name}
-          </h3>
-          <p className={`mt-3 text-[15px] leading-relaxed text-ink-2 ${isXl ? "max-w-xl" : "max-w-md"}`}>
-            {project.description}
-          </p>
-
-          <StackChips items={meta.stack} />
-
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            {meta.route && (
-              <Link to={meta.route} className={ACTION_PRIMARY}>
-                {meta.routeLabel || "Open"}
-              </Link>
-            )}
-            {project.link && (
-              <a
-                href={project.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={ACTION_SECONDARY}
-              >
-                {project.linkLabel} <span aria-hidden>↗</span>
-              </a>
-            )}
-            <ShareButtons url={project.link || window.location.href} />
+    <div data-fly="tile" data-fly-label={project.name} data-fly-hue={meta.hue || "var(--accent)"} className={SPAN[meta.size] || ""}>
+      <Reveal delay={(index % 4) * 0.06} className="fly-in h-full">
+        <GlassCard hue={meta.hue || "var(--accent)"} className="flex h-full min-w-0 flex-col">
+          {/* Art band */}
+          <div
+            className={`relative w-full shrink-0 overflow-hidden border-b border-line ${
+              isXl ? "min-h-[220px] flex-1" : "h-[150px] sm:h-[170px]"
+            }`}
+          >
+            <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:transform-none">
+              {Cover ? (
+                <Cover className="h-full w-full" />
+              ) : (
+                <MediaPoster
+                  slug={meta.slug || project.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+                  title={project.name}
+                  alt={`${project.name} preview`}
+                  play="hover"
+                  className="h-full w-full"
+                />
+              )}
+            </div>
           </div>
 
-          {meta.note && (
-            <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-3">
-              <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0110 0v4" /></svg>
-              {meta.note}
+          {/* Content — always fully visible */}
+          <div className="relative min-w-0 p-6 sm:p-7">
+            <span className="eyebrow">{project.tag}</span>
+            <h3 className={`mt-2 break-words font-bold tracking-tight text-ink-1 ${isXl ? "text-3xl sm:text-4xl" : "text-2xl"}`}>
+              {project.name}
+            </h3>
+            <p className={`mt-3 text-[15px] leading-relaxed text-ink-2 ${isXl ? "max-w-xl" : "max-w-md"}`}>
+              {project.description}
             </p>
-          )}
-        </div>
-      </GlassCard>
-    </Reveal>
+
+            <StackChips items={meta.stack} />
+
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              {meta.route && (
+                <Link to={meta.route} className={ACTION_PRIMARY}>
+                  {meta.routeLabel || "Open"}
+                </Link>
+              )}
+              {project.link && (
+                <a
+                  href={project.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={ACTION_SECONDARY}
+                >
+                  {project.linkLabel} <span aria-hidden>↗</span>
+                </a>
+              )}
+              <ShareButtons url={project.link || window.location.href} />
+            </div>
+
+            {meta.note && (
+              <p className="mt-3 flex items-center gap-1.5 text-[13px] text-ink-3">
+                <svg aria-hidden width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0110 0v4" /></svg>
+                {meta.note}
+              </p>
+            )}
+          </div>
+        </GlassCard>
+      </Reveal>
+    </div>
   );
 };
 
@@ -240,35 +242,37 @@ const FlagshipTile = ({ project, index }) => {
      upgrades automatically if media is ever captured for the slug), full
      description, stack chips from the repo entry, GitHub + share. ── */
 const OssCard = ({ repo, hue, index }) => (
-  <Reveal delay={(index % 3) * 0.06} className="h-full">
-    <GlassCard hue={hue} className="flex h-full min-w-0 flex-col">
-      <MediaPoster
-        slug={repo.name}
-        title={repo.name}
-        alt={`${repo.name} cover`}
-        className="aspect-[16/7] w-full shrink-0 border-b border-line"
-      />
-      <div className="flex min-w-0 flex-1 flex-col p-5">
-        <span className="eyebrow">{repo.tag}</span>
-        <h4 className="mt-1.5 break-words font-mono text-[15px] font-medium text-ink-1">{repo.name}</h4>
-        <p className="mt-2 text-[14px] leading-relaxed text-ink-2">{repo.description}</p>
-        <StackChips items={repo.stack} />
-        <div className="mt-auto flex flex-wrap items-center gap-1 pt-4">
-          {repo.link && (
-            <a
-              href={repo.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-1 pr-2 text-[14px] font-medium text-ink-2 transition-colors hover:text-accent"
-            >
-              {repo.linkLabel} <span aria-hidden>↗</span>
-            </a>
-          )}
-          <ShareButtons url={repo.link || window.location.href} className="ml-auto" />
+  <div data-fly="tile" data-fly-label={repo.name} data-fly-hue={hue} className="h-full">
+    <Reveal delay={(index % 3) * 0.06} className="fly-in h-full">
+      <GlassCard hue={hue} className="flex h-full min-w-0 flex-col">
+        <MediaPoster
+          slug={repo.name}
+          title={repo.name}
+          alt={`${repo.name} cover`}
+          className="aspect-[16/7] w-full shrink-0 border-b border-line"
+        />
+        <div className="flex min-w-0 flex-1 flex-col p-5">
+          <span className="eyebrow">{repo.tag}</span>
+          <h4 className="mt-1.5 break-words font-mono text-[15px] font-medium text-ink-1">{repo.name}</h4>
+          <p className="mt-2 text-[14px] leading-relaxed text-ink-2">{repo.description}</p>
+          <StackChips items={repo.stack} />
+          <div className="mt-auto flex flex-wrap items-center gap-1 pt-4">
+            {repo.link && (
+              <a
+                href={repo.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-1 pr-2 text-[14px] font-medium text-ink-2 transition-colors hover:text-accent"
+              >
+                {repo.linkLabel} <span aria-hidden>↗</span>
+              </a>
+            )}
+            <ShareButtons url={repo.link || window.location.href} className="ml-auto" />
+          </div>
         </div>
-      </div>
-    </GlassCard>
-  </Reveal>
+      </GlassCard>
+    </Reveal>
+  </div>
 );
 
 /* ── Filter chip (≥44px touch target, pressed state, live count) ── */
@@ -296,6 +300,7 @@ const FILTERS = [
 
 const Projects = () => {
   const [filter, setFilter] = useState("all");
+  const stageRef = useRef(null);
 
   const showFlagships = filter === "all" || filter === "flagship";
   const visibleGroups = useMemo(
@@ -306,30 +311,26 @@ const Projects = () => {
 
   return (
     <section className="relative min-h-screen overflow-hidden bg-bg pt-28 text-ink-1">
-      <AmbientBackdrop hues={["var(--accent)", "var(--cat-eng)", "var(--fuchsia)"]} />
-      <div className="mx-auto w-full max-w-container px-5 sm:px-8">
+      <AmbientBackdrop hues={["var(--accent)", "var(--cat-eng)", "var(--fuchsia)"]} className="fly-ambient" />
+      <FlyThrough stageRef={stageRef} layoutKey={filter} />
+      <div ref={stageRef} className="relative mx-auto w-full max-w-container px-5 sm:px-8">
 
-        {/* ── Page header ── */}
-        <SplitHeading
-          as="h1"
-          className="max-w-[18ch] text-h1 font-extrabold tracking-tight"
-          text="Work that *shipped*"
-        />
-        <Reveal delay={0.12}>
+        {/* ── Page header ── (data-fly marks what the 3D flight moves).
+              Still from the first paint: the arriving tiles are the entrance. */}
+        <div data-fly="sign">
+          <h1 className="max-w-[18ch] text-h1 font-extrabold tracking-tight">
+            Work that <span className="serif-accent text-grad pr-[0.06em]">shipped</span>
+          </h1>
           <p className="mt-5 max-w-2xl text-[16px] leading-relaxed text-ink-2">
             {flagships.length} flagship builds — production systems, published research and a
             full chess platform — plus {ossRepos.length} open-source tools, grouped by what they do.
           </p>
-        </Reveal>
-        <Reveal delay={0.18}>
           <p className="mt-3 font-mono text-[13px] tabular-nums text-ink-3">
             <CountUp to={TOTAL} /> projects · <CountUp to={publications.length} /> research papers
           </p>
-        </Reveal>
 
-        {/* ── Filter chips — live counts, show/hide only (everything in the
-              active filter stays fully visible; no pagination) ── */}
-        <Reveal delay={0.22}>
+          {/* ── Filter chips — live counts, show/hide only (everything in the
+                active filter stays fully visible; no pagination) ── */}
           <div role="group" aria-label="Filter projects by category" className="mt-8 flex flex-wrap gap-2">
             {FILTERS.map((f) => (
               <FilterChip
@@ -341,18 +342,16 @@ const Projects = () => {
               />
             ))}
           </div>
-        </Reveal>
+        </div>
 
         {/* ── Flagship work: bento grid ── */}
         {showFlagships && (
           <div className="cv-auto-lg mt-14">
-            <Reveal>
-              <div className="flex flex-wrap items-baseline gap-3">
-                <h2 className="eyebrow">Flagship work</h2>
-                <span className="font-mono text-[12px] tabular-nums text-ink-3">{flagships.length}</span>
-                <span aria-hidden className="h-px min-w-8 flex-1 bg-line" />
-              </div>
-            </Reveal>
+            <div data-fly="sign" className="flex flex-wrap items-baseline gap-3">
+              <h2 className="eyebrow">Flagship work</h2>
+              <span className="font-mono text-[12px] tabular-nums text-ink-3">{flagships.length}</span>
+              <span aria-hidden className="h-px min-w-8 flex-1 bg-line" />
+            </div>
             <div className="mt-6 grid grid-flow-dense grid-cols-1 gap-4 md:auto-rows-[minmax(250px,auto)] md:grid-cols-4">
               {flagships.map((p, i) => (
                 <FlagshipTile key={p.name} project={p} index={i} />
@@ -364,22 +363,26 @@ const Projects = () => {
         {/* ── Open-source tooling: grouped cards, everything visible ── */}
         {visibleGroups.length > 0 && (
           <div className={`cv-auto-lg ${showFlagships ? "mt-20" : "mt-14"}`}>
-            <Reveal>
-              <div className="flex flex-wrap items-baseline gap-3">
-                <h2 className="eyebrow">Open source</h2>
-                <span className="font-mono text-[12px] tabular-nums text-ink-3">{visibleOssCount} repos</span>
-                <span aria-hidden className="h-px min-w-8 flex-1 bg-line" />
-              </div>
-            </Reveal>
+            <div data-fly="sign">
+              <Reveal className="fly-in">
+                <div className="flex flex-wrap items-baseline gap-3">
+                  <h2 className="eyebrow">Open source</h2>
+                  <span className="font-mono text-[12px] tabular-nums text-ink-3">{visibleOssCount} repos</span>
+                  <span aria-hidden className="h-px min-w-8 flex-1 bg-line" />
+                </div>
+              </Reveal>
+            </div>
 
             {visibleGroups.map((group) => (
               <div key={group.key} className="mt-10 first-of-type:mt-6">
-                <Reveal>
-                  <h3 className="font-serif text-2xl italic text-ink-1">
-                    {group.label}{" "}
-                    <span className="font-mono not-italic text-[12px] tabular-nums text-ink-3">{group.items.length}</span>
-                  </h3>
-                </Reveal>
+                <div data-fly="sign">
+                  <Reveal className="fly-in">
+                    <h3 className="font-serif text-2xl italic text-ink-1">
+                      {group.label}{" "}
+                      <span className="font-mono not-italic text-[12px] tabular-nums text-ink-3">{group.items.length}</span>
+                    </h3>
+                  </Reveal>
+                </div>
                 <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   {group.items.map((repo, i) => (
                     <OssCard key={repo.name} repo={repo} hue={group.hue} index={i} />

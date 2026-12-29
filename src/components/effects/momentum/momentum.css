@@ -1,0 +1,25 @@
+/* Stage for the /lab cluster. The canvas is larger than the stage, sits behind
+   the page's text and never takes the pointer; a clear layer on top does. */
+.lab-cluster { --cluster-hue: #f7a81b; --bleed: 56px; }
+.lab-cluster__canvas {
+  position: absolute; z-index: -1; pointer-events: none;
+  inset: calc(var(--bleed) * -1) 0 calc(var(--bleed) * -1) calc(var(--bleed) * -1);
+  opacity: 0; transition: opacity 500ms var(--ease-out);
+}
+.lab-cluster[data-ready] .lab-cluster__canvas { opacity: 1; }
+.lab-cluster__hit { position: absolute; inset: 0; z-index: 1; touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; }
+.lab-cluster__glow {
+  position: absolute; z-index: -2; inset: 4% 0 4% 6%; pointer-events: none;
+  background-color: var(--cluster-hue); opacity: 0.13;
+  -webkit-mask-image: radial-gradient(closest-side, #000, transparent);
+  mask-image: radial-gradient(closest-side, #000, transparent);
+  transition: background-color 600ms var(--ease-out);
+}
+[data-theme="light"] .lab-cluster__glow { opacity: 0.16; }
+.lab-cluster__still { position: absolute; inset: 6% 4%; width: 92%; height: 88%; object-fit: contain; pointer-events: none; }
+.lab-cluster__kick.ant-btn { position: absolute; z-index: 2; bottom: 0; left: 50%; margin-left: -72px; width: 144px; height: 44px; font-family: inherit; font-size: 13px; opacity: 0; visibility: hidden; transition: opacity 400ms var(--ease-out) 600ms; }
+.lab-cluster[data-ready] .lab-cluster__kick.ant-btn { opacity: 1; visibility: visible; }
+
+@media (min-width: 1024px) {
+  .lab-cluster { --bleed: 90px; }
+}

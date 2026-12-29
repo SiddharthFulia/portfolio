@@ -1,0 +1,178 @@
+/* Work experience as chapters that open through a clip-path. */
+
+/* index.css gives body overflow-x: hidden, which quietly turns body into a
+   scroll box and stops position: sticky from working anywhere on the page.
+   clip cuts sideways overflow the same way without that side effect. */
+body:has(.cr-pin) { overflow: clip visible !important; }
+
+.cr-pin {
+  position: sticky;
+  /* 96px clears the floating nav. On short windows the pin slides up a little
+     further so the rail under the stage always stays on screen. --pin-h is the
+     block's real height, measured in useChapterWipe. */
+  top: min(96px, calc(100svh - var(--pin-h, 790px) - 20px));
+  --stage-h: clamp(400px, calc(100svh - 250px), 640px);
+}
+.cr-stage {
+  position: relative;
+  display: grid;
+  min-height: var(--stage-h);
+  border-radius: 24px;
+  overflow: clip;
+  isolation: isolate;
+}
+.cr-stage > .cr-chapter { grid-area: 1 / 1; }
+.cr-cards { display: grid; gap: 16px; }
+
+/* ── One chapter ─────────────────────────────────────────────── */
+.cr-chapter {
+  --ink: var(--hue);
+  --ground: color-mix(in srgb, var(--hue) 8%, rgb(var(--surface-1-c)));
+  --plate: color-mix(in srgb, var(--hue) 24%, rgb(var(--bg-c)));
+  position: relative;
+  display: grid;
+  min-width: 0;
+  border: 1px solid color-mix(in srgb, var(--hue) 26%, transparent);
+  border-radius: 24px;
+  background: var(--ground);
+  color: var(--text-1);
+}
+[data-theme="light"] .cr-chapter {
+  --ink: color-mix(in srgb, var(--hue) 40%, rgb(var(--ink-1-c)));
+  --ground: color-mix(in srgb, var(--hue) 12%, rgb(var(--surface-1-c)));
+  --plate: color-mix(in srgb, var(--hue) 48%, rgb(var(--surface-1-c)));
+}
+.cr-words {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px;
+}
+.cr-org {
+  font-size: clamp(38px, 12.5vw, 64px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.cr-period { font-size: 15px; line-height: 1.3; color: var(--text-2); }
+.cr-org { margin-top: 12px; }
+.cr-role { margin-top: 12px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.4; color: var(--ink); }
+.cr-points { display: grid; gap: 8px; max-width: 56ch; line-height: 1.5; color: var(--text-2); }
+.cr-points li { position: relative; padding-left: 20px; }
+.cr-points li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 9px;
+  height: 2px;
+  background: var(--ink);
+}
+
+.cr-plate {
+  position: relative;
+  min-height: 220px;
+  margin: 12px 12px 0;
+  border-radius: 12px;
+  overflow: clip;
+  background: var(--plate);
+  color: var(--ink);
+}
+.cr-art {
+  position: absolute;
+  inset: 0;
+  --fade: linear-gradient(to top right, rgb(0 0 0 / 0.1) 32%, #000 66%); /* keeps the number clear */
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}
+.cr-art svg { display: block; width: 100%; height: 100%; }
+.cr-metric { position: absolute; left: 20px; right: 20px; bottom: 16px; display: flex; flex-direction: column; }
+.cr-metric-value {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(72px, 9.5vw, 144px);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.cr-metric-label { margin-top: 8px; font-size: 16px; color: var(--text-1); }
+
+/* phones put the picture on top, wider screens to the right */
+.cr-plate { order: -1; }
+@media (min-width: 720px) {
+  .cr-chapter { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); min-height: 380px; }
+  .cr-words { padding: clamp(24px, 3.2vw, 44px); }
+  .cr-org { font-size: clamp(48px, min(7.2vw, 13.5vh), 104px); }
+  .cr-art { --fade: linear-gradient(#000 45%, rgb(0 0 0 / 0.08) 82%); }
+  .cr-plate { order: 0; margin: 14px 14px 14px 0; }
+  .cr-metric { left: 28px; right: 28px; bottom: 26px; }
+}
+
+/* ── Text that settles just after the edge has gone by ───────── */
+.cr-stage [data-line]:not([data-on]) { opacity: 0; transform: translateY(18px); }
+.cr-stage [data-line][data-on] {
+  transition: opacity 420ms ease-out, transform 640ms var(--ease-out);
+}
+.cr-stage [data-art] { will-change: transform; }
+
+/* ── Rail ────────────────────────────────────────────────────── */
+.cr-rail {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+.cr-rail .cr-stop.ant-btn {
+  position: relative;
+  display: grid;
+  height: auto;
+  min-height: 56px;
+  justify-content: start;
+  align-content: center;
+  gap: 3px;
+  padding: 10px 0 4px;
+  border-radius: 6px;
+  text-align: left;
+  font-family: inherit;
+  background: none !important;
+}
+.cr-line { position: absolute; inset: 0 0 auto; height: 2px; overflow: clip; background: var(--line-strong); }
+.cr-line > span { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: var(--hue); }
+.cr-stop-org { font-size: 15px; font-weight: 600; }
+.cr-stop-period { font-size: 14px; color: var(--text-3); }
+.cr-stop[aria-current] .cr-stop-org { color: var(--text-1); }
+[data-theme="light"] .cr-stop-period, [data-theme="dark"] .cr-stop-period { color: color-mix(in srgb, var(--text-3) 35%, var(--text-2)); }
+
+/* ── Phones: each chapter opens once, through the same window ── */
+.cr-cards-live > :not([data-open]) .cr-chapter { clip-path: inset(12px 12px calc(100% - 22px) 12px round 12px); }
+.cr-cards-live > [data-open] .cr-chapter { animation: cr-open 1150ms both; }
+.cr-cards-live [data-line] { opacity: 0; }
+.cr-cards-live > [data-open] [data-line] {
+  animation: cr-settle 620ms var(--ease-out) calc(620ms + var(--i) * 45ms) both;
+}
+.cr-cards-live > [data-open] [data-plate] [data-line] { animation-delay: 380ms; }
+.cr-cards-live > [data-open] [data-art] { animation: cr-ease-back 1500ms var(--ease-out) both; }
+
+@keyframes cr-open {
+  0% { clip-path: inset(12px 12px calc(100% - 22px) 12px round 12px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  46% { clip-path: inset(12px 12px calc(100% - 232px) 12px round 12px); animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1); }
+  100% { clip-path: inset(0 0 0 0 round 24px); }
+}
+@media (min-width: 720px) {
+  .cr-cards-live > :not([data-open]) .cr-chapter { clip-path: inset(14px 14px calc(100% - 24px) 60% round 12px); }
+  @keyframes cr-open {
+    0% { clip-path: inset(14px 14px calc(100% - 24px) 60% round 12px); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+    46% { clip-path: inset(14px 14px 14px 60% round 12px); animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1); }
+    100% { clip-path: inset(0 0 0 0 round 24px); }
+  }
+}
+@keyframes cr-settle { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes cr-ease-back { from { transform: scale(1.16); } to { transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-chapter, .cr-chapter [data-line], .cr-chapter [data-art] {
+    clip-path: none !important; opacity: 1 !important; transform: none !important; animation: none !important; transition: none !important;
+  }
+}

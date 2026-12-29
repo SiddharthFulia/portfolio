@@ -1,0 +1,4 @@
+/* On a card's wrapper while its picture is taken: the resting pose and the
+   final colours, even mid-hover or half way through a theme fade. */
+[data-genie-still] { color: rgb(var(--ink-1-c)); }
+[data-genie-still] * { transition: none !important; transform: none !important; }

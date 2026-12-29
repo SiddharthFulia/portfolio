@@ -1,0 +1,162 @@
+/* Flythrough: states live on <html data-fly="on|deep"> while airborne. */
+
+/* The page wrapper is its own stacking context, so lift all of it over the
+   footer but keep it under the navbar and back-to-top (z 50). */
+html[data-fly] .vt-page { position: relative; z-index: 40; }
+html[data-fly] { overflow-anchor: none; }
+html[data-fly="deep"] .fly-ambient,
+html[data-fly="deep"] main > footer { visibility: hidden; }
+
+.fly-world {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+html[data-fly] .fly-world { pointer-events: auto; cursor: grab; }
+
+.fly-warm .cv-auto-lg { content-visibility: visible; }
+
+.fly-stage {
+  position: fixed !important;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  pointer-events: none; /* only the tiles themselves take the pointer */
+}
+/* Solid while airborne, so tiles do not show through each other. */
+.fly-stage .glass-card { background: rgb(var(--surface-1-c)); }
+.fly-stage [data-fly] {
+  position: relative;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: auto;
+}
+/* Inherited properties restyle every tile's contents, so they wait until the
+   take-off is over instead of costing it frames. */
+.fly-cruise [data-fly] { cursor: pointer; user-select: none; }
+/* Tiles further on have not scrolled into view yet; show them anyway. */
+.fly-stage .fly-in {
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+}
+/* The landing: the page stays where it is, only the first tiles travel. */
+.fly-land { z-index: 2; }
+.fly-arrive { position: relative; transform-origin: 0 0; will-change: transform; }
+.fly-arrive .glass-card { background: rgb(var(--surface-1-c)); }
+[data-fly-seen] .fly-in {
+  opacity: 1 !important;
+  filter: none !important;
+  transform: none !important;
+}
+
+html[data-fly-drag] .fly-world,
+html[data-fly-drag] .fly-cruise [data-fly] { cursor: grabbing; }
+
+/* ── Button: flush with the left edge on small screens, where it only ever
+      sits over the page gutter and a tile's empty padding. ── */
+button.fly-btn.fly-btn.fly-btn {
+  position: fixed;
+  left: -4px; /* ends at 40px, where the text inside the tiles begins */
+  bottom: 20px;
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  min-width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 0 999px 999px 0;
+  border-left-width: 0;
+  color: rgb(var(--ink-1-c));
+  transition: transform 420ms var(--ease-out), opacity 240ms, border-color 200ms, color 200ms;
+}
+/* Keyboard focus keeps it out: a hidden button would drop the focus. */
+.fly-btn[data-tucked="true"]:not(:focus-visible) {
+  transform: translateX(-110%) !important;
+  opacity: 0;
+  visibility: hidden;
+  transition: transform 260ms var(--ease-in-out), opacity 200ms, visibility 0s 260ms;
+}
+.fly-btn .fly-icon { flex: none; width: 24px; height: 24px; margin: 0 8px 0 11px; overflow: visible; }
+.fly-btn .fly-word {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  transition: max-width 420ms var(--ease-out), opacity 240ms, padding 420ms var(--ease-out);
+}
+.fly-btn:is([data-on="true"], [data-hello="true"]) .fly-word { max-width: 140px; padding-right: 18px; opacity: 1; }
+@media (hover: hover) {
+  .fly-btn:is(:hover, :focus-visible) .fly-word { max-width: 140px; padding-right: 18px; opacity: 1; }
+}
+@media (min-width: 1300px) {
+  button.fly-btn.fly-btn.fly-btn { left: 24px; bottom: 24px; border-radius: 999px; border-left-width: 1px; }
+  .fly-btn .fly-icon { margin: 0 9px; }
+}
+/* Wide enough for the name to sit in the margin beside the tiles. */
+@media (min-width: 1440px) {
+  button.fly-btn.fly-btn.fly-btn { left: clamp(10px, calc(50vw - 710px), 24px); }
+  .fly-btn .fly-word { max-width: 140px; padding-right: 18px; opacity: 1; }
+}
+
+/* On narrower screens the nearest tiles pass right under the button, so they
+   sink into the dark before they reach it. */
+.fly-dusk {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  height: 132px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(to top, rgb(var(--bg-c)) 48px, rgb(var(--bg-c) / 0.86) 72px, rgb(var(--bg-c) / 0.4) 100px, transparent);
+  transition: opacity 500ms var(--ease-out);
+}
+.fly-dusk[data-on="true"] { opacity: 1; }
+@media (max-height: 480px) { .fly-dusk { transform: scaleY(0.7); transform-origin: bottom; } }
+@media (min-width: 1300px) { .fly-dusk { display: none; } }
+
+/* Icon: three stacked sheets, resting close together, that lift apart. */
+.fly-icon rect {
+  fill: rgb(var(--surface-1-c));
+  stroke: currentColor;
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translateY(calc(var(--d) * 0.45)) scaleY(0.5) rotate(45deg) scale(0.82);
+  transition: transform 520ms cubic-bezier(0.3, 1.5, 0.5, 1), stroke 200ms;
+}
+.fly-btn:is(:hover, :focus-visible, [data-on="true"], [data-hello="true"]) .fly-icon rect { transform: translateY(var(--d)) scaleY(0.5) rotate(45deg) scale(0.82); }
+.fly-btn:is(:hover, :focus-visible, [data-on="true"], [data-hello="true"]) .fly-icon rect:last-child { stroke: rgb(var(--accent-c)); }
+
+.fly-btn[data-hello="true"] { animation: fly-hello 1500ms var(--ease-out) 350ms 2; }
+@keyframes fly-hello {
+  0% { box-shadow: 0 0 0 0 rgb(var(--accent-c) / 0.55); border-color: rgb(var(--accent-c)); }
+  100% { box-shadow: 0 0 0 18px rgb(var(--accent-c) / 0); }
+}
+
+.fly-hint {
+  position: fixed;
+  top: 88px;
+  left: 50%;
+  z-index: 45;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  color: rgb(var(--ink-2-c));
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -12px);
+  transition: opacity 300ms, transform 500ms var(--ease-out);
+}
+.fly-hint[data-show="true"] { opacity: 1; transform: translate(-50%, 0); }
