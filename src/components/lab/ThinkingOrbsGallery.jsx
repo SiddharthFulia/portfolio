@@ -74,10 +74,10 @@ const OrbCard = ({ meta, speed, theme, globalPaused, sizePreview }) => {
   const sizes = sizePreview === 'both' ? [64, 20] : [Number(sizePreview)]
   const orb = (size) => <ThinkingOrb key={size} state={meta.id} size={size} speed={speed} theme={theme} paused={paused} aria-label={`${meta.id} orb, ${size}px`} />
   return (
-    <div className='flex min-w-0 flex-col rounded-2xl bg-bg p-5'>
-      <div className={`flex h-28 items-center justify-center gap-6 rounded-xl ${theme === 'light' ? 'bg-white' : ''}`}>{sizes.map(orb)}</div>
-      <div className='mt-3 flex items-center justify-between gap-3'>
-        <h3 className='text-lg font-semibold first-letter:uppercase'>{meta.id}</h3>
+    <div className='flex min-w-0 flex-col rounded-2xl bg-bg p-3.5 sm:p-5'>
+      <div className={`flex h-24 items-center justify-center gap-4 sm:h-28 sm:gap-6 rounded-xl ${theme === 'light' ? 'bg-white' : ''}`}>{sizes.map(orb)}</div>
+      <div className='mt-3 flex items-center justify-between gap-1'>
+        <h3 className='text-base sm:text-lg font-semibold first-letter:uppercase'>{meta.id}</h3>
         <Act variant='ghost' className='!min-h-[44px] !w-11 !px-0' icon={paused ? <CaretRightFilled /> : <PauseOutlined />} aria-label={`${localPaused ? 'Move' : 'Hold'} ${meta.id}`} disabled={globalPaused} onClick={() => setLocalPaused((v) => !v)} />
       </div>
       <p className='mt-1 text-[15px] leading-snug text-ink-1'>{meta.use}</p>
@@ -130,7 +130,7 @@ const ThinkingOrbsGallery = () => {
           </>
         }
       >
-        <section aria-label='Nine orb states' className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3'>
+        <section aria-label='Nine orb states' className='grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-3'>
           {STATES.map((s) => (
             <OrbCard key={s.id} meta={s} speed={speed} theme={theme} globalPaused={globalPaused} sizePreview={sizePreview} />
           ))}

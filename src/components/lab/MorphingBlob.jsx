@@ -192,20 +192,19 @@ const MorphingBlob = () => {
       {labels.map((l, i) => {
         const x = Math.cos(l.angle) * l.radius
         const y = Math.sin(l.angle) * l.radius
-        const opacity = 0.25 + 0.35 * (0.5 + 0.5 * Math.sin(l.angle * 2))
+        const opacity = 0.6 + 0.35 * (0.5 + 0.5 * Math.sin(l.angle * 2))
         return (
           <span
             key={i}
-            className="absolute z-30 font-mono tracking-widest uppercase select-none pointer-events-none"
+            className="pointer-events-none absolute z-30 select-none font-medium"
             style={{
               left: '50%',
               top: '50%',
               transform: `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`,
-              fontSize: l.size,
+              fontSize: l.size * 1.5,
               color: `rgba(200, 210, 255, ${opacity})`,
               textShadow: `0 0 12px rgba(139,92,246,${opacity * 0.6})`,
               willChange: 'transform',
-              letterSpacing: '0.15em',
             }}
           >
             {l.text}

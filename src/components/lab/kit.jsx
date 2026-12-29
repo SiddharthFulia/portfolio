@@ -46,7 +46,8 @@ export const Dial = ({ label, say, value, accent = 'amber', ...rest }) => (
   </div>
 )
 
-export const Act = ({ className = '', ...rest }) => <Button {...rest} className={`!min-h-[48px] !px-5 ${className}`} />
+// The icon is only for the eye: its own label would become part of the button's name.
+export const Act = ({ className = '', icon, ...rest }) => <Button {...rest} icon={icon && <span aria-hidden className='inline-flex'>{icon}</span>} className={`!min-h-[48px] !px-5 ${className}`} />
 
 const FIELD = 'min-h-[48px] w-full rounded-xl border border-line-strong bg-bg px-4 text-base text-ink-1 placeholder:text-ink-3 focus:border-accent focus:outline-none'
 

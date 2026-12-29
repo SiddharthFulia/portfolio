@@ -122,7 +122,8 @@ export default function GraphTraversal() {
 
   const currentStep = stepIndex >= 0 && stepIndex < steps.length ? steps[stepIndex] : null
 
-  const waiting = currentStep && (mode === 'bfs' ? currentStep.queue : currentStep.stack)
+  // Depth first leaves places on the stack that it has reached another way since
+  const waiting = currentStep && (mode === 'bfs' ? currentStep.queue : currentStep.stack).filter((n) => !currentStep.visited.has(n))
   const seen = order.slice(0, stepIndex + 1)
   const look = (n) => {
     if (currentStep?.current === n) return ['#d97706', '#fde68a']

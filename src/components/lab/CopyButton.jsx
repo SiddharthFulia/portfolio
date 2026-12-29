@@ -4,7 +4,6 @@
 // Reusable anywhere: pass `text` (string) or `getText` (lazy getter).
 
 import { useEffect, useRef, useState } from 'react'
-import { message } from 'antd'
 import { CopyOutlined, CheckOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
 
@@ -13,7 +12,6 @@ const CopyButton = ({
   getText,
   label = 'Copy',
   copiedLabel = 'Copied',
-  successMessage = 'Copied to clipboard',
   variant = 'tonal',
   size = 'small',
   className = '',
@@ -41,7 +39,6 @@ const CopyButton = ({
       ta.select()
       try { document.execCommand('copy') } finally { ta.remove() }
     }
-    message.success(successMessage)
     setCopied(true)
     clearTimeout(timerRef.current)
     timerRef.current = setTimeout(() => setCopied(false), 1600)

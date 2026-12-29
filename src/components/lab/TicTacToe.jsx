@@ -124,7 +124,7 @@ const TicTacToe = () => {
           <div className='lab-board grid grid-cols-3 gap-2 sm:gap-3'>
             {board.map((cell, i) => (
               <Button key={i} variant='bare' onClick={() => click(i)} aria-label={`Square ${i + 1}, ${cell ? (cell === 'X' ? 'yours' : 'the computer') : 'empty'}`}
-                className={`!grid aspect-square w-full !place-items-center rounded-2xl transition-[background-color,transform] duration-200 ${winLine?.includes(i) ? 'bg-accent-rose/30' : i === lastAI ? 'bg-surface-2' : 'bg-surface-1'} ${!cell && !w && !thinking ? 'hover:bg-surface-2 active:scale-95' : '!cursor-default'}`}>
+                className={`!grid aspect-square w-full !place-items-center rounded-2xl transition-[background-color,transform,filter] duration-200 ${winLine?.includes(i) ? 'bg-accent-rose/30' : i === lastAI ? 'bg-surface-2 ring-2 ring-line-strong' : 'bg-surface-2'} ${!cell && !w && !thinking ? 'hover:brightness-125 active:scale-95' : '!cursor-default'}`}>
                 {cell && (
                   <svg viewBox='0 0 40 40' className='mo-pop h-1/2 w-1/2' fill='none' stroke={cell === 'X' ? 'rgb(var(--accent-c))' : '#22d3ee'} strokeWidth='5' strokeLinecap='round' aria-hidden>
                     {cell === 'X' ? <path d='M7 7l26 26M33 7L7 33' /> : <circle cx='20' cy='20' r='14' />}
