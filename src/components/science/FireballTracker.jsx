@@ -116,7 +116,7 @@ const FireballCard = ({ fb, active, onSelect }) => {
             </div>
             <div>
               <div className="text-[9px] text-ink-3 uppercase tracking-wider">Location</div>
-              <div className="text-ink-2 font-mono text-[10px] truncate">{loc || 'unlogged'}</div>
+              <div className="text-ink-2 font-mono text-[10px] leading-snug">{loc || 'unlogged'}</div>
             </div>
           </div>
         </div>
