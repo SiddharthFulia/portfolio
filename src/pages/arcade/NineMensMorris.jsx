@@ -516,22 +516,22 @@ export default function NineMensMorris() {
   const aiOnBoard = state.onBoard.ai
 
   const phaseLabel = state.phase === 'placing'
-    ? `Placing (${state.placed.human + state.placed.ai}/18)`
+    ? 'Placing'
     : state.phase === 'flying'
       ? 'Flying'
       : 'Moving'
 
   const promptText = state.mustRemove
     ? state.mustRemove === AI
-      ? 'Mill! Remove an AI piece (not in a mill).'
-      : 'AI removing your piece…'
+      ? 'A mill. Take an AI piece that is not in a mill.'
+      : 'The AI takes one of your pieces…'
     : aiThinking
-      ? 'AI thinking…'
+      ? 'The AI is thinking…'
       : state.turn === HUMAN
         ? state.phase === 'placing'
-          ? 'Place a piece'
-          : 'Select a piece, then destination'
-        : 'AI turn'
+          ? 'Your move. Place a piece on a free point.'
+          : 'Your move. Pick a piece, then where it goes.'
+        : 'The AI moves.'
 
   const difficultyLabel = depth <= 3 ? 'Easy' : depth <= 5 ? 'Medium' : 'Hard'
 
@@ -562,12 +562,12 @@ export default function NineMensMorris() {
             <span className="text-sm font-bold text-amber-300">{phaseLabel}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Reserve</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">To place</span>
             <span className="text-sm font-bold text-fuchsia-300 tabular-nums">{humanRemaining} / {aiRemaining}</span>
           </div>
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
-            <span className="text-sm font-bold text-ink-1">{promptText}</span>
+            <span className="text-sm font-bold text-ink-1">{(state.mustRemove || state.turn) === HUMAN && !aiThinking ? 'You' : 'AI'}</span>
           </div>
         </div>
       }
@@ -581,7 +581,8 @@ export default function NineMensMorris() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      footer={
+      footer={<>
+        <p role="status" className="text-center text-sm text-ink-1">{promptText}</p>
         <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
             <div>
@@ -593,7 +594,7 @@ export default function NineMensMorris() {
             Form three in a row along any of the 16 mill lines to remove one opponent piece. Placing → Moving → Flying (once you're down to three pieces). Alpha-beta minimax with mill-aware move ordering, potential-mill counts, and mobility term.
           </p>
         </div>
-      }
+      </>}
     >
       <div
         className="relative w-full flex items-center justify-center py-6 select-none"
