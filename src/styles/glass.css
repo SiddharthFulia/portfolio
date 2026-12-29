@@ -167,12 +167,26 @@ nav.vt-navbar:active { transform: none; }
   .glass-btn:hover > .glass-edge > i { opacity: 1; }
 }
 .glass-btn:active { transform: scale(0.95); }
-.vt-navbar .glass-btn:focus-visible { color: var(--text-1); }
+.vt-navbar .glass-btn:not(.glass-amber):focus-visible { color: var(--text-1); }
 .vt-navbar .glass-btn:focus-visible { border-radius: 999px; outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }
 
-/* Amber glass: switched on. */
+/* Amber glass: switched on (playing, menu open), and Resume, the main button. */
 .glass-tint::before { background: rgb(var(--accent-c) / 0.16); }
 @media (hover: hover) { .glass-bulb:hover { color: color-mix(in srgb, var(--accent) 80%, var(--text-1)); } }
+.glass-amber, .glass-amber:hover { color: var(--accent-ink); }
+.glass-amber {
+  --glass-hot: rgb(255 252 240);
+  --glass-rim: linear-gradient(180deg, rgb(255 244 214 / 0.95), rgb(255 236 190 / 0.4) 40%, rgb(255 236 190 / 0.3) 62%, rgb(255 244 214 / 0.75));
+}
+.glass-amber::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 88%, #fff), var(--accent) 26%, color-mix(in srgb, var(--accent) 92%, #7c2d12));
+  box-shadow: 0 6px 16px -9px var(--accent);
+}
+.glass-amber::after {
+  background: none;
+  box-shadow: inset 0 0 7px 0 rgb(255 248 225 / 0.45), inset 0 -5px 8px -6px rgb(255 248 225 / 0.8), 0 8px 22px -6px var(--accent);
+}
+.glass-amber > .glass-edge { opacity: 0.6; }
 
 /* tokens.css shortens every transition to 0.01ms here, which is still one frame
    in the old place. */

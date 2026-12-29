@@ -208,9 +208,9 @@ const Navbar = () => {
         </div>
 
         <a href="/resume.pdf" target="_blank" rel="noreferrer"
-          className="text-[13px] px-4 py-1.5 rounded-full bg-accent text-accent-ink font-semibold whitespace-nowrap
-                     transition-shadow hover:shadow-[0_0_24px_-6px_var(--accent)]">
+          className="glass-btn glass-amber text-[13px] px-4 py-1.5 rounded-full font-semibold whitespace-nowrap">
           Resume
+          <GlassEdge />
         </a>
         <MusicBtn playing={playing} toggleMusic={toggleMusic} />
       </div>
