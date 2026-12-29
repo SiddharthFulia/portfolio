@@ -1,19 +1,12 @@
-// Shared AI tool components, embedded by the Summarizer page.
+// VisionAI, which explains a picture. Not shown at the moment, see ImageEnhancer.jsx.
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef } from 'react'
 import { Input } from 'antd'
 import { Button } from './ui'
-import {
-  PictureOutlined, FileTextOutlined, EyeOutlined,
-  CopyOutlined, CheckOutlined,
-} from '@ant-design/icons'
-import { geminiVision, summarizeText } from '../api/ai'
+import { PictureOutlined, EyeOutlined } from '@ant-design/icons'
+import { geminiVision } from '../api/ai'
 import ReactMarkdown from 'react-markdown'
 import CameraCapture from './CameraCapture'
-import { notice } from '../lib/notice'
-import { aiError } from '../lib/aiError'
-import { Result, Roll } from './redesign/motion'
-import Wave from './redesign/motion/Wave'
 
 const P = 'animate-pulse bg-surface-2 rounded-xl'
 
@@ -113,74 +106,6 @@ export function VisionAI() {
           )}
         </div>
       </div>
-    </div>
-  )
-}
-
-// Counts from the length of the original down to the length of the summary.
-function Shorter({ from, to }) {
-  const [n, setN] = useState(from)
-  useEffect(() => { setN(to) }, [to])
-  return <Roll quiet value={n.toLocaleString()} />
-}
-
-const words = (s) => s.trim().split(/\s+/).filter(Boolean).length
-const sentences = (s) => s.match(/[^.!?\n]*[.!?\n]+\s*|[^.!?\n]+$/g) || [s]
-
-// ─── Summarizer ───
-export function Summarizer() {
-  const [text, setText] = useState('')
-  const [summary, setSummary] = useState('')
-  const [cutAt, setCutAt] = useState(0)
-  const [length, setLength] = useState(0) // words of the text that was sent
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
-  const [copied, setCopied] = useState(false)
-
-  const summarize = async () => {
-    if (!text.trim()) return
-    setLoading(true); setError(null); setSummary(''); setLength(words(text))
-    const { data, error: err } = await summarizeText(text.trim())
-    if (err) setError(err)
-    else if (data?.summary) { setSummary(data.summary); setCutAt(data.truncated ? data.readChars : 0) }
-    else setError('The model sent no summary back. Try again.')
-    setLoading(false)
-  }
-
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(summary) }
-    catch { notice.error('Could not copy — select the text and copy it by hand'); return }
-    setCopied(true); setTimeout(() => setCopied(false), 2000)
-  }
-
-  return (
-    <div className="space-y-5">
-      <Input.TextArea value={text} onChange={e => setText(e.target.value)}
-        placeholder="Paste a long article or text to summarize…"
-        autoSize={{ minRows: 5, maxRows: 10 }} />
-      <Button variant="primary" onClick={summarize} loading={loading} disabled={!text.trim()}
-        icon={<FileTextOutlined />}>
-        {loading ? 'Summarizing…' : 'Summarize'}
-      </Button>
-      {error && <div role="alert" className="mo-unfold p-4 bg-accent-rose/10 border border-accent-rose/40 rounded-xl text-rose-brand text-sm">{aiError(error)}</div>}
-      {summary && (
-        <div className="mo-unfold p-4 bg-surface-1 border border-line-strong rounded-xl">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-ink-3 font-semibold uppercase">
-              Summary
-              <span className="font-normal normal-case tabular-nums"> · <Shorter from={length} to={words(summary)} /> words from {length.toLocaleString()}</span>
-            </span>
-            <Button size="small" icon={copied ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />} onClick={copy}>
-              {copied ? 'Copied' : 'Copy'}
-            </Button>
-          </div>
-          {/* Sentence by sentence. */}
-          <Result on={summary} how="lines">
-            <p className="text-ink-1 text-sm leading-relaxed whitespace-pre-wrap break-words">{sentences(summary).map((s, i) => <span key={i}>{s}</span>)}</p>
-          </Result>
-          {cutAt > 0 && <p className="text-ink-3 text-xs mt-3">This covers only the first {cutAt.toLocaleString()} characters of your text.</p>}
-        </div>
-      )}
     </div>
   )
 }
