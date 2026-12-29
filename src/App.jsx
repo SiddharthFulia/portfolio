@@ -167,6 +167,7 @@ const Lodge               = lazyWithReload(() => import("./pages/Lodge"));
 const GestureMemes        = lazyWithReload(() => import("./pages/GestureMemes"));
 const GestureHammy        = lazyWithReload(() => import("./pages/GestureHammy"));
 const Osint               = lazyWithReload(() => import("./pages/OsintHub"));
+const Tools               = lazyWithReload(() => import("./pages/Tools"));
 const QRCompiler          = lazyWithReload(() => import("./pages/QRCompiler"));
 const QRShare             = lazyWithReload(() => import("./pages/QRShare"));
 const NotFound            = lazyWithReload(() => import("./pages/NotFound"));
@@ -646,10 +647,11 @@ const App = () => {
           <Route path='/atoms'           element={<Suspense fallback={<PageBoot />}><Atoms /></Suspense>} />
           <Route path='/gesture-memes'   element={<Suspense fallback={<PageBoot />}><GestureMemes /></Suspense>} />
           <Route path='/gesture-hammy'   element={<Suspense fallback={<PageBoot />}><GestureHammy /></Suspense>} />
-          {/* OSINT Powerhouse — lookup tools (live telemetry + full catalog).
-              `/tools` is an alias so both URLs resolve to the same page. */}
+          {/* OSINT Powerhouse — lookup tools (live telemetry + full catalog). */}
           <Route path='/osint'           element={<Suspense fallback={<PageBoot />}><Osint /></Suspense>} />
-          <Route path='/tools'           element={<Suspense fallback={<PageBoot />}><Osint /></Suspense>} />
+          {/* Small tools, one address each: src/tools/registry.js */}
+          <Route path='/tools'           element={<Suspense fallback={<PageBoot />}><Tools /></Suspense>} />
+          <Route path='/tools/:slug'     element={<Suspense fallback={<PageBoot />}><Tools /></Suspense>} />
           {/* QR Compiler — pure FE Reed-Solomon studio, artistic + scan-tested.
               /qr/s/:id is the BE-backed public share page for a saved QR. */}
           <Route path='/qr'              element={<Suspense fallback={<PageBoot />}><QRCompiler /></Suspense>} />

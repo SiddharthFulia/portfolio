@@ -31,7 +31,7 @@ const ROUTES = {
   '/gesture-memes': () => import('../pages/GestureMemes'),
   '/gesture-hammy': () => import('../pages/GestureHammy'),
   '/osint': () => import('../pages/OsintHub'),
-  '/tools': () => import('../pages/OsintHub'),
+  '/tools': () => import('../pages/Tools'),
   '/qr': () => import('../pages/QRCompiler'),
   '/yt-dl': () => import('../pages/YoutubeDl'),
   '/youtube': () => import('../pages/YoutubeDl'),
@@ -81,6 +81,7 @@ const PREFIX_RULES = [
   ['/explore/', () => import('../pages/ExploreModule')],
   ['/algorithms/', (path) => Promise.all([import('../pages/AlgorithmsShell'), inside(path)])],
   ['/codex/', (path) => inside(path)],
+  ['/tools/', () => import('../pages/Tools')],
   ['/chess/', () => import('../pages/ChessLive')],
   ['/simple-game/', () => import('../pages/SimpleGame')],
 ]

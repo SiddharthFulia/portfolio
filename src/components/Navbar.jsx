@@ -117,6 +117,7 @@ const Navbar = () => {
     { to: '/about', label: 'About' },
     { to: '/projects', label: 'Projects' },
     { to: AI_HOME, label: 'AI' },
+    { to: '/tools', label: 'Tools' },
     { to: '/contact', label: 'Contact' },
   ];
 

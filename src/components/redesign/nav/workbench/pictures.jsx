@@ -1,8 +1,8 @@
 // Pictures for the Workbench: the same captures the pages use (public/media,
 // public/cards), cut to size. An entry names its picture itself: `card` is an id
 // in cardPictures.js, `media` a poster slug. If the file is missing, a small
-// drawing takes its place.
-import { useEffect, useRef, useState } from "react";
+// drawing takes its place. A small tool has an `icon` instead of a picture.
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { cardFrame } from "../../../arcade/cardFrames";
 import { CARD_PICTURES } from "../../../../data/cardPictures";
@@ -12,6 +12,10 @@ import { loadMediaManifest } from "../../media/MediaPoster";
 import Drawn from "../../ui/Drawn";
 import { useSiteTheme } from "../../theme";
 import "./pictures.css";
+
+// The icons of the small tools come in one piece, once one of them is shown.
+const ToolPicture = lazy(() => import("../../../../tools/ToolPicture"));
+const Icon = ({ of }) => <Suspense fallback={null}><ToolPicture slug={of} /></Suspense>;
 
 // The preview of a game is the game itself, framed as on its card.
 const gameView = (slug) => {
@@ -29,6 +33,7 @@ const cut = ([x, y, zoom]) => ({ objectPosition: `${x}% ${y}%`, transformOrigin:
 
 /** Where the files of an entry are: { still, clip, style } or null while the list of posters loads. */
 async function resolve(entry, theme, { small = false } = {}) {
+  if (entry.icon) return { icon: entry.icon };
   if (entry.card) {
     return { still: `/cards/${entry.card}-${small ? 400 : 800}.webp`, clip: CARD_PICTURES[entry.card] === "clip" ? `/cards/${entry.card}.webm` : null };
   }
@@ -49,7 +54,7 @@ async function resolve(entry, theme, { small = false } = {}) {
 export function usePicture(entry, options) {
   const theme = useSiteTheme();
   const [pic, setPic] = useState(null);
-  const key = entry && (entry.card ?? entry.media ?? entry.path);
+  const key = entry && (entry.icon ?? entry.card ?? entry.media ?? entry.path);
   useEffect(() => {
     let here = true;
     if (entry) resolve(entry, theme, options).then((p) => here && setPic({ ...p, key, kind: entry.kind, hue: entry.hue ?? hueFor(entry) }));
@@ -64,6 +69,7 @@ export function Crop({ entry, className = "" }) {
   const pic = usePicture(entry, { small: true });
   const [broken, setBroken] = useState(null);
   const none = pic && (!pic.still || pic.still === broken);
+  if (pic?.icon) return <span aria-hidden className={`relative block overflow-hidden ${className}`}><Icon of={pic.icon} /></span>;
   return (
     <span aria-hidden className={`relative block overflow-hidden bg-surface-2 ${className}`}>
       {none ? <Drawn kind={pic.kind} hue={pic.hue} className="absolute inset-0" />
@@ -121,7 +127,7 @@ export function Stage({ entry, from = "down", className = "" }) {
         >
           <div className="wb-slide-in">
             {l.still && <img src={l.still} alt="" style={l.style} className="absolute inset-0 h-full w-full object-cover" />}
-            {!l.still && <Drawn kind={l.kind} hue={l.hue} className="wb-drawn" />}
+            {l.icon ? <Icon of={l.icon} /> : !l.still && <Drawn kind={l.kind} hue={l.hue} className="wb-drawn" />}
             {clip === l.id && <Loop src={l.clip} style={l.style} />}
           </div>
         </div>

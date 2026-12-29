@@ -214,7 +214,7 @@
 .wb-fronts {
   grid-area: fronts;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 0 10px;
   margin-top: 12px;
   padding-top: 8px;
@@ -278,9 +278,6 @@
 }
 @media (min-width: 1200px) and (max-height: 889.98px) {
   .wb-fronts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wb-front:first-child { grid-column: 1 / -1; }
-  .wb-front:first-child .wb-pull-count { display: none; }
-  .wb-front:first-child .wb-pull-all { display: block; font-size: 15px; font-weight: 500; color: rgb(var(--ink-2-c)); }
 }
 @media (min-width: 1200px) and (max-width: 1399.98px) and (max-height: 889.98px) {
   .wb-fronts { column-gap: 4px; }

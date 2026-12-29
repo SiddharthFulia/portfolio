@@ -10,6 +10,7 @@ import { CHESS_MODES } from "./chessModes.js";
 import { LAB_DEMOS } from "./labDemos.js";
 import { EXPLORE_MODULES, SCIENCE_MODULES } from "./modules.js";
 import { OSINT_TOOLS } from "./osintTools.js";
+import { OWN_TOOLS } from "../tools/registry.js";
 
 export const COUNTS = {
   codex: PLAYABLE_GAMES.length,
@@ -19,4 +20,5 @@ export const COUNTS = {
   explore: EXPLORE_MODULES.length,
   osint: OSINT_TOOLS.length,
   chess: CHESS_MODES.length,
+  tools: OWN_TOOLS.length,
 };

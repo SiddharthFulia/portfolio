@@ -17,10 +17,11 @@ import CategoryHead from "../components/redesign/ui/CategoryHead";
 import SectionRail from "../components/redesign/ui/SectionRail";
 import { Bone, Button } from "../components/ui";
 import NotFound from "./NotFound";
+import { COUNTS } from "../data/counts";
 import Board from "../tools/Board";
 import { TOOL_CATEGORIES } from "../tools/categories";
 import { handOver } from "../tools/handoff";
-import { TOOLS, findTools, onShelf, toolAt, toolsForFile } from "../tools/registry";
+import { findTools, onShelf, toolAt, toolsForFile } from "../tools/registry";
 import ToolCard, { useFavourites } from "../tools/ToolCard";
 import ToolPage from "../tools/ToolPage";
 import { toolbox } from "../tools/work/online";
@@ -116,13 +117,13 @@ function Hub() {
       <div className="tl-page">
         <header className="tl-hero" data-busy={!!(list || answer) || undefined}>
           <div className="min-w-0">
-            <SplitHeading as="h1" className="text-h1">Tools for the <span className="serif-accent text-grad">small jobs</span></SplitHeading>
-            <p className="mt-4 max-w-[46ch] text-pretty text-body text-ink-2">{TOOLS.length} of them. Nearly all work inside your browser, so your files never leave your device.</p>
+            <SplitHeading as="h1" className="text-h1" text="Tools for the *small jobs*" />
+            <p className="mt-4 max-w-[46ch] text-pretty text-body text-ink-2">{COUNTS.tools} of them. Nearly all work inside your browser, so your files never leave your device.</p>
             <form role="search" onSubmit={submit} className="tl-find">
               <Search size={20} aria-hidden />
               <input ref={field} value={query} onChange={(e) => type(e.target.value)} placeholder="What do you need to do?" aria-label="What do you need to do?" enterKeyHint="search" maxLength={300} autoComplete="off" />
               {query && <button type="button" onClick={reset} aria-label="Clear" className="tl-find-clear"><X size={18} aria-hidden /></button>}
-              <Button variant="primary" htmlType="submit" disabled={query.trim().length < 3} icon={<ArrowRight size={18} aria-hidden />} iconPosition="end">Ask</Button>
+              <Button variant="primary" htmlType="submit" disabled={query.trim().length < 3} icon={<ArrowRight size={18} aria-hidden className="tl-find-arrow" />} iconPosition="end">Ask</Button>
             </form>
             {list || answer
               ? <p className="tl-hint mt-3 sm:px-1">{answer ? "\u00a0" : files ? `${files.length > 1 ? `${files.length} files, the first is ` : ""}${files[0].name}` : `${found.length} ${found.length === 1 ? "tool fits" : "tools fit"}. Press Ask to have your sentence read by the helper.`}</p>

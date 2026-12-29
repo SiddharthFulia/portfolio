@@ -45,6 +45,7 @@ export const SHELVES = [
  * the front, ids of cardPictures.js or slugs of public/media.
  */
 export const DRAWERS = [
+  { id: "tools", noun: "tools", fan: [{ icon: "merge-pdf" }, { icon: "sort-lines" }, { icon: "compress-image" }] },
   { id: "codex", noun: "games", fan: [{ media: "codex-peg-solitaire" }, { media: "codex-rush-hour" }, { media: "codex-checkers" }] },
   { id: "lab", noun: "demos", fan: [{ card: "lab/solar" }, { card: "lab/holographic" }, { card: "lab/morphing" }] },
   { id: "algorithms", noun: "topics", fan: [{ card: "lab/graph" }, { card: "lab/sorting" }, { card: "lab/bst" }] },

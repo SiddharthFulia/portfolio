@@ -17,7 +17,7 @@ const isAI = (shelf) => shelf.items[0].cat === "ai";
 const PARTS = [
   { id: "start", label: "Start" },
   { id: "ai", label: "AI" },
-  { id: "tools", label: "Tools" },
+  { id: "tools", label: "Labs" },
   { id: "drawers", label: "Games & more" },
 ];
 

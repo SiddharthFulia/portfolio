@@ -29,6 +29,7 @@ import { OSINT_CATEGORIES, OSINT_TOOLS } from '../src/data/osintTools.js'
 import { ALIASES, ROUTES, VAULT_PAGES, byCategory, mediaSlug, routeAt, search, toolRoutes } from '../src/data/routes.js'
 import { DRAWERS, FOCUS, PICKS, SHELVES } from '../src/data/workbench.js'
 import { TOOL_DEFAULTS } from '../src/components/osint/defaults.js'
+import { OWN_TOOLS } from '../src/tools/registry.js'
 import { PREFETCHED, importerFor } from '../src/lib/routePrefetch.js'
 import { collect, thingsIn } from './photo-spiral-list.mjs'
 import { sitemapPaths } from './site-map.mjs'
@@ -168,7 +169,9 @@ const media = JSON.parse(read('public/media/manifest.json'))
 const card = (id) => existsSync(`${root}public/cards/${id}-400.webp`) && existsSync(`${root}public/cards/${id}-800.webp`)
 const inPublic = (file) => !!file && existsSync(`${root}public${file}`)
 const poster = (slug) => ['poster', 'thumb'].every((size) => !media[slug]?.[size] || (inPublic(media[slug][size].dark) && inPublic(media[slug][size].light)))
-const picture = (r, slug = r.media) => (r.card ? card(r.card) : !!media[slug]?.poster && poster(slug))
+// A tool shows its icon: src/tools/icons/<shelf>.js
+const icons = new Set(OWN_TOOLS.filter((t) => read(`src/tools/icons/${t.cat}.js`).includes(`"${t.slug}":`)).map((t) => t.slug))
+const picture = (r, slug = r.media) => (r.icon ? icons.has(r.icon) : r.card ? card(r.card) : !!media[slug]?.poster && poster(slug))
 const titles = new Map()
 for (const r of [...ROUTES, ...VAULT_PAGES]) {
   const [pathname, query] = r.path.split('?')
@@ -187,7 +190,7 @@ for (const r of everything) {
 const parts = new Map(Object.entries(EXTRAS).flatMap(([page, list]) => list.map((r) => [r, mediaSlug(routeAt(page))])))
 const shown = new Map()
 for (const r of everything) {
-  if (r.vault || !picture(r, mediaSlug(r))) continue
+  if (r.vault || r.icon || !picture(r, mediaSlug(r))) continue
   if (parts.has(r)) { if (r.card || r.media !== parts.get(r)) fail(`${r.path} shows ${r.card ?? r.media}, not the picture of its page`); continue }
   const file = r.card ? `/cards/${r.card}-800.webp` : media[mediaSlug(r)].poster.dark
   const print = createHash('sha1').update(readFileSync(`${root}public${file}`)).digest('hex')
@@ -200,7 +203,7 @@ for (const r of COLLECTION_ITEMS.filter((r) => r.kind === 'Algorithm')) {
   if (!thumb) { fail(`${r.path} has no small picture. Run TOPICS=1 FILTER=${slug} node scripts/capture-media.mjs`); continue }
   for (const file of Object.values(thumb)) if (inPublic(file) && statSync(`${root}public${file}`).size > 8192) fail(`${file} is over 8 KB, and a search loads many of them`)
 }
-for (const d of DRAWERS) for (const p of d.fan) if (!picture(p)) fail(`${d.id}: picture ${p.card ?? p.media} is missing`)
+for (const d of DRAWERS) for (const p of d.fan) if (!picture(p)) fail(`${d.id}: picture ${p.card ?? p.media ?? p.icon} is missing`)
 for (const slug of Object.keys(FOCUS)) if (!media[slug]) fail(`FOCUS names ${slug}, which has no poster`)
 if (PICKS.some((r) => !r)) fail('PICKS names a page that does not exist')
 const names = toolRoutes.map((r) => r.title)

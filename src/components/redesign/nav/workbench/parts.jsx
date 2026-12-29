@@ -68,7 +68,7 @@ export function DrawerFront({ drawer, open, here, onPull, onPoint, onClose }) {
   return (
     <div className="wb-front" data-open={open || undefined} style={{ "--h": drawer.hue }}>
       <Link to={drawer.page.path} tabIndex={-1} aria-hidden onClick={onClose} className="wb-fan">
-        {drawer.fan.map((p) => <Crop key={p.card ?? p.media} entry={p} className="wb-fan-card" />)}
+        {drawer.fan.map((p) => <Crop key={p.card ?? p.media ?? p.icon} entry={p} className="wb-fan-card" />)}
       </Link>
       <div className="min-w-0">
         <Tool entry={drawer.page} here={here} onPoint={onPoint} onClose={onClose} />

@@ -7,6 +7,8 @@ import { CHESS_MODES, CHESS_PARTS } from "./chessModes.js";
 import { LAB_CATEGORIES, LAB_DEMOS } from "./labDemos.js";
 import { EXPLORE_MODULES, SCIENCE_MODULES } from "./modules.js";
 import { OSINT_CATEGORIES, OSINT_TOOLS } from "./osintTools.js";
+import { TOOL_CATEGORIES } from "../tools/categories.js";
+import { OWN_TOOLS } from "../tools/registry.js";
 import { ROUTES } from "./routes.js";
 import { hueFor } from "./workbench.js";
 
@@ -20,6 +22,9 @@ const SCIENCE_LABELS = { imagery: "Pictures", weather: "Weather", objects: "Pass
 
 /** Drawer id → labelled groups of entries. */
 export const COLLECTIONS = {
+  tools: TOOL_CATEGORIES.map((c) => group(c.label, OWN_TOOLS.filter((t) => t.cat === c.id).map((t) => ({
+    path: t.path, title: t.name, blurb: t.about, kind: "Tool", icon: t.slug, hue: c.hue, keywords: `tool ${c.label} ${t.words ?? ""}`,
+  })))).filter((g) => g.items.length),
   codex: GAME_CATEGORIES.map((c) => group(c, PLAYABLE_GAMES.filter((g) => g.category === c).map((g) => ({
     path: `/codex/${g.slug}`, title: g.title, blurb: g.desc, kind: "Game", media: `codex-${g.slug}`, keywords: `game ${c}`,
   })))),
