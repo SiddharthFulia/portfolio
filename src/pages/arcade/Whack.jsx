@@ -16,11 +16,13 @@
 //
 // Best score persisted to localStorage under 'sid-arcade-whack-best'.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { pick } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
+import './whack.css'
 
 const BEST_KEY = 'sid-arcade-whack-best'
 
@@ -56,81 +58,73 @@ const levelTuning = (lvl, baseFreq = 900, basePop = 1300) => {
   return { spawnEvery, visibleMs, cellCount }
 }
 
-// Cute mole SVG. Two visual states via `hit` prop: hit closes eyes and
-// shows teeth. Golden variant swaps fur colour and adds a tiny hat +
-// sparkle. Everything is inline SVG so it scales cleanly with the tap
-// zone.
-const Mole = ({ golden = false, hit = false }) => {
-  const furA = golden ? '#fbbf24' : '#8b5a2b'
-  const furB = golden ? '#f59e0b' : '#6b4423'
-  const eyeGlow = golden ? '#fef3c7' : '#fff'
+// The colours of the fur, light to dark, and of the inner ear.
+const COATS = { plain: ['#b98254', '#8a5630', '#5c3519', '#e8b99a'], golden: ['#ffe58a', '#f7b52c', '#c67a0a', '#fff3c4'] }
+
+// A burrow and who lives in it. The mole is cut off at the front edge of the
+// hole, so it comes up from below; it goes back down the same way when it was
+// hit or got away, which is why its last looks are remembered.
+const Burrow = memo(function Burrow({ i, mole }) {
+  const last = useRef(null)
+  if (mole) last.current = mole
+  const { golden, hit } = last.current ?? {}
+  const [light, fur, dark, ear] = COATS[golden ? 'golden' : 'plain']
   return (
-    <svg viewBox="0 0 100 100" className={`w-full h-full transition-transform duration-200 ${hit ? 'scale-90 rotate-3' : 'scale-100'}`}>
+    <svg viewBox="0 0 120 120" className="wh-spot" aria-hidden="true">
       <defs>
-        <radialGradient id={`fur-${golden ? 'g' : 'n'}`} cx="0.5" cy="0.4" r="0.7">
-          <stop offset="0%" stopColor={furA} />
-          <stop offset="100%" stopColor={furB} />
-        </radialGradient>
+        <clipPath id={`wh-in-${i}`}><path d="M-10 -40H130V96H104A44 13 0 0 1 16 96H-10Z" /></clipPath>
+        <radialGradient id={`wh-fur-${i}`} cx="0.42" cy="0.25" r="0.85"><stop stopColor={light} /><stop offset="0.5" stopColor={fur} /><stop offset="1" stopColor={dark} /></radialGradient>
       </defs>
-      {/* Body */}
-      <ellipse cx="50" cy="62" rx="32" ry="28" fill={`url(#fur-${golden ? 'g' : 'n'})`} />
-      {/* Belly patch */}
-      <ellipse cx="50" cy="72" rx="18" ry="12" fill={golden ? '#fef3c7' : '#c9a67a'} opacity="0.6" />
-      {/* Ears */}
-      <circle cx="28" cy="40" r="8" fill={furB} />
-      <circle cx="72" cy="40" r="8" fill={furB} />
-      <circle cx="28" cy="40" r="4" fill={golden ? '#fde68a' : '#3b2317'} />
-      <circle cx="72" cy="40" r="4" fill={golden ? '#fde68a' : '#3b2317'} />
-      {/* Eyes */}
-      <ellipse cx="40" cy="52" rx="4" ry={hit ? 1 : 5} fill="#111" />
-      <ellipse cx="60" cy="52" rx="4" ry={hit ? 1 : 5} fill="#111" />
-      {!hit && (
+      <ellipse cx="60" cy="103" rx="58" ry="17" fill="#2f7a35" opacity="0.55" />
+      <ellipse cx="60" cy="98" rx="54" ry="18" fill="#7a4a26" />
+      <ellipse cx="60" cy="96" rx="51" ry="16" fill="#9c6536" />
+      <ellipse cx="60" cy="96" rx="44" ry="13" fill="#1d0f07" />
+      <g clipPath={`url(#wh-in-${i})`}>
+        <g className="wh-mole" data-up={(mole && !hit) || undefined} data-hit={(mole && hit) || undefined}>
+          {[33, 87].map((x) => <g key={x}><circle cx={x} cy="42" r="9" fill={dark} /><circle cx={x} cy="42" r="5" fill={ear} /></g>)}
+          <path d="M26 118V66C26 42 42 28 60 28S94 42 94 66V118Z" fill={`url(#wh-fur-${i})`} />
+          <ellipse cx="60" cy="100" rx="23" ry="26" fill={ear} opacity="0.75" />
+          {hit ? (
+            <g stroke="#1b0f08" strokeWidth="3.2" strokeLinecap="round">
+              {[46, 74].map((x) => <path key={x} d={`M${x - 5} 48L${x + 5} 58M${x + 5} 48L${x - 5} 58`} />)}
+            </g>
+          ) : [46, 74].map((x) => <g key={x}><circle cx={x} cy="53" r="7" fill="#fff" /><circle cx={x + (x < 60 ? 1.4 : -1.4)} cy="54" r="4" fill="#1b0f08" /><circle cx={x} cy="51.6" r="1.5" fill="#fff" /></g>)}
+          <ellipse cx="60" cy="70" rx="17" ry="12" fill={ear} />
+          <path d="M53 75.5h6.4v8a3 3 0 0 1-6.4 0ZM60.6 75.5H67v8a3 3 0 0 1-6.4 0Z" fill="#fff" />
+          <ellipse cx="60" cy="64" rx="7.5" ry="5.5" fill="#e8607a" />
+          <ellipse cx="58" cy="62.4" rx="2.4" ry="1.4" fill="#fff" opacity="0.7" />
+          <path d="M40 71L22 67M40 75L23 77M80 71L98 67M80 75L97 77" stroke="#3a2110" strokeWidth="1.3" strokeLinecap="round" />
+          {golden && <path d="M40 31L36 8L49 19L60 3L71 19L84 8L80 31Q60 25 40 31Z" fill="#ffd84a" stroke="#b86e06" strokeWidth="2" strokeLinejoin="round" />}
+          {[30, 90].map((x) => <ellipse key={x} cx={x} cy="93" rx="10" ry="7" fill={ear} stroke={dark} strokeWidth="1.5" />)}
+        </g>
+      </g>
+      <path d="M8 104q4-9 7-1q2-11 6 0q3-8 6 2M94 105q3-9 6-1q3-10 6 0q3-7 6 1" fill="none" stroke="#3f9440" strokeWidth="3.4" strokeLinecap="round" />
+      {mole?.hit && (
         <>
-          <circle cx="41.5" cy="50" r="1.4" fill={eyeGlow} />
-          <circle cx="61.5" cy="50" r="1.4" fill={eyeGlow} />
-        </>
-      )}
-      {/* Nose */}
-      <ellipse cx="50" cy="62" rx="4" ry="3" fill="#1a0f08" />
-      {/* Whiskers */}
-      <line x1="34" y1="63" x2="20" y2="60" stroke="#111" strokeWidth="0.8" />
-      <line x1="34" y1="66" x2="20" y2="67" stroke="#111" strokeWidth="0.8" />
-      <line x1="66" y1="63" x2="80" y2="60" stroke="#111" strokeWidth="0.8" />
-      <line x1="66" y1="66" x2="80" y2="67" stroke="#111" strokeWidth="0.8" />
-      {/* Teeth if hit */}
-      {hit && (
-        <>
-          <rect x="46" y="66" width="3" height="4" fill="#fff" rx="1" />
-          <rect x="51" y="66" width="3" height="4" fill="#fff" rx="1" />
-        </>
-      )}
-      {/* Golden hat */}
-      {golden && (
-        <>
-          <ellipse cx="50" cy="30" rx="14" ry="3" fill="#111" />
-          <rect x="42" y="18" width="16" height="14" rx="2" fill="#111" />
-          <rect x="42" y="26" width="16" height="3" fill="#f59e0b" />
-          <circle cx="70" cy="30" r="2" fill="#fef3c7" />
+          <g className="wh-flash" fill={golden ? '#fff3b0' : '#ffe066'}>
+            {Array.from({ length: 8 }, (_, k) => <path key={k} d="M60 52L56 14L60 2L64 14Z" transform={`rotate(${k * 45} 60 52)`} />)}
+          </g>
+          <text className="wh-points" x="60" y="24" textAnchor="middle">+{mole.pts}</text>
         </>
       )}
     </svg>
   )
-}
+})
 
-// Dirt hole SVG — the dark oval the mole rises out of.
-const Hole = () => (
-  <svg viewBox="0 0 100 40" className="absolute inset-x-0 bottom-0 w-full h-[38%] pointer-events-none">
-    <defs>
-      <radialGradient id="holeGrad" cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0%" stopColor="#000" />
-        <stop offset="70%" stopColor="#1a0f08" />
-        <stop offset="100%" stopColor="#3a2718" stopOpacity="0" />
-      </radialGradient>
-    </defs>
-    <ellipse cx="50" cy="30" rx="46" ry="14" fill="url(#holeGrad)" />
-    <ellipse cx="50" cy="26" rx="38" ry="8" fill="#000" opacity="0.7" />
-  </svg>
-)
+// Mown stripes, tufts and flowers. It never changes.
+const FLOWERS = ['#ffffff', '#ffe066', '#ff9ec4', '#c9b6ff']
+const Meadow = memo(function Meadow() {
+  return (
+    <svg viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" className="wh-meadow" aria-hidden="true">
+      {Array.from({ length: 5 }, (_, i) => <path key={i} d={`M${i * 260 - 60} 800L${i * 200 + 120} 0h100L${i * 260 + 70} 800Z`} fill="#fff" opacity="0.06" />)}
+      <path d={Array.from({ length: 150 }, (_, i) => `M${(pick(i) * 1200).toFixed(0)} ${(pick(i + 400) * 800).toFixed(0)}q2-11 5 0q3-14 6 0q3-9 5 0`).join('')} fill="none" stroke="#2f7f3a" strokeWidth="2.6" strokeLinecap="round" opacity="0.5" />
+      {Array.from({ length: 46 }, (_, i) => {
+        const x = pick(i + 900) * 1200, y = pick(i + 700) * 800
+        return <g key={i} fill={FLOWERS[i % 4]}>{[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={x + Math.cos(a / 57.3) * 4.4} cy={y + Math.sin(a / 57.3) * 4.4} r="3.2" />)}<circle cx={x} cy={y} r="2.6" fill={i % 4 === 1 ? '#c2750c' : '#ffc933'} /></g>
+      })}
+    </svg>
+  )
+})
 
 export default function Whack() {
   const sfx = useMemo(() => getSfx(), [])
@@ -165,7 +159,6 @@ export default function Whack() {
   const pausedAccum = useRef(0)
   const pausedAt = useRef(0)
   const [shake, setShake] = useState(0)
-  const boardRef = useRef(null)
   const reduced = useRef(false)
 
   useEffect(() => {
@@ -367,67 +360,15 @@ export default function Whack() {
       controls={[{ key: 'Tap', label: 'Whack mole' }, { key: 'P', label: 'Pause' }]}
       overlay={overlay}
     >
-      <div
-        ref={boardRef}
-        style={shakeStyle}
-        className="relative w-full aspect-[4/3] bg-gradient-to-b from-emerald-900/40 to-emerald-950/80 p-3 sm:p-5 transition-transform"
-      >
-        <div className="absolute inset-0 opacity-30" style={{
-          background: 'radial-gradient(circle at 30% 20%, #22c55e33 0%, transparent 40%), radial-gradient(circle at 70% 80%, #16a34a33 0%, transparent 45%)'
-        }} />
-        <div
-          className="relative w-full h-full grid gap-2 sm:gap-3"
-          style={{ gridTemplateColumns: `repeat(${gridSize}, 1fr)`, gridTemplateRows: `repeat(${gridSize}, 1fr)` }}
-        >
-          {Array.from({ length: cellCount }).map((_, i) => {
-            const mole = active[i]
-            const up = mole && !mole.hit
-            return (
-              <button
-                key={i}
-                type="button"
-                onPointerDown={(e) => onCellDown(i, e)}
-                aria-label={`hole ${i + 1}`}
-                className="relative rounded-2xl bg-emerald-950/60 border border-emerald-800/40 overflow-hidden select-none touch-manipulation active:scale-95 transition-transform focus:outline-none focus:ring-2 focus:ring-amber-400/60"
-              >
-                <Hole />
-                {mole && (
-                  <div
-                    className="absolute inset-x-2 top-[8%] bottom-[10%] flex items-end justify-center pointer-events-none"
-                    style={{
-                      transform: up ? 'translateY(0)' : 'translateY(80%)',
-                      opacity:   mole.hit ? 0.6 : 1,
-                      transition: 'transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 220ms ease',
-                    }}
-                  >
-                    <Mole golden={mole.golden} hit={mole.hit} />
-                  </div>
-                )}
-                {mole?.hit && (
-                  <div className="absolute inset-0 pointer-events-none">
-                    <div
-                      className="absolute inset-0 rounded-2xl"
-                      style={{
-                        background: mole.golden
-                          ? 'radial-gradient(circle, #fef08a 0%, #f59e0b00 60%)'
-                          : 'radial-gradient(circle, #fbbf24 0%, #f59e0b00 60%)',
-                        animation: 'wh-flash 260ms ease-out forwards',
-                      }}
-                    />
-                    <span className="absolute top-2 right-2 text-amber-200 font-bold text-sm sm:text-base drop-shadow"
-                          style={{ animation: 'wh-float 500ms ease-out forwards' }}>
-                      +{mole.pts}
-                    </span>
-                  </div>
-                )}
-              </button>
-            )
-          })}
+      <div className="wh-field" style={shakeStyle}>
+        <Meadow />
+        <div className="wh-grid" style={{ '--n': gridSize }}>
+          {Array.from({ length: cellCount }, (_, i) => (
+            <button key={i} type="button" className="wh-cell" onPointerDown={(e) => onCellDown(i, e)} aria-label={`hole ${i + 1}`}>
+              <Burrow i={i} mole={active[i]} />
+            </button>
+          ))}
         </div>
-        <style>{`
-          @keyframes wh-flash { from { opacity: 0.9; transform: scale(0.6); } to { opacity: 0; transform: scale(1.4); } }
-          @keyframes wh-float { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-20px); opacity: 0; } }
-        `}</style>
       </div>
     </GameShell>
   )
