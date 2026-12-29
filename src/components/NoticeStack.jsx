@@ -14,12 +14,11 @@ import { useEffect, useState } from 'react'
 import { Alert } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
 import { subscribe, dismiss } from '../lib/notice'
+import { Arrive } from './redesign/motion'
 
 export default function NoticeStack() {
   const [items, setItems] = useState([])
   useEffect(() => subscribe(setItems), [])
-
-  if (items.length === 0) return null
 
   // Newest at the top — reverse so the latest call shows first.
   const ordered = [...items].reverse()
@@ -31,6 +30,7 @@ export default function NoticeStack() {
   const overflow = ordered.length - visible.length
 
   return (
+    <Arrive watch={items} how="right">
     <div
       className="
         fixed z-[9999] pointer-events-none
@@ -60,5 +60,6 @@ export default function NoticeStack() {
         </p>
       )}
     </div>
+    </Arrive>
   )
 }
