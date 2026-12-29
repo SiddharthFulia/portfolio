@@ -2,9 +2,8 @@
 //
 // Two modes:
 //   • Race mode  — all five algorithms run in parallel on the same
-//                  random array, bar-chart per algo with live counters
-//                  and a comparison table at the end (comparisons, swaps,
-//                  time, stable).
+//                  random array, one lane each with its live counters.
+//                  Starts by itself when the page opens.
 //   • Detail mode — pick one algorithm and step through its execution
 //                   with pseudocode highlighting.
 //
@@ -14,12 +13,14 @@
 // doesn't hold the whole race hostage.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ConfigProvider, InputNumber, Segmented, Progress } from 'antd'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE, svgTone,
+import { CaretRightFilled } from '@ant-design/icons'
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, Field, Choice, Facts, Fact, Legend, Chip, MultiLangCode, ComplexityTable,
+  RealWorldCard, IntInput, SeedInput, TONE,
 } from '../../components/algorithms'
-import { Button } from '../../components/ui'
+import { Button, Slider } from '../../components/ui'
+import { still } from '../../components/redesign/motion'
 import {
   CODE as SORTING_CODE,
   SORTING_BUBBLE_SAMPLES,
@@ -166,15 +167,15 @@ function* radixSort(a) {
 }
 // ─── Registry ──────────────────────────────────────────
 const ALGS = {
-  bubble:   { name: 'Bubble Sort',   gen: bubbleSort,   stable: 'yes', color: '#fbbf24' },
-  counting: { name: 'Counting Sort', gen: countingSort, stable: 'yes', color: '#34d399' },
-  quick:    { name: 'Quick Sort',    gen: quickSort,    stable: 'no',  color: '#fb7185' },
-  merge:    { name: 'Merge Sort',    gen: mergeSort,    stable: 'yes', color: '#a78bfa' },
-  radix:    { name: 'Radix Sort',    gen: radixSort,    stable: 'yes', color: '#22d3ee' },
+  bubble:   { name: 'Bubble Sort',   gen: bubbleSort,   stable: 'yes', color: 'var(--accent)' },
+  counting: { name: 'Counting Sort', gen: countingSort, stable: 'yes', color: 'var(--cat-game)' },
+  quick:    { name: 'Quick Sort',    gen: quickSort,    stable: 'no',  color: 'var(--rose)' },
+  merge:    { name: 'Merge Sort',    gen: mergeSort,    stable: 'yes', color: 'var(--cat-sim)' },
+  radix:    { name: 'Radix Sort',    gen: radixSort,    stable: 'yes', color: 'var(--cat-eng)' },
 }
 
 // ─── Bar chart ─────────────────────────────────────────
-function BarChart({ arr, highlight = [], pivot = null, color = '#fbbf24', height = 140, maxVal = 100 }) {
+function BarChart({ arr, highlight = [], pivot = null, color = 'var(--accent)', height = 140, maxVal = 100 }) {
   const n = arr.length
   const barW = 100 / n
   return (
@@ -187,8 +188,8 @@ function BarChart({ arr, highlight = [], pivot = null, color = '#fbbf24', height
           width={barW * 0.85}
           height={(v / maxVal) * 95}
           fill={
-            i === pivot ? '#fbbf24' :
-            highlight.includes(i) ? '#fb7185' : color
+            i === pivot ? 'var(--accent)' :
+            highlight.includes(i) ? 'var(--rose)' : color
           }
           opacity={i === pivot ? 1 : highlight.includes(i) ? 1 : 0.85}
         />
@@ -225,7 +226,7 @@ function useRace(baseArray, running, speed) {
     setStates({ ...st })
     let running2 = true
     const STEPS_PER_FRAME_BASE = 12
-    function tick(t) {
+    function tick() {
       if (!running2) return
       const now = performance.now()
       const elapsed = now - startRef.current
@@ -259,55 +260,46 @@ function useRace(baseArray, running, speed) {
 }
 
 // ─── Detail mode component ────────────────────────────
-function DetailMode({ pick, base }) {
-  const [frames, setFrames] = useState([])
-  useEffect(() => {
-    const out = []
-    const it = ALGS[pick].gen(base)
-    let step
-    while (!(step = it.next()).done) out.push(step.value)
-    out.push({ ...step.value, hi: [], line: -1 }) // sorted, nothing lit
-    setFrames(out)
-  }, [pick, base])
-  const [idx, setIdx] = useState(0)
-  const { i, reset, speed, controls } = useStepEngine({
-    frameCount: frames.length,
-    onFrame: setIdx,
-  })
-  useEffect(() => { reset() /* eslint-disable-next-line */ }, [pick, base])
-  const cur = frames[idx] || { a: base, cmp: 0, swap: 0, hi: [], line: -1 }
+// Every step of one algorithm, for the step-through.
+function record(pick, base) {
+  const out = []
+  const it = ALGS[pick].gen(base)
+  let step
+  while (!(step = it.next()).done) out.push(step.value)
+  out.push({ ...step.value, hi: [], line: -1 }) // sorted, nothing lit
+  return out
+}
 
+const SAMPLES = {
+  bubble: SORTING_BUBBLE_SAMPLES, counting: SORTING_COUNTING_SAMPLES, quick: SORTING_QUICK_SAMPLES,
+  merge: SORTING_MERGE_SAMPLES, radix: SORTING_RADIX_SAMPLES,
+}
+const PLACES = ['1st', '2nd', '3rd', '4th', '5th']
+const NONE = []
+
+// One algorithm in the race: its numbers on the left, its bars on the right.
+function Racer({ name, meta, state, place }) {
+  const { frame, elapsed, done, timedOut } = state
   return (
-    <>
-      <BarChart arr={cur.a} highlight={cur.hi || []} pivot={cur.pivot ?? null} color={ALGS[pick].color} height={180} />
-      <div className='mt-2 flex flex-wrap gap-2 text-xs text-ink-1/70 font-mono'>
-        <Chip tone='amber'>cmp {cur.cmp}</Chip>
-        <Chip tone='rose'>swap {cur.swap}</Chip>
-        <Chip tone='gray'>step {i + 1}/{frames.length || 1}</Chip>
+    <li className='grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-6 gap-y-2 sm:grid-cols-[180px_minmax(0,1fr)]'>
+      <div>
+        <p className='flex items-baseline justify-between gap-3'>
+          <b className='text-h3 font-semibold'>{name}</b>
+          {place >= 0 && <span className={`mo-pop text-h3 font-semibold ${place === 0 ? 'text-accent' : 'text-ink-2'}`}>{PLACES[place]}</span>}
+        </p>
+        <p className='mt-1 text-sm text-ink-2'>
+          {timedOut ? <span className={TONE.rose}>stopped after 5 s</span> : <span className='font-mono text-ink-1'>{(elapsed / 1000).toFixed(done ? 2 : 1)} s</span>}
+          {meta.stable === 'yes' ? ', stable' : ', not stable'}
+        </p>
+        <p className='text-sm text-ink-2'><span className='font-mono'>{frame.cmp}</span> compared, <span className='font-mono'>{frame.swap}</span> moved</p>
       </div>
-      <div className='mt-3'>
-        <StepControls {...controls} />
+      <div className='max-sm:col-span-2'>
+        <BarChart arr={frame.a} highlight={frame.hi || NONE} color={meta.color} height={76} />
       </div>
-      <div className='mt-4'>
-        <MultiLangCode
-          title={`${ALGS[pick].name}`}
-          code={SORTING_CODE[pick] || SORTING_CODE.bubble}
-          samples={
-            pick === 'bubble'   ? SORTING_BUBBLE_SAMPLES :
-            pick === 'counting' ? SORTING_COUNTING_SAMPLES :
-            pick === 'quick'    ? SORTING_QUICK_SAMPLES :
-            pick === 'merge'    ? SORTING_MERGE_SAMPLES :
-            pick === 'radix'    ? SORTING_RADIX_SAMPLES :
-            null
-          }
-          activeLines={{ pseudo: cur.line }}
-        />
-      </div>
-    </>
+    </li>
   )
 }
 
-// ─── Page ─────────────────────────────────────────────
 export default function Sorting() {
   const [n, setN] = useState(40)
   const [seed, setSeed] = useState(3)
@@ -318,14 +310,75 @@ export default function Sorting() {
   // the same render, before a single step runs on it.
   const [raced, setRaced] = useState(null)
   const running = raced === base
-  const [raceSpeed, setRaceSpeed] = useState(1)
+  const [raceSpeed, setRaceSpeed] = useState(0.5)
 
   const races = useRace(base, running, raceSpeed)
+  const order = Object.keys(ALGS).filter((k) => races[k]?.done).sort((a, b) => races[a].elapsed - races[b].elapsed)
 
-  useEffect(() => { setRaced(null) }, [mode])
+  // The race starts when the page opens and again for every new array.
+  const run = (wait) => { setRaced(null); return setTimeout(() => setRaced(base), wait) }
+  const opened = useRef(false)
+  useEffect(() => {
+    if (mode !== 'race' || still()) { setRaced(null); return undefined }
+    const t = run(opened.current ? 250 : 900)
+    opened.current = true
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, base])
+
+  const frames = useMemo(() => (mode === 'detail' ? record(pick, base) : NONE), [mode, pick, base])
+  const engine = useStepEngine({ frames })
+  const cur = frames[engine.i] || { a: base, cmp: 0, swap: 0, hi: [], line: -1 }
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          {mode === 'race' ? (
+            <ul className='space-y-7'>
+              {Object.entries(ALGS).map(([key, meta]) => (
+                <Racer
+                  key={key} name={meta.name.replace(' Sort', '')} meta={meta} place={order.indexOf(key)}
+                  state={races[key] || { frame: { a: base, cmp: 0, swap: 0 }, elapsed: 0 }}
+                />
+              ))}
+            </ul>
+          ) : (
+            <>
+              <BarChart arr={cur.a} highlight={cur.hi || NONE} pivot={cur.pivot ?? null} color={ALGS[pick].color} height={320} />
+              <Facts><Fact label='Compared'>{cur.cmp}</Fact><Fact label='Moved'>{cur.swap}</Fact></Facts>
+              <Legend><Chip tone='rose'>looked at now</Chip>{pick === 'quick' && <Chip tone='amber'>pivot</Chip>}</Legend>
+            </>
+          )}
+        </VizPanel>
+        <ControlsPanel>
+          {mode === 'race' ? (
+            <div className='flex gap-2'>
+              <Button variant='primary' className='!min-h-[48px] flex-1' icon={<CaretRightFilled />} onClick={() => run(30)}>{running ? 'Race again' : 'Start the race'}</Button>
+              <Button className='!min-h-[48px]' onClick={() => setRaced(null)} disabled={!running}>Stop</Button>
+            </div>
+          ) : <StepControls {...engine.controls} />}
+          <Field label='Watch'>
+            <Choice options={[['race', 'All five'], ['detail', 'One of them']]} value={mode} onChange={setMode} />
+          </Field>
+          {mode === 'detail' && (
+            <Field label='Which one'>
+              <Choice cell={84} options={Object.entries(ALGS).map(([k, v]) => [k, v.name.replace(' Sort', '')])} value={pick} onChange={setPick} />
+            </Field>
+          )}
+          <Field label='Numbers'>
+            <IntInput min={5} max={200} value={n} onChange={setN} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+          {mode === 'race' && (
+            <Field label='Speed' value={`${raceSpeed}x`}>
+              <Slider accent='gray' min={0.25} max={4} step={0.25} value={raceSpeed} onChange={setRaceSpeed} tooltip={{ open: false }} ariaLabelForHandle='Speed' />
+            </Field>
+          )}
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           Sorting is the algorithmic pantry. Almost every non-trivial
           problem starts with "first, sort the input" — searches become
@@ -334,120 +387,18 @@ export default function Sorting() {
           sort matches the shape of my data".
         </p>
         <p>
-          Below, race five classic sorts on the same random array. Watch
-          how <b>Bubble Sort</b> crawls, <b>Counting Sort</b> finishes in a
+          Above, five classic sorts race on the same random array.{' '}
+          <b>Bubble Sort</b> crawls, <b>Counting Sort</b> finishes in a
           single pass (but only works for small integer keys), <b>Quick
           Sort</b> is fast on average but hates already-sorted input,{' '}
           <b> Merge Sort</b> is rock-solid <TeX tex='O(n\log n)' /> always
           but needs O(n) extra memory, and <b>Radix Sort</b> beats them all
           on fixed-width integer keys.
         </p>
-        <p>Then flip to detail mode and step through any one algorithm.</p>
+        <p>Choose "One of them" to step through a single sort and read its code.</p>
       </ExplanationBlock>
 
-      <VisualiserSection>
-        <VizPanel>
-          <div className='flex flex-wrap items-center gap-2 mb-3'>
-            <Segmented
-              options={[
-                { label: 'Race All Five', value: 'race' },
-                { label: 'Detail One', value: 'detail' },
-              ]}
-              value={mode} onChange={setMode}
-            />
-            {mode === 'detail' && (
-              // Five options wrap on a phone. antd's sliding highlight only moves
-              // sideways and gets stuck between rows, so it is off here.
-              <ConfigProvider theme={{ token: { motion: false } }}>
-                <Segmented
-                  className='max-md:[&_.ant-segmented-group]:!flex-wrap'
-                  options={Object.entries(ALGS).map(([k, v]) => ({ label: v.name, value: k }))}
-                  value={pick} onChange={setPick}
-                />
-              </ConfigProvider>
-            )}
-          </div>
-
-          {mode === 'race' ? (
-            <>
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                {Object.entries(ALGS).map(([key, meta]) => {
-                  const s = races[key] || { frame: { a: base, cmp: 0, swap: 0 }, elapsed: 0, done: false, timedOut: false }
-                  return (
-                    <div key={key} className='rounded-lg border border-line bg-surface-2/60 p-3'>
-                      <div className='flex items-center justify-between text-xs mb-1'>
-                        <span className='font-medium' style={{ color: svgTone(meta.color) }}>{meta.name}</span>
-                        <span className='text-ink-1/60 font-mono'>
-                          {s.done ? `${(s.elapsed / 1000).toFixed(2)}s` : s.timedOut ? 'timeout' : `${(s.elapsed / 1000).toFixed(1)}s`}
-                        </span>
-                      </div>
-                      <BarChart arr={s.frame.a} highlight={s.frame.hi || []} color={meta.color} height={80} />
-                      <div className='mt-1 flex gap-2 text-[10px] text-ink-1/50 font-mono'>
-                        <span>cmp {s.frame.cmp}</span>
-                        <span>swap {s.frame.swap}</span>
-                        {s.done ? <span className={TONE.emerald}>done</span> : null}
-                        {s.timedOut ? <span className={TONE.rose}>5s cap</span> : null}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-              {/* Comparison table shows once at least one is settled */}
-              <div className='mt-4 overflow-x-auto'>
-                <table className='w-full text-xs sm:text-sm'>
-                  <thead>
-                    <tr className='text-left text-ink-1/60 border-b border-line'>
-                      <th className='py-1.5 pr-3'>Algorithm</th>
-                      <th className='py-1.5 pr-3'>Comparisons</th>
-                      <th className='py-1.5 pr-3'>Swaps / writes</th>
-                      <th className='py-1.5 pr-3'>Time</th>
-                      <th className='py-1.5 pr-3'>Stable</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Object.entries(ALGS).map(([key, meta]) => {
-                      const s = races[key] || { frame: { cmp: 0, swap: 0 }, elapsed: 0 }
-                      return (
-                        <tr key={key} className='border-b border-ink-1/[0.06]'>
-                          <td className='py-1.5 pr-3'><span style={{ color: meta.color }}>■</span> {meta.name}</td>
-                          <td className='py-1.5 pr-3 font-mono'>{s.frame.cmp}</td>
-                          <td className='py-1.5 pr-3 font-mono'>{s.frame.swap}</td>
-                          <td className='py-1.5 pr-3 font-mono'>{(s.elapsed / 1000).toFixed(2)}s</td>
-                          <td className='py-1.5 pr-3'>{meta.stable === 'yes' ? <span className={TONE.emerald}>yes</span> : <span className={TONE.rose}>no</span>}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          ) : (
-            <DetailMode pick={pick} base={base} />
-          )}
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Array size' helper='Race caps at 5s per algorithm.'>
-            <IntInput min={5} max={200} value={n} onChange={setN} />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          {mode === 'race' && (
-            <>
-              <Field label='Race speed' helper='Steps per animation frame.'>
-                <InputNumber min={0.25} max={4} step={0.25} value={raceSpeed} onChange={v => v !== null && setRaceSpeed(v)} className='w-full' />
-              </Field>
-              <Button
-                variant='primary'
-                onClick={() => { setRaced(null); setTimeout(() => setRaced(base), 30) }}
-              >
-                {running ? 'Restart Race' : 'Run Race'}
-              </Button>
-              <Button variant='ghost' onClick={() => setRaced(null)}>Stop Race</Button>
-            </>
-          )}
-        </ControlsPanel>
-      </VisualiserSection>
+      {mode === 'detail' && <MultiLangCode title={ALGS[pick].name} code={SORTING_CODE[pick]} samples={SAMPLES[pick]} activeLines={{ pseudo: cur.line }} />}
 
       <ComplexityTable rows={[
         { op: 'Bubble Sort',   best: 'O(n)',        avg: 'O(n^2)',       worst: 'O(n^2)',       space: 'O(1)' },
@@ -472,7 +423,8 @@ export default function Sorting() {
           keys. They dodge the <TeX tex='\Omega(n \log n)' /> comparison
           lower bound by not using comparisons.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }
 
