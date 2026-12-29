@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { CaretRightFilled, CheckOutlined, DeleteOutlined, DownloadOutlined, PauseOutlined, ReloadOutlined } from '@ant-design/icons'
+import { useNavigate } from 'react-router-dom'
+import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import { cancelCinemaRender, deleteCinemaRender, getCinemaDiskStats, listCinemaRenders } from '../../api/ai'
 import { notice } from '../../lib/notice'
 import { pollBeside, sseSupported, watchJobEvents } from '../../lib/jobWatcher'
+import FilmTile from '../aiVideo/FilmTile'
 import { plainLog } from '../aiVideo/logText'
 import { useDialog } from '../aiVideo/StudioTheme'
-import { Button, NearVideo } from '../ui'
+import { Button } from '../ui'
 import { Arrive, Roll } from '../redesign/motion'
 import '../../styles/cinema.css'
 
@@ -182,68 +183,15 @@ export function CinemaDiskStatsBanner({ refreshKey }) {
 
 const STATE = { planning: ['Planned', 'var(--cat-ai)'], rendering: ['Rendering', 'var(--cat-eng)'], failed: ['Failed', 'var(--rose)'] }
 
-export function CinemaCard({ item, selectMode, checked, onToggleSelect, onDelete }) {
-  const video = useRef(null)
-  const [playing, setPlaying] = useState(false)   // with sound, by its button
+export function CinemaCard({ item, onDelete, ...select }) {
   // The server gives the joined film as a path of its own.
   const film = item.status === 'completed' && item.outputUrl
     ? (item.outputUrl.startsWith('http') ? item.outputUrl : `${import.meta.env.VITE_BE_URL || ''}${item.outputUrl}`)
     : null
-  const [word, hue] = STATE[item.status] || [item.status, 'var(--cat-ai)']
-  const page = `/ai/video/cinema/${encodeURIComponent(item.projectId)}`
-
-  const toggle = () => {
-    const v = video.current?.querySelector('video')
-    if (!v) return
-    if (playing) { v.pause(); setPlaying(false); return }
-    v.muted = false
-    v.play().then(() => setPlaying(true)).catch(() => {})
-  }
-  const preview = (on) => {
-    const v = video.current?.querySelector('video')
-    if (!v || playing) return
-    if (!on) { v.pause(); return }
-    v.muted = true
-    v.play().catch(() => {})
-  }
-
+  const [word, hue] = STATE[item.status] || [item.status]
   return (
-    <article className="vs-job group" data-checked={checked || undefined} onMouseEnter={() => preview(true)} onMouseLeave={() => preview(false)}>
-      <div ref={video} data-theme="dark" className="vs-job-pic" style={{ '--hue': hue }}>
-        <Link to={page} aria-label={`Open the film: ${item.masterPrompt}`} className="block h-full w-full">
-          {film
-            ? <NearVideo src={`${film}#t=0.1`} className="h-full w-full object-cover" muted loop playsInline preload="metadata" poster={item.heroImageUrl || undefined} />
-            : (
-              <>
-                {item.heroImageUrl && <img src={item.heroImageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-40" />}
-                <span className="vs-job-wait"><span className="relative text-lg font-semibold text-ink-1">{word}</span></span>
-              </>
-            )}
-        </Link>
-        {film && !selectMode && (
-          <button type="button" onClick={toggle} aria-label={playing ? 'Pause' : 'Play here, with sound'} title={playing ? 'Pause' : 'Play here, with sound'}
-            className="vs-job-btn left-3" data-on={playing || undefined}>
-            {playing ? <PauseOutlined /> : <CaretRightFilled />}
-          </button>
-        )}
-        {selectMode && (
-          <button type="button" onClick={onToggleSelect} aria-pressed={!!checked} aria-label={checked ? 'Unselect' : 'Select'} className="absolute inset-0">
-            <span aria-hidden className="vs-job-btn left-3" data-on={checked || undefined} style={{ opacity: 1 }}>
-              {checked ? <CheckOutlined className="mo-pop" /> : <span className="h-5 w-5 rounded-md border-2 border-white/90" />}
-            </span>
-          </button>
-        )}
-      </div>
-      <p className="mt-3 line-clamp-2 min-h-[2.75em] break-words text-[15px] leading-snug text-ink-1" title={item.masterPrompt}>{item.masterPrompt}</p>
-      <div className="mt-1 flex min-h-[44px] items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-sm text-ink-2">{item.shotCount} shots, {item.shotCount * (item.durationPerShot || 5)} s, {item.aspectRatio}</p>
-        {!selectMode && (
-          <div className="-mr-3 flex shrink-0">
-            {film && <Button size="large" variant="subtle" className="!w-11 !px-0" href={film} title="Save MP4" aria-label="Save MP4" icon={<DownloadOutlined />} />}
-            {onDelete && <Button size="large" variant="subtle" className="!w-11 !px-0" onClick={onDelete} title="Delete this project" aria-label="Delete this project" icon={<DeleteOutlined />} />}
-          </div>
-        )}
-      </div>
-    </article>
+    <FilmTile film={film} poster={item.heroImageUrl} to={`/ai/video/cinema/${encodeURIComponent(item.projectId)}`}
+      title={item.masterPrompt} facts={`${item.shotCount} shots, ${item.shotCount * (item.durationPerShot || 5)} s, ${item.aspectRatio}`}
+      word={word} hue={hue} save={film} onDelete={onDelete} deleteLabel="Delete this project" {...select} />
   )
 }
