@@ -30,10 +30,10 @@
 // Persistence:
 //   Save / load canvas as base64 to localStorage. Two slots.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { Slider } from '../../components/ui'
+import { Button, Slider } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
@@ -80,6 +80,22 @@ const MAT_BY_ID = MATERIALS.reduce((m, x) => { m[x.id] = x; return m }, {})
 
 const idx = (x, y) => y * COLS + x
 
+// What a visitor finds: sand running out of a funnel beside a pond with plants.
+function startScene(g) {
+  g.fill(EMPTY)
+  const put = (x0, y0, x1, y1, m) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) g[idx(x, y)] = m }
+  put(0, ROWS - 1, COLS - 1, ROWS - 1, WALL)
+  put(10, 60, 12, ROWS - 1, WALL)
+  put(72, 60, 74, ROWS - 1, WALL)
+  put(13, 74, 71, ROWS - 2, WATER)
+  for (const [x, h] of [[24, 10], [27, 17], [31, 7], [54, 13], [58, 20], [61, 9]]) put(x, ROWS - 1 - h, x + 1, ROWS - 2, PLANT)
+  for (let i = 0; i < 26; i++) {
+    put(92 + i, 14 + i, 94 + i, 15 + i, WALL)
+    put(150 - i, 14 + i, 152 - i, 15 + i, WALL)
+    if (i > 3) put(95 + i, 14 + i, 149 - i, 14 + i, SAND)
+  }
+}
+
 // Per-cell shading. Deterministic seed keeps still cells from flickering.
 function shade(mat, i, tick) {
   const base = MAT_BY_ID[mat]?.base
@@ -121,11 +137,7 @@ export default function Powder() {
   const sfx = useMemo(() => getSfx(), [])
   useEffect(() => sfx.setEnabled(soundOn), [soundOn, sfx])
 
-  // Wall floor so materials don't fall off the bottom.
-  useEffect(() => {
-    const g = gridRef.current
-    for (let x = 0; x < COLS; x++) g[idx(x, ROWS - 1)] = WALL
-  }, [])
+  useEffect(() => { startScene(gridRef.current) }, [])
 
   // ── Render ──
   const paint = useCallback(() => {
@@ -380,6 +392,7 @@ export default function Powder() {
     for (let x = 0; x < COLS; x++) g[idx(x, ROWS - 1)] = WALL
     tickRef.current = 0
   }
+  const restart = () => { clearAll(); startScene(gridRef.current) }
   const saveCanvas = (slot = 1) => {
     try {
       const bin = String.fromCharCode.apply(null, gridRef.current)
@@ -416,7 +429,7 @@ export default function Powder() {
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
       onPause={() => setRunning(r => !r)}
-      onRestart={clearAll}
+      onRestart={restart}
       onModeRestart={() => {
         // Presets apply live — keep the drawing, but not a material the palette no longer has.
         if (!palette.some((m) => m.id === material) && material !== EMPTY) setMaterial(SAND)
@@ -470,7 +483,7 @@ export default function Powder() {
         <div className="w-full lg:w-72 shrink-0 space-y-3">
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Materials</div>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="game-tools">
               {palette.map((m) => {
                 const active = material === m.id
                 const [r, g, b] = m.base
@@ -479,7 +492,8 @@ export default function Powder() {
                     key={m.id}
                     type="button"
                     onClick={() => setMaterial(m.id)}
-                    className={`px-2 py-2 rounded-lg border text-xs flex items-center gap-2 transition-colors ${active ? 'bg-white/15 border-white/40 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
+                    aria-pressed={active}
+                    className="game-tool flex items-center gap-2"
                   >
                     <span
                       className="w-4 h-4 rounded-sm border border-white/20"
@@ -492,7 +506,8 @@ export default function Powder() {
               <button
                 type="button"
                 onClick={() => setMaterial(EMPTY)}
-                className={`px-2 py-2 rounded-lg border text-xs flex items-center gap-2 col-span-2 ${material === EMPTY ? 'bg-white/15 border-white/40 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
+                aria-pressed={material === EMPTY}
+                className="game-tool flex items-center gap-2 col-span-2"
               >
                 <span className="w-4 h-4 rounded-sm border border-white/20 bg-[#0b0b12]" />
                 <span>Eraser</span>
@@ -502,12 +517,14 @@ export default function Powder() {
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Canvas</div>
-            <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => saveCanvas(1)} className="px-3 py-2 rounded-lg font-semibold border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-xs">Save 1</button>
-              <button type="button" onClick={() => loadCanvas(1)} className="px-3 py-2 rounded-lg font-semibold border border-white/15 bg-white/5 hover:bg-white/10 text-xs">Load 1</button>
-              <button type="button" onClick={() => saveCanvas(2)} className="px-3 py-2 rounded-lg font-semibold border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-xs">Save 2</button>
-              <button type="button" onClick={() => loadCanvas(2)} className="px-3 py-2 rounded-lg font-semibold border border-white/15 bg-white/5 hover:bg-white/10 text-xs">Load 2</button>
-              <button type="button" onClick={clearAll} className="col-span-2 px-3 py-2 rounded-lg font-semibold border border-rose-400/40 bg-rose-500/15 text-rose-100 hover:bg-rose-500/25 text-xs">Clear canvas</button>
+            <div className="game-tools">
+              {[1, 2].map((n) => (
+                <Fragment key={n}>
+                  <Button onClick={() => saveCanvas(n)}>Save {n}</Button>
+                  <Button onClick={() => loadCanvas(n)}>Load {n}</Button>
+                </Fragment>
+              ))}
+              <Button variant="danger" className="col-span-2" onClick={clearAll}>Clear</Button>
             </div>
             {flash && <div className="mt-2 text-[11px] text-emerald-300">{flash}</div>}
           </div>
