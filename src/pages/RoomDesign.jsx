@@ -560,7 +560,7 @@ export default function RoomDesign() {
         )}
 
         {errorMsg && (
-          <div className="mt-6 rounded-xl ring-1 ring-accent-rose/40 bg-accent-rose/10 px-4 py-3 text-sm text-accent-rose">
+          <div role="alert" className="mt-6 rounded-xl ring-1 ring-accent-rose/40 bg-accent-rose/10 px-4 py-3 text-sm text-accent-rose">
             {errorMsg}
           </div>
         )}

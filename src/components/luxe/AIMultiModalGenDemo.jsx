@@ -301,7 +301,7 @@ function AIMultiModalGenDemo() {
     error && (
       <div className="m-4 px-4 py-3 flex items-center gap-2 text-sm text-red-400 bg-red-900/10 rounded-xl">
         <AlertCircle className="w-4 h-4 flex-shrink-0" />
-        <p>{error}</p>
+        <p className="min-w-0">{error}</p>
       </div>
     )
 

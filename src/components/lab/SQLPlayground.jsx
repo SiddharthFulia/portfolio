@@ -698,7 +698,7 @@ export default function SQLPlayground() {
           />
 
           {error && (
-            <div className="mt-3 p-3 bg-red-950/60 border border-red-800 rounded-xl text-red-400 font-mono text-sm">
+            <div role="alert" className="mt-3 p-3 bg-red-950/60 border border-red-800 rounded-xl text-red-400 font-mono text-sm">
               Error: {error}
             </div>
           )}

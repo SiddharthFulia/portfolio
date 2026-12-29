@@ -555,7 +555,7 @@ export default function VisionStudio({ onApplyStyle, currentPayload }) {
         )}
 
         {error && (
-          <div className='mt-4 rounded-lg border border-rose-brand/40 bg-rose-brand/10 p-3 text-sm'>
+          <div role='alert' className='mt-4 rounded-lg border border-rose-brand/40 bg-rose-brand/10 p-3 text-sm'>
             <CloseCircleOutlined className='text-rose-brand mr-2' />
             {error}
           </div>

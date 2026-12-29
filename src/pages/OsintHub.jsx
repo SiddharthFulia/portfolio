@@ -499,7 +499,7 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
             <span className='text-[11px] text-ink-3'>Contacting upstream…</span>
           </div>
         ) : error ? (
-          <div className='rounded-lg border border-[color-mix(in_srgb,var(--rose)_30%,transparent)] bg-[color-mix(in_srgb,var(--rose)_8%,transparent)] p-2 text-[var(--rose)] text-xs'>
+          <div role='alert' className='rounded-lg border border-[color-mix(in_srgb,var(--rose)_30%,transparent)] bg-[color-mix(in_srgb,var(--rose)_8%,transparent)] p-2 text-[var(--rose)] text-xs'>
             {error}
           </div>
         ) : data != null ? (
