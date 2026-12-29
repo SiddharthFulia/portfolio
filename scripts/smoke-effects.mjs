@@ -221,6 +221,22 @@ const EFFECTS = [
         const [dock, content] = ['.film-dock', '#below'].map((q) => document.querySelector(q).getBoundingClientRect())
         return /round/.test(document.querySelector('.film-stage').style.clipPath) && dock.width < innerWidth - 40 && dock.bottom < content.top && content.top - dock.bottom < 60
       }))
+      ok('its last picture fills that frame to the edges', await until(page, async () => {
+        const canvas = document.querySelector('.landing-scene > canvas'), dock = document.querySelector('.film-dock'), film = new Image()
+        film.src = '/hero-frames/frame_0117.webp'
+        await film.decode()
+        const small = (source, x, y, w, h) => {
+          const pad = document.createElement('canvas'); pad.width = pad.height = 24
+          const g = pad.getContext('2d'); g.drawImage(source, x, y, w, h, 0, 0, 24, 24)
+          return g.getImageData(0, 0, 24, 24).data
+        }
+        const k = canvas.width / canvas.offsetWidth, { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = dock
+        const s = Math.max(w / film.naturalWidth, h / film.naturalHeight)
+        const is = small(canvas, l * k, t * k, w * k, h * k)
+        const should = small(film, (film.naturalWidth - w / s) / 2, (film.naturalHeight - h / s) / 2, w / s, h / s)
+        const rows = Array.from({ length: 24 }, (_, y) => { let sum = 0; for (let i = y * 96; i < y * 96 + 96; i++) sum += Math.abs(is[i] - should[i]); return sum / 96 })
+        return Math.max(...rows) < 16
+      }))
       for (let i = 0; i < notches + 3; i++) { await page.mouse.wheel(0, -100); await page.waitForTimeout(60) }
       ok('scrolling back up rewinds it to the start', await until(page, () => scrollY === 0) && apart(await film(), first) < 2)
       await page.getByRole('button', { name: 'Workbench' }).first().click()

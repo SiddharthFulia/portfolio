@@ -31,6 +31,8 @@ const SHADE_OUT = [0.29, 0.43]    // the lights go up; from then on the frame ho
 export const LIQUID_GONE = LIQUID_OUT[1]
 const SIGN_OUT = 0.07
 const RADIUS = 28
+const AHEAD = 8                   // frames decoded ahead of the scroll, and
+const KEPT = 12                   // how far away a decoded frame is let go
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
 const lerp = (a, b, t) => a + (b - a) * t
@@ -50,14 +52,19 @@ export default function useFilm({ mode, refs, progressRef, lenis }) {
       Object.fromEntries(Object.entries(refs).map(([k, r]) => [k, r.current]))
     const ctx = canvas.getContext('2d')
     const leaving = [...title.querySelectorAll('[data-leaves]')], name = title.querySelector('h1')
-    let g = null, q = -1, drawn = ''
+    const decoded = new Map() // slot → ImageBitmap, or null while it is being made
+    let g = null, q = -1, drawn = '', slot = 0, way = 1, dead = false
+
+    const forget = () => { decoded.forEach((bitmap) => bitmap?.close()); decoded.clear() }
 
     const measure = () => {
       const W = stage.offsetWidth, H = stage.offsetHeight
       const d = { l: dock.offsetLeft, t: dock.offsetTop, w: dock.offsetWidth, h: dock.offsetHeight }
       const stretch = run.offsetHeight, end = d.t + d.h
+      const wide = Math.max(W / H, d.w / d.h) // the widest view of the film on this screen
+      if (g && wide !== g.wide) forget()
       g = {
-        W, H, d, end, stretch,
+        W, H, d, end, stretch, wide,
         top: track.getBoundingClientRect().top + window.scrollY,
         // the exponent at which the lower edge arrives at scrolling speed
         ease: clamp(((1 - DOCK_FROM) * stretch) / Math.max(1, H - end), 1.15, 2),
@@ -79,6 +86,25 @@ export default function useFilm({ mode, refs, progressRef, lenis }) {
       return { p, l, t, w: g.W - l - r, h: b - t, r, b, round: RADIUS * clamp(p * 4) }
     }
 
+    // Decoding a frame in the middle of drawing it holds a phone up for 25 ms.
+    // So the next few are decoded beforehand, off the main thread, and only the
+    // part of the picture this screen can show.
+    const prepare = () => {
+      const frames = framesRef.current
+      for (const [i, bitmap] of decoded) if (Math.abs(i - slot) > KEPT) { bitmap?.close(); decoded.delete(i) }
+      for (let k = -2; k <= AHEAD; k++) {
+        const i = slot + k * way
+        if (!frames[i] || decoded.has(i) || !window.createImageBitmap) continue
+        decoded.set(i, null)
+        const { src, naturalWidth: fw, naturalHeight: fh } = frames[i]
+        const cut = Math.floor(Math.max(0, fw - fh * g.wide - 40) / 2)
+        fetch(src, { cache: 'force-cache', priority: 'low' })
+          .then((r) => r.blob()).then((b) => createImageBitmap(b, cut, 0, fw - 2 * cut, fh))
+          .then((bitmap) => { if (dead || !decoded.has(i)) bitmap.close(); else decoded.set(i, bitmap) })
+          .catch(() => {}) // the plain image is drawn then
+      }
+    }
+
     const draw = () => {
       const frames = framesRef.current, n = frames.length
       if (!g || !n) return
@@ -88,12 +114,14 @@ export default function useFilm({ mode, refs, progressRef, lenis }) {
         else if (frames[i + k]) i += k
       }
       if (!frames[i]) return
+      if (i !== slot) { way = Math.sign(i - slot); slot = i }
+      prepare()
       const f = frameAt(progressRef.current)
       const key = `${i} ${f.l.toFixed(1)} ${f.b.toFixed(1)}`
       if (key === drawn) return
       drawn = key
       // object-fit: cover, for the frame as it is now
-      const pic = frames[i], pw = pic.naturalWidth, ph = pic.naturalHeight
+      const pic = decoded.get(i) || frames[i], pw = pic.naturalWidth || pic.width, ph = pic.naturalHeight || pic.height
       const s = Math.max(f.w / pw, f.h / ph), sw = f.w / s, sh = f.h / s
       ctx.drawImage(pic, (pw - sw) / 2, (ph - sh) / 2, sw, sh, f.l, f.t, f.w, f.h)
       if (f.p > 0 && ctx.roundRect) {
@@ -138,6 +166,8 @@ export default function useFilm({ mode, refs, progressRef, lenis }) {
     ;[stage, dock, run].forEach((el) => sizes.observe(el))
     window.addEventListener('scroll', update, { passive: true })
     return () => {
+      dead = true
+      forget()
       sizes.disconnect()
       window.removeEventListener('scroll', update)
       drawRef.current = updateRef.current = () => {}
