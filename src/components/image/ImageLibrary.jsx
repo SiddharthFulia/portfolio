@@ -30,6 +30,8 @@ export default function ImageLibrary({ refreshKey, onStart }) {
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [busy, setBusy] = useState(false)
+  // Not Modal.confirm: that one knows no theme and is white on the dark page.
+  const [dialog, dialogs] = Modal.useModal()
 
   useEffect(() => { setSelected(new Set()) }, [filter, visibility, refreshKey])
   useEffect(() => { if (!selecting) setSelected(new Set()) }, [selecting])
@@ -51,7 +53,7 @@ export default function ImageLibrary({ refreshKey, onStart }) {
     return next
   })
 
-  const askDelete = (image) => Modal.confirm({
+  const askDelete = (image) => dialog.confirm({
     title: 'Delete this picture?',
     content: <p className="line-clamp-3 text-sm text-ink-2">{image.prompt?.slice(0, 200)}</p>,
     okText: 'Delete', okButtonProps: { danger: true }, cancelText: 'Keep', centered: true,
@@ -75,11 +77,11 @@ export default function ImageLibrary({ refreshKey, onStart }) {
   const many = (action) => {
     const ids = [...selected]
     const verb = { delete: 'Delete', 'move-to-vault': 'Hide', 'make-public': 'Show' }[action]
-    Modal.confirm({
+    dialog.confirm({
       title: `${verb} ${ids.length} ${ids.length === 1 ? 'picture' : 'pictures'}?`,
       content: (
         <p className="text-sm text-ink-2">
-          {{ delete: 'They are gone for good.', 'move-to-vault': 'They leave the public library and stay in the vault.', 'make-public': 'Everyone can see them in the public library.' }[action]}
+          {{ delete: 'There is no way back.', 'move-to-vault': 'They leave the public library and stay in the vault.', 'make-public': 'Everyone can see them in the public library.' }[action]}
         </p>
       ),
       okText: verb, okButtonProps: action === 'delete' ? { danger: true } : {}, cancelText: 'Cancel', centered: true,
@@ -103,6 +105,7 @@ export default function ImageLibrary({ refreshKey, onStart }) {
 
   return (
     <div className="space-y-6">
+      {dialogs}
       <div className="space-y-3">
         {loggedIn && <CategoryRail small label="Public or vault" options={SIDES} value={visibility} onChange={setVisibility} />}
         <div className="flex items-center justify-between gap-2">

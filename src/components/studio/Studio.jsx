@@ -17,7 +17,7 @@ import './studio.css'
 // antd brings its own font and small fields; the pop-ups follow this as well.
 const FIELDS = {
   token: { fontFamily: '"Work Sans", sans-serif', controlHeight: 44, borderRadius: 14, fontSize: 15 },
-  components: { Slider: { railSize: 8, handleSize: 20, handleSizeHover: 20, handleLineWidth: 0, handleLineWidthHover: 0, controlSize: 24 } },
+  components: { Modal: { boxShadow: '0 0 0 1px var(--line-strong), 0 40px 90px -30px rgb(0 0 0 / 0.8)' }, Slider: { railSize: 8, handleSize: 20, handleSizeHover: 20, handleLineWidth: 0, handleLineWidthHover: 0, controlSize: 24 } },
 }
 
 export default function Studio({ hues = ['var(--cat-ai)', 'var(--rose)'], className = '', children }) {

@@ -76,6 +76,8 @@ export default function YoutubeDl() {
   // jobs submitted by anyone else who happens to hit the BE.
   const [trackedIds, setTrackedIds] = useState(loadTracked)
   const { isUnlocked } = useVault()
+  // Not Modal.confirm: that one knows no theme and is white on the dark page.
+  const [dialog, dialogs] = Modal.useModal()
   // Remembers which terminal job IDs we've already toasted about so a
   // re-poll after refresh doesn't spam a fresh toast for each.
   const notifiedRef = useRef(new Set())
@@ -209,7 +211,7 @@ export default function YoutubeDl() {
   // Asked first, so a tap on the wrong row costs nothing.
   const requestDelete = (job) => {
     const isCancel = job.status === 'queued' || job.status === 'processing'
-    Modal.confirm({
+    dialog.confirm({
       title: isCancel ? 'Cancel this download?' : 'Remove this download?',
       content: (
         <div className='text-sm leading-relaxed text-ink-2'>
@@ -239,7 +241,7 @@ export default function YoutubeDl() {
     const NAMES = { queued: 'waiting', processing: 'running', completed: 'finished', failed: 'failed' }
     const counts = jobs.reduce((acc, j) => { acc[j.status] = (acc[j.status] || 0) + 1; return acc }, {})
     const breakdown = Object.entries(counts).map(([k, v]) => `${v} ${NAMES[k] || k}`).join(', ')
-    Modal.confirm({
+    dialog.confirm({
       title: `${verb} ${jobs.length} ${jobs.length === 1 ? 'download' : 'downloads'}?`,
       content: <p className='text-sm leading-relaxed text-ink-2'>{breakdown}. They leave the list, and their files leave the server.</p>,
       okText: `${verb} ${jobs.length === 1 ? 'it' : 'them'}`,
@@ -287,6 +289,7 @@ export default function YoutubeDl() {
 
   return (
     <Studio hues={['var(--cat-tool)', 'var(--accent)']}>
+      {dialogs}
       <Heading title='Paste a link, *keep the file*'
         intro='Any YouTube video, or only its sound. The file leaves the server as soon as you have saved it.' />
 

@@ -41,6 +41,8 @@ export default function AudioLibrary({ refreshKey }) {
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [busy, setBusy] = useState(false)
+  // Not Modal.confirm: that one knows no theme and is white on the dark page.
+  const [dialog, dialogs] = Modal.useModal()
 
   useEffect(() => { setSelected(new Set()) }, [filter, refreshKey])
   useEffect(() => { if (!selecting) setSelected(new Set()) }, [selecting])
@@ -60,9 +62,9 @@ export default function AudioLibrary({ refreshKey }) {
     return next
   })
 
-  const askDelete = (ids, what) => Modal.confirm({
+  const askDelete = (ids, what) => dialog.confirm({
     title: ids.length === 1 ? 'Delete this sound?' : `Delete ${ids.length} sounds?`,
-    content: <p className="line-clamp-3 text-sm text-ink-2">{what || 'They are gone for good.'}</p>,
+    content: <p className="line-clamp-3 text-sm text-ink-2">{what || 'There is no way back.'}</p>,
     okText: 'Delete', okButtonProps: { danger: true }, cancelText: 'Keep', centered: true,
     onOk: async () => {
       setBusy(true)
@@ -77,6 +79,7 @@ export default function AudioLibrary({ refreshKey }) {
 
   return (
     <section className="mt-16 space-y-6 sm:mt-24" aria-labelledby="audio-library">
+      {dialogs}
       <div className="space-y-4">
         <h2 id="audio-library" className="!text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] !tracking-[-0.035em]">Made here before</h2>
         <div className="flex items-center justify-between gap-2">
