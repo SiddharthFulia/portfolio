@@ -30,6 +30,7 @@ import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import AgenticBuild from '../components/effects/agentic-build'
+import { Arrive, Roll } from '../components/redesign/motion'
 
 /* ── Category hue — small dot / label only, per the --cat-* convention ── */
 const CATEGORY_HUES = {
@@ -174,7 +175,7 @@ export default function Algorithms() {
                 aria-label="Search topics"
               />
             </div>
-            <div className="flex flex-wrap gap-2 min-[1160px]:max-w-[672px]">
+            <div data-mo-tabs className="flex flex-wrap gap-2 min-[1160px]:max-w-[672px]">
               {FILTERS.map((f) => (
                 <button
                   key={f.key}
@@ -193,7 +194,7 @@ export default function Algorithms() {
             </div>
             {query && (
               <p className="text-caption font-mono text-ink-3">
-                Showing <span className="text-ink-1">{shown}</span> of {total} topics
+                Showing <Roll quiet className="text-ink-1" value={shown} /> of {total} topics
               </p>
             )}
           </Reveal>
@@ -210,13 +211,15 @@ export default function Algorithms() {
                 <span className="eyebrow">{featured.length} to start with</span>
               </div>
             </Reveal>
+            <Arrive>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {featured.map((t, i) => (
-                <Reveal key={t.slug} delay={(i % 3) * 0.06} className="h-full">
+              {featured.map((t) => (
+                <div key={t.slug} className="h-full">
                   <FeaturedCard topic={t} />
-                </Reveal>
+                </div>
               ))}
             </div>
+            </Arrive>
           </section>
         )}
 
@@ -233,24 +236,26 @@ export default function Algorithms() {
                   </h2>
                   <span className="eyebrow flex items-center gap-2">
                     <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: CATEGORY_HUES[cat] || 'var(--accent)' }} />
-                    {items.length} topics
+                    <span><Roll quiet value={items.length} /> topics</span>
                   </span>
                 </div>
               </Reveal>
+              <Arrive watch={items}>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                {items.map((t, i) => (
-                  <Reveal key={t.slug} delay={(i % 4) * 0.05} className="h-full">
+                {items.map((t) => (
+                  <div key={t.slug} className="h-full">
                     <TopicCard topic={t} />
-                  </Reveal>
+                  </div>
                 ))}
               </div>
+              </Arrive>
             </section>
           )
         })}
 
         {/* ── Empty state ── */}
         {shown === 0 && (
-          <div className="text-center py-16 rounded-card border border-line bg-surface-1">
+          <div className="mo-rise text-center py-16 rounded-card border border-line bg-surface-1">
             <p className="text-ink-2 text-body mb-3">
               No topics match <span className="text-ink-1">"{query}"</span>.
             </p>
