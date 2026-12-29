@@ -1,0 +1,57 @@
+/* The camera pages: Vision, hand tracking, the gesture pages and Sentinel.
+   A picture stage with its controls in one bar under it, and one panel beside
+   it that says what was read. Loaded by components/vision/Stage.jsx. */
+
+.sight-card {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: rgb(var(--surface-1-c));
+  box-shadow: 0 1px 0 var(--glass-hi) inset, 0 24px 60px -40px rgb(0 0 0 / 0.55);
+}
+[data-theme="light"] .sight-card { box-shadow: 0 24px 50px -40px rgb(20 18 24 / 0.35); }
+
+/* The picture itself is always dark at its edges, in both themes. */
+.sight-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 23px 23px 0 0;
+  background: #07070c;
+  color: #f4f4f6;
+}
+.sight-stage:last-child { border-radius: 23px; }
+.sight-stage > img, .sight-stage > video, .sight-fill {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+
+/* A line of text on the picture. */
+.sight-note {
+  position: absolute; left: 14px; bottom: 14px; z-index: 2;
+  max-width: calc(100% - 28px);
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: rgb(10 10 14 / 0.62);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  backdrop-filter: blur(14px) saturate(150%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14) inset;
+  color: #f4f4f6;
+  font-size: 13px; line-height: 1.35;
+}
+
+/* antd works its "on" colour out from a CSS variable it can't read and ends at black. */
+.sight-toggle .ant-switch { background: rgb(var(--ink-1-c) / 0.22) !important; }
+.sight-toggle .ant-switch-checked { background: var(--accent) !important; }
+
+/* ── Rows of readings ──────────────────────────────────────────────── */
+.sight-meter { height: 6px; border-radius: 999px; background: rgb(var(--ink-1-c) / 0.1); overflow: hidden; }
+.sight-meter > span {
+  display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--h, var(--accent));
+  transform-origin: left; transition: transform 260ms var(--ease-out);
+}
+
+/* The drawn face that copies the reading. */
+.sight-face { transition: transform 260ms var(--ease-out); transform-origin: 50% 60%; }
+.sight-eye { transition: transform 160ms var(--ease-out); transform-box: fill-box; transform-origin: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sight-meter > span, .sight-face, .sight-eye { transition: none; }
+}
