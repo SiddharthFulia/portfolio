@@ -12,6 +12,7 @@ import CategoryRail from '../redesign/ui/CategoryRail'
 import { send } from '../redesign/motion'
 import { Bench, Choices, Dial, More, bringUp, nudge } from '../studio/Studio'
 import { Button } from '../ui'
+import useWorkerStatus from '../../hooks/useWorkerStatus'
 import ImageStage, { Made, PickPhoto } from './ImageStage'
 
 const AVOID = {
@@ -29,11 +30,14 @@ export default function ImageWorkspace({
   make = false, engine, workflow: wf, setWorkflow, preset, setPreset, showPreset,
   source, setSource, onFile, clear, job, working, error, enhance, back, download, openLog, openCoach,
   tunings, setTunings, prompt, setPrompt, negative, setNegative, checkpoint, setCheckpoint,
+  instead, // { text, label, go }: a hosted model that does much the same, for when the card is off
 }) {
   const box = useRef(null)
   const stage = useRef(null)
   const [ask, setAsk] = useState(false)
   const cloud = !make && engine === 'cloud'
+  const off = useWorkerStatus().status === 'offline' && !cloud
+  const faster = (make || wf.id === 'flux-kontext-edit') && instead
   const goal = make ? null : GOALS.find((g) => g.key === wf.family) || GOALS[0]
   const [started, setStarted] = useState(MADE[0])
 
@@ -78,7 +82,7 @@ export default function ImageWorkspace({
   const wordless = asks && !waits && !prompt.trim()
   const button = (
     <Button variant={waits || wordless ? 'secondary' : 'primary'} className="st-go" disabled={working} onClick={waits ? undefined : go}>
-      {working ? 'Working on it' : action}{!working && !cloud && <span className="st-time ml-2">about {wf.eta}</span>}
+      {working ? 'Working on it' : action}{!working && !cloud && !off && <span className="st-time ml-2">about {wf.eta}</span>}
     </Button>
   )
 
@@ -176,6 +180,12 @@ export default function ImageWorkspace({
         {waits && !working ? <PickPhoto onFile={onFile}>{button}</PickPhoto> : button}
         {waits && !working && <p className="st-note mt-3 text-center">Choose a photo first, then it can start.</p>}
         {wordless && !working && <p id="image-start-note" className={`st-note mt-3 text-center ${ask ? 'st-bad' : ''}`}>Write a few words first, then it can start.</p>}
+        {off && !working && (
+          <div className="mo-unfold mt-3 text-center">
+            <p className="st-note">My graphics card is off right now, so this waits in line until it is back.{faster && ` ${faster.text}`}</p>
+            {faster && <Button className="mt-3 min-h-[44px] !px-5" onClick={faster.go}>{faster.label}</Button>}
+          </div>
+        )}
       </div>
     </Bench>
   )

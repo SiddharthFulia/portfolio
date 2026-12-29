@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Modal } from 'antd'
 import { CloseOutlined, LockOutlined, UnlockOutlined } from '@ant-design/icons'
 import { notice } from '../lib/notice'
@@ -16,9 +17,11 @@ import Studio, { Heading } from '../components/studio/Studio'
 import useQueryState from '../hooks/useQueryState'
 import { watchJob } from '../lib/jobWatcher'
 import { saveFile } from '../lib/saveFile'
+import { smallerPhoto } from '../lib/smallerPhoto'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { Button, WorkerPulse } from '../components/ui'
 import { useWorkerBusy } from '../hooks/useWorkerStatus'
+import useImageTools from '../hooks/useImageTools'
 
 // localStorage key — persists the in-flight enhancement across refreshes
 const INFLIGHT_KEY = 'sid-imgenh-inflight'
@@ -29,6 +32,8 @@ const TABS = [
   { key: 'fastgen', label: 'Quick' },
   { key: 'library', label: 'Library' },
 ]
+// The place in the header that shows the graphics card shows the hosted model while Quick is open.
+const HOSTED = { checking: 'Checking the hosted model', online: 'Hosted model online', offline: 'Hosted model offline', unknown: 'Hosted model unknown' }
 const familyOf = (id) => ATELIER_WORKFLOWS.find(w => w.id === id)?.family
 
 export default function ImageEnhancer() {
@@ -37,7 +42,12 @@ export default function ImageEnhancer() {
   const [tab, setTab] = useQueryState('tab', 'generate', {
     allowed: TABS.map(t => t.key),
   })
-  const [sourceDataUrl, setSourceDataUrl] = useState('')
+  // The photo and the words somebody brings along from /ai/vision.
+  const { state: brought } = useLocation()
+  const navigate = useNavigate()
+  const hosted = useImageTools()
+  const [quickPrompt, setQuickPrompt] = useState('')
+  const [sourceDataUrl, setSourceDataUrl] = useState(brought?.photo || '')
   const [selectedPreset, setSelectedPreset] = useState(PRESETS[0].id)
   const [expandedPreset, setExpandedPreset] = useState(null)
   // Engine + workflow + family-filter mirrored to URL so refresh keeps
@@ -49,7 +59,7 @@ export default function ImageEnhancer() {
   // Atelier-only state: which workflow + fine-tune knobs
   const [atelierWorkflow, setAtelierWorkflow] = useQueryState('workflow', ATELIER_WORKFLOWS[0].id)
   const [tunings, setTunings] = useState({ steps: 20, denoise: 0.2, cfg: 5.0, width: 1024, height: 1024 })
-  const [atelierPrompt, setAtelierPrompt] = useState('')
+  const [atelierPrompt, setAtelierPrompt] = useState(brought?.words || '')
   // Optional negative prompt. Sent to BE as `negativePrompt` and forwarded to
   // ComfyUI's negative CLIPTextEncode in sdxl-polish / sdxl-t2i / custom-*.
   // Pony users normally paste their score_4..score_1 baseline here.
@@ -278,6 +288,14 @@ export default function ImageEnhancer() {
     tunings, setTunings, prompt: atelierPrompt, setPrompt: setAtelierPrompt,
     negative: negativePrompt, setNegative: setNegativePrompt, checkpoint: customModel, setCheckpoint: setCustomModel,
   }
+  // What a hosted model does at once while the graphics card is off, with the same words.
+  const now = {
+    make: hosted.make.ok && { text: 'Quick makes one at once.', label: 'Use Quick', go: () => { if (atelierPrompt.trim()) setQuickPrompt(atelierPrompt); openTab('fastgen') } },
+    edit: hosted.edit.ok && { text: 'A hosted model edits it at once.', label: 'Use the quick editor', go: async () => {
+      const photo = sourceDataUrl && await smallerPhoto(sourceDataUrl, 1024).catch(() => '')
+      navigate('/ai/vision?tool=edit', { state: { photo, words: atelierPrompt } })
+    } },
+  }
   // A job is shown where it was started.
   const at = (side) => (jobSide === side ? { job, error } : { job: null, error: null })
 
@@ -289,7 +307,9 @@ export default function ImageEnhancer() {
       <div className="mb-6 mt-7 flex flex-wrap items-center gap-3 sm:mb-8">
         <CategoryRail kind="tabs" label="Image tools" options={TABS} value={tab} onChange={openTab} panelId="image-panel" />
         <div className="flex items-center gap-3 max-lg:order-first max-lg:w-full lg:ml-auto">
-          <WorkerPulse pill />
+          {tab === 'fastgen'
+            ? <WorkerPulse key="hosted" pill name="hosted model" labels={HOSTED} status={hosted.status === 'known' ? (hosted.make.ok ? 'online' : 'offline') : hosted.status} />
+            : <WorkerPulse key="card" pill />}
           <Button className="min-h-[44px] !px-4 max-lg:ml-auto" icon={isLoggedIn ? <UnlockOutlined /> : <LockOutlined />}
             title={isLoggedIn ? 'The vault is open' : 'Open the vault'} onClick={() => setVaultLoginOpen(true)}>
             {isLoggedIn ? 'Vault open' : 'Vault'}
@@ -298,10 +318,13 @@ export default function ImageEnhancer() {
       </div>
 
       <div id="image-panel" key={tab} className="mo-rise">
-        {tab === 'generate' && <ImageWorkspace {...shared} {...at('fix')} />}
-        {tab === 't2i' && <ImageWorkspace make {...shared} {...at('make')} />}
+        {tab === 'generate' && <ImageWorkspace {...shared} {...at('fix')} instead={now.edit} />}
+        {tab === 't2i' && <ImageWorkspace make {...shared} {...at('make')} instead={now.make} />}
         {tab === 'library' && <ImageLibrary refreshKey={refreshKey} onStart={() => openTab('generate')} />}
-        {tab === 'fastgen' && <QuickImage />}
+        {tab === 'fastgen' && (
+          <QuickImage prompt={quickPrompt} setPrompt={setQuickPrompt} hosted={hosted.make} check={hosted.check}
+            onCard={(words) => { if (words) setAtelierPrompt(words); openTab('t2i') }} />
+        )}
       </div>
 
       <PresetText preset={PRESETS.find(p => p.id === expandedPreset)} onClose={() => setExpandedPreset(null)} />
