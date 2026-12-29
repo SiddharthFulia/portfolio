@@ -1,3 +1,5 @@
+/* CategoryRail, SectionRail, CategoryHead and CountRoll. */
+
 @property --rail-pick { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --rail-below-nav { syntax: "<length>"; inherits: false; initial-value: 82px; }
 @property --rail-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
@@ -199,5 +201,17 @@ body:has(.rail-dock) { overflow-x: clip; }
 }
 [data-theme="light"] .rail-dock[data-stuck] > .rail { box-shadow: inset 0 1px 0 var(--glass-hi), 0 22px 36px -22px rgb(20 18 24 / 0.4); }
 
+/* ── Headings and counts in words ───────────────────────────────── */
+.cat-head { display: flex; flex-direction: column; gap: 8px; }
+.cat-head-marks { margin-bottom: 12px; height: 14px; }
+.cat-head-marks > i { opacity: 1; transform: none; }
+.cat-head-marks > i[data-off] { opacity: 0.2; transform: scaleY(0.4); }
+.cat-head-title { font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: rgb(var(--ink-1-c)); }
+.cat-head-count { margin-left: 0.42em; font-weight: 400; color: color-mix(in srgb, rgb(var(--ink-3-c)) 60%, rgb(var(--ink-2-c))); }
+.cat-head-about { font-size: 15px; line-height: 1.6; color: rgb(var(--ink-2-c)); }
+@media (min-width: 640px) {
+  .cat-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 40px; }
+  .cat-head-about { max-width: 64ch; padding-bottom: 2px; text-align: right; text-wrap: balance; }
+}
 .count-line { font-size: 14px; line-height: 20px; color: rgb(var(--ink-2-c)); }
 .count-line .roll { font-weight: 600; color: rgb(var(--ink-1-c)); }
