@@ -16,6 +16,8 @@
 // under `arcade.temple.upgrades` (JSON).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Check, Circle } from 'lucide-react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -430,39 +432,27 @@ export default function TempleRunner() {
   }
 
   const overlay = status === 'over' && gameOver ? (
-    <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-auto">
-      <div className="bg-slate-900/95 border border-white/15 rounded-2xl px-6 py-5 text-center max-w-md w-full">
-        <div className="text-ink-1/70 text-xs uppercase tracking-widest mb-1">You {gameOver.cause}</div>
-        <div className="text-ink-1 text-3xl font-bold mb-1">{gameOver.score}m</div>
-        <div className="text-ink-1/60 text-xs mb-3">Best: {best}m · {gameOver.coins} coins · {gameOver.gems} gems</div>
-
-        <div className="text-left text-ink-1/80 text-sm mb-4">
-          <div className="text-ink-1/50 text-[10px] uppercase tracking-widest mb-2">Missions this run</div>
-          <ul className="space-y-1">
-            {missions.map((mi) => (
-              <li key={mi.id} className="flex items-center justify-between text-xs">
-                <span className={mi.done ? 'text-emerald-300' : 'text-ink-1/60'}>
-                  {mi.done ? '✓' : '·'} {mi.label}
-                </span>
-                <span className="text-ink-1/40 tabular-nums">
-                  {Math.min(mi.target, Math.floor(mi.progress))}/{mi.target}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {(upgrades.gems || 0) > 0 && (
-            <div className="text-[10px] text-fuchsia-300 mt-3">
-              Permanent: +{Math.round(((upgrades.speedBonus || 0) * 100))}% speed · {upgrades.gems || 0} missions completed
-            </div>
-          )}
-        </div>
-
-        <button type="button" onClick={reset}
-          className="px-4 py-2 rounded-lg font-semibold bg-gradient-to-r from-amber-400 to-rose-500 text-slate-900 hover:brightness-110 transition">
-          Run again
-        </button>
-      </div>
-    </div>
+    <GameOverlay
+      title={`You ${gameOver.cause}`}
+      text={`${gameOver.coins} coins and ${gameOver.gems} gems`}
+      stats={[['Distance', `${gameOver.score.toLocaleString()} m`], ['Best', `${best.toLocaleString()} m`]]}
+      action="Run again" onAction={reset}
+    >
+      <ul className="w-full max-w-xs space-y-1.5 text-left text-sm">
+        {missions.map((mi) => (
+          <li key={mi.id} className="flex items-center gap-2 text-ink-2">
+            {mi.done ? <Check size={16} className="shrink-0 text-emerald-300" aria-label="Done" /> : <Circle size={16} className="shrink-0 text-ink-3" aria-hidden="true" />}
+            <span className={mi.done ? 'text-emerald-300' : ''}>{mi.label}</span>
+            <span className="ml-auto tabular-nums">{Math.min(mi.target, Math.floor(mi.progress))}/{mi.target}</span>
+          </li>
+        ))}
+      </ul>
+      {(upgrades.gems || 0) > 0 && (
+        <p className="text-sm text-ink-2">
+          {upgrades.gems} missions done so far: you run {Math.round((upgrades.speedBonus || 0) * 100)}% faster for good.
+        </p>
+      )}
+    </GameOverlay>
   ) : null
 
   return (
