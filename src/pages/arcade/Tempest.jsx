@@ -534,12 +534,6 @@ export default function Tempest() {
       }
       ctx.globalAlpha = 1
 
-      // HUD overlay: superzappers count
-      ctx.font = 'bold 12px monospace'
-      ctx.textAlign = 'left'
-      ctx.fillStyle = '#37e0ff'
-      ctx.fillText(`SUPERZAP × ${s.superzaps}`, 16, 22)
-
       if (s.startCountdown > 0) {
         ctx.font = 'bold 22px monospace'
         ctx.fillStyle = '#ffe066'
