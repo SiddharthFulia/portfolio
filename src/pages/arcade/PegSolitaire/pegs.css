@@ -1,6 +1,5 @@
 /* Peg Solitaire: glass marbles in a dark dish, coloured like a sunset. */
-.pegs { display: block; width: min(100%, 320px); aspect-ratio: 1; margin-inline: auto; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-@media (min-width: 640px) { .pegs { width: min(100%, 520px, 60vh); } }
+.pegs { display: block; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); border-radius: 50%; box-shadow: 0 30px 60px -34px #000; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .pegs .dish-rim { fill: none; stroke: rgb(255 255 255 / 0.09); stroke-width: 0.05; }
 .pegs .hole { outline: none; }
 .pegs .cup { fill: url(#peg-cup); stroke: rgb(255 255 255 / 0.07); stroke-width: 0.025; }
