@@ -28,6 +28,7 @@ import NewBest from '../../components/arcade/NewBest'
 import { Button } from '../../components/ui'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import './wordle.css'
 import { ANSWERS, VALID_GUESSES, VALID_GUESS_COUNT } from './wordleWords'
 
 const RULES = [
@@ -359,31 +360,15 @@ export default function Wordle() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <div className="flex flex-col items-center gap-2 px-1 py-2 sm:gap-3 sm:p-5">
-        {/* What a guess was refused for. The line has its own place, so it never
-            covers a button or a letter. */}
-        <p role="status" className="grid h-8 place-items-center text-center text-sm text-ink-2">
-          {flash ? <span key={flash.id} className="wordle-flash rounded-full bg-ink-1 px-4 py-1.5 font-semibold text-bg">{flash.text}</span>
-            : history.length === 0 && status === 'playing' ? `Guess the five-letter word in ${ROWS} tries.` : null}
-        </p>
-
-        {/* Board */}
-        <div
-          className="relative"
-          style={{
-            // On a phone the tiles give way so that board and keys fit one screen,
-            // and five of them always fit its width.
-            '--tile': `min(clamp(38px, calc((100svh - 545px) / ${ROWS}), 56px), calc((100vw - 90px) / 5))`,
-            animation: shake ? 'wordle-shake 400ms cubic-bezier(.36,.07,.19,.97)' : undefined,
-          }}
-        >
-          <div className="grid gap-1.5">
+      <div className="stage-row wd">
+        <div className="stage-board">
+          <div className={`wd-board ${shake ? 'wd-shake' : ''}`} style={{ '--rows': ROWS }}>
             {Array.from({ length: ROWS }).map((_, r) => {
               const hist = history[r]
               const inputRow = r === history.length && status === 'playing'
               const flipping = flippingRow === r
               return (
-                <div key={r} className="flex gap-1.5">
+                <div key={r} className="wd-row">
                   {Array.from({ length: COLS }).map((_, c) => {
                     let letter = ''
                     let mark = null
@@ -406,74 +391,60 @@ export default function Wordle() {
           </div>
         </div>
 
-        {over ? (
-          <div className="mt-3 flex flex-col items-center gap-3 px-3 text-center">
-            <NewBest row />
-            <div role="status">
-              <h2 className={`font-poppins text-3xl font-black ${status === 'won' ? 'text-grad' : 'text-ink-1'}`}>{status === 'won' ? `Got it in ${history.length}` : answer.toUpperCase()}</h2>
-              <p className="mt-1 text-ink-2">{status === 'won' ? `${streak} in a row` : 'was the word. Your streak starts again.'}</p>
+        <div className="stage-side wd-side">
+          {over ? (
+            <div className="flex flex-col items-center gap-3 px-3 py-2 text-center">
+              <NewBest row />
+              <div role="status">
+                <h2 className={`font-poppins text-3xl font-black ${status === 'won' ? 'text-grad' : 'text-ink-1'}`}>{status === 'won' ? `Got it in ${history.length}` : answer.toUpperCase()}</h2>
+                <p className="mt-1 text-ink-2">{status === 'won' ? `${streak} in a row` : 'was the word. Your streak starts again.'}</p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button variant="primary" size="large" className="!min-h-[48px] min-w-[10rem] !font-bold" onClick={reset}>New word</Button>
+                <Button size="large" className="!min-h-[48px]" onClick={doShare}>{copied ? 'Copied' : 'Share result'}</Button>
+              </div>
             </div>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button variant="primary" size="large" className="!min-h-[48px] min-w-[10rem] !font-bold" onClick={reset}>New word</Button>
-              <Button size="large" className="!min-h-[48px]" onClick={doShare}>{copied ? 'Copied' : 'Share result'}</Button>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* The keys touch each other: the gaps between them are drawn inside
-                the buttons, so there is no spot that does nothing. */}
-            <div className="mt-1 flex w-full max-w-lg touch-manipulation flex-col sm:mt-2">
-              {KEYBOARD_ROWS.map((row, i) => (
-                <div key={i} className="flex justify-center">
-                  {row.map((k) => (
-                    <Key
-                      key={k}
-                      label={k}
-                      onPress={() => {
-                        if (k === 'ENTER') submit()
-                        else if (k === 'BACK') backspace()
-                        else type(k)
-                      }}
-                      state={kbdState[k]}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
-              <Button className="!min-h-[44px]" variant={hardMode ? 'tonal' : 'secondary'} onClick={() => setHardMode((v) => !v)} disabled={history.length > 0} aria-pressed={hardMode} title={history.length > 0 ? 'Only before the first guess' : undefined}>
-                Hard mode: {hardMode ? 'on' : 'off'}
-              </Button>
-              <Button className="!min-h-[44px]" onClick={giveUp} disabled={flippingRow >= 0}>Give up</Button>
-            </div>
-          </>
-        )}
+          ) : (
+            <>
+              {/* What a guess was refused for. The line has its own place, so it
+                  never covers a button or a letter. */}
+              <p role="status" className="wd-say">
+                {flash ? <span key={flash.id} className="wd-flash">{flash.text}</span>
+                  : history.length === 0 && status === 'playing' ? `Guess the five-letter word in ${ROWS} tries.` : null}
+              </p>
+              {/* The keys touch each other: the gaps between them are drawn inside
+                  the buttons, so there is no spot that does nothing. */}
+              <div className="touch-manipulation">
+                {KEYBOARD_ROWS.map((row, i) => (
+                  <div key={i} className="flex justify-center" style={i === 1 ? { paddingInline: '5%' } : undefined}>
+                    {row.map((k) => (
+                      <Key
+                        key={k}
+                        label={k}
+                        onPress={() => {
+                          if (k === 'ENTER') submit()
+                          else if (k === 'BACK') backspace()
+                          else type(k)
+                        }}
+                        state={kbdState[k]}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button className="!min-h-[44px]" variant={hardMode ? 'tonal' : 'secondary'} onClick={() => setHardMode((v) => !v)} disabled={history.length > 0} aria-pressed={hardMode} title={history.length > 0 ? 'Only before the first guess' : undefined}>
+                  Hard mode: {hardMode ? 'on' : 'off'}
+                </Button>
+                <Button className="!min-h-[44px]" onClick={giveUp} disabled={flippingRow >= 0}>Give up</Button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {confetti && <WordleConfetti onDone={() => setConfetti(false)} />}
 
-      <style>{`
-        @keyframes wordle-shake {
-          10%, 90%  { transform: translate3d(-1px, 0, 0); }
-          20%, 80%  { transform: translate3d(2px, 0, 0); }
-          30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
-          40%, 60%      { transform: translate3d(4px, 0, 0); }
-        }
-        .wordle-flash { animation: wordle-flash 1.8s ease-out forwards; }
-        @keyframes wordle-flash {
-          0%   { opacity: 0; transform: translateY(6px); }
-          8%   { opacity: 1; transform: none; }
-          85%  { opacity: 1; }
-          100% { opacity: 0; }
-        }
-        @media (prefers-reduced-motion: reduce) { .wordle-flash { animation: none; } }
-        @keyframes wordle-pop {
-          0%   { transform: scale(.85); }
-          40%  { transform: scale(1.08); }
-          100% { transform: scale(1); }
-        }
-      `}</style>
     </GameShell>
   )
 }
@@ -487,58 +458,12 @@ const MARK_COLORS = {
 const MARK_WORDS = { g: 'right spot', y: 'wrong spot', x: 'not in the word' }
 
 function Tile({ letter, mark, flipping, delay, typing }) {
-  const { bg, ink } = MARK_COLORS[mark] || { bg: 'transparent', ink: '#fff' }
+  const { bg, ink } = MARK_COLORS[mark] || {}
   return (
-    <div
-      role="img"
-      aria-label={letter ? `${letter}${mark ? `, ${MARK_WORDS[mark]}` : ''}` : 'empty'}
-      style={{
-        width: 'var(--tile)', height: 'var(--tile)',
-        perspective: 600,
-      }}
-    >
-      <div
-        style={{
-          width: '100%', height: '100%',
-          transformStyle: 'preserve-3d',
-          transition: flipping ? `transform ${FLIP_MS}ms ease-in-out ${delay}ms` : undefined,
-          transform: mark ? 'rotateX(180deg)' : 'rotateX(0deg)',
-          position: 'relative',
-        }}
-      >
-        {/* Front (empty / typing) */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'transparent',
-            border: `2px solid ${letter ? '#6b7280' : '#374151'}`,
-            borderRadius: 4,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 'calc(var(--tile) * 0.53)', fontWeight: 800, color: '#fff', textTransform: 'uppercase',
-            backfaceVisibility: 'hidden',
-            animation: typing ? 'wordle-pop 140ms ease-out' : undefined,
-          }}
-        >
-          {letter}
-        </div>
-        {/* Back (revealed) */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: bg,
-            border: `2px solid ${bg}`,
-            borderRadius: 4,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 'calc(var(--tile) * 0.53)', fontWeight: 800, color: ink, textTransform: 'uppercase',
-            transform: 'rotateX(180deg)',
-            backfaceVisibility: 'hidden',
-            boxShadow: mark ? `0 4px 12px -6px ${bg}` : undefined,
-          }}
-        >
-          {letter}
-        </div>
+    <div className="wd-tile" role="img" aria-label={letter ? `${letter}${mark ? `, ${MARK_WORDS[mark]}` : ''}` : 'empty'}>
+      <div className="wd-turn" data-done={mark ? true : undefined} style={{ transition: flipping ? `transform ${FLIP_MS}ms ease-in-out ${delay}ms` : undefined }}>
+        <div className={`wd-face ${typing ? 'wd-type' : ''}`} data-full={letter ? true : undefined}>{letter}</div>
+        <div className="wd-face wd-back" style={{ background: bg, color: ink }}>{letter}</div>
       </div>
     </div>
   )
@@ -547,21 +472,16 @@ function Tile({ letter, mark, flipping, delay, typing }) {
 function Key({ label, onPress, state }) {
   const wide = label === 'ENTER' || label === 'BACK'
   // A letter that is out steps back; every other key stays bright.
-  const { bg, ink: fg } = state === 'x' ? { bg: '#1d212b', ink: '#8b93a5' } : MARK_COLORS[state] || { bg: '#565b6b', ink: '#fff' }
+  const { bg, ink } = state === 'x' ? { bg: '#1d212b', ink: '#8b93a5' } : MARK_COLORS[state] || { bg: '#565b6b', ink: '#fff' }
   return (
     <button
       type="button"
+      className="wd-key"
+      data-wide={wide || undefined}
       aria-label={label === 'BACK' ? 'Delete letter' : label === 'ENTER' ? 'Enter' : `${label}${state ? `, ${MARK_WORDS[state]}` : ''}`}
       onClick={onPress}
-      className="group/key min-w-0 select-none p-[2px] pb-1.5 sm:p-[3px] sm:pb-1.5"
-      style={{ flex: wide ? '1.55 1 0' : '1 1 0', maxWidth: wide ? 84 : 52 }}
     >
-      <span
-        className={`flex h-[52px] items-center justify-center rounded-md font-bold transition-transform group-active/key:scale-95 motion-reduce:transition-none ${wide ? 'text-xs' : 'text-lg uppercase sm:text-base'}`}
-        style={{ background: bg, color: fg, border: '1px solid rgba(255,255,255,0.06)', boxShadow: 'inset 0 -2px 0 rgba(0,0,0,0.25)' }}
-      >
-        {label === 'BACK' ? <Delete size={20} aria-hidden="true" /> : label === 'ENTER' ? 'Enter' : label}
-      </span>
+      <span style={{ background: bg, color: ink }}>{label === 'BACK' ? <Delete size={22} aria-hidden="true" /> : label === 'ENTER' ? 'Enter' : label}</span>
     </button>
   )
 }
