@@ -21,15 +21,18 @@
 // Difficulty controls: number of pieces the AI evaluates ("greed"),
 // with higher difficulties simulating a shallow 2-ply look-ahead.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import BoardTable, { BoardTools, DISCS, RailSet } from '../../components/arcade/BoardTable'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
+import glide, { GLIDE_MS } from '../../components/arcade/glide'
+import useLater from '../../components/arcade/useLater'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
 import { nearestHole } from './chinese-checkers/nearest'
+import './chinese-checkers.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Race all 10 of your pieces from your starting triangle to the opposite triangle across the board. First side to fill their target triangle wins.' },
@@ -320,7 +323,33 @@ const VIEW = { x: -271, y: -312, w: 542, h: 624 }
 const HIT_R = 19 // half the distance between two holes: the largest circles that never overlap
 // Hops move two nodes at a time, so a piece can only ever jump between nodes
 // of the same tint.
-const HEX_TINTS = ['rgba(251,191,36,0.4)', 'rgba(52,211,153,0.4)', 'rgba(167,139,250,0.45)', 'rgba(148,163,184,0.45)']
+const HEX_TINTS = ['#fbbf24', '#34d399', '#c4b1ff', '#e2e8f0']
+
+function Marble({ i, side, move, picked }) {
+  const ref = useRef(null)
+  const { screenX: x, screenY: y } = BOARD.nodes[i]
+  // The piece that has just moved comes the way it went, hop by hop.
+  useLayoutEffect(() => {
+    if (!move) return
+    const way = move.path.slice(0, -1).map((n) => [BOARD.nodes[n].screenX - x, BOARD.nodes[n].screenY - y])
+    const jumped = Math.hypot(...way[way.length - 1]) > 50 // two holes, not one
+    glide(ref.current, way, { unit: 'px', lift: jumped })
+  }, [move, x, y])
+  return (
+    <g ref={ref} className="cc-marble">
+      <ellipse cx={x + 1} cy={y + 3.6} rx="14" ry="13.4" fill="rgb(0 0 0 / 0.42)" />
+      <circle cx={x} cy={y} r="14" fill={side === HUMAN ? 'url(#ccHuman)' : 'url(#ccAI)'} />
+      <ellipse cx={x - 4} cy={y - 5.6} rx="4.6" ry="3" fill="white" opacity="0.6" transform={`rotate(-28 ${x - 4} ${y - 5.6})`} />
+      {picked && <circle cx={x} cy={y} r="16.5" fill="none" stroke="#ffd66b" strokeWidth="2.6" />}
+    </g>
+  )
+}
+
+/* How much of the triangle is filled: ten holes, one per piece. */
+const homeTray = (n, disc, label) => ({
+  label: `${n} of 10 ${label}`,
+  discs: Array.from({ length: 10 }, (_, i) => <i key={i} className="disc" data-empty={i >= n || undefined} style={disc} />),
+})
 
 export default function ChineseCheckers() {
   const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('chinese-checkers', 'Medium', MODES))
@@ -337,7 +366,6 @@ export default function ChineseCheckers() {
   const [aiThinking, setAiThinking] = useState(false)
   const [soundOn, setSoundOn] = useState(true)
   const [vsAI, setVsAI] = useState(true)
-  const still = useReducedMotion()
   const sfxRef = useRef(getSfx())
 
   // Compute reachable set for the currently selected piece.
@@ -400,13 +428,14 @@ export default function ChineseCheckers() {
     if (!vsAI || state.winner) return
     if (state.turn !== AI) return
     setAiThinking(true)
+    // Your piece arrives first, however many hops it takes.
     const t = setTimeout(() => {
       const pick = pickAiMove(state, AI, depth, Boolean(shellCfg.chainStyle))
       if (!pick) { setAiThinking(false); return }
       if (soundOn) sfxRef.current[pick.move.isJump ? 'hit' : 'pop']()
       setState((s) => applyMove(s, pick.from, pick.move.to, pick.move.path))
       setAiThinking(false)
-    }, 120)
+    }, 120 + GLIDE_MS * ((state.lastMove?.path.length ?? 1) - 1))
     return () => clearTimeout(t)
   }, [state, depth, vsAI, soundOn, shellCfg.chainStyle])
 
@@ -416,7 +445,8 @@ export default function ChineseCheckers() {
   const humanProgress = BOARD.topTriangle.reduce((n, i) => n + (state.board[i] === HUMAN ? 1 : 0), 0)
   const aiProgress    = BOARD.bottomTriangle.reduce((n, i) => n + (state.board[i] === AI ? 1 : 0), 0)
 
-  const overlay = state.winner ? (
+  const ended = useLater(Boolean(state.winner), 1400)
+  const overlay = ended ? (
     <GameOverlay
       won={state.winner === 'human' || !vsAI}
       title={vsAI ? (state.winner === 'human' ? 'You win' : 'The AI wins') : (state.winner === 'human' ? 'Blue wins' : 'Red wins')}
@@ -425,7 +455,15 @@ export default function ChineseCheckers() {
     />
   ) : null
 
-  const difficultyLabel = depth === 1 ? 'Easy' : depth === 2 ? 'Medium' : depth === 3 ? 'Hard' : 'Master'
+  const blueNow = state.turn === HUMAN && !state.winner
+  const picks = state.selected >= 0 ? 'Pick where it goes' : 'Your move'
+  const players = (
+    <>
+      <Button variant={vsAI ? 'tonal' : 'secondary'} aria-pressed={vsAI} onClick={() => { setVsAI(true); resetGame() }}>vs AI</Button>
+      <Button variant={!vsAI ? 'tonal' : 'secondary'} aria-pressed={!vsAI} onClick={() => { setVsAI(false); resetGame() }}>2 players</Button>
+    </>
+  )
+  const again = <Button onClick={resetGame}>New game</Button>
 
   return (
     <GameShell
@@ -441,6 +479,7 @@ export default function ChineseCheckers() {
       onSoundToggle={() => setSoundOn((s) => !s)}
       onRestart={resetGame}
       overlay={overlay}
+      ownEndScreen
       extraStats={
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-start">
@@ -450,7 +489,7 @@ export default function ChineseCheckers() {
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
             <span className={`text-sm font-bold ${state.turn === HUMAN ? 'text-cyan-300' : 'text-rose-300'}`}>
-              {aiThinking ? 'AI thinking…' : state.turn === HUMAN ? (vsAI ? 'Your turn' : 'Blue turn') : (vsAI ? 'AI turn' : 'Red turn')}
+              {state.turn === HUMAN ? (vsAI ? 'You' : 'Blue') : (vsAI ? 'AI' : 'Red')}
             </span>
           </div>
         </div>
@@ -467,37 +506,21 @@ export default function ChineseCheckers() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
+      mobile={<BoardTools at="board" cols={3}>{again}{players}</BoardTools>}
       footer={
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
-            <div>
-              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· {depth === 1 ? 'takes a good move without looking further' : `weighs your best answer to its ${6 * (depth - 1)} best moves`}</span></p>
-            </div>
-            <div className="flex items-center gap-2">
-              <Button variant={vsAI ? 'primary' : 'ghost'} size="small" onClick={() => { setVsAI(true); resetGame() }}>
-                vs AI
-              </Button>
-              <Button variant={!vsAI ? 'primary' : 'ghost'} size="small" onClick={() => { setVsAI(false); resetGame() }}>
-                2 Player
-              </Button>
-            </div>
-            <Button variant="primary" onClick={resetGame}>New game</Button>
-          </div>
-          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
-            Move one step to an empty hole next to you, or jump over any piece, as often as you can in one turn. First side to fill the opposite triangle wins.
-          </p>
-        </div>
+        <>
+          <BoardTools at="rail" cols={1}>{again}</BoardTools>
+          <div className="max-lg:hidden"><RailSet label="Players">{players}</RailSet></div>
+        </>
       }
     >
-      <div
-        className="relative w-full flex items-center justify-center p-0.5 sm:p-5 select-none"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 30%, rgba(139,69,19,0.15), transparent 60%), linear-gradient(180deg, #170a03 0%, #080402 100%)',
-          minHeight: 400,
-        }}
+      <BoardTable
+        look="radial-gradient(75% 60% at 50% 0%, rgb(255 180 100 / 0.16), transparent 75%), linear-gradient(#20110a, #0c0503)"
+        theirs={{ name: vsAI ? 'AI' : 'Red', disc: DISCS.red, active: !blueNow && !state.winner, note: aiThinking ? 'Thinking…' : !vsAI && !blueNow && !state.winner ? picks : `${aiProgress} of 10 home`, tray: homeTray(aiProgress, DISCS.red, 'home') }}
+        mine={{ name: vsAI ? 'You' : 'Blue', disc: DISCS.blue, active: blueNow, note: blueNow ? picks : `${humanProgress} of 10 home`, tray: homeTray(humanProgress, DISCS.blue, 'home') }}
       >
         <svg
+          data-board
           viewBox={`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`}
           style={fitBoard(VIEW.w, VIEW.h)}
           className="cc-board touch-manipulation"
@@ -505,36 +528,35 @@ export default function ChineseCheckers() {
           role="group"
           aria-label="Star board"
         >
-          <style>{`
-            .cc-board [role=button]:focus { outline: none; }
-            .cc-board .cc-focus { opacity: 0; }
-            .cc-board [role=button]:focus-visible .cc-focus { opacity: 1; }
-          `}</style>
           <defs>
-            <radialGradient id="ccHuman" cx="0.4" cy="0.35" r="0.7">
-              <stop offset="0%" stopColor="#bfdbfe" />
-              <stop offset="45%" stopColor="#3b82f6" />
-              <stop offset="100%" stopColor="#1e3a8a" />
+            <radialGradient id="ccHuman" cx="0.36" cy="0.28" r="0.8">
+              <stop offset="0%" stopColor="#c3dcff" />
+              <stop offset="45%" stopColor="#3f86f4" />
+              <stop offset="100%" stopColor="#18357f" />
             </radialGradient>
-            <radialGradient id="ccAI" cx="0.4" cy="0.35" r="0.7">
-              <stop offset="0%" stopColor="#fecaca" />
-              <stop offset="45%" stopColor="#f43f5e" />
-              <stop offset="100%" stopColor="#7f1d1d" />
+            <radialGradient id="ccAI" cx="0.36" cy="0.28" r="0.8">
+              <stop offset="0%" stopColor="#ffb0ba" />
+              <stop offset="45%" stopColor="#e2364f" />
+              <stop offset="100%" stopColor="#7d0f24" />
             </radialGradient>
             <linearGradient id="ccWood" x1="0" y1="0" x2="0.4" y2="1">
-              <stop offset="0%" stopColor="#4a2a12" />
-              <stop offset="55%" stopColor="#33190a" />
-              <stop offset="100%" stopColor="#1f0e05" />
+              <stop offset="0%" stopColor="#a56a38" />
+              <stop offset="55%" stopColor="#7d481f" />
+              <stop offset="100%" stopColor="#553011" />
             </linearGradient>
-            <filter id="ccGlow">
-              <feGaussianBlur stdDeviation="2" result="b" />
-              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
+            <pattern id="ccGrain" width="150" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(-3)">
+              <path d="M0 3 C40 1 80 6 150 3 M0 10 C50 12 100 8 150 10" fill="none" stroke="#2e1604" strokeOpacity="0.25" strokeWidth="1.2" />
+            </pattern>
+            <radialGradient id="ccHole" cx="0.5" cy="0.35" r="0.65">
+              <stop offset="0%" stopColor="#1c0b02" />
+              <stop offset="100%" stopColor="#3a1c08" />
+            </radialGradient>
           </defs>
 
           {/* The wooden star, with a lighter inner edge */}
-          <polygon points={STAR} fill="url(#ccWood)" stroke="rgba(255, 214, 160, 0.4)" strokeWidth="3" strokeLinejoin="round" />
-          <polygon points={STAR} transform="scale(0.968)" fill="none" stroke="rgba(255, 214, 160, 0.12)" strokeWidth="1.5" strokeLinejoin="round" />
+          <polygon points={STAR} fill="url(#ccWood)" stroke="#e0a968" strokeOpacity="0.8" strokeWidth="3" strokeLinejoin="round" />
+          <polygon points={STAR} fill="url(#ccGrain)" />
+          <polygon points={STAR} transform="scale(0.968)" fill="none" stroke="rgb(40 18 4 / 0.55)" strokeWidth="2" strokeLinejoin="round" />
 
           {/* Adjacency lines (subtle) */}
           {BOARD.nodes.map((n, i) => (
@@ -546,8 +568,8 @@ export default function ChineseCheckers() {
                   key={`e-${i}-${j}`}
                   x1={n.screenX} y1={n.screenY}
                   x2={m.screenX} y2={m.screenY}
-                  stroke="rgba(255, 220, 160, 0.08)"
-                  strokeWidth="1"
+                  stroke="rgb(40 18 4 / 0.35)"
+                  strokeWidth="1.4"
                 />
               )
             })
@@ -558,7 +580,6 @@ export default function ChineseCheckers() {
             const v = state.board[i]
             const isSelected = state.selected === i
             const isReachable = reachableMap.has(i)
-            const isLast = state.lastMove?.from === i || state.lastMove?.to === i
             const inHome = BOARD.topTriangle.includes(i) || BOARD.bottomTriangle.includes(i)
             const usable = !state.winner && !aiThinking && (v === (vsAI ? HUMAN : state.turn) || isReachable)
             const label = v === EMPTY ? `Hole ${i + 1}${isReachable ? (reachableMap.get(i).isJump ? ', jump here' : ', step here') : ''}` : `${v === HUMAN ? 'Blue' : 'Red'} piece ${i + 1}${isSelected ? ', picked' : ''}`
@@ -573,54 +594,28 @@ export default function ChineseCheckers() {
                 style={{ cursor: usable ? 'pointer' : 'default' }}
               >
                 <circle cx={n.screenX} cy={n.screenY} r={HIT_R} fill="transparent" />
-                <circle className="cc-focus" cx={n.screenX} cy={n.screenY} r="15" fill="none" stroke="#fbbf24" strokeWidth="2.5" />
-                {/* Base hole */}
+                <circle className="cc-focus" cx={n.screenX} cy={n.screenY} r="17.5" fill="none" stroke="#fbbf24" strokeWidth="2.5" />
                 <circle
                   cx={n.screenX} cy={n.screenY}
-                  r="8"
-                  fill={inHome
-                    ? (BOARD.topTriangle.includes(i) ? 'rgba(244, 63, 94, 0.28)' : 'rgba(59, 130, 246, 0.28)')
-                    : shellCfg.hexColorMode ? HEX_TINTS[((n.x & 1) << 1) | (n.y & 1)] : 'rgba(0,0,0,0.35)'}
-                  stroke="rgba(255,230,200,0.25)"
-                  strokeWidth="1"
+                  r="9"
+                  fill="url(#ccHole)"
+                  stroke={BOARD.topTriangle.includes(i) ? '#ff9aa9' : BOARD.bottomTriangle.includes(i) ? '#9cc4ff' : shellCfg.hexColorMode ? HEX_TINTS[((n.x & 1) << 1) | (n.y & 1)] : 'rgb(255 214 160 / 0.35)'}
+                  strokeWidth={shellCfg.hexColorMode || inHome ? 2 : 1.2}
                 />
-                {/* Piece */}
-                {v !== EMPTY && (
-                  <>
-                    <circle
-                      cx={n.screenX} cy={n.screenY}
-                      r="12.5"
-                      fill={v === HUMAN ? 'url(#ccHuman)' : 'url(#ccAI)'}
-                      stroke={isSelected ? '#fbbf24' : isLast ? '#fbbf24' : 'transparent'}
-                      strokeWidth={isSelected ? 2 : isLast ? 1.5 : 0}
-                      filter={isSelected ? 'url(#ccGlow)' : undefined}
-                      style={{ filter: isSelected ? 'drop-shadow(0 0 3px #fbbf24)' : 'drop-shadow(0 1px 2px rgba(0,0,0,0.5))' }}
-                    />
-                    <circle
-                      cx={n.screenX - 3.8} cy={n.screenY - 4}
-                      r="2.6"
-                      fill="white" opacity="0.4"
-                    />
-                  </>
-                )}
-                {/* Reachable-target indicator */}
-                {isReachable && (
-                  <motion.circle
-                    cx={n.screenX} cy={n.screenY}
-                    r="13"
-                    fill="none"
-                    stroke={reachableMap.get(i)?.isJump ? '#a78bfa' : '#34d399'}
-                    strokeWidth="2"
-                    initial={false}
-                    animate={still ? { opacity: 1, r: 13 } : { opacity: [0.4, 1, 0.4], r: [10, 14, 10] }}
-                    transition={still ? { duration: 0 } : { duration: 1.2, repeat: Infinity }}
-                  />
-                )}
+                {state.lastMove?.from === i && <circle cx={n.screenX} cy={n.screenY} r="4" fill="#ffd66b" opacity="0.8" />}
+                {isReachable && <circle cx={n.screenX} cy={n.screenY} r="12" className="cc-to" data-jump={reachableMap.get(i).isJump || undefined} />}
               </g>
             )
           })}
+
+          {/* The pieces, over all holes: one on its way crosses them */}
+          <g pointerEvents="none">
+            {Array.from(state.board).map((v, i) => (v === EMPTY ? null : (
+              <Marble key={`${i}-${v}`} i={i} side={v} move={state.lastMove?.to === i ? state.lastMove : null} picked={state.selected === i} />
+            )))}
+          </g>
         </svg>
-      </div>
+      </BoardTable>
     </GameShell>
   )
 }
