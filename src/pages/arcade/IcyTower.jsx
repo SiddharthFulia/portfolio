@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -396,6 +397,7 @@ export default function IcyTower() {
         ref={canvasRef}
         style={{ ...fitBoard(5, 8), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint title="Wall-jump to climb" text="Jump from wall to wall for combos. The fire is right behind you." tap="Tap the top to jump, a side to move" keys="Press Space to jump" />}
     </GameShell>
   )
 }
@@ -492,18 +494,6 @@ function draw(ctx, canvas, s, status, reduced) {
   ctx.lineWidth = 3
   ctx.strokeText(`Floor ${s.floor}`, 44, 30)
   ctx.fillText(`Floor ${s.floor}`, 44, 30)
-
-  if (status === 'ready') {
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'
-    ctx.fillRect(WALL_W + 8, LOGICAL_H / 2 - 60, LOGICAL_W - 2 * WALL_W - 16, 120)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#fff'
-    ctx.font = 'bold 22px system-ui, sans-serif'
-    ctx.fillText('Wall-jump to climb', LOGICAL_W / 2, LOGICAL_H / 2 - 10)
-    ctx.font = '13px system-ui, sans-serif'
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'
-    ctx.fillText('Space to jump. Chain both walls for combos. Fire chases.', LOGICAL_W / 2, LOGICAL_H / 2 + 18)
-  }
 
   ctx.restore()
 }
