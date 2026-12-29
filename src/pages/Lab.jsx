@@ -7,6 +7,7 @@ import GlassCard from '../components/redesign/ui/GlassCard'
 import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CountUp from '../components/redesign/ui/CountUp'
+import { Arrive } from '../components/redesign/motion'
 import LabCluster from '../components/effects/momentum/LabCluster'
 
 /* ─────────────────────────────────────────────────────────────────
@@ -147,7 +148,7 @@ const DemoFrame = ({ demo, onClose }) => {
   const Customizer = CUSTOMIZERS[demo.id]
   const cat = CATEGORIES.find(c => c.id === demo.cat)
   return (
-    <div className='rounded-card overflow-hidden border border-line bg-surface-1'>
+    <div className='mo-unfold rounded-card overflow-hidden border border-line bg-surface-1'>
       <div className='flex flex-wrap items-center gap-2 px-5 py-3 bg-surface-2 border-b border-line'>
         <span className='text-ink-1 font-semibold text-sm'>{demo.title}</span>
         <span className='inline-flex items-center gap-1.5 text-caption font-mono px-2 py-0.5 rounded-full border border-line text-ink-2'>
@@ -295,13 +296,14 @@ const Lab = () => {
               <div className='block text-xs font-semibold text-ink-2 mb-1.5'>
                 Category
               </div>
-              <div className='flex flex-wrap gap-2'>
+              <div data-mo-tabs className='flex flex-wrap gap-2'>
                 {[{ id: 'all', label: 'All' }, ...CATEGORIES].map(c => {
                   const isActive = activeCat === c.id
                   return (
                     <button
                       key={c.id}
                       type='button'
+                      aria-pressed={isActive}
                       onClick={() => setActiveCat(c.id)}
                       className={`inline-flex min-h-[44px] items-center gap-1.5 px-4 rounded-full text-xs font-semibold border transition-colors ${
                         isActive
@@ -331,7 +333,7 @@ const Lab = () => {
       {/* ── Grid ── */}
       <div className='cv-auto-lg mx-auto max-w-container px-6 pb-10'>
         {filtered.length === 0 ? (
-          <div className='text-center py-16 rounded-card border border-line bg-surface-1 mt-6 p-8'>
+          <div className='mo-rise text-center py-16 rounded-card border border-line bg-surface-1 mt-6 p-8'>
             <p className='text-ink-1 font-semibold mb-1'>Nothing matches those filters</p>
             <p className='text-ink-3 text-sm mb-5'>Try a different category, or clear the search.</p>
             <button
@@ -343,12 +345,13 @@ const Lab = () => {
             </button>
           </div>
         ) : (
+          <Arrive watch={filtered}>
           <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'>
-            {filtered.map((d, i) => {
+            {filtered.map((d) => {
               const cat = CATEGORIES.find(c => c.id === d.cat)
               const isOpen = openId === d.id
               return (
-                <Reveal key={d.id} delay={(i % 3) * 0.06} className='h-full'>
+                <div key={d.id} className='h-full'>
                   <GlassCard
                     as='button'
                     type='button'
@@ -396,10 +399,11 @@ const Lab = () => {
                       </div>
                     </div>
                   </GlassCard>
-                </Reveal>
+                </div>
               )
             })}
           </div>
+          </Arrive>
         )}
 
         {/* Cross-link to DSA tutorials — used to live here as a category */}
@@ -440,7 +444,7 @@ const Lab = () => {
             <p className='text-ink-2 text-body'>{activeDemo.desc}</p>
             <div className='mt-5 h-px bg-line' />
           </div>
-          <DemoFrame demo={activeDemo} onClose={() => setOpenId(null)} />
+          <DemoFrame key={activeDemo.id} demo={activeDemo} onClose={() => setOpenId(null)} />
         </div>
       )}
 
