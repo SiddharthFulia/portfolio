@@ -14,7 +14,6 @@ function HandOutline({ hue }) {
         d="M38 104c-6-8-16-24-19-33-2-6 6-10 10-5l8 10V34c0-7 10-7 10 0v28-40c0-7 11-7 11 0v38-34c0-7 11-7 11 0v36-26c0-7 10-7 10 0v40c0 10-4 18-9 24"
         stroke={hue} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity="0.9"
       />
-      <circle cx="60" cy="60" r="56" stroke="var(--line-strong, currentColor)" strokeWidth="1" opacity="0.25" strokeDasharray="4 6" />
     </svg>
   )
 }
@@ -28,7 +27,6 @@ function FaceOutline({ hue }) {
       />
       <path data-pop d="M44 56h2M74 56h2" stroke={hue} strokeWidth="4" strokeLinecap="round" />
       <path data-draw d="M50 74c3 3 7 4 10 4s7-1 10-4" stroke={hue} strokeWidth="3" strokeLinecap="round" />
-      <circle cx="60" cy="60" r="56" stroke="var(--line-strong, currentColor)" strokeWidth="1" opacity="0.25" strokeDasharray="4 6" />
     </svg>
   )
 }
@@ -46,47 +44,50 @@ export default function CameraPermission({
   className = '',
 }) {
   // The same screen shows a refused camera and anything else that stopped the start.
-  const denied = /denied|dismissed|not allowed|permission|blocked/i.test(String(error || ''))
+  const said = String(error || '')
+  const denied = /denied|dismissed|not allowed|permission|blocked/i.test(said)
+  const missing = !denied && /not ?found|no camera/i.test(said)
+  const taken = !denied && /in use|could not start video|notreadable/i.test(said)
   const Illustration = icon === 'face' ? FaceOutline : HandOutline
   return (
-    <div className={`absolute inset-0 z-10 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-bg/70 backdrop-blur-sm p-4 ${className}`}>
-      <div className="glass-surface rounded-card max-w-sm w-full p-6 sm:p-8 text-center">
-        {error ? (
-          <>
-            <div className="mx-auto mb-4 grid place-items-center w-16 h-16 rounded-full border border-line-strong">
-              <Draw on={String(error)}>
-              <svg viewBox="0 0 24 24" className="w-7 h-7" fill="none" stroke="var(--rose)" strokeWidth="2" strokeLinecap="round" aria-hidden>
-                <path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /><path data-draw d="M2 2l20 20" />
-              </svg>
-              </Draw>
-            </div>
-            <h3 className="text-ink-1 font-semibold text-lg">{denied ? 'Camera blocked' : "Couldn't start"}</h3>
-            <p className="text-ink-3 text-sm mt-2 leading-relaxed">{String(error)}</p>
-            {denied && <div className="mt-4 text-left rounded-lg border border-line bg-surface-2 p-3 text-xs text-ink-2 leading-relaxed">
-              <p className="font-semibold text-ink-1 mb-1">To re-enable:</p>
-              <ol className="list-decimal list-inside space-y-0.5">
-                <li>Click the camera icon in your browser&apos;s address bar</li>
-                <li>Choose &ldquo;Allow&rdquo; for this site</li>
-                <li>Press the button below to try again</li>
-              </ol>
-            </div>}
-            <Button variant="secondary" onClick={onStart} className="mt-5 min-h-[44px] px-6">
-              Try again
-            </Button>
-          </>
-        ) : (
-          <>
-            <div className="mx-auto mb-3 grid place-items-center">
-              <Draw><span className="contents"><Illustration hue={hue} /></span></Draw>
-            </div>
-            <h3 className="text-ink-1 font-semibold text-lg">{title}</h3>
-            <p className="text-ink-3 text-sm mt-2 leading-relaxed">{note}</p>
-            <Button variant="primary" onClick={onStart} loading={loading} className="mt-5 min-h-[48px] px-8 text-base font-semibold">
-              {loading ? loadingLabel : buttonLabel}
-            </Button>
-          </>
-        )}
-      </div>
+    <div data-lenis-prevent className={`absolute inset-0 z-10 grid grid-cols-[minmax(0,1fr)] place-items-center overflow-y-auto bg-bg/75 p-3 backdrop-blur-md sm:p-4 ${className}`}>
+      {error ? (
+        <div role="alert" className="w-full max-w-[420px] text-ink-1">
+          <Draw on={said}>
+            <svg viewBox="0 0 24 24" className="h-10 w-10" fill="none" stroke="var(--rose)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M23 7l-7 5 7 5V7z" /><rect x="1" y="5" width="15" height="14" rx="2" /><path data-draw d="M2 2l20 20" />
+            </svg>
+          </Draw>
+          <h3 className="mt-3 text-[24px] font-bold leading-tight tracking-tight">
+            {denied ? 'The camera is blocked' : missing ? 'No camera found' : taken ? 'The camera is busy' : "That didn't start"}
+          </h3>
+          {denied ? (
+            <ol className="mt-3 grid gap-2 text-[15px] leading-snug text-ink-2">
+              {['Press the camera or lock icon next to the address.', 'Choose Allow for this site.', 'Come back here and try again.'].map((t, i) => (
+                <li key={t} className="flex gap-3"><span className="w-4 flex-none font-semibold text-ink-1">{i + 1}</span>{t}</li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-2 break-words text-[15px] leading-snug text-ink-2">
+              {missing ? 'Connect a camera, or open this page on a phone.' : taken ? 'Another app or tab is using it. Close that one, then try again.' : said}
+            </p>
+          )}
+          <Button variant="primary" onClick={onStart} loading={loading} className="mt-5 min-h-[48px] px-6 text-base font-semibold">
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <div className="w-full max-w-sm text-center text-ink-1">
+          <div className="mb-3 grid place-items-center">
+            <Draw><span className="contents"><Illustration hue={hue} /></span></Draw>
+          </div>
+          <h3 className="text-[24px] font-bold leading-tight tracking-tight">{title}</h3>
+          <p className="mt-2 text-[15px] leading-snug text-ink-2">{note}</p>
+          <Button variant="primary" onClick={onStart} loading={loading} className="mt-5 min-h-[48px] px-8 text-base font-semibold">
+            {loading ? loadingLabel : buttonLabel}
+          </Button>
+        </div>
+      )}
     </div>
   )
 }
