@@ -20,8 +20,9 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
-import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
+import { drawBird, drawBlock, drawPig, drawSling, paintLand } from './angry-slings/art'
 
 const RULES = [
   { heading: 'Goal', body: 'Knock out every pig on the level by flinging birds at their towers. You clear a level when zero pigs remain. Bonus points come from rubble + unused birds.' },
@@ -56,9 +57,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]
 
 const BIRD_TYPES = {
-  regular: { r: 12, mass: 1, color: '#dc2626', shape: 'round' },
-  fast:    { r: 9,  mass: 0.7, color: '#facc15', shape: 'triangle', speedMult: 1.4 },
-  big:     { r: 18, mass: 2.5, color: '#16a34a', shape: 'oval' },
+  regular: { r: 12, mass: 1, shape: 'round' },
+  fast:    { r: 9,  mass: 0.7, shape: 'triangle', speedMult: 1.4 },
+  big:     { r: 18, mass: 2.5, shape: 'oval' },
 }
 
 const mkLevel = (blocks, pigs, birds) => ({ blocks, pigs, birds })
@@ -220,6 +221,8 @@ const circleOBB = (cx, cy, r, b) => {
 
 export default function AngrySlings() {
   const canvasRef = useRef(null)
+  const viewRef = useRef(null)
+  const drawRef = useRef(null)
   const stateRef = useRef({
     blocks: [], pigs: [], birds: [],
     currentBird: null, inFlight: null,
@@ -298,16 +301,17 @@ export default function AngrySlings() {
     return () => s.timers.forEach(clearTimeout)
   }, [])
 
+  // The canvas covers the stage; the world in it keeps its W x H units.
+  useEffect(() => {
+    const view = viewRef.current = stageCanvas(canvasRef.current, W, H, { box: [8, 92, 852, 404], up: 0.72, redraw: () => drawRef.current?.() })
+    return view.stop
+  }, [])
+
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const s = stateRef.current
-    const getPt = (e) => {
-      const rect = canvas.getBoundingClientRect()
-      const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left
-      const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top
-      return [cx / rect.width * W, cy / rect.height * H]
-    }
+    const getPt = (e) => viewRef.current.at(e)
     const down = (e) => {
       const b = s.inFlight
       if (b && !b.used && b.type !== 'regular' && status === 'playing') {
@@ -344,7 +348,7 @@ export default function AngrySlings() {
       const mult = type.speedMult || 1
       s.inFlight = {
         type: s.currentBird,
-        r: type.r, mass: type.mass, color: type.color, shape: type.shape,
+        r: type.r, mass: type.mass, shape: type.shape,
         x: s.aimPt[0], y: s.aimPt[1],
         vx: dx * 0.22 * mult, vy: dy * 0.22 * mult,
         life: 400,
@@ -373,7 +377,7 @@ export default function AngrySlings() {
     let raf
     const canvas = canvasRef.current
     if (!canvas) return
-    if (canvas.width !== W) { canvas.width = W; canvas.height = H }
+    const view = viewRef.current
     const ctx = canvas.getContext('2d')
     const s = stateRef.current
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -584,145 +588,70 @@ export default function AngrySlings() {
       if (s.slowmo > 0) s.slowmo--
     }
 
-    const drawBird = (x, y, r, color, shape, angle = 0) => {
-      ctx.save(); ctx.translate(x, y); ctx.rotate(angle)
-      const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, 0, 0, 0, r)
-      grad.addColorStop(0, '#fef3c7'); grad.addColorStop(0.3, color); grad.addColorStop(1, '#7c2d12')
-      ctx.fillStyle = grad
-      ctx.beginPath()
-      if (shape === 'triangle') { ctx.moveTo(-r, r); ctx.lineTo(r, 0); ctx.lineTo(-r, -r); ctx.closePath() }
-      else if (shape === 'oval') { ctx.ellipse(0, 0, r * 1.2, r * 0.9, 0, 0, Math.PI * 2) }
-      else { ctx.arc(0, 0, r, 0, Math.PI * 2) }
-      ctx.fill()
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 1.5; ctx.stroke()
-      ctx.fillStyle = '#fff'
-      ctx.beginPath(); ctx.arc(r * 0.3, -r * 0.2, r * 0.35, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#000'
-      ctx.beginPath(); ctx.arc(r * 0.4, -r * 0.2, r * 0.15, 0, Math.PI * 2); ctx.fill()
-      ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5
-      ctx.beginPath(); ctx.moveTo(0, -r * 0.6); ctx.lineTo(r * 0.7, -r * 0.35); ctx.stroke()
-      ctx.fillStyle = '#f97316'
-      ctx.beginPath(); ctx.moveTo(r * 0.6, 0.1); ctx.lineTo(r * 1.15, r * 0.05); ctx.lineTo(r * 0.6, r * 0.3); ctx.closePath(); ctx.fill()
-      ctx.restore()
-    }
-
     const draw = () => {
-      const shakeX = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
-      const shakeY = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
-      ctx.save(); ctx.translate(shakeX, shakeY)
-
-      const sky = ctx.createLinearGradient(0, 0, 0, H)
-      sky.addColorStop(0, '#7dd3fc'); sky.addColorStop(1, '#38bdf8')
-      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H)
-
-      ctx.fillStyle = '#65a30d'
-      ctx.beginPath(); ctx.moveTo(0, GROUND_Y)
-      for (let x = 0; x <= W; x += 30) ctx.lineTo(x, GROUND_Y - 30 - Math.sin(x * 0.02) * 20)
-      ctx.lineTo(W, GROUND_Y); ctx.closePath(); ctx.fill()
-
-      ctx.fillStyle = '#78350f'; ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y)
-      ctx.fillStyle = '#84cc16'; ctx.fillRect(0, GROUND_Y - 4, W, 4)
-
-      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 8
-      ctx.beginPath()
-      ctx.moveTo(SLING_X - 12, GROUND_Y); ctx.lineTo(SLING_X - 12, SLING_Y - 5)
-      ctx.moveTo(SLING_X + 12, GROUND_Y); ctx.lineTo(SLING_X + 12, SLING_Y - 5)
-      ctx.stroke()
-
-      if (s.currentBird && !s.aiming) {
-        ctx.strokeStyle = '#57534e'; ctx.lineWidth = 3
-        ctx.beginPath()
-        ctx.moveTo(SLING_X - 12, SLING_Y - 5); ctx.lineTo(SLING_X, SLING_Y); ctx.lineTo(SLING_X + 12, SLING_Y - 5)
-        ctx.stroke()
+      const land = () => view.stamp(ctx, 'land', '', (g) => paintLand(g, view, GROUND_Y))
+      land()
+      ctx.save()
+      if (s.shake > 0.5 && !s.reduced) {
+        ctx.translate((Math.random() - 0.5) * s.shake, (Math.random() - 0.5) * s.shake)
+        land()
       }
+
+      s.birds.forEach((b, i) => {
+        const type = BIRD_TYPES[b]
+        drawBird(ctx, SLING_X + 44 + i * 28, GROUND_Y - type.r * 0.72, type.r * 0.8, type.shape)
+      })
+
+      const pouch = s.aiming ? s.aimPt : [SLING_X, SLING_Y - 5]
+      drawSling(ctx, SLING_X, SLING_Y, GROUND_Y, s.currentBird && pouch, false)
       if (s.aiming) {
-        ctx.strokeStyle = '#292524'; ctx.lineWidth = 3
-        ctx.beginPath()
-        ctx.moveTo(SLING_X - 12, SLING_Y - 5); ctx.lineTo(s.aimPt[0], s.aimPt[1]); ctx.lineTo(SLING_X + 12, SLING_Y - 5)
-        ctx.stroke()
-        const dx = SLING_X - s.aimPt[0], dy = SLING_Y - s.aimPt[1]
-        const type = BIRD_TYPES[s.currentBird]
-        const mult = type.speedMult || 1
-        let px = s.aimPt[0], py = s.aimPt[1]
-        let pvx = dx * 0.22 * mult, pvy = dy * 0.22 * mult
-        ctx.fillStyle = 'rgba(255,255,255,0.5)'
+        const mult = BIRD_TYPES[s.currentBird].speedMult || 1
+        let [px, py] = s.aimPt
+        const pvx = (SLING_X - px) * 0.22 * mult
+        let pvy = (SLING_Y - py) * 0.22 * mult
+        ctx.fillStyle = '#ffffff'
         for (let i = 0; i < 30; i++) {
           pvy += (cfgRef.current.gravity ?? GRAVITY)
           px += pvx; py += pvy
           if (py > GROUND_Y) break
-          if (i % 2 === 0) ctx.fillRect(px - 1.5, py - 1.5, 3, 3)
+          if (i % 2) continue
+          ctx.globalAlpha = 0.95 - i * 0.025
+          ctx.beginPath(); ctx.arc(px, py, 3.4 - i * 0.06, 0, Math.PI * 2); ctx.fill()
         }
-      }
-
-      s.blocks.forEach(b => {
-        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot)
-        const grad = ctx.createLinearGradient(-b.w / 2, -b.h / 2, b.w / 2, b.h / 2)
-        grad.addColorStop(0, '#a16207'); grad.addColorStop(1, '#78350f')
-        ctx.fillStyle = grad; ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h)
-        ctx.strokeStyle = '#451a03'; ctx.lineWidth = 1.5; ctx.strokeRect(-b.w / 2, -b.h / 2, b.w, b.h)
-        ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 0.5
-        for (let g = -b.h / 2 + 4; g < b.h / 2; g += 6) {
-          ctx.beginPath(); ctx.moveTo(-b.w / 2, g); ctx.lineTo(b.w / 2, g); ctx.stroke()
-        }
-        ctx.restore()
-      })
-
-      s.pigs.forEach(p => {
-        if (!p.alive) return
-        ctx.save(); ctx.translate(p.x, p.y + Math.sin(p.wobble) * 1.5)
-        const grad = ctx.createRadialGradient(-p.r * 0.3, -p.r * 0.3, 0, 0, 0, p.r)
-        grad.addColorStop(0, '#86efac'); grad.addColorStop(1, '#166534')
-        ctx.fillStyle = grad
-        ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = '#166534'
-        ctx.beginPath(); ctx.moveTo(-p.r * 0.6, -p.r * 0.6); ctx.lineTo(-p.r * 0.3, -p.r); ctx.lineTo(-p.r * 0.2, -p.r * 0.5); ctx.closePath(); ctx.fill()
-        ctx.beginPath(); ctx.moveTo(p.r * 0.2, -p.r * 0.5); ctx.lineTo(p.r * 0.3, -p.r); ctx.lineTo(p.r * 0.6, -p.r * 0.6); ctx.closePath(); ctx.fill()
-        ctx.fillStyle = '#fff'
-        ctx.beginPath(); ctx.arc(-p.r * 0.25, -p.r * 0.15, p.r * 0.2, 0, Math.PI * 2)
-        ctx.arc(p.r * 0.25, -p.r * 0.15, p.r * 0.2, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = '#000'
-        ctx.beginPath(); ctx.arc(-p.r * 0.2, -p.r * 0.15, p.r * 0.08, 0, Math.PI * 2)
-        ctx.arc(p.r * 0.3, -p.r * 0.15, p.r * 0.08, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = '#4d7c0f'
-        ctx.beginPath(); ctx.ellipse(0, p.r * 0.25, p.r * 0.35, p.r * 0.25, 0, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = '#000'
-        ctx.beginPath(); ctx.arc(-p.r * 0.1, p.r * 0.25, p.r * 0.06, 0, Math.PI * 2)
-        ctx.arc(p.r * 0.1, p.r * 0.25, p.r * 0.06, 0, Math.PI * 2); ctx.fill()
-        ctx.restore()
-      })
-
-      if (s.trail.length > 1) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2
-        ctx.setLineDash([3, 3])
-        ctx.beginPath(); ctx.moveTo(s.trail[0][0], s.trail[0][1])
-        s.trail.forEach(([x, y]) => ctx.lineTo(x, y))
-        ctx.stroke(); ctx.setLineDash([])
-      }
-
-      if (s.inFlight) {
-        drawBird(s.inFlight.x, s.inFlight.y, s.inFlight.r, s.inFlight.color, s.inFlight.shape,
-          Math.atan2(s.inFlight.vy, s.inFlight.vx))
+        ctx.globalAlpha = 1
       }
       if (s.currentBird) {
         const type = BIRD_TYPES[s.currentBird]
-        const bx = s.aiming ? s.aimPt[0] : SLING_X
-        const by = s.aiming ? s.aimPt[1] : SLING_Y - 5
-        drawBird(bx, by, type.r, type.color, type.shape)
+        const angle = s.aiming ? Math.atan2(SLING_Y - pouch[1], SLING_X - pouch[0]) : 0
+        drawBird(ctx, pouch[0], pouch[1], type.r, type.shape, Math.abs(angle) < 1.6 ? angle : 0)
       }
-      s.birds.forEach((b, i) => {
-        const type = BIRD_TYPES[b]
-        drawBird(30 + i * 30, GROUND_Y - 15, type.r * 0.7, type.color, type.shape)
-      })
+      drawSling(ctx, SLING_X, SLING_Y, GROUND_Y, s.currentBird && pouch, true)
 
-      s.particles.forEach(p => {
-        ctx.fillStyle = p.color; ctx.globalAlpha = clamp(p.life / 25, 0, 1)
-        ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI * 2); ctx.fill()
+      s.blocks.forEach((b) => drawBlock(ctx, b))
+      s.pigs.forEach((p) => { if (p.alive) drawPig(ctx, p) })
+
+      ctx.fillStyle = '#ffffff'
+      s.trail.forEach(([x, y], i) => {
+        if (i % 3) return
+        ctx.globalAlpha = 0.75
+        ctx.beginPath(); ctx.arc(x, y, i % 2 ? 2 : 3, 0, Math.PI * 2); ctx.fill()
       })
       ctx.globalAlpha = 1
 
+      if (s.inFlight) {
+        const b = s.inFlight
+        drawBird(ctx, b.x, b.y, b.r, b.shape, Math.atan2(b.vy, b.vx))
+      }
+
+      s.particles.forEach(p => {
+        ctx.fillStyle = p.color; ctx.globalAlpha = clamp(p.life / 25, 0, 1)
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2); ctx.fill()
+      })
+      ctx.globalAlpha = 1
       ctx.restore()
     }
 
+    drawRef.current = draw
     const steps = fixedSteps()
     const loop = (now) => {
       // Right after a hard hit the game runs at a third of its speed.
@@ -777,7 +706,7 @@ export default function AngrySlings() {
     >
       <canvas
         ref={canvasRef}
-        style={{ ...fitBoard(W, H), imageRendering: 'crisp-edges', touchAction: 'none' }}
+        style={fillStage}
       />
     </GameShell>
   )
