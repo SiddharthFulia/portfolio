@@ -11,8 +11,9 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { fetchFlares, fetchStorms, fetchCMEs, daysAgo, todayStr } from '../../api/nasa'
 import { ModuleHero, Stage, StageWait, FilterChips, FriendlyError, Notice, SectionHeader } from './ModuleShell'
+import { DrawnSun } from './drawn'
 import { Draw, Result } from '../redesign/motion'
-import { AutoLoad, Button, useReveal } from '../ui'
+import { AutoLoad, Button, OutsidePicture, useReveal } from '../ui'
 
 const DAY = 86_400_000
 
@@ -61,7 +62,7 @@ const FEEDS = {
     src: 'https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg',
     alt: "NOAA's forecast of the aurora around the North Pole",
     says: 'Where the aurora should be visible in the next half hour, from NOAA.',
-    crop: 'scale-[1.42] [transform-origin:49%_42%]',
+    crop: '[&>img]:scale-[1.42] [&>img]:[transform-origin:49%_42%]',
   },
   cmes: {
     label: 'Mass ejections', unit: ['ejection', 'ejections'], hue: 'var(--cat-eng)',
@@ -118,24 +119,21 @@ function regionsOf(flares) {
 /* ── The live picture ── */
 const Sun = ({ feed, regions, region, onRegion }) => {
   const { src, small, alt, crop = '' } = FEEDS[feed]
-  const [up, setUp] = useState(null)
-  const [bad, setBad] = useState({})
+  const [drawn, setDrawn] = useState({}) // which of them are only a drawing
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[36rem]">
-      {bad[feed] ? (
-        <p className="absolute inset-0 flex items-center justify-center p-10 text-center text-body text-ink-2">The live picture is not available right now. The numbers are.</p>
-      ) : (
-        <Result on={feed} how="focus" quiet>
-          <div className="sw-disc absolute inset-0 overflow-hidden" data-feed={feed}>
-            <img
-              key={feed} src={src} srcSet={small && `${small} 512w, ${src} 1024w`} sizes="(min-width: 1024px) 560px, 92vw"
-              width={1024} height={1024} alt={alt} onLoad={() => setUp(feed)} onError={() => setBad((b) => ({ ...b, [feed]: true }))}
-              className={`h-full w-full object-cover transition-opacity duration-500 ${crop} ${up === feed ? 'opacity-100' : 'opacity-0'}`}
-            />
-          </div>
-        </Result>
-      )}
-      {feed === 'flares' && !bad.flares && regions.map((r) => {
+      <Result on={feed} how="focus" quiet>
+        <div className="sw-disc absolute inset-0 overflow-hidden" data-feed={feed}>
+          <OutsidePicture
+            key={feed} src={src} srcSet={small && `${small} 512w, ${src} 1024w`} sizes="(min-width: 1024px) 560px, 92vw"
+            width={1024} height={1024} alt={alt} fallback={<DrawnSun feed={feed} />}
+            onLoad={() => setDrawn((now) => ({ ...now, [feed]: false }))} onGone={() => setDrawn((now) => ({ ...now, [feed]: true }))}
+            className={`h-full w-full object-cover ${crop}`}
+          />
+        </div>
+      </Result>
+      {drawn[feed] && <p role="status" className="absolute bottom-0 left-1/2 w-max max-w-[92%] -translate-x-1/2 rounded-2xl bg-black/75 px-4 py-2 text-center text-[0.9375rem] leading-snug text-white">The live picture is not available right now, so this one is drawn.</p>}
+      {feed === 'flares' && regions.map((r) => {
         const { color } = severityFromFlare(r.best)
         const on = region?.id === r.id
         return (
