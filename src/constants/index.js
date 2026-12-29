@@ -362,11 +362,11 @@ export const projects = [
     },
     {
         name: 'vfx-grain-lavfi',
-        description: 'Film grain and halation FFmpeg lavfi filter chains. Stock-style 16mm/35mm presets, fully GPU-friendly with no external deps.',
+        description: 'Film grain and halation as FFmpeg lavfi filter chains. Kodak Vision3, Super 16 and Super 8 looks, as shell scripts or from TypeScript.',
         link: 'https://github.com/SiddharthFulia/vfx-grain-lavfi',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
-        stack: ['lavfi', '16mm / 35mm presets'],
+        stack: ['lavfi', 'Super 16 / Super 8'],
     },
     {
         name: 'kinetic-text-ffmpeg',
