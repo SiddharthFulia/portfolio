@@ -236,6 +236,12 @@
 @keyframes gb-shaft { from { transform: scaleX(0); } }
 @keyframes gb-head { from { transform: translateX(var(--len)); } }
 
+/* ── Small boards (saved games, lobby, empty states) ───────────────── */
+.gb-mini { position: relative; aspect-ratio: 1; width: 100%; width: round(down, 100%, 8px); margin-inline: auto; overflow: hidden; border-radius: 8px; }
+.gb-mini > i { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; }
+.gb-mini > .gb-piece { transition: transform 300ms cubic-bezier(0.33, 0, 0.2, 1), opacity 200ms linear; }
+.gb-mini > .mark { background: rgb(246 178 60 / 0.5); }
+
 .gb-menu { font-family: "Work Sans", sans-serif; }
 
 .gb-pop { animation: gb-pop 320ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
