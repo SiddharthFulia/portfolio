@@ -314,7 +314,7 @@ export default function BST() {
         </ControlsPanel>
       </VisualiserSection>
 
-      <VisualiserSection title="Skewed vs balanced (same 7 sorted values)">
+      <VisualiserSection>
         <VizPanel>
           <TreeSVG root={skewed} title={`Skewed — inserted in sorted order — height ${heightOf(skewed)}`} tone="rose" />
         </VizPanel>
