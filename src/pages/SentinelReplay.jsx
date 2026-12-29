@@ -258,7 +258,7 @@ export default function SentinelReplay() {
         <AmbientBackdrop />
         <div className="sight-font relative mx-auto max-w-container px-5 sm:px-6">
           {back}
-          <h1 className="mt-6 max-w-[16ch] text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight">This recording didn&apos;t open</h1>
+          <h1 className="mt-6 max-w-[16ch] text-h1">This recording didn&apos;t open</h1>
           <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">It may have been deleted, or the server didn&apos;t answer. It said: {loadError || 'Recording not found'}</p>
           <Button variant="primary" size="large" icon={<ReloadOutlined />} onClick={() => setAttempt((n) => n + 1)} className="mt-7">Try again</Button>
         </div>
@@ -283,7 +283,7 @@ export default function SentinelReplay() {
       <div className="sight-font relative mx-auto max-w-container px-5 sm:px-6">
         {back}
         <SplitHeading as="h1" text={when(rec.createdAt)}
-          className="mt-1 text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight" />
+          className="mt-1 text-h1" />
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           {sources.length > 1 && <CategoryRail label="Which video" options={sources} value={source} onChange={switchSource} marks={false} className="min-w-0" />}
           <Button variant="subtle" icon={<DeleteOutlined />} loading={deleting} onClick={confirmDelete} className="sm:ml-auto !min-h-[44px]">Delete recording</Button>

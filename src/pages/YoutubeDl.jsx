@@ -335,7 +335,7 @@ export default function YoutubeDl() {
       <section className='mt-16 sm:mt-24' aria-labelledby='yt-list'>
         <div className='mb-5 flex flex-wrap items-end justify-between gap-3'>
           <div>
-            <h2 id='yt-list' className='!text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] !tracking-[-0.035em]'>Your downloads</h2>
+            <h2 id='yt-list' className='!text-h2'>Your downloads</h2>
             {history.length > 0 && <p className='mt-1.5 text-[15px] tabular-nums text-ink-2'>{total} {isUnlocked ? 'from everyone' : 'from this browser'}{size ? `, ${size} in all` : ''}</p>}
           </div>
           <div className='flex items-center gap-2'>

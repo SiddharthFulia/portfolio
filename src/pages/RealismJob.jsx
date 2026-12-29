@@ -105,7 +105,7 @@ export default function RealismJob() {
             <Button size="large" variant="subtle" icon={<ArrowLeftOutlined />} onClick={() => navigate("/ai/video/realism/library")}>My renders</Button>
             <Button size="large" icon={<PlusOutlined />} onClick={() => navigate("/ai/video/realism")}>New render</Button>
           </div>
-          <h1 className="mt-3 text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold leading-none tracking-tight text-ink-1">
+          <h1 className="mt-3 text-h1 text-ink-1">
             {head} <span className="serif-accent text-grad">{accent}</span>
           </h1>
           {entry?.title && <p className="mt-4 line-clamp-4 max-w-[68ch] text-[17px] leading-relaxed text-ink-2" title={entry.title}>{entry.title}</p>}

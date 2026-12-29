@@ -16,7 +16,7 @@ export default function StudioHeader({ title, intro, className = "" }) {
       <SplitHeading
         text={title}
         as="h1"
-        className="text-h2 sm:text-h1 font-extrabold tracking-tight text-ink-1"
+        className="text-h1 text-ink-1"
       />
       {intro && <p className="mt-3 max-w-2xl text-body text-ink-2">{intro}</p>}
     </header>
