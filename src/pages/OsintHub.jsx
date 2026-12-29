@@ -281,7 +281,7 @@ const StatCard = ({ icon, label, value, ctx, tone = 'amber', loading, updated })
       />
       <div className='relative flex items-center gap-1.5 mb-0.5'>
         <span className='text-xs' style={{ color: hue }}>{icon}</span>
-        <span className='text-[9px] uppercase tracking-widest text-ink-2 font-bold truncate'>{label}</span>
+        <span className='text-[9px] uppercase tracking-widest text-ink-2 font-bold truncate' title={label}>{label}</span>
       </div>
       {loading ? (
         <div className='py-1'><LuxeLoader variant='osint' size='sm' /></div>
