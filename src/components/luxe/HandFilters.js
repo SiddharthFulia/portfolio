@@ -62,14 +62,14 @@ const particles = (ctx, W, H, t, count, draw) => {
 export const FILTERS = [
   // ═══ RETRO (8) ═══
   {
-    id: 'scanlines', name: 'Scanlines', icon: '📺', family: 'retro',
+    id: 'scanlines', name: 'Scanlines', family: 'retro',
     render: (ctx, _x, _y, W, H, t) => {
       scanlines(ctx, W, H, 4, 0.35, t)
       ctx.fillStyle = 'rgba(20, 30, 50, 0.08)'; ctx.fillRect(0, 0, W, H)
     },
   },
   {
-    id: 'vhs-aberration', name: 'VHS Aberration', icon: '📼', family: 'retro',
+    id: 'vhs-aberration', name: 'VHS Aberration', family: 'retro',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.fillStyle = 'rgba(255, 30, 120, 0.06)'; ctx.fillRect(0, 0, W, H)
       scanlines(ctx, W, H, 4, 0.3, t)
@@ -78,7 +78,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'vhs-glitch-band', name: 'Glitch Band', icon: '🎞️', family: 'retro',
+    id: 'vhs-glitch-band', name: 'Glitch Band', family: 'retro',
     render: (ctx, _x, _y, W, H, t) => {
       const bandY = (t / 4) % H
       ctx.fillStyle = 'rgba(0, 255, 255, 0.18)'; ctx.fillRect(0, bandY, W, 22)
@@ -87,7 +87,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'vintage-vignette', name: 'Vintage Vignette', icon: '🖼️', family: 'retro',
+    id: 'vintage-vignette', name: 'Vintage Vignette', family: 'retro',
     render: (ctx, _x, _y, W, H) => {
       const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.25, W / 2, H / 2, Math.max(W, H) * 0.65)
       grad.addColorStop(0, 'rgba(120, 80, 30, 0)')
@@ -97,7 +97,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'film-grain', name: 'Film Grain', icon: '🎬', family: 'retro',
+    id: 'film-grain', name: 'Film Grain', family: 'retro',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 0, W, H)
       particles(ctx, W, H, t, 220, (c, i, s, sx, sy) => {
@@ -109,14 +109,14 @@ export const FILTERS = [
     },
   },
   {
-    id: 'sepia-wash', name: 'Sepia Wash', icon: '🟫', family: 'retro',
+    id: 'sepia-wash', name: 'Sepia Wash', family: 'retro',
     render: (ctx, _x, _y, W, H) => {
       ctx.fillStyle = 'rgba(112, 66, 20, 0.28)'; ctx.fillRect(0, 0, W, H)
       ctx.fillStyle = 'rgba(255, 200, 130, 0.08)'; ctx.fillRect(0, 0, W, H)
     },
   },
   {
-    id: 'retro-pink', name: 'Retro Pink', icon: '🌸', family: 'retro',
+    id: 'retro-pink', name: 'Retro Pink', family: 'retro',
     render: (ctx, _x, _y, W, H) => {
       const grad = ctx.createLinearGradient(0, 0, W, H)
       grad.addColorStop(0, 'rgba(255, 100, 180, 0.22)')
@@ -125,7 +125,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'super-8', name: 'Super 8', icon: '🎥', family: 'retro',
+    id: 'super-8', name: 'Super 8', family: 'retro',
     render: (ctx, _x, _y, W, H, t) => {
       // sprocket bars + warm vignette
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, 18); ctx.fillRect(0, H - 18, W, 18)
@@ -137,15 +137,15 @@ export const FILTERS = [
 
   // ═══ PIXEL (6) ═══
   {
-    id: 'dither-dark', name: 'Dither Dark', icon: '⬛', family: 'pixel',
+    id: 'dither-dark', name: 'Dither Dark', family: 'pixel',
     render: (ctx, _x, _y, W, H) => ditherFill(ctx, W, H, 7, 2, 'rgba(0,0,0,0.32)', 'rgba(255,255,255,0.18)'),
   },
   {
-    id: 'dither-light', name: 'Dither Light', icon: '⬜', family: 'pixel',
+    id: 'dither-light', name: 'Dither Light', family: 'pixel',
     render: (ctx, _x, _y, W, H) => ditherFill(ctx, W, H, 7, 2, 'rgba(255,255,255,0.18)', 'rgba(0,0,0,0.45)'),
   },
   {
-    id: 'pixelate-small', name: 'Pixel Grid', icon: '🟪', family: 'pixel',
+    id: 'pixelate-small', name: 'Pixel Grid', family: 'pixel',
     render: (ctx, _x, _y, W, H) => {
       ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1
       const step = 10
@@ -154,7 +154,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'halftone-dots', name: 'Halftone', icon: '🔘', family: 'pixel',
+    id: 'halftone-dots', name: 'Halftone', family: 'pixel',
     render: (ctx, _x, _y, W, H) => {
       ctx.fillStyle = 'rgba(0,0,0,0.4)'
       const step = 12
@@ -167,7 +167,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'ascii-shadows', name: 'ASCII Shadows', icon: '🔡', family: 'pixel',
+    id: 'ascii-shadows', name: 'ASCII Shadows', family: 'pixel',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(0, 0, W, H)
       ctx.font = '12px monospace'
@@ -183,7 +183,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'mosaic-large', name: 'Mosaic', icon: '🧩', family: 'pixel',
+    id: 'mosaic-large', name: 'Mosaic', family: 'pixel',
     render: (ctx, _x, _y, W, H) => {
       const step = 28
       ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 2
@@ -195,7 +195,7 @@ export const FILTERS = [
 
   // ═══ LIGHT (8) ═══
   {
-    id: 'spotlight-tip', name: 'Spotlight Tip', icon: '🔦', family: 'light',
+    id: 'spotlight-tip', name: 'Spotlight Tip', family: 'light',
     render: (ctx, tipX, tipY, W, H) => {
       radialDim(ctx, W, H, tipX, tipY, 25, 0.85)
       ctx.beginPath(); ctx.arc(tipX, tipY, 26, 0, Math.PI * 2)
@@ -203,7 +203,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'spotlight-soft', name: 'Soft Light', icon: '💡', family: 'light',
+    id: 'spotlight-soft', name: 'Soft Light', family: 'light',
     render: (ctx, tipX, tipY, W, H) => {
       const grad = ctx.createRadialGradient(tipX, tipY, 10, tipX, tipY, 220)
       grad.addColorStop(0, 'rgba(255, 240, 180, 0.4)')
@@ -213,11 +213,11 @@ export const FILTERS = [
     },
   },
   {
-    id: 'vignette-violet', name: 'Violet Vignette', icon: '🟣', family: 'light',
+    id: 'vignette-violet', name: 'Violet Vignette', family: 'light',
     render: (ctx, _x, _y, W, H) => radialDim(ctx, W, H, W / 2, H / 2, Math.min(W, H) * 0.3, 0.8, '60,20,90'),
   },
   {
-    id: 'peephole', name: 'Peephole', icon: '🕳️', family: 'light',
+    id: 'peephole', name: 'Peephole', family: 'light',
     render: (ctx, tipX, tipY, W, H) => {
       ctx.fillStyle = 'rgba(0,0,0,0.93)'
       ctx.fillRect(0, 0, W, H)
@@ -229,7 +229,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'tunnel-vision', name: 'Tunnel Vision', icon: '🌀', family: 'light',
+    id: 'tunnel-vision', name: 'Tunnel Vision', family: 'light',
     render: (ctx, _x, _y, W, H) => {
       const cx = W / 2, cy = H / 2
       const grad = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.15, cx, cy, Math.max(W, H) * 0.6)
@@ -240,7 +240,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'fog-edges', name: 'Fog Edges', icon: '🌫️', family: 'light',
+    id: 'fog-edges', name: 'Fog Edges', family: 'light',
     render: (ctx, _x, _y, W, H) => {
       const top = ctx.createLinearGradient(0, 0, 0, H * 0.4)
       top.addColorStop(0, 'rgba(220,220,235,0.45)'); top.addColorStop(1, 'rgba(220,220,235,0)')
@@ -251,7 +251,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'frosted-corners', name: 'Frosted Corners', icon: '❄️', family: 'light',
+    id: 'frosted-corners', name: 'Frosted Corners', family: 'light',
     render: (ctx, _x, _y, W, H) => {
       const corners = [[0, 0], [W, 0], [0, H], [W, H]]
       for (const [cx, cy] of corners) {
@@ -263,7 +263,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'dark-gradient', name: 'Dark Gradient', icon: '🌑', family: 'light',
+    id: 'dark-gradient', name: 'Dark Gradient', family: 'light',
     render: (ctx, _x, _y, W, H) => {
       const g = ctx.createLinearGradient(0, 0, 0, H)
       g.addColorStop(0, 'rgba(0,0,0,0.6)'); g.addColorStop(0.5, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.6)')
@@ -273,13 +273,13 @@ export const FILTERS = [
 
   // ═══ COLOR (8) ═══
   {
-    id: 'grayscale-wash', name: 'Grayscale Wash', icon: '⚪', family: 'color',
+    id: 'grayscale-wash', name: 'Grayscale Wash', family: 'color',
     render: (ctx, _x, _y, W, H) => {
       ctx.fillStyle = 'rgba(128,128,128,0.35)'; ctx.fillRect(0, 0, W, H)
     },
   },
   {
-    id: 'invert-overlay', name: 'Invert Tint', icon: '🔃', family: 'color',
+    id: 'invert-overlay', name: 'Invert Tint', family: 'color',
     render: (ctx, _x, _y, W, H) => {
       ctx.globalCompositeOperation = 'difference'
       ctx.fillStyle = 'rgba(200,200,200,1)'; ctx.fillRect(0, 0, W, H)
@@ -287,7 +287,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'duotone-cyan-rose', name: 'Cyan/Rose', icon: '🩷', family: 'color',
+    id: 'duotone-cyan-rose', name: 'Cyan/Rose', family: 'color',
     render: (ctx, _x, _y, W, H) => {
       const g = ctx.createLinearGradient(0, 0, W, H)
       g.addColorStop(0, 'rgba(0, 200, 220, 0.32)'); g.addColorStop(1, 'rgba(255, 80, 160, 0.32)')
@@ -295,7 +295,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'duotone-amber-blue', name: 'Amber/Blue', icon: '🟡', family: 'color',
+    id: 'duotone-amber-blue', name: 'Amber/Blue', family: 'color',
     render: (ctx, _x, _y, W, H) => {
       const g = ctx.createLinearGradient(0, 0, 0, H)
       g.addColorStop(0, 'rgba(255, 180, 40, 0.3)'); g.addColorStop(1, 'rgba(40, 80, 200, 0.32)')
@@ -303,7 +303,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'threshold-edges', name: 'Threshold', icon: '◼️', family: 'color',
+    id: 'threshold-edges', name: 'Threshold', family: 'color',
     render: (ctx, _x, _y, W, H) => {
       ctx.globalCompositeOperation = 'overlay'
       ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillRect(0, 0, W, H)
@@ -312,7 +312,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'posterize-bands', name: 'Posterize', icon: '🎨', family: 'color',
+    id: 'posterize-bands', name: 'Posterize', family: 'color',
     render: (ctx, _x, _y, W, H) => {
       const bands = ['#ff0080', '#ffea00', '#00ffaa', '#00d4ff', '#aa00ff']
       const bh = H / bands.length
@@ -323,7 +323,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'neon-outline-light', name: 'Neon (soft)', icon: '💚', family: 'color',
+    id: 'neon-outline-light', name: 'Neon (soft)', family: 'color',
     render: (ctx, _x, _y, W, H) => {
       ctx.strokeStyle = 'rgba(0, 255, 180, 0.45)'; ctx.lineWidth = 4
       ctx.strokeRect(8, 8, W - 16, H - 16)
@@ -334,7 +334,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'neon-outline-bright', name: 'Neon (bright)', icon: '💖', family: 'color',
+    id: 'neon-outline-bright', name: 'Neon (bright)', family: 'color',
     render: (ctx, _x, _y, W, H, t) => {
       const hue = (t / 30) % 360
       ctx.shadowColor = `hsl(${hue},100%,60%)`; ctx.shadowBlur = 22
@@ -346,7 +346,7 @@ export const FILTERS = [
 
   // ═══ DISTORT (5) ═══
   {
-    id: 'water-ripple', name: 'Water Ripple', icon: '💧', family: 'distort',
+    id: 'water-ripple', name: 'Water Ripple', family: 'distort',
     render: (ctx, tipX, tipY, W, H, t) => {
       for (let i = 0; i < 4; i++) {
         const r = ((t / 6) + i * 70) % 320
@@ -358,7 +358,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'wave-horizontal', name: 'H-Wave', icon: '〰️', family: 'distort',
+    id: 'wave-horizontal', name: 'H-Wave', family: 'distort',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.strokeStyle = 'rgba(180, 220, 255, 0.55)'; ctx.lineWidth = 2
       for (let k = 0; k < 6; k++) {
@@ -373,7 +373,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'wave-vertical', name: 'V-Wave', icon: '🌊', family: 'distort',
+    id: 'wave-vertical', name: 'V-Wave', family: 'distort',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.strokeStyle = 'rgba(255, 180, 220, 0.55)'; ctx.lineWidth = 2
       for (let k = 0; k < 6; k++) {
@@ -388,7 +388,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'mirror-split', name: 'Mirror Split', icon: '🪞', family: 'distort',
+    id: 'mirror-split', name: 'Mirror Split', family: 'distort',
     render: (ctx, _x, _y, W, H) => {
       // Suggests a mirror — bright vertical seam down the center.
       const g = ctx.createLinearGradient(W / 2 - 24, 0, W / 2 + 24, 0)
@@ -400,7 +400,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'lens-bulge', name: 'Lens Bulge', icon: '🔍', family: 'distort',
+    id: 'lens-bulge', name: 'Lens Bulge', family: 'distort',
     render: (ctx, tipX, tipY, W, H) => {
       // Inner glow ring to *suggest* a fish-eye bulge under the tip.
       const grad = ctx.createRadialGradient(tipX, tipY, 30, tipX, tipY, 110)
@@ -415,7 +415,7 @@ export const FILTERS = [
 
   // ═══ OVERLAY (8) ═══
   {
-    id: 'rain', name: 'Rain', icon: '🌧️', family: 'overlay',
+    id: 'rain', name: 'Rain', family: 'overlay',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.strokeStyle = 'rgba(180, 220, 255, 0.55)'; ctx.lineWidth = 1.5
       particles(ctx, W, H, t, 80, (c, i, _s, sx) => {
@@ -426,7 +426,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'snow', name: 'Snow', icon: '❄️', family: 'overlay',
+    id: 'snow', name: 'Snow', family: 'overlay',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.fillStyle = 'rgba(255,255,255,0.85)'
       particles(ctx, W, H, t, 80, (c, i, _s, sx) => {
@@ -439,7 +439,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'stars', name: 'Stars', icon: '⭐', family: 'overlay',
+    id: 'stars', name: 'Stars', family: 'overlay',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, 0, W, H)
       particles(ctx, W, H, t, 80, (c, i, s, sx, sy) => {
@@ -451,7 +451,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'confetti', name: 'Confetti', icon: '🎉', family: 'overlay',
+    id: 'confetti', name: 'Confetti', family: 'overlay',
     render: (ctx, _x, _y, W, H, t) => {
       const cols = ['#ff5d8f', '#fde047', '#22d3ee', '#a78bfa', '#34d399']
       particles(ctx, W, H, t, 80, (c, i, _s, sx) => {
@@ -464,7 +464,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'hearts', name: 'Hearts', icon: '💗', family: 'overlay',
+    id: 'hearts', name: 'Hearts', family: 'overlay',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.fillStyle = 'rgba(255, 90, 150, 0.85)'
       ctx.font = '20px serif'
@@ -478,7 +478,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'fireflies', name: 'Fireflies', icon: '🪲', family: 'overlay',
+    id: 'fireflies', name: 'Fireflies', family: 'overlay',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, H)
       particles(ctx, W, H, t, 80, (c, i, s, sx, sy) => {
@@ -493,7 +493,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'leaves', name: 'Leaves', icon: '🍂', family: 'overlay',
+    id: 'leaves', name: 'Leaves', family: 'overlay',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.font = '18px serif'
       const cols = ['#d97706', '#b45309', '#92400e', '#65a30d']
@@ -507,7 +507,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'bubbles', name: 'Bubbles', icon: '🫧', family: 'overlay',
+    id: 'bubbles', name: 'Bubbles', family: 'overlay',
     render: (ctx, _x, _y, W, H, t) => {
       particles(ctx, W, H, t, 80, (c, i, s, sx) => {
         const x = sx + Math.sin(t / 600 + i) * 12
@@ -523,7 +523,7 @@ export const FILTERS = [
 
   // ═══ LIGHTING (4) ═══
   {
-    id: 'bloom-warm', name: 'Warm Bloom', icon: '☀️', family: 'lighting',
+    id: 'bloom-warm', name: 'Warm Bloom', family: 'lighting',
     render: (ctx, _x, _y, W, H) => {
       const g = ctx.createRadialGradient(W * 0.7, H * 0.3, 0, W * 0.7, H * 0.3, Math.max(W, H) * 0.55)
       g.addColorStop(0, 'rgba(255, 220, 140, 0.55)')
@@ -532,7 +532,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'bloom-cool', name: 'Cool Bloom', icon: '🌙', family: 'lighting',
+    id: 'bloom-cool', name: 'Cool Bloom', family: 'lighting',
     render: (ctx, _x, _y, W, H) => {
       const g = ctx.createRadialGradient(W * 0.3, H * 0.7, 0, W * 0.3, H * 0.7, Math.max(W, H) * 0.55)
       g.addColorStop(0, 'rgba(140, 200, 255, 0.5)')
@@ -541,7 +541,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'sun-rays', name: 'Sun Rays', icon: '🌞', family: 'lighting',
+    id: 'sun-rays', name: 'Sun Rays', family: 'lighting',
     render: (ctx, _x, _y, W, H, t) => {
       const cx = W * 0.5, cy = -40
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(t / 4000)
@@ -558,7 +558,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'lens-flare', name: 'Lens Flare', icon: '🌟', family: 'lighting',
+    id: 'lens-flare', name: 'Lens Flare', family: 'lighting',
     render: (ctx, _x, _y, W, H, t) => {
       const fx = W * 0.75 + Math.sin(t / 1200) * 20
       const fy = H * 0.25
@@ -582,7 +582,7 @@ export const FILTERS = [
 
   // ═══ ABSTRACT (3) ═══
   {
-    id: 'polka-dots', name: 'Polka Dots', icon: '🔴', family: 'abstract',
+    id: 'polka-dots', name: 'Polka Dots', family: 'abstract',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.fillStyle = 'rgba(255, 80, 130, 0.55)'
       const step = 38
@@ -596,7 +596,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'line-rain', name: 'Line Rain', icon: '🌃', family: 'abstract',
+    id: 'line-rain', name: 'Line Rain', family: 'abstract',
     render: (ctx, _x, _y, W, H, t) => {
       ctx.strokeStyle = 'rgba(120, 255, 200, 0.45)'; ctx.lineWidth = 1
       for (let i = 0; i < 60; i++) {
@@ -607,7 +607,7 @@ export const FILTERS = [
     },
   },
   {
-    id: 'pulse-rings', name: 'Pulse Rings', icon: '🎯', family: 'abstract',
+    id: 'pulse-rings', name: 'Pulse Rings', family: 'abstract',
     render: (ctx, tipX, tipY, W, H, t) => {
       for (let i = 0; i < 3; i++) {
         const r = ((t / 8) + i * 100) % 300
