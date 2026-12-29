@@ -17,9 +17,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
-import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { drawGlow, pick, wrap } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
+import stageCanvas, { fillStage, shadeSides } from '../../components/arcade/stageCanvas'
 
 const BEST_KEY = 'arcade.icy.best'
 
@@ -187,14 +188,8 @@ export default function IcyTower() {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect()
-      canvas.width = Math.round(rect.width * dpr)
-      canvas.height = Math.round(rect.height * dpr)
-    }
-    resize()
-    const ro = new ResizeObserver(resize); ro.observe(canvas)
+    const paint = () => { if (stateRef.current) draw(ctx, view, stateRef.current, reducedRef.current) }
+    const view = stageCanvas(canvas, LOGICAL_W, LOGICAL_H, { redraw: paint })
     let last = performance.now()
 
     const step = (t) => {
@@ -203,11 +198,11 @@ export default function IcyTower() {
       if (!s) { rafRef.current = requestAnimationFrame(step); return }
       if (status === 'playing') update(s, dt)
       else if (s.shake) s.shake = Math.max(0, s.shake - dt * 6)
-      draw(ctx, canvas, s, status, reducedRef.current)
+      paint()
       rafRef.current = requestAnimationFrame(step)
     }
     rafRef.current = requestAnimationFrame(step)
-    return () => { cancelAnimationFrame(rafRef.current); ro.disconnect() }
+    return () => { cancelAnimationFrame(rafRef.current); view.stop() }
   }, [status])
 
   const update = useCallback((s, dt) => {
@@ -392,40 +387,19 @@ export default function IcyTower() {
         { key: 'R', label: 'Restart' },
       ]}
     >
-      <canvas
-        ref={canvasRef}
-        style={{ ...fitBoard(5, 8), touchAction: 'none' }}
-      />
+      <canvas ref={canvasRef} style={fillStage} />
       {status === 'ready' && <StartHint title="Wall-jump to climb" text="Jump from wall to wall for combos. The fire is right behind you." tap="Tap the top to jump, a side to move" keys="Press Space to jump" />}
     </GameShell>
   )
 }
 
 // ── Draw ──
-function draw(ctx, canvas, s, status, reduced) {
-  const W = canvas.width, H = canvas.height
-  const sx = W / LOGICAL_W, sy = H / LOGICAL_H
-  ctx.save(); ctx.scale(sx, sy)
+function draw(ctx, view, s, reduced) {
+  ctx.save()
   const amp = reduced ? 0 : Math.min(6, s.shake * 2)
   const ox = amp * (Math.random() * 2 - 1), oy = amp * (Math.random() * 2 - 1)
   ctx.translate(ox, oy)
-
-  // Background — icy blue → deep violet
-  const grd = ctx.createLinearGradient(0, 0, 0, LOGICAL_H)
-  grd.addColorStop(0, '#0e1b3a')
-  grd.addColorStop(1, '#1b0e35')
-  ctx.fillStyle = grd
-  ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H)
-
-  // Frost mist
-  ctx.strokeStyle = 'rgba(180,220,255,0.05)'
-  ctx.lineWidth = 40
-  ctx.beginPath()
-  for (let y = 0; y < LOGICAL_H; y += 80) {
-    ctx.moveTo(0, y + Math.sin(y * 0.02) * 20)
-    ctx.lineTo(LOGICAL_W, y + Math.cos(y * 0.02) * 20)
-  }
-  ctx.stroke()
+  drawTower(ctx, view, s.camY)
 
   // Frost particles
   for (const q of s.particles) {
@@ -435,44 +409,17 @@ function draw(ctx, canvas, s, status, reduced) {
   }
   ctx.globalAlpha = 1
 
-  // Walls (icy)
-  drawWall(ctx, 0, 0, WALL_W, LOGICAL_H)
-  drawWall(ctx, LOGICAL_W - WALL_W, 0, WALL_W, LOGICAL_H)
-
   // Middle blocks — tinted by tier
   for (const b of s.blocks) {
-    const floor = Math.max(0, Math.floor((s.camY + (LOGICAL_H - b.y)) / 90) - 1)
-    const c = tierColor(floor)
-    ctx.fillStyle = c
-    roundRect(ctx, b.x, b.y, b.w, b.h, 4)
-    ctx.fill()
-    ctx.strokeStyle = 'rgba(0,0,0,0.4)'
-    ctx.lineWidth = 1.5
-    ctx.stroke()
-    // top highlight
-    ctx.fillStyle = 'rgba(255,255,255,0.4)'
-    ctx.fillRect(b.x + 2, b.y + 1, b.w - 4, 2)
+    drawBlock(ctx, b, tierColor(Math.max(0, Math.floor((s.camY + (LOGICAL_H - b.y)) / 90) - 1)))
   }
 
   // Player
   drawPlayer(ctx, s.player)
 
-  // Floaters
-  ctx.textAlign = 'center'
-  for (const fl of s.floaters) {
-    const a = Math.max(0, 1 - fl.t / 1.2)
-    ctx.globalAlpha = a
-    ctx.font = 'bold 24px system-ui, sans-serif'
-    ctx.fillStyle = '#f472b6'
-    ctx.strokeStyle = 'rgba(0,0,0,0.5)'
-    ctx.lineWidth = 3
-    ctx.strokeText(fl.text, fl.x, fl.y)
-    ctx.fillText(fl.text, fl.x, fl.y)
-  }
-  ctx.globalAlpha = 1
-
-  // FIRE at bottom
-  drawFire(ctx, s.fireY, LOGICAL_W)
+  drawWalls(ctx, view, s.camY)
+  drawFire(ctx, view, s.fireY, reduced ? 0 : performance.now() / 1000)
+  shadeSides(ctx, view, LOGICAL_W, '7, 8, 28')
 
   // Death particles
   if (s.splat) {
@@ -485,42 +432,139 @@ function draw(ctx, canvas, s, status, reduced) {
     ctx.globalAlpha = 1
   }
 
+  // Floaters
+  ctx.textAlign = 'center'
+  for (const fl of s.floaters) {
+    const a = Math.max(0, 1 - fl.t / 1.2)
+    ctx.globalAlpha = a
+    ctx.font = '800 26px Poppins, sans-serif'
+    ctx.fillStyle = '#f472b6'
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'
+    ctx.lineWidth = 3
+    const x = Math.max(74, Math.min(LOGICAL_W - 74, fl.x)) // clear of the walls
+    ctx.strokeText(fl.text, x, fl.y)
+    ctx.fillText(fl.text, x, fl.y)
+  }
+  ctx.globalAlpha = 1
+
   // HUD floor
   ctx.textAlign = 'left'
-  ctx.font = 'bold 18px system-ui, sans-serif'
+  ctx.font = `700 ${Math.max(18, 13 * view.dot)}px Poppins, sans-serif`
   ctx.fillStyle = 'rgba(255,255,255,0.85)'
   ctx.strokeStyle = 'rgba(0,0,0,0.4)'
   ctx.lineWidth = 3
-  ctx.strokeText(`Floor ${s.floor}`, 44, 30)
-  ctx.fillText(`Floor ${s.floor}`, 44, 30)
+  ctx.strokeText(`Floor ${s.floor}`, 44, 34)
+  ctx.fillText(`Floor ${s.floor}`, 44, 34)
 
   ctx.restore()
 }
 
-function drawWall(ctx, x, y, w, h) {
-  const grd = ctx.createLinearGradient(x, 0, x + w, 0)
-  grd.addColorStop(0, '#1e3a8a')
-  grd.addColorStop(0.5, '#60a5fa')
-  grd.addColorStop(1, '#1e3a8a')
-  ctx.fillStyle = grd
-  ctx.fillRect(x, y, w, h)
-  // ice cracks
-  ctx.strokeStyle = 'rgba(255,255,255,0.35)'
-  ctx.lineWidth = 1
-  for (let i = 0; i < 12; i++) {
-    const py = i * (h / 12) + (i % 2) * 4
+// The inside of the tower: stone, and arched windows that let the night in.
+// It passes at half the speed of the blocks, which puts it behind them.
+function drawTower(ctx, view, camY) {
+  const back = ctx.createLinearGradient(0, view.top, 0, view.bottom)
+  back.addColorStop(0, '#1b2f63'); back.addColorStop(1, '#241447')
+  ctx.fillStyle = back
+  ctx.fillRect(view.left - 10, view.top - 10, view.w + 20, view.h + 20)
+  const y = camY * 0.5
+  ctx.save()
+  ctx.translate(0, y)
+  ctx.fillStyle = view.tile('bricks', 96, 64, (g) => {
+    for (const [bx, by] of [[0, 0], [48, 0], [-24, 32], [24, 32], [72, 32]]) {
+      g.fillStyle = 'rgba(150,190,255,0.07)'
+      g.beginPath(); g.roundRect(bx + 1.5, by + 1.5, 45, 29, 4); g.fill()
+      g.fillStyle = 'rgba(190,220,255,0.1)'
+      g.fillRect(bx + 4, by + 2, 40, 1.5)
+      g.fillStyle = 'rgba(2,6,23,0.35)'
+      g.fillRect(bx + 3, by + 29, 42, 1.5)
+    }
+  })
+  ctx.fillRect(view.left - 10, view.top - 10 - y, view.w + 20, view.h + 20)
+  ctx.restore()
+
+  const every = 330
+  for (let i = Math.floor((view.top - y) / every) - 1; i * every + y < view.bottom; i++) {
+    const wx = i % 2 ? 122 : 278, wy = i * every + y + 60
+    drawGlow(ctx, wx, wy + 60, 150, '125, 190, 255', 0.26)
     ctx.beginPath()
-    ctx.moveTo(x + 2, py)
-    ctx.lineTo(x + w - 2, py + 8)
-    ctx.stroke()
+    ctx.moveTo(wx - 34, wy + 120); ctx.lineTo(wx - 34, wy + 34); ctx.arc(wx, wy + 34, 34, Math.PI, 0); ctx.lineTo(wx + 34, wy + 120); ctx.closePath()
+    const night = ctx.createLinearGradient(0, wy, 0, wy + 120)
+    night.addColorStop(0, '#0c1838'); night.addColorStop(1, '#3b6ea8')
+    ctx.fillStyle = night; ctx.fill()
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'
+    for (let n = 0; n < 9; n++) ctx.fillRect(wx - 26 + pick(n + i * 9) * 52, wy + 14 + pick(n + i * 9 + 50) * 80, 1.6, 1.6)
+    ctx.strokeStyle = '#6f8fc4'; ctx.lineWidth = 5; ctx.stroke()
+    ctx.lineWidth = 2.5
+    ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx, wy + 120); ctx.moveTo(wx - 34, wy + 62); ctx.lineTo(wx + 34, wy + 62); ctx.stroke()
+    ctx.fillStyle = '#eaf4ff'
+    ctx.beginPath(); ctx.roundRect(wx - 42, wy + 114, 84, 9, 4.5); ctx.fill()
   }
+}
+
+// The two walls of ice, and the stone they stand in.
+function drawWalls(ctx, view, camY) {
+  const y = wrap(camY, 128)
+  ctx.save()
+  ctx.translate(0, y)
+  if (view.left < 0) {
+    ctx.fillStyle = view.tile('stone', 128, 128, (g) => {
+      g.fillStyle = '#22305c'; g.fillRect(0, 0, 128, 128)
+      for (const [bx, by] of [[0, 0], [64, 0], [-32, 64], [32, 64], [96, 64]]) {
+        const s = g.createLinearGradient(0, by, 0, by + 64)
+        s.addColorStop(0, '#4a639f'); s.addColorStop(1, '#2b3d70')
+        g.fillStyle = s
+        g.beginPath(); g.roundRect(bx + 2, by + 2, 60, 60, 7); g.fill()
+        g.fillStyle = 'rgba(225,240,255,0.5)'
+        g.beginPath(); g.roundRect(bx + 6, by + 3, 52, 5, 2.5); g.fill()
+      }
+    })
+    ctx.fillRect(view.left - 10, view.top - y - 10, -view.left + 10, view.h + 20)
+    ctx.fillRect(LOGICAL_W, view.top - y - 10, view.right - LOGICAL_W + 10, view.h + 20)
+  }
+  for (const side of [0, 1]) {
+    ctx.save()
+    if (side) { ctx.translate(LOGICAL_W, 0); ctx.scale(-1, 1) }
+    ctx.fillStyle = view.tile('ice', WALL_W, 128, (g) => {
+      const ice = g.createLinearGradient(0, 0, WALL_W, 0)
+      ice.addColorStop(0, '#2563a8'); ice.addColorStop(0.55, '#7cc4f8'); ice.addColorStop(0.85, '#d9f1ff'); ice.addColorStop(1, '#8fd0fb')
+      g.fillStyle = ice; g.fillRect(0, 0, WALL_W, 128)
+      g.fillStyle = 'rgba(15,50,110,0.35)'
+      g.fillRect(0, 0, WALL_W, 2); g.fillRect(0, 64, WALL_W, 2)
+      g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = 1.5
+      g.beginPath()
+      g.moveTo(5, 22); g.lineTo(14, 12); g.lineTo(18, 17)
+      g.moveTo(8, 98); g.lineTo(18, 84); g.moveTo(14, 104); g.lineTo(21, 94)
+      g.stroke()
+    })
+    ctx.fillRect(0, view.top - y - 10, WALL_W, view.h + 20)
+    ctx.restore()
+  }
+  ctx.restore()
+}
+
+// A slab of ice with snow on it.
+function drawBlock(ctx, b, colour) {
+  ctx.fillStyle = colour
+  ctx.beginPath()
+  for (let x = b.x + 12, n = 0; x < b.x + b.w - 8; x += 19, n++) { // icicles
+    const long = 5 + pick(Math.round(b.w * 7) + n) * 9
+    ctx.moveTo(x - 4, b.y + b.h - 1); ctx.lineTo(x, b.y + b.h + long); ctx.lineTo(x + 4, b.y + b.h - 1)
+  }
+  ctx.globalAlpha = 0.75
+  ctx.fill()
+  ctx.globalAlpha = 1
+  ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 5); ctx.fill()
+  ctx.fillStyle = 'rgba(8,15,45,0.32)'
+  ctx.beginPath(); ctx.roundRect(b.x, b.y + b.h - 5, b.w, 5, [0, 0, 5, 5]); ctx.fill()
+  ctx.fillStyle = '#f4faff'
+  ctx.beginPath(); ctx.roundRect(b.x - 2, b.y - 3, b.w + 4, 6.5, 3.2); ctx.fill()
 }
 
 function drawPlayer(ctx, p) {
   ctx.save()
-  ctx.translate(p.x, p.y)
-  ctx.scale(p.dir, 1)
-  ctx.scale(p.squash, 2 - p.squash)
+  ctx.translate(p.x, p.y) // the feet: p.y is the top of the block it stands on
+  ctx.scale(p.dir * p.squash, 2 - p.squash)
+  ctx.translate(0, -21)
 
   // Pixel-art rectangle body
   const bodyG = ctx.createLinearGradient(0, -18, 0, 12)
@@ -573,34 +617,29 @@ function drawPlayer(ctx, p) {
   ctx.restore()
 }
 
-function drawFire(ctx, fireY, W) {
-  // Fire fills from fireY down to LOGICAL_H
-  const y = Math.max(0, fireY)
-  ctx.save()
-  const grd = ctx.createLinearGradient(0, y - 40, 0, LOGICAL_H)
-  grd.addColorStop(0, 'rgba(251,191,36,0)')
-  grd.addColorStop(0.4, '#f97316')
-  grd.addColorStop(1, '#7f1d1d')
-  ctx.fillStyle = grd
-  ctx.fillRect(0, y - 40, W, LOGICAL_H - y + 40)
-
-  // Flame tongues
-  ctx.fillStyle = '#fbbf24'
-  const time = Date.now() * 0.005
-  for (let i = 0; i < 12; i++) {
-    const fx = (i * W) / 12 + (Math.sin(time + i) * 6)
+// Fire from fireY down: its light first, then three rows of flames.
+function drawFire(ctx, view, fireY, time) {
+  const y = Math.max(view.top - 20, fireY)
+  if (y - 160 > view.bottom) return
+  const light = ctx.createLinearGradient(0, y - 160, 0, y)
+  light.addColorStop(0, 'rgba(249,115,22,0)'); light.addColorStop(1, 'rgba(249,115,22,0.4)')
+  ctx.fillStyle = light
+  ctx.fillRect(view.left - 10, y - 160, view.w + 20, 160)
+  const foot = Math.max(view.bottom, y) + 10
+  for (const [colour, high, wide, pace] of [['#b91c1c', 40, 46, 1.4], ['#f97316', 27, 34, 2.1], ['#fcd34d', 13, 24, 3]]) {
+    ctx.fillStyle = colour
     ctx.beginPath()
-    ctx.moveTo(fx, y)
-    ctx.quadraticCurveTo(fx + 10, y - 24, fx + 22, y)
-    ctx.closePath()
+    ctx.moveTo(view.left - 10, foot)
+    const top = y + 24 - high * 0.6
+    for (let i = Math.floor((view.left - 10) / wide); i * wide < view.right + 10; i++) {
+      const x = i * wide, lick = high * (0.65 + 0.35 * Math.sin(time * pace * 2 + i * 2.4))
+      ctx.lineTo(x, top)
+      ctx.quadraticCurveTo(x + wide * 0.3, top - lick * 0.35, x + wide * (0.5 + 0.14 * Math.sin(time * pace + i)), top - lick)
+      ctx.quadraticCurveTo(x + wide * 0.75, top - lick * 0.35, x + wide, top)
+    }
+    ctx.lineTo(view.right + 10, foot)
     ctx.fill()
   }
-  // Hot rim
-  ctx.strokeStyle = 'rgba(255,255,255,0.5)'
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.moveTo(0, y + 2); ctx.lineTo(W, y + 2); ctx.stroke()
-  ctx.restore()
 }
 
 function roundRect(ctx, x, y, w, h, r) {
