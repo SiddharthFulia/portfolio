@@ -11,6 +11,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { fetchEarthEvents } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
+import { Arrive, Draw } from '../redesign/motion'
 
 /* ── Category config ── */
 const CATEGORIES = {
@@ -60,6 +61,7 @@ const WorldMap = ({ events, selectedId, onSelect }) => {
 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl bg-bg border border-line">
+      <Draw on={events}>
       <svg viewBox="0 0 800 400" className="w-full h-auto">
         {/* Grid */}
         {[...Array(7)].map((_, i) => (
@@ -91,6 +93,7 @@ const WorldMap = ({ events, selectedId, onSelect }) => {
                 </circle>
               )}
               <circle
+                data-pop
                 cx={x} cy={y} r={active ? 6 : 4}
                 fill={cat.color} stroke="#0f172a" strokeWidth="1.5"
                 style={{ filter: `drop-shadow(0 0 4px ${cat.color})` }}
@@ -99,6 +102,7 @@ const WorldMap = ({ events, selectedId, onSelect }) => {
           )
         })}
       </svg>
+      </Draw>
     </div>
   )
 }
@@ -243,6 +247,7 @@ const EarthEvents = () => {
               <p className="text-ink-3 text-sm">Try another filter or refresh in a bit.</p>
             </div>
           ) : (
+            <Arrive watch={filtered}>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {filtered.slice(0, 24).map(ev => (
                 <EventCard
@@ -253,6 +258,7 @@ const EarthEvents = () => {
                 />
               ))}
             </div>
+            </Arrive>
           )}
         </>
       )}
