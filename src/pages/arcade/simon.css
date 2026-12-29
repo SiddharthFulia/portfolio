@@ -1,0 +1,67 @@
+/* Simon: pads of coloured glass around a hub, over the whole stage. */
+.simon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.6cqmin, 16px);
+  padding: clamp(8px, 1.6cqmin, 16px);
+  background: radial-gradient(circle, #24202f, #0b0a11 75%);
+}
+.simon[data-pads='6'] { grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); }
+@container stage (max-aspect-ratio: 1 / 1) {
+  .simon[data-pads='6'] { grid-template: repeat(3, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); }
+}
+.simon-pad {
+  position: relative;
+  overflow: hidden;
+  border-radius: clamp(18px, 5cqmin, 44px);
+  background:
+    radial-gradient(120% 90% at 30% 0%, rgb(255 255 255 / 0.2), transparent 45%),
+    linear-gradient(160deg, color-mix(in srgb, var(--pad) 58%, #0b0a11), color-mix(in srgb, var(--pad) 30%, #0b0a11));
+  box-shadow: inset 0 2px 1px rgb(255 255 255 / 0.22), inset 0 -10px 22px rgb(0 0 0 / 0.4), 0 10px 22px -10px #000;
+  cursor: default;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.12s ease;
+}
+.simon[data-phase='input'] .simon-pad { cursor: pointer; }
+.simon-pad::before { /* the light inside the glass */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 45%, #fff, var(--lit) 32%, var(--pad) 85%);
+  box-shadow: inset 0 0 40px rgb(255 255 255 / 0.65);
+  transition: opacity 0.16s ease-out;
+}
+.simon-pad[data-lit]::before { opacity: 1; transition-duration: 0.04s; }
+.simon-pad[data-pressed] { transform: scale(0.975); }
+.simon-pad[data-wrong]::after { content: ''; position: absolute; inset: 0; border: 8px solid #fff; border-radius: inherit; animation: simon-wrong 0.4s ease-in-out 2; }
+.simon-pad:focus-visible { outline: 4px solid rgb(255 255 255 / 0.7); outline-offset: -8px; }
+@keyframes simon-wrong { 50% { opacity: 0.15; } }
+
+.simon-hub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(84px, 25cqmin, 210px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 28%, #3a3548, #17141f 70%);
+  box-shadow: 0 0 0 clamp(8px, 1.6cqmin, 16px) #0e0c15, inset 0 2px 1px rgb(255 255 255 / 0.25), inset 0 -8px 18px rgb(0 0 0 / 0.55);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.simon-hub > span { font-family: Poppins, sans-serif; font-size: clamp(0.875rem, 3.6cqmin, 1.75rem); font-weight: 800; color: rgb(var(--ink-2-c)); }
+.simon[data-phase='showing'] .simon-hub > span { color: var(--accent); }
+.simon[data-phase='input'] .simon-hub > span { color: #6ee7a8; }
+@media (prefers-reduced-motion: reduce) {
+  .simon-pad, .simon-pad::before { transition: none; }
+  .simon-pad[data-pressed] { transform: none; }
+  .simon-pad[data-wrong]::after { animation: none; }
+}

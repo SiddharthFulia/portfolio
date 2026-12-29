@@ -11,9 +11,9 @@
 // Each pad has a distinct AudioContext tone (real note frequencies in a
 // minor pentatonic so mashing them sounds musical, not painful).
 //
-// The pad is a real 3D-bevel SVG with two states (dim / bright). When
-// active it emits a soft outer glow via a filter blur. On press the
-// pad scales down slightly so tapping *feels* responsive.
+// The pads fill the stage around a round hub. Each has two faces, dim and
+// lit; only the lit one fades in and out (simon.css). On press the pad
+// scales down slightly so tapping *feels* responsive.
 //
 // Longest sequence persisted to localStorage. Streak counter tracks
 // consecutive perfect rounds without a mistake.
@@ -23,6 +23,8 @@ import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Button } from '../../components/ui'
+import './simon.css'
 
 const BEST_KEY = 'sid-arcade-simon-best'
 
@@ -232,32 +234,22 @@ export default function Simon() {
     </>
   )
 
+  // Pads can only change between two games.
   const modeSwitch = (
-    <div className="absolute top-3 right-3 z-10 flex gap-1 bg-black/60 border border-line rounded-full p-1">
-      {['easy','hard'].map((m) => (
-        <button
-          key={m}
-          type="button"
-          aria-pressed={mode === m}
-          disabled={status === 'playing'}
-          onClick={() => setMode(m)}
-          className={`min-h-11 px-4 rounded-full text-sm font-semibold transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'} disabled:opacity-50 disabled:cursor-not-allowed`}
-        >
+    <div className="flex gap-2" role="group" aria-label="Pads">
+      {['easy', 'hard'].map((m) => (
+        <Button key={m} variant={mode === m ? 'tonal' : 'secondary'} aria-pressed={mode === m} className="!min-h-[44px] !px-5" onClick={() => setMode(m)}>
           {m === 'easy' ? '4 pads' : '6 pads'}
-        </button>
+        </Button>
       ))}
     </div>
   )
 
   const overlay = status === 'ready' ? (
-    <GameOverlay won title="Simon says" text="Watch the pads, then repeat them. Every round adds one." action="Start" onAction={start} />
+    <GameOverlay won title="Simon says" text="Watch the pads, then repeat them. Every round adds one." action="Start" onAction={start}>{modeSwitch}</GameOverlay>
   ) : status === 'over' && !wrongPad ? ( // first the wrong pad lights up
-    <GameOverlay title="Wrong pad" stats={[['Sequence', seq.current.length], ['Longest ever', Math.max(best, seq.current.length - 1)]]} action="Try again" onAction={start} />
+    <GameOverlay title="Wrong pad" stats={[['Sequence', seq.current.length], ['Longest ever', Math.max(best, seq.current.length - 1)]]} action="Try again" onAction={start}>{modeSwitch}</GameOverlay>
   ) : null
-
-  const layoutClasses = mode === 'easy'
-    ? 'grid-cols-2 grid-rows-2'
-    : 'grid-cols-3 grid-rows-2'
 
   return (
     <GameShell
@@ -281,61 +273,22 @@ export default function Simon() {
       controls={[{ key: 'Tap', label: 'Press pad' }]}
       overlay={overlay}
     >
-      <div className="relative w-full py-16 bg-gradient-to-br from-slate-950 via-purple-950/40 to-slate-950 grid place-items-center overflow-hidden">
-        {modeSwitch}
-        <div className="absolute inset-0 pointer-events-none opacity-20">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(217,70,239,0.4)_0%,transparent_45%)]" />
-        </div>
-        <div className={`relative grid ${layoutClasses} gap-3 sm:gap-4 w-[86%] max-w-[560px] aspect-square`}>
-          {pads.map((p) => {
-            const active = activePad === p.id
-            const pressed = pressPad === p.id
-            const wrong = wrongPad === p.id
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onPointerDown={(e) => { e.preventDefault(); onPadTap(p.id) }}
-                aria-label={`pad ${p.id}`}
-                className="relative rounded-3xl select-none touch-manipulation focus:outline-none focus:ring-4 focus:ring-white/20"
-                style={{
-                  transform: pressed ? 'scale(0.96)' : 'scale(1)',
-                  transition: 'transform 120ms ease',
-                }}
-              >
-                <svg viewBox="0 0 100 100" className="w-full h-full">
-                  <defs>
-                    <radialGradient id={`grad-${p.id}`} cx="0.4" cy="0.3" r="0.8">
-                      <stop offset="0%" stopColor={p.glow} stopOpacity={active ? 1 : 0.55} />
-                      <stop offset="60%" stopColor={p.hex} />
-                      <stop offset="100%" stopColor="#000" stopOpacity={0.7} />
-                    </radialGradient>
-                    <filter id={`glow-${p.id}`}>
-                      <feGaussianBlur stdDeviation="4" />
-                    </filter>
-                  </defs>
-                  {active && (
-                    <rect x="4" y="4" width="92" height="92" rx="22" fill={p.glow} opacity="0.6" filter={`url(#glow-${p.id})`} />
-                  )}
-                  <rect x="6" y="6" width="88" height="88" rx="20" fill={`url(#grad-${p.id})`} />
-                  <rect x="6" y="6" width="88" height="30" rx="20" fill="white" opacity={active ? 0.35 : 0.12} />
-                  <rect x="6" y="70" width="88" height="24" rx="20" fill="black" opacity={active ? 0.05 : 0.2} />
-                  {wrong && (
-                    <rect x="6" y="6" width="88" height="88" rx="20" fill="none" stroke="#f43f5e" strokeWidth="4" opacity="0.9">
-                      <animate attributeName="opacity" values="0.9;0.2;0.9" dur="0.4s" repeatCount="2" />
-                    </rect>
-                  )}
-                </svg>
-              </button>
-            )
-          })}
-        </div>
-        <div className="absolute pointer-events-none">
-          <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-900 border-4 border-slate-700 grid place-items-center shadow-inner">
-            <span className={`font-bold text-lg tracking-widest ${phase === 'showing' ? 'text-amber-300' : phase === 'input' ? 'text-emerald-300' : 'text-ink-2'}`}>
-              {phase === 'showing' ? 'WATCH' : phase === 'input' ? 'GO' : 'SIMON'}
-            </span>
-          </div>
+      <div data-board className="simon" data-pads={pads.length} data-phase={phase}>
+        {pads.map((p) => (
+          <Button
+            key={p.id}
+            variant="bare"
+            onPointerDown={(e) => { e.preventDefault(); onPadTap(p.id) }}
+            aria-label={`pad ${p.id}`}
+            className="simon-pad"
+            style={{ '--pad': p.hex, '--lit': p.glow }}
+            data-lit={activePad === p.id || undefined}
+            data-pressed={pressPad === p.id || undefined}
+            data-wrong={wrongPad === p.id || undefined}
+          />
+        ))}
+        <div className="simon-hub" role="status">
+          <span>{phase === 'showing' ? 'Watch' : phase === 'input' ? 'Your turn' : 'Simon'}</span>
         </div>
       </div>
     </GameShell>
