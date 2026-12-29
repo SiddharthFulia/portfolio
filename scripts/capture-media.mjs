@@ -268,10 +268,13 @@ async function captureLoop(browser, target) {
   })
   await ctx.addInitScript(themeInit('dark'))
   const page = await ctx.newPage()
+  const shot = PAGE_SHOTS[target.slug]
   let videoPath = null
   try {
+    if (shot?.answers) await mock(page, shot.answers)
     await page.goto(BASE + target.url, { timeout: 30000 })
     await settle(page, target.kind)
+    if (shot?.prep) await shot.prep(hands(page))
     if (target.kind === 'game') {
       await kickGame(page)
       await wiggle(page, LOOP_SECONDS * 1000)
