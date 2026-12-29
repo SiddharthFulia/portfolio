@@ -1,6 +1,6 @@
 // Find any tool by name, and the overview of the keys.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
 import { Dialog, Keys } from './ui';
 import { useEditor, useKit } from './ctx';
 
@@ -15,8 +15,8 @@ export function Finder({ open, onClose }) {
   useEffect(() => { if (open) { setQuery(''); setAt(0); } }, [open]);
   const found = useMemo(() => {
     const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    const useful = commands.filter((c) => c.icon && c.id !== 'find');
-    if (!words.length) return useful.filter((c) => c.group === 'Tools' || c.group === 'Cut');
+    const useful = commands.filter((c) => c.id !== 'find' && c.id !== 'none');
+    if (!words.length) return useful.filter((c) => c.icon && (c.group === 'Tools' || c.group === 'Cut'));
     return useful
       .map((c) => {
         const label = c.label.toLowerCase(); const all = `${label} ${c.words || ''} ${c.group.toLowerCase()}`;
@@ -25,6 +25,7 @@ export function Finder({ open, onClose }) {
       })
       .filter(Boolean).sort((a, b) => a.score - b.score).map((x) => x.c);
   }, [commands, query]);
+  const empty = !state.doc.tracks.some((t) => t.clips.length);
   const active = Math.min(at, found.length - 1);
   useEffect(() => { listRef.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }); }, [active, found]);
   const run = (c) => { if (c.enabled && !c.enabled(state)) return; onClose(); setTimeout(c.run, 0); };
@@ -45,11 +46,12 @@ export function Finder({ open, onClose }) {
       <ul id="ed-found" role="listbox" aria-label="Tools" ref={listRef} className="ed-found" data-lenis-prevent>
         {found.map((c, i) => {
           const off = c.enabled && !c.enabled(state);
+          const Icon = c.icon || ChevronRight;
           return (
             <li key={c.id} id={`found-${c.id}`} role="option" aria-selected={i === active} aria-disabled={off || undefined} onPointerMove={() => i !== active && setAt(i)} onClick={() => run(c)}>
-              <c.icon size={17} strokeWidth={1.75} aria-hidden="true" />
+              <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
               <span>{c.label}</span>
-              {off ? <small>{c.needs || (c.group === 'Cut' || c.group === 'Edit' ? 'Pick a clip first' : 'Not available now')}</small> : c.keys[0] && <Keys of={c.keys[0]} />}
+              {off ? <small>{empty ? 'Nothing on the timeline yet' : c.needs || (c.group === 'Cut' || c.group === 'Edit' ? 'Pick a clip first' : 'Not available now')}</small> : c.keys[0] && <Keys of={c.keys[0]} />}
             </li>
           );
         })}
