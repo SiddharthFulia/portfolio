@@ -655,7 +655,7 @@ const EFFECTS = [
       let still = await swell()
       for (let i = 0; i < 60 && still > 60; i++) { await page.waitForTimeout(150); still = await swell() }
       await page.mouse.move(900, 120)
-      await page.mouse.move(980, 140, { steps: 12 })
+      for (let i = 0; i <= 10; i++) { await page.mouse.move(900 + i * 8, 120 + i * 2); await page.waitForTimeout(16) } // at the speed of a hand
       let drawn = 0
       for (let i = 0; i < 8; i++) { drawn = Math.max(drawn, await swell()); await page.waitForTimeout(40) }
       ok('the pointer draws in it', drawn > still + 60, `${still} to ${drawn}`)
