@@ -1,9 +1,9 @@
 // Reversi (Othello) — 8×8 with a strong minimax AI.
 //
 // Design notes:
-//   - Board: emerald felt with dark wooden rim, subtle vignette. Discs
-//     are two-tone gradients that pop into place on capture. Legal
-//     moves show a pulsing amber marker.
+//   - Board: emerald felt in a wooden frame. A disc has a black and a white
+//     side and really turns over, one after the other away from the new disc.
+//     Legal moves show a mark.
 //   - AI: alpha-beta minimax up to depth 8 with:
 //       * Rosenbloom / Iago positional weights (corners +120, X-squares
 //         -40, C-squares -20). Corner ownership is doubled on top of
@@ -17,13 +17,15 @@
 //   - Auto-pass when a side has no moves. Auto-end when both pass.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import BoardTable, { BoardTools, DISCS } from '../../components/arcade/BoardTable'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
-import { useCellSize } from '../../components/arcade/useCellSize'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import useLater from '../../components/arcade/useLater'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import './reversi.css'
 
 const RULES = [
   { heading: 'Goal', body: 'End the game with more discs of your colour on the board than your opponent. Reversi always fills up (unless both sides run out of legal moves early) — you win by out-flipping.' },
@@ -234,41 +236,18 @@ function pickAiMove(board, targetDepth, weights) {
   return best
 }
 
-function Disc({ player, r, c, cellSize, justFlipped, isLast }) {
-  const reduce = useReducedMotion()
+const TURN_MS = 480 // until the last disc of a move has turned, see reversi.css
+
+function Disc({ player, i, lastMove }) {
+  const r = Math.floor(i / N), c = i % N
+  const far = lastMove < 0 ? 0 : Math.max(Math.abs(Math.floor(lastMove / N) - r), Math.abs(lastMove % N - c))
   return (
-    <motion.div
-      className="absolute"
-      style={{
-        left: c * cellSize + cellSize * 0.08,
-        top:  r * cellSize + cellSize * 0.08,
-        width: cellSize * 0.84,
-        height: cellSize * 0.84,
-        perspective: 400,
-        pointerEvents: 'none',
-      }}
-    >
-      <motion.div
-        initial={reduce ? { rotateY: 0 } : { rotateY: justFlipped ? 180 : 0, scale: justFlipped ? 1 : 0.4 }}
-        animate={{ rotateY: 0, scale: 1 }}
-        transition={{
-          rotateY: { duration: reduce ? 0 : 0.5, ease: [0.4, 0, 0.2, 1] },
-          scale:   { duration: reduce ? 0 : 0.28, ease: 'backOut' },
-        }}
-        style={{
-          width: '100%', height: '100%',
-          borderRadius: '50%',
-          transformStyle: 'preserve-3d',
-          background: player === BLACK
-            ? 'radial-gradient(circle at 35% 30%, #4b5563 0%, #111827 55%, #030712 100%)'
-            : 'radial-gradient(circle at 35% 30%, #ffffff 0%, #e5e7eb 55%, #9ca3af 100%)',
-          boxShadow: player === BLACK
-            ? '0 4px 8px rgba(0,0,0,0.5), inset -2px -3px 6px rgba(0,0,0,0.5), inset 2px 3px 6px rgba(255,255,255,0.15)'
-            : '0 4px 8px rgba(0,0,0,0.4), inset -2px -3px 6px rgba(0,0,0,0.15), inset 2px 3px 6px rgba(255,255,255,0.9)',
-          outline: isLast ? '2px solid #fbbf24' : 'none',
-        }}
-      />
-    </motion.div>
+    <div className="rv-disc" style={{ left: `${c * 12.5}%`, top: `${r * 12.5}%` }} data-new={i === lastMove || undefined}>
+      <div className="rv-turn" data-white={player === WHITE || undefined} style={{ transitionDelay: `${far * 45}ms` }}>
+        <i className="disc" style={DISCS.dark} />
+        <i className="disc" style={DISCS.light} />
+      </div>
+    </div>
   )
 }
 
@@ -281,7 +260,6 @@ export default function Reversi() {
   )
   const [board, setBoard] = useState(() => makeBoard())
   const [turn, setTurn] = useState(BLACK)
-  const [lastFlips, setLastFlips] = useState(new Set())
   const [lastMove, setLastMove] = useState(-1)
   const [depth, setDepth] = useState(6)
   useEffect(() => {
@@ -300,11 +278,12 @@ export default function Reversi() {
     [board, turn]
   )
 
+  const ended = useLater(gameOver, 1100)
   const status = gameOver ? (black > white ? 'won' : 'over') : 'playing'
 
   const resetGame = useCallback(() => {
     setBoard(makeBoard()); setTurn(BLACK)
-    setLastFlips(new Set()); setLastMove(-1)
+    setLastMove(-1)
     setGameOver(false); setPassInfo(''); setAiThinking(false)
   }, [])
 
@@ -314,7 +293,7 @@ export default function Reversi() {
     if (!move) return
     const next = applyMove(board, move, BLACK)
     if (soundOn) sfxRef.current.pop()
-    setBoard(next); setLastMove(move.i); setLastFlips(new Set(move.flips))
+    setBoard(next); setLastMove(move.i)
     setTurn(WHITE)
   }, [gameOver, aiThinking, turn, humanMoves, board, soundOn])
 
@@ -332,14 +311,15 @@ export default function Reversi() {
       return
     }
     setAiThinking(true)
+    // The discs of your move turn first: the search holds the page up.
     const t = setTimeout(() => {
       const move = pickAiMove(board, depth, shellCfg)
       if (!move) { setAiThinking(false); return }
       const next = applyMove(board, move, WHITE)
       if (soundOn) sfxRef.current.hit()
-      setBoard(next); setLastMove(move.i); setLastFlips(new Set(move.flips))
+      setBoard(next); setLastMove(move.i)
       setTurn(BLACK); setAiThinking(false)
-    }, 80)
+    }, TURN_MS)
     return () => clearTimeout(t)
   }, [turn, board, depth, gameOver, soundOn, shellCfg])
 
@@ -349,7 +329,7 @@ export default function Reversi() {
     const wMoves = legalMoves(board, WHITE)
     if (bMoves.length === 0 && wMoves.length === 0) { setGameOver(true); return }
     if (bMoves.length === 0) {
-      setPassInfo('You pass — no legal moves')
+      setPassInfo('No legal move, you pass')
       const t = setTimeout(() => { setPassInfo(''); setTurn(WHITE) }, 900)
       return () => clearTimeout(t)
     }
@@ -366,17 +346,16 @@ export default function Reversi() {
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
-  const cellSize = useCellSize(48, N, 50)
   const legalSet = useMemo(() => {
     if (aiThinking || gameOver || turn !== BLACK) return new Set()
     return new Set(humanMoves.map((m) => m.i))
   }, [humanMoves, aiThinking, gameOver, turn])
 
-  const overlay = gameOver ? (
+  const overlay = ended ? (
     <GameOverlay won={black > white} title={black > white ? 'You win' : black < white ? 'The AI wins' : 'A draw'} stats={[['You (black)', black], ['AI (white)', white]]} action="New game" onAction={resetGame} />
   ) : null
 
-  const difficultyLabel = depth <= 3 ? 'Easy' : depth <= 6 ? 'Medium' : 'Hard'
+  const mine = turn === BLACK && !gameOver
 
   return (
     <GameShell
@@ -394,6 +373,7 @@ export default function Reversi() {
       onSoundToggle={() => setSoundOn((s) => !s)}
       onRestart={resetGame}
       overlay={overlay}
+      ownEndScreen
       extraStats={
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-start">
@@ -403,7 +383,7 @@ export default function Reversi() {
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
             <span className={`text-sm font-bold ${turn === BLACK ? 'text-ink-1' : 'text-rose-300'}`}>
-              {passInfo || (aiThinking ? 'AI thinking…' : turn === BLACK ? 'Black (you)' : 'White (AI)')}
+              {turn === BLACK ? 'You' : 'AI'}
             </span>
           </div>
         </div>
@@ -419,117 +399,28 @@ export default function Reversi() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      footer={
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-            <div>
-              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· looks {depth} moves ahead</span></p>
-            </div>
-            <Button variant="primary" onClick={resetGame}>New game</Button>
-          </div>
-          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
-            AI blends positional weights (corners +120, X-squares -40), mobility differential, corner ownership, and frontier discs. With {shellCfg.endgameEmpties} or fewer empty squares it searches to the last disc.
-          </p>
-        </div>
-      }
+      mobile={<BoardTools at="board" cols={1}><Button onClick={resetGame}>New game</Button></BoardTools>}
     >
-      <div
-        className="relative w-full flex items-center justify-center py-6 select-none"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 30%, rgba(16, 185, 129, 0.15), transparent 60%), linear-gradient(180deg, #052e1a 0%, #04140e 100%)',
-        }}
+      <BoardTable
+        look="radial-gradient(75% 60% at 50% 0%, rgb(120 255 190 / 0.14), transparent 75%), linear-gradient(#0b2a1e, #04110c)"
+        theirs={{ name: 'AI', disc: DISCS.light, count: white, active: !mine && !gameOver, note: passInfo === 'AI passes' ? 'No legal move, it passes' : aiThinking ? 'Thinking…' : 'White' }}
+        mine={{ name: 'You', disc: DISCS.dark, count: black, active: mine, note: mine ? (passInfo && passInfo !== 'AI passes' ? passInfo : 'Your move') : 'Black' }}
       >
-        <div
-          className="relative"
-          style={{
-            width: cellSize * N,
-            height: cellSize * N,
-            background: 'linear-gradient(135deg, #065f46 0%, #064e3b 50%, #022c22 100%)',
-            boxSizing: 'content-box',
-            border: '8px solid #78350f',
-            borderRadius: 10,
-            boxShadow: '0 30px 60px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,0,0,0.4)',
-          }}
-        >
-          <svg
-            viewBox={`0 0 ${cellSize * N} ${cellSize * N}`}
-            className="absolute inset-0 pointer-events-none"
-            style={{ width: '100%', height: '100%' }}
-          >
-            {Array.from({ length: N + 1 }).map((_, i) => (
-              <g key={i}>
-                <line x1={i * cellSize} y1={0} x2={i * cellSize} y2={cellSize * N} stroke="rgba(0,0,0,0.35)" strokeWidth="1" />
-                <line x1={0} y1={i * cellSize} x2={cellSize * N} y2={i * cellSize} stroke="rgba(0,0,0,0.35)" strokeWidth="1" />
-              </g>
+        <div data-board className="rv-board" style={fitBoard(1, 1)}>
+          <div className="rv-felt">
+            {Array.from({ length: N * N }).map((_, i) => (
+              <div
+                key={i}
+                onClick={() => handleCellClick(Math.floor(i / N), i % N)}
+                className="rv-cell"
+                data-legal={legalSet.has(i) || undefined}
+              />
             ))}
-            {[[2,2],[2,6],[6,2],[6,6]].map(([r,c],i) => (
-              <circle key={i} cx={c * cellSize} cy={r * cellSize} r="2.5" fill="rgba(0,0,0,0.45)" />
-            ))}
-          </svg>
-
-          {/* Hitboxes + legal move dots */}
-          {Array.from({ length: N }).map((_, r) =>
-            Array.from({ length: N }).map((_, c) => {
-              const i = idx(r, c)
-              const isLegal = legalSet.has(i)
-              return (
-                <div
-                  key={i}
-                  onClick={() => handleCellClick(r, c)}
-                  className="absolute"
-                  style={{
-                    left: c * cellSize, top: r * cellSize,
-                    width: cellSize, height: cellSize,
-                    cursor: isLegal ? 'pointer' : 'default',
-                  }}
-                >
-                  {isLegal && (
-                    <motion.div
-                      className="absolute rounded-full"
-                      style={{
-                        left: cellSize * 0.38,
-                        top:  cellSize * 0.38,
-                        width: cellSize * 0.24,
-                        height: cellSize * 0.24,
-                        background: 'radial-gradient(circle, rgba(251,191,36,0.75), rgba(251,191,36,0.15))',
-                        pointerEvents: 'none',
-                      }}
-                      animate={{ scale: [0.9, 1.15, 0.9], opacity: [0.6, 1, 0.6] }}
-                      transition={{ duration: 1.4, repeat: Infinity }}
-                    />
-                  )}
-                </div>
-              )
-            })
-          )}
-
-          {/* Discs */}
-          <AnimatePresence>
-            {(() => {
-              const nodes = []
-              for (let r = 0; r < N; r++) {
-                for (let c = 0; c < N; c++) {
-                  const i = idx(r, c)
-                  const v = board[i]
-                  if (v === EMPTY) continue
-                  nodes.push(
-                    <Disc
-                      key={`d-${i}`}
-                      player={v}
-                      r={r} c={c}
-                      cellSize={cellSize}
-                      justFlipped={lastFlips.has(i)}
-                      isLast={i === lastMove}
-                    />
-                  )
-                }
-              }
-              return nodes
-            })()}
-          </AnimatePresence>
+            {[[2, 2], [2, 6], [6, 2], [6, 6]].map(([r, c]) => <i key={`${r}${c}`} className="rv-star" style={{ left: `${c * 12.5}%`, top: `${r * 12.5}%` }} />)}
+            {Array.from(board).map((v, i) => (v === EMPTY ? null : <Disc key={i} player={v} i={i} lastMove={lastMove} />))}
+          </div>
         </div>
-      </div>
+      </BoardTable>
     </GameShell>
   )
 }
