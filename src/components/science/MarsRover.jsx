@@ -88,6 +88,12 @@ const MarsRover = () => {
         </div>
       </div>
 
+      <p className="text-ink-3 text-sm">
+        Looking for the older rovers? Find{' '}
+        <Link to="/science/media?q=Opportunity%20rover" className="text-accent hover:underline">Opportunity</Link> and{' '}
+        <Link to="/science/media?q=Spirit%20rover" className="text-accent hover:underline">Spirit</Link> in the Media Library.
+      </p>
+
       <AutoLoad
         feed={feed} how="photo" unit={['photo', 'photos']} first={12}
         className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
@@ -108,12 +114,6 @@ const MarsRover = () => {
               </button>
             ))}
       </AutoLoad>
-
-      <p className="text-ink-3 text-sm">
-        Looking for the older rovers? Find{' '}
-        <Link to="/science/media?q=Opportunity%20rover" className="text-accent hover:underline">Opportunity</Link> and{' '}
-        <Link to="/science/media?q=Spirit%20rover" className="text-accent hover:underline">Spirit</Link> in the Media Library.
-      </p>
 
       {open && <PhotoModal photo={open} onClose={() => setOpen(null)} />}
     </div>
