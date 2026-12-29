@@ -87,6 +87,34 @@ async function follows(page, link) {
   return until(page, (p) => location.pathname === p && !!document.querySelector('h1, h2'), to)
 }
 
+// How many pictures of the photo trail are to be seen now.
+const fallen = (page) => page.evaluate(() => [...document.querySelectorAll('.trail-sheet > img')].filter((i) => +getComputedStyle(i).opacity > 0.4).length)
+const photoTrail = (path, name, chosen) => ({ name: 'photo-trail', path,
+  async live(page, ok) {
+    ok('a trail draws itself on landing', await until(page, () => [...document.querySelectorAll('.trail-sheet > img')].filter((i) => +getComputedStyle(i).opacity > 0.4).length >= 4))
+    await page.waitForTimeout(3500)
+    ok('and is gone again', await fallen(page) === 0)
+    const head = await page.locator('h1').boundingBox()
+    let most = 0
+    for (let i = 0; i <= 60; i++) {
+      await page.mouse.move(1300 - i * 16, head.y + head.height * (0.5 + 0.4 * Math.sin(i / 9)))
+      if (i % 5 === 0) most = Math.max(most, await fallen(page))
+    }
+    ok('the pointer drops pictures, ten at most', most >= 4 && most <= 10, `${most} at a time`)
+    ok('behind the words, and never under a click', await page.evaluate(() => {
+      const r = document.querySelector('.trail-words h1').getBoundingClientRect(), hit = document.elementsFromPoint(r.left + 60, r.top + r.height / 2)
+      return !!hit[0].closest('h1') && !hit.some((el) => el.closest('.trail-sheet'))
+    }))
+    await page.getByRole('button', { name }).or(page.getByRole('tab', { name })).first().click()
+    ok(`the page still answers: ${name}`, await until(page, chosen))
+  },
+  async calm(page, ok) {
+    ok('a few pictures lie still', await until(page, () => [...document.querySelectorAll('.trail-sheet > img')].filter((i) => i.naturalWidth && +getComputedStyle(i).opacity === 1).length === 3))
+    const head = await page.locator('h1').boundingBox()
+    for (let i = 0; i < 20; i++) await page.mouse.move(300 + i * 40, head.y + 20)
+    ok('and stay so under the pointer', await fallen(page) === 3 && await page.evaluate(() => document.querySelector('.trail-sheet').getAnimations({ subtree: true }).length) === 0)
+  } })
+
 /* ── One entry per effect: what to watch, the live checks, the calm check ── */
 const EFFECTS = [
   { name: 'liquid-reveal', path: '/about', watch: '.absolute.inset-0 > canvas.h-full',
@@ -349,6 +377,27 @@ const EFFECTS = [
       await show(page.locator('.ps-track'))
       ok('a still picture, one screen high', await until(page, () => document.querySelector('.ps-still')?.naturalWidth > 0) && await page.evaluate(() => document.querySelector('.ps-track').offsetHeight === innerHeight && !document.querySelector('.ps-canvas')))
     } },
+  { name: 'silk', path: '/ai', watch: '.silk-sheet canvas',
+    async live(page, ok) {
+      ok('the silk comes down and moves', await moving(page))
+      ok('it takes the heading over', await until(page, () => document.querySelector('.silk h1').hasAttribute('data-printed')))
+      ok('whose words can still be selected', await page.evaluate(() => { getSelection().selectAllChildren(document.querySelector('.silk h1')); const words = `${getSelection()}`.replace(/\s+/g, ' ').trim(); getSelection().removeAllRanges(); return words === 'Ask it, or make it.' }))
+      await page.waitForTimeout(1500) // until the drop has calmed down
+      const sheet = () => page.locator('.silk-sheet canvas').evaluate((c) => {
+        const pad = document.createElement('canvas'); pad.width = 64; pad.height = 16
+        const g = pad.getContext('2d'); g.drawImage(c, 0, 0, c.width, c.height * 0.5, 0, 0, 64, 16)
+        return [...g.getImageData(0, 0, 64, 16).data]
+      })
+      const change = async (act) => { const a = await sheet(); await act(); const b = await sheet(); return a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length }
+      const breeze = await change(() => page.waitForTimeout(350))
+      const hand = await change(async () => { for (let i = 0; i <= 14; i++) { await page.mouse.move(420 + i * 30, 230); await page.waitForTimeout(12) } })
+      ok('the pointer pulls it, far more than the breeze', hand > breeze * 1.8 && hand > 4, `${breeze.toFixed(1)} and ${hand.toFixed(1)}`)
+      await page.getByRole('textbox', { name: 'Ask anything' }).fill('make a video')
+      ok('the question box and its links work', await follows(page, page.locator('.ai-go', { hasText: 'Video' })))
+    },
+    calm: async (page, ok) => ok('a still picture of it under the plain heading', await until(page, () => /still-dark|still-light/.test(getComputedStyle(document.querySelector('.silk-sheet')).backgroundImage)) && await page.locator('.silk canvas, .silk [data-printed]').count() === 0) },
+  photoTrail('/ai/image', 'Make one', () => location.search.includes('tab=t2i')),
+  photoTrail('/gesture-memes', /High five/, () => /High five/.test(document.querySelector('[aria-pressed="true"]')?.textContent)),
   { name: 'workbench', path: '/lab',
     async live(page, ok) {
       const menu = page.locator('[data-nav-menu]'), field = menu.getByRole('textbox', { name: 'Search the Workbench' })
