@@ -12,6 +12,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -403,6 +404,7 @@ export default function SubwayRunner() {
         ref={canvasRef}
         style={{ ...fitBoard(3, 4), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint title="Keep running" text="Sideways changes lane, up jumps, down slides." tap="Swipe to start" keys="Press an arrow key to start" />}
     </GameShell>
   )
 }
@@ -554,18 +556,6 @@ function draw(ctx, canvas, s, status, reduced) {
   const label = env.name.toUpperCase()
   ctx.strokeText(label, LOGICAL_W - 12, 24)
   ctx.fillText(label, LOGICAL_W - 12, 24)
-
-  if (status === 'ready') {
-    ctx.fillStyle = 'rgba(0,0,0,0.5)'
-    ctx.fillRect(30, LOGICAL_H / 2 - 60, LOGICAL_W - 60, 120)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#fff'
-    ctx.font = 'bold 22px system-ui, sans-serif'
-    ctx.fillText('Swipe or use arrows', LOGICAL_W / 2, LOGICAL_H / 2 - 10)
-    ctx.font = '13px system-ui, sans-serif'
-    ctx.fillStyle = 'rgba(255,255,255,0.7)'
-    ctx.fillText('Left/Right = lane, Up = jump, Down = slide.', LOGICAL_W / 2, LOGICAL_H / 2 + 18)
-  }
 
   ctx.restore()
 }
