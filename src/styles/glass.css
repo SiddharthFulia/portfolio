@@ -1,11 +1,11 @@
-/* Clear glass for the navigation: the lens that glides along a row
-   (.lens, components/glass), the capsule on the current page (.glass-current)
-   and the header buttons (.glass-btn).
+/* Clear glass for the navigation: the header itself (.slab), the lens that
+   glides along a row (.lens, both in components/glass), the capsule on the
+   current page (.glass-current) and the header buttons (.glass-btn).
 
-   The header is nearly black with little behind it, so the glass can't live on
-   refraction alone. A thin rim that catches light on top, a dimmer answer along
-   the lower edge, a dark inner fall-off and a shadow below carry the look;
-   bending what is underneath comes on top of that. */
+   Most pages are nearly black with little behind the header, so the glass can't
+   live on refraction alone. A thin rim that catches light on top, a dimmer
+   answer along the lower edge, a dark inner fall-off and a shadow below carry
+   the look; bending what is underneath comes on top of that. */
 
 :root,
 [data-theme="dark"] {
@@ -32,6 +32,7 @@
 /* A ring one line thick. The mask also cuts the light that moves inside it;
    overflow: hidden would cut it off the ring too. */
 .lens-rim,
+.slab-rim,
 .glass-edge,
 .glass-current::after {
   position: absolute;
@@ -44,6 +45,83 @@
   mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
 }
+
+/* ── The header: one slab of thick glass ────────────────────────────────
+   Only where the browser can bend a backdrop (GlassSlab.jsx); everywhere else
+   the bar keeps its frosted .glass-surface. The filtered box reaches past the
+   bar, because the rim shows what lies beyond it, and is cut back to it.
+
+   Words need 4.5:1 over anything, so the middle is tinted. The rim, where no
+   word stands, stays clear. It also splits the light: warm outside, cool inside.
+   That is painted, since bending each colour by itself takes 3 ms a frame. */
+:root,
+[data-theme="dark"] {
+  --slab-mid: rgb(var(--surface-1-c) / 0.71);
+  --slab-clear: rgb(var(--surface-1-c) / 0.2);
+  --slab-in:
+    inset 0 2px 1px -1px rgb(255 138 92 / 0.55), inset 0 4px 3px -2px rgb(92 200 255 / 0.4),
+    inset 0 -2px 1px -1px rgb(255 122 150 / 0.4), inset 0 -4px 3px -2px rgb(140 150 255 / 0.36),
+    inset 0 9px 10px -9px rgb(255 255 255 / 0.6), inset 0 -9px 10px -9px rgb(255 255 255 / 0.4), inset 0 0 12px rgb(255 255 255 / 0.09);
+  --slab-rim: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.24) 34%, rgb(255 255 255 / 0.16) 64%, rgb(255 255 255 / 0.42));
+  --slab-shine: rgb(255 255 255 / 0.2);
+  --slab-drop: 0 14px 34px -14px rgb(0 0 0 / 0.75), 0 2px 8px rgb(0 0 0 / 0.28);
+}
+[data-theme="light"] {
+  --slab-mid: rgb(var(--surface-1-c) / 0.66);
+  --slab-clear: rgb(var(--surface-1-c) / 0.26);
+  --slab-in:
+    inset 0 2px 1px -1px rgb(255 96 60 / 0.4), inset 0 4px 3px -2px rgb(0 140 230 / 0.3),
+    inset 0 -2px 1px -1px rgb(244 63 94 / 0.26), inset 0 -4px 3px -2px rgb(90 100 240 / 0.24),
+    inset 0 10px 9px -9px rgb(20 18 24 / 0.22), inset 0 -5px 7px -2px rgb(255 255 255 / 0.95), inset 0 0 12px rgb(20 18 24 / 0.06);
+  --slab-rim: linear-gradient(180deg, rgb(20 18 24 / 0.28), rgb(20 18 24 / 0.17) 45%, rgb(20 18 24 / 0.15));
+  --slab-shine: rgb(255 255 255 / 0.85);
+  --slab-drop: 0 14px 30px -16px rgb(20 18 24 / 0.34), 0 2px 6px rgb(20 18 24 / 0.07);
+}
+.slab {
+  --bleed: 32px; /* the same number as SLAB_BLEED in bend.js */
+  position: absolute;
+  inset: calc(var(--bleed) * -1);
+  clip-path: inset(var(--bleed) round 999px);
+  backdrop-filter: url(#slab-bend) saturate(1.25);
+  view-transition-name: navslab;
+  pointer-events: none;
+}
+.slab-body { position: absolute; inset: var(--bleed); overflow: hidden; border-radius: 999px; background: var(--slab-clear); }
+.slab-body::before {
+  content: "";
+  position: absolute;
+  inset: 13px;
+  border-radius: 999px;
+  background: var(--slab-mid);
+  box-shadow: 0 0 7px 7px var(--slab-mid);
+}
+.slab-body::after { content: ""; position: absolute; inset: 0; border-radius: 999px; box-shadow: var(--slab-in); }
+.slab-rim { background: var(--slab-rim) border-box; }
+.slab-glow { position: absolute; left: -230px; top: -46px; width: 460px; height: 92px; background: radial-gradient(closest-side, var(--slab-shine), transparent); }
+.slab-rim i,
+.slab-rim b {
+  position: absolute;
+  left: -190px;
+  width: 380px;
+  height: 56px;
+  background: radial-gradient(closest-side, var(--glass-hot) 16%, rgb(255 196 120 / 0.85) 38%, rgb(244 92 140 / 0.6) 62%, rgb(217 70 239 / 0.3) 80%, transparent);
+}
+.slab-rim i { top: -28px; }
+.slab-rim b { bottom: -28px; opacity: 0.8; }
+
+/* The bar on it carries only the words and its shadow. */
+@media (prefers-reduced-transparency: no-preference) {
+  html:not([data-tier="low"]) .slab + .vt-navbar {
+    background: none;
+    border-color: transparent;
+    backdrop-filter: none;
+    box-shadow: var(--slab-drop);
+    --ink-2-c: 232 232 238;
+  }
+  [data-theme="light"]:not([data-tier="low"]) .slab + .vt-navbar { --ink-2-c: 44 42 52; }
+}
+@media (prefers-reduced-transparency: reduce) { .slab { display: none; } }
+html[data-tier="low"] .slab { display: none; }
 
 /* ── The lens ───────────────────────────────────────────────────────────
    Measured from the corner of .lens. Its two halves meet in the middle of the

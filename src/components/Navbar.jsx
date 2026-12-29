@@ -8,6 +8,7 @@ import { openPalette } from "./redesign/nav/CommandPalette";
 import { PhoneMenu, WorkbenchMenu } from "./redesign/nav/workbench/Shell";
 import { AI_HOME } from "../data/aiStudios";
 import GlassLens, { GlassEdge, useRimLight } from "./glass/GlassLens";
+import GlassSlab from "./glass/GlassSlab";
 
 // Small copy of public/logo-sf.png (2 MB) for the menu bar: 44 px on screen,
 // 192 px wide so it stays sharp on dense screens.
@@ -101,6 +102,7 @@ const Navbar = () => {
   });
 
   const headerRef = useRef(null);
+  const barRef = useRef(null);
   const linksRef = useRef(null);
   useRimLight(headerRef);
 
@@ -129,9 +131,12 @@ const Navbar = () => {
       className={`fixed inset-x-0 top-3 sm:top-4 ${moreOpen || menuOpen ? 'z-[55]' : 'z-50'} flex justify-center px-3 sm:px-4`}
       style={{ paddingTop: 'env(safe-area-inset-top)' }}
     >
+      <div className="relative w-full max-w-container">
+      <GlassSlab bar={barRef} away={hidden} />
       <nav
+        ref={barRef}
         aria-label="Main"
-        className="vt-navbar glass-surface flex w-full max-w-container items-center justify-between gap-2 rounded-full px-2.5 sm:px-3 py-1.5"
+        className="vt-navbar glass-surface flex w-full items-center justify-between gap-2 rounded-full px-2.5 sm:px-3 py-1.5"
       >
       <NavLink to='/' aria-label="Siddharth Fulia, home" className="shrink-0 group flex items-center gap-2">
         <img
@@ -230,6 +235,7 @@ const Navbar = () => {
       <PhoneMenu open={menuOpen} onClose={() => setMenuOpen(false)} toggleRef={toggleRef}
         pages={primaryLinks} theme={theme} toggleTheme={toggleTheme} />
       </nav>
+      </div>
       <GlassLens row={linksRef} />
     </motion.header>
   );

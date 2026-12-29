@@ -394,6 +394,7 @@ html.vt-nav .page-fade-in { animation-duration: 0s; }
    useTheme animates a circular clip-path on the new snapshot. */
 html.theme-vt .vt-page,
 html.theme-vt .vt-navbar,
+html.theme-vt .slab,
 html.theme-vt .ai-subnav { view-transition-name: none !important; }
 html.theme-vt::view-transition-old(root) { z-index: 1; }
 html.theme-vt::view-transition-new(root) { z-index: 2147483646; }
