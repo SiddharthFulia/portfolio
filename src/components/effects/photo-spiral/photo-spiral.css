@@ -97,10 +97,10 @@ body:has(.ps-track:not([data-calm])) { overflow: clip visible !important; }
   color: rgb(var(--ink-1-c));
   font-size: 15px;
   font-weight: 600;
-  transition: border-color 150ms, opacity 250ms;
+  transition: border-color 150ms, opacity 250ms, visibility 250ms;
 }
 .ps-skip:hover { border-color: rgb(var(--ink-1-c) / 0.5); }
-.ps-stage[data-out] .ps-skip { opacity: 0; pointer-events: none; }
+.ps-stage[data-out] .ps-skip { opacity: 0; visibility: hidden; }
 .ps-stage[data-out] .ps-link { pointer-events: none; }
 
 /* The name under the picture that has come forward. */

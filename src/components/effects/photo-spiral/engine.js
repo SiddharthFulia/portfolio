@@ -362,6 +362,8 @@ export function mount({ track, stage, host, link, name, words, scrim, glow, iris
     const found = speed > SETTLED ? -1 : pick(now, pointer.x, pointer.y);
     setTimeout(() => { if (!dead) choose(found); }, 0); // after this tap is over
   });
+  // Reached with the keyboard while it is still behind the wall: come out.
+  if (next) on(next, 'focusin', () => { if (through === false) next.previousElementSibling.scrollIntoView({ block: 'start', behavior: 'instant' }); });
   on(document, 'visibilitychange', () => (document.hidden ? halt() : wake()));
 
   build().catch(fail);
