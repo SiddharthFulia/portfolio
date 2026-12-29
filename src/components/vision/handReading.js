@@ -3,9 +3,15 @@ import HANDS from './samples/hands.json'
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 
-// Detect a pinch — thumb tip + index tip within a small radius.
-// Threshold is in normalized image coordinates; ~0.05 is a tight pinch.
-export const isPinching = (lm) => lm && dist(lm[4], lm[8]) < 0.055
+// A pinch: thumb and index tip are closer than a quarter of the palm, from the
+// wrist to the middle knuckle. Measured on the hand and not on the picture, or
+// an open hand far from the camera would pinch too. The points run from 0 to 1
+// both ways, so `wide` is how much wider than high the picture is.
+export const isPinching = (lm, wide = 4 / 3) => {
+  if (!lm) return false
+  const far = (a, b) => Math.hypot((lm[a].x - lm[b].x) * wide, lm[a].y - lm[b].y)
+  return far(4, 8) < far(0, 9) * 0.25
+}
 
 // Which fingers are extended? A finger is out when its tip is further from the
 // wrist than its middle joint, whichever way the hand is turned.

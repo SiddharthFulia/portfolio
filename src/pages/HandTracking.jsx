@@ -340,7 +340,7 @@ export default function HandTracking() {
     const pal = paletteRef.current
     const summary = hands.map((pts, i) => {
       const fingers = fingersUp(pts)
-      const pinch = isPinching(pts)
+      const pinch = isPinching(pts, W / H)
       if (mode === 'filters') {
         // Filters mode shows ONLY a single dot on the index tip —
         // no skeleton, no fingertip dots. The visual focus belongs to
@@ -424,7 +424,7 @@ export default function HandTracking() {
       for (let i = 0; i < 2; i++) {
         const lm = hands[i]
         if (!lm) { lastDrawPt.current[i] = null; continue }
-        if (!isPinching(lm)) { lastDrawPt.current[i] = null; continue }
+        if (!isPinching(lm, W / H)) { lastDrawPt.current[i] = null; continue }
         // Pen tip = midpoint of thumb + index. Canvas has CSS scaleX(-1)
         // so we DON'T mirror in JS — it would double-mirror.
         const px = ((lm[4].x + lm[8].x) / 2) * canvasRef.current.width
@@ -454,7 +454,7 @@ export default function HandTracking() {
       const x = reach(1 - lm0[8].x) * (window.innerWidth - 1)
       const y = reach(lm0[8].y) * (window.innerHeight - 1)
       cursorRef.current.style.transform = `translate(calc(${x}px - 50%), calc(${y}px - 50%))`
-      if (isPinching(lm0)) {
+      if (isPinching(lm0, W / H)) {
         cursorRef.current.dataset.state = 'click'
         fireClickAt(x, y)
       } else {
