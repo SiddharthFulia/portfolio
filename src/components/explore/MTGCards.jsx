@@ -13,6 +13,7 @@ import { SearchOutlined, ReloadOutlined, DownloadOutlined, CopyOutlined } from '
 import { Button } from '../ui'
 import { LuxeLoader } from '../loaders'
 import AnimatedCard from './AnimatedCard'
+import { Arrive, Roll } from '../redesign/motion'
 import { fetchMTG } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
@@ -167,11 +168,11 @@ const MTGCards = () => {
       </p>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-ink-3">{cards.length} card{cards.length !== 1 ? 's' : ''}</span>
+        <span className="text-ink-3"><Roll quiet value={cards.length} /> card{cards.length !== 1 ? 's' : ''}</span>
         {error && <span className="tone-rose">{error}</span>}
       </div>
 
-      {loading ? (
+      {loading && !cards.length ? (
         <div className="flex justify-center py-14">
           <LuxeLoader variant="cosmos" size="lg" label="Shuffling the library…" />
         </div>
@@ -179,7 +180,8 @@ const MTGCards = () => {
         <Empty description={<span className="text-ink-3">{error ? 'The card search did not answer.' : 'No cards found.'}</span>} />
       ) : (
         <>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          <Arrive how="deal" watch={cards}>
+          <div data-mo-wait={loading} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {cards.map(c => (
               <AnimatedCard key={c.id} tiltAmount={15}
                 effect={c.rarity === 'mythic' ? 'fire' : c.rarity === 'rare' ? 'electric' : c.rarity === 'uncommon' ? 'grass' : 'default'}
@@ -190,6 +192,7 @@ const MTGCards = () => {
               </AnimatedCard>
             ))}
           </div>
+          </Arrive>
 
           {hasMore && (
             <div className="flex justify-center pt-2">
