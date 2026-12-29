@@ -183,13 +183,13 @@ const ObjectDetect = () => {
   return (
     <div className='flex flex-wrap justify-center gap-6 max-w-[900px] mx-auto'>
       <div className='w-full max-w-[640px] flex-none'>
-        <div className={`relative rounded-card overflow-hidden border border-line-strong bg-surface-1 ${!started || cameraError ? 'min-h-[30rem]' : ''}`} style={{ aspectRatio: '4/3' }}>
+        <div className={`relative w-full rounded-card overflow-hidden border border-line-strong bg-surface-1 ${!started || cameraError ? 'min-h-[30rem]' : ''}`} style={{ aspectRatio: '4/3' }}>
           <video ref={videoRef} autoPlay playsInline muted onLoadedMetadata={() => { const v = videoRef.current; if (v) setVideoDims({ w: v.videoWidth, h: v.videoHeight }) }}
             className='w-full h-full object-cover' style={{ transform: 'scaleX(-1)' }} />
           <canvas ref={overlayRef} className='absolute inset-0 w-full h-full pointer-events-none' />
           <canvas ref={canvasRef} className='hidden' />
 
-          {(!started || cameraError) && (
+          {(!started || cameraError) && serviceOnline !== false && (
             <CameraPermission
               icon='face'
               hue='var(--cat-eng)'
