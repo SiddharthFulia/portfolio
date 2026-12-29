@@ -720,9 +720,6 @@ export default function AngrySlings() {
       })
       ctx.globalAlpha = 1
 
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, 26)
-      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px monospace'
-      ctx.fillText(`LEVEL ${level + 1}/10  ·  PIGS ${pigsLeft}  ·  BIRDS ${birdsLeft}  ·  SCORE ${score}`, 10, 18)
       ctx.restore()
     }
 
@@ -743,7 +740,7 @@ export default function AngrySlings() {
       category="Physics"
       score={score}
       best={best}
-      level={level + 1}
+      level={`${level + 1}/${LEVELS.length}`}
       status={paused ? 'paused' : status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
