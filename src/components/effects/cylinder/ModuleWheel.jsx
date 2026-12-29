@@ -4,33 +4,52 @@
 // that card is the one a click or Enter opens. Every card is a real link with
 // real text; only its picture is cut into strips so it follows the curve.
 //
-// Physics: drum.js.
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+// Physics: drum.js. What the pictures do in front: moments.js.
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../ui';
 import { CARD_DEG, createDrum } from './drum';
+import { playMoment } from './moments';
 import './drum.css';
 
 const STRIPS = 8;
 const strips = Array.from({ length: STRIPS }, (_, j) => j);
+const OVERLAP = 1; // px each strip adds on both sides, which closes the seams
 const FOCUS = { pokedex: -0.11, launches: 0.75, dogs: 0.62, countries: 0, quotes: 0 }; // what a narrow card shows: 0 left, 1 right
 const picture = (id) => `/cards/explore/${id}-800.webp`;
 // "T-minus" stays on one line.
 const whole = (text) => text.split(/(\S+-\S+)/).map((w, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{w}</span> : w));
+const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 let lastFront = -1; // coming back from a module, the wheel stands where it was
 
 /* ── One card: the picture on the curve, and the way in ── */
-const Card = memo(function Card({ module: m, index, isFront, loaded }) {
+const Card = memo(function Card({ module: m, index, isFront, playing, loaded, onDone }) {
+  const root = useRef(null);
   const focus = FOCUS[m.id] ?? 0.5;
+
+  useEffect(() => {
+    if (!playing) return undefined;
+    const canvases = [...root.current.querySelectorAll('canvas')];
+    const art = root.current.querySelector('.drum-art');
+    const w = art.offsetWidth;
+    const wide = (art.offsetHeight * 16) / 9;
+    const slices = strips.map((j) => [
+      ((wide - w) * focus + (w * j) / STRIPS - OVERLAP) / wide,
+      (w / STRIPS + OVERLAP * 2) / wide,
+    ]);
+    const stop = playMoment({ id: m.id, src: picture(m.id), canvases, slices, onDone });
+    return () => { stop(); canvases.forEach((c) => { delete c.dataset.on; }); };
+  }, [playing, m.id, focus, onDone]);
 
   return (
     <li className="drum-slot" data-slot={index} style={{ '--hue': m.hue, '--focus': focus }}>
-      <Link to={`/explore/${m.id}`} className="drum-card" draggable={false} aria-current={isFront || undefined}>
+      <Link ref={root} to={`/explore/${m.id}`} className="drum-card" draggable={false} aria-current={isFront || undefined}>
         <span aria-hidden="true" className="drum-art">
           {strips.map((j) => (
             <span key={j} className="drum-strip" style={{ '--j': j, '--a': `${((j + 0.5) / STRIPS - 0.5) * CARD_DEG}deg` }}>
               <i style={loaded ? { backgroundImage: `url(${picture(m.id)})` } : undefined} />
+              {isFront && <canvas />}
             </span>
           ))}
         </span>
@@ -68,6 +87,7 @@ export default function ModuleWheel({ modules, title, switcher }) {
   const drum = useRef(null);
   const [front, setFront] = useState(Math.max(0, lastFront));
   const [rest, setRest] = useState(-1); // the card standing in front, -1 while turning
+  const [playing, setPlaying] = useState(-1);
   const [ready, setReady] = useState(false); // it has rolled in
   const [spoken, setSpoken] = useState('');
 
@@ -123,6 +143,19 @@ export default function ModuleWheel({ modules, title, switcher }) {
     };
   }, [modules, n, press, say]);
 
+  // A picture plays its moment when it comes to rest in front, and on hover.
+  useEffect(() => {
+    setPlaying(-1);
+    if (rest < 0) return undefined;
+    const t = setTimeout(() => setPlaying(rest), 260);
+    return () => clearTimeout(t);
+  }, [rest]);
+  const done = useCallback(() => setPlaying(-1), []);
+  const onOver = (e) => {
+    if (rest < 0 || playing >= 0 || !canHover() || e.target.closest('[aria-current]') === null || e.target.closest('[aria-current]').contains(e.relatedTarget)) return;
+    setPlaying(rest);
+  };
+
   const [back, next] = useMemo(() => [[-1, 'Previous module'], [1, 'Next module']].map(([d, label]) => (
     <Button key={d} data-d={d} className="mw-key" aria-label={label} icon={<Cap d={d} />} onClick={() => { say(drum.current.step(d)); press(d); }} />
   )), [press, say]);
@@ -139,9 +172,9 @@ export default function ModuleWheel({ modules, title, switcher }) {
 
       <div ref={stage} className="mw-stage">
         <div className="drum" data-rest={rest >= 0 || undefined}>
-          <ul ref={ring} className="drum-ring" aria-label="Modules">
+          <ul ref={ring} className="drum-ring" aria-label="Modules" onPointerOver={onOver}>
             {modules.map((m, i) => (
-              <Card key={m.id} module={m} index={i} isFront={i === front} loaded={near(i)} />
+              <Card key={m.id} module={m} index={i} isFront={i === front} playing={i === playing} loaded={near(i)} onDone={done} />
             ))}
           </ul>
         </div>

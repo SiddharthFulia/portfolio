@@ -108,13 +108,16 @@
   backface-visibility: hidden;
   will-change: transform;
 }
-.drum-strip > i { position: absolute; top: 0; left: 0; width: 100%; height: var(--h); }
+.drum-strip > i,
+.drum-strip > canvas { position: absolute; top: 0; left: 0; width: 100%; height: var(--h); }
 .drum-strip > i {
   --wide: calc(var(--h) * 16 / 9);
   background: #0a0a0c no-repeat;
   background-size: var(--wide) 100%;
   background-position: calc((var(--wide) - var(--w)) * -1 * var(--focus) - var(--w) * var(--j) / 8 + 1px) 0;
 }
+.drum-strip > canvas { opacity: 0; transition: opacity 220ms; }
+.drum-strip > canvas[data-on] { opacity: 1; transition-duration: 0s; }
 .drum-strip:first-child > * { border-radius: 16px 0 0 16px; }
 .drum-strip:last-child > * { border-radius: 0 16px 16px 0; }
 /* the hairline around the picture */
