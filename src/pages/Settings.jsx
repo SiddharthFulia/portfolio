@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Modal, InputNumber, Select, Tabs, Segmented, Input, Pagination } from 'antd'
 import { notice } from '../lib/notice'
-import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined } from '@ant-design/icons'
+import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined, VideoCameraOutlined, YoutubeOutlined, FileTextOutlined, CodeSandboxOutlined } from '@ant-design/icons'
 import {
   ResponsiveContainer, LineChart, Line, AreaChart, Area,
   XAxis, YAxis, Tooltip, CartesianGrid,
@@ -882,6 +882,12 @@ const BUCKET_ACCENT = {
   other:    ['bg-ink-3/50',       'text-ink-2'],
 }
 
+// The server sends an emoji per bucket, the page draws its own icon.
+const BUCKET_ICON = {
+  sqlite: DatabaseOutlined, combined: VideoCameraOutlined, ytdl: YoutubeOutlined,
+  mesh_blobs: CodeSandboxOutlined, other: FileTextOutlined,
+}
+
 function StorageCard({ data, loading }) {
   if (!data) {
     return (
@@ -937,12 +943,13 @@ function StorageCard({ data, loading }) {
         <div className="space-y-2">
           {buckets.map(b => {
             const [grad, txt] = BUCKET_ACCENT[b.id] || BUCKET_ACCENT.other
+            const BucketIcon = BUCKET_ICON[b.id] || BUCKET_ICON.other
             const pct = Math.round(((b.sizeBytes || 0) / maxBucket) * 100)
             return (
               <div key={b.id} className="p-2.5 rounded-md border border-line bg-bg/50">
                 <div className="flex items-start justify-between gap-3 text-xs mb-1">
                   <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]">
-                    <span className="mr-1.5">{b.emoji}</span>
+                    <BucketIcon aria-hidden className={`mr-1.5 ${txt}`} />
                     <span className="font-semibold">{b.label}</span>
                     <span className="ml-2 text-ink-3 font-mono">{b.path}</span>
                   </span>
