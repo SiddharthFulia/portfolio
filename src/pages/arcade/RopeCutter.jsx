@@ -15,8 +15,9 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
-import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import stageCanvas, { fillStage } from '../../components/arcade/stageCanvas'
+import { drawBubble, drawCandy, drawCut, drawMonster, drawPeg, drawRopes, drawStar, paintCave } from './rope-cutter/art'
 
 const RULES = [
   { heading: 'Goal', body: 'Get the candy into the monster\'s mouth by cutting ropes at the right moment. Collect stars on the way for bonus points.' },
@@ -109,6 +110,8 @@ export default function RopeCutter() {
   useEffect(() => { cfgRef.current = cfg }, [cfg])
 
   const canvasRef = useRef(null)
+  const viewRef = useRef(null)
+  const drawRef = useRef(null)
   const stateRef = useRef({
     particles: [],
     constraints: [],
@@ -211,17 +214,18 @@ export default function RopeCutter() {
 
   useEffect(() => { reset() }, [reset])
 
+  // The canvas covers the stage; the world in it keeps its W x H units.
+  useEffect(() => {
+    const view = viewRef.current = stageCanvas(canvasRef.current, W, H, { box: [44, 22, 512, 512], up: 0.5, redraw: () => drawRef.current?.() })
+    return view.stop
+  }, [])
+
   // Swipe / cut input
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     const s = stateRef.current
-    const getPt = (e) => {
-      const rect = canvas.getBoundingClientRect()
-      const cx = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left
-      const cy = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top
-      return [cx / rect.width * W, cy / rect.height * H]
-    }
+    const getPt = (e) => viewRef.current.at(e)
     // Tapping a bubble or swiping through it pops it.
     const popBubblesAt = (x, y) => {
       s.bubbles.forEach(b => {
@@ -299,7 +303,7 @@ export default function RopeCutter() {
     let raf
     const canvas = canvasRef.current
     if (!canvas) return
-    if (canvas.width !== W) { canvas.width = W; canvas.height = H }
+    const view = viewRef.current
     const ctx = canvas.getContext('2d')
     const s = stateRef.current
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -422,147 +426,37 @@ export default function RopeCutter() {
     }
 
     const draw = () => {
-      const shakeX = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
-      const shakeY = s.shake > 0.5 && !s.reduced ? (Math.random() - 0.5) * s.shake : 0
-      ctx.save(); ctx.translate(shakeX, shakeY)
-
-      // Background
-      const bg = ctx.createLinearGradient(0, 0, 0, H)
-      bg.addColorStop(0, '#312e81'); bg.addColorStop(1, '#1e1b4b')
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H)
-
-      // Wood plank ceiling
-      ctx.fillStyle = '#78350f'
-      ctx.fillRect(0, 0, W, 25)
-      ctx.fillStyle = '#451a03'
-      for (let x = 0; x < W; x += 30) ctx.fillRect(x, 5, 1, 15)
-
-      // Draw constraints (rope segments)
-      ctx.strokeStyle = '#a16207'
-      ctx.lineWidth = 3.5
-      ctx.lineCap = 'round'
-      s.constraints.forEach(c => {
-        if (c.cut) return
-        ctx.beginPath()
-        ctx.moveTo(c.a.x, c.a.y)
-        ctx.lineTo(c.b.x, c.b.y)
-        ctx.stroke()
-      })
-      // Highlight strand
-      ctx.strokeStyle = '#fbbf24'
-      ctx.lineWidth = 1
-      s.constraints.forEach(c => {
-        if (c.cut) return
-        ctx.beginPath()
-        ctx.moveTo(c.a.x, c.a.y)
-        ctx.lineTo(c.b.x, c.b.y)
-        ctx.stroke()
-      })
-
-      // Anchor pins
-      s.particles.forEach(p => {
-        if (!p.pinned) return
-        ctx.fillStyle = '#a3a3a3'
-        ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fill()
-        ctx.strokeStyle = '#3f3f46'; ctx.lineWidth = 1; ctx.stroke()
-      })
-
-      // Stars
-      s.stars.forEach(st => {
-        if (st.taken) return
-        ctx.save(); ctx.translate(st.x, st.y)
-        const pts = 5, outer = 12, inner = 6
-        ctx.beginPath()
-        for (let i = 0; i < pts * 2; i++) {
-          const r = i % 2 === 0 ? outer : inner
-          const a = -Math.PI / 2 + (i / (pts * 2)) * Math.PI * 2
-          ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r)
-        }
-        ctx.closePath()
-        ctx.fillStyle = '#facc15'; ctx.fill()
-        ctx.strokeStyle = '#a16207'; ctx.lineWidth = 1.5; ctx.stroke()
-        ctx.restore()
-      })
-
-      // Bubbles
-      s.bubbles.forEach(b => {
-        if (!b.active) return
-        const bg2 = ctx.createRadialGradient(b.x - b.r * 0.3, b.y - b.r * 0.3, 0, b.x, b.y, b.r)
-        bg2.addColorStop(0, 'rgba(255,255,255,0.6)')
-        bg2.addColorStop(0.7, 'rgba(103,232,249,0.3)')
-        bg2.addColorStop(1, 'rgba(6,182,212,0.5)')
-        ctx.fillStyle = bg2
-        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill()
-        ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke()
-        // Highlight
-        ctx.fillStyle = 'rgba(255,255,255,0.8)'
-        ctx.beginPath(); ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.35, b.r * 0.25, 0, Math.PI * 2); ctx.fill()
-      })
-
-      // Candy (donut-ish)
-      const candy = s.candy
-      if (candy) {
-        const c1 = ctx.createRadialGradient(candy.x - 3, candy.y - 3, 2, candy.x, candy.y, CANDY_R)
-        c1.addColorStop(0, '#fca5a5'); c1.addColorStop(0.6, '#ef4444'); c1.addColorStop(1, '#7f1d1d')
-        ctx.fillStyle = c1
-        ctx.beginPath(); ctx.arc(candy.x, candy.y, CANDY_R, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = '#fff'
-        ctx.beginPath(); ctx.arc(candy.x, candy.y, CANDY_R * 0.4, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = '#f97316'
-        for (let i = 0; i < 5; i++) {
-          const a = i * (Math.PI * 2 / 5) + candy.x * 0.02
-          ctx.beginPath()
-          ctx.arc(candy.x + Math.cos(a) * CANDY_R * 0.7, candy.y + Math.sin(a) * CANDY_R * 0.7, 2, 0, Math.PI * 2)
-          ctx.fill()
-        }
-      }
-
-      // Monster (bottom)
       const [mx, my] = s.monster
-      const mouth = 8 + s.monsterMouthOpen
-      // Body
-      const mg = ctx.createRadialGradient(mx - 15, my - 15, 5, mx, my, 40)
-      mg.addColorStop(0, '#a3e635'); mg.addColorStop(1, '#365314')
-      ctx.fillStyle = mg
-      ctx.beginPath(); ctx.arc(mx, my, 40, 0, Math.PI * 2); ctx.fill()
-      // Eyes
-      ctx.fillStyle = '#fff'
-      ctx.beginPath(); ctx.arc(mx - 15, my - 15, 8, 0, Math.PI * 2); ctx.arc(mx + 15, my - 15, 8, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#000'
-      ctx.beginPath(); ctx.arc(mx - 13, my - 13, 3, 0, Math.PI * 2); ctx.arc(mx + 17, my - 13, 3, 0, Math.PI * 2); ctx.fill()
-      // Mouth
-      ctx.fillStyle = '#7c2d12'
-      ctx.beginPath(); ctx.ellipse(mx, my + 10, 20, mouth, 0, 0, Math.PI * 2); ctx.fill()
-      // Teeth
-      ctx.fillStyle = '#fff'
-      for (let t = -12; t <= 12; t += 6) {
-        ctx.beginPath()
-        ctx.moveTo(mx + t, my + 10 - mouth * 0.7)
-        ctx.lineTo(mx + t + 2, my + 10 - mouth * 0.4)
-        ctx.lineTo(mx + t - 2, my + 10 - mouth * 0.4)
-        ctx.closePath(); ctx.fill()
+      const cave = () => view.stamp(ctx, 'cave', mx, (g) => paintCave(g, view, mx, my + 38))
+      cave()
+      ctx.save()
+      if (s.shake > 0.5 && !s.reduced) {
+        ctx.translate((Math.random() - 0.5) * s.shake, (Math.random() - 0.5) * s.shake)
+        cave()
       }
 
-      // Cut trail
-      if (s.cutTrail.length > 1) {
-        ctx.strokeStyle = 'rgba(251,191,36,0.7)'
-        ctx.lineWidth = 3
-        ctx.beginPath()
-        ctx.moveTo(s.cutTrail[0].x, s.cutTrail[0].y)
-        s.cutTrail.forEach(t => ctx.lineTo(t.x, t.y))
-        ctx.stroke()
-      }
+      const candy = s.candy
+      const near = candy && !s.holed ? Math.max(0, 1 - Math.hypot(candy.x - mx, candy.y - my) / 170) : 0
+      drawMonster(ctx, mx, my, s.holed ? null : candy, Math.max(near, s.monsterMouthOpen / 20))
 
-      // Fx
+      drawRopes(ctx, s.constraints)
+      s.particles.forEach(p => { if (p.pinned) drawPeg(ctx, p.x, p.y) })
+
+      const sway = s.reduced ? 0 : Math.sin(performance.now() / 600) * 0.16
+      s.stars.forEach((st, i) => { if (!st.taken) drawStar(ctx, st.x, st.y, i % 2 ? sway : -sway) })
+      if (candy && !s.holed) drawCandy(ctx, candy.x, candy.y, CANDY_R)
+      s.bubbles.forEach(b => { if (b.active) drawBubble(ctx, b) })
+      drawCut(ctx, s.cutTrail)
+
       s.particlesFx.forEach(p => {
         ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 25))
-        ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI * 2); ctx.fill()
+        ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill()
       })
       ctx.globalAlpha = 1
-
       ctx.restore()
     }
 
+    drawRef.current = draw
     const steps = fixedSteps()
     const loop = (now) => {
       for (let n = steps(now); n > 0; n--) if (!paused && status === 'playing') step()
@@ -611,7 +505,7 @@ export default function RopeCutter() {
     >
       <canvas
         ref={canvasRef}
-        style={{ ...fitBoard(W, H), imageRendering: 'crisp-edges', touchAction: 'none' }}
+        style={fillStage}
       />
     </GameShell>
   )
