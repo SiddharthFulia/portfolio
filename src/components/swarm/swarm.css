@@ -331,7 +331,7 @@
 /* ── Empty, loading, lost ──────────────────────────────────────────── */
 .sw-empty-state { display: flex; flex-direction: column; justify-content: center; min-height: 100%; width: 100%; max-width: 780px; margin: 0 auto; padding: 24px 20px; }
 .sw-empty-state h2, .sw-lost h2 { font-family: var(--font-serif); font-weight: 400; font-size: clamp(2.3rem, 1.6rem + 2.6vw, 3.5rem); line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
-.sw-empty-state > p { max-width: 52ch; margin-top: 12px; color: rgb(var(--ink-2-c)); }
+.sw-empty-state > p { max-width: 52ch; margin-top: 12px; color: rgb(var(--ink-2-c)); text-wrap: balance; }
 .sw-empty-state ul { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 32px; }
 .sw-empty-state li { animation: sw-in 400ms calc(var(--i) * 70ms) backwards; }
 .sw-app .sw-starter.sid-btn { display: block; height: 100%; padding: 16px 18px 15px; border-radius: 6px 20px 20px 20px; text-align: left; white-space: normal !important; background: rgb(var(--surface-1-c)) !important; border-color: var(--line) !important; }
