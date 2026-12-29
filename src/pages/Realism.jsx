@@ -50,6 +50,7 @@ import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
 import { Button, WorkerPulse, WorkerWait } from "../components/ui";
 import saveVideo from "../components/aiVideo/saveVideo";
+import { Arrive, Result, send } from "../components/redesign/motion";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -112,6 +113,7 @@ export default function Realism() {
   const [logs, setLogs]         = useState([]);
   const pollRef = useRef(null);
   const resultRef = useRef(null);
+  const promptRef = useRef(null);
 
   // localStorage key for the realism job history. Reading job IDs
   // from here is what powers the Realism library page.
@@ -429,6 +431,7 @@ export default function Realism() {
                 <span className="ml-auto text-[11px] text-ink-3">Plain English. We layer the cinematic stack for you.</span>
               </div>
               <textarea
+                ref={promptRef}
                 rows={8}
                 value={base}
                 onChange={(e) => setBase(e.target.value.slice(0, 5000))}
@@ -455,7 +458,8 @@ export default function Realism() {
 
             {/* Enriched output */}
             {enrichResult && (
-              <div className="rounded-2xl ring-1 ring-accent-rose/30 bg-gradient-to-br from-accent-rose/5 to-accent/5 p-5">
+              <Result on={enrichResult.enriched} how="lines">
+              <div className="mo-unfold rounded-2xl ring-1 ring-accent-rose/30 bg-gradient-to-br from-accent-rose/5 to-accent/5 p-5">
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                   <p className="text-sm font-semibold text-ink-1">Cinematic rewrite</p>
@@ -486,14 +490,15 @@ export default function Realism() {
                   </div>
                 )}
               </div>
+              </Result>
             )}
 
             {/* Result */}
             {status && (
-              <div ref={resultRef} className="rounded-2xl ring-1 ring-line bg-bg overflow-hidden">
+              <div ref={resultRef} className="mo-unfold rounded-2xl ring-1 ring-line bg-bg overflow-hidden">
                 {status.state === "completed" && status.videoUrl ? (
                   <>
-                    <video src={status.videoUrl} controls autoPlay muted loop playsInline className="w-full aspect-video bg-bg" />
+                    <Result on={status.videoUrl} how="letterbox"><video src={status.videoUrl} controls autoPlay muted loop playsInline className="w-full aspect-video bg-bg" /></Result>
                     <div className="flex flex-wrap items-center gap-2 px-4 py-3">
                       <p className="flex-1 min-w-[160px] text-xs text-ink-2">{status.progressMessage}</p>
                       <Button size="large" icon={<DownloadOutlined />} onClick={() => saveVideo(status.videoUrl, `${jobId || "realism"}.mp4`).catch((e) => notice.error(e.message))}>Save MP4</Button>
@@ -548,7 +553,7 @@ export default function Realism() {
                     const ts  = typeof line === "object" && line?.ts ? new Date(line.ts) : null;
                     const isErr = /error|failed|exception/i.test(msg);
                     return (
-                      <div key={i} className={`flex gap-2 ${isErr ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-2"}`}>
+                      <div key={i} className={`flex gap-2 ${i === Math.min(14, logs.length) - 1 ? "mo-rise" : ""} ${isErr ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-2"}`}>
                         {ts && (
                           <span className="text-ink-3 shrink-0">
                             {ts.toLocaleTimeString([], { hour12: false }).slice(3)}
@@ -567,23 +572,23 @@ export default function Realism() {
           <div className="lg:col-span-2 space-y-5">
             <PresetCard
               icon={<CameraOutlined />} title="Lens"
-              rows={5} entries={presets?.lens || []} failed={presetsFailed} onRetry={loadPresets} value={lens} onPick={setLens}
+              rows={5} entries={presets?.lens || []} failed={presetsFailed} onRetry={loadPresets} value={lens} onPick={setLens} into={promptRef}
             />
             <PresetCard
               icon={<BulbOutlined />} title="Lighting"
-              rows={6} entries={presets?.lighting || []} failed={presetsFailed} onRetry={loadPresets} value={lighting} onPick={setLighting}
+              rows={6} entries={presets?.lighting || []} failed={presetsFailed} onRetry={loadPresets} value={lighting} onPick={setLighting} into={promptRef}
             />
             <PresetCard
               icon={<HighlightOutlined />} title="Grain"
-              entries={presets?.grain || []} failed={presetsFailed} onRetry={loadPresets} value={grain} onPick={setGrain}
+              entries={presets?.grain || []} failed={presetsFailed} onRetry={loadPresets} value={grain} onPick={setGrain} into={promptRef}
             />
             <PresetCard
               icon={<BgColorsOutlined />} title="Color grade"
-              entries={presets?.tone || []} failed={presetsFailed} onRetry={loadPresets} value={tone} onPick={setTone}
+              entries={presets?.tone || []} failed={presetsFailed} onRetry={loadPresets} value={tone} onPick={setTone} into={promptRef}
             />
             <PresetCard
               icon={<PlayCircleOutlined />} title="Motion"
-              entries={presets?.motion || []} failed={presetsFailed} onRetry={loadPresets} value={motion} onPick={setMotion}
+              entries={presets?.motion || []} failed={presetsFailed} onRetry={loadPresets} value={motion} onPick={setMotion} into={promptRef}
             />
 
             {/* Hero frame */}
@@ -604,7 +609,7 @@ export default function Realism() {
                 inventing every pixel from text.
               </p>
               {heroPreview ? (
-                <img src={heroPreview} alt="Hero" className="w-full rounded-lg ring-1 ring-line" />
+                <Result on={heroPreview} how="focus"><img src={heroPreview} alt="Hero" className="w-full rounded-lg ring-1 ring-line" /></Result>
               ) : (
                 <button
                   onClick={() => fileInputRef.current?.click()}
@@ -624,12 +629,13 @@ export default function Realism() {
                 <RocketOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                 <p className="text-sm font-semibold text-ink-1">Animator</p>
               </div>
-              <div className="space-y-1.5">
+              <div data-mo-tabs="frame" className="space-y-1.5">
                 {MODELS.map((m) => {
                   const active = model === m.key;
                   return (
                     <button
                       key={m.key}
+                      aria-pressed={active}
                       onClick={() => setModel(m.key)}
                       className={`w-full text-left px-3 py-2 rounded-lg ring-1 transition-colors ${
                         active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"
@@ -649,7 +655,7 @@ export default function Realism() {
                 <ExperimentOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
                 <p className="text-sm font-semibold text-ink-1">Resolution</p>
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div data-mo-tabs="frame" className="grid grid-cols-3 gap-2">
                 {[
                   { key: "480p",  label: "480p",  note: "Fast" },
                   { key: "720p",  label: "720p",  note: "Default" },
@@ -657,7 +663,7 @@ export default function Realism() {
                 ].map((r) => {
                   const active = resolution === r.key;
                   return (
-                    <button key={r.key} onClick={() => setResolution(r.key)}
+                    <button key={r.key} aria-pressed={active} onClick={() => setResolution(r.key)}
                       className={`px-3 py-2 rounded-lg text-center transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
                       <p className={`text-xs font-mono ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-1"}`}>{r.label}</p>
                       <p className="text-[10px] text-ink-3">{r.note}</p>
@@ -708,7 +714,7 @@ export default function Realism() {
                 <button
                   onClick={() => onSubmit("enriched")}
                   disabled={submitting}
-                  className="w-full inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-gray-950 font-bold text-sm transition-colors"
+                  className="mo-unfold w-full inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-gray-950 font-bold text-sm transition-colors"
                 >
                   {submitting ? <ReloadOutlined spin /> : <RocketOutlined />}
                   Generate · enriched rewrite
@@ -743,7 +749,7 @@ export default function Realism() {
   );
 }
 
-function PresetCard({ rows = 4, icon, title, entries, value, onPick, failed, onRetry }) {
+function PresetCard({ rows = 4, icon, title, entries, value, onPick, into, failed, onRetry }) {
   return (
     <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-4">
       <div className="flex items-center gap-2 mb-2">
@@ -751,7 +757,8 @@ function PresetCard({ rows = 4, icon, title, entries, value, onPick, failed, onR
         <p className="text-xs font-semibold text-ink-1">{title}</p>
       </div>
       {/* room for every option, so the column doesn't jump when they arrive */}
-      <div className="space-y-1" style={{ minHeight: rows * 51.5 }}>
+      <Arrive how="row" watch={entries.length}>
+      <div data-mo-tabs="frame" className="space-y-1" style={{ minHeight: rows * 51.5 }}>
         {entries.length === 0 ? (
           failed ? (
             <Button size="large" onClick={onRetry} icon={<ReloadOutlined />}>Couldn’t load — retry</Button>
@@ -763,7 +770,9 @@ function PresetCard({ rows = 4, icon, title, entries, value, onPick, failed, onR
           return (
             <button
               key={e.key}
-              onClick={() => onPick(e.key)}
+              aria-pressed={active}
+              // The choice becomes part of the prompt.
+              onClick={(ev) => { onPick(e.key); if (!active) send(ev.currentTarget, into.current, { nudge: false }); }}
               className={`w-full text-left px-2.5 py-1.5 rounded-md ring-1 transition-colors ${
                 active ? "ring-accent-rose bg-accent-rose/15" : "ring-transparent hover:bg-ink-1/[0.04]"
               }`}
@@ -774,6 +783,7 @@ function PresetCard({ rows = 4, icon, title, entries, value, onPick, failed, onR
           );
         })}
       </div>
+      </Arrive>
     </div>
   );
 }
