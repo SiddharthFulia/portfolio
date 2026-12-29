@@ -10,6 +10,7 @@
 //         and is pushed sideways
 // onPick  a click or tap anywhere, with how many degrees a fingertip covers, so
 //         the page can take the nearest thing instead of asking for precision
+// compact the whole map in a narrow place, never wider than that
 // under   something between the picture and the marks (a canvas, <NightSide>)
 import { forwardRef, useEffect, useId, useRef, useState } from 'react'
 import { sunLat, lastFullDay } from './gibs'
@@ -72,7 +73,7 @@ const skyMask = () => {
   return edge > 80 ? undefined : `linear-gradient(to bottom, transparent ${at(edge - 1)}, #000 ${at(edge - 13)})`
 }
 
-const WorldMap = forwardRef(function WorldMap({ look = 'day', sky, focus, label, onPick, under, children, className = '' }, ref) {
+const WorldMap = forwardRef(function WorldMap({ look = 'day', sky, focus, label, onPick, under, compact, children, className = '' }, ref) {
   const scroller = useRef(null)
   const [skyUp, setSkyUp] = useState(null)
   const [lng] = focus || []
@@ -98,7 +99,7 @@ const WorldMap = forwardRef(function WorldMap({ look = 'day', sky, focus, label,
     <div ref={scroller} className={`overflow-x-auto overflow-y-hidden overscroll-x-contain scrollbar-thin ${className}`}>
       <div
         ref={ref}
-        className={`relative min-w-[44rem] overflow-hidden ${onPick ? 'cursor-pointer' : ''}`}
+        className={`relative overflow-hidden ${compact ? '' : 'min-w-[44rem]'} ${onPick ? 'cursor-pointer' : ''}`}
         style={{ aspectRatio: `360 / ${HIGH}` }}
         onClick={onPick && pick}
       >
