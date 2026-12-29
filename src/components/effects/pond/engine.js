@@ -46,7 +46,7 @@ export async function startPond({ root, box, gone, onFail }) {
   let now = field(), next = field();
 
   /* ── Where things are; read when something changes, never per frame ── */
-  let W = 1, H = 1, cols = 1, rows = 1, ratio = 1, most = 2, rootH = 1, scroll = window.scrollY, slipRow = null, fresh = 0; // until when the map of words is drawn anew
+  let W = 1, H = 1, cols = 1, rows = 1, ratio = 1, most = 2, rootH = 1, scroll = window.scrollY, slipRow = null, fresh = 0, stale = true; // the map of words is drawn anew until `fresh`, and once whenever `stale`
   const top = () => clamp(scroll, 0, Math.max(0, rootH - H)); // of the canvas, on the page
   const measure = () => {
     W = box.clientWidth || 1; H = box.clientHeight || 1; rootH = root.offsetHeight; scroll = window.scrollY;
@@ -62,7 +62,7 @@ export async function startPond({ root, box, gone, onFail }) {
         gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, f.texture, 0);
       }
     }
-    fresh = performance.now() + 1000;
+    stale = true; fresh = performance.now() + 1000;
     wake();
   };
 
@@ -103,6 +103,7 @@ export async function startPond({ root, box, gone, onFail }) {
   // Where words stand the light stays low. A map of the page, small and soft.
   const map = document.createElement('canvas').getContext('2d');
   function refreshHush() {
+    stale = false;
     const w = map.canvas.width = Math.ceil(W / HUSH), h = map.canvas.height = Math.min(4096, Math.ceil(rootH / HUSH));
     map.fillStyle = '#fff';
     for (const b of wordBoxes(root)) map.fillRect(b.left * w / W - 0.7, (b.top + scroll) * h / rootH - 0.7, b.width * w / W + 1.4, b.height * h / rootH + 1.4);
@@ -166,7 +167,7 @@ export async function startPond({ root, box, gone, onFail }) {
     if (last) paced(t - last);
     owed += Math.min(0.05, last ? (t - last) / 1000 : 0.017);
     last = t;
-    if (t - head.tried > 260) { head.tried = t; refreshHead(); if (t < fresh && t - scrolled > 120) refreshHush(); }
+    if (t - head.tried > 260) { head.tried = t; refreshHead(); if ((stale || t < fresh) && t - scrolled > 120) refreshHush(); }
     const row = Math.floor(top() / CELL);
     let shift = slipRow === null ? 0 : row - slipRow;
     slipRow = row;
@@ -220,12 +221,12 @@ export async function startPond({ root, box, gone, onFail }) {
   };
   // The field types a few examples by itself at first: the same rings (ClueField).
   const onGhost = (e) => { const r = e.target.getBoundingClientRect(); drop(r.right, r.top + r.height / 2 + scroll, 11, 15); };
-  const onScroll = () => { scroll = window.scrollY; scrolled = performance.now(); fresh = Math.max(fresh, scrolled + 420); wake(); };
+  const onScroll = () => { scroll = window.scrollY; scrolled = performance.now(); stale = true; wake(); };
 
   const sizes = new ResizeObserver(measure);
   sizes.observe(box); sizes.observe(root);
   // New words may still be sliding into place, hence the second above. The field's own typing moves none.
-  const news = new MutationObserver((list) => { if (list.some((m) => !m.target.closest('form'))) fresh = performance.now() + 1000; });
+  const news = new MutationObserver((list) => { if (list.some((m) => !m.target.closest('form'))) { stale = true; fresh = performance.now() + 1000; } });
   news.observe(root, { childList: true, subtree: true });
   const offTheme = onThemeChange(recolour);
   const onHide = () => { last = 0; if (!document.hidden) { wake(); byItself(900); } };
