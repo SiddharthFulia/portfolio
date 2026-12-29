@@ -243,11 +243,6 @@ const MagneticButton = () => {
           100% { width: 300px; height: 300px; opacity: 0; }
         }
 
-        @keyframes magneticTextShimmer {
-          0% { background-position: 200% 0; }
-          100% { background-position: -200% 0; }
-        }
-
         @keyframes magneticParticle0 {
           0%, 100% { transform: translate(-60px, -30px) scale(1); opacity: 0; }
           50% { transform: translate(-40px, -20px) scale(1.5); opacity: 0.7; }
