@@ -160,8 +160,8 @@ const EFFECTS = [
       const held = await page.evaluate(() => window.__fx.frames)
       await page.waitForTimeout(700)
       ok('Pause holds it still', await page.evaluate(() => window.__fx.frames) === held)
-      await page.getByRole('button', { name: 'Geometry' }).click()
-      ok('the filter chips next to it can be clicked', await until(page, () => document.querySelector('button[aria-pressed="true"]')?.textContent === 'Geometry'))
+      await page.getByRole('radio', { name: 'Geometry, 1 topic' }).click()
+      ok('the filter row below it can be clicked', await until(page, () => document.querySelector('[role="radio"][aria-checked="true"]')?.getAttribute('aria-label') === 'Geometry, 1 topic'))
       ok('the shape links to its topic', await follows(page, page.locator('.font-mono a[href^="/algorithms/"]').first()))
     },
     calm: async (page, ok) => ok('a finished shape, nothing to pause', await until(page, () => window.__fx.last !== '') && await page.getByRole('button', { name: /building animation/ }).count() === 0) },
