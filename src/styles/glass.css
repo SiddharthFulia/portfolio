@@ -97,6 +97,14 @@
 .lens-rim b { bottom: -26px; background: radial-gradient(closest-side, var(--glass-hot), transparent); opacity: 0.7; }
 .lens-glow { top: -26px; background: radial-gradient(closest-side, var(--glass-shine), transparent); }
 
+/* While a link opens its page, the lens stays on screen above the header. Only
+   then: with a name of its own it can't see what it should bend. (.lens needs
+   its size for this: an empty box makes an empty snapshot.) */
+html.vt-nav .lens[data-on] { view-transition-name: nav-lens; }
+::view-transition-group(nav-lens) { animation-duration: 0s; }
+::view-transition-old(nav-lens) { animation: none; opacity: 0; }
+::view-transition-new(nav-lens) { animation: none; }
+
 /* ── The words ──────────────────────────────────────────────────────── */
 .nav-links a:focus-visible { color: var(--text-1); border-radius: 999px; outline-offset: 5px; }
 
