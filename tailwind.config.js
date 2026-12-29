@@ -29,16 +29,13 @@ export default {
   ],
   theme: {
     extend: {
-      opacity: { 8: '0.08', 12: '0.12', 22: '0.22' },
+      opacity: { 8: '0.08', 12: '0.12' },
       colors: {
-        // Legacy aliases — kept so any older component still resolves. New code
-        // should prefer the semantic tokens below.
+        // Used by .input and .neo-btn in index.css; gray-200 is also the border
+        // colour Tailwind's reset gives every element. New code should prefer
+        // the semantic tokens below.
         gray: {
           200: "#D5DAE1",
-        },
-        black: {
-          DEFAULT: "#000",
-          500: "#1D2235",
         },
         blue: {
           500: "#2b77e7",
@@ -102,7 +99,6 @@ export default {
       },
 
       fontFamily: {
-        worksans: ["Work Sans", "sans-serif"],
         poppins:  ['Poppins', "sans-serif"],
         // Kit primary families — Geist for UI, Instrument Serif italic as
         // an accent face on headings. Linked from Google Fonts in index.html.
@@ -130,12 +126,11 @@ export default {
       },
 
       boxShadow: {
-        // Legacy.
+        // For .input in index.css.
         card:     '0px 1px 2px 0px rgba(0, 0, 0, 0.05)',
         // New semantic ramp.
         subtle:   '0 1px 2px rgba(0,0,0,0.4)',
         elevated: '0 8px 24px -8px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.3)',
-        glow:     '0 0 24px -4px rgba(251, 113, 133, 0.35)', // rose-400 halo for hover states
       },
 
       // ─── Radii — pick from this ramp, don't invent new values ─────────
@@ -148,17 +143,6 @@ export default {
 
       transitionTimingFunction: {
         "out-expo": "cubic-bezier(0.16, 1, 0.3, 1)",
-      },
-
-      keyframes: {
-        marquee: {
-          from: { transform: "translateX(0)" },
-          to:   { transform: "translateX(-50%)" },
-        },
-      },
-
-      animation: {
-        marquee: "marquee var(--marquee-duration, 40s) linear infinite",
       },
     },
   },
