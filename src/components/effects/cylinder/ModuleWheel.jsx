@@ -67,10 +67,10 @@ export default function ModuleWheel({ modules }) {
   const drum = useRef(null);
   const [front, setFront] = useState(lastFront);
   const [spoken, setSpoken] = useState('');
-  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 47.9375em)').matches);
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
+    const mq = window.matchMedia('(max-width: 47.9375em)');
     const update = () => setPhone(mq.matches);
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);

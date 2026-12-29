@@ -39,7 +39,7 @@ export default function AgentChat() {
   const thread = useStore(session, (s) => s.thread);
 
   const roomForList = useMedia('(min-width: 900px)');
-  const roomForPanel = useMedia('(min-width: 1180px)');
+  const roomForPanel = useMedia('(min-width: 73.75em)');
   const [layout, setLayout] = useState(() => ({ list: true, panel: false, ...savedLayout() }));
   const [drawer, setDrawer] = useState(null);     // 'list' | 'panel', on small screens
   const [tab, setTab] = useState('memory');
@@ -96,7 +96,7 @@ export default function AgentChat() {
   });
   const panelOpen = roomForPanel ? layout.panel : drawer === 'panel';
   const setPanel = useCallback((open) => {
-    if (window.matchMedia('(min-width: 1180px)').matches) remember({ panel: open });
+    if (window.matchMedia('(min-width: 73.75em)').matches) remember({ panel: open });
     else setDrawer(open ? 'panel' : null);
     if (open) markSeen();
   }, []);

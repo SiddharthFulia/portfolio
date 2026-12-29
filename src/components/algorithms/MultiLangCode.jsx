@@ -189,7 +189,7 @@ function isMobileViewport() {
   try {
     return typeof window !== 'undefined'
       && window.matchMedia
-      && window.matchMedia('(max-width: 767px)').matches
+      && window.matchMedia('(max-width: 47.9375em)').matches
   } catch { return false }
 }
 
@@ -265,7 +265,7 @@ export default function MultiLangCode({
 
   // ─── viewport tracking (for auto-disabling auto-run on mobile) ──
   useEffect(() => {
-    const mq = window.matchMedia?.('(max-width: 767px)')
+    const mq = window.matchMedia?.('(max-width: 47.9375em)')
     if (!mq) return
     const on = () => setMobile(mq.matches)
     on()
