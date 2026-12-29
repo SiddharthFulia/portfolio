@@ -60,7 +60,7 @@ const ignorable = (msg) => !msg || IGNORED.some((re) => re.test(msg))
 const outDir = path.resolve(process.cwd(), 'scripts', 'smoke-out')
 fs.mkdirSync(outDir, { recursive: true })
 
-const browser = await chromium.launch({ headless: true })
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const failures = []
 const startedAt = Date.now()
 
