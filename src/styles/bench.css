@@ -1,0 +1,40 @@
+/* Controls on the hands-on pages (atoms, physics, reactor, pathfinding, QR,
+   lab, algorithms). A page opts in with className="bench".
+   antd brings its own font and thin sliders; here they use the page's font and
+   get a knob that looks like something to take hold of. */
+.bench :is(.ant-btn, .ant-segmented, .ant-segmented-item-label, .ant-input, .ant-input-affix-wrapper,
+  .ant-input-number, .ant-input-number-input, .ant-select, .ant-select-selection-item, .ant-checkbox-wrapper) {
+  font-family: inherit;
+}
+.bench .ant-btn { font-weight: 500; }
+
+.bench .ant-slider-horizontal { height: 24px; padding-block: 9px; margin: 6px 10px; }
+.bench .ant-slider-horizontal :is(.ant-slider-rail, .ant-slider-track) { height: 6px; border-radius: 3px; top: 9px; }
+.bench .ant-slider-horizontal .ant-slider-handle {
+  width: 22px;
+  height: 22px;
+  top: 1px;
+  margin: 0;
+  background: linear-gradient(#fff, #dcdce2);
+  border: 0;
+}
+/* The coloured halo comes from the Slider component; the knob adds its edge. */
+.bench .ant-slider-horizontal .ant-slider-handle::before { inset: -11px; width: auto; height: auto; }
+.bench .ant-slider-horizontal .ant-slider-handle::after {
+  inset: 7px;
+  width: auto;
+  height: auto;
+  background: rgb(20 18 24 / 0.32);
+  box-shadow: none !important;
+  outline: 0;
+}
+.bench .ant-slider-disabled .ant-slider-handle { background: rgb(var(--ink-3-c)); box-shadow: none !important; }
+
+.bench .ant-slider-with-marks { margin-bottom: 26px; }
+.bench .ant-slider-with-marks .ant-slider-step { height: 6px; top: 9px; }
+.bench .ant-slider-with-marks .ant-slider-dot { top: -1px; }
+.bench .ant-slider-with-marks .ant-slider-mark { top: 26px; }
+
+/* antd can't work out its "on" colour from a CSS variable and lands on black. */
+.bench .ant-switch.ant-switch-checked,
+.bench .ant-switch.ant-switch-checked:hover { background: var(--accent) !important; }
