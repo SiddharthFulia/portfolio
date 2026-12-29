@@ -10,6 +10,7 @@
 
 import { PIECE_SETS } from './usePieceSet'
 import useBoardLook, { BOARDS, setBoardLook } from './boardLook'
+import { stepFocus } from './Segmented'
 
 const CHOICE = 'relative overflow-hidden rounded-xl border-2 transition-[border-color,transform] duration-150 hover:-translate-y-0.5'
 
@@ -19,7 +20,7 @@ export default function PieceSetPicker({ value, onChange }) {
   return (
     <div>
       <p className="mb-2 text-[13px] font-semibold text-ink-1">Board</p>
-      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Board colour">
+      <div className="grid grid-cols-4 gap-2" role="radiogroup" onKeyDown={stepFocus} aria-label="Board colour">
         {BOARDS.map(b => (
           <button key={b.id} type="button" role="radio" aria-checked={look === b.id} aria-label={b.label} title={b.label}
             onClick={() => setBoardLook(b.id)}
@@ -28,7 +29,7 @@ export default function PieceSetPicker({ value, onChange }) {
         ))}
       </div>
       <p className="mb-2 mt-4 text-[13px] font-semibold text-ink-1">Pieces</p>
-      <div className="grid grid-cols-6 gap-2 sm:grid-cols-9 lg:grid-cols-6 xl:grid-cols-9" role="radiogroup" aria-label="Piece set">
+      <div className="grid grid-cols-6 gap-2 sm:grid-cols-9 lg:grid-cols-6 xl:grid-cols-9" role="radiogroup" onKeyDown={stepFocus} aria-label="Piece set">
         {PIECE_SETS.map(set => (
           <button
             key={set.id}

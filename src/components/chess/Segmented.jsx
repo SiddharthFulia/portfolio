@@ -4,11 +4,21 @@ import { motion, useReducedMotion } from 'framer-motion'
 
 const SPRING = { type: 'spring', stiffness: 520, damping: 40, mass: 0.8 }
 
+// Arrow keys move between the choices of a radiogroup. They only move the focus,
+// Enter or Space picks: a pick may start another game.
+const STEP = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+export function stepFocus(e) {
+  if (!STEP[e.key]) return
+  e.preventDefault()
+  const all = [...e.currentTarget.querySelectorAll('[role=radio]:not(:disabled)')]
+  all[(all.indexOf(document.activeElement) + STEP[e.key] + all.length) % all.length]?.focus()
+}
+
 export default function Segmented({ options, value, onChange, label, className = '', size = 'md' }) {
   const id = useId()
   const still = useReducedMotion()
   return (
-    <div role="radiogroup" aria-label={label} className={`flex rounded-xl bg-surface-2 p-1 ${className}`}>
+    <div role="radiogroup" aria-label={label} onKeyDown={stepFocus} className={`flex rounded-xl bg-surface-2 p-1 ${className}`}>
       {options.map(o => {
         const on = o.value === value
         return (

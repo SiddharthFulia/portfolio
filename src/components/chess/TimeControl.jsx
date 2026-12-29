@@ -1,6 +1,8 @@
 // Time control picker — the usual presets, minutes plus seconds per move.
 // 'none' plays without clocks.
 
+import { stepFocus } from './Segmented'
+
 export const TIME_CONTROLS = [
   { id: 'none',     label: 'No clock', short: '∞',     baseMs: null,   incMs: 0   },
   { id: 'bullet1',  label: 'Bullet',   short: '1+0',   baseMs: 60_000, incMs: 0   },
@@ -15,7 +17,7 @@ export const TIME_CONTROLS = [
 
 export default function TimeControlPicker({ value, onChange }) {
   return (
-    <div role="radiogroup" aria-label="Time control" className="grid grid-cols-5 gap-1.5">
+    <div role="radiogroup" onKeyDown={stepFocus} aria-label="Time control" className="grid grid-cols-5 gap-1.5">
       {TIME_CONTROLS.map(t => {
         const on = value?.id === t.id
         return (

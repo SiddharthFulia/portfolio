@@ -5,6 +5,7 @@ import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState 
 import FAMOUS, { famousMoves } from '../../lib/famousGames'
 import { followPieces, positionsOf } from '../../lib/chessTrack'
 import ShapeGlyph from './ShapeGlyph'
+import { stepFocus } from './Segmented'
 
 const GameShape = lazy(() => import('./shape/GameShape'))
 
@@ -60,7 +61,7 @@ export default function ShapeSection({ own, orientation, pieceSet }) {
           Time runs upwards. Each thread is one piece: it bends where the piece moved and ends in a spark where it was taken.
           No two games look the same.
         </p>
-        <div role="radiogroup" aria-label="Game to look at" className="mt-5 grid gap-1.5">
+        <div role="radiogroup" onKeyDown={stepFocus} aria-label="Game to look at" className="mt-5 grid gap-1.5">
           {choices.map(c => {
             const on = mine ? c.id === 'own' : c.id === famous.id
             return (
