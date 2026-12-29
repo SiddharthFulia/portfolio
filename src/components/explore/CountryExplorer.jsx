@@ -139,6 +139,8 @@ function World({ country, countries, shapes, onFlag, byCode, onPick, onAny }) {
 const SORTS = [{ value: 'name', label: 'From A to Z' }, { value: 'population', label: 'Most people first' }, { value: 'area', label: 'Largest first' }]
 const anyOf = (list) => list[Math.floor(Math.random() * list.length)]
 
+const starts = (country, q) => Number(country.name.toLowerCase().startsWith(q))
+
 const CountryExplorer = () => {
   const feed = useAutoLoad({ key: 'world', load: loadCountries, id: (c) => c.code })
   const countries = feed.items
@@ -160,7 +162,8 @@ const CountryExplorer = () => {
     const q = search.trim().toLowerCase()
     return countries
       .filter((c) => (region === 'All' || c.region === region) && (!q || [c.name, c.official, c.capital].some((s) => s.toLowerCase().includes(q))))
-      .sort((a, b) => (sortBy === 'name' ? a.name.localeCompare(b.name) : b[sortBy] - a[sortBy]))
+      // What starts with the search comes first: "India" before "British Indian Ocean Territory".
+      .sort((a, b) => (q && starts(b, q) - starts(a, q)) || (sortBy === 'name' ? a.name.localeCompare(b.name) : b[sortBy] - a[sortBy]))
   }, [countries, search, region, sortBy])
   const shown = useReveal(filtered, { key: `${search}|${region}|${sortBy}`, step: 60, from: feed })
   const noteOf = sortBy === 'population' ? peopleOf : sortBy === 'area' ? areaOf : (c) => c.capital
