@@ -100,6 +100,7 @@ export default function Defender() {
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
   const [bombs, setBombs] = useState(() => cfgRef.current.smartBombs)
+  const [warps, setWarps] = useState(3)
   const [soundOn, setSoundOn] = useState(true)
 
   const state = useRef(null)
@@ -143,7 +144,7 @@ export default function Defender() {
       popups: [],
     }
     seedWave(1)
-    setScore(0); setLives(3); setLevel(1); setBombs(cfgRef.current.smartBombs); setStatus('ready')
+    setScore(0); setLives(3); setLevel(1); setBombs(cfgRef.current.smartBombs); setWarps(3); setStatus('ready')
   }, [seedWave])
 
   useEffect(() => { reset() }, [reset])
@@ -191,6 +192,7 @@ export default function Defender() {
     if ((s.warpCd || 0) > 0) return
     s.warpCd = cfgRef.current.warpCd
     s.hyperspace--
+    setWarps(s.hyperspace)
     if (Math.random() < 0.15) {
       s.player.alive = false
       s.player.deathT = 0
@@ -617,11 +619,6 @@ export default function Defender() {
       }
       ctx.globalAlpha = 1
 
-      ctx.font = 'bold 12px monospace'
-      ctx.fillStyle = '#37e0ff'
-      ctx.textAlign = 'left'
-      ctx.fillText(`BOMB × ${s.bombs}   WARP × ${s.hyperspace}`, 16, RADAR_H + 16)
-
       if (s.startT > 0) {
         ctx.font = 'bold 20px monospace'
         ctx.fillStyle = '#ffe066'
@@ -672,8 +669,12 @@ export default function Defender() {
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{lives}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bomb</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bombs</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{bombs}</span>
+          </div>
+          <div className="flex flex-col items-start">
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Warps</span>
+            <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{warps}</span>
           </div>
         </>
       }
