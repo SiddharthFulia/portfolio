@@ -12,11 +12,11 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
-  { heading: 'Goal', body: 'This is an open-ended sim — there\'s no fixed win state. Grow the population as high as you can without going bankrupt. The current run "score" is peak population, saved to your best.' },
+  { heading: 'Goal', body: 'This is an open-ended sim — there\'s no fixed win state. Grow the population as high as you can without going bankrupt. The score is your population right now; the highest one is saved as your best.' },
   { heading: 'Controls', body: 'Left-click and drag on the map to apply the selected tool.\nTool bar (bottom), or keys 1-6: Bulldoze, Road, Power, R-zone, C-zone, I-zone.\nTax slider adjusts income vs desirability. Space pauses the clock; R starts a fresh city.' },
-  { heading: 'Zoning', body: 'Residential zones (green) become homes when adjacent to a road AND a power line. Commercial (blue) needs road access. Industrial (yellow) needs road access + water/power access; produces jobs.\nEach zone has 4 growth stages that appear over time if their needs stay met.' },
-  { heading: 'Economy', body: 'Yearly income = population × tax rate × 12.\nExpenses = building upkeep + disaster payouts.\nHigh tax slows growth (residents leave for lower-tax neighbourhoods); low tax explodes growth but starves the treasury.' },
-  { heading: 'Disasters', body: 'A random-event timer rolls every 25-50 seconds:\n• Fire — burns a random building. Roads act as firebreaks.\n• Earthquake — cracks a random cluster of tiles into rubble; bulldoze to clear.\nDisaster frequency scales with city size.' },
+  { heading: 'Zoning', body: 'Homes (green), shops (blue) and factories (yellow) all need a road next to them and power. Power spreads from a power line through roads and zones, up to 14 tiles.\nHomes grow when there are shops and factories to work in, shops and factories grow when there are homes.' },
+  { heading: 'Economy', body: 'Every 6 seconds you earn population × tax % × 0.05 and pay upkeep for roads and power lines.\nTax above 7% slows growth, tax below 7% speeds it up but brings in less.' },
+  { heading: 'Disasters', body: 'Once more than 40 people live in the city, disaster can strike every 25-50 seconds:\n• Fire — burns down one building.\n• Earthquake — turns 6 to 10 tiles into rubble; bulldoze to clear.' },
   { heading: 'Difficulty', body: 'Easy = $50k start, low tax elasticity (people don\'t care as much), rare disasters, fast pop growth. Hard = $8k start, high elasticity, frequent disasters, slow growth. Custom exposes starting funds, tax elasticity, disaster frequency, and population growth speed.' },
   { heading: 'Tip', body: 'Sim games are hard to "win" — treat the difficulty presets as sandbox modes. Easy = doodle around. Hard = actually engaging challenge. Custom = infinite money mode by turning everything to easy values.' },
 ]
@@ -206,8 +206,8 @@ export default function CityBuilder() {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
     const dpr = Math.max(1, window.devicePixelRatio || 1)
-    canvas.width = CANVAS_W * dpr
-    canvas.height = CANVAS_H * dpr
+    const cw = Math.round(CANVAS_W * dpr)
+    if (canvas.width !== cw) { canvas.width = cw; canvas.height = Math.round(CANVAS_H * dpr) }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
     let raf = 0
@@ -282,7 +282,7 @@ export default function CityBuilder() {
           else if (k === K.C) want = Math.min(3, (rCount * 0.6) / Math.max(1, cCount))
           else if (k === K.I) want = Math.min(3, (rCount * 0.4) / Math.max(1, iCount))
           // Tax elasticity: higher tax slows density growth; higher elasticity amplifies effect.
-          const taxPenalty = 1 - Math.min(0.9, Math.max(0, (tax - 7) * 0.03 * cfgRef.current.taxElasticity))
+          const taxPenalty = 1 - Math.min(0.9, Math.max(-0.5, (tax - 7) * 0.03 * cfgRef.current.taxElasticity))
           if (want > cur) s.density[idx] = Math.min(want, cur + dt * 0.35 * cfgRef.current.popGrowth * taxPenalty)
           if (k === K.R) pop += Math.floor(s.density[idx] * 20)
         }
@@ -377,6 +377,7 @@ export default function CityBuilder() {
 
     const draw = () => {
       const s = stateRef.current; if (!s) return
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0) // an earthquake moves it, see below
       // Base map
       for (let r = 0; r < ROWS; r++) {
         for (let c = 0; c < COLS; c++) {
@@ -582,7 +583,6 @@ export default function CityBuilder() {
       category="Strategy"
       score={population}
       best={best}
-      level={year}
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
@@ -596,6 +596,10 @@ export default function CityBuilder() {
       onCustomChange={setCustomValues}
       extraStats={
         <>
+          <div className="flex flex-col items-start">
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Year</span>
+            <span className="text-xl sm:text-2xl font-bold tabular-nums text-ink-1">{year}</span>
+          </div>
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Cash</span>
             <span className={`text-xl sm:text-2xl font-bold tabular-nums ${money < 0 ? 'text-rose-300' : 'text-emerald-300'}`}>${money}</span>
@@ -633,7 +637,7 @@ export default function CityBuilder() {
               className="w-full accent-amber-400"
             />
             <div className="text-xs text-ink-1/60 mt-1">
-              {tax < 4 ? 'Low tax — pop grows fast, cash slow' : tax > 12 ? 'High tax — cash flows, pop shrinks' : 'Balanced'}
+              {tax < 4 ? 'Low tax — pop grows fast, cash slow' : tax > 12 ? 'High tax — cash flows, growth slows' : 'Balanced'}
             </div>
           </div>
         </div>
@@ -644,7 +648,7 @@ export default function CityBuilder() {
             <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-300 bg-clip-text text-transparent mb-2">
               Bankrupt
             </div>
-            <div className="text-ink-1/70 mb-4">Population peaked at {best}</div>
+            <div className="text-ink-1/70 mb-4">Best population ever: {best}</div>
             <button type="button" onClick={onRestart} className="px-5 py-2 rounded-lg bg-white text-black font-semibold">Rebuild</button>
           </div>
         </div>
