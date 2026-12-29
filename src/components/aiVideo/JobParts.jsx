@@ -91,6 +91,7 @@ function Lines({ logs, className = '' }) {
         return (
           <li key={`${line?.ts || i}-${i}`} className="flex items-start gap-4 text-[13px] leading-relaxed">
             <span className="hidden shrink-0 select-none tabular-nums text-ink-2 sm:block">{timeOf(line)}</span>
+            {line?.shotIndex != null && <span className="w-14 shrink-0 font-semibold text-ink-1">{line.shotIndex < 0 ? 'Joining' : `Shot ${line.shotIndex + 1}`}</span>}
             <span className={`min-w-0 break-words ${/error|failed|exception/i.test(text) ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : logTone(text)}`}>{plainLog(text)}</span>
           </li>
         )
