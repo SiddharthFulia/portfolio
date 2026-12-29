@@ -36,7 +36,7 @@ const usePokemon = (id) => {
   useEffect(() => {
     if (!id) return undefined
     let alive = true
-    fetchPokemonDetail({ id }).then(({ data, error }) => alive && setAnswer({ id, data, error: data ? null : error || 'No answer' }))
+    fetchPokemonDetail({ id }).then(({ data, error }) => alive && setAnswer({ id, data, error: data ? null : error || 'It did not load' }))
     return () => { alive = false }
   }, [id, tries])
   return answer.id === id ? { ...answer, retry: () => { setAnswer({}); setTries((n) => n + 1) } } : {}
