@@ -14,11 +14,23 @@ function Recorder() {
   const [count, setCount] = useState(3);
   const [error, setError] = useState(null);
   const [quiet, setQuiet] = useState(true);
+  const [kept, setKept] = useState(null);              // a recording that couldn't be added
   const rec = useRef(null);
   const level = useRef(null);
   const time = useRef(null);
   const from = useRef(0);
   const sound = useRef(false);
+
+  const add = async (file) => {
+    const added = await actions.addFiles([file], { t: from.current, place: true });
+    setKept(added.length ? null : file);
+  };
+  const again = async () => { setState('busy'); await add(kept); setState('idle'); };
+  const download = () => {
+    const url = URL.createObjectURL(kept);
+    Object.assign(document.createElement('a'), { href: url, download: kept.name }).click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  };
 
   const end = async (keep) => {
     const r = rec.current; rec.current = null;
@@ -31,7 +43,7 @@ function Recorder() {
       const blob = await r.stop();
       const n = new Date();
       const file = new File([blob], `Voice ${n.toLocaleDateString()} ${n.toLocaleTimeString()}.wav`.replace(/[/:]/g, '-'), { type: 'audio/wav' });
-      await actions.addFiles([file], { t: from.current, place: true });
+      await add(file);
     } catch (err) { setError(err.message); }
     setState('idle');
   };
@@ -73,6 +85,12 @@ function Recorder() {
       )}
       {state === 'idle' && <Toggle label="Mute the video while recording" hint="Keeps its sound out of the microphone" checked={quiet} onChange={setQuiet} />}
       {error && <p role="alert" className="ed-error">{error}</p>}
+      {kept && state === 'idle' && (
+        <div role="alert" className="ed-room">
+          <p>Your recording couldn&apos;t be added. It&apos;s still here until you leave this page or close this panel.</p>
+          <div className="ed-pair"><Button onClick={again}>Try again</Button><Button onClick={download}>Save it as a file</Button></div>
+        </div>
+      )}
     </div>
   );
 }

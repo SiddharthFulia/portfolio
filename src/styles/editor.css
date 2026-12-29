@@ -207,6 +207,7 @@
 .ed-card[data-failed] small { color: color-mix(in srgb, var(--rose) 65%, rgb(var(--ink-1-c))); }
 .ed .ed-card-foot .ant-btn.ed-icon { width: 28px; min-width: 28px; height: 30px; min-height: 30px; }
 .ed-room { padding: 10px 12px; border: 1px solid rgb(var(--accent-c) / 0.4); border-radius: 10px; background: rgb(var(--accent-c) / 0.09); color: rgb(var(--ink-1-c)); font-size: 13px; line-height: 1.5; }
+.ed-room .ed-pair { margin-top: 9px; }
 .ed-start-shapes .ed-room { margin: 0 0 18px; }
 .ed-space { display: grid; gap: 7px; margin-top: 4px; }
 .ed-space-bar { height: 4px; border-radius: 9px; background: var(--ed-field); overflow: hidden; }
