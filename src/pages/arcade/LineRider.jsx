@@ -460,7 +460,7 @@ export default function LineRider() {
         ))}
       />
       <div className="game-tools" style={{ '--cols': 1 }}>
-        {editing ? <Button variant="primary" icon={<Play size={16} aria-hidden="true" />} onClick={startPlay}>Send the rider</Button> : <Button variant="danger" onClick={stopPlay}>Stop</Button>}
+        {editing ? <Button variant="primary" icon={<Play size={16} aria-hidden="true" />} onClick={startPlay}>{wide ? 'Send the rider' : 'Ride'}</Button> : <Button variant="danger" onClick={stopPlay}>Stop</Button>}
       </div>
       <div className="game-tools" data-pairs style={{ '--cols': 3 }}>
         <Button onClick={clearTrack} disabled={!editing}>Clear</Button>
