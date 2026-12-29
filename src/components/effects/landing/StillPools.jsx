@@ -15,9 +15,9 @@ const outline = (flat) => {
 };
 const SHAPES = [['wide', WIDE.map(outline).join('')], ['tall', TALL.map(outline).join('')]];
 
-export default function StillPools({ film, hidden }) {
+export default function StillPools({ film }) {
   return (
-    <svg aria-hidden className="landing-still absolute inset-0 h-full w-full" style={{ opacity: hidden ? 0 : 1 }} viewBox="0 0 1280 612" preserveAspectRatio="xMidYMid slice">
+    <svg aria-hidden className="landing-still absolute inset-0 h-full w-full" viewBox="0 0 1280 612" preserveAspectRatio="xMidYMid slice">
       <defs>
         {/* The shader's grade: cold by brightness, with the glowing traces kept hot. */}
         <filter id="landing-cold" colorInterpolationFilters="sRGB" x="0" y="0" width="1" height="1">
