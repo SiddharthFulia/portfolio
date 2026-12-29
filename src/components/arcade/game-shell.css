@@ -145,6 +145,7 @@ body:has(> * .game-shell) { overflow-x: clip; }
   .game-overlay dl > div { min-width: 5rem; padding: 7px 14px; }
 }
 @container (max-height: 420px) {
+  .game-overlay-in { gap: 10px; padding: 10px; }
   .game-overlay h2 { font-size: 1.75rem; }
   .game-overlay [role="status"] p { margin-top: 4px; font-size: 0.875rem; }
   .nb-mark { width: 104px; }
