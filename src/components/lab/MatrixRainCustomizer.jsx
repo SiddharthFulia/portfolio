@@ -148,7 +148,7 @@ const MatrixRainCustomizer = () => {
   return (
     <CustomizerShell
       preview={
-        <div className='flex h-full min-h-[240px] items-center overflow-hidden rounded-[12px] border border-line bg-[#0a0a0e] p-3'>
+        <div className='flex h-full min-h-[300px] items-center overflow-hidden rounded-2xl bg-bg p-3'>
           <canvas ref={canvasRef} width={640} height={220} className='w-full rounded-[8px]' />
         </div>
       }
@@ -164,7 +164,7 @@ const MatrixRainCustomizer = () => {
         </>
       }
       files={files}
-      note='The Python tab is a real terminal rain — run it in any console (curses ships with Python on macOS/Linux; pip install windows-curses on Windows). Press any key to quit.'
+      note='The Python version rains in your terminal until you press a key. On Windows, install windows-curses first.'
     />
   )
 }

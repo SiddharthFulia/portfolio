@@ -3,8 +3,9 @@
 // code from the current amplitude, frequency, speed, waveform and color.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, Slider } from '../ui'
+import { Slider } from '../ui'
 import { CustomizerShell, Field, SwatchRow, hexToRgba } from './CodeExportPanel'
+import { Choice } from './kit'
 
 const COLORS = [
   { name: 'Cyan',    value: '#22d3ee' },
@@ -173,27 +174,13 @@ const WaveCustomizer = () => {
   return (
     <CustomizerShell
       preview={
-        <div className='flex h-full min-h-[240px] items-center overflow-hidden rounded-[12px] border border-line bg-[#0a0a0e] p-3'>
+        <div className='flex h-full min-h-[300px] items-center overflow-hidden rounded-2xl bg-bg p-3'>
           <canvas ref={canvasRef} width={640} height={200} className='w-full rounded-[8px]' />
         </div>
       }
       controls={
         <>
-          <Field label='Waveform' value={type}>
-            <div className='flex flex-wrap gap-2'>
-              {WAVE_TYPES.map(w => (
-                <Button
-                  key={w}
-                  size='small'
-                  variant={type === w ? 'tonal' : 'ghost'}
-                  onClick={() => setType(w)}
-                  className='!min-h-[44px] capitalize'
-                >
-                  {w}
-                </Button>
-              ))}
-            </div>
-          </Field>
+          <Choice label='Shape' cell={84} value={type} onChange={setType} options={WAVE_TYPES.map((w) => ({ key: w, label: w[0].toUpperCase() + w.slice(1) }))} />
           <SwatchRow label='Stroke color' options={COLORS} value={color} onChange={setColor} />
           <Field label='Amplitude' value={`${amplitude}px`}>
             <Slider accent='amber' min={10} max={80} step={5} value={amplitude} onChange={setAmplitude} />
@@ -207,7 +194,7 @@ const WaveCustomizer = () => {
         </>
       }
       files={files}
-      note='The Python tab renders the same waveform as a static matplotlib plot — pip install numpy matplotlib.'
+      note='The Python version draws the same wave as a still plot. It needs numpy and matplotlib.'
     />
   )
 }

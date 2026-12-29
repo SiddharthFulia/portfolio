@@ -90,7 +90,7 @@ const BlobCustomizer = () => {
   return (
     <CustomizerShell
       preview={
-        <div className='relative flex h-full min-h-[300px] items-center justify-center overflow-hidden rounded-[12px] border border-line bg-[#0a0a0e]'>
+        <div className='relative flex h-full min-h-[300px] items-center justify-center overflow-hidden rounded-2xl bg-bg'>
           <div
             className='lab-blob-preview'
             style={{
@@ -127,7 +127,7 @@ const BlobCustomizer = () => {
         </>
       }
       files={files}
-      note='Pure CSS — one element, four border-radius keyframes. Drop the CSS-only tab straight into any stylesheet.'
+      note='One element and four keyframes. The CSS alone fits into any stylesheet.'
     />
   )
 }
