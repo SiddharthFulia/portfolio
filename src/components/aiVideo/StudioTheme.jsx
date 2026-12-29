@@ -4,6 +4,7 @@
 // var() there and lands on black (switches, checkboxes, focused fields).
 import { createContext, useContext } from 'react'
 import { ConfigProvider, Modal } from 'antd'
+import '../../styles/video-studio.css'
 
 const accent = { colorPrimary: 'rgb(var(--accent-c))' }
 const field = { activeBorderColor: 'rgb(var(--accent-c))', hoverBorderColor: 'rgb(var(--ink-3-c))' }
@@ -12,6 +13,7 @@ const theme = {
   components: {
     Switch: accent, Checkbox: accent, Radio: accent, Spin: accent, Progress: { defaultColor: 'rgb(var(--accent-c))' },
     Input: field, InputNumber: field, Select: field,
+    Slider: { handleColor: 'rgb(var(--accent-c))', handleActiveColor: 'rgb(var(--accent-c))', handleActiveOutlineColor: 'rgb(var(--accent-c) / 0.3)', handleColorDisabled: 'rgb(var(--ink-3-c))' },
   },
 }
 
