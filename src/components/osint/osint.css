@@ -147,6 +147,7 @@ select.osint-input option { background: rgb(var(--surface-1-c)); color: var(--te
 @media (min-width: 640px) { .osint-go.ant-btn { width: auto; } }
 
 /* ── What stands in for a picture that does not come ── */
+.osint-initials, .osint-spine, .osint-nophoto { height: 100%; }
 .osint-initials { display: grid; place-items: center; container-type: size; color: #fff; }
 .osint-face .osint-initials > span { margin-bottom: 5rem; }
 .osint-initials > span { font-size: 38cqmin; font-weight: 600; letter-spacing: 0.01em; line-height: 1; }

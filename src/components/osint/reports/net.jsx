@@ -1,7 +1,7 @@
 // Addresses and networks.
 import { useEffect, useState } from 'react'
 import { hrefFor } from '../tools'
-import OutsidePicture from '../OutsidePicture'
+import { Extra } from '../pictures'
 import { country, degrees, ending, holder, many, num, shortDay } from '../say'
 import { B, Country, Fact, Facts, Lead, Note, Out, Part, PlaceMap } from './parts'
 
@@ -108,7 +108,7 @@ export function PeeringReport({ data }) {
       <Lead
         verdict={says === 'Open' ? 'Connects with everybody' : says === 'Selective' ? 'Chooses who it connects with' : says ? 'Connects with few' : null}
         tone={says === 'Open' ? 'good' : says === 'Selective' ? 'warn' : 'plain'}
-        picture={d.logo && <OutsidePicture src={d.logo} imgClassName="bg-white object-contain p-1.5" className="h-16 w-16 shrink-0 rounded-2xl sm:h-20 sm:w-20" />}
+        picture={d.logo && <Extra src={d.logo} className="border-[6px] border-transparent object-contain [&[data-op=up]]:border-white [&[data-op=up]]:bg-white h-16 w-16 shrink-0 rounded-2xl sm:h-20 sm:w-20" />}
       >
         <B>{d.name}</B> meets other networks in <B>{many(d.ix_count ?? 0, 'exchange point')}</B>.
       </Lead>

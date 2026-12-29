@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import WorldMap, { Dot, Pin } from '../../science/WorldMap'
 import { AutoLoad, useReveal } from '../../ui'
-import OutsidePicture from '../OutsidePicture'
+import { Extra } from '../pictures'
 
 const TONES = { good: 'var(--cat-game)', warn: 'var(--cat-ai)', bad: 'var(--rose)', plain: 'var(--text-3)' }
 
@@ -36,7 +36,7 @@ export function Lead({ verdict, tone = 'plain', picture, children }) {
 
 /** A flag. A picture, because Windows has no flags in its fonts. */
 export const Flag = ({ code, className = 'rep-flag' }) => (/^[a-z]{2}$/i.test(code || '')
-  ? <OutsidePicture src={`https://flagcdn.com/${code.toLowerCase()}.svg`} className={className} /> : null)
+  ? <Extra src={`https://flagcdn.com/${code.toLowerCase()}.svg`} className={`object-cover ${className}`} /> : null)
 export const BIG_FLAG = 'mt-1 aspect-[4/3] w-20 shrink-0 rounded-lg sm:w-28'
 export const Country = ({ code, name }) => <span className="inline-flex items-center gap-2.5"><Flag code={code} />{name}</span>
 

@@ -2,7 +2,8 @@
 import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { hrefFor } from '../tools'
-import OutsidePicture, { Spine } from '../OutsidePicture'
+import { OutsidePicture } from '../../ui'
+import { Extra, Spine } from '../pictures'
 import { many, shortDay } from '../say'
 import { B, Fact, Facts, Lead, Note, Out, Part, Rows } from './parts'
 
@@ -20,7 +21,7 @@ export function WikiReport({ data: d, brief }) {
           <p className={`max-w-2xl text-pretty text-[17px] leading-[1.7] text-ink-2 ${brief ? 'line-clamp-5' : ''}`}>{d.extract}</p>
           <Out href={d.content_urls?.desktop?.page}>{several ? 'See all meanings on Wikipedia' : 'Read the article'}</Out>
         </div>
-        {pic && <OutsidePicture src={pic.source} alt={d.title} wait={8000} onGiveUp={() => setNoPicture(true)} style={{ aspectRatio: `${pic.width} / ${pic.height}` }} imgClassName="bg-white object-cover object-top" className="order-first max-h-[26rem] w-full max-w-xs rounded-2xl md:order-none" />}
+        {pic && <Extra src={pic.source} alt={d.title} width={pic.width} height={pic.height} wait={8000} onGone={() => setNoPicture(true)} className="[&[data-op=up]]:bg-white order-first object-cover object-top max-h-[26rem] w-full max-w-xs rounded-2xl md:order-none" />}
       </div>
       <Facts>
         <Fact label="The facts" to={hrefFor('wikidata', { query: d.title })}>On Wikidata</Fact>
@@ -68,7 +69,7 @@ export function BookReport({ data }) {
   return (
     <>
       <div className="grid gap-8 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] sm:gap-10">
-        <OutsidePicture src={b.cover?.large} alt={`Cover of ${b.title}`} fallback={<Spine title={b.title} by={authors[0]} />} className="aspect-[2/3] w-44 rounded-l-sm rounded-r-xl shadow-[0_24px_48px_-20px_rgb(0_0_0/0.6)] sm:w-full" />
+        <OutsidePicture src={b.cover?.large} alt={`Cover of ${b.title}`} fallback={<Spine title={b.title} by={authors[0]} />} className="aspect-[2/3] w-44 object-cover rounded-l-sm rounded-r-xl shadow-[0_24px_48px_-20px_rgb(0_0_0/0.6)] sm:w-full" />
         <div className="min-w-0 space-y-6">
           <Lead><B>{b.title}</B>{authors.length > 0 && <> by <B>{new Intl.ListFormat('en').format(authors)}</B></>}.</Lead>
           {b.subtitle && <Note>{b.subtitle}</Note>}

@@ -2,7 +2,8 @@
 import { Star } from 'lucide-react'
 import { Roll } from '../../redesign/motion'
 import { hrefFor } from '../tools'
-import OutsidePicture, { Initials } from '../OutsidePicture'
+import { OutsidePicture } from '../../ui'
+import { Initials } from '../pictures'
 import { day, many, num, shortDay, span } from '../say'
 import { B, Fact, Facts, Flag, Lead, Note, Out, Rows } from './parts'
 
@@ -91,7 +92,7 @@ export function PersonReport({ data }) {
     <>
       <Lead verdict="Made up" tone="plain"><B>{full(p)}</B>, {p.dob.age}, from <B>{p.location.city}</B> doesn’t exist.</Lead>
       <div data-theme="dark" className="osint-id">
-        <OutsidePicture src={p.picture.large} alt="The portrait of the made-up person" fallback={<Initials name={full(p)} />} className="h-32 w-28 shrink-0 rounded-xl sm:h-44 sm:w-36" />
+        <OutsidePicture src={p.picture.large} alt="The portrait of the made-up person" fallback={<Initials name={full(p)} />} className="h-32 w-28 shrink-0 rounded-xl object-cover sm:h-44 sm:w-36" />
         <div className="min-w-0">
           <p className="text-2xl font-semibold leading-tight tracking-tight text-ink-1 sm:text-3xl">{full(p)}</p>
           <p className="mt-2 flex items-center gap-2.5 text-body text-ink-2"><Flag code={p.nat} />{p.location.country}</p>

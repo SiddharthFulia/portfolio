@@ -1,7 +1,7 @@
 // Photos and jokes.
-import { AutoLoad, Bone, useAutoLoad } from '../../ui'
+import { AutoLoad, Bone, OutsidePicture, useAutoLoad } from '../../ui'
 import { lookUp } from '../api'
-import OutsidePicture, { NoPhoto } from '../OutsidePicture'
+import { NoPhoto } from '../pictures'
 import { B, Lead } from './parts'
 
 const SIZE = 12
@@ -17,7 +17,7 @@ export function PhotosReport({ data, tool, brief }) {
   const photo = (p) => (
     <li key={p.id}>
       <a href={p.url} target="_blank" rel="noopener noreferrer" className="group relative block aspect-[4/3] overflow-hidden rounded-2xl bg-surface-2">
-        <OutsidePicture src={`https://picsum.photos/id/${p.id}/640/480`} alt={`Photo by ${p.author}`} loading="lazy" fallback={<NoPhoto />} className="absolute inset-0" imgClassName="object-cover group-hover:scale-105 !transition-[opacity,transform] !duration-500" />
+        <OutsidePicture src={`https://picsum.photos/id/${p.id}/640/480`} alt={`Photo by ${p.author}`} loading="lazy" fallback={<NoPhoto />} className="absolute inset-0 object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none" />
         <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-4 pb-3 pt-12 text-sm font-medium text-white">{p.author}</span>
       </a>
     </li>

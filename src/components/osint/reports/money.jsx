@@ -4,7 +4,8 @@ import { ArrowDownUp } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Roll } from '../../redesign/motion'
 import { hrefFor } from '../tools'
-import OutsidePicture, { Initials } from '../OutsidePicture'
+import { OutsidePicture } from '../../ui'
+import { Initials } from '../pictures'
 import { country, day, dollars, ending, inside, many, num, shortDay } from '../say'
 import { B, Bar, Country, Fact, Flag, Facts, Lead, Note, Out, Part, Rows } from './parts'
 
@@ -68,7 +69,7 @@ export function CoinReport({ data: d }) {
     <>
       <Lead
         verdict={up == null ? null : `${up < 0 ? 'Down' : 'Up'} ${num(Math.abs(up), 1)}% since yesterday`} tone={up < 0 ? 'bad' : 'good'}
-        picture={<OutsidePicture src={d.image?.large} fallback={<Initials name={d.symbol?.toUpperCase() || d.name} />} className="h-16 w-16 shrink-0 rounded-full sm:h-20 sm:w-20" />}
+        picture={<OutsidePicture src={d.image?.large} fallback={<Initials name={d.symbol?.toUpperCase() || d.name} />} className="h-16 w-16 shrink-0 rounded-full object-cover sm:h-20 sm:w-20" />}
       >
         One <B>{d.name}</B> costs <B><Roll value={dollars(price) || 'nothing yet'} /></B>.
       </Lead>

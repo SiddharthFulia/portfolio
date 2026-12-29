@@ -6,16 +6,17 @@ import WorldMap, { Pin } from '../science/WorldMap'
 import { known, lookUp } from './api'
 import { country, dollars, km, num } from './say'
 import { hrefFor, toolOf } from './tools'
-import OutsidePicture, { Initials, Spine } from './OutsidePicture'
+import { OutsidePicture } from '../ui'
+import { Initials, Spine } from './pictures'
 import { skyOf } from './reports/places'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const TILES = [
   { id: 'ipwho', inputs: { ip: '8.8.8.8' }, wide: true, say: (d) => ['8.8.8.8', `${d.city}, ${country(d.country_code)}`], picture: (d) => <div className="absolute inset-0 overflow-hidden"><div className="absolute -top-12 left-0 w-[56rem]"><WorldMap look="night" label="" className="pointer-events-none !overflow-hidden"><Pin at={[d.longitude, d.latitude]} hue="#ffb454" size={11} active /></WorldMap></div></div> },
-  { id: 'wikipedia', inputs: { query: 'Ada Lovelace' }, say: (d) => [d.title, d.description], picture: (d) => <OutsidePicture src={d.thumbnail?.source} fallback={<Initials name={d.title} />} className="osint-face absolute inset-0" imgClassName="object-cover object-[50%_15%]" /> },
+  { id: 'wikipedia', inputs: { query: 'Ada Lovelace' }, say: (d) => [d.title, d.description], picture: (d) => <OutsidePicture src={d.thumbnail?.source} fallback={<Initials name={d.title} />} className="osint-face absolute inset-0 object-cover object-[50%_15%]" /> },
   { id: 'coingecko', inputs: { coinId: 'bitcoin' }, say: (d) => [dollars(d.market_data?.current_price?.usd), `One Bitcoin, ${d.market_data?.price_change_percentage_24h < 0 ? 'down' : 'up'} ${num(Math.abs(d.market_data?.price_change_percentage_24h), 1)}% since yesterday`], picture: (d) => <div className="absolute inset-0 bg-[radial-gradient(90%_90%_at_80%_0%,#8a4b08,#1b1005_70%)]"><OutsidePicture src={d.image?.large} fallback={<Initials name="BTC" />} className="absolute -right-8 -top-8 h-44 w-44 rounded-full" /></div> },
   { id: 'open-meteo', inputs: { lat: '40.7', lng: '-74.0' }, say: (d) => [`${num(d.current.temperature_2m)} °C`, `${skyOf(d.hourly.weather_code[new Date().getUTCHours()])[1]} in New York`], picture: (d) => { const Icon = skyOf(d.hourly.weather_code[new Date().getUTCHours()])[2]; return <div className="absolute inset-0 bg-[linear-gradient(160deg,#28639c,#0e1c33_75%)]"><Icon aria-hidden strokeWidth={1} className="absolute -right-4 -top-4 h-44 w-44 text-white/80" /></div> } },
-  { id: 'openlibrary', inputs: { isbn: '9780140328721' }, say: (d) => { const b = Object.values(d)[0]; return [b.title, `by ${b.authors?.[0]?.name}`] }, picture: (d) => <div className="absolute inset-0 bg-[linear-gradient(160deg,#a8641f,#2a1507_75%)]"><OutsidePicture src={Object.values(d)[0].cover?.large} fallback={<Spine title={Object.values(d)[0].title} />} className="absolute right-6 top-4 aspect-[2/3] h-36 rotate-6 rounded-r-lg shadow-2xl" /></div> },
+  { id: 'openlibrary', inputs: { isbn: '9780140328721' }, say: (d) => { const b = Object.values(d)[0]; return [b.title, `by ${b.authors?.[0]?.name}`] }, picture: (d) => <div className="absolute inset-0 bg-[linear-gradient(160deg,#a8641f,#2a1507_75%)]"><OutsidePicture src={Object.values(d)[0].cover?.large} fallback={<Spine title={Object.values(d)[0].title} />} className="absolute right-6 top-4 aspect-[2/3] h-36 object-cover rotate-6 rounded-r-lg shadow-2xl" /></div> },
   { id: 'nasa-neo', wide: true, inputs: () => ({ date: today() }), say: (d) => { const near = Object.values(d.near_earth_objects).flat().map((a) => +a.close_approach_data[0].miss_distance.kilometers).sort((a, b) => a - b)[0]; return near ? [km(near), 'The nearest asteroid today'] : ['None', 'No asteroid passes today'] }, picture: () => <div className="absolute inset-0 bg-[radial-gradient(70%_120%_at_100%_50%,#12305c,transparent_70%),#05060a]"><span className="osint-earth !left-auto !-right-16" /></div> },
 ]
 
