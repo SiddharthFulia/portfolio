@@ -34,6 +34,8 @@ import { JobLog, JobStage } from './aiVideo/JobParts'
 
 // What the page says about the job, large.
 const HEADINGS = {
+  planning:   ['Planned, not yet', 'made'],
+  rendering:  ['Being made', 'now'],
   queued:     ['Waiting for its', 'turn'],
   processing: ['Being made', 'now'],
   completed:  ['It is', 'ready'],

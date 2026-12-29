@@ -1,23 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { CopyOutlined, SendOutlined, DownloadOutlined, ReloadOutlined } from '@ant-design/icons'
+import { useNavigate } from 'react-router-dom'
+import { CopyOutlined, EditOutlined, ReloadOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import { notice } from '../lib/notice'
 import { pollBeside, watchJobEvents } from '../lib/jobWatcher'
 import JobDetailPage from '../components/JobDetailPage'
 import { Button } from '../components/ui'
-import { Arrive, Roll } from '../components/redesign/motion'
+import { Arrive } from '../components/redesign/motion'
+import { Film, JobLog } from '../components/aiVideo/JobParts'
+import FilmStrip from '../components/cinema/FilmStrip'
 import { getCinemaStatus, listCinemaRenders, getCinemaRenderLogs } from '../api/ai'
 
-// CinemaDetail renders /ai/video/cinema/:projectId. The cinema project itself
-// isn't a single worker job — its logs are spread across N shot jobIds
-// and the combine step, all tagged by cinemaRenderId in job_logs. So
-// instead of the generic JobDetailPage worker transcript (which always
-// shows "Worker transcript · 0 events" for cinema projects), we pull
-// the latest render's unified-by-render log stream + add a Download
-// button when the combine has finished.
-//
-// JobDetailPage's worker transcript section is hidden via hideLogs prop
-// — we pass our own rich panel through renderOutput instead.
+// /ai/video/cinema/:projectId. A cinema project is not one worker job: its lines
+// are spread over the shots and the joining. So the log of JobDetailPage is
+// switched off (hideLogs) and the latest render's lines are shown here.
 
 function CinemaOutput({ job }) {
   const navigate = useNavigate()
@@ -102,129 +97,58 @@ function CinemaOutput({ job }) {
     sinceRef.current = data.nextSince || 0
   }
 
+  const page = `/ai/video/cinema/render/${encodeURIComponent(latestRender?.renderId || '')}`
+  const planner = job.projectId && (
+    <Button size="large" variant={downloadHref ? undefined : 'primary'} icon={<EditOutlined />}
+      onClick={() => navigate(`/ai/video?tab=cinema&p=${encodeURIComponent(job.projectId)}`)}>Open in the planner</Button>
+  )
+  const render = latestRender && <Button size="large" onClick={() => navigate(page)}>Open the render</Button>
+  const seconds = job.durationPerShot || 5
+
   return (
-    <div className="space-y-3">
-      {/* Download + render-status banner. Shown only when there's a
-          combine artifact to download or a render in flight worth
-          tracking — keeps the page tidy for fresh, never-rendered
-          projects. */}
-      {(downloadHref || latestRender) && (
-        <div className="rounded-2xl border border-accent-emerald/30 bg-gradient-to-br from-accent-emerald/10 to-accent/10 p-4 flex flex-wrap items-center gap-3 justify-between">
-          <div>
-            <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">Latest render</p>
-            <p className="text-sm text-ink-1 mt-1">
-              {latestRender
-                ? <>render <span className="font-mono text-accent">{latestRender.renderId.slice(-12)}</span> · status <span className="font-mono text-accent">{latestRender.status}</span></>
-                : 'No render attempts yet — hit "Render" on a shot to start.'}
-            </p>
-          </div>
-          {latestRender && (
-            <Link to={`/ai/video/cinema/render/${encodeURIComponent(latestRender.renderId)}`}
-              className="inline-flex min-h-[44px] items-center text-xs font-semibold text-ink-1 underline underline-offset-4">
-              Open render
-            </Link>
-          )}
-          {downloadHref && (
-            <a href={downloadHref}
-              className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg border border-accent-emerald/50 bg-accent-emerald/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-emerald/25">
-              <DownloadOutlined /> Download combined mp4
-            </a>
-          )}
-        </div>
+    <div>
+      {job.masterPrompt && <p className="-mt-4 mb-8 max-w-[68ch] text-[17px] leading-relaxed text-ink-2">{job.masterPrompt}</p>}
+
+      {downloadHref ? (
+        <Film url={downloadHref} name={`cinema-${job.projectId}.mp4`}
+          facts={[['Shots', job.shotCount || shots.length], ['Length', `${(job.shotCount || shots.length) * seconds} seconds`], ['Shape', job.aspectRatio], ['Resolution', job.resolution]]}>
+          {render}
+          {planner}
+        </Film>
+      ) : (
+        <>
+          {shots.length > 0 && <FilmStrip count={shots.length} seconds={seconds} aspect={job.aspectRatio} shots={shots} first={job.heroImageUrl} />}
+          <div className="mt-5 flex flex-wrap gap-2">{planner}{render}</div>
+        </>
       )}
 
-      {/* Per-shot list + per-shot Render-in-AI-Video shortcut */}
       {shots.length > 0 && (
-        <div className="glass-surface rounded-card p-4 space-y-3">
-          {job.projectId && (
-            <Button size="large" variant="tonal" className="w-full sm:w-auto !min-h-[44px]"
-              onClick={() => navigate(`/ai/video?tab=cinema&p=${encodeURIComponent(job.projectId)}`)}>
-              Open in the planner to edit or render
-            </Button>
-          )}
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-accent">{shots.length} planned shots</h3>
-            <span className="text-[10px] font-mono text-ink-3">
-              {job.shotCount || shots.length} · {job.aspectRatio} · {job.resolution}
-            </span>
-          </div>
-          {job.masterPrompt && (
-            <p className="text-[11px] text-ink-2 leading-relaxed italic border-l-2 border-accent/40 pl-3">
-              {job.masterPrompt}
-            </p>
-          )}
+        <section aria-label="Shots" className="mt-14">
+          <h2 className="mb-2 text-2xl font-semibold tracking-tight text-ink-1">{shots.length} shots</h2>
           <Arrive how="right">
-          <ol className="mo-chain space-y-2">
-            {shots.map((p, i) => (
-              <li key={i} className="relative rounded-lg border border-line bg-surface-elevated p-3 hover:border-accent/40 transition-colors">
-                <div className="flex items-center justify-between mb-1 gap-2 flex-wrap">
-                  <span className="text-[10px] font-mono text-accent font-bold">SHOT {i + 1}</span>
-                  <div className="flex items-center gap-1">
-                    <button onClick={() => copy(p)}
-                      className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-surface-2 hover:bg-surface-2/70 text-ink-2 min-h-[44px] sm:min-h-[32px]">
-                      <CopyOutlined /> Copy
-                    </button>
-                    <button onClick={() => sendToAIVideo(p)}
-                      className="text-[10px] flex items-center gap-1 px-2 py-0.5 rounded bg-accent/10 hover:bg-accent/20 text-accent border border-accent/40 min-h-[44px] sm:min-h-[32px]">
-                      <SendOutlined /> Render
-                    </button>
+            <ol className="divide-y divide-line">
+              {shots.map((text, i) => (
+                <li key={i} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-5">
+                  <span className="shot-no w-9 text-ink-1">{i + 1}</span>
+                  <p className="min-w-0 flex-1 basis-64 text-[17px] leading-relaxed text-ink-1">{text}</p>
+                  <div className="-ml-3 flex sm:ml-0">
+                    <Button size="large" variant="subtle" icon={<CopyOutlined />} onClick={() => copy(text)}>Copy</Button>
+                    <Button size="large" variant="subtle" icon={<VideoCameraOutlined />} title="Opens Generate with this text" onClick={() => sendToAIVideo(text)}>Render alone</Button>
                   </div>
-                </div>
-                <p className="text-[11px] text-ink-2 font-mono leading-relaxed">{p}</p>
-              </li>
-            ))}
-          </ol>
+                </li>
+              ))}
+            </ol>
           </Arrive>
-        </div>
+        </section>
       )}
 
-      {/* Unified logs — replaces the generic "Worker transcript · 0
-          events" panel (hidden via JobDetailPage's hideLogs prop). Logs
-          come from job_logs filtered by cinemaRenderId, ordered ASC by
-          ts, with `shotIndex` computed server-side. */}
+      {/* the lines of all shots, by the time they were written */}
       {latestRender && (
-        <section className="glass-surface rounded-card overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-line bg-gradient-to-r from-accent/5 to-transparent">
-            <div className="flex items-center gap-2">
-              <span className={`w-1.5 h-1.5 rounded-full ${
-                latestRender.status === 'completed' ? 'bg-accent-emerald'
-                : latestRender.status === 'failed' ? 'bg-accent-rose'
-                : 'bg-accent motion-safe:animate-pulse'
-              }`} />
-              <span className="text-[10px] uppercase tracking-wider font-semibold text-ink-2">
-                Combined logs · <Roll quiet value={logs.length} /> {logs.length === 1 ? 'event' : 'events'}
-              </span>
-            </div>
-            <button onClick={refreshLogs}
-              className="flex min-h-[44px] sm:min-h-[32px] items-center gap-1 text-[10px] font-semibold px-3 py-0.5 rounded-full border border-line hover:border-line-strong text-ink-2 hover:text-ink-1 transition-colors">
-              <ReloadOutlined className="text-[9px]" /> Refresh
-            </button>
-          </div>
-          <div data-theme="dark" className="max-h-96 overflow-y-auto p-3 bg-surface-1" data-lenis-prevent>
-            {logs.length === 0 ? (
-              <p className="text-center text-ink-3 text-xs py-6">
-                No logs yet — they stream in as each shot runs.
-              </p>
-            ) : (
-              <ul className="space-y-0.5 text-[11px] font-mono leading-snug">
-                {logs.slice(-200).map((line, idx) => {
-                  const shotLabel = line.shotIndex === -1
-                    ? 'COMBINE'
-                    : (line.shotIndex != null ? `SHOT ${String(line.shotIndex + 1).padStart(2, '0')}` : '─')
-                  const shotTone = line.shotIndex === -1
-                    ? 'text-[color-mix(in_srgb,theme(colors.violet.400)_55%,rgb(var(--ink-1-c)))]'
-                    : (line.shotIndex != null ? 'text-accent' : 'text-ink-3')
-                  return (
-                    <li key={`${line.ts}-${idx}`} className="grid grid-cols-[80px_minmax(0,1fr)] gap-2 items-baseline">
-                      <span className={`${shotTone} text-[9px] uppercase tracking-wider`}>{shotLabel}</span>
-                      <span className="text-ink-2 break-words">{line.msg}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </div>
-        </section>
+        <div className="mt-10">
+          <JobLog logs={logs} live={!['completed', 'failed', 'cancelled'].includes(latestRender.status)} empty="Nothing yet. Lines appear as each shot runs.">
+            <Button size="large" variant="subtle" onClick={refreshLogs} icon={<ReloadOutlined />}>Refresh</Button>
+          </JobLog>
+        </div>
       )}
     </div>
   )
@@ -234,7 +158,6 @@ export default function CinemaDetail() {
   return <JobDetailPage
     lane="cinema"
     title="Cinema"
-    accentClass="text-ink-1"
     backTo="/ai/video?tab=cinema"
     getStatus={getCinemaStatus}
     idKey="projectId"
