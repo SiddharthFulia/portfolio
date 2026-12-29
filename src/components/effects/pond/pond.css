@@ -11,11 +11,11 @@
 .pond-over[data-under] ::selection { color: rgb(var(--accent-ink-c)); }
 
 /* ── Rings carved in stone ── */
-.pond-still { position: absolute; top: -9rem; right: max(-6rem, calc((100% - 1200px) / 2 - 6rem)); width: 44rem; max-width: none; -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent); }
+.pond-still { position: absolute; top: -13.5rem; left: calc(50% - 13rem); width: 44rem; max-width: none; -webkit-mask: radial-gradient(closest-side, #000 30%, transparent); mask: radial-gradient(closest-side, #000 30%, transparent); }
 .pond-dark { stroke: rgb(0 0 0 / 0.75); }
 .pond-light { stroke: color-mix(in srgb, var(--cat-ai) 30%, rgb(var(--ink-1-c) / 0.14)); }
 .pond-hi { stop-color: color-mix(in srgb, var(--cat-ai) 46%, var(--surface-2)); }
 .pond-lo { stop-color: color-mix(in srgb, var(--rose) 22%, var(--bg)); }
 [data-theme="light"] .pond-dark { stroke: color-mix(in srgb, var(--rose) 16%, rgb(var(--ink-1-c) / 0.13)); }
 [data-theme="light"] .pond-light { stroke: #fff; }
-@media (max-width: 639px) { .pond-still { width: 30rem; top: -5rem; right: -11rem; } }
+@media (max-width: 639px) { .pond-still { width: 30rem; top: -6.5rem; left: auto; right: -11.5rem; } }
