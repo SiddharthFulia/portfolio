@@ -7,14 +7,16 @@
 //   • Z / Enter / ↑       — fire laser (Space reserved for pause)
 //   • Touch buttons       — mobile
 //
-// Sprite atlas: aliens are drawn from tiny inline binary grids so
-// three distinct species show up with a two-frame waddle animation.
+// Sprite atlas: aliens, cannon and saucer are small letter grids with
+// light, middle and dark tones; the aliens have a two-frame waddle.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { Crosshair } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import TouchPad from '../../components/arcade/TouchPad'
+import { backdrop, glow, pixelArt, putPixels, say, stars } from '../../components/arcade/canvasArt'
 import { fitBoard } from '../../components/arcade/fitBoard'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -54,26 +56,33 @@ const PLAYER_H = 20
 const BULLET_SPEED = 8
 const BOMB_SPEED   = 3
 
-// Sprite atlas (each frame is 8 rows × 8 cols).
-const SPRITE_A = [
-  ['00011000', '00111100', '01111110', '11011011', '11111111', '00100100', '01011010', '10100101'],
-  ['00011000', '00111100', '01111110', '11011011', '11111111', '01011010', '10011001', '01000010'],
-]
-const SPRITE_B = [
-  ['00100100', '00100100', '01111110', '11011011', '11111111', '10111101', '00100100', '01000010'],
-  ['10100101', '10100101', '11111111', '11011011', '11111111', '01111110', '10011001', '01000010'],
-]
-const SPRITE_C = [
-  ['00011000', '00111100', '01111110', '01100110', '01111110', '00011000', '00100100', '01000010'],
-  ['00011000', '00111100', '01111110', '01100110', '01111110', '00100100', '01000010', '10000001'],
-]
+// Sprite atlas: left halves, mirrored by pixelArt(), drawn at PIXEL units.
+const PIXEL = 3
+const SQUID = ['.....L', '....LL', '..LLMM', '.LMMMM', 'LMWEMM', 'LMWEMM', 'MMMMMM', '.DMDDM']
+const CRAB  = ['.LLLLL', 'LLMMMM', 'LMWEMM', 'MMWEMM', 'MMMMMM']
+const OCTO  = ['...LLL', '.LLMMM', 'LMMMMM', 'LMWWEM', 'MMWWEM', 'MMMMMM', 'DDDMMD']
+const FRAMES = {
+  squid: [[...SQUID, 'D..D..', '.D..D.'], [...SQUID, '.D.D..', 'D...D.']],
+  crab:  [['L.....', '.L....', ...CRAB, 'D.MMMM', 'D.D...', '...DD.'], ['.L....', '.L....', ...CRAB, 'DDMMMM', '..D...', '.DD...']],
+  octo:  [[...OCTO, '..DD..', '.DD..D', 'DD....'], [...OCTO, '.DD.D.', '.D...D', '..DD..']],
+}
+const alien = (kind, L, M, D) => FRAMES[kind].map((rows) => pixelArt(rows, { L, M, D, W: '#ffffff', E: '#12081f' }))
 const SPECIES = [
-  { grid: SPRITE_C, color: '#f0abfc', points: 30 },
-  { grid: SPRITE_B, color: '#fbbf24', points: 20 },
-  { grid: SPRITE_B, color: '#fbbf24', points: 20 },
-  { grid: SPRITE_A, color: '#34d399', points: 10 },
-  { grid: SPRITE_A, color: '#34d399', points: 10 },
+  { art: alien('squid', '#fbd5ff', '#e879f9', '#a21caf'), color: '#f0abfc', points: 30 },
+  { art: alien('crab', '#fff0b3', '#fbbf24', '#c2620c'), color: '#fbbf24', points: 20 },
+  { art: alien('crab', '#fff0b3', '#fbbf24', '#c2620c'), color: '#fbbf24', points: 20 },
+  { art: alien('octo', '#b6fbdc', '#34d399', '#0d8a60'), color: '#34d399', points: 10 },
+  { art: alien('octo', '#b6fbdc', '#34d399', '#0d8a60'), color: '#34d399', points: 10 },
 ]
+const CANNON = pixelArt(
+  ['.......W', '......LL', '......LL', '.LLLLLLL', 'LMMMMMMM', 'MMMMMMMM', 'MDDMDDMD', 'DDDDDDDD'],
+  { L: '#c9fbff', M: '#2ec4d6', D: '#11687e', W: '#ffffff' },
+)
+const saucer = (W, B) => pixelArt(
+  ['.....LLL', '...LLCCC', '..LMCCCC', '.MMMMMMM', 'MWMBMWMB', '.DDDDDDD', '..DD...D'],
+  { L: '#fbd5ff', M: '#d946ef', D: '#86198f', C: '#ffe3fb', W, B },
+)
+const SAUCER = [saucer('#fff7c2', '#701a75'), saucer('#701a75', '#fff7c2')]
 
 const BUNKER_SPRITE = [
   '000111111111000',
@@ -84,18 +93,65 @@ const BUNKER_SPRITE = [
   '111110000011111',
   '111100000001111',
 ]
+// Light, middle and dark stone, by the hits a piece still takes.
+const STONE = { 1: ['#fde68a', '#d99a2b', '#8a5a12'], 2: ['#d9f99d', '#84b52b', '#4a6b12'], 3: ['#86efac', '#22a559', '#136b3a'] }
 
-const drawSprite = (ctx, grid, x, y, cell, color) => {
-  for (let r = 0; r < grid.length; r++) {
-    const row = grid[r]
-    for (let c = 0; c < row.length; c++) {
-      if (row[c] === '1') {
-        ctx.fillStyle = color
-        ctx.fillRect(x + c * cell, y + r * cell, cell, cell)
-      }
+// Pictures of the bunkers, four pixels to a piece. Repainted from the cells.
+const drawBunker = (ctx, b) => {
+  b.art ??= document.createElement('canvas')
+  const cols = b.cells[0].length, rows = b.cells.length
+  b.art.width = cols * 2; b.art.height = rows * 2
+  const g = b.art.getContext('2d')
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const hp = b.cells[r][c]
+      if (hp <= 0) continue
+      const [light, mid, dark] = STONE[Math.min(3, Math.ceil(hp))]
+      g.fillStyle = mid
+      g.fillRect(c * 2, r * 2, 2, 2)
+      g.fillStyle = dark
+      g.fillRect(c * 2 + ((r + c) % 2), r * 2 + 1, 1, 1)
+      if (!(b.cells[r - 1]?.[c] > 0)) { g.fillStyle = light; g.fillRect(c * 2, r * 2, 2, 1) }
     }
   }
+  putPixels(ctx, b.art, b.x + cols * b.cellSize / 2, b.y + rows * b.cellSize / 2, b.cellSize / 2)
 }
+
+// Night over the outpost: stars, a ringed planet, hills and lit ground.
+const night = backdrop((g) => {
+  const sky = g.createLinearGradient(0, 0, 0, H)
+  sky.addColorStop(0, '#040a1c'); sky.addColorStop(0.55, '#0a2036'); sky.addColorStop(0.9, '#125059'); sky.addColorStop(1, '#125059')
+  g.fillStyle = sky; g.fillRect(0, 0, W, H)
+  glow(g, 160, 210, 360, '#4c1d95', 0.4)
+  glow(g, W / 2, H - 20, 520, '#2dd4bf', 0.2)
+  stars(g, W, 470, 190, 21)
+
+  g.save()
+  g.translate(664, 236)
+  glow(g, 0, 0, 180, '#7dd3fc', 0.22)
+  const ball = g.createRadialGradient(-26, -30, 8, 0, 0, 74)
+  ball.addColorStop(0, '#3f6c8a'); ball.addColorStop(0.6, '#1f4260'); ball.addColorStop(1, '#0d2740')
+  g.fillStyle = ball
+  g.beginPath(); g.arc(0, 0, 72, 0, Math.PI * 2); g.fill()
+  g.strokeStyle = 'rgba(165,215,240,0.2)'; g.lineWidth = 5
+  g.beginPath(); g.ellipse(0, 0, 118, 24, -0.35, -0.42, Math.PI + 0.42); g.stroke()
+  g.restore()
+
+  const hills = (base, high, color, seed) => {
+    g.fillStyle = color
+    g.beginPath(); g.moveTo(0, H)
+    for (let x = 0; x <= W; x += 8) g.lineTo(x, base - high * (0.5 + 0.3 * Math.sin(x * 0.012 + seed) + 0.2 * Math.sin(x * 0.031 + seed * 3)))
+    g.lineTo(W, H); g.fill()
+  }
+  hills(548, 74, '#0e3a48', 1.4)
+  hills(560, 46, '#0a2a37', 4.1)
+  const ground = g.createLinearGradient(0, PLAYER_Y + 22, 0, H)
+  ground.addColorStop(0, '#14505a'); ground.addColorStop(1, '#051a22')
+  g.fillStyle = ground; g.fillRect(0, PLAYER_Y + 22, W, H)
+  g.fillStyle = 'rgba(153,246,228,0.7)'; g.fillRect(0, PLAYER_Y + 22, W, 1.5)
+  g.fillStyle = 'rgba(153,246,228,0.16)'
+  for (let i = 1; i < 4; i++) g.fillRect(0, PLAYER_Y + 22 + i * i * 3.4, W, 1)
+})
 
 export default function SpaceInvaders() {
   const canvasRef = useRef(null)
@@ -176,6 +232,8 @@ export default function SpaceInvaders() {
   }, [buildWave])
 
   useEffect(() => { buildWave(1) }, [buildWave])
+
+  useEffect(() => sharpCanvas(canvasRef.current, W, H), [])
 
   // Input.
   useEffect(() => {
@@ -368,7 +426,7 @@ export default function SpaceInvaders() {
         if (aliveCount === 0) {
           setLevel((l) => l + 1)
           buildWave(level + 1)
-          popup(W / 2, H / 2, 'WAVE CLEAR', '#a3e635')
+          s.popups.push({ x: W / 2, y: H / 2, t: 1, text: `Wave ${level + 1}`, color: '#ffffff', big: true })
           sfx.win()
         }
 
@@ -380,80 +438,47 @@ export default function SpaceInvaders() {
       }
 
       // Render.
-      ctx.clearRect(0, 0, W, H)
-      const bg = ctx.createLinearGradient(0, 0, 0, H)
-      bg.addColorStop(0, '#050510'); bg.addColorStop(1, '#000')
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H)
-
-      ctx.fillStyle = '#fff'
-      for (let i = 0; i < 60; i++) {
-        const x = (i * 137 + s.animFrame * 3) % W
-        const y = (i * 91) % H
-        ctx.globalAlpha = 0.3 + ((i * 13) % 6) / 10
-        ctx.fillRect(x, y, 1, 1)
-      }
-      ctx.globalAlpha = 1
+      night(ctx, W, H)
 
       const shakeX = s.shake ? (Math.random() - 0.5) * s.shake : 0
       const shakeY = s.shake ? (Math.random() - 0.5) * s.shake : 0
       ctx.save()
       ctx.translate(shakeX, shakeY)
 
-      const cellPx = 4
       for (const a of s.aliens) {
-        if (!a.alive) continue
-        drawSprite(ctx, a.species.grid[s.animFrame], a.x + 4, a.y + 2, cellPx, a.species.color)
+        if (a.alive) putPixels(ctx, a.species.art[s.animFrame], a.x + CELL_W / 2, a.y + CELL_H / 2, PIXEL)
       }
 
-      for (const b of s.bunkers) {
-        for (let r = 0; r < b.cells.length; r++) {
-          for (let c = 0; c < b.cells[r].length; c++) {
-            const hp = b.cells[r][c]
-            if (hp <= 0) continue
-            const col = hp >= 3 ? '#22c55e' : hp === 2 ? '#84cc16' : '#eab308'
-            ctx.fillStyle = col
-            ctx.fillRect(b.x + c * b.cellSize, b.y + r * b.cellSize, b.cellSize, b.cellSize)
-          }
+      for (const b of s.bunkers) drawBunker(ctx, b)
+
+      for (const b of s.bullets) {
+        glow(ctx, b.x, b.y - 2, 16, '#fbbf24', 0.7)
+        ctx.fillStyle = '#fffbe6'
+        ctx.fillRect(b.x - 1.5, b.y - 9, 3, 14)
+      }
+
+      for (const bm of s.bombs) {
+        const smart = bm.type === 'smart'
+        glow(ctx, bm.x, bm.y, smart ? 20 : 15, smart ? '#e879f9' : '#f43f5e', 0.75)
+        ctx.fillStyle = smart ? '#fbd5ff' : '#fecdd3'
+        if (smart) {
+          ctx.beginPath()
+          ctx.moveTo(bm.x, bm.y - 8); ctx.lineTo(bm.x + 5, bm.y); ctx.lineTo(bm.x, bm.y + 8); ctx.lineTo(bm.x - 5, bm.y)
+          ctx.fill()
+        } else {
+          const side = Math.floor(bm.y / 12) % 2 ? 1.5 : -1.5
+          for (let i = 0; i < 4; i++) ctx.fillRect(bm.x - 1.5 + (i % 2 ? side : -side), bm.y - 7 + i * 3.8, 3, 4)
         }
       }
 
-      ctx.fillStyle = '#fef3c7'
-      ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 6
-      for (const b of s.bullets) ctx.fillRect(b.x - 2, b.y - 8, 4, 12)
-      ctx.shadowBlur = 0
-
-      for (const bm of s.bombs) {
-        ctx.fillStyle = bm.type === 'smart' ? '#f0abfc' : '#f43f5e'
-        ctx.beginPath()
-        ctx.moveTo(bm.x, bm.y + 8)
-        ctx.lineTo(bm.x - 4, bm.y - 4)
-        ctx.lineTo(bm.x + 4, bm.y - 4)
-        ctx.closePath()
-        ctx.fill()
-      }
-
       if (s.ufo) {
-        ctx.save()
-        ctx.translate(s.ufo.x, s.ufo.y)
-        const ufoGrad = ctx.createLinearGradient(0, -6, 0, 8)
-        ufoGrad.addColorStop(0, '#f0abfc'); ufoGrad.addColorStop(1, '#7e22ce')
-        ctx.fillStyle = ufoGrad
-        ctx.beginPath(); ctx.ellipse(0, 4, 24, 6, 0, 0, Math.PI * 2); ctx.fill()
-        ctx.beginPath(); ctx.ellipse(0, -2, 14, 8, 0, 0, Math.PI * 2); ctx.fill()
-        ctx.fillStyle = '#fff'
-        for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.arc(i * 6, 5, 1.5, 0, Math.PI * 2); ctx.fill() }
-        ctx.restore()
+        glow(ctx, s.ufo.x, s.ufo.y + 2, 44, '#e879f9', 0.45)
+        putPixels(ctx, SAUCER[Math.floor(now / 160) % 2], s.ufo.x, s.ufo.y + 2, PIXEL)
       }
 
       if (!(s.player.hit > 0 && Math.floor(s.player.hit / 5) % 2 === 0)) {
-        const px = s.player.x, py = PLAYER_Y
-        const g = ctx.createLinearGradient(px, py, px, py + PLAYER_H)
-        g.addColorStop(0, '#34d399'); g.addColorStop(1, '#065f46')
-        ctx.fillStyle = g
-        ctx.fillRect(px, py + 6, PLAYER_W, PLAYER_H - 6)
-        ctx.fillRect(px + PLAYER_W / 2 - 3, py, 6, 8)
-        ctx.fillStyle = 'rgba(255,255,255,0.35)'
-        ctx.fillRect(px, py + 6, PLAYER_W, 2)
+        glow(ctx, s.player.x + PLAYER_W / 2, PLAYER_Y + 12, 46, '#22d3ee', 0.3)
+        putPixels(ctx, CANNON, s.player.x + PLAYER_W / 2, PLAYER_Y + PLAYER_H / 2, PIXEL)
       }
 
       for (const p of s.particles) {
@@ -464,9 +489,7 @@ export default function SpaceInvaders() {
       ctx.globalAlpha = 1
       for (const pu of s.popups) {
         ctx.globalAlpha = Math.max(0, pu.t)
-        ctx.fillStyle = pu.color
-        ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'
-        ctx.fillText(pu.text, pu.x, pu.y)
+        say(ctx, pu.text, pu.x, pu.y, pu.color, pu.big ? 34 : 16, pu.big ? 800 : 700)
       }
       ctx.globalAlpha = 1
 
@@ -508,7 +531,7 @@ export default function SpaceInvaders() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H)} />
+      <canvas ref={canvasRef} style={fitBoard(W, H)} />
     </GameShell>
   )
 }

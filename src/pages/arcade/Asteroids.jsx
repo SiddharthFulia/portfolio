@@ -1,5 +1,5 @@
-// Asteroids — vector-graphics wireframe rocks in 3 sizes, wraparound
-// universe, thrust + inertia flight, hyperspace jump, enemy saucer.
+// Asteroids — shaded, cratered rocks in 3 sizes, wraparound universe,
+// thrust + inertia flight, hyperspace jump, enemy saucer.
 //
 // Controls:
 //   • ← → / A D    — rotate
@@ -8,15 +8,17 @@
 //   • X / Shift    — hyperspace (2s cooldown, ~10% chance of self-destruct)
 //   • Space        — pause (shell)
 //
-// Every rock is an irregular polygon with a layered inner stroke for
-// weathered shading, not just a circle. Ship, saucer and shots are pure
-// vector primitives to keep the classic vector-arcade feel.
+// Every rock is an irregular polygon with its own craters, lit from the
+// upper left. Rocks, ship and saucer keep a bright outline from the vector
+// arcade days.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { Crosshair, Rocket, Sparkles } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import TouchPad from '../../components/arcade/TouchPad'
 import { fitBoard } from '../../components/arcade/fitBoard'
+import { backdrop, glow, say, stars } from '../../components/arcade/canvasArt'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -57,6 +59,100 @@ const makeRockShape = (radius) => {
 }
 const SIZE_R = { 3: 42, 2: 26, 1: 14 }
 const SIZE_PTS = { 3: 20, 2: 50, 1: 100 }
+
+// Deep space: two clouds of dust, stars, and the edge of a planet far below.
+const space = backdrop((g) => {
+  const sky = g.createLinearGradient(0, 0, W, H)
+  sky.addColorStop(0, '#0b1026'); sky.addColorStop(0.5, '#080a1a'); sky.addColorStop(1, '#0d0820')
+  g.fillStyle = sky; g.fillRect(0, 0, W, H)
+  glow(g, 170, 150, 330, '#1e3a8a', 0.5)
+  glow(g, 250, 230, 200, '#0e7490', 0.24)
+  glow(g, 640, 330, 330, '#5b21b6', 0.42)
+  glow(g, 560, 420, 190, '#9d174d', 0.24)
+  stars(g, W, H, 260, 5)
+  glow(g, 120, 700, 420, '#38bdf8', 0.26)
+  const ball = g.createRadialGradient(170, 610, 40, 90, 900, 400)
+  ball.addColorStop(0, '#1d5f86'); ball.addColorStop(0.5, '#103a5c'); ball.addColorStop(1, '#071526')
+  g.fillStyle = ball
+  g.beginPath(); g.arc(90, 900, 384, 0, Math.PI * 2); g.fill()
+  g.strokeStyle = 'rgba(147,214,255,0.55)'; g.lineWidth = 1.6
+  g.beginPath(); g.arc(90, 900, 384, -Math.PI * 0.75, -Math.PI * 0.12); g.stroke()
+})
+
+// A rock turns, but the light on it always comes from the upper left.
+const drawRock = (ctx, r, cx, cy) => {
+  const R = SIZE_R[r.size], cos = Math.cos(r.rot), sin = Math.sin(r.rot)
+  r.craters ??= Array.from({ length: r.size + 1 }, () => {
+    const a = Math.random() * Math.PI * 2, d = R * (0.1 + Math.random() * 0.46)
+    return [Math.cos(a) * d, Math.sin(a) * d, R * (0.1 + Math.random() * 0.13)]
+  })
+  const at = ([x, y]) => [cx + x * cos - y * sin, cy + x * sin + y * cos]
+  const stone = ctx.createRadialGradient(cx - R * 0.42, cy - R * 0.5, R * 0.08, cx - R * 0.1, cy - R * 0.1, R * 1.2)
+  stone.addColorStop(0, '#b9c2d9'); stone.addColorStop(0.45, '#68728f'); stone.addColorStop(1, '#262c42')
+  ctx.beginPath()
+  r.shape.forEach((p, i) => { const q = at(p); if (i) ctx.lineTo(...q); else ctx.moveTo(...q) })
+  ctx.closePath()
+  ctx.lineJoin = 'round'
+  ctx.fillStyle = stone; ctx.fill()
+  ctx.strokeStyle = '#d5ddf2'; ctx.lineWidth = 1.7; ctx.stroke()
+  for (const c of r.craters) {
+    const [x, y] = at(c)
+    ctx.fillStyle = 'rgba(226,232,250,0.28)'
+    ctx.beginPath(); ctx.arc(x + c[2] * 0.16, y + c[2] * 0.18, c[2], 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = 'rgba(24,28,48,0.62)'
+    ctx.beginPath(); ctx.arc(x, y, c[2], 0, Math.PI * 2); ctx.fill()
+  }
+}
+
+const drawShip = (ctx, ship, now) => {
+  ctx.save()
+  ctx.translate(ship.x, ship.y)
+  ctx.rotate(ship.angle + Math.PI / 2)
+  if (ship.thrust) {
+    const long = 20 + Math.sin(now / 24) * 3
+    glow(ctx, 0, 15, 22, '#f59e0b', 0.8)
+    ctx.fillStyle = '#fbbf24'
+    ctx.beginPath(); ctx.moveTo(-5, 8); ctx.lineTo(0, long + 3); ctx.lineTo(5, 8); ctx.fill()
+    ctx.fillStyle = '#fff7dc'
+    ctx.beginPath(); ctx.moveTo(-2.4, 8); ctx.lineTo(0, long - 5); ctx.lineTo(2.4, 8); ctx.fill()
+  }
+  glow(ctx, 0, 0, 30, '#22d3ee', 0.35)
+  const hull = ctx.createLinearGradient(-10, 0, 10, 0)
+  hull.addColorStop(0, '#e6fdff'); hull.addColorStop(0.5, '#5fe0f2'); hull.addColorStop(0.52, '#1fa6be'); hull.addColorStop(1, '#0c6b80')
+  ctx.fillStyle = hull
+  ctx.strokeStyle = '#c9f8ff'
+  ctx.lineWidth = 1
+  ctx.lineJoin = 'round'
+  ctx.beginPath()
+  ctx.moveTo(0, -14); ctx.lineTo(10, 12); ctx.lineTo(4, 8); ctx.lineTo(-4, 8); ctx.lineTo(-10, 12)
+  ctx.closePath(); ctx.fill(); ctx.stroke()
+  ctx.fillStyle = '#0b2a3c'
+  ctx.beginPath(); ctx.ellipse(0, -2, 2.2, 4.6, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.restore()
+}
+
+// The 1,000-point saucer is drawn small, so you can tell the two apart.
+const drawSaucer = (ctx, { x, y, small, zigT }) => {
+  const k = small ? 0.65 : 1.15
+  glow(ctx, x, y, 44 * k, '#e879f9', 0.5)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(k, k)
+  const dome = ctx.createLinearGradient(0, -13, 0, -4)
+  dome.addColorStop(0, '#ffffff'); dome.addColorStop(1, '#a78bfa')
+  ctx.fillStyle = dome
+  ctx.beginPath(); ctx.ellipse(0, -5, 7, 8, 0, Math.PI, 0); ctx.fill()
+  const body = ctx.createLinearGradient(0, -7, 0, 7)
+  body.addColorStop(0, '#fbd5ff'); body.addColorStop(0.5, '#d946ef'); body.addColorStop(1, '#6b1475')
+  ctx.fillStyle = body
+  ctx.beginPath(); ctx.ellipse(0, 0, 18, 6.6, 0, 0, Math.PI * 2); ctx.fill()
+  for (let i = -2; i <= 2; i++) {
+    ctx.fillStyle = Math.floor(zigT / 8 + i + 10) % 3 ? '#701a75' : '#fef9c3'
+    ctx.beginPath(); ctx.arc(i * 6, 1.2, 1.7, 0, Math.PI * 2); ctx.fill()
+  }
+  ctx.restore()
+}
+
 const wrap = (v, max) => v < 0 ? v + max : v > max ? v - max : v
 
 export default function Asteroids() {
@@ -125,6 +221,8 @@ export default function Asteroids() {
   }, [spawnWave])
 
   useEffect(() => { spawnWave(cfgRef.current.startRocks || 4) }, [spawnWave])
+
+  useEffect(() => sharpCanvas(canvasRef.current, W, H), [])
 
   useEffect(() => {
     const s = stateRef.current
@@ -351,7 +449,7 @@ export default function Asteroids() {
         if (s.rocks.length === 0) {
           const nl = level + 1
           spawnWave((cfgRef.current.startRocks || 4) + nl - 1)
-          popup(W / 2, H / 2, `WAVE ${nl}`, '#a3e635')
+          s.popups.push({ x: W / 2, y: 190, t: 1, text: `Wave ${nl}`, color: '#ffffff', big: true })
           sfx.win()
           setLevel(nl)
         }
@@ -364,112 +462,38 @@ export default function Asteroids() {
       }
 
       // ─── render ───
-      ctx.clearRect(0, 0, W, H)
-      const bg = ctx.createLinearGradient(0, 0, 0, H)
-      bg.addColorStop(0, '#04040a'); bg.addColorStop(1, '#000')
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H)
-      ctx.fillStyle = '#fff'
-      for (let i = 0; i < 90; i++) {
-        const x = (i * 137) % W, y = (i * 91) % H
-        ctx.globalAlpha = 0.2 + ((i * 7) % 6) / 12
-        ctx.fillRect(x, y, 1, 1)
-      }
-      ctx.globalAlpha = 1
+      space(ctx, W, H)
 
       const shakeX = s.shake ? (Math.random() - 0.5) * s.shake : 0
       const shakeY = s.shake ? (Math.random() - 0.5) * s.shake : 0
       ctx.save()
       ctx.translate(shakeX, shakeY)
 
-      ctx.lineWidth = 2
       for (const r of s.rocks) {
         for (const [ox, oy] of [[0, 0], [-W, 0], [W, 0], [0, -H], [0, H]]) {
           const cx = r.x + ox, cy = r.y + oy
           if (cx < -60 || cx > W + 60 || cy < -60 || cy > H + 60) continue
-          ctx.save()
-          ctx.translate(cx, cy)
-          ctx.rotate(r.rot)
-          ctx.strokeStyle = '#e5e7eb'
-          ctx.beginPath()
-          for (let i = 0; i < r.shape.length; i++) {
-            const [px, py] = r.shape[i]
-            if (i === 0) ctx.moveTo(px, py)
-            else ctx.lineTo(px, py)
-          }
-          ctx.closePath()
-          ctx.stroke()
-          ctx.strokeStyle = 'rgba(255,255,255,0.15)'
-          ctx.lineWidth = 1
-          ctx.beginPath()
-          for (let i = 0; i < r.shape.length; i++) {
-            const [px, py] = r.shape[i]
-            if (i === 0) ctx.moveTo(px * 0.7, py * 0.7)
-            else ctx.lineTo(px * 0.7, py * 0.7)
-          }
-          ctx.closePath()
-          ctx.stroke()
-          ctx.lineWidth = 2
-          ctx.restore()
+          drawRock(ctx, r, cx, cy)
         }
       }
 
-      ctx.fillStyle = '#fef3c7'
       for (const b of s.bullets) {
-        ctx.beginPath(); ctx.arc(b.x, b.y, 2, 0, Math.PI * 2); ctx.fill()
+        glow(ctx, b.x, b.y, 12, '#fbbf24', 0.8)
+        ctx.fillStyle = '#fffbe6'
+        ctx.beginPath(); ctx.arc(b.x, b.y, 2.2, 0, Math.PI * 2); ctx.fill()
       }
-      ctx.fillStyle = '#f0abfc'
       for (const sb of s.saucerBullets) {
-        ctx.beginPath(); ctx.arc(sb.x, sb.y, 2.4, 0, Math.PI * 2); ctx.fill()
+        glow(ctx, sb.x, sb.y, 14, '#e879f9', 0.9)
+        ctx.fillStyle = '#ffe3fb'
+        ctx.beginPath(); ctx.arc(sb.x, sb.y, 2.6, 0, Math.PI * 2); ctx.fill()
       }
 
       if (!s.ship.dead) {
         const blink = s.ship.invuln > 0 && Math.floor(s.ship.invuln / 5) % 2 === 0
-        if (!blink) {
-          ctx.save()
-          ctx.translate(s.ship.x, s.ship.y)
-          ctx.rotate(s.ship.angle + Math.PI / 2)
-          ctx.strokeStyle = '#22d3ee'
-          ctx.lineWidth = 2
-          ctx.beginPath()
-          ctx.moveTo(0, -14)
-          ctx.lineTo(10, 12)
-          ctx.lineTo(4, 8)
-          ctx.lineTo(-4, 8)
-          ctx.lineTo(-10, 12)
-          ctx.closePath()
-          ctx.stroke()
-          if (s.ship.thrust && Math.floor(now / 60) % 2 === 0) {
-            ctx.strokeStyle = '#fbbf24'
-            ctx.beginPath()
-            ctx.moveTo(-4, 10)
-            ctx.lineTo(0, 20)
-            ctx.lineTo(4, 10)
-            ctx.stroke()
-          }
-          ctx.restore()
-        }
+        if (!blink) drawShip(ctx, s.ship, now)
       }
 
-      if (s.saucer) {
-        ctx.save()
-        ctx.translate(s.saucer.x, s.saucer.y)
-        // The 1,000-point saucer is drawn small, so you can tell the two apart.
-        const k = s.saucer.small ? 0.65 : 1.15
-        ctx.scale(k, k)
-        ctx.strokeStyle = '#f0abfc'
-        ctx.lineWidth = 2 / k
-        ctx.beginPath()
-        ctx.moveTo(-16, 0); ctx.lineTo(-8, -6); ctx.lineTo(8, -6); ctx.lineTo(16, 0)
-        ctx.lineTo(8, 6); ctx.lineTo(-8, 6); ctx.closePath()
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.moveTo(-6, -6); ctx.lineTo(-2, -12); ctx.lineTo(2, -12); ctx.lineTo(6, -6)
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.moveTo(-16, 0); ctx.lineTo(16, 0)
-        ctx.stroke()
-        ctx.restore()
-      }
+      if (s.saucer) drawSaucer(ctx, s.saucer)
 
       for (const p of s.particles) {
         ctx.globalAlpha = Math.max(0, p.life)
@@ -480,18 +504,17 @@ export default function Asteroids() {
 
       for (const pu of s.popups) {
         ctx.globalAlpha = Math.max(0, pu.t)
-        ctx.fillStyle = pu.color
-        ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'
-        ctx.fillText(pu.text, pu.x, pu.y)
+        say(ctx, pu.text, pu.x, pu.y, pu.color, pu.big ? 38 : 16, pu.big ? 800 : 700)
       }
       ctx.globalAlpha = 1
 
       if (s.ship.hyperCd > 0) {
-        const barW = 60
-        ctx.fillStyle = 'rgba(255,255,255,0.15)'
-        ctx.fillRect(W / 2 - barW / 2, H - 24, barW, 6)
+        const barW = 120
+        say(ctx, 'Jump charging', W / 2, H - 28, '#f5d0fe', 13, 600)
+        ctx.fillStyle = 'rgba(255,255,255,0.18)'
+        ctx.beginPath(); ctx.roundRect(W / 2 - barW / 2, H - 18, barW, 6, 3); ctx.fill()
         ctx.fillStyle = '#f0abfc'
-        ctx.fillRect(W / 2 - barW / 2, H - 24, barW * (1 - s.ship.hyperCd / 120), 6)
+        ctx.beginPath(); ctx.roundRect(W / 2 - barW / 2, H - 18, barW * (1 - s.ship.hyperCd / 120), 6, 3); ctx.fill()
       }
 
       ctx.restore()
@@ -532,7 +555,7 @@ export default function Asteroids() {
         { key: 'Space', label: 'Pause' },
       ]}
       mobile={mobilePad}
-      subtitle="Vector wireframes, true inertia, wraparound universe. Beware the pink saucer and think twice before hitting hyperspace."
+      subtitle="True inertia in a wraparound universe. Beware the pink saucer and think twice before hitting hyperspace."
       rules={RULES}
       difficulty={difficulty}
       onDifficultyChange={setDifficulty}
@@ -541,7 +564,7 @@ export default function Asteroids() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H)} />
+      <canvas ref={canvasRef} style={fitBoard(W, H)} />
     </GameShell>
   )
 }

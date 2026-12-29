@@ -1,16 +1,16 @@
 // Breakout — full brick breaker with power-ups, 20 levels, particles,
-// screen shake, ball trail. Fixed-timestep physics on a 800×600 canvas
-// scaled responsively.
+// screen shake, ball trail. The world is 800×600; sharpCanvas draws it at
+// the size the board has on screen.
 //
 // Controls:
 //   • ← → / A D           — move paddle
 //   • Enter / ↑ / W       — launch ball / fire laser
-//   • Touch drag on canvas — move paddle
+//   • Drag anywhere on the stage — move paddle, tap to launch
 //   • Space               — pause (handled by GameShell)
 //
 // Game-feel details beyond the base spec:
 //   • Ball leaves a fading 14-position trail.
-//   • Bricks are beveled, gradient-filled and grow cracks at low HP.
+//   • Bricks are rounded, shaded and grow cracks at low HP.
 //   • Power-ups fall as spinning capsules that must be caught with the
 //     paddle. Types: MULTI, WIDE, LASER, SLOW, +1 LIFE, +500.
 //   • Screen shake ramps with impact strength; killed by reduced-motion.
@@ -18,7 +18,10 @@
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
+import { backdrop, boardFont, glow, say, stamps, textSize } from '../../components/arcade/canvasArt'
 import { fitBoard } from '../../components/arcade/fitBoard'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -101,6 +104,7 @@ const LEVELS = (() => {
   return out
 })()
 
+// Light, middle and shade of a brick, by the hits it takes when new.
 const HP_COLORS = {
   1: ['#f97316', '#ea580c', '#c2410c'],
   2: ['#f43f5e', '#e11d48', '#9f1239'],
@@ -111,8 +115,111 @@ const HP_COLORS = {
   7: ['#e2e8f0', '#94a3b8', '#475569'],
 }
 
+const POWER_LOOKS = {
+  multi:  { label: 'M', color: '#f0abfc' },
+  wide:   { label: 'W', color: '#a3e635' },
+  laser:  { label: 'L', color: '#22d3ee' },
+  slow:   { label: 'S', color: '#93c5fd' },
+  life:   { label: '+', color: '#4ade80' },
+  points: { label: '$', color: '#fde68a' },
+}
+
+const box = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r) }
+const upDown = (g, y, h, ...colors) => {
+  const l = g.createLinearGradient(0, y, 0, y + h)
+  colors.forEach((c, i) => l.addColorStop(i / (colors.length - 1), c))
+  return l
+}
+
+// The hall behind the bricks: warm light from above, a floor that glows red
+// where the ball is lost, and a frame on the three sides it bounces off.
+const hall = backdrop((g) => {
+  g.fillStyle = upDown(g, 0, H, '#231238', '#130c26', '#090714')
+  g.fillRect(0, 0, W, H)
+  glow(g, W / 2, 40, 460, '#7c3aed', 0.34)
+  glow(g, 60, 60, 330, '#e11d48', 0.3)
+  glow(g, W - 60, 90, 330, '#0e7490', 0.36)
+  g.fillStyle = '#ffffff'
+  for (let y = 20; y < H; y += 40) {
+    for (let x = 20; x < W; x += 40) {
+      g.globalAlpha = 0.09 * (1 - y / H) + 0.02
+      g.beginPath(); g.arc(x, y, 1.1, 0, Math.PI * 2); g.fill()
+    }
+  }
+  g.globalAlpha = 1
+  g.fillStyle = upDown(g, H - 60, 60, 'rgba(244,63,94,0)', 'rgba(244,63,94,0.26)')
+  g.fillRect(0, H - 60, W, 60)
+  g.strokeStyle = upDown(g, 0, H, 'rgba(240,171,252,0.6)', 'rgba(240,171,252,0.22)', 'rgba(240,171,252,0)')
+  g.lineWidth = 3
+  g.beginPath(); g.moveTo(1.5, H); g.lineTo(1.5, 1.5); g.lineTo(W - 1.5, 1.5); g.lineTo(W - 1.5, H); g.stroke()
+})
+
+const EDGE = 4 // room for the shadow around a brick
+const paintBrick = ([light, mid, dark]) => (g) => {
+  g.translate(EDGE, EDGE)
+  g.fillStyle = 'rgba(0,0,0,0.4)'
+  box(g, 1, 3, BRICK_W, BRICK_H, 5); g.fill()
+  g.fillStyle = upDown(g, 0, BRICK_H, light, mid, dark)
+  box(g, 0, 0, BRICK_W, BRICK_H, 5); g.fill()
+  g.fillStyle = upDown(g, 0, BRICK_H * 0.5, 'rgba(255,255,255,0.5)', 'rgba(255,255,255,0.06)')
+  box(g, 2, 1.6, BRICK_W - 4, BRICK_H * 0.46, 3.5); g.fill()
+  g.lineWidth = 1
+  g.strokeStyle = 'rgba(255,255,255,0.22)'
+  box(g, 0.5, 0.5, BRICK_W - 1, BRICK_H - 1, 4.5); g.stroke()
+}
+const paintCracks = (deep) => (g) => {
+  for (const [color, dx] of [['rgba(255,255,255,0.35)', 1], ['rgba(20,6,20,0.75)', 0]]) {
+    g.strokeStyle = color
+    g.lineWidth = 1.4
+    g.lineJoin = 'round'
+    g.beginPath()
+    g.moveTo(12 + dx, 1.5); g.lineTo(19 + dx, 8); g.lineTo(27 + dx, 12); g.lineTo(33 + dx, 11); g.lineTo(46 + dx, BRICK_H - 1.5)
+    g.moveTo(27 + dx, 12); g.lineTo(23 + dx, BRICK_H - 1.5)
+    if (deep) {
+      g.moveTo(33 + dx, 1.5); g.lineTo(33 + dx, 11); g.moveTo(1.5, 14 + dx); g.lineTo(19 + dx, 8)
+      g.moveTo(39 + dx, 16); g.lineTo(BRICK_W - 1.5, 9 + dx)
+    }
+    g.stroke()
+  }
+}
+const paintPaddle = (w, laser) => (g) => {
+  g.fillStyle = 'rgba(0,0,0,0.45)'
+  box(g, 1, 7, w - 2, PADDLE_H, 7); g.fill()
+  g.fillStyle = upDown(g, 4, PADDLE_H, '#fde68a', '#f59e0b', '#92400e')
+  box(g, 0, 4, w, PADDLE_H, 7); g.fill()
+  // Ends of another metal, so its width is easy to see.
+  g.save()
+  box(g, 0, 4, w, PADDLE_H, 7); g.clip()
+  g.fillStyle = upDown(g, 4, PADDLE_H, '#fecdd3', '#e11d48', '#7f1239')
+  g.fillRect(0, 4, 13, PADDLE_H); g.fillRect(w - 13, 4, 13, PADDLE_H)
+  g.fillStyle = 'rgba(0,0,0,0.35)'
+  g.fillRect(13, 4, 1.4, PADDLE_H); g.fillRect(w - 14.4, 4, 1.4, PADDLE_H)
+  g.restore()
+  g.fillStyle = 'rgba(255,255,255,0.5)'
+  box(g, 5, 5.6, w - 10, 3, 1.5); g.fill()
+  if (!laser) return
+  g.fillStyle = '#22d3ee'
+  box(g, 7, 0, 6, 6, 2); g.fill()
+  box(g, w - 13, 0, 6, 6, 2); g.fill()
+}
+const paintBall = (g) => {
+  const l = g.createRadialGradient(BALL_R - 2.4, BALL_R - 2.6, 0.5, BALL_R, BALL_R, BALL_R)
+  l.addColorStop(0, '#ffffff'); l.addColorStop(0.5, '#fef3c7'); l.addColorStop(1, '#f59e0b')
+  g.fillStyle = l
+  g.beginPath(); g.arc(BALL_R, BALL_R, BALL_R, 0, Math.PI * 2); g.fill()
+}
+const paintCapsule = (color) => (g) => {
+  g.fillStyle = 'rgba(0,0,0,0.4)'
+  box(g, 1, 2, 28, 16, 8); g.fill()
+  g.fillStyle = color
+  box(g, 0, 0, 28, 16, 8); g.fill()
+  g.fillStyle = upDown(g, 0, 16, 'rgba(255,255,255,0.65)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.3)')
+  box(g, 0, 0, 28, 16, 8); g.fill()
+}
+
 export default function Breakout() {
   const canvasRef = useRef(null)
+  const areaRef = useRef(null)
   const sfx = useRef(getSfx()).current
 
   const [score, setScore] = useState(0)
@@ -219,10 +326,12 @@ export default function Breakout() {
     return () => { window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku) }
   }, [])
 
-  // Pointer / touch.
+  useEffect(() => sharpCanvas(canvasRef.current, W, H), [])
+
+  // Pointer / touch: on the whole stage, so a finger can steer from below the
+  // board and does not cover the ball.
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
+    const canvas = canvasRef.current, area = areaRef.current
     const move = (e) => {
       const rect = canvas.getBoundingClientRect()
       const clientX = e.touches ? e.touches[0].clientX : e.clientX
@@ -234,15 +343,15 @@ export default function Breakout() {
       s.keys.fire = true
       setTimeout(() => { s.keys.fire = false }, 120)
     }
-    canvas.addEventListener('mousemove', move)
-    canvas.addEventListener('touchmove', move, { passive: true })
-    canvas.addEventListener('mousedown', tap)
-    canvas.addEventListener('touchstart', tap, { passive: true })
+    area.addEventListener('mousemove', move)
+    area.addEventListener('touchmove', move, { passive: true })
+    area.addEventListener('mousedown', tap)
+    area.addEventListener('touchstart', tap, { passive: true })
     return () => {
-      canvas.removeEventListener('mousemove', move)
-      canvas.removeEventListener('touchmove', move)
-      canvas.removeEventListener('mousedown', tap)
-      canvas.removeEventListener('touchstart', tap)
+      area.removeEventListener('mousemove', move)
+      area.removeEventListener('touchmove', move)
+      area.removeEventListener('mousedown', tap)
+      area.removeEventListener('touchstart', tap)
     }
   }, [])
 
@@ -260,6 +369,8 @@ export default function Breakout() {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
+    const stamp = stamps()
+    const byTouch = window.matchMedia('(pointer: coarse)').matches
     let raf = 0
     let last = performance.now()
 
@@ -484,17 +595,8 @@ export default function Breakout() {
       }
 
       // ─── render ───
+      hall(ctx, W, H)
       ctx.save()
-      ctx.clearRect(0, 0, W, H)
-      const bg = ctx.createLinearGradient(0, 0, 0, H)
-      bg.addColorStop(0, '#0b0b16'); bg.addColorStop(1, '#000')
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H)
-      ctx.globalAlpha = 0.05
-      ctx.strokeStyle = '#f0abfc'
-      ctx.lineWidth = 1
-      for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke() }
-      for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke() }
-      ctx.globalAlpha = 1
 
       const shakeX = s.shake ? (Math.random() - 0.5) * s.shake : 0
       const shakeY = s.shake ? (Math.random() - 0.5) * s.shake : 0
@@ -503,30 +605,12 @@ export default function Breakout() {
       // Bricks.
       for (const br of s.bricks) {
         if (!br.alive) continue
-        const pal = HP_COLORS[br.maxHp] || HP_COLORS[1]
-        const grad = ctx.createLinearGradient(br.x, br.y, br.x, br.y + br.h)
-        grad.addColorStop(0, pal[0]); grad.addColorStop(0.5, pal[1]); grad.addColorStop(1, pal[2])
-        ctx.fillStyle = grad
-        ctx.fillRect(br.x, br.y, br.w, br.h)
-        ctx.fillStyle = 'rgba(255,255,255,0.28)'
-        ctx.fillRect(br.x, br.y, br.w, 2); ctx.fillRect(br.x, br.y, 2, br.h)
-        ctx.fillStyle = 'rgba(0,0,0,0.28)'
-        ctx.fillRect(br.x, br.y + br.h - 2, br.w, 2); ctx.fillRect(br.x + br.w - 2, br.y, 2, br.h)
+        const hue = HP_COLORS[br.maxHp] ? br.maxHp : 1
+        const at = [br.x - EDGE, br.y - EDGE, BRICK_W + EDGE * 2, BRICK_H + EDGE * 2]
+        stamp(ctx, `brick${hue}`, ...at, paintBrick(HP_COLORS[hue]))
         if (br.hp < br.maxHp) {
-          ctx.strokeStyle = 'rgba(0,0,0,0.5)'
-          ctx.lineWidth = 1
-          const dmg = 1 - br.hp / br.maxHp
-          ctx.beginPath()
-          ctx.moveTo(br.x + br.w * 0.2, br.y + 2)
-          ctx.lineTo(br.x + br.w * 0.45, br.y + br.h * 0.6)
-          ctx.lineTo(br.x + br.w * 0.8, br.y + br.h - 2)
-          ctx.stroke()
-          if (dmg > 0.5) {
-            ctx.beginPath()
-            ctx.moveTo(br.x + br.w * 0.55, br.y + 3)
-            ctx.lineTo(br.x + br.w * 0.35, br.y + br.h - 4)
-            ctx.stroke()
-          }
+          const deep = br.hp / br.maxHp < 0.5
+          stamp(ctx, deep ? 'cracks2' : 'cracks1', br.x, br.y, BRICK_W, BRICK_H, paintCracks(deep))
         }
       }
 
@@ -540,81 +624,67 @@ export default function Breakout() {
 
       // Balls with trail.
       for (const b of s.balls) {
+        ctx.fillStyle = '#fbbf24'
         for (let i = 0; i < b.trail.length; i++) {
           const t = b.trail[i]
           const a = i / b.trail.length
-          ctx.globalAlpha = a * 0.5
-          ctx.fillStyle = '#fde68a'
+          ctx.globalAlpha = a * 0.4
           ctx.beginPath(); ctx.arc(t.x, t.y, BALL_R * a, 0, Math.PI * 2); ctx.fill()
         }
         ctx.globalAlpha = 1
-        const g = ctx.createRadialGradient(b.x - 2, b.y - 2, 1, b.x, b.y, BALL_R)
-        g.addColorStop(0, '#fff'); g.addColorStop(0.4, '#fef3c7'); g.addColorStop(1, '#f59e0b')
-        ctx.fillStyle = g
-        ctx.beginPath(); ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2); ctx.fill()
+        glow(ctx, b.x, b.y, 26, '#fbbf24', 0.55)
+        stamp(ctx, 'ball', b.x - BALL_R, b.y - BALL_R, BALL_R * 2, BALL_R * 2, paintBall)
       }
 
-      // Power capsules.
+      // Power capsules: on a small board they grow with their letter.
       for (const p of s.powers) {
-        const label = { multi: 'M', wide: 'W', laser: 'L', slow: 'S', life: '+', points: '$' }[p.type]
-        const col   = { multi: '#f0abfc', wide: '#a3e635', laser: '#22d3ee', slow: '#93c5fd', life: '#4ade80', points: '#fde68a' }[p.type]
+        const { label, color } = POWER_LOOKS[p.type]
+        const k = textSize(ctx, 12) / 12
         ctx.save()
         ctx.translate(p.x, p.y)
+        glow(ctx, 0, 0, 30 * k, color, 0.4)
         ctx.rotate(Math.sin(p.rot) * 0.4)
-        ctx.fillStyle = col
-        ctx.fillRect(-14, -8, 28, 16)
-        ctx.strokeStyle = '#000'
-        ctx.strokeRect(-14, -8, 28, 16)
-        ctx.fillStyle = '#000'
-        ctx.font = 'bold 12px system-ui'
+        ctx.scale(k, k)
+        ctx.translate(-14, -8)
+        stamp(ctx, p.type, 0, 0, 29, 18, paintCapsule(color))
+        ctx.fillStyle = '#180a24'
+        ctx.font = '800 12px Poppins, sans-serif'
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-        ctx.fillText(label, 0, 0)
+        ctx.fillText(label, 14, 8.8)
         ctx.restore()
       }
 
       // Lasers.
-      ctx.fillStyle = '#22d3ee'
-      ctx.shadowColor = '#22d3ee'; ctx.shadowBlur = 8
-      for (const l of s.lasers) ctx.fillRect(l.x - 1.5, l.y - 8, 3, 10)
-      ctx.shadowBlur = 0
+      for (const l of s.lasers) {
+        glow(ctx, l.x, l.y - 3, 12, '#22d3ee', 0.7)
+        ctx.fillStyle = '#cffafe'
+        ctx.fillRect(l.x - 1.5, l.y - 8, 3, 10)
+      }
 
       // Paddle.
-      const pd = s.paddle
-      const pgrad = ctx.createLinearGradient(pd.x, PADDLE_Y, pd.x, PADDLE_Y + PADDLE_H)
-      pgrad.addColorStop(0, '#fbbf24'); pgrad.addColorStop(1, '#b45309')
-      ctx.fillStyle = pgrad
-      ctx.fillRect(pd.x, PADDLE_Y, pd.w, PADDLE_H)
-      ctx.fillStyle = 'rgba(255,255,255,0.35)'
-      ctx.fillRect(pd.x, PADDLE_Y, pd.w, 3)
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'
-      ctx.fillRect(pd.x, PADDLE_Y + PADDLE_H - 3, pd.w, 3)
-      if (pd.laserT > 0) {
-        ctx.fillStyle = '#22d3ee'
-        ctx.fillRect(pd.x + 6, PADDLE_Y - 4, 4, 4)
-        ctx.fillRect(pd.x + pd.w - 10, PADDLE_Y - 4, 4, 4)
-      }
+      const pd = s.paddle, laser = pd.laserT > 0
+      glow(ctx, pd.x + pd.w / 2, PADDLE_Y + PADDLE_H / 2, pd.w * 0.75, laser ? '#22d3ee' : '#f59e0b', 0.3)
+      stamp(ctx, `paddle${Math.round(pd.w)}${laser}`, pd.x, PADDLE_Y - 4, pd.w, PADDLE_H + 8, paintPaddle(pd.w, laser))
 
       for (const pu of s.popups) {
         ctx.globalAlpha = Math.max(0, pu.t)
-        ctx.fillStyle = pu.color
-        ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'
-        ctx.fillText(pu.text, pu.x, pu.y)
+        say(ctx, pu.text, pu.x, pu.y, pu.color, 16)
       }
       ctx.globalAlpha = 1
 
-      if (s.flashT > 0.02) {
+      if (s.flashT > 0.02 && !s.reduced) {
         ctx.globalAlpha = s.flashT * 0.35
         ctx.fillStyle = '#fef3c7'
         ctx.fillRect(0, 0, W, H)
         ctx.globalAlpha = 1
       }
 
-      if (status === 'ready') {
-        ctx.fillStyle = 'rgba(0,0,0,0.45)'
-        ctx.fillRect(0, 0, W, H)
-        ctx.fillStyle = '#fff'
-        ctx.font = 'bold 36px system-ui'; ctx.textAlign = 'center'
-        ctx.fillText('Tap or press Enter to launch', W / 2, H / 2)
+      // The ball waits on the paddle: a new level, or a life was lost.
+      if (status === 'playing' && s.balls[0]?.stuck) {
+        say(ctx, `Level ${level}`, W / 2, 400, '#ffffff', 38, 800)
+        ctx.font = boardFont(ctx, 17, 500)
+        ctx.fillStyle = '#d8cfe8'
+        ctx.fillText(byTouch ? 'Tap to launch' : 'Enter or click to launch', W / 2, 400 + textSize(ctx, 17) * 1.7)
       }
 
       ctx.restore()
@@ -652,7 +722,10 @@ export default function Breakout() {
       ]}
       subtitle="Twenty layouts, six power-ups. Catch capsules to unlock lasers, split the ball, or widen the paddle."
     >
-      <canvas ref={canvasRef} width={W} height={H} className="bg-bg" style={fitBoard(W, H)} />
+      <div ref={areaRef} className="stage-board touch-none">
+        <canvas ref={canvasRef} style={fitBoard(W, H)} />
+      </div>
+      {status === 'ready' && <StartHint tap="Drag to steer, tap to launch" keys="Press Enter or click to launch" />}
     </GameShell>
   )
 }

@@ -9,11 +9,13 @@
 //   • Space         — pause (shell)
 //
 // Every missile is a warhead + smoke trail (not a stick line). Cities
-// have skyline silhouettes.  Silos have visible ammo bar.
+// have lit skylines. Silos show their missiles and the number left.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameShell from '../../components/arcade/GameShell'
+import { backdrop, glow, say, seeded, stamps, stars } from '../../components/arcade/canvasArt'
 import { fitBoard } from '../../components/arcade/fitBoard'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -51,6 +53,101 @@ const cityOffsets = [
 ]
 
 const rand = (a, b) => a + Math.random() * (b - a)
+
+const upDown = (g, y, h, ...colors) => {
+  const l = g.createLinearGradient(0, y, 0, y + h)
+  colors.forEach((c, i) => l.addColorStop(i / (colors.length - 1), c))
+  return l
+}
+
+// The last light of the day over the bay: moon, far hills, a sleeping town
+// behind them, and the ground the cities stand on.
+const dusk = backdrop((g) => {
+  g.fillStyle = upDown(g, 0, GROUND_Y, '#060a22', '#0d1036', '#24144c', '#4c1f57', '#8a3350')
+  g.fillRect(0, 0, W, H)
+  glow(g, W / 2, GROUND_Y + 20, 520, '#fb7185', 0.2)
+  glow(g, 620, 130, 300, '#4338ca', 0.4)
+  stars(g, W, 400, 210, 3)
+
+  glow(g, 128, 108, 110, '#fde9c8', 0.3)
+  const moon = g.createRadialGradient(118, 98, 4, 128, 108, 30)
+  moon.addColorStop(0, '#fffaf0'); moon.addColorStop(1, '#d9c3ae')
+  g.fillStyle = moon
+  g.beginPath(); g.arc(128, 108, 27, 0, Math.PI * 2); g.fill()
+  g.fillStyle = 'rgba(148,120,120,0.35)'
+  for (const [x, y, r] of [[118, 114, 6], [136, 100, 4.5], [134, 120, 3.4], [122, 97, 3]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill() }
+
+  const hills = (base, high, color, seed) => {
+    g.fillStyle = color
+    g.beginPath(); g.moveTo(0, H)
+    for (let x = 0; x <= W; x += 6) g.lineTo(x, base - high * (0.5 + 0.32 * Math.sin(x * 0.009 + seed) + 0.18 * Math.sin(x * 0.027 + seed * 2)))
+    g.lineTo(W, H); g.fill()
+  }
+  hills(GROUND_Y, 118, 'rgba(58,26,84,0.85)', 0.6)
+  const next = seeded(11)
+  for (let x = 0; x < W; x += 11) {
+    const h = 14 + next() * 34
+    g.fillStyle = '#2a1442'
+    g.fillRect(x, GROUND_Y - 6 - h, 9 + next() * 5, h + 8)
+    g.fillStyle = 'rgba(255,205,150,0.5)'
+    for (let i = 0; i < 3; i++) if (next() > 0.5) g.fillRect(x + 2 + next() * 6, GROUND_Y - h + next() * (h - 8), 1.3, 1.6)
+  }
+  hills(GROUND_Y + 4, 26, '#1d0e33', 2.4)
+
+  g.fillStyle = upDown(g, GROUND_Y, H - GROUND_Y, '#3a2450', '#1b1030', '#0d0819')
+  g.fillRect(0, GROUND_Y, W, H - GROUND_Y)
+  g.fillStyle = 'rgba(251,191,214,0.75)'
+  g.fillRect(0, GROUND_Y, W, 1.4)
+})
+
+// A city is 60 wide, the width in which a missile hits it.
+const paintCity = (seed) => (g) => {
+  const next = seeded(seed)
+  g.translate(32, 58)
+  glow(g, 0, -6, 34, '#f0abfc', 0.4)
+  const tower = (x, w, h, light, dark) => {
+    g.fillStyle = upDown(g, -h, h, light, dark)
+    g.beginPath(); g.roundRect(x, -h, w, h, [1.6, 1.6, 0, 0]); g.fill()
+    g.fillStyle = 'rgba(255,255,255,0.3)'
+    g.fillRect(x, -h + 1, 0.9, h - 1)
+    for (let y = -h + 3.5; y < -3; y += 4.2) {
+      for (let wx = x + 1.8; wx < x + w - 1.6; wx += 3) {
+        g.fillStyle = next() > 0.38 ? '#ffe9b0' : 'rgba(255,255,255,0.12)'
+        g.fillRect(wx, y, 1.5, 1.9)
+      }
+    }
+  }
+  for (const x of [-27, -14, 2, 15]) tower(x, 11, 13 + next() * 13, '#7c5bc7', '#3a2370')
+  for (const x of [-21, -8, 8]) tower(x, 10 + next() * 3, 24 + next() * 19, '#c99bf5', '#5b2ea6')
+  g.strokeStyle = '#e9d5ff'; g.lineWidth = 0.9
+  g.beginPath(); g.moveTo(-3, -44); g.lineTo(-3, -30); g.stroke()
+  g.fillStyle = '#fb7185'
+  g.beginPath(); g.arc(-3, -45, 1.5, 0, Math.PI * 2); g.fill()
+}
+const paintRubble = (g) => {
+  g.translate(32, 58)
+  g.fillStyle = '#4a3560'
+  g.beginPath(); g.moveTo(-28, 0)
+  for (const [x, y] of [[-24, -5], [-19, -4], [-16, -13], [-12, -11], [-10, -5], [-4, -8], [0, -4], [5, -15], [9, -12], [11, -5], [18, -8], [22, -3], [28, 0]]) g.lineTo(x, y)
+  g.fill()
+  g.fillStyle = 'rgba(0,0,0,0.35)'
+  g.fillRect(-14, -8, 2, 3); g.fillRect(6, -10, 2, 3); g.fillRect(18, -5, 2, 2)
+}
+const paintSilo = (alive) => (g) => {
+  g.translate(30, 30)
+  if (!alive) {
+    g.fillStyle = '#3b3350'
+    g.beginPath(); g.moveTo(-26, 0); g.lineTo(-18, -6); g.lineTo(-7, -3); g.lineTo(2, -7); g.lineTo(12, -3); g.lineTo(19, -6); g.lineTo(26, 0); g.fill()
+    return
+  }
+  glow(g, 0, -10, 30, '#22d3ee', 0.35)
+  g.fillStyle = upDown(g, -24, 24, '#b7e4ee', '#4b8ba0', '#1c4053')
+  g.beginPath(); g.moveTo(-26, 0); g.lineTo(-18, -21); g.quadraticCurveTo(0, -27, 18, -21); g.lineTo(26, 0); g.fill()
+  g.fillStyle = '#0b2230'
+  g.beginPath(); g.roundRect(-14, -20, 28, 18, 3); g.fill()
+  g.strokeStyle = 'rgba(224,250,255,0.6)'; g.lineWidth = 1
+  g.beginPath(); g.moveTo(-18, -21); g.quadraticCurveTo(0, -27, 18, -21); g.stroke()
+}
 
 export default function MissileCommand() {
   const canvasRef = useRef(null)
@@ -97,6 +194,7 @@ export default function MissileCommand() {
     s.spawnTimer = 0
     const ammo = cfgRef.current.siloAmmo || 10
     s.silos.forEach((si) => { si.ammo = ammo; si.alive = true })
+    s.popups.push({ x: W / 2, y: 220, t: 1.5, text: `Wave ${lv}`, color: '#ffffff', big: true })
   }, [])
 
   const reset = useCallback(() => {
@@ -108,6 +206,7 @@ export default function MissileCommand() {
     stateRef.current.counters = []
     stateRef.current.explosions = []
     stateRef.current.particles = []
+    stateRef.current.popups = []
     startWave(1)
   }, [startWave])
 
@@ -116,6 +215,8 @@ export default function MissileCommand() {
     const s = stateRef.current
     return () => clearTimeout(s.nextWaveId)
   }, [startWave])
+
+  useEffect(() => sharpCanvas(canvasRef.current, W, H), [])
 
   // Pointer input on canvas.
   useEffect(() => {
@@ -186,6 +287,7 @@ export default function MissileCommand() {
   useEffect(() => {
     const canvas = canvasRef.current
     const ctx = canvas.getContext('2d')
+    const stamp = stamps()
     let raf = 0
     let last = performance.now()
     stateRef.current.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -250,7 +352,7 @@ export default function MissileCommand() {
             const cityBonus = s.cities.filter((c) => c.alive).length * 100
             const ammoBonus = s.silos.reduce((sum, si) => sum + (si.alive ? si.ammo * 5 : 0), 0)
             setScore((v) => v + cityBonus + ammoBonus)
-            popup(W / 2, H / 2, `+${cityBonus + ammoBonus} BONUS`, '#a3e635')
+            popup(W / 2, H / 2, `Bonus +${cityBonus + ammoBonus}`, '#d9f99d')
             sfx.win()
             clearTimeout(s.nextWaveId)
             s.nextWaveId = setTimeout(() => {
@@ -288,7 +390,7 @@ export default function MissileCommand() {
           icbm.y += icbm.vy * dt
           icbm.life += dt
           icbm.trail.push({ x: icbm.x, y: icbm.y })
-          if (icbm.trail.length > 40) icbm.trail.shift()
+          if (icbm.trail.length > 110) icbm.trail.shift()
           // MIRV split at mid-air.
           if (icbm.mirv > 0 && icbm.y > 200 + Math.random() * 60) {
             for (let i = 0; i < icbm.mirv; i++) {
@@ -390,139 +492,90 @@ export default function MissileCommand() {
       s.shake *= Math.pow(0.86, dt)
 
       // ─── render ───
-      ctx.clearRect(0, 0, W, H)
-      const bg = ctx.createLinearGradient(0, 0, 0, H)
-      bg.addColorStop(0, '#0a0a1e'); bg.addColorStop(0.7, '#180a1e'); bg.addColorStop(1, '#000')
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H)
-      // Stars.
-      ctx.fillStyle = '#fff'
-      for (let i = 0; i < 60; i++) {
-        const x = (i * 137) % W, y = (i * 91) % (GROUND_Y - 40)
-        ctx.globalAlpha = 0.35 + ((i * 7) % 5) / 12
-        ctx.fillRect(x, y, 1, 1)
-      }
-      ctx.globalAlpha = 1
+      dusk(ctx, W, H)
 
       const shakeX = s.shake ? (Math.random() - 0.5) * s.shake : 0
       const shakeY = s.shake ? (Math.random() - 0.5) * s.shake : 0
       ctx.save()
       ctx.translate(shakeX, shakeY)
 
-      // Ground.
-      const grad = ctx.createLinearGradient(0, GROUND_Y, 0, H)
-      grad.addColorStop(0, '#374151'); grad.addColorStop(1, '#111827')
-      ctx.fillStyle = grad
-      ctx.fillRect(0, GROUND_Y, W, H - GROUND_Y)
-      ctx.strokeStyle = '#94a3b8'
-      ctx.beginPath(); ctx.moveTo(0, GROUND_Y); ctx.lineTo(W, GROUND_Y); ctx.stroke()
-
       // Cities.
       for (const c of s.cities) {
         if (c.alive) {
-          // Skyline: 5 rects of varying heights.
-          const seed = c.x
-          for (let i = -2; i <= 2; i++) {
-            const h = 18 + ((seed + i * 13) % 22)
-            const bx = c.x + i * 8 - 4
-            const by = GROUND_Y - h
-            const g = ctx.createLinearGradient(bx, by, bx, GROUND_Y)
-            g.addColorStop(0, '#f0abfc'); g.addColorStop(1, '#5b21b6')
-            ctx.fillStyle = g
-            ctx.fillRect(bx, by, 6, h)
-            // window dots
-            ctx.fillStyle = '#fef3c7'
-            for (let wy = by + 4; wy < GROUND_Y - 2; wy += 6) {
-              ctx.fillRect(bx + 1, wy, 1, 1)
-              ctx.fillRect(bx + 3, wy, 1, 1)
-            }
-          }
+          stamp(ctx, `city${c.x}`, c.x - 32, GROUND_Y - 58, 64, 60, paintCity(c.x * 7))
         } else {
-          // Rubble.
-          ctx.fillStyle = '#4b5563'
-          ctx.fillRect(c.x - 14, GROUND_Y - 5, 28, 5)
           if (c.burn > 0) {
-            spawnParticles(c.x + rand(-10, 10), GROUND_Y - 6, '#f97316', 1, 1)
+            glow(ctx, c.x, GROUND_Y - 8, 44, '#f97316', 0.8 * c.burn / 60)
+            if (status === 'playing') spawnParticles(c.x + rand(-10, 10), GROUND_Y - 6, '#f97316', 1, 1)
           }
+          stamp(ctx, 'rubble', c.x - 32, GROUND_Y - 58, 64, 60, paintRubble)
         }
       }
 
-      // Silos.
+      // Silos: the missiles left inside, and how many.
       for (const si of s.silos) {
-        if (si.alive) {
-          ctx.fillStyle = '#65a30d'
-          ctx.beginPath()
-          ctx.moveTo(si.x - 18, GROUND_Y)
-          ctx.lineTo(si.x - 12, GROUND_Y - 18)
-          ctx.lineTo(si.x + 12, GROUND_Y - 18)
-          ctx.lineTo(si.x + 18, GROUND_Y)
-          ctx.closePath()
-          ctx.fill()
-          // Missiles stacked.
-          for (let i = 0; i < si.ammo; i++) {
-            const mx = si.x - 8 + (i % 5) * 4
-            const my = GROUND_Y - 6 - Math.floor(i / 5) * 4
-            ctx.fillStyle = '#fef3c7'
-            ctx.fillRect(mx, my, 2, 3)
-          }
-          // Ammo bar.
-          ctx.fillStyle = 'rgba(255,255,255,0.2)'
-          ctx.fillRect(si.x - 18, GROUND_Y + 4, 36, 4)
-          ctx.fillStyle = si.ammo > 3 ? '#22c55e' : '#f97316'
-          ctx.fillRect(si.x - 18, GROUND_Y + 4, 36 * Math.min(1, si.ammo / cfgRef.current.siloAmmo), 4)
-        } else {
-          ctx.fillStyle = '#4b5563'
-          ctx.fillRect(si.x - 18, GROUND_Y - 4, 36, 4)
-        }
+        stamp(ctx, si.alive ? 'silo' : 'gone', si.x - 30, GROUND_Y - 30, 60, 32, paintSilo(si.alive))
+        if (!si.alive) continue
+        ctx.fillStyle = '#fef3c7'
+        for (let i = 0; i < si.ammo; i++) ctx.fillRect(si.x - 12 + (i % 7) * 3.7, GROUND_Y - 6.5 - Math.floor(i / 7) * 6, 1.9, 4.4)
+        say(ctx, String(si.ammo), si.x, GROUND_Y + 28, si.ammo > 3 ? '#a5f3fc' : '#fdba74', 17)
       }
 
-      // Counter missiles + trail.
+      // Counter missiles, their smoke, and the point they are sent to.
+      ctx.lineCap = 'round'
       for (const c of s.counters) {
-        ctx.strokeStyle = 'rgba(34,211,238,0.4)'
-        ctx.beginPath(); ctx.moveTo(c.x0, GROUND_Y - 4); ctx.lineTo(c.x, c.y); ctx.stroke()
-        // Warhead.
-        ctx.fillStyle = '#22d3ee'
-        ctx.beginPath(); ctx.arc(c.x, c.y, 3, 0, Math.PI * 2); ctx.fill()
+        const smoke = ctx.createLinearGradient(c.x0, GROUND_Y, c.x, c.y)
+        smoke.addColorStop(0, 'rgba(103,232,249,0)'); smoke.addColorStop(1, 'rgba(165,243,252,0.85)')
+        ctx.strokeStyle = smoke
+        ctx.lineWidth = 2.4
+        ctx.beginPath(); ctx.moveTo(c.x0, GROUND_Y - 22); ctx.lineTo(c.x, c.y); ctx.stroke()
+        ctx.strokeStyle = 'rgba(165,243,252,0.8)'
+        ctx.lineWidth = 1.6
+        ctx.beginPath()
+        ctx.moveTo(c.targetX - 4, c.targetY - 4); ctx.lineTo(c.targetX + 4, c.targetY + 4)
+        ctx.moveTo(c.targetX + 4, c.targetY - 4); ctx.lineTo(c.targetX - 4, c.targetY + 4)
+        ctx.stroke()
+        glow(ctx, c.x, c.y, 16, '#22d3ee', 0.9)
+        ctx.fillStyle = '#ecfeff'
+        ctx.beginPath(); ctx.arc(c.x, c.y, 2.8, 0, Math.PI * 2); ctx.fill()
       }
 
       // ICBMs (smoke trail + warhead).
       for (const im of s.icbms) {
-        ctx.strokeStyle = im.smart ? 'rgba(240,171,252,0.7)' : 'rgba(248,113,113,0.6)'
-        ctx.lineWidth = 2
+        const color = im.smart ? '#e879f9' : '#fb7185'
+        const from = im.trail[0] || im
+        const smoke = ctx.createLinearGradient(from.x, from.y, im.x, im.y)
+        smoke.addColorStop(0, `${color}00`); smoke.addColorStop(1, `${color}dd`)
+        ctx.strokeStyle = smoke
+        ctx.lineWidth = 3
         ctx.beginPath()
-        for (let i = 0; i < im.trail.length; i++) {
-          const t = im.trail[i]
-          if (i === 0) ctx.moveTo(t.x, t.y)
-          else ctx.lineTo(t.x, t.y)
-        }
+        im.trail.forEach((t, i) => { if (i) ctx.lineTo(t.x, t.y); else ctx.moveTo(t.x, t.y) })
         ctx.stroke()
-        // Warhead.
-        ctx.fillStyle = im.smart ? '#f0abfc' : '#f87171'
-        ctx.beginPath(); ctx.arc(im.x, im.y, im.smart ? 4 : 3, 0, Math.PI * 2); ctx.fill()
-        // Fins.
-        ctx.strokeStyle = '#fff'
-        ctx.beginPath()
-        ctx.moveTo(im.x - im.vx * 3, im.y - im.vy * 3)
-        ctx.lineTo(im.x + im.vy * 2, im.y - im.vx * 2)
-        ctx.moveTo(im.x - im.vx * 3, im.y - im.vy * 3)
-        ctx.lineTo(im.x - im.vy * 2, im.y + im.vx * 2)
-        ctx.stroke()
+        glow(ctx, im.x, im.y, 18, color, 0.9)
+        ctx.save()
+        ctx.translate(im.x, im.y)
+        ctx.rotate(Math.atan2(im.vy, im.vx))
+        ctx.fillStyle = '#fff1f2'
+        ctx.beginPath(); ctx.moveTo(7, 0); ctx.quadraticCurveTo(2, -4, -5, -2.6); ctx.lineTo(-5, 2.6); ctx.quadraticCurveTo(2, 4, 7, 0); ctx.fill()
+        ctx.fillStyle = color
+        ctx.beginPath(); ctx.moveTo(-2, -2.6); ctx.lineTo(-8, -5.6); ctx.lineTo(-6, 0); ctx.lineTo(-8, 5.6); ctx.lineTo(-2, 2.6); ctx.fill()
+        ctx.restore()
       }
-      ctx.lineWidth = 1
+      ctx.lineCap = 'butt'
 
-      // Explosions.
+      // Explosions: the disc is exactly as far as it reaches.
       for (const ex of s.explosions) {
-        const grad = ctx.createRadialGradient(ex.x, ex.y, 0, ex.x, ex.y, Math.max(1, ex.r))
-        if (ex.from === 'counter') {
-          grad.addColorStop(0, 'rgba(34,211,238,0.9)')
-          grad.addColorStop(0.5, 'rgba(56,189,248,0.6)')
-          grad.addColorStop(1, 'rgba(2,132,199,0)')
+        if (ex.r < 1) continue
+        const own = ex.from === 'counter'
+        glow(ctx, ex.x, ex.y, ex.r * 2, own ? '#38bdf8' : '#f43f5e', 0.55)
+        const fire = ctx.createRadialGradient(ex.x, ex.y, 0, ex.x, ex.y, ex.r)
+        if (own) {
+          fire.addColorStop(0, 'rgba(255,255,255,0.95)'); fire.addColorStop(0.45, 'rgba(103,232,249,0.85)'); fire.addColorStop(1, 'rgba(14,116,190,0.45)')
         } else {
-          grad.addColorStop(0, 'rgba(254,240,138,0.95)')
-          grad.addColorStop(0.5, 'rgba(244,63,94,0.6)')
-          grad.addColorStop(1, 'rgba(190,18,60,0)')
+          fire.addColorStop(0, 'rgba(255,250,220,0.95)'); fire.addColorStop(0.45, 'rgba(251,146,60,0.85)'); fire.addColorStop(1, 'rgba(190,18,60,0.4)')
         }
-        ctx.fillStyle = grad
-        ctx.beginPath(); ctx.arc(ex.x, ex.y, Math.max(1, ex.r), 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = fire
+        ctx.beginPath(); ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2); ctx.fill()
       }
 
       // Particles.
@@ -534,8 +587,8 @@ export default function MissileCommand() {
       ctx.globalAlpha = 1
 
       // Aim reticle.
-      ctx.strokeStyle = '#a3e635'
-      ctx.lineWidth = 2
+      ctx.strokeStyle = '#d9f99d'
+      ctx.lineWidth = 1.8
       ctx.beginPath()
       ctx.arc(s.aimX, s.aimY, 12, 0, Math.PI * 2)
       ctx.stroke()
@@ -549,10 +602,8 @@ export default function MissileCommand() {
 
       // Popups.
       for (const pu of s.popups) {
-        ctx.globalAlpha = Math.max(0, pu.t)
-        ctx.fillStyle = pu.color
-        ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center'
-        ctx.fillText(pu.text, pu.x, pu.y)
+        ctx.globalAlpha = Math.max(0, Math.min(1, pu.t))
+        say(ctx, pu.text, pu.x, pu.y, pu.color, pu.big ? 38 : 16, pu.big ? 800 : 700)
       }
       ctx.globalAlpha = 1
 
@@ -587,7 +638,7 @@ export default function MissileCommand() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <canvas ref={canvasRef} width={W} height={H} className="bg-bg cursor-crosshair" style={fitBoard(W, H)} />
+      <canvas ref={canvasRef} className="cursor-crosshair" style={fitBoard(W, H)} />
     </GameShell>
   )
 }

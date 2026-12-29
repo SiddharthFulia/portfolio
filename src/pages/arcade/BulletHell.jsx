@@ -14,34 +14,35 @@
 //
 // Player has:
 //   • 3 lives
-//   • 2 bombs — press SPACE (or tap the BOMB button) to clear the screen.
-//     Bombs also add a brief invincibility window.
-//   • "Focus mode" via Shift — halves movement speed, shrinks visual hitbox
-//     indicator so you can thread narrow gaps.
+//   • 2 bombs — press X (or tap Bomb) to clear the screen. Bombs also add a
+//     brief invincibility window.
+//   • "Focus mode" via Shift (or the Focus button) — less than half the speed,
+//     and the hitbox is drawn, so you can thread narrow gaps.
 //
-// Graze — every frame you're within 24px of a bullet but not colliding
-// scores +2 pts and increments the graze counter. Encourages risk.
+// Graze — a bullet that passes within 24 units without hitting scores +2 pts
+// and adds one to the graze counter. Encourages risk.
 //
-// Perf: Two typed arrays back the bullet pool (x, y, vx, vy, r, tint,
-// alive) so we can push several hundred bullets without garbage
-// collection stutter. Rendered with a single canvas 2D context.
-//
-// Engine tested on a mid-range laptop to sustain 60fps at ~700 live
-// bullets; degrades gracefully by lowering shadowBlur past that.
+// Perf: typed arrays back the bullet pool (x, y, vx, vy, r, tint, alive), so
+// several hundred bullets make no garbage. Each kind of bullet is painted once
+// with its glow and then copied, at most one copy per bullet and frame.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bomb, Heart } from 'lucide-react'
+import { Bomb, Heart, ScanEye } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import TouchPad from '../../components/arcade/TouchPad'
+import { backdrop, burst, glow, say, seeded, stamps } from '../../components/arcade/canvasArt'
+import { fitBoard } from '../../components/arcade/fitBoard'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
 
 const BEST_KEY = 'sid-arcade-bullethell-best'
 
 const RULES = [
   { heading: 'Goal', body: 'Survive dense boss bullet patterns. Score climbs from bullets grazed and from the boss shot down. Losing all lives ends the run.' },
-  { heading: 'Controls', body: 'Arrow keys / WASD — move the plane.\nSpace or Z — shoot (the gun also auto-fires).\nShift — focus mode (half speed, hitbox indicator becomes visible, letting you thread tight gaps).\nX or the BOMB button — smart bomb (clears the screen + gives brief invincibility).\nP pauses; R restarts.' },
+  { heading: 'Controls', body: 'Arrow keys / WASD — move the plane. On a phone, drag anywhere: the plane follows your finger.\nSpace or Z — shoot (the gun also auto-fires).\nShift — focus mode (half speed, hitbox indicator becomes visible, letting you thread tight gaps).\nX or the Bomb button — smart bomb (clears the screen + gives brief invincibility).\nP pauses; R restarts.' },
   { heading: 'Hitbox convention', body: 'Your visual sprite is a plane, but the real hitbox is a tiny circle at the centre: 4 px on Easy, 3 px on Medium, 2 px on Hard. This is a classic danmaku trick — everything looks impossibly tight but is actually thread-able if you focus.' },
   { heading: 'Graze', body: 'Pass within ~24 px of a bullet without being hit and you score +2, once per bullet. Easy doubles it, Hard halves it. Weaving close pays more than hiding at the edge.' },
   { heading: 'Boss patterns', body: 'Spiral — bullets radiate from the boss and rotate over time.\nWave — sinusoidal streams sweep left-right.\nAimed — bullets fire directly at your current position.\nBeam — a wide beam sweeps across the field, forcing dodges.' },
@@ -71,14 +72,91 @@ const PLAYER_BULLET_SPEED = 8
 const PLAYER_FIRE_COOLDOWN = 90
 const START_LIVES = 3
 
-// Bullet palette by tint id
-const BULLET_TINTS = [
-  { fill: '#fb7185', glow: '#fecdd3' },  // rose
-  { fill: '#a78bfa', glow: '#ddd6fe' },  // violet
-  { fill: '#22d3ee', glow: '#a5f3fc' },  // cyan
-  { fill: '#facc15', glow: '#fef08a' },  // amber
-  { fill: '#4ade80', glow: '#bbf7d0' },  // emerald
-]
+// Bullet colours by tint id: rose (aimed), violet (spiral), cyan (wave), amber (beam)
+const BULLET_TINTS = ['#ff4f78', '#9b6bff', '#1fc8ee', '#ffb21f']
+
+// Storm clouds at dusk. The rain of light in front of it is drawn live.
+const storm = backdrop((g) => {
+  const sky = g.createLinearGradient(0, 0, 0, FIELD_H)
+  sky.addColorStop(0, '#1d0b2e'); sky.addColorStop(0.4, '#120a24'); sky.addColorStop(1, '#070a18')
+  g.fillStyle = sky; g.fillRect(0, 0, FIELD_W, FIELD_H)
+  const next = seeded(12)
+  for (let i = 0; i < 44; i++) {
+    const y = next() * FIELD_H
+    glow(g, next() * FIELD_W, y, 70 + next() * 130, y < 260 ? '#a21d5b' : y < 480 ? '#4c1d95' : '#164e8a', 0.13)
+  }
+  glow(g, FIELD_W / 2, 110, 270, '#f43f7a', 0.22)
+})
+
+const stamp = stamps()
+const disc = (g, x, y, r, fill) => { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill() }
+
+// White heart, coloured rim: the solid part is as wide as what hits you.
+const paintBullet = (color, r) => (g) => {
+  const m = r * 2.6
+  glow(g, m, m, m, color, 0.75)
+  disc(g, m, m, r, color)
+  disc(g, m, m, r * 0.62, '#ffffff')
+}
+
+// The mark that turns behind the boss.
+const SIGIL = 78
+const paintSigil = (g) => {
+  g.translate(SIGIL, SIGIL)
+  g.strokeStyle = '#ff9ec4'
+  g.globalAlpha = 0.5
+  for (const [r, w] of [[75, 1.6], [69, 0.8], [50, 1]]) { g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke() }
+  g.lineWidth = 1
+  for (let k = 0; k < 2; k++) {
+    g.beginPath()
+    for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + k * Math.PI / 3; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * 69, Math.sin(a) * 69) }
+    g.closePath(); g.stroke()
+  }
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2, long = i % 2 ? 60 : 55
+    g.beginPath(); g.moveTo(Math.cos(a) * long, Math.sin(a) * long); g.lineTo(Math.cos(a) * 66, Math.sin(a) * 66); g.stroke()
+  }
+}
+// Eight blades round the boss, and the shell that carries its eye.
+const paintBlades = (g) => {
+  g.translate(40, 40)
+  for (let i = 0; i < 8; i++) {
+    g.rotate(Math.PI / 4)
+    const steel = g.createLinearGradient(0, -38, 0, -12)
+    steel.addColorStop(0, '#ffd3e4'); steel.addColorStop(0.5, '#d9467a'); steel.addColorStop(1, '#5b1040')
+    g.fillStyle = steel
+    g.beginPath(); g.moveTo(0, -38); g.quadraticCurveTo(10, -24, 6, -10); g.lineTo(-6, -10); g.quadraticCurveTo(-3, -24, 0, -38); g.fill()
+  }
+}
+const paintShell = (g) => {
+  const shell = g.createRadialGradient(18, 14, 2, 24, 24, 23)
+  shell.addColorStop(0, '#7b3b78'); shell.addColorStop(0.55, '#3a1646'); shell.addColorStop(1, '#170722')
+  disc(g, 24, 24, 22, shell)
+  g.strokeStyle = '#ff8fb8'; g.lineWidth = 1.6; g.beginPath(); g.arc(24, 24, 22, 0, Math.PI * 2); g.stroke()
+  disc(g, 24, 24, 13.5, '#12040f')
+  const white = g.createRadialGradient(21, 20, 1, 24, 24, 12)
+  white.addColorStop(0, '#ffffff'); white.addColorStop(1, '#ffc2d6')
+  disc(g, 24, 24, 11.5, white)
+}
+// The plane: 34 wide, its hitbox sits at 0,0.
+const paintPlane = (g) => {
+  g.translate(18, 18)
+  const wing = g.createLinearGradient(0, -8, 0, 10)
+  wing.addColorStop(0, '#ffffff'); wing.addColorStop(1, '#8fa3d9')
+  g.fillStyle = wing
+  g.beginPath()
+  g.moveTo(0, -9); g.lineTo(16, 5); g.lineTo(16, 9); g.lineTo(5, 7); g.lineTo(7, 13); g.lineTo(0, 11)
+  g.lineTo(-7, 13); g.lineTo(-5, 7); g.lineTo(-16, 9); g.lineTo(-16, 5); g.closePath(); g.fill()
+  g.fillStyle = '#f59e0b'
+  g.beginPath(); g.moveTo(16, 5); g.lineTo(16, 9); g.lineTo(11, 8); g.lineTo(11, 0.6); g.closePath(); g.fill()
+  g.beginPath(); g.moveTo(-16, 5); g.lineTo(-16, 9); g.lineTo(-11, 8); g.lineTo(-11, 0.6); g.closePath(); g.fill()
+  const hull = g.createLinearGradient(-4, 0, 4, 0)
+  hull.addColorStop(0, '#c7d4ff'); hull.addColorStop(0.5, '#ffffff'); hull.addColorStop(1, '#93a5e0')
+  g.fillStyle = hull
+  g.beginPath(); g.moveTo(0, -17); g.quadraticCurveTo(5, -6, 4, 10); g.lineTo(-4, 10); g.quadraticCurveTo(-5, -6, 0, -17); g.fill()
+  g.fillStyle = '#0ea5e9'
+  g.beginPath(); g.ellipse(0, -7, 2, 4.4, 0, 0, Math.PI * 2); g.fill()
+}
 
 export default function BulletHell() {
   const [difficulty, setDifficulty] = useState(() => savedDifficulty('bullet-hell'))
@@ -141,6 +219,9 @@ export default function BulletHell() {
     grazedIds: new Set(),
     grazeThisFrame: 0,
     scoreAcc: 0,
+    // Only for the eye
+    waveMark: 0,   // frames the "Wave 2" on the field still stands
+    booms: [],     // {x, y, t, size, color}; `wave` for the ring of a bomb
   })
 
   const spawnBullet = (x, y, vx, vy, r = 5, tint = 0) => {
@@ -169,6 +250,8 @@ export default function BulletHell() {
     }
   }
 
+  const boom = (x, y, size, color) => g.current.booms.push({ x, y, t: 0, size, color })
+
   const clearAllEnemyBullets = () => {
     g.current.balive.fill(0)
     g.current.liveBullets = 0
@@ -187,11 +270,12 @@ export default function BulletHell() {
     g.current.boss.hp = Math.max(0, g.current.boss.hp - 80)
     // Invuln + shake
     g.current.invuln = 1500
+    g.current.booms.push({ x: g.current.px, y: g.current.py, t: 0, size: 760, color: '#ffd27a', wave: true })
     setShake(1)
     sfx.boom()
   }
 
-  const start = () => {
+  const clearField = () => {
     const s = g.current
     s.bx.fill(0); s.by.fill(0); s.balive.fill(0)
     s.pbx.fill(0); s.pby.fill(0); s.pbalive.fill(0)
@@ -202,13 +286,19 @@ export default function BulletHell() {
     s.waveT = 0
     s.scoreAcc = 0
     s.grazedIds.clear()
+    s.waveMark = 90; s.booms = []
     setScore(0); setLives(START_LIVES); s.bombs = cfgRef.current.bombCount; s.wave = 1; setBombs(s.bombs); setGraze(0); setWave(1)
+  }
+
+  const start = () => {
+    clearField()
     setStatus('playing')
   }
 
   const backToReady = () => {
     g.current.running = false
-    setScore(0); setLives(START_LIVES); setBombs(cfgRef.current.bombCount); setGraze(0); setWave(1)
+    clearField()
+    draw() // nothing is drawn while the game waits
     setStatus('ready')
   }
 
@@ -298,6 +388,9 @@ export default function BulletHell() {
   const stepFrame = (dt) => {
     const s = g.current
     if (s.invuln > 0) s.invuln = Math.max(0, s.invuln - dt)
+    if (s.waveMark > 0) s.waveMark--
+    for (const m of s.booms) m.t += dt / 600
+    s.booms = s.booms.filter((m) => m.t < 1)
 
     // Player input
     let dx = 0, dy = 0
@@ -340,11 +433,13 @@ export default function BulletHell() {
           s.boss.alive = false
           s.beam.active = false // the beam dies with its boss
           s.scoreAcc += 3000
+          boom(s.boss.x, s.boss.y, 150, '#ff6a9c')
           sfx.boom()
           setTimeout(() => {
             // Respawn boss stronger — next wave
             if (s.boss.alive) return // restarted meanwhile
             s.wave += 1
+            s.waveMark = 90
             setWave(s.wave)
             const hp = 400 + s.wave * 200
             s.boss = { x: FIELD_W / 2, y: 120, hp, hpMax: hp, spinPhase: 0, pattern: 'spiral', patternT: 0, alive: true, _lastFire: 0 }
@@ -372,6 +467,7 @@ export default function BulletHell() {
         // HIT!
         s.balive[i] = 0
         s.invuln = 2000
+        boom(s.px, s.py, 90, '#7dd3fc')
         sfx.hit()
         setLives((n) => {
           const nn = n - 1
@@ -399,6 +495,7 @@ export default function BulletHell() {
       const inBeam = Math.abs(s.px - bx) < s.beam.w / 2 && s.py > s.boss.y
       if (inBeam) {
         s.invuln = 2000
+        boom(s.px, s.py, 90, '#7dd3fc')
         sfx.hit()
         setLives((n) => {
           const nn = n - 1
@@ -413,159 +510,121 @@ export default function BulletHell() {
     s.waveT += dt
   }
 
-  // Draw — canvas 2D. Bullets get shadow blur for glow, capped when
-  // we're overloaded so we stay above 45 fps.
   const draw = () => {
     const cvs = canvasRef.current
     if (!cvs) return
     const ctx = cvs.getContext('2d')
-    ctx.fillStyle = '#050510'
-    ctx.fillRect(0, 0, FIELD_W, FIELD_H)
-
     const s = g.current
+    const now = performance.now()
+    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-    // Starfield backdrop
-    const t = performance.now() * 0.02
-    ctx.fillStyle = '#1a1a2e'
-    for (let i = 0; i < 40; i++) {
-      const sx = ((i * 97) % FIELD_W) + Math.sin(t * 0.001 + i) * 5
-      const sy = ((t * 0.3 + i * 51) % FIELD_H)
-      ctx.globalAlpha = 0.3 + (i % 3) * 0.2
-      ctx.fillRect(sx, sy, 1.5, 1.5)
+    storm(ctx, FIELD_W, FIELD_H)
+
+    // Rain of light, three depths. Quiet, so that it never looks like a bullet.
+    const t = calm ? 0 : now * 0.03
+    ctx.fillStyle = '#c4b5fd'
+    for (let i = 0; i < 48; i++) {
+      const deep = 1 + (i % 3)
+      ctx.globalAlpha = 0.05 + deep * 0.045
+      ctx.fillRect((i * 97) % FIELD_W, (t * deep + i * 151) % (FIELD_H + 40) - 40, 1, 8 * deep)
     }
     ctx.globalAlpha = 1
 
     // Beam
     if (s.beam.active && s.boss.alive) {
-      const grad = ctx.createLinearGradient(s.beam.x - s.beam.w / 2, 0, s.beam.x + s.beam.w / 2, 0)
-      grad.addColorStop(0, '#f43f5e00')
-      grad.addColorStop(0.5, '#f43f5eaa')
-      grad.addColorStop(1, '#f43f5e00')
+      const left = s.beam.x - s.beam.w / 2
+      const grad = ctx.createLinearGradient(left, 0, left + s.beam.w, 0)
+      grad.addColorStop(0, '#ff2d6400'); grad.addColorStop(0.08, '#ff2d6499'); grad.addColorStop(0.35, '#ff7aa6cc')
+      grad.addColorStop(0.5, '#ffffffee')
+      grad.addColorStop(0.65, '#ff7aa6cc'); grad.addColorStop(0.92, '#ff2d6499'); grad.addColorStop(1, '#ff2d6400')
       ctx.fillStyle = grad
-      ctx.fillRect(s.beam.x - s.beam.w / 2, s.boss.y + 10, s.beam.w, FIELD_H)
+      ctx.fillRect(left, s.boss.y + 10, s.beam.w, FIELD_H)
     }
 
-    // Boss (SVG-like saucer, drawn manually)
     if (s.boss.alive) {
-      ctx.save()
-      ctx.translate(s.boss.x, s.boss.y)
-      // Halo
-      ctx.shadowColor = '#a855f7'
-      ctx.shadowBlur = 20
-      ctx.fillStyle = '#1e293b'
-      ctx.beginPath(); ctx.ellipse(0, 8, 42, 12, 0, 0, Math.PI * 2); ctx.fill()
-      // Body
-      ctx.shadowBlur = 15
-      ctx.fillStyle = '#8b5cf6'
-      ctx.beginPath(); ctx.ellipse(0, 0, 30, 16, 0, 0, Math.PI * 2); ctx.fill()
-      // Dome
-      ctx.fillStyle = '#e0e7ff'
-      ctx.beginPath(); ctx.ellipse(0, -6, 12, 8, 0, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#a5b4fc'
-      ctx.beginPath(); ctx.ellipse(-3, -8, 4, 3, 0, 0, Math.PI * 2); ctx.fill()
-      // Rotating rings
-      ctx.shadowBlur = 0
-      ctx.strokeStyle = '#f0abfc'
-      ctx.lineWidth = 1.5
-      for (let a = 0; a < 4; a++) {
-        const ang = s.boss.spinPhase * 2 + (Math.PI / 2) * a
-        ctx.beginPath()
-        ctx.arc(0, 0, 34, ang, ang + 0.6)
-        ctx.stroke()
+      const { x, y, spinPhase } = s.boss
+      const turned = (angle, key, half, paint) => {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(angle)
+        stamp(ctx, key, -half, -half, half * 2, half * 2, paint)
+        ctx.restore()
       }
-      ctx.restore()
+      glow(ctx, x, y, 105, '#ff3d7f', 0.45)
+      turned(spinPhase * 0.5, 'sigil', SIGIL, paintSigil)
+      turned(-spinPhase * 1.6, 'blades', 40, paintBlades)
+      stamp(ctx, 'shell', x - 24, y - 24, 48, 48, paintShell)
+      // It looks at you.
+      const look = Math.atan2(s.py - y, s.px - x)
+      const ex = x + Math.cos(look) * 4.5, ey = y + Math.sin(look) * 4.5
+      disc(ctx, ex, ey, 5.6, '#e11d62')
+      disc(ctx, ex, ey, 2.8, '#1a0410')
+      disc(ctx, ex - 1.6, ey - 1.8, 1.2, '#ffffff')
 
-      // Boss HP bar
-      const hpFrac = Math.max(0, s.boss.hp / s.boss.hpMax)
-      ctx.fillStyle = 'rgba(255,255,255,0.15)'
-      ctx.fillRect(20, 20, FIELD_W - 40, 6)
-      ctx.fillStyle = '#f43f5e'
-      ctx.fillRect(20, 20, (FIELD_W - 40) * hpFrac, 6)
+      // What is left of the boss
+      const wide = FIELD_W - 40
+      ctx.fillStyle = 'rgba(8,4,16,0.6)'
+      ctx.beginPath(); ctx.roundRect(19, 17, wide + 2, 9, 4.5); ctx.fill()
+      const life = wide * Math.max(0, s.boss.hp / s.boss.hpMax)
+      if (life > 1) {
+        const bar = ctx.createLinearGradient(20, 0, FIELD_W - 20, 0)
+        bar.addColorStop(0, '#ffb21f'); bar.addColorStop(1, '#ff3d7f')
+        ctx.fillStyle = bar
+        ctx.beginPath(); ctx.roundRect(20, 18, life, 7, 3.5); ctx.fill()
+      }
     }
 
-    // Player bullets
-    ctx.shadowColor = '#a5f3fc'
-    ctx.shadowBlur = 10
-    ctx.fillStyle = '#67e8f9'
+    // Player bullets: seen, but behind everything that can hit you.
     for (let i = 0; i < s.pbx.length; i++) {
       if (!s.pbalive[i]) continue
-      ctx.fillRect(s.pbx[i] - 1.5, s.pby[i] - 6, 3, 10)
+      stamp(ctx, 'shot', s.pbx[i] - 6, s.pby[i] - 12, 12, 22, (c) => {
+        glow(c, 6, 11, 11, '#38bdf8', 0.5)
+        c.fillStyle = '#bae6fd'
+        c.beginPath(); c.roundRect(4.6, 4, 2.8, 13, 1.4); c.fill()
+      })
     }
+
+    for (const m of s.booms) {
+      if (!m.wave) { burst(ctx, m.x, m.y, m.t, m.size, m.color, 16); continue }
+      ctx.strokeStyle = m.color
+      for (const [wide, seen] of [[60, 0.12], [26, 0.25], [5, 0.9]]) {
+        ctx.globalAlpha = seen * (1 - m.t)
+        ctx.lineWidth = wide
+        ctx.beginPath(); ctx.arc(m.x, m.y, m.size * (1 - (1 - m.t) ** 2), 0, Math.PI * 2); ctx.stroke()
+      }
+      ctx.globalAlpha = 1
+    }
+
+    // The plane. It blinks while nothing can hit it.
+    const blink = s.invuln > 0 && (calm || Math.floor(now / 60) % 2 === 0)
+    ctx.globalAlpha = blink ? 0.4 : 1
+    glow(ctx, s.px, s.py + 14, calm ? 11 : 10 + Math.sin(now * 0.05) * 2, '#ffb347', 0.9)
+    stamp(ctx, 'plane', s.px - 18, s.py - 18, 36, 36, paintPlane)
+    ctx.globalAlpha = 1
 
     // Enemy bullets
-    const useBlur = s.liveBullets < 400 // drop glow at high load
-    ctx.shadowBlur = useBlur ? 6 : 0
     for (let i = 0; i < MAX_BULLETS; i++) {
       if (!s.balive[i]) continue
-      const tint = BULLET_TINTS[s.btint[i]] || BULLET_TINTS[0]
-      ctx.shadowColor = tint.glow
-      ctx.fillStyle = tint.fill
-      const r = s.br[i]
-      ctx.beginPath()
-      ctx.arc(s.bx[i], s.by[i], r, 0, Math.PI * 2)
-      ctx.fill()
-      // Highlight
-      if (useBlur) {
-        ctx.fillStyle = tint.glow
-        ctx.beginPath()
-        ctx.arc(s.bx[i] - r * 0.3, s.by[i] - r * 0.3, r * 0.4, 0, Math.PI * 2)
-        ctx.fill()
-      }
+      const r = s.br[i], color = BULLET_TINTS[s.btint[i]], half = r * 2.6
+      stamp(ctx, color + r, s.bx[i] - half, s.by[i] - half, half * 2, half * 2, paintBullet(color, r))
     }
-    ctx.shadowBlur = 0
 
-    // Player (SVG-plane style drawn with paths)
-    const flash = s.invuln > 0 && Math.floor(performance.now() / 60) % 2 === 0
-    ctx.save()
-    ctx.translate(s.px, s.py)
-    ctx.globalAlpha = flash ? 0.35 : 1
-
-    // Wings
-    ctx.fillStyle = '#e0e7ff'
-    ctx.beginPath()
-    ctx.moveTo(-14, 4)
-    ctx.lineTo(-4, -8)
-    ctx.lineTo(4, -8)
-    ctx.lineTo(14, 4)
-    ctx.lineTo(6, 6)
-    ctx.lineTo(-6, 6)
-    ctx.closePath()
-    ctx.fill()
-    // Body / cockpit
-    ctx.fillStyle = '#818cf8'
-    ctx.beginPath()
-    ctx.ellipse(0, -2, 4, 10, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.fillStyle = '#38bdf8'
-    ctx.beginPath()
-    ctx.ellipse(0, -6, 2.5, 4, 0, 0, Math.PI * 2)
-    ctx.fill()
-    // Engine thrust
-    ctx.fillStyle = '#fef3c7'
-    ctx.beginPath()
-    ctx.moveTo(-3, 8)
-    ctx.lineTo(0, 14 + Math.sin(performance.now() * 0.05) * 2)
-    ctx.lineTo(3, 8)
-    ctx.closePath()
-    ctx.fill()
-
-    // Hitbox indicator when focused
+    // What counts, while you focus: the hitbox, and the reach of a graze.
     if (s.keys.has('shift') || s.touch.focus) {
-      ctx.strokeStyle = '#f43f5e'
+      ctx.strokeStyle = 'rgba(253,224,132,0.6)'
       ctx.lineWidth = 1
-      ctx.beginPath()
-      ctx.arc(0, 0, cfgRef.current.hitboxR + 1, 0, Math.PI * 2)
-      ctx.stroke()
-      ctx.strokeStyle = '#fca5a5'
-      ctx.lineWidth = 0.5
-      ctx.beginPath()
-      ctx.arc(0, 0, GRAZE_R, 0, Math.PI * 2)
-      ctx.stroke()
+      ctx.beginPath(); ctx.arc(s.px, s.py, GRAZE_R, 0, Math.PI * 2); ctx.stroke()
+      disc(ctx, s.px, s.py, cfgRef.current.hitboxR + 1.4, '#e11d48')
+      disc(ctx, s.px, s.py, cfgRef.current.hitboxR, '#ffffff')
     }
 
-    ctx.restore()
-    ctx.globalAlpha = 1
+    if (s.waveMark > 0) {
+      ctx.globalAlpha = Math.min(1, s.waveMark / 20)
+      say(ctx, `Wave ${s.wave}`, FIELD_W / 2, FIELD_H * 0.42, '#ffd9a0', 38, 800)
+      ctx.globalAlpha = 1
+    }
   }
+
+  // The loop below only draws while you play; a new size has to be painted too.
+  useEffect(() => sharpCanvas(canvasRef.current, FIELD_W, FIELD_H, draw), []) // eslint-disable-line
 
   // rAF driver
   useEffect(() => {
@@ -615,41 +674,34 @@ export default function BulletHell() {
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up) }
   }, [status]) // eslint-disable-line
 
-  // Touch — big invisible zone in the center; drag to steer.
+  // Touch — drag anywhere on the stage; the plane goes where the finger is.
   useEffect(() => {
     const el = wrapRef.current
-    if (!el) return
     const s = g.current
-    const anchor = { x: 0, y: 0 }
+    const steer = (e) => {
+      // Of the fingers, the one on the stage: the other may hold Focus.
+      const p = e.targetTouches[0]
+      const rect = canvasRef.current.getBoundingClientRect()
+      s.px = Math.max(12, Math.min(FIELD_W - 12, ((p.clientX - rect.left) / rect.width) * FIELD_W))
+      s.py = Math.max(20, Math.min(FIELD_H - 20, ((p.clientY - rect.top) / rect.height) * FIELD_H))
+    }
     const onDown = (e) => {
-      if (e.target.closest('button')) return // FOCUS and BOMB sit inside this area
-      const p = e.touches ? e.touches[0] : e
-      const rect = el.getBoundingClientRect()
-      anchor.x = p.clientX; anchor.y = p.clientY
-      const cx = ((p.clientX - rect.left) / rect.width) * FIELD_W
-      const cy = ((p.clientY - rect.top) / rect.height) * FIELD_H
-      // Direct move on touch — snap player toward touch point
+      if (status !== 'playing') return
       s.touch.active = true
       s.touch.dx = 0; s.touch.dy = 0
-      s.px = cx; s.py = cy
+      steer(e)
     }
-    const onMove = (e) => {
-      if (!s.touch.active) return
-      const p = e.touches ? e.touches[0] : e
-      const rect = el.getBoundingClientRect()
-      const cx = ((p.clientX - rect.left) / rect.width) * FIELD_W
-      const cy = ((p.clientY - rect.top) / rect.height) * FIELD_H
-      s.px = Math.max(12, Math.min(FIELD_W - 12, cx))
-      s.py = Math.max(20, Math.min(FIELD_H - 20, cy))
-    }
+    const onMove = (e) => { if (s.touch.active && status === 'playing') steer(e) }
     const onUp = () => { s.touch.active = false }
     el.addEventListener('touchstart', onDown, { passive: true })
     el.addEventListener('touchmove', onMove, { passive: true })
     el.addEventListener('touchend', onUp)
+    el.addEventListener('touchcancel', onUp)
     return () => {
       el.removeEventListener('touchstart', onDown)
       el.removeEventListener('touchmove', onMove)
       el.removeEventListener('touchend', onUp)
+      el.removeEventListener('touchcancel', onUp)
     }
   }, [status])
 
@@ -708,40 +760,23 @@ export default function BulletHell() {
         { key: 'Space',   label: 'Fire' },
         { key: 'Shift',   label: 'Focus' },
         { key: 'X',       label: 'Bomb' },
+        { key: 'P',       label: 'Pause' },
       ]}
       overlay={overlay}
-    >
-      <div
-        ref={wrapRef}
-        style={shakeStyle}
-        className="relative w-full mx-auto max-w-[520px] transition-transform touch-none select-none"
-      >
-        <canvas
-          ref={canvasRef}
-          width={FIELD_W}
-          height={FIELD_H}
-          className="block w-full h-auto bg-bg"
-          style={{ imageRendering: 'auto' }}
-        />
-        {/* Mobile controls — focus + bomb */}
-        <div className="absolute bottom-2 right-2 z-10 flex flex-col gap-2">
-          <button
-            type="button"
-            onPointerDown={() => { g.current.touch.focus = true }}
-            onPointerUp={() => { g.current.touch.focus = false }}
-            onPointerLeave={() => { g.current.touch.focus = false }}
-            className="w-14 h-14 rounded-full bg-rose-500/80 backdrop-blur border border-rose-300/40 text-ink-1 font-bold text-xs shadow-lg active:scale-95"
-          >
-            FOCUS
-          </button>
-          <button
-            type="button"
-            onPointerDown={() => bomb()}
-            className="w-14 h-14 rounded-full bg-amber-500/80 backdrop-blur border border-amber-300/40 text-ink-1 font-bold text-xs shadow-lg active:scale-95"
-          >
-            BOMB
-          </button>
+      mobile={(
+        // No arrows here, the finger steers: the two buttons take the whole row.
+        <div className="contents [&_.touch-dirs]:hidden [&_.touch-pad]:grid-cols-1">
+          <TouchPad
+            actions={[
+              { label: 'Focus', icon: ScanEye, onHold: (on) => { g.current.touch.focus = on } },
+              { label: 'Bomb', icon: Bomb, tone: 'rare', onPress: bomb },
+            ]}
+          />
         </div>
+      )}
+    >
+      <div ref={wrapRef} className="stage-board touch-none select-none">
+        <canvas ref={canvasRef} className="transition-transform" style={{ ...fitBoard(FIELD_W, FIELD_H), ...shakeStyle }} />
       </div>
     </GameShell>
   )
