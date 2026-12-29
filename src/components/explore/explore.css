@@ -57,3 +57,11 @@
 .land-up { transform-box: fill-box; transform-origin: center; animation: land-up 700ms cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes land-up { from { transform: scale(0.9); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .land-up { animation: none; } }
+
+/* Quotes: words arrive one after another; read aloud, they light up as they are
+   said. --i: which word it is. */
+.quote-word { transition: opacity 260ms ease-out; animation: quote-word 700ms calc(var(--i) * 45ms) cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes quote-word { from { opacity: 0.12; } }
+.quote-said .quote-word { opacity: 0.32; animation: none; }
+.quote-said .quote-word[data-said] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .quote-word { animation: none; transition: none; } }
