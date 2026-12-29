@@ -41,6 +41,7 @@ import { clone as cloneWithBones } from 'three/examples/jsm/utils/SkeletonUtils.
 import Born from './Born'
 import { LAMPS, LENS, fit, from, giveSurface, softBox, stand, standUp } from './meshFrame'
 import { STUDIO, paintStudio } from './studioBackdrop'
+import { resolveGlbUrl } from './meshUrl'
 import { SimplifyModifier } from 'three/examples/jsm/modifiers/SimplifyModifier.js'
 
 // ── public option lists (also imported by the parent panel) ──────────
@@ -125,19 +126,22 @@ function makeMaterial(mode) {
 // ── GltfModel ────────────────────────────────────────────────────────
 // Loads the GLB, clones it (drei caches globally), auto-frames it, then
 // applies the chosen material + optional decimation + wireframe overlay.
-// resolveGlbUrl — handles both legacy Cloudinary URLs (full http/https)
-// and the new BE-served BLOB endpoint (`/api/mesh/file/:jobId`). drei's
-// useGLTF won't follow a relative URL, so we prepend VITE_BE_URL when
-// the path looks like a BE route. Anything else (data: URIs, blob: URLs
-// from Visualize's local file path) passes through unchanged.
-export function resolveGlbUrl(url) {
-  if (!url) return url
-  if (/^(https?:|data:|blob:)/i.test(url)) return url
-  if (url.startsWith('/')) {
-    const beBase = import.meta.env.VITE_BE_URL || ''
-    return `${beBase}${url}`
-  }
-  return url
+// drei keeps every file it ever read. One that no viewer shows any more is let
+// go, a moment later: React may take a viewer away and put it straight back.
+const viewers = new Map() // url -> how many viewers show it
+function useReleased(url) {
+  useEffect(() => {
+    if (!url) return undefined
+    viewers.set(url, (viewers.get(url) || 0) + 1)
+    return () => {
+      viewers.set(url, viewers.get(url) - 1)
+      setTimeout(() => {
+        if (viewers.get(url)) return
+        viewers.delete(url)
+        useGLTF.clear(url)
+      }, 1000)
+    }
+  }, [url])
 }
 
 // SceneBoundary — a model or HDRI that can't load must not take the page
@@ -427,6 +431,7 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
     onFail?.(glbUrl)
   }
   const loadState = load.url === glbUrl ? load.state : 'loading'
+  useReleased(resolveGlbUrl(glbUrl))
 
   // Imperative API exposed to the parent.
   useImperativeHandle(ref, () => ({
@@ -517,6 +522,7 @@ const MeshViewerCanvas = forwardRef(function MeshViewerCanvas({
       camera={{ position: [1.6, 0.6, 3.1], fov: LENS }}
       dpr={[1, 2]}
       gl={{ preserveDrawingBuffer: true, antialias: true }}
+      resize={{ offsetSize: true }} // its real size, also while a dialog around it still grows
       className={className}
     >
       <Suspense fallback={null}>

@@ -32,6 +32,22 @@ export function giveSurface(root) {
   return root
 }
 
+// Where the form reads at once: a little from the side, unless it shows clearly
+// more of itself from further round. A fox does, and so do people in a row.
+function best(points) {
+  const shows = (turn) => {
+    const c = Math.cos(rad(turn)), s = Math.sin(rad(turn))
+    const cells = new Set()
+    for (let i = 0; i < points.length; i += 3) {
+      cells.add(Math.round((points[i] * c - points[i + 2] * s) * 16) * 100 + Math.round(points[i + 1] * 16))
+    }
+    return cells.size
+  }
+  const least = shows(28) * 1.12
+  const turn = [-52, 52].map((t) => [shows(t), t]).sort((a, b) => b[0] - a[0])[0]
+  return from(turn[0] > least ? turn[1] : 28, 9)
+}
+
 // Puts `root` upright into a group whose middle is the origin.
 //   holder  the group for the scene
 //   root    what to export: the model as it stands
@@ -73,13 +89,12 @@ export function stand(root, turn = 0) {
     holder, root: up, points,
     floor: (-size.y / 2) * scale,
     reach: Math.hypot(size.x, size.z) / 2 * scale,
-    // Something long and narrow says more from its side than from its face.
-    front: size.z > size.x * 1.25 ? from(-52, 9) : from(28, 9),
+    front: best(points),
   }
 }
 
 // How far away the camera has to be, looking along `way`, for the model to fill
-// the picture; and how far it moves up or down so the model sits in the middle.
+// the picture; and where it looks for the model to sit in the middle.
 export function fit(points, way, aspect, { high = HIGH, wide = WIDE, round = true } = {}) {
   const tan = Math.tan(rad(LENS) / 2)
   const right = new THREE.Vector3(0, 1, 0).cross(way)
@@ -100,32 +115,37 @@ export function fit(points, way, aspect, { high = HIGH, wide = WIDE, round = tru
     }
     views.push(list)
   }
-  const spread = (list, far, lift) => {
+  const spread = (list, far, shift, lift) => {
     let l = Infinity, r = -Infinity, b = Infinity, t = -Infinity
     for (let i = 0; i < list.length; i += 3) {
       const d = Math.max(0.05, far - list[i + 2]) * tan
-      const x = list[i] / d / aspect, y = (list[i + 1] - lift) / d
+      const x = (list[i] - shift) / d / aspect, y = (list[i + 1] - lift) / d
       if (x < l) l = x
       if (x > r) r = x
       if (y < b) b = y
       if (y > t) t = y
     }
-    return { wide: (r - l) / 2, high: (t - b) / 2, middle: (t + b) / 2 }
+    return { l, r, wide: (r - l) / 2, high: (t - b) / 2, across: (r + l) / 2, middle: (t + b) / 2 }
   }
 
   let near = 1, far = 40
   for (let n = 0; n < 18; n++) {
     const mid = (near + far) / 2
-    const big = views.some((list, k) => {
-      const s = spread(list, mid, 0)
-      return k ? s.high > ROUND_HIGH || s.wide > ROUND_WIDE : s.high > high || s.wide > wide
+    const start = spread(views[0], mid, 0, 0)
+    const big = start.high > high || start.wide > wide || views.some((list, k) => {
+      const s = k ? spread(list, mid, 0, 0) : start
+      return s.high > ROUND_HIGH || Math.max(s.r - start.across, start.across - s.l) > ROUND_WIDE
     })
     if (big) near = mid
     else far = mid
   }
-  let lift = 0
-  for (let n = 0; n < 3; n++) lift += spread(views[0], far, lift).middle * far * tan
-  return { far, target: up.multiplyScalar(lift) }
+  let shift = 0, lift = 0
+  for (let n = 0; n < 3; n++) {
+    const s = spread(views[0], far, shift, lift)
+    shift += s.across * far * tan * aspect
+    lift += s.middle * far * tan
+  }
+  return { far, target: up.multiplyScalar(lift).add(right.multiplyScalar(shift)) }
 }
 
 // Soft light from all sides without a file from the net.
