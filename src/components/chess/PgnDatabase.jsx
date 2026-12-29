@@ -10,7 +10,9 @@
 
 import { useState } from 'react'
 import { Modal, Input, message } from 'antd'
+import { Upload } from 'lucide-react'
 import { Chess } from 'chess.js'
+import { Button } from '../ui'
 import { chessBulkSaveGames } from '../../api/ai'
 
 // Split a PGN blob into individual games. Standard PGN: each game starts
@@ -47,17 +49,11 @@ export function readTags(pgn) {
   }
 }
 
-const RESULT_TONE = {
-  '1-0':    'text-accent bg-accent/15 border-accent/40',
-  '0-1':    'text-accent-cyan bg-accent-cyan/15 border-accent-cyan/40',
-  '1/2-1/2':'text-ink-2 bg-surface-2/40 border-line-strong',
-  '*':      'text-violet-300 bg-violet-500/15 border-violet-500/40',
-}
-
 export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
   // Pending multi-game blob — opens the picker when set.
   const [games, setGames] = useState([])
   const [open, setOpen] = useState(false)
+  const [toast, toastHolder] = message.useMessage()
   const [error, setError] = useState('')
   // Bulk-save modal state — separate from the per-game picker.
   const [bulkOpen, setBulkOpen] = useState(false)
@@ -103,7 +99,7 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
   // is recognisable in the saved-games list ("White vs Black · Event · Date").
   const commitBulkSave = async () => {
     const collection = (bulkName || '').trim()
-    if (!collection) { message.warning('Pick a collection name'); return }
+    if (!collection) { toast.warning('Pick a collection name'); return }
     setBulkSaving(true)
     try {
       const rows = games.map(pgn => {
@@ -129,9 +125,9 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
       })
       const { data, error: err } = await chessBulkSaveGames(rows, collection)
       if (err) {
-        message.error(`Save failed: ${err}`)
+        toast.error(`Save failed: ${err}`)
       } else {
-        message.success(`Saved ${data?.saved ?? rows.length} games to "${collection}"`)
+        toast.success(`Saved ${data?.saved ?? rows.length} games to "${collection}"`)
         setBulkOpen(false)
         setOpen(false)
         onSavedCollection?.(collection)
@@ -143,67 +139,57 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
 
   return (
     <>
-      <div className="glass-surface rounded-2xl p-3 space-y-2">
-        <label className="text-[10px] uppercase tracking-wider text-ink-3 block">Upload PGN file</label>
+      <div>
+        <p className="mb-1.5 text-[13px] font-semibold text-ink-1">A PGN file</p>
         <label
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => { e.preventDefault(); handleFile(e.dataTransfer.files?.[0]) }}
-          className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg border-2 border-dashed border-line-strong hover:border-accent/60 hover:bg-accent/5 transition-colors cursor-pointer text-xs text-ink-2 hover:text-accent">
-          <span className="text-base">📁</span>
-          <span>Drop or pick a <span className="font-mono">.pgn</span> file</span>
+          className="flex min-h-[56px] cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line-strong px-3 text-[13px] text-ink-2 transition-colors focus-within:border-accent hover:border-accent/60 hover:bg-accent/5 hover:text-ink-1">
+          <Upload size={16} aria-hidden />
+          <span>Drop a file here or choose one. It may hold many games.</span>
           <input type="file" accept=".pgn,.txt,text/plain,application/x-chess-pgn"
-            className="hidden"
+            className="sr-only"
             onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = '' }} />
         </label>
         {error && (
-          <p className="text-[10px] text-accent-rose font-mono">{error}</p>
+          <p role="alert" className="mt-1.5 text-[12.5px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">{error}</p>
         )}
-        <p className="text-[10px] text-ink-3 leading-snug">
-          Single-game and multi-game PGN files supported. Multi-game files
-          open a picker so you can choose which game to load.
-        </p>
       </div>
+      {toastHolder}
 
       <Modal
         open={open}
         onCancel={() => setOpen(false)}
         footer={null}
-        title={`Pick a game — ${games.length} found`}
+        title={`Choose a game, ${games.length} found`}
         width={640}
       >
         {games.length > 1 && (
-          <div className="mb-3 flex items-center justify-between gap-2 px-2 py-2 rounded-lg border border-accent-emerald/30 bg-accent-emerald/5">
-            <span className="text-xs text-accent-emerald/90">
-              💾 Save all {games.length} games into a single collection?
-            </span>
-            <button
-              onClick={openBulkSave}
-              className="text-[11px] font-semibold px-2.5 py-1 rounded border border-accent-emerald/60 hover:border-accent-emerald bg-accent-emerald/15 hover:bg-accent-emerald/25 text-accent-emerald transition-colors">
-              Save all to collection
-            </button>
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2/50 px-3 py-2">
+            <span className="text-[13px] text-ink-1">Keep all {games.length} games together in Saved?</span>
+            <Button variant="success" onClick={openBulkSave}>Save all</Button>
           </div>
         )}
-        <ul className="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1">
+        <ul data-lenis-prevent className="space-y-1.5 max-h-[60vh] overflow-y-auto pr-1">
           {games.map((pgn, i) => {
             const t = readTags(pgn)
             return (
               <li key={i}>
                 <button
+                  type="button"
                   onClick={() => pick(i)}
-                  className="w-full text-left rounded-lg border border-line hover:border-accent/60 bg-surface-1/40 hover:bg-surface-1/80 p-2.5 transition-colors group">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-xs font-semibold text-ink-1 truncate">
-                      {t.white}{t.whiteElo && <span className="text-accent/80 ml-1">({t.whiteElo})</span>}
-                      <span className="text-ink-3 mx-1.5">vs</span>
-                      {t.black}{t.blackElo && <span className="text-accent-cyan/80 ml-1">({t.blackElo})</span>}
+                  className="w-full rounded-xl border border-line bg-surface-1/40 p-3 text-left transition-colors hover:border-accent/60 hover:bg-surface-2/60">
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate text-[13px] font-semibold text-ink-1">
+                      {t.white}{t.whiteElo && ` (${t.whiteElo})`}
+                      <span className="mx-1.5 font-normal text-ink-2">against</span>
+                      {t.black}{t.blackElo && ` (${t.blackElo})`}
                     </span>
-                    <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded border ${RESULT_TONE[t.result] || RESULT_TONE['*']}`}>
-                      {t.result === '1/2-1/2' ? '½-½' : t.result}
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-ink-3 font-mono truncate">
-                    {[t.event, t.site, t.date, t.eco].filter(Boolean).join(' · ')}
-                  </p>
+                    <span className="shrink-0 font-mono text-[12px] font-semibold text-ink-1">{t.result === '1/2-1/2' ? '½–½' : t.result}</span>
+                  </span>
+                  <span className="mt-0.5 block truncate text-[12px] text-ink-2">
+                    {[t.event, t.site, t.date, t.eco].filter(Boolean).join(', ')}
+                  </span>
                 </button>
               </li>
             )
@@ -218,13 +204,12 @@ export default function PgnDatabaseLoader({ onLoad, onSavedCollection }) {
         okText={bulkSaving ? 'Saving…' : `Save ${games.length} games`}
         confirmLoading={bulkSaving}
         cancelButtonProps={{ disabled: bulkSaving }}
-        title="📁 Save all games to collection"
+        title="Save all games"
         width={460}
         centered
       >
         <p className="text-xs text-ink-2 mb-2">
-          Pick a collection name. All {games.length} games from this PGN will
-          be filed under it in your saved-games library.
+          Give the collection a name. All {games.length} games go into it.
         </p>
         <Input
           autoFocus
