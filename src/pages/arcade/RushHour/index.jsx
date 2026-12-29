@@ -94,7 +94,7 @@ export default function RushHour() {
         />
       </div>
       <PuzzleBar game={game} status={status} onHint={onHint} onSolution={onSolution}>
-        {won && !game.revealed && <p className="puzzle-won -mt-3 mb-3 text-center text-sm text-ink-3">{game.moves <= fewest ? 'That is the fewest possible.' : `It can be done in ${fewest}.`}</p>}
+        {won && !game.revealed && <p className="puzzle-won mb-3 text-center text-sm text-ink-3">{game.moves <= fewest ? 'That is the fewest possible.' : `It can be done in ${fewest}.`}</p>}
       </PuzzleBar>
     </GameShell>
   )

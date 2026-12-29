@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
-import { Draw, Result } from '../redesign/motion'
+import { Draw } from '../redesign/motion'
 import { Dialog, FilterChips, FriendlyError, Notice, SearchField, Stage, StageWait, dialogPicture, dialogTitle } from '../science/ModuleShell'
 import Tile from './Tile'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'

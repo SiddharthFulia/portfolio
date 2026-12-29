@@ -11,8 +11,10 @@
 // (default) or while in view.
 // `frame` ({ poster, clip }, each [left, top, width] in percent of the picture)
 // brings one part close; give the box the picture's own proportions then.
-// If the manifest or slug is missing it falls back to a typographic tile,
-// so pages stay presentable before the capture script has ever run.
+// `small` takes the little file when the manifest has one (`thumb`).
+// If the manifest or slug is missing it falls back to a typographic tile
+// (or to `fallback`), so pages stay presentable before the capture script has
+// ever run.
 import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import { useSiteTheme } from "../theme";
@@ -62,7 +64,7 @@ function FallbackTile({ title, className }) {
 
 const closeUp = (f) => f && { left: `${(-100 * f[0]) / f[2]}%`, top: `${(-100 * f[1]) / f[2]}%`, width: `${1e4 / f[2]}%`, height: `${1e4 / f[2]}%`, maxWidth: "none" };
 
-export default function MediaPoster({ slug, alt = "", title, className = "", play = "hover", frame }) {
+export default function MediaPoster({ slug, alt = "", title, className = "", play = "hover", frame, small = false, fallback }) {
   const theme = useSiteTheme();
   const reduce = useReducedMotion();
   const { entry, ready } = useMediaEntry(slug);
@@ -72,11 +74,13 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
 
   // Prefer the theme-matched poster, fall back to dark when the manifest has
   // no light capture. If the light file 404s anyway (manifest ahead of the
-  // files on disk), onError swaps to dark — same box, no layout shift.
-  const [brokenSrc, setBrokenSrc] = useState(null);
-  const themed = entry?.poster?.[theme] ?? entry?.poster?.dark;
-  const dark = entry?.poster?.dark;
-  const poster = themed === brokenSrc && dark !== brokenSrc ? dark : themed;
+  // files on disk), onError swaps to dark — same box, no layout shift — and
+  // then to the tile.
+  const [broken, setBroken] = useState([]);
+  const files = (small && entry?.thumb) || entry?.poster;
+  const themed = files?.[theme] ?? files?.dark;
+  const dark = files?.dark;
+  const poster = [themed, dark].find((src) => src && !broken.includes(src));
   const video = entry?.video;
   const label = title ?? entry?.title ?? slug;
 
@@ -100,7 +104,7 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
     }
   }, [active]);
 
-  if (ready && !poster) return <FallbackTile title={label} className={className} />;
+  if (ready && !poster) return fallback ?? <FallbackTile title={label} className={className} />;
 
   const hoverProps =
     play === "hover" && video && !reduce
@@ -115,7 +119,7 @@ export default function MediaPoster({ slug, alt = "", title, className = "", pla
           alt={alt || label}
           loading="lazy"
           decoding="async"
-          onError={() => setBrokenSrc(poster)}
+          onError={() => setBroken((b) => [...b, poster])}
           className="absolute inset-0 h-full w-full object-cover"
           style={closeUp(frame?.poster)}
         />

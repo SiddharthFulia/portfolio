@@ -146,7 +146,7 @@ const SatelliteViewer = () => {
   }, [fetchISSTick, fetchPeople])
 
   const catalogue = useAutoLoad({
-    key: asked, id: (sat) => sat.satelliteId, gap: 800, endless: true,
+    key: asked, id: (sat) => sat.satelliteId, gap: 800,
     load: async ({ page, signal }) => {
       const params = { search: catalogueTerm(asked), page_size: PAGE }
       const { data, error: err } = await fetchTLE(page > 1 ? { ...params, page } : params, { signal })

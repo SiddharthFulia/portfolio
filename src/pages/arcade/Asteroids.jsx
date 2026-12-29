@@ -13,7 +13,9 @@
 // vector primitives to keep the classic vector-arcade feel.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { Crosshair, Rocket, Sparkles } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import TouchPad from '../../components/arcade/TouchPad'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -484,31 +486,12 @@ export default function Asteroids() {
       }
       ctx.globalAlpha = 1
 
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'
-      ctx.font = '13px system-ui'; ctx.textAlign = 'left'
-      ctx.fillText(`LIVES`, 20, 30)
-      for (let i = 0; i < lives; i++) {
-        ctx.save()
-        ctx.translate(70 + i * 22, 26)
-        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 1.5
-        ctx.beginPath()
-        ctx.moveTo(0, -8); ctx.lineTo(6, 6); ctx.lineTo(-6, 6); ctx.closePath()
-        ctx.stroke()
-        ctx.restore()
-      }
-      ctx.textAlign = 'right'
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'
-      ctx.fillText(`WAVE ${level}`, W - 20, 30)
-
       if (s.ship.hyperCd > 0) {
         const barW = 60
         ctx.fillStyle = 'rgba(255,255,255,0.15)'
         ctx.fillRect(W / 2 - barW / 2, H - 24, barW, 6)
         ctx.fillStyle = '#f0abfc'
         ctx.fillRect(W / 2 - barW / 2, H - 24, barW * (1 - s.ship.hyperCd / 120), 6)
-        ctx.fillStyle = 'rgba(255,255,255,0.5)'
-        ctx.font = '10px system-ui'; ctx.textAlign = 'center'
-        ctx.fillText('HYPERSPACE', W / 2, H - 30)
       }
 
       ctx.restore()
@@ -518,29 +501,17 @@ export default function Asteroids() {
     return () => cancelAnimationFrame(raf)
   }, [status, level, lives, spawnWave, sfx, score])
 
-  // Held for as long as the finger or mouse button is down on it.
-  const hold = (key) => {
-    const set = (on) => () => { stateRef.current.keys[key] = on }
-    return { onPointerDown: set(true), onPointerUp: set(false), onPointerLeave: set(false), onPointerCancel: set(false) }
-  }
+  // The buttons under the board set the same keys as the keyboard.
+  const hold = (key, on) => { stateRef.current.keys[key] = on }
   const mobilePad = (
-    <div className="flex items-center gap-2 touch-none select-none">
-      <button type="button"
-        {...hold('left')}
-        className="w-11 h-11 rounded-full bg-white/10 border border-white/30 text-ink-1 text-lg font-bold active:bg-white/20">↺</button>
-      <button type="button"
-        {...hold('right')}
-        className="w-11 h-11 rounded-full bg-white/10 border border-white/30 text-ink-1 text-lg font-bold active:bg-white/20">↻</button>
-      <button type="button"
-        {...hold('thrust')}
-        className="w-14 h-11 rounded-lg bg-amber-500/30 border border-amber-400 text-ink-1 text-[11px] font-bold active:bg-amber-500/50">THRUST</button>
-      <button type="button"
-        {...hold('fire')}
-        className="w-12 h-11 rounded-lg bg-rose-500/30 border border-rose-400 text-ink-1 text-[11px] font-bold active:bg-rose-500/50">FIRE</button>
-      <button type="button"
-        {...hold('hyper')}
-        className="w-11 h-11 rounded-full bg-fuchsia-500/30 border border-fuchsia-400 text-ink-1 text-[10px] font-bold active:bg-fuchsia-500/50">HYP</button>
-    </div>
+    <TouchPad
+      dirs={['left', 'right']} onDir={hold}
+      actions={[
+        { label: 'Fire', icon: Crosshair, tone: 'fire', onHold: (on) => hold('fire', on) },
+        { label: 'Thrust', icon: Rocket, onHold: (on) => hold('thrust', on) },
+        { label: 'Jump', icon: Sparkles, tone: 'rare', onHold: (on) => hold('hyper', on) },
+      ]}
+    />
   )
 
   return (

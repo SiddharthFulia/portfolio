@@ -16,7 +16,10 @@
 // stages, chunky centipede segments with tracking eyes on the head.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Crosshair } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
+import TouchPad from '../../components/arcade/TouchPad'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -143,8 +146,8 @@ export default function Centipede() {
     }
   }, [status, soundOn, sfx])
 
-  const touchHold = (k, v) => {
-    keys.current[k] = v
+  const touchHold = (dir, v) => {
+    keys.current[{ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[dir]] = v
     if (v && status === 'ready') setStatus('playing')
   }
   const touchFire = () => {
@@ -629,6 +632,9 @@ export default function Centipede() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
+      mobile={(
+        <TouchPad dirs={['left', 'right', 'up', 'down']} onDir={touchHold} actions={[{ label: 'Fire', icon: Crosshair, tone: 'fire', repeat: true, onPress: touchFire }]} />
+      )}
       controls={[
         { key: 'Arrows', label: 'Move' },
         { key: 'Space',  label: 'Fire' },
@@ -642,15 +648,7 @@ export default function Centipede() {
           style={{ imageRendering: 'pixelated', touchAction: 'none' }}
         />
       </div>
-      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5 touch-none select-none">
-        <button type="button" onPointerDown={() => touchHold('ArrowLeft', true)}  onPointerUp={() => touchHold('ArrowLeft', false)} onPointerLeave={() => touchHold('ArrowLeft', false)} onPointerCancel={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
-        <button type="button" onPointerDown={() => touchHold('ArrowUp', true)}    onPointerUp={() => touchHold('ArrowUp', false)} onPointerLeave={() => touchHold('ArrowUp', false)} onPointerCancel={() => touchHold('ArrowUp', false)}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
-        <button type="button" onPointerDown={() => touchHold('ArrowDown', true)}  onPointerUp={() => touchHold('ArrowDown', false)} onPointerLeave={() => touchHold('ArrowDown', false)} onPointerCancel={() => touchHold('ArrowDown', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
-        <button type="button" onPointerDown={() => touchHold('ArrowRight', true)} onPointerUp={() => touchHold('ArrowRight', false)} onPointerLeave={() => touchHold('ArrowRight', false)} onPointerCancel={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
-        <div className="col-span-4">
-          <button type="button" onPointerDown={touchFire} className="w-full h-12 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
-        </div>
-      </div>
+      {status === 'ready' && <StartHint low />}
     </GameShell>
   )
 }

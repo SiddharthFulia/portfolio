@@ -28,27 +28,30 @@
 //   • Confetti burst on win
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { useCellSize } from '../../components/arcade/useCellSize'
-import { DIFFICULTY_KEY, savedCustom, savedDifficulty, writeJSON } from '../../components/arcade/savedMode'
+import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Button } from '../../components/ui'
 
 const RULES = [
   { heading: 'Goal', body: 'Fill the 9×9 grid so that every row, every column and each of the nine 3×3 boxes contain the digits 1–9 exactly once. The puzzle you start with is guaranteed to have a unique solution.' },
   { heading: 'Controls', body: 'Click / tap a cell to select it. Type 1–9 or use the number bar to enter a digit. Delete or 0 clears. Toggle pencil mode (P) to jot small candidates instead. Ctrl/Cmd + Z undoes, Shift-Z redoes. Arrow keys move the selection.' },
-  { heading: 'Scoring & timer', body: 'Each puzzle is timed. Faster completions rank higher; your best time per difficulty persists locally. There is no per-move scoring — this is a race against yourself and the clock.' },
+  { heading: 'Scoring & timer', body: 'Each puzzle is timed. Faster completions rank higher; your best time is kept for each difficulty. There is no per-move scoring — this is a race against yourself and the clock.' },
   { heading: 'Conflict feedback', body: 'When you enter a digit that clashes with the row, column or box, that digit glows red. The clue cells you start with are locked and cannot be changed.' },
-  { heading: 'Hints', body: 'You start with 6 hints on Easy, 3 on Medium and 1 on Hard. Each hint reveals the correct digit for the currently selected empty cell, drawn from the puzzle\'s solved board. Used hints do not refund.' },
+  { heading: 'Hints', body: 'You start with 6 hints on Easy, 3 on Medium and 1 on Hard and Expert. A hint fills in the cell you picked, or the next empty one if you picked none. Used hints do not refund.' },
   { heading: 'Pencil marks', body: 'Pencil mode paints small candidate digits into a cell without committing. Useful for tracking twins, triples and X-wings. In Custom mode you can auto-fill all pencils on generation.' },
-  { heading: 'Difficulty', body: 'Easy leaves ~40 clues, a large hint budget and visible timer. Hard leaves ~26 clues, only 1 hint and hides the timer. Custom exposes clue count, hint budget, timer visibility and pencil-mark auto-fill.' },
+  { heading: 'Difficulty', body: 'Easy leaves ~40 clues, a large hint budget and visible timer. Hard leaves ~26 clues, only 1 hint and hides the timer. Expert goes down to 23 clues. Custom exposes clue count, hint budget, timer visibility and pencil-mark auto-fill.' },
 ]
 
-const DIFFICULTY_MODES = ['Easy', 'Medium', 'Hard', 'Custom']
+const DIFFICULTY_MODES = ['Easy', 'Medium', 'Hard', 'Expert', 'Custom']
 
 const PRESET_DIFFICULTIES = {
   Easy:   { clueCount: 40, hintBudget: 6, timerVisible: true,  pencilAuto: false },
   Medium: { clueCount: 32, hintBudget: 3, timerVisible: true,  pencilAuto: false },
   Hard:   { clueCount: 26, hintBudget: 1, timerVisible: false, pencilAuto: false },
+  Expert: { clueCount: 23, hintBudget: 1, timerVisible: false, pencilAuto: false },
 }
 
 const CUSTOM_SCHEMA = {
@@ -57,6 +60,8 @@ const CUSTOM_SCHEMA = {
   timerVisible: { label: 'Timer visible (0/1)', min: 0, max: 1, step: 1, default: 1 },
   pencilAuto:   { label: 'Auto-fill pencils (0/1)', min: 0, max: 1, step: 1, default: 0 },
 }
+
+const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 
 const N = 9
 const BOX = 3
@@ -186,26 +191,15 @@ function digPuzzle(difficultyOrClueCount) {
   return { puzzle, solution, clues: remaining, target: clueTarget }
 }
 
-const DIFFICULTIES = ['easy', 'medium', 'hard', 'expert']
 
 export default function Sudoku() {
-  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('sudoku'))
+  const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('sudoku', 'Medium', DIFFICULTY_MODES))
   const [customValues, setCustomValues] = useState(() => savedCustom('sudoku', CUSTOM_SCHEMA))
   const shellCfg = useMemo(
     () => shellDifficulty === 'Custom' ? customValues : PRESET_DIFFICULTIES[shellDifficulty] || PRESET_DIFFICULTIES.Medium,
     [shellDifficulty, customValues],
   )
-  // Expert only exists as a button over the board. The other buttons pick the
-  // same modes as the shell's picker; they used to change the label only.
-  const [expert, setExpert] = useState(false)
-  const difficulty = expert ? 'expert' : shellDifficulty.toLowerCase()
-  const pickMode = (d) => {
-    setExpert(d === 'expert')
-    if (d === 'expert') return
-    const mode = d[0].toUpperCase() + d.slice(1)
-    setShellDifficulty(mode)
-    writeJSON(DIFFICULTY_KEY('sudoku'), mode)
-  }
+  const difficulty = shellDifficulty.toLowerCase()
   const [puzzle, setPuzzle] = useState(null)
   const [solution, setSolution] = useState(null)
   const [board, setBoard] = useState(null)
@@ -222,6 +216,7 @@ export default function Sudoku() {
   const [generating, setGenerating] = useState(true)
   const [confetti, setConfetti] = useState(false)
   const [best, setBest] = useState(0)
+  const [record, setRecord] = useState(null)
   const sfxRef = useRef(getSfx())
   const timerRef = useRef(0)
 
@@ -233,6 +228,7 @@ export default function Sudoku() {
 
   const startNew = useCallback((diff) => {
     setGenerating(true)
+    setRecord(null)
     setTimeout(() => {
       // Prefer explicit shell clue count when set; fall back to legacy difficulty string.
       const clueOrDiff = diff === 'expert' ? diff : shellCfg.clueCount
@@ -329,6 +325,7 @@ export default function Sudoku() {
       const s = seconds
       if (!prev || s < prev) {
         setBest(s)
+        setRecord({ label: 'New best time', was: prev ? clock(prev) : null })
         try { localStorage.setItem(`arcade.sudoku.best.${difficulty}`, String(s)) } catch {}
       }
     }
@@ -355,9 +352,13 @@ export default function Sudoku() {
   }, [future, board, pencils])
 
   const useHint = useCallback(() => {
-    if (hintsLeft <= 0 || selected === null || !solution || !board) return
-    if (isGiven(selected) || board[selected] === solution[selected]) return
-    setCell(selected, solution[selected], true) // a hint is never a pencil mark
+    if (hintsLeft <= 0 || !solution || !board) return
+    // The chosen cell, or the next empty one if that needs no help.
+    const open = selected !== null && !isGiven(selected) && board[selected] !== solution[selected]
+    const at = open ? selected : board.findIndex((v) => !v)
+    if (at < 0) return
+    setSelected(at)
+    setCell(at, solution[at], true) // a hint is never a pencil mark
     setHintsLeft((h) => h - 1)
     sfxRef.current.coin()
   }, [hintsLeft, selected, solution, board, isGiven, setCell])
@@ -426,6 +427,7 @@ export default function Sudoku() {
       scoreLabel="Time"
       bestLabel="Best time"
       trackBest={false}
+      newBest={record}
       ownEndScreen
       status={status === 'won' ? 'won' : (paused ? 'paused' : (generating ? 'ready' : 'playing'))}
       extraStats={
@@ -433,10 +435,6 @@ export default function Sudoku() {
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Hints</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{hintsLeft}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Level</span>
-            <span className="text-sm font-semibold text-emerald-300 capitalize">{difficulty}</span>
           </div>
         </>
       }
@@ -454,7 +452,7 @@ export default function Sudoku() {
       ]}
       rules={RULES}
       difficulty={shellDifficulty}
-      onDifficultyChange={(mode) => { setExpert(false); setShellDifficulty(mode) }}
+      onDifficultyChange={setShellDifficulty}
       onModeRestart={() => {}} // the effect on `difficulty` already deals a new board
       difficultyModes={DIFFICULTY_MODES}
       customSchema={CUSTOM_SCHEMA}
@@ -462,21 +460,11 @@ export default function Sudoku() {
       onCustomChange={setCustomValues}
     >
       <div className="flex flex-col lg:flex-row items-center lg:items-start gap-6 p-3 sm:p-5">
-        <div className="w-full lg:w-auto flex flex-wrap justify-center gap-2 lg:hidden">
-          {DIFFICULTIES.map((d) => (
-            <button
-              key={d}
-              onClick={() => pickMode(d)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${d===difficulty ? 'bg-cyan-500 text-black border-cyan-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
-            >{d}</button>
-          ))}
-        </div>
-
         <div
           className="relative rounded-xl select-none"
           style={{
-            width: boardPx + 6,
-            height: boardPx + 6,
+            width: boardPx + 10, // 3 px of padding and 2 px of border on each side
+            height: boardPx + 10,
             padding: 3,
             background: 'linear-gradient(135deg, #14141c, #0a0a0e)',
             border: '2px solid rgba(255,255,255,0.15)',
@@ -527,7 +515,7 @@ export default function Sudoku() {
                 >
                   {val > 0 ? val : (
                     p ? (
-                      <div className="grid grid-cols-3 gap-0 w-full h-full text-[9px] leading-none text-ink-1/45 font-mono">
+                      <div className="grid grid-cols-3 gap-0 w-full h-full text-xs leading-none text-ink-2 font-mono">
                         {Array.from({ length: 9 }, (_, j) => (
                           <div key={j} className="flex items-center justify-center">
                             {(p & (1 << j)) ? j + 1 : ''}
@@ -554,15 +542,7 @@ export default function Sudoku() {
           )}
 
           {status === 'won' && !generating && (
-            <div className="absolute inset-0 rounded-xl bg-black/70 backdrop-blur-sm flex flex-col items-center justify-center gap-3 z-10">
-              <div className="text-3xl sm:text-4xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
-                Solved
-              </div>
-              <div className="text-ink-1/70 text-sm">Time {timeStr} · {difficulty}</div>
-              <button onClick={() => startNew(difficulty)} className="mt-1 px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-semibold">
-                New puzzle
-              </button>
-            </div>
+            <GameOverlay won title="Solved" stats={[['Time', timeStr], ['Best time', clock(best)]]} action="New puzzle" onAction={() => startNew(difficulty)} />
           )}
 
           {paused && !generating && status === 'playing' && (
@@ -571,16 +551,6 @@ export default function Sudoku() {
         </div>
 
         <div className="flex flex-col gap-4 w-full lg:w-64">
-          <div className="hidden lg:flex flex-wrap gap-2">
-            {DIFFICULTIES.map((d) => (
-              <button
-                key={d}
-                onClick={() => pickMode(d)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border capitalize ${d===difficulty ? 'bg-cyan-500 text-black border-cyan-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
-              >{d}</button>
-            ))}
-          </div>
-
           <div>
             <div className="text-[10px] uppercase tracking-widest text-ink-1/40 mb-2">Numpad</div>
             <div className="grid grid-cols-3 gap-2">
@@ -597,42 +567,18 @@ export default function Sudoku() {
                   }}
                 >
                   {n}
-                  <span className="absolute bottom-0.5 right-1 text-[10px] text-ink-1/40 font-normal">{remaining[n]}</span>
+                  <span className="absolute bottom-0.5 right-1 text-xs text-ink-2 font-normal">{remaining[n]}</span>
                 </button>
               ))}
-              <button
-                onClick={() => selected !== null && setCell(selected, 0)}
-                className="col-span-3 h-10 rounded-lg border bg-white/5 border-line text-ink-1/80 hover:bg-white/10 text-sm font-semibold"
-              >Erase</button>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <button
-              onClick={() => setPencilMode((v) => !v)}
-              className={`h-9 rounded-lg text-xs font-semibold border transition ${pencilMode ? 'bg-fuchsia-500 text-black border-fuchsia-400' : 'bg-white/5 text-ink-1/80 border-line hover:bg-white/10'}`}
-            >
-              Pencil mode: {pencilMode ? 'on' : 'off'}
-            </button>
-            <div className="flex gap-2">
-              <button
-                onClick={undo}
-                disabled={!history.length}
-                className="flex-1 h-9 rounded-lg text-xs font-semibold border bg-white/5 border-line text-ink-1/80 hover:bg-white/10 disabled:opacity-40"
-              >Undo</button>
-              <button
-                onClick={redo}
-                disabled={!future.length}
-                className="flex-1 h-9 rounded-lg text-xs font-semibold border bg-white/5 border-line text-ink-1/80 hover:bg-white/10 disabled:opacity-40"
-              >Redo</button>
-            </div>
-            <button
-              onClick={useHint}
-              disabled={hintsLeft === 0 || selected === null || (selected !== null && isGiven(selected))}
-              className="h-9 rounded-lg text-xs font-semibold border bg-amber-500/80 text-black border-amber-400 hover:bg-amber-400 disabled:opacity-40"
-            >
-              Hint ({hintsLeft} left)
-            </button>
+          <div className="game-tools">
+            <Button onClick={() => selected !== null && setCell(selected, 0)}>Erase</Button>
+            <Button variant={pencilMode ? 'tonal' : 'secondary'} aria-pressed={pencilMode} onClick={() => setPencilMode((v) => !v)}>Notes {pencilMode ? 'on' : 'off'}</Button>
+            <Button onClick={undo} disabled={!history.length}>Undo</Button>
+            <Button onClick={redo} disabled={!future.length}>Redo</Button>
+            <Button variant="primary" className="col-span-2" onClick={useHint} disabled={hintsLeft === 0}>Hint, {hintsLeft} left</Button>
           </div>
         </div>
 

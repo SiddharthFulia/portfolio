@@ -30,6 +30,7 @@
 //     bar physics stay smooth.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Check, CircleHelp } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -509,7 +510,8 @@ export default function FishingSim() {
       scoreLabel="XP"
       bestLabel="Species"
       trackBest={false}
-      level={unlockedZones.length}
+      levelLabel="Waters open"
+      level={`${unlockedZones.length}/${ZONES.length}`}
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
@@ -524,7 +526,7 @@ export default function FishingSim() {
       controls={[
         { key: 'Hold',    label: 'Charge cast power (or Space)' },
         { key: 'Release', label: 'Cast the lure (or Space again)' },
-        { key: 'Click',   label: 'SET on bite within 500 ms (or Space)' },
+        { key: 'Click',   label: 'Set the hook within 500 ms of a bite (or Space)' },
         { key: '← / →',   label: 'Alternate to reel in' },
       ]}
     >
@@ -546,13 +548,13 @@ export default function FishingSim() {
             />
             {/* Phase overlay */}
             <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 border border-white/20 text-xs">
-              <span className="text-ink-1/50">Phase: </span>
+              <span className="text-ink-2">Phase: </span>
               <span className="text-amber-300 font-semibold uppercase">{phase}</span>
               {phase === PHASE.HOOK && <span className="ml-2 text-rose-300 font-bold animate-pulse">SET NOW!</span>}
             </div>
             {/* Zone label */}
             <div className="absolute top-2 right-2 px-2 py-1 rounded-md bg-black/60 border border-white/20 text-xs">
-              <span className="text-ink-1/50">Zone: </span>
+              <span className="text-ink-2">Zone: </span>
               <span className="text-cyan-300 font-semibold">{currentZone.name}</span>
               {!zoneUnlocked && <span className="ml-2 text-rose-300">locked</span>}
             </div>
@@ -576,7 +578,7 @@ export default function FishingSim() {
                 <div className="h-3 rounded-full bg-white/10 overflow-hidden">
                   <div className="h-full bg-gradient-to-r from-emerald-400 via-amber-300 to-rose-400 transition-none" style={{ width: `${power * 100}%` }} />
                 </div>
-                <div className="mt-1 text-[11px] text-ink-1/50 flex justify-between">
+                <div className="mt-1 text-xs text-ink-2 flex justify-between">
                   <span>Shallow</span><span>Mid</span><span>Deep</span><span>Abyss</span>
                 </div>
               </div>
@@ -597,26 +599,26 @@ export default function FishingSim() {
                 onClick={setHook}
                 className="w-full px-4 py-3 rounded-lg bg-rose-500/30 border border-rose-400/60 text-rose-100 font-bold uppercase tracking-wider animate-pulse"
               >
-                SET THE HOOK!
+                Set the hook
               </button>
             )}
             {phase === PHASE.REEL && (
               <div className="space-y-2">
-                <div className="text-xs text-ink-1/60">Alternate <b>{reelDir}</b> next. Watch the tension.</div>
+                <div className="text-xs text-ink-1/60">Now <b>{reelDir === 'L' ? 'left' : 'right'}</b>, then the other side. Watch the tension.</div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => doReel('L')}
-                    className={`px-3 py-3 rounded-lg font-bold border ${reelDir === 'L' ? 'bg-cyan-500/25 border-cyan-400/60 text-cyan-100' : 'bg-white/5 border-line text-ink-1/50'}`}
-                  >← L</button>
+                    className={`px-3 py-3 rounded-lg font-bold border ${reelDir === 'L' ? 'bg-cyan-500/25 border-cyan-400/60 text-cyan-100' : 'bg-white/5 border-line text-ink-2'}`}
+                  ><span className="inline-flex items-center gap-2"><ArrowLeft size={20} aria-hidden="true" />Left</span></button>
                   <button
                     type="button"
                     onClick={() => doReel('R')}
-                    className={`px-3 py-3 rounded-lg font-bold border ${reelDir === 'R' ? 'bg-fuchsia-500/25 border-fuchsia-400/60 text-fuchsia-100' : 'bg-white/5 border-line text-ink-1/50'}`}
-                  >R →</button>
+                    className={`px-3 py-3 rounded-lg font-bold border ${reelDir === 'R' ? 'bg-fuchsia-500/25 border-fuchsia-400/60 text-fuchsia-100' : 'bg-white/5 border-line text-ink-2'}`}
+                  ><span className="inline-flex items-center gap-2">Right<ArrowRight size={20} aria-hidden="true" /></span></button>
                 </div>
                 <div>
-                  <div className="text-[11px] text-ink-1/60 mb-1 flex justify-between">
+                  <div className="text-xs text-ink-1/60 mb-1 flex justify-between">
                     <span>Line tension</span>
                     <span className={reel.tension > 0.8 ? 'text-rose-300' : reel.tension < 0.15 ? 'text-amber-300' : 'text-emerald-300'}>
                       {(reel.tension * 100).toFixed(0)}%
@@ -627,7 +629,7 @@ export default function FishingSim() {
                   </div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-ink-1/60 mb-1 flex justify-between">
+                  <div className="text-xs text-ink-1/60 mb-1 flex justify-between">
                     <span>Distance</span>
                     <span className="text-ink-1/80 font-mono">{reel.distance.toFixed(0)}m</span>
                   </div>
@@ -648,7 +650,7 @@ export default function FishingSim() {
         {/* Side panel */}
         <div className="w-full lg:w-80 shrink-0 space-y-3">
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Progression</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Progression</div>
             <div className="text-xs flex justify-between mb-1">
               <span className="text-ink-1/60">XP</span>
               <span className="text-amber-300 font-mono">{xp}</span>
@@ -664,7 +666,7 @@ export default function FishingSim() {
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Lure</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Lure</div>
             <div className="space-y-1">
               {LURES.map((l) => {
                 const unlocked = xp >= l.xpUnlock
@@ -675,14 +677,14 @@ export default function FishingSim() {
                     type="button"
                     disabled={!unlocked}
                     onClick={() => setLure(l.id)}
-                    className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors ${active ? 'bg-fuchsia-500/25 border-fuchsia-400/50 text-ink-1' : unlocked ? 'bg-white/5 border-line hover:border-white/25 text-ink-1/80' : 'bg-white/5 border-line text-ink-1/30 cursor-not-allowed'}`}
+                    className={`w-full text-left px-3 py-2 rounded-lg border text-xs transition-colors ${active ? 'bg-fuchsia-500/25 border-fuchsia-400/50 text-ink-1' : unlocked ? 'bg-white/5 border-line hover:border-white/25 text-ink-1/80' : 'bg-white/5 border-line text-ink-2 cursor-not-allowed'}`}
                   >
                     <div className="flex justify-between font-semibold">
                       <span>{l.name}</span>
-                      <span className="text-ink-1/50">Tier {l.baitLevel}</span>
+                      <span className="text-ink-2">Tier {l.baitLevel}</span>
                     </div>
-                    <div className="text-ink-1/50">
-                      Attraction ×{l.attraction.toFixed(1)} · {unlocked ? '✔ unlocked' : `unlock at ${l.xpUnlock} XP`}
+                    <div className="text-ink-2">
+                      Attraction ×{l.attraction.toFixed(1)} · {unlocked ? 'unlocked' : `unlocks at ${l.xpUnlock} XP`}
                     </div>
                   </button>
                 )
@@ -691,15 +693,15 @@ export default function FishingSim() {
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Zone unlocks</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Zone unlocks</div>
             <div className="space-y-1 text-xs">
               {ZONES.map((z) => {
                 const unlocked = xp >= (ZONE_UNLOCKS[z.id] ?? 0)
                 return (
                   <div key={z.id} className="flex items-center justify-between">
-                    <span className={unlocked ? 'text-ink-1/80' : 'text-ink-1/30'}>{z.name}</span>
-                    <span className={unlocked ? 'text-emerald-300 font-mono' : 'text-ink-1/30 font-mono'}>
-                      {unlocked ? '✔' : `${ZONE_UNLOCKS[z.id]} XP`}
+                    <span className={unlocked ? 'text-ink-1/80' : 'text-ink-2'}>{z.name}</span>
+                    <span className={unlocked ? 'text-emerald-300 font-mono' : 'text-ink-2 font-mono'}>
+                      {unlocked ? <Check size={16} role="img" aria-label="Open" /> : `${ZONE_UNLOCKS[z.id]} XP`}
                     </span>
                   </div>
                 )
@@ -708,18 +710,18 @@ export default function FishingSim() {
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Encyclopedia</div>
-            <div className="grid grid-cols-2 gap-1.5 max-h-72 overflow-y-auto pr-1">
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Encyclopedia</div>
+            <div className="grid grid-cols-2 gap-1.5">
               {SPECIES.map((s) => {
                 const rec = encyclopedia[s.id]
                 return (
-                  <div key={s.id} className={`px-2 py-1.5 rounded border text-[11px] ${rec ? 'bg-white/5 border-line' : 'bg-white/5 border-white/5 opacity-50'}`}>
+                  <div key={s.id} className={`px-2 py-1.5 rounded border text-xs ${rec ? 'bg-white/5 border-line' : 'bg-white/5 border-white/5 opacity-70'}`}>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-base">{rec ? s.icon : '❓'}</span>
-                      <span className={rec ? 'font-semibold text-ink-1/80' : 'text-ink-1/40'}>{rec ? s.name : '???'}</span>
+                      <span className="text-base">{rec ? s.icon : <CircleHelp size={18} aria-hidden="true" />}</span>
+                      <span className={rec ? 'font-semibold text-ink-1/80' : 'text-ink-2'}>{rec ? s.name : 'Not caught yet'}</span>
                     </div>
                     {rec && (
-                      <div className="text-ink-1/50 text-[10px]">
+                      <div className="text-ink-2 text-xs">
                         ×{rec.count} · best {fmtWeight(rec.best)}
                       </div>
                     )}
@@ -773,7 +775,7 @@ function renderScene(canvas, state) {
       ctx.fillRect(0, y0, w, y1 - y0)
       ctx.fillStyle = 'rgba(255,255,255,0.35)'
       ctx.font = '11px monospace'
-      ctx.fillText(`🔒 ${zone.name}`, 8, y0 + 14)
+      ctx.fillText(`${zone.name}, locked`, 8, y0 + 14)
     }
   }
 

@@ -908,5 +908,356 @@
       "dark": "/media/simple-game.dark.webp",
       "light": "/media/simple-game.light.webp"
     }
+  },
+  "algorithms-arrays": {
+    "title": "Arrays",
+    "poster": {
+      "dark": "/media/algorithms-arrays.dark.webp",
+      "light": "/media/algorithms-arrays.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-arrays.dark-400.webp",
+      "light": "/media/algorithms-arrays.light-400.webp"
+    }
+  },
+  "algorithms-bst": {
+    "title": "Binary Trees & BSTs",
+    "poster": {
+      "dark": "/media/algorithms-bst.dark.webp",
+      "light": "/media/algorithms-bst.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-bst.dark-400.webp",
+      "light": "/media/algorithms-bst.light-400.webp"
+    }
+  },
+  "algorithms-sorting": {
+    "title": "Sorting",
+    "poster": {
+      "dark": "/media/algorithms-sorting.dark.webp",
+      "light": "/media/algorithms-sorting.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-sorting.dark-400.webp",
+      "light": "/media/algorithms-sorting.light-400.webp"
+    }
+  },
+  "algorithms-linked-lists": {
+    "title": "Linked Lists",
+    "poster": {
+      "dark": "/media/algorithms-linked-lists.dark.webp",
+      "light": "/media/algorithms-linked-lists.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-linked-lists.dark-400.webp",
+      "light": "/media/algorithms-linked-lists.light-400.webp"
+    }
+  },
+  "algorithms-stacks": {
+    "title": "Stacks",
+    "poster": {
+      "dark": "/media/algorithms-stacks.dark.webp",
+      "light": "/media/algorithms-stacks.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-stacks.dark-400.webp",
+      "light": "/media/algorithms-stacks.light-400.webp"
+    }
+  },
+  "algorithms-queues": {
+    "title": "Queues",
+    "poster": {
+      "dark": "/media/algorithms-queues.dark.webp",
+      "light": "/media/algorithms-queues.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-queues.dark-400.webp",
+      "light": "/media/algorithms-queues.light-400.webp"
+    }
+  },
+  "algorithms-hash-tables": {
+    "title": "Maps & Hash Tables",
+    "poster": {
+      "dark": "/media/algorithms-hash-tables.dark.webp",
+      "light": "/media/algorithms-hash-tables.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-hash-tables.dark-400.webp",
+      "light": "/media/algorithms-hash-tables.light-400.webp"
+    }
+  },
+  "algorithms-graphs": {
+    "title": "Graphs",
+    "poster": {
+      "dark": "/media/algorithms-graphs.dark.webp",
+      "light": "/media/algorithms-graphs.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-graphs.dark-400.webp",
+      "light": "/media/algorithms-graphs.light-400.webp"
+    }
+  },
+  "algorithms-trees": {
+    "title": "Trees",
+    "poster": {
+      "dark": "/media/algorithms-trees.dark.webp",
+      "light": "/media/algorithms-trees.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-trees.dark-400.webp",
+      "light": "/media/algorithms-trees.light-400.webp"
+    }
+  },
+  "algorithms-balanced-trees": {
+    "title": "Self-balancing Trees",
+    "poster": {
+      "dark": "/media/algorithms-balanced-trees.dark.webp",
+      "light": "/media/algorithms-balanced-trees.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-balanced-trees.dark-400.webp",
+      "light": "/media/algorithms-balanced-trees.light-400.webp"
+    }
+  },
+  "algorithms-heaps": {
+    "title": "Heaps",
+    "poster": {
+      "dark": "/media/algorithms-heaps.dark.webp",
+      "light": "/media/algorithms-heaps.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-heaps.dark-400.webp",
+      "light": "/media/algorithms-heaps.light-400.webp"
+    }
+  },
+  "algorithms-tries": {
+    "title": "Tries",
+    "poster": {
+      "dark": "/media/algorithms-tries.dark.webp",
+      "light": "/media/algorithms-tries.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-tries.dark-400.webp",
+      "light": "/media/algorithms-tries.light-400.webp"
+    }
+  },
+  "algorithms-segment-trees": {
+    "title": "Segment Trees",
+    "poster": {
+      "dark": "/media/algorithms-segment-trees.dark.webp",
+      "light": "/media/algorithms-segment-trees.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-segment-trees.dark-400.webp",
+      "light": "/media/algorithms-segment-trees.light-400.webp"
+    }
+  },
+  "algorithms-fenwick-trees": {
+    "title": "Fenwick Trees",
+    "poster": {
+      "dark": "/media/algorithms-fenwick-trees.dark.webp",
+      "light": "/media/algorithms-fenwick-trees.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-fenwick-trees.dark-400.webp",
+      "light": "/media/algorithms-fenwick-trees.light-400.webp"
+    }
+  },
+  "algorithms-dsu": {
+    "title": "Disjoint Set Union",
+    "poster": {
+      "dark": "/media/algorithms-dsu.dark.webp",
+      "light": "/media/algorithms-dsu.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-dsu.dark-400.webp",
+      "light": "/media/algorithms-dsu.light-400.webp"
+    }
+  },
+  "algorithms-mst": {
+    "title": "Minimum Spanning Trees",
+    "poster": {
+      "dark": "/media/algorithms-mst.dark.webp",
+      "light": "/media/algorithms-mst.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-mst.dark-400.webp",
+      "light": "/media/algorithms-mst.light-400.webp"
+    }
+  },
+  "algorithms-divide-conquer": {
+    "title": "Divide and Conquer",
+    "poster": {
+      "dark": "/media/algorithms-divide-conquer.dark.webp",
+      "light": "/media/algorithms-divide-conquer.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-divide-conquer.dark-400.webp",
+      "light": "/media/algorithms-divide-conquer.light-400.webp"
+    }
+  },
+  "algorithms-searching": {
+    "title": "Searching",
+    "poster": {
+      "dark": "/media/algorithms-searching.dark.webp",
+      "light": "/media/algorithms-searching.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-searching.dark-400.webp",
+      "light": "/media/algorithms-searching.light-400.webp"
+    }
+  },
+  "algorithms-sieve": {
+    "title": "Sieve of Eratosthenes",
+    "poster": {
+      "dark": "/media/algorithms-sieve.dark.webp",
+      "light": "/media/algorithms-sieve.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-sieve.dark-400.webp",
+      "light": "/media/algorithms-sieve.light-400.webp"
+    }
+  },
+  "algorithms-kmp": {
+    "title": "Knuth–Morris–Pratt",
+    "poster": {
+      "dark": "/media/algorithms-kmp.dark.webp",
+      "light": "/media/algorithms-kmp.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-kmp.dark-400.webp",
+      "light": "/media/algorithms-kmp.light-400.webp"
+    }
+  },
+  "algorithms-greedy-intervals": {
+    "title": "Greedy I — Non-overlapping Intervals",
+    "poster": {
+      "dark": "/media/algorithms-greedy-intervals.dark.webp",
+      "light": "/media/algorithms-greedy-intervals.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-greedy-intervals.dark-400.webp",
+      "light": "/media/algorithms-greedy-intervals.light-400.webp"
+    }
+  },
+  "algorithms-greedy-knapsack": {
+    "title": "Greedy II — Fractional Knapsack",
+    "poster": {
+      "dark": "/media/algorithms-greedy-knapsack.dark.webp",
+      "light": "/media/algorithms-greedy-knapsack.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-greedy-knapsack.dark-400.webp",
+      "light": "/media/algorithms-greedy-knapsack.light-400.webp"
+    }
+  },
+  "algorithms-dp-knapsack": {
+    "title": "DP I — 0/1 Knapsack",
+    "poster": {
+      "dark": "/media/algorithms-dp-knapsack.dark.webp",
+      "light": "/media/algorithms-dp-knapsack.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-dp-knapsack.dark-400.webp",
+      "light": "/media/algorithms-dp-knapsack.light-400.webp"
+    }
+  },
+  "algorithms-dp-lcs": {
+    "title": "DP II — Longest Common Subsequence",
+    "poster": {
+      "dark": "/media/algorithms-dp-lcs.dark.webp",
+      "light": "/media/algorithms-dp-lcs.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-dp-lcs.dark-400.webp",
+      "light": "/media/algorithms-dp-lcs.light-400.webp"
+    }
+  },
+  "algorithms-dp-lis": {
+    "title": "DP III — Longest Increasing Subsequence",
+    "poster": {
+      "dark": "/media/algorithms-dp-lis.dark.webp",
+      "light": "/media/algorithms-dp-lis.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-dp-lis.dark-400.webp",
+      "light": "/media/algorithms-dp-lis.light-400.webp"
+    }
+  },
+  "algorithms-convex-hull": {
+    "title": "Convex Hull",
+    "poster": {
+      "dark": "/media/algorithms-convex-hull.dark.webp",
+      "light": "/media/algorithms-convex-hull.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-convex-hull.dark-400.webp",
+      "light": "/media/algorithms-convex-hull.light-400.webp"
+    }
+  },
+  "algorithms-graph-traversal": {
+    "title": "Graph Traversals — BFS & DFS",
+    "poster": {
+      "dark": "/media/algorithms-graph-traversal.dark.webp",
+      "light": "/media/algorithms-graph-traversal.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-graph-traversal.dark-400.webp",
+      "light": "/media/algorithms-graph-traversal.light-400.webp"
+    }
+  },
+  "algorithms-floyd-warshall": {
+    "title": "Floyd–Warshall",
+    "poster": {
+      "dark": "/media/algorithms-floyd-warshall.dark.webp",
+      "light": "/media/algorithms-floyd-warshall.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-floyd-warshall.dark-400.webp",
+      "light": "/media/algorithms-floyd-warshall.light-400.webp"
+    }
+  },
+  "algorithms-dijkstra-bellman": {
+    "title": "Dijkstra & Bellman–Ford",
+    "poster": {
+      "dark": "/media/algorithms-dijkstra-bellman.dark.webp",
+      "light": "/media/algorithms-dijkstra-bellman.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-dijkstra-bellman.dark-400.webp",
+      "light": "/media/algorithms-dijkstra-bellman.light-400.webp"
+    }
+  },
+  "algorithms-topological-sort": {
+    "title": "Topological Sort",
+    "poster": {
+      "dark": "/media/algorithms-topological-sort.dark.webp",
+      "light": "/media/algorithms-topological-sort.light.webp"
+    },
+    "thumb": {
+      "dark": "/media/algorithms-topological-sort.dark-400.webp",
+      "light": "/media/algorithms-topological-sort.light-400.webp"
+    }
+  },
+  "realism-library": {
+    "title": "Realism library",
+    "poster": {
+      "dark": "/media/realism-library.dark.webp",
+      "light": "/media/realism-library.light.webp"
+    }
+  },
+  "archive": {
+    "title": "Archive",
+    "poster": {
+      "dark": "/media/archive.dark.webp",
+      "light": "/media/archive.light.webp"
+    }
+  },
+  "montage": {
+    "title": "Montage",
+    "poster": {
+      "dark": "/media/montage.dark.webp",
+      "light": "/media/montage.light.webp"
+    }
   }
 }

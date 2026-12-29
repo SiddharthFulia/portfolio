@@ -12,14 +12,17 @@
 //            page then follows from what is loaded, so a deleted row never makes
 //            the next page skip one, and refresh() works.
 //   gap      least time between two requests, in ms.
-//   endless  sources without a reachable end stop after ten batches until asked.
 //   again    another value asks for the newest rows again, like refresh().
 //   live     (item) => true while it still changes; refresh() covers these rows.
 //   remember a name: Back from a detail page finds the list where it was left.
+//
+// A source that says "too many requests" is asked again after a while, twice, and
+// the placeholders stay meanwhile. Only then, or after another error, it stops.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigationType } from 'react-router-dom'
 
-const PAUSE_AFTER = 10
+export const BUSY = /429|rate.?limit|too many/i
+const WAITS = [8, 20]    // seconds before asking a busy source again, unless it names a time
 const DRY = 3            // answers in a row without anything new
 const GIVE_UP = 35_000
 
@@ -58,7 +61,7 @@ export function useAutoLoad(options) {
   const waiting = useRef(null)
 
   // One request, never sooner than the gap allows. null: the list has moved on.
-  const ask = useCallback(async (mine, request, least) => {
+  const askOnce = useCallback(async (mine, request, least) => {
     const { signal } = mine.over
     const wait = lastAsked.current + least - Date.now()
     if (wait > 0) await new Promise((r) => { setTimeout(r, wait) })
@@ -74,15 +77,24 @@ export function useAutoLoad(options) {
     return signal.aborted ? null : answer || { error: 'No answer' }
   }, [])
 
+  const ask = useCallback(async (mine, request, least) => {
+    let answer = await askOnce(mine, request, least)
+    for (const wait of WAITS) {
+      if (!BUSY.test(answer?.error)) break
+      const told = Number(/in (\d+) ?s/.exec(answer.error)?.[1])
+      answer = await askOnce(mine, request, Math.min(told || wait, 60) * 1000 + 500)
+    }
+    return answer
+  }, [askOnce])
+
   const refreshRef = useRef(null)
   const go = useCallback(async (quiet) => {
     const mine = run.current
     if (!mine || (mine.page && now.current.status === 'done')) return
     if (mine.busy) { mine.wanted = true; return }
     mine.busy = true
-    const { id = byId, size, gap = 400, endless } = opts.current
+    const { id = byId, size, gap = 400 } = opts.current
     const first = !mine.page
-    if (now.current.status === 'paused') mine.batches = 0
     if (!quiet) set({ status: first ? 'first' : 'more', error: '' })
 
     const count = first ? 0 : now.current.items.length
@@ -102,14 +114,13 @@ export function useAutoLoad(options) {
     const items = [...old, ...fresh]
     const total = answer.total === undefined ? (first ? null : now.current.total) : answer.total
     mine.page = page
-    mine.batches += 1
     mine.dry = fresh.length ? 0 : mine.dry + 1
     const done = mine.dry >= DRY || (answer.done ?? (!answer.items?.length || (total != null && items.length >= total)))
     set({
       key: mine.key, items, total, error: '',
       meta: answer.meta ?? now.current.meta,
       added: fresh.length, batches: first ? 1 : now.current.batches + 1,
-      status: done ? 'done' : endless && mine.batches >= PAUSE_AFTER ? 'paused' : 'idle',
+      status: done ? 'done' : 'idle',
     })
     if (mine.again) refreshRef.current()
   }, [ask, set])
@@ -129,7 +140,7 @@ export function useAutoLoad(options) {
     let last = -1
     if (live) now.current.items.forEach((x, i) => { if (live(x)) last = i })
     const limit = Math.min(maxSize, Math.ceil(Math.max(size, last + 1) / size) * size)
-    const answer = await ask(mine, { page: 1, count: 0, limit }, 250)
+    const answer = await askOnce(mine, { page: 1, count: 0, limit }, 250) // polling comes by again anyway
     if (!answer) return
     mine.busy = false
 
@@ -160,7 +171,7 @@ export function useAutoLoad(options) {
     }
     if (mine.again) refreshRef.current()
     else if (mine.wanted) go()
-  }, [ask, go, set])
+  }, [askOnce, go, set])
   refreshRef.current = refresh
 
   const lastAgain = useRef(again)
@@ -188,7 +199,7 @@ export function useAutoLoad(options) {
 
   useEffect(() => {
     if (key == null) return undefined
-    const mine = { key, page: 0, batches: 0, dry: 0, busy: false, gone: new Set(), over: new AbortController() }
+    const mine = { key, page: 0, dry: 0, busy: false, gone: new Set(), over: new AbortController() }
     run.current = mine
     const was = now.current
     if (was.place && was.key === key) {

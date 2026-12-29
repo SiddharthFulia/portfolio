@@ -5,7 +5,7 @@
 //
 // The newest photo fills the stage, the others follow by Martian day.
 
-import { useState, useMemo } from 'react'
+import { memo, useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchMarsPhotos, formatNumber } from '../../api/nasa'
 import { AutoLoad, Bone, useAutoLoad } from '../ui'
@@ -29,13 +29,27 @@ const PhotoModal = ({ photo, rover, onClose }) => (
   </Dialog>
 )
 
+// Hundreds of these can be on the page: only new ones are drawn.
+const Photo = memo(function Photo({ photo: p, onOpen }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(p)}
+      aria-label={`Photo from sol ${p.sol}, ${clock(p.date)} UTC`}
+      className="group relative block overflow-hidden rounded-2xl bg-surface-2"
+    >
+      <img src={p.thumb} alt="" className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]" loading="lazy" decoding="async" />
+    </button>
+  )
+})
+
 const MarsRover = () => {
   const [rover, setRover] = useState('curiosity')
   const [open, setOpen] = useState(null)
   // Both feeds count from page 0, 100 frames each, of which about a third is
   // left once there is only one per minute. So the feed's total is no end count.
   const feed = useAutoLoad({
-    key: rover, gap: 800, endless: true,
+    key: rover, gap: 800,
     load: async ({ page, signal }) => {
       const { data, error } = await fetchMarsPhotos(rover, page - 1, { signal })
       return data ? { items: data.photos, done: page * 100 >= data.total, meta: { total: data.total, updated: new Date() } } : { error }
@@ -89,17 +103,7 @@ const MarsRover = () => {
         skeleton={<Bone className="aspect-[4/3] w-full !rounded-2xl" />}
         empty={<Notice title="No photos in this feed right now">Try the other rover, or look again later.</Notice>}
       >
-        {cards.map((p) => (p.id ? (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => setOpen(p)}
-            aria-label={`Photo from sol ${p.sol}, ${clock(p.date)} UTC`}
-            className="group relative block overflow-hidden rounded-2xl bg-surface-2"
-          >
-            <img src={p.thumb} alt="" className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.05]" loading="lazy" decoding="async" />
-          </button>
-        ) : (
+        {cards.map((p) => (p.id ? <Photo key={p.id} photo={p} onOpen={setOpen} /> : (
           <div key={`sol-${p.sol}`} data-head="" className="col-span-full flex flex-wrap items-baseline gap-x-4 gap-y-1 pt-5 first:pt-0">
             <h2 className="text-[1.4rem] font-semibold leading-tight tracking-tight text-ink-1 sm:text-[1.6rem]">Sol {formatNumber(p.sol)}</h2>
             <p className="text-body text-ink-2">{dayOf(p.date)}</p>

@@ -28,6 +28,7 @@ import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import Disintegrate from '../components/effects/disintegrate'
 import { Button } from '../components/ui'
 import { SCIENCE_MODULES as MODULES } from '../data/modules'
+import { inWords } from '../lib/inWords'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import '../components/science/science.css'
 
@@ -139,7 +140,7 @@ const Hero = ({ t }) => {
 
         <Reveal>
           <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-ink-2">
-            Eleven live views of space from NASA and its neighbours: today's picture,
+            {inWords(MODULES.length)} live views of space from NASA and its neighbours: today's picture,
             the rocks flying past, the weather on the Sun, and the Earth from far away.
           </p>
 

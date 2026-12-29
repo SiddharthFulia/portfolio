@@ -1,4 +1,5 @@
-// OSINT Powerhouse — 31 live lookup tools plus a searchable API directory.
+// OSINT Powerhouse — live lookup tools plus a searchable API directory.
+// ?tool=<id> shows that one tool, which is where the Workbench search leads.
 //
 // v4 layout (categorized single-page):
 //   • Compressed hero: single-line header with live pulse dot showing
@@ -13,6 +14,7 @@
 // that whenever the upstream OSINT framework.json changes.
 
 import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import {
   Collapse, Input, Tag, Progress, Empty,
@@ -37,6 +39,7 @@ import { pickViz } from '../components/osint/viz'
 import { fetchEarthEvents } from '../api/nasa'
 import { TOOL_DEFAULTS, STAGGER_MS, KICKOFF_DELAY_MS } from '../components/osint/defaults'
 
+import { OSINT_CATEGORIES, OSINT_TOOLS } from '../data/osintTools'
 import catalog from '../constants/osintCatalog.json'
 
 // ── BE URL helper ─────────────────────────────────────────────
@@ -83,92 +86,8 @@ async function runTool(name, path, inputs) {
   }
 }
 
-// ── Category configuration ──────────────────────────────────
-// Every one of the 31 tools appears in exactly one category. Order here
-// controls the section render order on the Tools tab. Slugs are stable —
-// they seed the category row and never change.
-const CATEGORIES = [
-  {
-    slug: 'network',
-    label: 'Network & IP',
-    short: 'Network',
-    hue: 'var(--cat-eng)',
-    subhead: 'IP geolocation, ASN routing, peering data, threat reports — trace who owns what on the wire.',
-    tools: ['ipwho', 'ipapi-lite', 'ipify', 'bgpview', 'peeringdb', 'otx'],
-  },
-  {
-    slug: 'domain',
-    label: 'Domain & DNS',
-    short: 'Domain',
-    hue: 'var(--cat-sim)',
-    subhead: 'WHOIS registration, DNS records, mail servers, public URL scans — the paper trail behind a domain.',
-    tools: ['rdap', 'dnslytics', 'mxrecords', 'urlscan'],
-  },
-  {
-    slug: 'people',
-    label: 'People & Identity',
-    short: 'People',
-    hue: 'var(--cat-tool)',
-    subhead: 'Statistical inference on a first name: likely gender, age band, country of origin.',
-    tools: ['genderize', 'agify', 'nationalize'],
-  },
-  {
-    slug: 'finance',
-    label: 'Finance & Crypto',
-    short: 'Finance',
-    hue: 'var(--cat-game)',
-    subhead: 'Card BIN lookup, live crypto prices, FX rates, US bank registry.',
-    tools: ['binlist', 'coingecko', 'exchangerate', 'fdic'],
-  },
-  {
-    slug: 'knowledge',
-    label: 'Knowledge & Reference',
-    short: 'Knowledge',
-    hue: 'var(--cat-ai)',
-    subhead: 'Encyclopedia, structured facts, books by ISBN, slang — the reference shelf.',
-    tools: ['wikipedia', 'wikidata', 'openlibrary', 'urban'],
-  },
-  {
-    slug: 'comms',
-    label: 'Communications',
-    short: 'Comms',
-    hue: '#f98a94',
-    subhead: 'Phone number validation, country and line type.',
-    tools: ['phone'],
-  },
-  {
-    slug: 'location',
-    label: 'Location & Weather',
-    short: 'Location',
-    hue: '#6ea8fe',
-    subhead: 'Geocoding, current weather, and air quality by coordinates or place name.',
-    tools: ['nominatim', 'open-meteo', 'waqi'],
-  },
-  {
-    slug: 'space',
-    label: 'Space & Science',
-    short: 'Space',
-    hue: '#d97bf0',
-    subhead: 'Near-Earth objects and orbital data straight from NASA.',
-    tools: ['nasa-neo'],
-  },
-  {
-    slug: 'dev',
-    label: 'Developer',
-    short: 'Developer',
-    hue: '#a9d64b',
-    subhead: 'GitHub profiles and repo stats, plus placeholder imagery for prototypes.',
-    tools: ['github-user', 'github-repo', 'picsum'],
-  },
-  {
-    slug: 'fun',
-    label: 'Fun & Misc',
-    short: 'Fun',
-    hue: '#fb8a5c',
-    subhead: 'Playful endpoints — random personas and one-liner jokes.',
-    tools: ['randomuser', 'joke'],
-  },
-]
+// ── Categories, each with its tools (data/osintTools.js) ─────
+const CATEGORIES = OSINT_CATEGORIES.map((c) => ({ ...c, tools: OSINT_TOOLS.filter((t) => t.cat === c.slug).map((t) => t.id) }))
 
 // Featured "must-try" tools shown pinned above the categories.
 const FEATURED_TOOLS = ['bgpview', 'coingecko', 'wikipedia', 'open-meteo']
@@ -880,9 +799,13 @@ export default function OsintHub() {
   const telemetry = useLiveTelemetry()
   const [manifest, setManifest] = useState(null)
   const [manifestErr, setManifestErr] = useState(null)
-  const [q, setQ] = useState('')
+  const [params] = useSearchParams()
+  const asked = params.get('tool') ?? ''
+  const [q, setQ] = useState(asked)
   const [tab, setTab] = useState('tools')
   const [activeSlug, setActiveSlug] = useState('all')
+  // A link to one tool, also when the page is already open.
+  useEffect(() => { setQ(asked); setTab('tools'); setActiveSlug('all') }, [asked])
   const { recent, push: pushRecent } = useRecentTools()
   // Force a re-render every second so the "updated Xs ago" label ticks up
   // without touching real state. `tick` is intentionally read-only — the
@@ -932,7 +855,7 @@ export default function OsintHub() {
                   OSINT <span className='serif-accent text-grad'>powerhouse</span>
                 </h1>
                 <p className='text-ink-2 mt-2 text-xs sm:text-sm max-w-2xl'>
-                  {catalog.stats.total}+ intel APIs · {total || 31} auto-fired live tools organised by category · every response through a custom visualisation.
+                  {catalog.stats.total}+ intel APIs · {total || OSINT_TOOLS.length} auto-fired live tools organised by category · every response through a custom visualisation.
                 </p>
               </div>
               <div className='flex flex-wrap items-center gap-1.5 shrink-0'>

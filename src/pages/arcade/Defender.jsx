@@ -19,7 +19,10 @@
 // to the camera which tracks the player.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Bomb, Crosshair, Sparkles } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
+import TouchPad from '../../components/arcade/TouchPad'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -98,6 +101,7 @@ export default function Defender() {
   const [level, setLevel] = useState(1)
   const [lives, setLives] = useState(3)
   const [bombs, setBombs] = useState(() => cfgRef.current.smartBombs)
+  const [warps, setWarps] = useState(3)
   const [soundOn, setSoundOn] = useState(true)
 
   const state = useRef(null)
@@ -141,7 +145,7 @@ export default function Defender() {
       popups: [],
     }
     seedWave(1)
-    setScore(0); setLives(3); setLevel(1); setBombs(cfgRef.current.smartBombs); setStatus('ready')
+    setScore(0); setLives(3); setLevel(1); setBombs(cfgRef.current.smartBombs); setWarps(3); setStatus('ready')
   }, [seedWave])
 
   useEffect(() => { reset() }, [reset])
@@ -189,6 +193,7 @@ export default function Defender() {
     if ((s.warpCd || 0) > 0) return
     s.warpCd = cfgRef.current.warpCd
     s.hyperspace--
+    setWarps(s.hyperspace)
     if (Math.random() < 0.15) {
       s.player.alive = false
       s.player.deathT = 0
@@ -615,11 +620,6 @@ export default function Defender() {
       }
       ctx.globalAlpha = 1
 
-      ctx.font = 'bold 12px monospace'
-      ctx.fillStyle = '#37e0ff'
-      ctx.textAlign = 'left'
-      ctx.fillText(`BOMB × ${s.bombs}   WARP × ${s.hyperspace}`, 16, RADAR_H + 16)
-
       if (s.startT > 0) {
         ctx.font = 'bold 20px monospace'
         ctx.fillStyle = '#ffe066'
@@ -650,8 +650,8 @@ export default function Defender() {
 
   useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
-  const touchHold = (k, v) => {
-    keys.current[k] = v
+  const touchHold = (dir, v) => {
+    keys.current[{ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[dir]] = v
     if (v && status === 'ready') setStatus('playing')
   }
 
@@ -670,8 +670,12 @@ export default function Defender() {
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{lives}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bomb</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bombs</span>
             <span className="text-xl sm:text-2xl font-bold tabular-nums text-rose-300">{bombs}</span>
+          </div>
+          <div className="flex flex-col items-start">
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Warps</span>
+            <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{warps}</span>
           </div>
         </>
       }
@@ -686,6 +690,16 @@ export default function Defender() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
+      mobile={(
+        <TouchPad
+          dirs={['left', 'right', 'up', 'down']} onDir={touchHold}
+          actions={[
+            { label: 'Fire', icon: Crosshair, tone: 'fire', repeat: true, onPress: fire },
+            { label: 'Bomb', icon: Bomb, tone: 'rare', onPress: smartBomb },
+            { label: 'Warp', icon: Sparkles, tone: 'rare', onPress: hyperspace },
+          ]}
+        />
+      )}
       controls={[
         { key: 'Arrows', label: 'Fly' },
         { key: 'Space',  label: 'Fire' },
@@ -700,15 +714,7 @@ export default function Defender() {
           style={{ imageRendering: 'pixelated', touchAction: 'none' }}
         />
       </div>
-      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5 touch-none select-none">
-        <button type="button" onPointerDown={() => touchHold('ArrowLeft', true)}  onPointerUp={() => touchHold('ArrowLeft', false)} onPointerLeave={() => touchHold('ArrowLeft', false)} onPointerCancel={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
-        <button type="button" onPointerDown={() => touchHold('ArrowUp', true)}    onPointerUp={() => touchHold('ArrowUp', false)} onPointerLeave={() => touchHold('ArrowUp', false)} onPointerCancel={() => touchHold('ArrowUp', false)}    className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↑</button>
-        <button type="button" onPointerDown={() => touchHold('ArrowDown', true)}  onPointerUp={() => touchHold('ArrowDown', false)} onPointerLeave={() => touchHold('ArrowDown', false)} onPointerCancel={() => touchHold('ArrowDown', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">↓</button>
-        <button type="button" onPointerDown={() => touchHold('ArrowRight', true)} onPointerUp={() => touchHold('ArrowRight', false)} onPointerLeave={() => touchHold('ArrowRight', false)} onPointerCancel={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
-        <button type="button" onPointerDown={fire}      className="h-12 col-span-2 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
-        <button type="button" onPointerDown={smartBomb} className="h-12 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 text-sm font-semibold active:bg-rose-500/30">BOMB</button>
-        <button type="button" onPointerDown={hyperspace} className="h-12 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-sm font-semibold active:bg-cyan-500/30">WARP</button>
-      </div>
+      {status === 'ready' && <StartHint low />}
     </GameShell>
   )
 }

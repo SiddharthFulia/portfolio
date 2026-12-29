@@ -4,7 +4,7 @@
 // exposes a nested breed → sub-breeds map, and the breed of a photo is part of
 // its address: …/breeds/hound-afghan/n02088094_1003.jpg
 
-import { useState, useEffect, useRef } from 'react'
+import { memo, useState, useEffect, useRef } from 'react'
 import { Select } from 'antd'
 import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 import { Result } from '../redesign/motion'
@@ -125,19 +125,29 @@ function Guess({ breeds, onBreed }) {
   )
 }
 
+// Hundreds of these can be on the page: only new ones are drawn.
+const Dog = memo(function Dog({ url, large, named, onOpen }) {
+  return (
+    <Tile onClick={() => onOpen(url)} aria-label={`${nameOf(breedOf(url))}, open the photo`} className={`aspect-square ${large ? 'col-span-2 row-span-2' : ''}`}>
+      <img src={url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[50%_35%] transition-transform duration-500 ease-out group-hover:scale-105" />
+      {named && <span data-theme="dark" className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-4 pb-3 pt-12 text-[0.9375rem] font-semibold leading-snug text-ink-1">{nameOf(breedOf(url))}</span>}
+    </Tile>
+  )
+})
+
 const DogExplorer = () => {
   const [breeds, setBreeds] = useState([])
   const [selectedBreed, setSelectedBreed] = useState(null)
   const [round, setRound] = useState(0)
   const [selected, setSelected] = useState(null)
   const wall = useRef(null)
-  // Every request is a random dozen or two. A breed ends when nothing new comes.
+  // Every request is two dozen random ones. A breed ends when nothing new comes.
   const feed = useAutoLoad({
-    key: `${selectedBreed || 'mix'}|${round}`, id: (url) => url, gap: 800, endless: true,
+    key: `${selectedBreed || 'mix'}|${round}`, id: (url) => url, gap: 800,
     load: async ({ signal }) => {
       const { data, error } = selectedBreed
         ? await fetchDogBreed({ breed: selectedBreed, count: 24 }, { signal })
-        : await fetchRandomDog({ count: 12 }, { signal })
+        : await fetchRandomDog({ count: 24 }, { signal })
       return Array.isArray(data?.message) ? { items: data.message, done: false } : { error: error || 'No answer' }
     },
   })
@@ -181,14 +191,7 @@ const DogExplorer = () => {
           skeleton={<Bone className="aspect-square w-full !rounded-none" />}
           empty={<Notice title="No photos of this one yet" action="Dogs of all kinds" onAction={() => setSelectedBreed(null)} />}
         >
-          {feed.items.map((url, i) => (
-            <Tile key={url} onClick={() => setSelected(url)} aria-label={`${nameOf(breedOf(url))}, open the photo`} className={`aspect-square ${i % 9 === 0 ? 'col-span-2 row-span-2' : ''}`}>
-              <img src={url} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover object-[50%_35%] transition-transform duration-500 ease-out group-hover:scale-105" />
-              {!selectedBreed && (
-                <span data-theme="dark" className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-4 pb-3 pt-12 text-[0.9375rem] font-semibold leading-snug text-ink-1">{nameOf(breedOf(url))}</span>
-              )}
-            </Tile>
-          ))}
+          {feed.items.map((url, i) => <Dog key={url} url={url} large={i % 9 === 0} named={!selectedBreed} onOpen={setSelected} />)}
         </AutoLoad>
       </section>
 

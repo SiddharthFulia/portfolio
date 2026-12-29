@@ -4,7 +4,7 @@
 //   wall      every picture in its own shape; a video shows a play mark
 //   dialog    the picture large or the video playing, what it is, who took it
 
-import { useState, useEffect } from 'react'
+import { memo, useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fetchMediaSearch, fetchMediaAsset } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
@@ -84,6 +84,35 @@ const DetailModal = ({ item, onClose, onKeyword }) => {
   )
 }
 
+// Hundreds of these can be on the page: only new ones are drawn.
+const Hit = memo(function Hit({ item, onOpen }) {
+  const data = item.data[0]
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(item)}
+      className="group relative block w-full overflow-hidden rounded-2xl bg-surface-2 text-left"
+    >
+      <img
+        src={thumbOf(item)}
+        alt={data.title}
+        style={shapeOf(item)}
+        className="w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+        loading="lazy"
+        decoding="async"
+        onError={(e) => { e.currentTarget.style.visibility = 'hidden' }}
+      />
+      {data.media_type === 'video' && (
+        <span aria-hidden className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-transform duration-200 group-hover:scale-110"><Play className="ml-0.5 h-7 w-7" /></span>
+      )}
+      <span aria-hidden className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-black/90 via-black/55 to-transparent px-4 pb-4 pt-14 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+        <span className="line-clamp-2 text-[0.9375rem] font-semibold leading-snug text-white">{data.title}</span>
+        {data.date_created && <span className="mt-1 block text-sm text-white/85">{new Date(data.date_created).getFullYear()}</span>}
+      </span>
+    </button>
+  )
+})
+
 const NASAMediaSearch = () => {
   const [searchParams] = useSearchParams()
   const [query, setQuery] = useState(searchParams.get('q') || 'nebula')
@@ -92,7 +121,7 @@ const NASAMediaSearch = () => {
   const [selectedItem, setSelectedItem] = useState(null)
 
   const feed = useAutoLoad({
-    key: `${mediaType}|${asked}`, id: (item) => item.data[0].nasa_id, endless: true,
+    key: `${mediaType}|${asked}`, id: (item) => item.data[0].nasa_id,
     load: async ({ page, signal }) => {
       const { data, error } = await fetchMediaSearch({ q: asked, media_type: mediaType, page, page_size: PAGE }, { signal })
       if (!data?.collection) return { error: error || 'No answer' }
@@ -155,34 +184,7 @@ const NASAMediaSearch = () => {
         skeleton={<Bone className="aspect-[4/3] w-full !rounded-2xl" />}
         empty={<Notice title={`Nothing found for "${asked}"`}>Try a shorter word, or one of the suggestions.</Notice>}
       >
-        {results.map((item) => {
-          const data = item.data[0]
-          return (
-            <button
-              key={data.nasa_id}
-              type="button"
-              onClick={() => setSelectedItem(item)}
-              className="group relative block w-full overflow-hidden rounded-2xl bg-surface-2 text-left"
-            >
-              <img
-                src={thumbOf(item)}
-                alt={data.title}
-                style={shapeOf(item)}
-                className="w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
-                loading="lazy"
-                decoding="async"
-                onError={(e) => { e.currentTarget.style.visibility = 'hidden' }}
-              />
-              {data.media_type === 'video' && (
-                <span aria-hidden className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-transform duration-200 group-hover:scale-110"><Play className="ml-0.5 h-7 w-7" /></span>
-              )}
-              <span aria-hidden className="absolute inset-x-0 bottom-0 block bg-gradient-to-t from-black/90 via-black/55 to-transparent px-4 pb-4 pt-14 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
-                <span className="line-clamp-2 text-[0.9375rem] font-semibold leading-snug text-white">{data.title}</span>
-                {data.date_created && <span className="mt-1 block text-sm text-white/85">{new Date(data.date_created).getFullYear()}</span>}
-              </span>
-            </button>
-          )
-        })}
+        {results.map((item) => <Hit key={item.data[0].nasa_id} item={item} onOpen={setSelectedItem} />)}
       </AutoLoad>
 
       {selectedItem && <DetailModal item={selectedItem} onClose={() => setSelectedItem(null)} onKeyword={onKeyword} />}

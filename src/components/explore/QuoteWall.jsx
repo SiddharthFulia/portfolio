@@ -5,7 +5,7 @@
 // Quotes have no stable id, so "quote|author" is one, also for duplicates.
 // ZenQuotes 429s aggressively (~5 req / 30s per IP): the pages keep a distance.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
 import { FilterChips, Notice, SearchField, Stage, StageWait } from '../science/ModuleShell'
 import { fetchQuotes } from '../../api/nasa'
@@ -97,28 +97,29 @@ function Spoken({ q, kept, onKeep, onNext }) {
   )
 }
 
-function Card({ q, kept, onKeep, onOpen }) {
+// More than a thousand of these can be on the page: only new ones are drawn.
+const Card = memo(function Card({ q, kept, onKeep, onOpen }) {
   const [copied, copy] = useCopy(q)
   const n = q.content.length
   const button = 'flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-ink-1/[0.07]'
   return (
     <figure className="rounded-card bg-surface-1 p-6 pb-3">
       <blockquote>
-        <button type="button" onClick={onOpen} title="Show it large" className={`serif-accent block w-full break-words text-left leading-[1.2] text-ink-1 transition-colors hover:text-accent ${n < 70 ? 'text-[2rem]' : n < 140 ? 'text-[1.625rem]' : 'text-[1.375rem]'}`}>{q.content}</button>
+        <button type="button" onClick={() => onOpen(q)} title="Show it large" className={`serif-accent block w-full break-words text-left leading-[1.2] text-ink-1 transition-colors hover:text-accent ${n < 70 ? 'text-[2rem]' : n < 140 ? 'text-[1.625rem]' : 'text-[1.375rem]'}`}>{q.content}</button>
       </blockquote>
       <figcaption className="mt-4 flex items-center justify-between gap-2">
         <span className="min-w-0 break-words text-[0.9375rem] font-medium text-ink-2">{q.author}</span>
         <span className="-mr-2.5 flex shrink-0">
           <button type="button" onClick={copy} aria-label={copied === 'yes' ? 'Copied' : copied === 'no' ? 'Copying is blocked' : 'Copy quote'} className={`${button} ${copied === 'yes' ? 'text-accent' : 'text-ink-2'}`}><CopyIcon done={copied === 'yes'} /></button>
-          <button type="button" onClick={onKeep} aria-pressed={kept} aria-label={kept ? 'Remove favourite' : 'Add favourite'} className={`${button} ${kept ? 'text-rose-brand' : 'text-ink-2'}`}><Heart full={kept} /></button>
+          <button type="button" onClick={() => onKeep(q)} aria-pressed={kept} aria-label={kept ? 'Remove favourite' : 'Add favourite'} className={`${button} ${kept ? 'text-rose-brand' : 'text-ink-2'}`}><Heart full={kept} /></button>
         </span>
       </figcaption>
     </figure>
   )
-}
+})
 
 const QuoteWall = () => {
-  const feed = useAutoLoad({ key: 'wall', load: loadQuotes, id: sig, gap: 1500, endless: true })
+  const feed = useAutoLoad({ key: 'wall', load: loadQuotes, id: sig, gap: 1500 })
   const quotes = feed.items
   const [search, setSearch] = useState('')
   const [view, setView] = useState('all')
@@ -131,19 +132,15 @@ const QuoteWall = () => {
   })
   const showFavsOnly = view === 'saved'
 
-  const persistFavs = (next) => {
-    try { localStorage.setItem(FAV_KEY, JSON.stringify([...next])) } catch {}
-  }
-
-  const toggleFav = (q) => {
+  const toggleFav = useCallback((q) => {
     const key = sig(q)
     setFavs(prev => {
       const next = new Set(prev)
       if (next.has(key)) next.delete(key); else next.add(key)
-      persistFavs(next)
+      try { localStorage.setItem(FAV_KEY, JSON.stringify([...next])) } catch {}
       return next
     })
-  }
+  }, [])
 
   // Favourites come from storage, not from the batch on screen: a saved
   // quote is rarely in today's batch.
@@ -156,10 +153,10 @@ const QuoteWall = () => {
   const rows = showFavsOnly ? saved.items : filtered
 
   const one = picked || quotes[turn % (quotes.length || 1)]
-  const enlarge = (q) => {
+  const enlarge = useCallback((q) => {
     setPicked(q)
     top.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }
+  }, [])
 
   return (
     <div className="space-y-8">
@@ -182,7 +179,7 @@ const QuoteWall = () => {
           ? <Notice title="Nothing saved yet" action="All quotes" onAction={() => setView('all')}>The heart on a quote keeps it here, in this browser.</Notice>
           : <Notice title={search ? `No quote with "${search}"` : 'No quotes came back'} action={search ? 'Clear the search' : undefined} onAction={() => setSearch('')} />}
       >
-        {rows.map((q) => <Card key={sig(q)} q={q} kept={favs.has(sig(q))} onKeep={() => toggleFav(q)} onOpen={() => enlarge(q)} />)}
+        {rows.map((q) => <Card key={sig(q)} q={q} kept={favs.has(sig(q))} onKeep={toggleFav} onOpen={enlarge} />)}
       </AutoLoad>
     </div>
   )

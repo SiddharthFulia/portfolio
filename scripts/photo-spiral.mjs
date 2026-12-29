@@ -10,7 +10,8 @@
 // Every picture is a real page. Games and pages come from the posters in
 // public/media, cropped to their liveliest part; /lab, /science and /explore
 // use the drawings in public/cards, and so do the open source projects once
-// public/cards/repos exists. A page without a route is left out.
+// public/cards/repos exists. A page without a route is left out. Which ones, and
+// in what order: photo-spiral-list.mjs.
 //
 // Writes, next to the effect, in pictures/:
 //   list.json                      [title, path] in atlas order
@@ -20,12 +21,10 @@
 //   still-{dark,light}[-tall].webp the mouth, for calm and WebGL-less visits
 
 import { chromium } from 'playwright'
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ROUTES } from '../src/data/routes.js'
-import { LAB_DEMOS } from '../src/data/labDemos.js'
-import { EXPLORE_MODULES, SCIENCE_MODULES } from '../src/data/modules.js'
+import { collect, thingsIn } from './photo-spiral-list.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PUBLIC = path.join(ROOT, 'public')
@@ -40,57 +39,6 @@ const STILLS = [
   { suffix: '-tall', w: 780, h: 1500, small: true, budget: 150_000 },
 ]
 const BG = { dark: 'rgb(10 10 14)', light: 'rgb(247 245 242)' } // --bg in src/styles/tokens.css
-// Not things built here, so they don't count towards the headline.
-const PLAIN_PAGES = ['/about', '/projects', '/contact']
-// A poster here is not one of our pages, or shows one that is gone.
-const LEFT_OUT = ['passionfruit']
-
-const read = (file) => readFileSync(path.join(ROOT, file), 'utf8')
-const slugify = (p) => p.replace(/^\//, '').replace(/[?=&/]+/g, '-').replace(/-+$/, '')
-
-// ── What there is ─────────────────────────────────────────────────────
-// id → title from the tables inside the pages, which are JSX, so read as text.
-function titles(file, key) {
-  const re = new RegExp(`\\b(?:id|slug):\\s*'([^']+)'[^\\n]*?\\b${key}:\\s*(?:'((?:[^'\\\\]|\\\\.)+)'|"((?:[^"\\\\]|\\\\.)+)")`, 'g')
-  return new Map([...read(file).matchAll(re)].map((m) => [m[1], (m[2] ?? m[3]).replace(/\\(['"])/g, '$1')]))
-}
-
-function collect() {
-  const manifest = JSON.parse(readFileSync(path.join(PUBLIC, 'media', 'manifest.json'), 'utf8'))
-  const poster = (slug) => {
-    const p = !LEFT_OUT.includes(slug) && manifest[slug]?.poster
-    if (!p?.dark || !existsSync(path.join(PUBLIC, p.dark))) return null
-    return { dark: p.dark, light: p.light && existsSync(path.join(PUBLIC, p.light)) ? p.light : p.dark }
-  }
-  const card = (group, id) => {
-    const file = `/cards/${group}/${id}-800.webp`
-    return existsSync(path.join(PUBLIC, file)) ? { dark: file, light: file } : null
-  }
-
-  const pages = []
-  const used = new Set()
-  for (const r of ROUTES) {
-    const slug = r.media || slugify(r.path), src = poster(slug)
-    if (!src || used.has(slug)) continue
-    used.add(slug)
-    pages.push({ title: r.title, to: r.path, src, kind: 'page' })
-  }
-  const games = [...titles('src/components/arcade/gameRegistry.js', 'title')]
-    .map(([id, title]) => ({ title, to: `/codex/${id}`, src: poster(`codex-${id}`), kind: 'game' }))
-  const lab = LAB_DEMOS.map(({ id, title }) => ({ title, to: `/lab?exp=${id}`, src: card('lab', id), kind: 'card' }))
-  const modules = [['science', SCIENCE_MODULES], ['explore', EXPLORE_MODULES]].flatMap(([group, list]) =>
-    list.map(({ id, label: title }) => ({ title, to: `/${group}/${id}`, src: card(group, id) || poster(`${group}-${id}`), kind: 'card' })))
-  const repoDir = path.join(PUBLIC, 'cards', 'repos')
-  const repos = (existsSync(repoDir) ? readdirSync(repoDir) : []).filter((f) => f.endsWith('-800.webp')).map((f) => {
-    const id = f.slice(0, -'-800.webp'.length)
-    return { title: id, to: '/projects', src: card('repos', id), kind: 'card' }
-  })
-
-  // Mix the groups evenly, so that no part of the wall is all games.
-  const groups = [pages, games, lab, modules, repos].map((g) => g.filter((p) => p.src))
-  return groups.flatMap((g, k) => g.map((p, i) => ({ ...p, at: (i + 0.5) / g.length + k * 1e-4 })))
-    .sort((a, b) => a.at - b.at)
-}
 
 // ── A page that can read the project's files ──────────────────────────
 const TYPES = { '.webp': 'image/webp', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml' }
@@ -236,7 +184,7 @@ const kb = (file) => `${Math.round(statSync(file).size / 1024)} KB`
 async function atlases(browser) {
   const pictures = collect()
   const cols = Math.min(12, Math.ceil(Math.sqrt(pictures.length))) // 4096 px is the limit on some phones
-  const things = pictures.filter((p) => !PLAIN_PAGES.includes(p.to)).length
+  const things = thingsIn(pictures)
   writeFileSync(path.join(OUT, 'list.json'), `[\n${pictures.map((p) => `  ${JSON.stringify([p.title, p.to])}`).join(',\n')}\n]\n`)
   writeFileSync(path.join(OUT, 'summary.json'), `${JSON.stringify({ things, cols }, null, 2)}\n`)
   const kinds = Object.entries(Object.groupBy(pictures, (p) => p.kind)).map(([k, l]) => `${l.length} ${k}s`).join(', ')
