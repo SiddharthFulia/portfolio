@@ -2553,7 +2553,9 @@ export default function Pathfinding() {
     const dur = 300
     const ease = (t) => 1 - Math.pow(1 - t, 3)   // easeOutCubic
     const step = (now) => {
-      const raw = Math.min(1, (now - t0) / dur)
+      // On a busy page a frame can carry a time from before the start; below 0
+      // the zoom would turn negative and the map could not be drawn.
+      const raw = Math.max(0, Math.min(1, (now - t0) / dur))
       const k = ease(raw)
       setTransform({
         tx: from.tx + (target.tx - from.tx) * k,
