@@ -1,0 +1,37 @@
+/* What the explore pages move, beyond the shared motion set. */
+
+/* Rick & Morty: a green whirl with a ragged edge. It turns when somebody steps
+   through and then stands still. */
+.rm-portal { position: relative; isolation: isolate; display: grid; place-items: center; aspect-ratio: 1; }
+.rm-portal > i { position: absolute; inset: 0; z-index: -1; border-radius: 47% 53% 51% 49% / 52% 48% 53% 47%; }
+.rm-portal > i:nth-of-type(1) {
+  background: radial-gradient(circle, transparent 38%, rgb(12 60 32 / 0.75) 70%), repeating-conic-gradient(from 20deg, #e6ffb0 0deg, #8ee23f 14deg, #2f9e3c 34deg, #b9f56a 52deg, #1c7a37 72deg);
+  filter: blur(5px); box-shadow: 0 0 90px 14px rgb(120 240 90 / 0.4);
+}
+.rm-portal > i:nth-of-type(2) {
+  inset: 9%; border-radius: 53% 47% 49% 51% / 48% 52% 47% 53%;
+  background: repeating-conic-gradient(from 0deg, rgb(240 255 190 / 0.9) 0deg, transparent 16deg, rgb(26 112 48 / 0.85) 40deg);
+  filter: blur(7px);
+}
+.rm-turn { animation: rm-turn 2600ms cubic-bezier(0.1, 0.7, 0.2, 1); }
+.rm-turn-back { animation: rm-turn 2600ms cubic-bezier(0.1, 0.7, 0.2, 1) reverse; }
+@keyframes rm-turn { from { transform: rotate(-420deg) scale(0.55); } }
+@media (prefers-reduced-motion: reduce) { .rm-turn, .rm-turn-back { animation: none; } }
+
+/* Magic: a hand of cards held as a fan. --o runs from -3 to 3. */
+.mtg-hand { display: flex; justify-content: center; padding: 3.5rem 1rem 4.5rem; }
+.mtg-hand > * {
+  --w: clamp(6.25rem, 15vw, 11.5rem);
+  position: relative; flex: none; width: var(--w); margin-inline: calc(var(--w) * -0.17);
+  transform-origin: 50% 160%; transform: rotate(calc(var(--o) * 5.5deg));
+}
+.mtg-hand button { display: block; width: 100%; border-radius: 4.8% / 3.5%; box-shadow: 0 12px 30px rgb(0 0 0 / 0.55); transition: transform 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.mtg-hand > :is(:hover, :focus-within) { z-index: 2; }
+.mtg-hand > :is(:hover, :focus-within) button { transform: translateY(-9%) scale(1.12); }
+.mtg-card { border-radius: 4.8% / 3.5%; }
+@media (max-width: 639px) {
+  .mtg-hand { padding: 2.5rem 0 3rem; }
+  .mtg-hand > * { --w: 36vw; margin-inline: -11.6vw; }
+  .mtg-hand > :is(:first-child, :last-child) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mtg-hand button { transition: none; } }
