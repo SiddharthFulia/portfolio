@@ -6,6 +6,7 @@
 //   <Act variant="primary" onClick>Play</Act>
 //   <Words label value onChange />   one line of text        <Ink label value onChange />   a colour
 //   <Facts items={[['Swaps', 12]]} />                        <Legend items={[['#fbbf24', 'Comparing']]} />
+//   <Say tone="good">Found 25</Say>   what just happened, in one line
 import { useId } from 'react'
 import { Button, Slider } from '../ui'
 import CategoryRail from '../redesign/ui/CategoryRail'
@@ -88,6 +89,11 @@ export const Legend = ({ items, className = '' }) => (
       <li key={label} className='flex items-center gap-2'><i aria-hidden className='h-3 w-3 rounded-[4px]' style={{ background: color }} />{label}</li>
     ))}
   </ul>
+)
+
+const TONES = { good: 'text-accent-emerald', bad: 'text-accent-rose', busy: 'text-accent', plain: 'text-ink-1' }
+export const Say = ({ children, tone = 'plain', className = '' }) => (
+  <p role='status' className={`min-h-[28px] text-lg font-medium leading-snug ${TONES[tone]} ${className}`}>{children}</p>
 )
 
 // The dark screen a canvas fills: as tall as the controls beside it, or most of

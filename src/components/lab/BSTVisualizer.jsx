@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
+import TreeStage, { useNarrow } from './TreeStage'
+import { Act, Choice, Deck, Facts, Label, Say, Words } from './kit'
 
 class BSTNode {
   constructor(val) {
@@ -142,16 +144,16 @@ function renderTree(root, positions, highlighted, searchPath, found, svgW, svgH)
       const { cx: rx, cy: ry } = getPos(node.right.val)
       edges.push({ x1: cx, y1: cy, x2: rx, y2: ry, key: `${node.val}-${node.right.val}` })
     }
-    let fill = '#1e3a4a'
+    let fill = '#17455a'
     let stroke = '#22d3ee'
     let textColor = '#e2e8f0'
     if (searchPath.includes(node.val)) {
-      fill = '#713f12'
+      fill = '#a16207'
       stroke = '#facc15'
       textColor = '#fef08a'
     }
     if (highlighted === node.val) {
-      fill = found ? '#14532d' : '#7f1d1d'
+      fill = found ? '#15803d' : '#9f1239'
       stroke = found ? '#4ade80' : '#f87171'
       textColor = found ? '#bbf7d0' : '#fecaca'
     }
@@ -181,8 +183,9 @@ export default function BSTVisualizer() {
   useEffect(() => () => timersRef.current.forEach(clearTimeout), [])
 
   // Grows with the tree so deep or wide ones are not cut off
-  const svgW = Math.max(700, (bst.count() + 1) * 48)
-  const svgH = Math.max(380, bst.height() * 70 + 40)
+  const narrow = useNarrow()
+  const svgW = Math.max(narrow ? 330 : 700, (bst.count() + 1) * (narrow ? 36 : 48))
+  const svgH = Math.max(300, bst.height() * 70 + 10)
 
   const positions = bst.root ? computeLayout(bst.root) : {}
   const { nodes, edges } = renderTree(bst.root, positions, highlighted, searchPath, foundStatus === true, svgW, svgH)
@@ -272,70 +275,42 @@ export default function BSTVisualizer() {
   const onKey = (e) => { if (e.key === 'Enter') handleInsert() }
 
   return (
-    <div className="bg-surface-1 rounded-xl p-5 text-ink-1 select-none">
-      <div className="flex flex-wrap gap-3 mb-4 items-center">
-        <input
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          onKeyDown={onKey}
-          placeholder="Value (1–999)"
-          className="bg-surface-2 border border-gray-700 text-cyan-300 placeholder-gray-600 px-3 py-1.5 rounded-lg font-mono text-sm w-36 focus:outline-none focus:border-cyan-500"
-        />
-        <button onClick={handleInsert} className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Insert</button>
-        <button onClick={handleSearch} className="px-3 py-1.5 bg-yellow-600 hover:bg-yellow-500 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Search</button>
-        <button onClick={handleDelete} className="px-3 py-1.5 bg-red-700 hover:bg-red-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Delete</button>
-        <button onClick={handleRandom} className="px-3 py-1.5 bg-purple-700 hover:bg-purple-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Random</button>
-        <button onClick={handleClear} className="px-3 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Clear</button>
-        <div className="ml-auto flex gap-3 text-xs text-ink-2">
-          <span>Height: <span className="text-cyan-400 font-bold">{bst.height()}</span></span>
-          <span>Nodes: <span className="text-cyan-400 font-bold">{bst.count()}</span></span>
+    <Deck
+      side={
+        <>
+          <div>
+            <Words label="Number" say="1 to 999" inputMode="numeric" value={input} onChange={setInput} onKeyDown={onKey} placeholder="42" />
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <Act variant="primary" className="!px-2" onClick={handleInsert}>Insert</Act>
+              <Act className="!px-2" onClick={handleSearch}>Find</Act>
+              <Act className="!px-2" onClick={handleDelete}>Delete</Act>
+            </div>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <Act onClick={handleRandom}>Add any</Act>
+              <Act variant="ghost" onClick={handleClear}>Clear</Act>
+            </div>
+          </div>
+          <Say tone={!notice ? 'plain' : notice.ok ? 'good' : 'bad'}>{notice?.text}</Say>
+          <Facts items={[['Numbers', bst.count()], ['Levels', bst.height()]]} />
+          <p className="text-[15px] leading-relaxed text-ink-2">
+            Smaller numbers go left, larger ones right. So every step down skips half of what is left, as long as the tree
+            stays bushy.
+          </p>
+        </>
+      }
+    >
+      <TreeStage
+        label="Binary search tree" w={svgW} h={svgH} minWidth={svgW > 700 ? svgW * 0.8 : 0}
+        nodes={nodes.map((n) => ({ key: n.val, x: n.cx, y: n.cy, text: n.val, fill: n.fill, stroke: n.stroke, lit: searchPath.includes(n.val) || highlighted === n.val }))}
+        edges={edges}
+      />
+      <div className="mt-5 grid items-end gap-x-8 gap-y-4 sm:grid-cols-[310px_minmax(0,1fr)]">
+        <Choice label="Read it out" value={traversalMode} onChange={setTraversalMode} options={[{ key: 'inorder', label: 'In order' }, { key: 'preorder', label: 'Top first' }, { key: 'postorder', label: 'Top last' }]} cell={92} />
+        <div className="min-w-0">
+          <Label>{{ inorder: 'Left, node, right', preorder: 'Node, left, right', postorder: 'Left, right, node' }[traversalMode]}</Label>
+          <p className="min-h-[28px] break-words text-lg tabular-nums text-ink-1">{traversalOutput().join(', ')}</p>
         </div>
       </div>
-
-      {notice && (
-        <div role="status" className={`mb-3 px-3 py-1.5 rounded-lg text-sm font-semibold ${notice.ok ? 'bg-green-900/50 text-green-400' : 'bg-red-900/50 text-red-400'}`}>
-          {notice.text}
-        </div>
-      )}
-
-      <div className="bg-bg rounded-xl overflow-x-auto mb-4">
-        <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} style={{ minWidth: svgW > 700 ? svgW * 0.8 : 480 }}>
-          <defs>
-            <filter id="glow">
-              <feGaussianBlur stdDeviation="2" result="coloredBlur" />
-              <feMerge><feMergeNode in="coloredBlur" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-          </defs>
-          {edges.map(e => (
-            <line key={e.key} x1={e.x1} y1={e.y1} x2={e.x2} y2={e.y2} stroke="#374151" strokeWidth="2" />
-          ))}
-          {nodes.map(n => (
-            <g key={n.val}>
-              <circle cx={n.cx} cy={n.cy} r={n.r} fill={n.fill} stroke={n.stroke} strokeWidth="2"
-                style={{ filter: (searchPath.includes(n.val) || highlighted === n.val) ? 'url(#glow)' : 'none', transition: 'fill 0.3s, stroke 0.3s' }} />
-              <text x={n.cx} y={n.cy + 5} textAnchor="middle" fill={n.textColor} fontSize="13" fontWeight="700" fontFamily="monospace">{n.val}</text>
-            </g>
-          ))}
-          {nodes.length === 0 && (
-            <text x={svgW / 2} y={svgH / 2} textAnchor="middle" fill="#4b5563" fontSize="16">Tree is empty — insert values above</text>
-          )}
-        </svg>
-      </div>
-
-      <div className="flex flex-wrap gap-3 items-start">
-        <div className="flex gap-1.5">
-          {['inorder', 'preorder', 'postorder'].map(m => (
-            <button key={m} onClick={() => setTraversalMode(m)}
-              className={`px-2.5 py-1 rounded text-xs font-mono font-semibold transition-colors ${traversalMode === m ? 'bg-cyan-700 text-ink-1' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
-              {m}
-            </button>
-          ))}
-        </div>
-        <div className="bg-surface-2 rounded-lg px-3 py-2 flex-1 min-w-0">
-          <span className="text-ink-3 text-xs font-mono mr-2">{traversalMode}:</span>
-          <span className="text-cyan-300 font-mono text-xs break-all">{traversalOutput().join(' → ')}</span>
-        </div>
-      </div>
-    </div>
+    </Deck>
   )
 }

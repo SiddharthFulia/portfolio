@@ -1,4 +1,6 @@
-import { useState, useRef, useCallback } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
+import { still } from '../redesign/motion'
+import { Act, Choice, Deck, Dial, Label, Legend } from './kit'
 
 const NODES = {
   A: { x: 350, y: 60 },
@@ -101,6 +103,14 @@ export default function GraphTraversal() {
     }, speed)
   }, [startNode, speed])
 
+  // It walks the graph by itself once as you arrive.
+  const runRef = useRef(runTraversal)
+  runRef.current = runTraversal
+  useEffect(() => {
+    const id = still() ? 0 : setTimeout(() => runRef.current('bfs'), 700)
+    return () => { clearTimeout(id); clearInterval(timerRef.current) }
+  }, [])
+
   const reset = () => {
     if (timerRef.current) clearInterval(timerRef.current)
     setStepIndex(-1)
@@ -112,118 +122,73 @@ export default function GraphTraversal() {
 
   const currentStep = stepIndex >= 0 && stepIndex < steps.length ? steps[stepIndex] : null
 
-  const getNodeColor = (n) => {
-    if (!currentStep) return '#1f2937'
-    if (currentStep.current === n) return '#c2410c'
-    if (currentStep.visited.has(n)) return '#1d4ed8'
-    return '#1f2937'
+  const waiting = currentStep && (mode === 'bfs' ? currentStep.queue : currentStep.stack)
+  const seen = order.slice(0, stepIndex + 1)
+  const look = (n) => {
+    if (currentStep?.current === n) return ['#d97706', '#fde68a']
+    if (currentStep?.visited.has(n)) return ['#9d174d', '#f9a8d4']
+    if (waiting?.includes(n)) return ['#155e75', '#67e8f9']
+    return ['#22242f', '#7b8394']
   }
-  const getNodeStroke = (n) => {
-    if (n === startNode) return '#a78bfa'
-    if (!currentStep) return '#4b5563'
-    if (currentStep.current === n) return '#fb923c'
-    if (currentStep.visited.has(n)) return '#60a5fa'
-    return '#4b5563'
-  }
-
-  const svgW = 710
-  const svgH = 460
+  const start = (id) => { setStartNode(id); reset() }
+  // An edge lights up once both of its ends have been visited.
+  const lit = (a, b) => currentStep?.visited.has(a) && currentStep.visited.has(b)
+  const chips = (list, tone) => list.map((n, i) => (
+    <span key={i} className="mo-pop grid h-10 w-10 place-items-center rounded-xl text-lg font-semibold text-white" style={{ background: tone }}>{n}</span>
+  ))
 
   return (
-    <div className="bg-surface-1 rounded-xl p-5 text-ink-1 select-none">
-      <div className="flex flex-wrap gap-3 mb-4 items-center">
-        <div className="flex items-center gap-2">
-          <span className="text-ink-2 text-sm">Start:</span>
-          <div className="flex flex-wrap gap-1">
-            {Object.keys(NODES).map(n => (
-              <button key={n} onClick={() => { setStartNode(n); reset() }}
-                className={`w-8 h-8 rounded-lg text-sm font-bold transition-colors ${startNode === n ? 'bg-purple-600 text-ink-1' : 'bg-surface-2 text-ink-2 hover:bg-gray-700'}`}>
-                {n}
-              </button>
-            ))}
-          </div>
-        </div>
-        <button onClick={() => runTraversal('bfs')} disabled={running}
-          className="px-4 py-1.5 bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">BFS</button>
-        <button onClick={() => runTraversal('dfs')} disabled={running}
-          className="px-4 py-1.5 bg-orange-700 hover:bg-orange-600 disabled:opacity-50 text-ink-1 text-sm rounded-lg font-semibold transition-colors">DFS</button>
-        <button onClick={reset} className="px-4 py-1.5 bg-gray-700 hover:bg-gray-600 text-ink-1 text-sm rounded-lg font-semibold transition-colors">Reset</button>
-        <div className="flex items-center gap-2 ml-auto">
-          <span className="text-ink-2 text-xs">Speed:</span>
-          <input type="range" min="100" max="1200" step="100" value={speed} onChange={e => setSpeed(Number(e.target.value))}
-            className="w-24 accent-cyan-500" />
-          <span className="text-cyan-400 text-xs font-mono">{speed}ms</span>
-        </div>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-4">
-        <div className="bg-bg rounded-xl overflow-x-auto flex-1">
-          <svg width="100%" viewBox={`0 0 ${svgW} ${svgH}`} style={{ minWidth: 'min(100%, 320px)' }}>
-            <defs>
-              <filter id="glow2">
-                <feGaussianBlur stdDeviation="3" result="coloredBlur" />
-                <feMerge><feMergeNode in="coloredBlur" /><feMergeNode in="SourceGraphic" /></feMerge>
-              </filter>
-            </defs>
-            {EDGES.map(([a, b]) => (
-              <line key={`${a}-${b}`}
-                x1={NODES[a].x} y1={NODES[a].y}
-                x2={NODES[b].x} y2={NODES[b].y}
-                stroke="#374151" strokeWidth="2" />
-            ))}
-            {Object.entries(NODES).map(([id, { x, y }]) => (
-              <g key={id} style={{ cursor: 'pointer' }} onClick={() => { if (!running) { setStartNode(id); reset() } }}>
-                <circle cx={x} cy={y} r={28} fill={getNodeColor(id)} stroke={getNodeStroke(id)} strokeWidth="2.5"
-                  style={{ transition: 'fill 0.3s, stroke 0.3s', filter: currentStep?.current === id ? 'url(#glow2)' : 'none' }} />
-                <text x={x} y={y + 6} textAnchor="middle" fill="#e2e8f0" fontSize="16" fontWeight="700" fontFamily="monospace">{id}</text>
-              </g>
-            ))}
-          </svg>
-        </div>
-
-        <div className="lg:w-52 flex flex-col gap-3">
-          <div className="bg-bg rounded-xl p-3">
-            <div className="text-xs text-ink-3 font-mono mb-2 uppercase tracking-wide">
-              {mode === 'bfs' ? 'Queue' : mode === 'dfs' ? 'Stack' : 'Queue / Stack'}
+    <Deck
+      side={
+        <>
+          <Choice label="Start at" options={Object.keys(NODES)} value={startNode} onChange={start} cell={56} />
+          <div>
+            <Label>Walk through it</Label>
+            <div className="grid grid-cols-2 gap-2">
+              <Act variant={mode === 'bfs' ? 'primary' : 'secondary'} className="!px-2" onClick={() => runTraversal('bfs')} disabled={running}>Breadth first</Act>
+              <Act variant={mode === 'dfs' ? 'primary' : 'secondary'} className="!px-2" onClick={() => runTraversal('dfs')} disabled={running}>Depth first</Act>
             </div>
-            <div className="flex flex-wrap gap-1 min-h-8">
-              {mode && currentStep && (mode === 'bfs' ? currentStep.queue : currentStep.stack)?.map((n, i) => (
-                <span key={i} className={`w-7 h-7 flex items-center justify-center rounded-lg text-sm font-bold font-mono ${mode === 'bfs' ? 'bg-blue-900 text-blue-300' : 'bg-orange-900 text-orange-300'}`}>{n}</span>
-              ))}
-              {(!currentStep || !(mode === 'bfs' ? currentStep.queue : currentStep.stack)?.length) && (
-                <span className="text-gray-700 text-xs">empty</span>
-              )}
+            <Act variant="ghost" className="mt-2 w-full" onClick={reset}>Start over</Act>
+          </div>
+          <Dial label="Pause between steps" say={`${(speed / 1000).toFixed(1)} s`} min={100} max={1200} step={100} value={speed} onChange={setSpeed} />
+          <div>
+            <Label aria-hidden>{mode === 'dfs' ? 'Stack: the last one in goes next' : 'Queue: the first one in goes next'}</Label>
+            <div className="flex min-h-[40px] flex-wrap items-center gap-1.5">
+              {waiting?.length ? chips(waiting, '#155e75') : <span className="text-[15px] text-ink-2">Nobody is waiting</span>}
             </div>
           </div>
-
-          <div className="bg-bg rounded-xl p-3">
-            <div className="text-xs text-ink-3 font-mono mb-2 uppercase tracking-wide">Visit Order</div>
-            <div className="flex flex-wrap gap-1">
-              {order.slice(0, stepIndex + 1).map((n, i) => (
-                <span key={i} className="w-7 h-7 flex items-center justify-center rounded bg-blue-900/60 text-blue-300 text-sm font-bold font-mono">{n}</span>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-bg rounded-xl p-3">
-            <div className="text-xs text-ink-3 font-mono mb-2 uppercase tracking-wide">Adjacency List</div>
-            {Object.entries(ADJ).map(([n, neighbors]) => (
-              <div key={n} className="flex gap-1.5 text-xs font-mono mb-1 items-center">
-                <span className="text-purple-400 w-4">{n}</span>
-                <span className="text-ink-3">→</span>
-                <span className="text-ink-2">{neighbors.join(', ')}</span>
-              </div>
-            ))}
-          </div>
+        </>
+      }
+    >
+      <div className="rounded-2xl bg-bg p-2 sm:p-5">
+        <svg viewBox="40 18 620 414" role="img" aria-label="Graph with eight places" className="h-auto w-full select-none">
+          {EDGES.map(([a, b]) => (
+            <line key={`${a}-${b}`} x1={NODES[a].x} y1={NODES[a].y} x2={NODES[b].x} y2={NODES[b].y}
+              stroke={lit(a, b) ? '#f472b6' : '#3f4452'} strokeWidth={lit(a, b) ? 4 : 2.5} style={{ transition: 'stroke 0.4s' }} />
+          ))}
+          {Object.entries(NODES).map(([id, { x, y }]) => (
+            <g key={id} className="cursor-pointer" onClick={() => { if (!running) start(id) }}>
+              {id === startNode && <circle cx={x} cy={y} r={37} fill="none" stroke="#34d399" strokeWidth="3" />}
+              {currentStep?.current === id && <circle cx={x} cy={y} r={44} fill="#fbbf24" opacity="0.22" />}
+              <circle cx={x} cy={y} r={29} fill={look(id)[0]} stroke={look(id)[1]} strokeWidth="2.5" style={{ transition: 'fill 0.3s, stroke 0.3s' }} />
+              <text x={x} y={y + 8} textAnchor="middle" fill="#fff" fontSize="23" fontWeight="650">{id}</text>
+            </g>
+          ))}
+        </svg>
+      </div>
+      <Legend className="mt-4" items={[['#34d399', 'Start'], ['#d97706', 'Here now'], ['#9d174d', 'Visited'], ['#155e75', 'Waiting'], ['#5b6070', 'Not seen yet']]} />
+      <div className="mt-6 grid gap-6 sm:grid-cols-2">
+        <div>
+          <Label>Visited, in this order</Label>
+          <div className="flex min-h-[40px] flex-wrap gap-1.5">{chips(seen, '#9d174d')}</div>
+        </div>
+        <div>
+          <Label>Who knows whom</Label>
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-[15px] text-ink-2">
+            {Object.entries(ADJ).map(([n, near]) => <li key={n}><b className="mr-2 font-semibold text-ink-1">{n}</b>{near.join(', ')}</li>)}
+          </ul>
         </div>
       </div>
-
-      <div className="mt-3 flex gap-4 text-xs text-ink-3">
-        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-orange-600 inline-block"></span>Current</span>
-        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-blue-700 inline-block"></span>Visited</span>
-        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full bg-gray-700 inline-block"></span>Unvisited</span>
-        <span className="flex items-center gap-1.5"><span className="w-3 h-3 rounded-full border-2 border-purple-500 inline-block"></span>Start</span>
-      </div>
-    </div>
+    </Deck>
   )
 }
