@@ -8,7 +8,7 @@
 // Previews retaken at the usual sizes (1600x1000, 1280x800) keep their frame
 // as long as the game's layout stays the same.
 const FRAMES = {
-  breakout: [27.8, 14.3, 60.6, 27.7, 16.8, 65],
+  breakout: [27.1, 16.2, 62, 26.9, 18.8, 66.5],
   'space-invaders': [27.8, 16.6, 60.6, 27.7, 19.3, 65],
   asteroids: [28.4, 13.9, 49.7, 28.3, 16.4, 53.3],
   'missile-command': [27.8, 14.3, 60.6, 27.7, 16.8, 65],
