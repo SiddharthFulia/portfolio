@@ -45,7 +45,8 @@ function fmtBytes(b) {
   if (!b) return '0 MB'
   const mb = b / (1024 * 1024)
   if (mb < 1024) return `${mb.toFixed(1)} MB`
-  return `${(mb / 1024).toFixed(2)} GB`
+  if (mb < 1024 * 1024) return `${(mb / 1024).toFixed(2)} GB`
+  return `${(mb / 1024 / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} TB`
 }
 
 function fmtDate(iso) {
@@ -338,7 +339,7 @@ function SettingsInner() {
                 Reconnecting to backend… (will resume on next successful poll)
               </p>
             ) : (
-              <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs mt-2 font-mono">{err}</p>
+              <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs mt-2 font-mono [overflow-wrap:anywhere]">{err}</p>
             )
           )}
         </header>
@@ -575,7 +576,7 @@ function VisualizeTab({ pollMs }) {
                 Reconnecting…
               </span>
             )
-            : <span className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-xs font-mono">{err}</span>
+            : <span className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] min-w-0 text-xs font-mono [overflow-wrap:anywhere]">{err}</span>
         )}
       </div>
 
@@ -783,7 +784,8 @@ function MeshDetailsCard({ meshStats }) {
           <p className="text-[10px] uppercase tracking-wider text-ink-3 mb-2">
             Recent 10
           </p>
-          <table className="w-full text-[11px] font-mono">
+          <div className="overflow-x-auto show-scrollbar">
+          <table className="w-full whitespace-nowrap text-[11px] font-mono [&_td]:pr-3 [&_th]:pr-3">
             <thead>
               <tr className="text-ink-3 uppercase tracking-wider text-[9px]">
                 <th className="text-left py-1">Job</th>
@@ -804,11 +806,12 @@ function MeshDetailsCard({ meshStats }) {
                     </span>
                   </td>
                   <td className="py-1 text-right text-ink-2 tabular-nums">{fmtBytes(row.bytes)}</td>
-                  <td className="py-1 pl-4 text-ink-2 truncate max-w-[260px]">{row.prompt}</td>
+                  <td className="py-1 pl-4 text-ink-2 truncate max-w-[260px]" title={row.prompt}>{row.prompt}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         </div>
       )}
     </Card>
@@ -843,7 +846,7 @@ function ServerCard({ data, loading }) {
           <Row label="Uptime (process)" value={fmtUptime(data.uptime)} />
 
           <div>
-            <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-ink-3 mb-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 text-[11px] uppercase tracking-wider text-ink-3 mb-1">
               <span>RAM</span>
               <span className="font-mono text-ink-2">{usedMB} / {data.memTotalMB} MB · {used}%</span>
             </div>
@@ -937,13 +940,13 @@ function StorageCard({ data, loading }) {
             const pct = Math.round(((b.sizeBytes || 0) / maxBucket) * 100)
             return (
               <div key={b.id} className="p-2.5 rounded-md border border-line bg-bg/50">
-                <div className="flex items-center justify-between text-xs mb-1">
-                  <span className="text-ink-2">
+                <div className="flex items-start justify-between gap-3 text-xs mb-1">
+                  <span className="min-w-0 text-ink-2 [overflow-wrap:anywhere]">
                     <span className="mr-1.5">{b.emoji}</span>
                     <span className="font-semibold">{b.label}</span>
                     <span className="ml-2 text-ink-3 font-mono">{b.path}</span>
                   </span>
-                  <span className={`font-mono ${txt}`}>{fmtBytes(b.sizeBytes)}</span>
+                  <span className={`shrink-0 font-mono ${txt}`}>{fmtBytes(b.sizeBytes)}</span>
                 </div>
                 <div className="h-1.5 rounded-full bg-surface-1 overflow-hidden">
                   <div className={`h-full ${grad} transition-[width]`} style={{ width: `${pct}%` }} />
@@ -965,7 +968,7 @@ function StorageCard({ data, loading }) {
               {domains.map(d => (
                 <tr key={d.id} className="border-b border-line last:border-0">
                   <td className="py-1 text-ink-2">{d.label}</td>
-                  <td className="py-1 text-right text-ink-1 font-mono">{d.rows.toLocaleString()}</td>
+                  <td className="py-1 pl-3 text-right text-ink-1 font-mono whitespace-nowrap">{d.rows.toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
@@ -993,8 +996,8 @@ function DatabaseCard({ data, loading }) {
                 <tbody>
                   {tables.map(t => (
                     <tr key={t.name} className="border-b border-line last:border-0">
-                      <td className="py-1 text-ink-2 font-mono">{t.name}</td>
-                      <td className="py-1 text-right text-ink-1 font-mono">{t.rows.toLocaleString()}</td>
+                      <td className="py-1 text-ink-2 font-mono [overflow-wrap:anywhere]">{t.name}</td>
+                      <td className="py-1 pl-3 text-right text-ink-1 font-mono whitespace-nowrap">{t.rows.toLocaleString()}</td>
                     </tr>
                   ))}
                   {tables.length === 0 && (
@@ -1042,7 +1045,7 @@ function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChang
               onChange={(e) => setQ(e.target.value)}
               className="!max-w-[200px]"
             />
-            <span className="text-[10px] text-ink-3 font-mono tabular-nums">
+            <span className="min-w-0 text-[10px] text-ink-3 font-mono tabular-nums [overflow-wrap:anywhere]">
               {total.toLocaleString()} queue{total === 1 ? '' : 's'}
               {data.error && <span className="ml-1 text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]">· {data.error}</span>}
             </span>
@@ -1060,18 +1063,18 @@ function QueuesCard({ data, onPurge, loading, page, pageSize, query, onPageChang
             <tbody>
               {(data.queues || []).map(q => (
                 <tr key={q.name} className="border-b border-line last:border-0">
-                  <td className="py-1.5 text-ink-2 font-mono">{q.name}</td>
-                  <td className="py-1.5 text-right font-mono">
+                  <td className="py-1.5 text-ink-2 font-mono [overflow-wrap:anywhere]">{q.name}</td>
+                  <td className="py-1.5 pl-2 text-right font-mono">
                     <span className={q.messageCount > 0 ? 'text-[color-mix(in_srgb,theme(colors.accent.amber)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}>
                       {q.messageCount.toLocaleString()}
                     </span>
                   </td>
-                  <td className="py-1.5 text-right font-mono">
+                  <td className="py-1.5 pl-2 text-right font-mono">
                     <span className={q.consumerCount > 0 ? 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}>
                       {q.consumerCount}
                     </span>
                   </td>
-                  <td className="py-1.5 text-right">
+                  <td className="py-1.5 pl-2 text-right">
                     {q.messageCount > 0 ? (
                       <button onClick={() => onPurge(q.name)}
                         className="text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">
@@ -1119,9 +1122,9 @@ function WorkersCard({ rows, loading }) {
         <div className="space-y-1.5">
           {rows.map(w => (
             <div key={w.id || `${w.role}-${w.lastSeenAt}`}
-              className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-surface-1/40 border border-line">
-              <div className="min-w-0">
-                <p className="text-xs text-ink-1 font-mono truncate">{w.id || '—'}</p>
+              className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-surface-1/40 border border-line">
+              <div className="min-w-0 flex-1 basis-32">
+                <p className="text-xs text-ink-1 font-mono [overflow-wrap:anywhere]">{w.id || '—'}</p>
                 <p className="text-[10px] text-ink-3 uppercase tracking-wider">
                   {w.role || w.kind || 'worker'}
                 </p>
@@ -1153,7 +1156,7 @@ function Card({ icon, title, accent, children }) {
     <section className="glass-surface rounded-card !bg-surface-1/60 overflow-hidden">
       <header className={`px-4 py-2.5 border-b border-line ${a} flex items-center gap-2`}>
         <span className="text-base">{icon}</span>
-        <h2 className="text-sm font-semibold uppercase tracking-wider">{title}</h2>
+        <h2 className="min-w-0 flex-1 text-sm font-semibold uppercase tracking-wider [overflow-wrap:anywhere]">{title}</h2>
       </header>
       <div className="p-4">{children}</div>
     </section>
@@ -1163,8 +1166,8 @@ function Card({ icon, title, accent, children }) {
 function Row({ label, value }) {
   return (
     <div className="flex items-center justify-between gap-3 text-xs">
-      <span className="text-ink-3 uppercase tracking-wider text-[10px]">{label}</span>
-      <span className="text-ink-1 font-mono truncate">{value}</span>
+      <span className="shrink-0 max-w-[50%] text-ink-3 uppercase tracking-wider text-[10px]">{label}</span>
+      <span className="min-w-0 text-right text-ink-1 font-mono [overflow-wrap:anywhere]">{value}</span>
     </div>
   )
 }
@@ -1228,7 +1231,8 @@ function CloudinaryTab() {
     if (!b) return '0 B'
     const mb = b / (1024 * 1024)
     if (mb < 1024) return `${mb.toFixed(1)} MB`
-    return `${(mb / 1024).toFixed(2)} GB`
+    if (mb < 1024 * 1024) return `${(mb / 1024).toFixed(2)} GB`
+    return `${(mb / 1024 / 1024).toFixed(1)} TB`
   }
   const pct = (used, limit) => {
     if (!limit) return null
@@ -1327,7 +1331,7 @@ function CloudinaryTab() {
             <ReloadOutlined /> Refresh
           </button>
         </div>
-        {usageErr && <p className="text-[11px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-2">{usageErr}</p>}
+        {usageErr && <p className="text-[11px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-2 [overflow-wrap:anywhere]">{usageErr}</p>}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <div>
             <p className="text-[10px] font-mono uppercase tracking-wider text-ink-3">Storage</p>
@@ -1405,7 +1409,7 @@ function CloudinaryTab() {
           </div>
         </div>
 
-        {listErr && <p className="text-[11px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-2">{listErr}</p>}
+        {listErr && <p className="text-[11px] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-2 [overflow-wrap:anywhere]">{listErr}</p>}
 
         {listLoading && items.length === 0 ? (
           <p className="text-xs text-ink-3 py-8 text-center">Loading…</p>
@@ -1428,7 +1432,7 @@ function CloudinaryTab() {
                       onClick={(e) => e.stopPropagation()}
                       className="mt-1 accent-amber-400" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-mono text-fg-primary truncate">{it.publicId}</p>
+                      <p className="text-[11px] font-mono text-fg-primary [overflow-wrap:anywhere]">{it.publicId}</p>
                       <p className="text-[10px] font-mono text-ink-3 tabular-nums">
                         {fmtBytesLocal(it.bytes)} · {it.format || '—'}
                         {it.duration ? ` · ${it.duration.toFixed(1)}s` : ''}
