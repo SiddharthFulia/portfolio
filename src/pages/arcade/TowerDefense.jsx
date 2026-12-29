@@ -702,7 +702,7 @@ export default function TowerDefense() {
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3">
             <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Buy tower</div>
-            <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(6.25rem,1fr))]">
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
               {TOWER_KEYS.map((k) => {
                 const t = TOWERS[k]
                 const cost = costOf(t.tiers[0])
