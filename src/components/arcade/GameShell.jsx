@@ -192,10 +192,10 @@ const STAT_TINTS = {
 }
 
 const Stat = ({ label, value, big = false, accent = 'amber' }) => (
-  <div className={`flex flex-col items-start rounded-xl border border-line bg-surface-2/60 px-3 py-2 ${big ? 'min-w-[7rem]' : 'min-w-[4.5rem]'}`}>
-    <span className="text-[10px] uppercase tracking-widest text-ink-3 font-mono">{label}</span>
+  <div className={`game-stat ${big ? 'game-stat-big' : ''}`}>
+    <span>{label}</span>
     <span
-      className={`font-poppins font-black tabular-nums leading-tight ${big ? 'text-3xl sm:text-4xl lg:text-[2.75rem]' : 'text-lg sm:text-xl'}`}
+      className={`font-poppins font-black tabular-nums leading-tight ${big ? 'text-2xl lg:text-[2.75rem]' : 'text-lg sm:text-xl'}`}
       style={{ color: STAT_TINTS[accent] || STAT_TINTS.amber }}
     >
       {value}
@@ -526,21 +526,21 @@ export default function GameShell({
       )}
 
       {/* ── Body: rail + viewport ─────────────────── */}
-      <div className="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 gap-5">
+      <div className="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 lg:py-5 gap-3 lg:gap-5">
         {/* Left rail (desktop) / horizontal HUD strip (mobile) */}
         <aside className="lg:w-60 shrink-0">
-          <div className="glass-surface rounded-2xl px-3 py-3 flex lg:flex-col flex-row flex-wrap items-start lg:items-stretch gap-2 lg:gap-2">
+          <div className="game-stats glass-surface rounded-2xl p-1.5 lg:p-3">
             {!comingSoon && <Stat label={scoreLabel} value={scoreStr} big accent="amber" />}
             {!comingSoon && <Stat label={bestLabel} value={bestStr}       accent="rose" />}
             {typeof level === 'number' && <Stat label="Level" value={level} accent="fuchsia" />}
-            {extraStats}
-            <div className="lg:mt-1 self-center lg:self-start">
+            <div className="game-stats-more">{extraStats}</div>
+            <div className="hidden lg:block basis-full mt-1">
               <StatusPill status={status} reducedMotion={reducedMotion} />
             </div>
           </div>
           {hasDifficulty && (
-            <div className="mt-3">
-              <div className="text-[10px] uppercase tracking-widest text-ink-3 font-mono mb-1.5 px-1">
+            <div className="mt-2 lg:mt-3">
+              <div className="hidden lg:block text-[10px] uppercase tracking-widest text-ink-3 font-mono mb-1.5 px-1">
                 Difficulty
               </div>
               <DifficultySelect

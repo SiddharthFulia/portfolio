@@ -4,3 +4,36 @@
    scroll box of its own that never scrolls, so nothing in it can stick. On a
    game page the title bar has to: pause and mute are in it. */
 body:has(> * .game-shell) { overflow-x: clip; }
+
+/* Score, best and whatever else a game counts: tiles of one kind that fill
+   their row. Games hand in their own numbers as plain columns, at times
+   wrapped in one more row, so the look is set here and not in each game. */
+.game-stats { display: flex; flex-wrap: wrap; gap: 6px; }
+.game-stats-more, .game-stats-more > .flex.items-center { display: contents; }
+.game-stat, .game-stats-more .flex-col.items-start {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2px;
+  min-width: 4rem;
+  min-height: 52px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgb(var(--surface-2-c) / 0.6);
+}
+.game-stat > :first-child, .game-stats-more .flex-col.items-start > :first-child {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: color-mix(in srgb, rgb(var(--ink-3-c)) 35%, rgb(var(--ink-2-c)));
+}
+.game-stats-more .flex-col.items-start > :last-child { line-height: 1.25; }
+@media (min-width: 1024px) {
+  .game-stat, .game-stats-more .flex-col.items-start { flex-basis: calc(50% - 3px); padding: 8px 12px; }
+  .game-stat-big { flex-basis: 100%; }
+}
