@@ -26,8 +26,14 @@
   transform-origin: 50% 160%; transform: rotate(calc(var(--o) * 5.5deg));
 }
 .mtg-hand button { display: block; width: 100%; border-radius: 4.8% / 3.5%; box-shadow: 0 12px 30px rgb(0 0 0 / 0.55); transition: transform 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
-.mtg-hand > :is(:hover, :focus-within) { z-index: 2; }
-.mtg-hand > :is(:hover, :focus-within) button { transform: translateY(-9%) scale(1.12); }
+/* Under a mouse or the keyboard only: a card tapped on a phone would stay up and
+   lie on top of the next one. */
+.mtg-hand > :has(:focus-visible) { z-index: 2; }
+.mtg-hand > :has(:focus-visible) button { transform: translateY(-9%) scale(1.12); }
+@media (hover: hover) {
+  .mtg-hand > :hover { z-index: 2; }
+  .mtg-hand > :hover button { transform: translateY(-9%) scale(1.12); }
+}
 .mtg-card { border-radius: 4.8% / 3.5%; }
 @media (max-width: 639px) {
   .mtg-hand { padding: 2.5rem 0 3rem; }
