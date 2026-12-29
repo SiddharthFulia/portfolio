@@ -131,6 +131,20 @@
   .mc:not([data-still]) .mc-blueprint { position: absolute; top: calc(100svh - 1.5rem - 44px); }
 }
 
+/* Here the words pass in front of the card, so they fade before they reach it. */
+@supports (animation-timeline: view()) {
+  @media (max-aspect-ratio: 4/5) {
+    .mc:not([data-still]) .mc-words:not(:focus-within) { animation: mc-go linear forwards; animation-timeline: view(); animation-range: cover 38% cover 60%; }
+    /* pinned ones follow their section */
+    .mc:not([data-still]) .mc-close { view-timeline: --mc-close; }
+    .mc:not([data-still]) .mc-close .mc-words:not(:focus-within) { animation-timeline: --mc-close; animation-range: exit 6% exit 36%; }
+    .mc:not([data-still]) .mc-apart { view-timeline: --mc-apart; }
+    .mc:not([data-still]) .mc-apart__head h2 { animation: mc-come linear backwards, mc-go linear forwards; animation-timeline: --mc-apart, --mc-apart; animation-range: entry 72% entry 100%, contain 80% contain 96%; }
+  }
+}
+@keyframes mc-go { to { opacity: 0; } }
+@keyframes mc-come { from { opacity: 0; } }
+
 /* ── A phone held sideways ── */
 @media (max-height: 519px) and (min-aspect-ratio: 4/5) {
   .mc-hero-still { --mm: var(--low-m); --x: var(--low-x); --y: var(--low-y); }
