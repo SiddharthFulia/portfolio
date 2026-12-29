@@ -101,6 +101,56 @@
 .st-more[open] > summary > svg { transform: rotate(180deg); }
 .st-more[open] > summary > .st-note { opacity: 0; }
 
+/* ── The stage: where a picture is shown, whatever its shape ─────── */
+.st-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 28px;
+  aspect-ratio: 1 / 1;
+  background: rgb(var(--surface-2-c));
+  box-shadow: 0 40px 90px -50px rgb(0 0 0 / 0.85);
+}
+@media (min-width: 640px) { .st-stage { aspect-ratio: 4 / 3; } }
+.st-stage::after { content: ""; position: absolute; inset: 0; z-index: 5; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px var(--line-strong); transition: box-shadow 200ms; }
+.st-stage[data-drop]::after { box-shadow: inset 0 0 0 3px rgb(var(--accent-c)); }
+.st-glow { position: absolute; inset: -12%; z-index: -1; width: 124%; height: 124%; max-width: none; object-fit: cover; filter: blur(36px) saturate(1.25) brightness(0.72); }
+[data-theme="light"] .st-glow { filter: blur(36px) saturate(1.2) brightness(1.02); }
+html[data-tier="low"] .st-glow { display: none; }
+/* The largest box of the picture's own shape that fits in the stage. */
+.st-room { position: absolute; inset: 0; container-type: size; display: grid; place-items: center; }
+.st-room > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.st-room > img[data-cover] { object-fit: cover; }
+.st-fit { position: relative; width: min(100cqw, calc(100cqh * var(--ratio, 1))); aspect-ratio: var(--ratio, 1); }
+.st-fit > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.st-bar { position: absolute; z-index: 4; left: 12px; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 20px; color: rgb(var(--ink-1-c)); }
+@media (min-width: 640px) { .st-bar { left: 16px; right: 16px; bottom: 16px; } }
+.st-bar.glass-surface { background: rgb(14 14 19 / 0.66); }
+
+/* What stands on the picture instead of a tool bar: a camera, a message. */
+.st-over { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; padding: 16px; background: rgb(var(--bg-c) / 0.72); }
+.st-over > * { width: min(100%, 520px); }
+.st-frame { position: absolute; inset: 0; border-radius: 18px; background: rgb(var(--ink-1-c) / 0.06); box-shadow: inset 0 0 0 1.5px rgb(var(--accent-c) / 0.6); overflow: hidden; }
+
+/* A photo that is being worked on: a light passes over it. */
+.st-scan { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+.st-scan::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%; background: linear-gradient(to bottom, transparent, rgb(var(--accent-c) / 0.34)); border-bottom: 2px solid rgb(var(--accent-c)); box-shadow: 0 8px 30px rgb(var(--accent-c) / 0.5); animation: st-scan 2.6s ease-in-out infinite; }
+@keyframes st-scan { from { transform: translateY(-100%); } to { transform: translateY(300%); } }
+
+/* Pictures to start from. */
+.st-made { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.st-made > .ant-btn { position: relative; width: 100%; height: auto; min-width: 0; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: 16px; overflow: hidden; }
+.st-made img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; transition: scale 500ms var(--ease-out); }
+.st-made > .ant-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line-strong); transition: box-shadow 180ms; }
+.st-made > .ant-btn[aria-pressed="true"]::after { box-shadow: inset 0 0 0 3px rgb(var(--accent-c)); }
+.st-made > .ant-btn:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 3px; }
+@media (hover: hover) { .st-made > .ant-btn:hover img { scale: 1.06; } }
+
+/* Ideas in large type, for a stage that has no picture yet. */
+.st-ideas { width: 100%; padding: 12px; }
+.st-ideas .ant-btn { width: 100%; height: auto; min-height: 52px; justify-content: flex-start; padding: 6px 20px; border-radius: 16px; font-family: var(--font-serif); font-style: italic; font-size: clamp(1.25rem, 0.6rem + 5.2cqw, 2.35rem); line-height: 1.15; letter-spacing: -0.02em; text-align: left; transition: translate 260ms var(--ease-out), color 160ms; }
+@media (hover: hover) { .st-ideas .ant-btn:hover { translate: 10px 0; color: rgb(var(--accent-c)) !important; } }
+
 /* ── Before and after ────────────────────────────────────────────── */
 @property --cut { syntax: "<percentage>"; inherits: true; initial-value: 50%; }
 .st-compare { --cut: 50%; touch-action: pan-y; cursor: ew-resize; user-select: none; }
