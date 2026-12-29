@@ -121,7 +121,7 @@ export default function ImageLibrary({ refreshKey, onStart }) {
       </div>
 
       <AutoLoad
-        feed={feed} how="photo" layout="masonry" unit={['picture', 'pictures']} className="gap-3 [--cols:2] sm:gap-4 sm:[--cols:3] lg:[--cols:4]"
+        feed={feed} how="photo" layout="masonry" unit={['picture', 'pictures']} className="gap-3 [--cols:2] sm:gap-4 sm:[--cols:3] lg:[--cols:4] xl:[--cols:5]"
         skeleton={<Bone className="!aspect-[4/3] w-full !rounded-[20px]" />}
         empty={
           <EmptyState
