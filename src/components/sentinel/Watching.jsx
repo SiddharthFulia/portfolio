@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PauseOutlined, CaretRightOutlined } from '@ant-design/icons'
 import { Button } from '../ui'
-import { cssVar, onThemeChange } from '../redesign/theme'
+import { cssVar } from '../redesign/theme'
 import { still } from '../redesign/motion'
 import { cover, fit } from '../vision/drawFace'
 import FILM from './film.json'
@@ -40,10 +40,9 @@ export default function Watching({ custom, preset, children }) {
   extras.current = extra
 
   useEffect(() => {
-    let colours
     const v = video.current
-    const read = () => { colours = { person: cssVar('--accent'), other: cssVar('--cat-sim') } }
-    read()
+    // The film is dark in both themes, and so is its strip (data-theme below).
+    const colours = { person: cssVar('--accent', strip.current), other: cssVar('--cat-sim', strip.current) }
 
     paint.current = () => {
       const canvas = overlay.current
@@ -114,10 +113,9 @@ export default function Watching({ custom, preset, children }) {
     seen.observe(v)
     const sizes = new ResizeObserver(once)
     sizes.observe(overlay.current)
-    const theme = onThemeChange(() => { read(); paint.current() })
     once()
     return () => {
-      seen.disconnect(); theme?.(); sizes.disconnect(); cancelAnimationFrame(id)
+      seen.disconnect(); sizes.disconnect(); cancelAnimationFrame(id)
       v.removeEventListener('play', begin); v.removeEventListener('pause', end); v.removeEventListener('seeked', once)
       v.pause()
     }
@@ -153,7 +151,7 @@ export default function Watching({ custom, preset, children }) {
 
       <div className="film-strip" onPointerDown={scrub} onPointerMove={scrub}>
         <p>The Lumière brothers&apos; factory gate, 1895</p>
-        <div ref={strip} aria-hidden className="film-curve">
+        <div ref={strip} data-theme="dark" aria-hidden className="film-curve">
           <svg viewBox="0 0 1000 100" preserveAspectRatio="none">
             <path d={`M0,100 L${CURVE} L1000,100 Z`} fill="var(--accent)" fillOpacity=".26" />
             <path d={`M${CURVE}`} fill="none" stroke="var(--accent)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
