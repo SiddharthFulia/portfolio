@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { get } from '../api/request'
 import { ENDPOINTS } from '../api/endpoints'
 import ThinkOrb from './loaders/ThinkOrb'
+import { Arrive, Draw, Roll } from './redesign/motion'
 
 // All three upstream calls (api.github.com + github-contributions-api.jogruber.de)
 // are routed through our BE proxy so the user agent never sees those hostnames
@@ -136,7 +137,7 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
             ...(profile ? [{ n: publicRepos + PRIVATE_REPOS, label: publicRepos > 0 ? 'Repositories' : 'Private repos' }] : []),
           ].map(s => (
             <div key={s.label} className="px-4 py-2.5 rounded-xl border border-line bg-ink-1/[0.03]">
-              <div className="font-bold text-lg leading-none text-ink-1 tabular-nums">{s.n}</div>
+              <div className="font-bold text-lg leading-none text-ink-1 tabular-nums"><Roll value={s.n} /></div>
               <div className="text-[11px] uppercase tracking-wider text-ink-3 mt-1">{s.label}</div>
             </div>
           ))}
@@ -148,9 +149,10 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
         <div>
           <div className="text-[12px] text-ink-3 mb-2">Contribution Activity (last year)</div>
           <div className="overflow-x-auto pb-2">
+            <Draw on={contributions}>
             <div className="flex gap-[2px]" style={{ minWidth: 700 }}>
               {weeks.map((week, wi) => (
-                <div key={wi} className="flex flex-col gap-[2px]">
+                <div key={wi} data-pop className="flex flex-col gap-[2px]">
                   {week.map((day, di) => (
                     <div key={di} className="rounded-sm" style={{ width: 11, height: 11, background: day ? getColor(day.count) : 'transparent' }}
                       title={day ? `${day.date}: ${day.count} contribution${day.count === 1 ? '' : 's'}` : undefined} />
@@ -158,6 +160,7 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
                 </div>
               ))}
             </div>
+            </Draw>
           </div>
           <div className="flex items-center gap-1 mt-1.5">
             <span className="text-[11px] text-ink-3 mr-1">Less</span>
@@ -173,6 +176,7 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
       {repos.length > 0 && (
         <div>
           <div className="text-[12px] text-ink-3 mb-2">Recent Repositories</div>
+          <Arrive watch={repos}>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {repos.filter(r => !r.fork).slice(0, 6).map(r => (
               <a key={r.id} href={r.html_url} target="_blank" rel="noopener noreferrer"
@@ -195,6 +199,7 @@ const GitHubHeatmap = ({ username = 'Sid-passion' }) => {
               </a>
             ))}
           </div>
+          </Arrive>
         </div>
       )}
     </div>
