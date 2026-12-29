@@ -31,8 +31,10 @@ import { useLenis } from '../components/redesign/motion/SmoothScroll'
 import Disintegrate from '../components/effects/disintegrate'
 import { Button } from '../components/ui'
 import { SCIENCE_MODULES as MODULES } from '../data/modules'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
+import { CountLine } from '../components/redesign/ui/CountRoll'
 
-/* ── Category chips ── */
+/* ── Categories ── */
 const CATEGORIES = [
   { key: 'all',      label: 'All' },
   { key: 'imagery',  label: 'Imagery' },
@@ -41,8 +43,8 @@ const CATEGORIES = [
   { key: 'missions', label: 'Missions' },
 ]
 
-/* ── Category hue — one --cat-* token per chip group, used only for
- *    the small identifying dot on tiles and telemetry cards. ── */
+/* ── Category hue — one --cat-* token per group: the marks in the category
+ *    row and the small dot on tiles and telemetry cards. ── */
 const CAT_HUES = {
   imagery:  'var(--cat-ai)',
   weather:  'var(--cat-eng)',
@@ -74,6 +76,14 @@ const ICONS = {
   satellites: (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M8.288 15.038a5.25 5.25 0 01-1.326-3.538c0-1.326.493-2.538 1.326-3.538m7.424 7.076a5.25 5.25 0 001.326-3.538c0-1.326-.493-2.538-1.326-3.538M12 8.25v7.5m-6 3.75h12a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H6A1.5 1.5 0 004.5 6v12A1.5 1.5 0 006 19.5z" /></svg>),
   imagery:    (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5a17.92 17.92 0 01-8.716-2.247m0 0A9.015 9.015 0 003 12c0-1.605.42-3.113 1.157-4.418" /></svg>),
 }
+
+const FEED_UNIT = ['feed', 'feeds']
+const FEED_OPTIONS = CATEGORIES.map((c) => ({
+  ...c,
+  hue: CAT_HUES[c.key],
+  whole: c.key === 'all',
+  count: c.key === 'all' ? MODULES.length : MODULES.filter((m) => m.cat === c.key).length,
+}))
 
 /* ── Live telemetry hook ─────────────────────────────────────
  * Fires all six feeds in parallel every 30 s. Individual failures
@@ -404,35 +414,14 @@ const Science = () => {
       {/* Hero, with the telemetry row docked at its foot */}
       <Hero t={t} />
 
-      {/* Category chips + module grid */}
+      {/* Category row + module grid */}
       <div className="mx-auto max-w-container px-6 pt-6 pb-16">
         <Reveal>
-          <h2 id="feeds" tabIndex={-1} className="eyebrow mb-3 outline-none">Filter feeds</h2>
-          <div className="flex flex-wrap items-center gap-2 mb-6">
-            {CATEGORIES.map(c => {
-              const isActive = filter === c.key
-              const count = c.key === 'all' ? MODULES.length : MODULES.filter(m => m.cat === c.key).length
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  onClick={() => setFilter(c.key)}
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-xs font-semibold transition-colors ${
-                    isActive
-                      ? 'bg-accent text-accent-ink border-transparent'
-                      : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
-                  }`}
-                >
-                  {c.key !== 'all' && (
-                    <span aria-hidden className="w-1.5 h-1.5 rounded-full" style={{ background: isActive ? 'var(--accent-ink)' : CAT_HUES[c.key] }} />
-                  )}
-                  {c.label}
-                  <span className={`tabular-nums text-[10px] font-mono ${isActive ? 'text-accent-ink/70' : 'text-ink-3'}`}>{count}</span>
-                </button>
-              )
-            })}
-            <span className="text-ink-3 text-xs ml-2 tabular-nums">{filtered.length} shown</span>
+          <div className="mb-4 flex items-baseline justify-between gap-4">
+            <h2 id="feeds" tabIndex={-1} className="text-[1.4rem] font-bold leading-tight tracking-tight text-ink-1 outline-none sm:text-[1.6rem]">Feeds</h2>
+            <CountLine count={filtered.length} total={MODULES.length} unit={FEED_UNIT} />
           </div>
+          <CategoryRail label="Filter feeds" unit={FEED_UNIT} options={FEED_OPTIONS} value={filter} onChange={setFilter} className="mb-8" />
         </Reveal>
 
         <div className="cv-auto-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
