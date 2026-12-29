@@ -36,7 +36,7 @@ const DIFFICULTIES = {
 
 const CUSTOM_SCHEMA = {
   aiDepth:      { label: 'AI depth',           min: 2, max: 9,  step: 1, default: 6 },
-  moveTimer:    { label: 'Move timer (s)',     min: 5, max: 60, step: 5, default: 20 },
+  moveTimer:    { label: 'Move timer (s, 0 = off)', min: 0, max: 60, step: 5, default: 20 },
   undoCount:    { label: 'Undo count',         min: 0, max: 10, step: 1, default: 1 },
   showAnalysis: { label: 'Show analysis (0/1)',min: 0, max: 1,  step: 1, default: 0 },
 }
@@ -350,7 +350,7 @@ export default function ConnectFour() {
     }
   }
 
-  const difficultyLabel = depth <= 4 ? 'Easy' : depth <= 5 ? 'Medium' : depth <= 6 ? 'Hard' : depth <= 7 ? 'Expert' : 'Master'
+  const difficultyLabel = depth <= 4 ? 'Easy' : depth <= 6 ? 'Medium' : depth <= 8 ? 'Hard' : 'Master'
 
   const overlay = winner ? (
     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center pointer-events-none">
@@ -437,7 +437,7 @@ export default function ConnectFour() {
             </div>
           </div>
           <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
-            Alpha-beta minimax with iterative deepening + transposition table. At depth 8 the engine evaluates hundreds of thousands of positions per move — beating it requires forcing a double threat.
+            Alpha-beta minimax with iterative deepening + transposition table. At depth 8 the engine evaluates tens of thousands of positions per move — beating it requires forcing a double threat.
           </p>
         </div>
       }
