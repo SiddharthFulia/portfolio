@@ -48,7 +48,7 @@ const AsteroidCard = ({ asteroid, maxDiam }) => {
     }`}>
       <div className={`absolute inset-x-0 top-0 h-0.5 opacity-70 ${hazardous ? 'bg-red-500' : 'bg-cyan-500'}`} />
       <div className="flex items-start justify-between gap-2 mb-3">
-        <h4 className="text-ink-1 font-bold text-sm leading-tight truncate flex-1">{asteroid.name.replace(/[()]/g, '')}</h4>
+        <h4 className="text-ink-1 font-bold text-sm leading-tight break-words min-w-0 flex-1">{asteroid.name.replace(/[()]/g, '')}</h4>
         <DangerBadge hazardous={hazardous} />
       </div>
 
