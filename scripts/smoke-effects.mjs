@@ -538,6 +538,7 @@ const EFFECTS = [
       await page.mouse.move(at.x + 150, at.y + at.height * 0.3, { steps: 6 })
       await page.waitForTimeout(450)
       const turned = await yaw()
+      ok('they keep the type of the words they stand for', await page.evaluate(() => { const type = (el) => { const l = getComputedStyle(el); return [l.fontFamily, l.fontSize, l.fontWeight, l.fontStyle].join() }; const word = document.querySelector('h1 [data-word]'), letter = document.querySelector('h1 .ft i'); return letter.dataset.c === word.textContent[0] && type(letter) === type(word) }))
       ok('letters on both sides turn to the pointer', turned[0] > 5 && Math.min(...turned) < -5, turned.map(Math.round).join(' '))
       const now = await h1.boundingBox()
       ok('the heading keeps its place and its text', now.y === at.y && now.height === at.height && now.width === at.width && await text(h1) === words)
