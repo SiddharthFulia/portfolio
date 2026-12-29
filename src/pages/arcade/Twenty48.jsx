@@ -11,6 +11,7 @@
 //   • Swipe: horizontal beats vertical if |dx|>|dy|, threshold 24px.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { useCellSize } from '../../components/arcade/useCellSize'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -435,22 +436,11 @@ export default function Twenty48() {
           )}
 
           {status === 'won' && (
-            <div className="absolute inset-0 rounded-2xl flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-sm">
-              <div className="text-4xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
-                {cfg.target} unlocked
-              </div>
-              <div className="text-ink-1/70 text-sm">Keep going for higher tiles</div>
-            </div>
+            <GameOverlay won title={`${cfg.target} unlocked`} text="Keep going for higher tiles." />
           )}
 
           {status === 'over' && (
-            <div className="absolute inset-0 rounded-2xl flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-sm">
-              <div className="text-4xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">Grid locked</div>
-              <div className="text-ink-1/70 text-sm">Score {score.toLocaleString()}</div>
-              <button onClick={reset} className="mt-1 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold">
-                New game
-              </button>
-            </div>
+            <GameOverlay title="No moves left" stats={[['Score', score.toLocaleString()], ['Best', Math.max(best, score).toLocaleString()]]} action="New game" onAction={reset} />
           )}
 
           {paused && status === 'playing' && (
