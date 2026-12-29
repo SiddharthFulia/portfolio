@@ -130,22 +130,4 @@ button.fly-btn.fly-btn.fly-btn {
   100% { box-shadow: 0 0 0 18px rgb(var(--accent-c) / 0); }
 }
 
-.fly-hint {
-  position: fixed;
-  top: 88px;
-  left: 50%;
-  z-index: 45;
-  width: max-content;
-  max-width: calc(100vw - 40px);
-  padding: 8px 16px;
-  border-radius: 999px;
-  font-size: 13px;
-  line-height: 1.35;
-  text-align: center;
-  color: rgb(var(--ink-2-c));
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, -12px);
-  transition: opacity 300ms, transform 500ms var(--ease-out);
-}
-.fly-hint[data-show="true"] { opacity: 1; transform: translate(-50%, 0); }
+.gh-over.fly-hint { position: fixed; top: 88px; bottom: auto; z-index: 45; }

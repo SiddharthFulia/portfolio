@@ -10,9 +10,11 @@
 // Hidden for reduced motion and on the low device tier: the flat page is the
 // complete version. `layoutKey` re-measures when the tiles change.
 // Import it directly, not lazily: the landing starts with the first paint.
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useNavigationType } from "react-router-dom";
 import { Button } from "../../ui";
+import GestureHint from "../../ui/GestureHint";
+import { pageNudge } from "../../ui/hintMoves";
 import { useLenis } from "../../redesign/motion/SmoothScroll";
 import { onThemeChange } from "../../redesign/theme";
 import { ambientFallbackStore } from "../../../lib/ambientCanvas";
@@ -141,16 +143,14 @@ export default function FlyThrough({ stageRef, layoutKey }) {
     return () => { clearTimeout(timer); window.removeEventListener("scroll", onScroll); };
   }, [hello]);
 
-  // The hint leaves once you have started flying, or after a while.
+  // The hint waits for the glide to the first projects to end, then flies on a
+  // little and comes back.
   useEffect(() => {
     if (phase !== "flying") { setHint(false); return undefined; }
-    setHint(true);
-    const from = window.scrollY;
-    const onScroll = () => { if (Math.abs(window.scrollY - from) > 500) setHint(false); };
-    const timer = setTimeout(() => setHint(false), 7000);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => { clearTimeout(timer); window.removeEventListener("scroll", onScroll); };
+    const timer = setTimeout(() => setHint(true), 900);
+    return () => clearTimeout(timer);
   }, [phase]);
+  const nudge = useMemo(() => pageNudge(() => lenisRef.current, 130), []);
 
   if (!offered) return null;
   const touch = window.matchMedia("(hover: none)").matches;
@@ -181,7 +181,9 @@ export default function FlyThrough({ stageRef, layoutKey }) {
         </svg>
         <span aria-hidden className="fly-word">{flying ? "Back" : "Fly through"}</span>
       </Button>
-      <p aria-hidden className="fly-hint glass-surface" data-show={hint}>{help}</p>
+      {hint && (
+        <GestureHint over brief className="fly-hint" id="projects-fly" of={stageRef} steps={touch ? ["scroll", "tap"] : ["scroll", "keys"]} act={nudge} />
+      )}
       <p role="status" className="sr-only">{phase === "flying" ? `3D view. ${help}` : phase === "closing" ? "Back to the flat page" : ""}</p>
     </>
   );

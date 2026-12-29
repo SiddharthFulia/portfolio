@@ -31,6 +31,7 @@ import { simulatePendulum, phasePendulum, lyapunovPendulum } from '../api/physic
 import { LuxeLoader } from '../components/loaders'
 import useQueryState from '../hooks/useQueryState'
 import { Button, Slider } from '../components/ui'
+import GestureHint from '../components/ui/GestureHint'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import { Arrive, Result, Roll, still } from '../components/redesign/motion'
@@ -224,6 +225,7 @@ export default function PhysicsLab() {
 
   // ── Transport ──
   const [running, setRunning] = useState(true)
+  const tugRef = useRef(0) // the hint pulling the lower bob, drawn only
   const [speed, setSpeed]     = useState(1)      // 0.25×–4×
   const [now, setNow]         = useState(0)
 
@@ -485,8 +487,8 @@ export default function PhysicsLab() {
         if (st0) {
           const x1 = cx + scale * P.L1 * Math.sin(st0.t1)
           const y1 = cy + scale * P.L1 * Math.cos(st0.t1)
-          const x2 = x1 + scale * P.L2 * Math.sin(st0.t2)
-          const y2 = y1 + scale * P.L2 * Math.cos(st0.t2)
+          const x2 = x1 + scale * P.L2 * Math.sin(st0.t2 + tugRef.current)
+          const y2 = y1 + scale * P.L2 * Math.cos(st0.t2 + tugRef.current)
 
           // Pivot mount.
           ctx.strokeStyle = C.inkDim
@@ -732,6 +734,11 @@ export default function PhysicsLab() {
               A Lagrangian double pendulum integrated live with RK4 — drag the bobs,
               fan out a hundred near-identical copies, and watch determinism unravel.
             </p>
+            <GestureHint
+              id='pendulum' of={canvasRef} steps={['drag']} bare className='mt-3'
+              say='Grab a bob and drop it where you like.'
+              act={(_, x) => { tugRef.current = x * 0.6; if (!running) clearRef.current = true }}
+            />
           </div>
 
           <div className='relative h-[60svh] min-h-[380px] xl:absolute xl:inset-0 xl:h-auto xl:min-h-0'>
@@ -790,9 +797,6 @@ export default function PhysicsLab() {
                       {p.label}
                     </Button>
                   ))}
-                  <p className='text-[11px] text-ink-3 leading-snug'>
-                    Or grab a bob and drop it where you like.
-                  </p>
                 </div>
               </Panel>
 

@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Canvas } from "@react-three/fiber";
 import { Stars } from "@react-three/drei";
+import GestureHint from "../components/ui/GestureHint";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
@@ -213,9 +214,9 @@ export default function Showreel() {
             </button>
           </div>
 
-          <p className="mt-16 text-[10px] font-mono uppercase tracking-[0.28em] text-ink-3 motion-safe:animate-bounce" style={{ animationIterationCount: 3, animationDuration: "2.6s" }}>
-            ↓ scroll to start
-          </p>
+          <div className="mt-12 flex h-16 items-center">
+            <GestureHint id="showreel" of={containerRef} steps={["scroll"]} bare say="Scroll to start." />
+          </div>
         </div>
       </section>
 

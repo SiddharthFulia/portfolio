@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '../ui'
+import GestureHint from '../ui/GestureHint'
 
 const W = 800, H = 500
 
@@ -108,14 +109,18 @@ const FractalExplorer = () => {
 
   const reset = () => { setView(INIT); setMaxIter(80); setDepth(0) }
 
+  // The hint: a click comes closer, a drag moves the picture. Both fall back.
+  const nudge = (step, x, y) => {
+    const el = canvasRef.current
+    if (!el) return
+    if (step === 'tap') el.animate([{ transform: 'none' }, { transform: 'scale(1.09)' }, { transform: 'none' }], { duration: 900, easing: 'ease-in-out' })
+    else el.style.transform = x || y ? `translate(${x * 70}px, ${y * 70}px)` : ''
+  }
+
   return (
     <div className='bg-surface-1 rounded-xl p-5'>
       <div className='flex flex-wrap gap-3 mb-4 items-center'>
-        <div className='text-sm text-ink-2'>
-          {depth >= MAX_DEPTH
-            ? 'Deepest level: numeric precision ends here'
-            : <>Click to <span className='text-cyan-400'>zoom in</span> · drag to <span className='text-cyan-400'>pan</span></>}
-        </div>
+        {depth >= MAX_DEPTH && <div className='text-sm text-ink-2'>Deepest level: numeric precision ends here</div>}
         <span className='text-xs text-ink-3'>Depth: <span className='text-purple-400'>{depth}×</span></span>
         <span className='text-xs text-ink-3'>Iterations: <span className='text-ink-1'>{maxIter}</span></span>
         <div className='ml-auto flex gap-2'>
@@ -135,6 +140,14 @@ const FractalExplorer = () => {
           onPointerMove={handleMove}
           onPointerUp={handleUp}
           onPointerCancel={handleCancel}
+        />
+        <GestureHint
+          id='lab-fractal' of={canvasRef} steps={['tap', 'drag']} over
+          className='origin-bottom max-sm:!bottom-1.5 max-sm:scale-[.7]'
+          say='Click a point to zoom in on it. Drag to move the picture.'
+          sayTouch='Tap a point to zoom in on it. Drag to move the picture.'
+          ready={!loading}
+          act={nudge}
         />
         {loading && (
           <div className='absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm'>

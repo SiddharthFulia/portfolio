@@ -21,6 +21,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { Segmented, Switch, Tooltip, InputNumber } from 'antd'
 import { Slider } from '../components/ui'
+import GestureHint from '../components/ui/GestureHint'
 import {
   PlayCircleFilled, PauseCircleFilled, ReloadOutlined,
   ExperimentOutlined, ThunderboltFilled, RadarChartOutlined,
@@ -338,6 +339,7 @@ export default function Atoms() {
   const fpsAccRef  = useRef({ frames: 0, t0: 0 })
   const angleRef   = useRef(0)        // global rotation, cloud + orbit
   const cloudRotRef = useRef({ x: -0.35, y: 0.6 })
+  const cloudNudgeRef = useRef([0, 0]) // the hint turning the cloud a little
   const dragRef    = useRef(null)
 
   // Nuclide element
@@ -714,8 +716,8 @@ export default function Atoms() {
         const pts = cloudRef.current
         const count = pts.length / 3
         // rotate around x then y using cloudRotRef
-        const rx = cloudRotRef.current.x
-        const ry = cloudRotRef.current.y + angleRef.current * 0.15
+        const rx = cloudRotRef.current.x + cloudNudgeRef.current[1] * 0.5
+        const ry = cloudRotRef.current.y + angleRef.current * 0.15 + cloudNudgeRef.current[0] * 0.8
         const cxr = Math.cos(rx), sxr = Math.sin(rx)
         const cyr = Math.cos(ry), syr = Math.sin(ry)
         // A new orbital condenses out of the nucleus.
@@ -1065,6 +1067,14 @@ export default function Atoms() {
                 onPointerLeave={onPointerUp}
                 style={{ display: 'block', width: '100%', height: '100%', borderRadius: 12, cursor: mode === 'cloud' ? 'grab' : 'default' }}
               />
+              {mode === 'cloud' && (
+                <GestureHint
+                  id='atoms-cloud' of={canvasRef} steps={['drag']} over
+                  say='Drag to turn the cloud.'
+                  ready={!isSampling}
+                  act={(_, x, y) => { cloudNudgeRef.current = [x, y] }}
+                />
+              )}
               {isSampling && mode === 'cloud' && (
                 <div className='absolute inset-0 flex items-center justify-center bg-bg/50 backdrop-blur-sm' style={{ borderRadius: 12 }}>
                   <LuxeLoader variant='orbital' size='md' label='Sampling |ψ|²…' />
@@ -1073,7 +1083,7 @@ export default function Atoms() {
             </div>
             <p className='text-[11px] text-fg-muted mt-2'>
               {mode === 'cloud'
-                ? <>Drag to rotate. Points are Monte-Carlo samples of <Sym tex='|\psi_{n\ell m}|^2' help={HELP.cloud} /> — brighter regions = higher probability of finding the electron.</>
+                ? <>Points are Monte-Carlo samples of <Sym tex='|\psi_{n\ell m}|^2' help={HELP.cloud} /> — brighter regions = higher probability of finding the electron.</>
                 : <>Electrons orbit at Bohr-model speed τ ∝ n³. Inner shells sweep faster. Toggle to <b>Quantum cloud</b> for the real probability density.</>}
             </p>
           </div>

@@ -18,7 +18,7 @@ const ease = (dt, rate) => 1 - Math.exp(-dt * rate)
 export const CHANGE = [[0.03, 0.44], [0.56, 0.96]]
 const within = (q, [a, b]) => clamp((q - a) / (b - a))
 
-export default function createScene({ host, focus, grains, dprCap, readScroll, isWide, onProgress, onLost }) {
+export default function createScene({ host, focus, grains, dprCap, readScroll, isWide, onProgress, onGathered, onLost }) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: false, powerPreference: 'high-performance' })
   const canvas = renderer.domElement
   canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'
@@ -173,7 +173,10 @@ export default function createScene({ host, focus, grains, dprCap, readScroll, i
     stroke(dt, box)
     watch(gap)
     u.uTime.value = time
-    u.uIntro.value = Math.min(1, u.uIntro.value + dt / 2.1)
+    if (u.uIntro.value < 1) {
+      u.uIntro.value = Math.min(1, u.uIntro.value + dt / 2.1)
+      if (u.uIntro.value === 1) onGathered()
+    }
     const mx = mouse.seen ? clamp((mouse.x - box.left - centre.x) / W, -1, 1) : 0
     const my = mouse.seen ? clamp((mouse.y - box.top - centre.y) / H, -1, 1) : 0
     mouse.tiltX += (my * 0.16 - mouse.tiltX) * ease(dt, 3)

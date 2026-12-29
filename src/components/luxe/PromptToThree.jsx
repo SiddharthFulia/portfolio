@@ -14,6 +14,8 @@ import notify from '../../utils/notify'
 import { Slider } from '../ui'
 import Born from './Born'
 import { Arrive, send } from '../redesign/motion'
+import GestureHint from '../ui/GestureHint'
+import { orbitNudge } from '../ui/hintMoves'
 
 // ── Whitelisted geometry constructors ──────────────────────────────
 const GEOMETRIES = {
@@ -247,6 +249,9 @@ export default function PromptToThree() {
   const [loading, setLoading] = useState(false)
   const [history, setHistory] = useState([])     // [{prompt, scene}]
   const [selectedIndex, setSelectedIndex] = useState(-1)
+  const stageRef = useRef(null)
+  const controlsRef = useRef(null)
+  const [nudge] = useState(() => orbitNudge(() => controlsRef.current)) // the hint swinging the camera
 
   const sel = selectedIndex >= 0 && scene.meshes[selectedIndex]
 
@@ -303,7 +308,7 @@ export default function PromptToThree() {
       setScene(fresh(safe))
       setSelectedIndex(-1)
       setHistory(h => [{ prompt: text, scene: safe, at: Date.now() }, ...h].slice(0, 8))
-      notify.success(`${safe.meshes.length} mesh${safe.meshes.length === 1 ? '' : 'es'} · click any to edit`, { title: 'Scene generated' })
+      notify.success(`${safe.meshes.length} mesh${safe.meshes.length === 1 ? '' : 'es'}`, { title: 'Scene generated' })
     } catch (e) {
       notify.error(e.message || 'Generation failed')
     } finally {
@@ -319,22 +324,31 @@ export default function PromptToThree() {
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
       {/* 3D stage */}
       <div className="lg:col-span-3 luxe-card overflow-hidden">
-        <div className="relative w-full" style={{ height: 'min(60vh, 540px)' }}>
+        <div ref={stageRef} className="relative w-full" style={{ height: 'min(60vh, 540px)' }}>
           <Canvas camera={{ position: [0, 0, 7], fov: 50 }} shadows
             onPointerMissed={() => setSelectedIndex(-1)}>
             <Suspense fallback={null}>
               <SceneRoot scene={scene} selectedIndex={selectedIndex} onSelect={setSelectedIndex} />
-              <OrbitControls enablePan={false} enableZoom autoRotate={false} />
+              <OrbitControls ref={controlsRef} enablePan={false} enableZoom autoRotate={false} />
             </Suspense>
           </Canvas>
 
-          {/* Selection hint */}
-          <div className="!absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-ink-2 pointer-events-none">
-            <span key={selectedIndex} className="mo-rise flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-violet-400" />
-              {sel ? `Selected mesh #${selectedIndex + 1} · edit in sidebar →` : 'Click any mesh to edit · drag empty space to orbit'}
-            </span>
-          </div>
+          {/* What is selected, or how to select */}
+          {sel && (
+            <div className="!absolute bottom-3 left-3 luxe-card px-3 py-1.5 text-[11px] text-ink-2 pointer-events-none">
+              <span key={selectedIndex} className="mo-rise flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-violet-400" />
+                {`Selected mesh #${selectedIndex + 1} · edit in sidebar →`}
+              </span>
+            </div>
+          )}
+          <GestureHint
+            id="scene-editor" of={stageRef} steps={['tap', 'drag']} over
+            say="Click a shape to edit it. Drag empty space to turn the scene."
+            sayTouch="Tap a shape to edit it. Drag empty space to turn the scene."
+            ready={!loading && !sel}
+            act={nudge}
+          />
 
           {loading && (
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">

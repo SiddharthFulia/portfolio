@@ -149,6 +149,15 @@ export function createStage({ el, games, start, theme, calm, onShow, onSettle, o
     if (e.type === 'pointerup' && far) go(dx < 0 ? 1 : -1)
     else if (!calm) { flip.drop(); wake() }
   }
+  // The hint's hand: a small pull on the cartridge, never while a real one is at it.
+  let tugging = false
+  const tug = (x) => {
+    if (calm || hold || (!tugging && (!x || !flip.resting()))) { tugging = false; return }
+    if (!tugging) { tugging = true; flip.grab() }
+    if (x) flip.pull(-x * 0.16)
+    else { tugging = false; flip.drop() }
+    wake()
+  }
   const enter = (e) => { if (e.pointerType === 'mouse') { flip.aim.near = 1; wake() } }
   const leave = () => { flip.aim.near = 0; wake() }
   const key = (e) => {
@@ -202,6 +211,7 @@ export function createStage({ el, games, start, theme, calm, onShow, onSettle, o
 
   return {
     go,
+    tug,
     ready: (yes) => { flip.aim.dip = yes ? 1 : 0; wake() },
     setTheme(next) { theme = next; if (W) paint() },
     dispose() {

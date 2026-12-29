@@ -12,6 +12,7 @@ import { fetchAPOD } from '../../api/nasa'
 import { LuxeLoader } from '../loaders'
 import { ModuleHero, StatCard, SectionHeader, FriendlyError } from './ModuleShell'
 import { Overlay, Result } from '../redesign/motion'
+import GestureHint from '../ui/GestureHint'
 
 const APOD_FIRST = '1995-06-16'
 const APOD_START = Date.parse(APOD_FIRST)
@@ -104,6 +105,8 @@ const APODViewer = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [showModal, setShowModal] = useState(false)
+  const pictureRef = useRef(null)
+  const [pictureUp, setPictureUp] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [updated, setUpdated] = useState(null)
   const abortRef = useRef(null)
@@ -225,9 +228,10 @@ const APODViewer = () => {
         <Result on={Date.parse(apod.date)} how="side" quiet>
         <div className="luxe-card overflow-hidden" data-mo-wait={loading} aria-busy={loading}>
           {apod.media_type === 'image' ? (
-            <div className="relative group cursor-zoom-in" onClick={() => setShowModal(true)}>
+            <div ref={pictureRef} className="relative group cursor-zoom-in overflow-hidden" onClick={() => setShowModal(true)}>
               <Result on={apod.url} how="focus">
               <img
+                onLoad={() => setPictureUp(true)}
                 src={apod.hdurl || apod.url}
                 alt={apod.title}
                 className="w-full max-h-[70vh] object-contain bg-bg"
@@ -235,12 +239,15 @@ const APODViewer = () => {
               />
               </Result>
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-              <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity bg-surface-1/80 border border-gray-700 rounded-full px-3 py-1.5 text-xs text-ink-1 flex items-center gap-1.5 pointer-events-none">
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
-                </svg>
-                click to zoom
-              </div>
+              <GestureHint
+                id="apod-zoom" of={pictureRef} steps={['tap']} over
+                say="Click the picture to see it full size." sayTouch="Tap the picture to see it full size."
+                ready={pictureUp && !showModal}
+                act={() => pictureRef.current?.querySelector('img').animate(
+                  [{ transform: 'none' }, { transform: 'scale(1.05)' }, { transform: 'none' }],
+                  { duration: 900, easing: 'ease-in-out' },
+                )}
+              />
             </div>
           ) : (
             <div className="aspect-video bg-bg">

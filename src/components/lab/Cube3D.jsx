@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useRef, useCallback } from 'react'
+import GestureHint from '../ui/GestureHint'
 
 const FACES = [
   { label: 'React',    gradient: 'linear-gradient(135deg, #0d9488, #06b6d4)', glow: '#06b6d4' },
@@ -23,13 +24,13 @@ const Cube3D = () => {
   const cubeRef = useRef(null)
   const rafRef = useRef(null)
   const rotationRef = useRef({ x: -25, y: 45 })
+  const sceneRef = useRef(null)
+  const nudgeRef = useRef({ x: 0, y: 0 }) // the hint turning the cube a little
   const velocityRef = useRef({ x: 0, y: 0 })
   const draggingRef = useRef(false)
   const lastPointerRef = useRef({ x: 0, y: 0 })
   const autoRotateRef = useRef(true)
   const resumeTimerRef = useRef(null)
-
-  const [isDragging, setIsDragging] = useState(false)
 
   // Animation loop
   useEffect(() => {
@@ -59,7 +60,7 @@ const Cube3D = () => {
 
       if (cubeRef.current) {
         cubeRef.current.style.transform =
-          `rotateX(${rotationRef.current.x}deg) rotateY(${rotationRef.current.y}deg)`
+          `rotateX(${rotationRef.current.x - nudgeRef.current.y * 40}deg) rotateY(${rotationRef.current.y + nudgeRef.current.x * 55}deg)`
       }
 
       rafRef.current = requestAnimationFrame(animate)
@@ -72,7 +73,6 @@ const Cube3D = () => {
   const handlePointerDown = useCallback((e) => {
     e.preventDefault()
     draggingRef.current = true
-    setIsDragging(true)
     autoRotateRef.current = false
     clearTimeout(resumeTimerRef.current)
 
@@ -104,7 +104,6 @@ const Cube3D = () => {
 
   const handlePointerUp = useCallback(() => {
     draggingRef.current = false
-    setIsDragging(false)
     // Resume auto-rotate after 3s of inactivity
     clearTimeout(resumeTimerRef.current)
     resumeTimerRef.current = setTimeout(() => {
@@ -134,6 +133,7 @@ const Cube3D = () => {
   return (
     <div style={styles.wrapper}>
       <div
+        ref={sceneRef}
         style={styles.scene}
         onMouseDown={handlePointerDown}
         onTouchStart={handlePointerDown}
@@ -158,9 +158,13 @@ const Cube3D = () => {
       {/* Reflection / shadow beneath the cube */}
       <div style={styles.shadow} />
 
-      <p style={styles.hint}>
-        {isDragging ? 'Drag to explore' : 'Drag the cube to interact'}
-      </p>
+      <div style={styles.hint}>
+        <GestureHint
+          id='lab-cube' of={sceneRef} steps={['drag']} bare
+          say='Drag the cube to turn it.'
+          act={(_, x, y) => { nudgeRef.current = { x, y } }}
+        />
+      </div>
     </div>
   )
 }
@@ -221,10 +225,8 @@ const styles = {
     animation: 'cubeShadowPulse 4s ease-in-out infinite',
   },
   hint: {
-    marginTop: 16,
-    color: 'rgba(255,255,255,0.35)',
-    fontSize: 13,
-    letterSpacing: '0.03em',
+    marginTop: 12,
+    height: 56,
   },
 }
 

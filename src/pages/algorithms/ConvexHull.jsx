@@ -6,12 +6,13 @@
 //
 // Users can click on the canvas to add points, then Run to compute.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ExplanationBlock, VisualiserSection, VizPanel,
   ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
   ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
 import { Button } from '../../components/ui'
+import GestureHint from '../../components/ui/GestureHint'
 
 function mulberry32(seed) {
   let a = (seed | 0) || 1
@@ -274,7 +275,17 @@ const activeLinesFor = lineMap(CODE, {
 // would draw the lower chain on top and left turns as right turns.
 const W = 400, H = 320
 
-function Canvas({ points, frame, onClick }) {
+// The emptiest place on the board: that is where the hint clicks.
+function emptySpot(points) {
+  let best = { x: W / 2, y: H / 2 }, room = -1
+  for (let x = 60; x <= W - 60; x += 20) for (let y = 60; y <= H - 60; y += 20) {
+    const near = Math.min(...points.map((p) => Math.hypot(p.x - x, H - p.y - y)))
+    if (near > room) { room = near; best = { x, y } }
+  }
+  return best
+}
+
+function Canvas({ points, frame, onClick, ghost }) {
   const path = (arr) => arr.length < 2 ? '' : 'M ' + arr.map(p => `${p.x} ${H - p.y}`).join(' L ')
   return (
     <svg
@@ -313,6 +324,7 @@ function Canvas({ points, frame, onClick }) {
           />
         )
       })}
+      {ghost && <circle cx={ghost.x} cy={ghost.y} r={4} fill='#e5e7eb' className='animate-pulse' />}
     </svg>
   )
 }
@@ -321,7 +333,15 @@ export default function ConvexHull() {
   const [n, setN] = useState(18)
   const [seed, setSeed] = useState(9)
   const [extra, setExtra] = useState([])
+  const boardRef = useRef(null)
+  const [shown, setShown] = useState(false) // the point the hint puts down for a moment
   const points = useMemo(() => genPoints(n, seed).concat(extra), [n, seed, extra])
+  const spot = useMemo(() => emptySpot(points), [points])
+  useEffect(() => {
+    if (!shown) return undefined
+    const t = setTimeout(() => setShown(false), 1200)
+    return () => clearTimeout(t)
+  }, [shown])
   const { frames, hull } = useMemo(() => hullFrames(points), [points])
   const [idx, setIdx] = useState(0)
   const { i, reset, controls } = useStepEngine({
@@ -364,12 +384,21 @@ export default function ConvexHull() {
 
       <VisualiserSection>
         <VizPanel>
-          <Canvas points={points} frame={f} onClick={handleCanvasClick} />
+          {/* The board is 400 units wide and at most 420px high: min() is its scale. */}
+          <div ref={boardRef} className='relative [container-type:inline-size]' style={{ '--sx': spot.x - W / 2, '--sy': spot.y }}>
+            <Canvas points={points} frame={f} onClick={handleCanvasClick} ghost={shown && spot} />
+            <GestureHint
+              id='hull-point' of={boardRef} steps={['tap']} over bare
+              className='!bottom-auto !left-[calc(50%+var(--sx)*min(1.3125px,0.25cqw))] !right-auto !top-[calc(var(--sy)*min(1.3125px,0.25cqw))] -translate-x-1/2 -translate-y-1/2'
+              say='Click the canvas to add a point.' sayTouch='Tap the canvas to add a point.'
+              act={() => setShown(true)}
+            />
+          </div>
           <div className='mt-2 text-xs text-ink-1/70 font-mono'>
             step {i + 1}/{frames.length} · {f?.msg}
           </div>
           <div className={`mt-1 text-xs ${TONE.amber} font-mono`}>
-            hull vertices: {hull.length} · click the canvas to add a point
+            hull vertices: {hull.length}
           </div>
         </VizPanel>
         <ControlsPanel>
