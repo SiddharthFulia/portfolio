@@ -152,6 +152,8 @@
 .sw-picture-words { position: absolute; inset: 0; display: grid; align-content: end; padding: 24px; font-family: var(--font-serif); font-style: italic; font-size: 24px; line-height: 1.2; color: rgb(var(--ink-3-c)); }
 .sw-picture:not([data-ready]) figcaption { visibility: hidden; }     /* the same words are in the frame until then */
 .sw-picture figcaption { margin-top: 10px; font-size: 13px; line-height: 1.5; color: rgb(var(--ink-3-c)); }
+.sw-picture-lost { margin-top: 22px; font-size: 15px; line-height: 1.6; color: rgb(var(--ink-2-c)); }
+.sw-picture-lost a { color: rgb(var(--ink-1-c)); text-decoration: underline; text-underline-offset: 3px; }
 .sw-alone { margin-top: 16px; }
 
 /* ── The cord, and the specialists on it (cord/scene.js) ───────────── */

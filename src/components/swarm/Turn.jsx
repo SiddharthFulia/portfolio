@@ -69,7 +69,14 @@ function Picture({ url, prompt, fresh }) {
   const src = safeImage(url);
   const [shape, setShape] = useState(null);
   const [broken, setBroken] = useState(false);
-  if (!src || broken) return null;
+  if (!src) return null;
+  if (broken) {
+    return (
+      <p className="sw-picture-lost">
+        The picture didn't load. <a href={src} target="_blank" rel="noopener noreferrer">Open it in a new tab</a>
+      </p>
+    );
+  }
   return (
     <figure className="sw-picture" data-ready={shape ? '' : undefined} data-new={fresh || undefined}>
       <a href={src} target="_blank" rel="noopener noreferrer" title="Open full size" style={{ aspectRatio: shape || 1 }}>
