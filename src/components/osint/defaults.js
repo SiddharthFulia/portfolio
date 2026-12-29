@@ -1,9 +1,8 @@
-// Per-tool default inputs — used to auto-fire each tool card 800ms after
-// mount (staggered) so the page loads useful results as you scroll.
+// The question each lookup opens with when a link names none: /osint?tool=ipwho.
 //
-// Keys are tool.name (must match the BE `services/osint/index.js` registry).
-// Values are objects keyed by the paramSchema `key` — the same shape as the
-// per-tool `inputs` state in OsintHub.
+// Keys are the names the backend answers to (services/osint/index.js), values
+// use the keys of its paramSchema. scripts/check-workbench.mjs compares the
+// names with data/osintTools.js.
 
 export const TOOL_DEFAULTS = {
   // Network
@@ -32,7 +31,7 @@ export const TOOL_DEFAULTS = {
   urban:         { term: 'yeet' },
   // Science / environment
   'nasa-neo':    { date: new Date().toISOString().slice(0, 10) },
-  waqi:          { city: 'new-york' },
+  waqi:          { city: 'New York' },
   // Fun / demo
   randomuser:    {},
   picsum:        { limit: '6' },
@@ -47,12 +46,3 @@ export const TOOL_DEFAULTS = {
   urlscan:       { query: 'domain:wikipedia.org' },
   otx:           { indicator: 'github.com' },
 }
-
-// How many milliseconds to stagger between successive card fires. Staggered
-// so 30 tools don't hammer the BE simultaneously — 80ms × 30 = 2.4s total
-// which is well under any perceivable wait for a scroll-into-view flow.
-export const STAGGER_MS = 80
-
-// How long after mount before the first fire kicks off. Gives the initial
-// paint a moment to settle before we start firing network requests.
-export const KICKOFF_DELAY_MS = 400

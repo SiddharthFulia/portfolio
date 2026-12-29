@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Input, Button, Select, Switch, Tabs, Modal, Upload } from 'antd'
+import { Input, Select, Tabs, Modal, Upload } from 'antd'
 
 import { notice } from '../lib/notice'
 import { pollBeside, sseSupported, watchJob, watchJobEvents } from '../lib/jobWatcher'
@@ -9,10 +9,9 @@ import { pollBeside, sseSupported, watchJob, watchJobEvents } from '../lib/jobWa
 const Cinema = lazy(() => import('./Cinema'))
 import {
   VideoCameraOutlined, ThunderboltOutlined, CopyOutlined, CheckOutlined,
-  DownloadOutlined, ReloadOutlined, LinkOutlined, InfoCircleOutlined, AppstoreOutlined,
-  PlayCircleOutlined, ExpandAltOutlined, PauseOutlined,
-  CaretRightOutlined, BulbOutlined, CustomerServiceOutlined, BookOutlined, ToolOutlined,
-  FullscreenOutlined, GlobalOutlined, LockOutlined, PictureOutlined,
+  DownloadOutlined, ReloadOutlined, LinkOutlined, AppstoreOutlined,
+  PlayCircleOutlined, CaretRightOutlined, BulbOutlined,
+  LockOutlined, PictureOutlined,
 } from '@ant-design/icons'
 import {
   generateVideo, getJobStatus, getTodayVideo, listVideos, deleteVideo, videoBulkAction,
@@ -25,18 +24,22 @@ import PromptHelper from '../components/PromptHelper'
 import useQueryState from '../hooks/useQueryState'
 import { useWorkerBusy } from '../hooks/useWorkerStatus'
 import { workerForProvider } from '../lib/workerStatus'
-import { AutoLoad, Bone, WorkerPulse, WorkerPanel, WorkerWait, useAutoLoad } from '../components/ui'
-import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
+import { AutoLoad, Bone, Button, WorkerPulse, WorkerPanel, useAutoLoad } from '../components/ui'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
+import RenderStatus from '../components/aiVideo/RenderStatus'
+import Monitor, { MonitorClip } from '../components/aiVideo/Monitor'
+import { Choice, Field, ShapePick, SwitchRow } from '../components/aiVideo/fields'
 import JobTile from '../components/aiVideo/JobTile'
-import { ThinkingOrb } from 'thinking-orbs'
+import LibraryCard from '../components/aiVideo/LibraryCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import EmptyState from '../components/redesign/studio/EmptyState'
 import saveVideo from '../components/aiVideo/saveVideo'
 import { bulk } from '../lib/bulk'
 import { TOUCH } from '../components/aiVideo/touch'
-import { Fill, Result, Roll } from '../components/redesign/motion'
+import { Result } from '../components/redesign/motion'
+import { useLenis } from '../components/redesign/motion/SmoothScroll'
+import '../styles/video-studio.css'
 
 const BE_URL = import.meta.env.VITE_BE_URL || 'http://localhost:4001'
 
@@ -50,53 +53,39 @@ const PROVIDERS = [
   {
     id: 'zsky',
     label: 'ZSky AI',
-    desc: 'Hosted • ~60-90s',
-    badge: 'Default',
-    accent: 'from-sky-500 to-accent-cyan',
-    border: 'border-sky-500/60',
-    glow: 'shadow-sky-500/20',
+    desc: 'Runs in the cloud',
+    time: '60 to 90 seconds',
   },
   {
     id: 'worker',
     label: 'GPU Worker',
     desc: 'ComfyUI on Lightning',
-    badge: 'Off',
-    accent: 'from-accent-emerald to-accent-cyan',
-    border: 'border-accent-emerald/60',
-    glow: 'shadow-accent-emerald/20',
-    disabled: true,
+    time: 'a few minutes',
+    disabled: true, // not running at the moment, so not offered
   },
   {
     id: 'optimized',
     label: 'Studio Turbo',
-    desc: 'Speed-tuned RTX 5090 • LTX distilled / Wan 2.2 / cache acceleration',
-    badge: 'Fast',
-    accent: 'from-accent-cyan via-accent-fuchsia to-accent-fuchsia',
-    border: 'border-accent-cyan/60',
-    glow: 'shadow-accent-cyan/30',
-    luxe: true,
+    desc: 'Tuned for speed',
   },
   {
     id: 'local',
     label: 'Studio Max',
-    desc: 'My RTX 5090, full power • text + image-to-video • ~30-60s',
-    badge: 'Luxury',
-    accent: 'from-accent via-accent-rose to-accent-fuchsia',
-    border: 'border-accent/60',
-    glow: 'shadow-accent/30',
-    luxe: true,
+    desc: 'Pick the model',
+    time: 'one minute, longer with the big models',
   },
 ]
 
 // Model options per provider. Each option gets a 2-line render: name + tagline.
 const modelOpt = (value, name, tagline, disabled = false) => ({
   value,
+  name,
   disabled,
   search: `${name} ${tagline}`,
   label: (
     <div className="leading-tight py-0.5">
       <div className="text-sm">{name}</div>
-      <div className="text-[10px] text-ink-3">{tagline}</div>
+      <div className="text-[13px] text-ink-2">{tagline}</div>
     </div>
   ),
 })
@@ -135,24 +124,24 @@ const MODEL_CAPS = {
 const OPTIMIZED_MODES = [
   {
     id: 'preview',
-    label: 'Fast Preview',
-    desc: 'LTX distilled • 8 steps • ~10-25 sec',
-    target: '~15s',
-    accent: 'from-accent-cyan to-accent-cyan',
+    label: 'Preview',
+    desc: 'LTX, 8 steps',
+    target: '15 s',
+    time: '10 to 25 seconds',
   },
   {
     id: 'balanced',
     label: 'Balanced',
-    desc: 'Wan 2.2 5B • 14 steps • ~30-90 sec',
-    target: '~60s',
-    accent: 'from-accent-fuchsia to-accent-fuchsia',
+    desc: 'Wan 2.2, 14 steps',
+    target: '1 min',
+    time: '30 to 90 seconds',
   },
   {
     id: 'quality',
     label: 'Quality',
-    desc: 'HunyuanVideo • 16 steps • slow but premium output',
-    target: '~30min',
-    accent: 'from-accent via-accent-rose to-accent-fuchsia',
+    desc: 'Hunyuan, 16 steps',
+    target: '30 min',
+    time: 'half an hour',
   },
 ]
 
@@ -191,6 +180,20 @@ const MODELS_BY_PROVIDER = {
 
 const LOCAL_MODELS = MODELS_BY_PROVIDER.local.map(m => m.value)
 
+const SHAPES = [
+  { key: '9:16', label: 'Reel' },
+  { key: '16:9', label: 'Wide' },
+  { key: '1:1', label: 'Square' },
+]
+
+// Clips this studio made, one per shape, to show the frame until there is a render.
+const clip = (name, prompt, file = name) => ({ src: `/media/showreel/${file}.webm`, poster: `/media/showreel/${name}.webp`, prompt })
+const SAMPLES = {
+  '9:16': clip('panda', 'panda eating bamboo, shallow depth of field, soft natural light, close-up, gentle chewing motion'),
+  '16:9': clip('samurai-walk', 'samurai walks forward, slow dolly follows, misty trees occlude frame', 'samurai-walk.sm'),
+  '1:1': clip('surfer', 'Surfer paddles out to sea at sunrise, silhouetted against vibrant orange sky, low-angle wide shot, warm lighting.', 'surfer.sm'),
+}
+
 const PROMPT_PRESETS = [
   'a cat dancing',
   'a panda eating bamboo',
@@ -206,15 +209,6 @@ const PROMPT_PRESETS = [
   'autumn leaves swirling in the wind',
 ]
 
-const STATUS_COPY = {
-  zsky_running: { label: 'Generating', hint: 'ZSky is rendering on hosted GPUs. ~60-90s.', tone: 'fuchsia' },
-  local_queued: { label: 'Queued',     hint: 'Waiting for the 5090 to wake up and pick up.', tone: 'amber' },
-  queued:       { label: 'Queued',     hint: 'Waiting for the GPU worker to pick up.',     tone: 'cyan' },
-  processing:   { label: 'Generating', hint: 'On a GPU now.',                              tone: 'fuchsia' },
-  completed:    { label: 'Done',       hint: '',                                           tone: 'emerald' },
-  failed:       { label: 'Failed',     hint: '',                                           tone: 'rose' },
-}
-
 const resolveVideoUrl = (url) => (url?.startsWith('http') ? url : `${BE_URL}${url}`)
 
 // Build a Cloudinary thumbnail (single JPG frame) URL from a stored video URL.
@@ -229,305 +223,27 @@ const thumbFromVideo = (videoUrl, opts = {}) => {
     .replace(/\.(mp4|webm|mov)$/i, '.jpg')
 }
 
-const Tag = ({ children, tone = 'gray' }) => {
-  const tones = {
-    gray: 'bg-[color:var(--luxe-surface-hi)] text-ink-2 border-line-strong',
-    sky: 'bg-sky-900/40 text-[color-mix(in_srgb,theme(colors.sky.400)_55%,rgb(var(--ink-1-c)))] border-sky-700/60',
-    emerald: 'bg-accent-emerald/40 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-accent-emerald/60',
-  }
-  return (
-    <span className={`px-2 py-0.5 text-[10px] uppercase tracking-wider rounded-md border ${tones[tone] || tones.gray}`}>
-      {children}
-    </span>
-  )
-}
+const PROVIDER_NAME = { zsky: 'ZSky', optimized: 'Studio Turbo', local: 'Studio Max', worker: 'GPU Worker' }
 
-const VideoCard = ({ video, label = 'Latest', tone = 'cyan', compact = false }) => {
-  const tones = {
-    cyan: 'bg-accent-cyan',
-    pink: 'bg-accent',
-  }
+// The finished video as a player, with what it was asked for.
+const VideoCard = ({ video, fresh = false }) => {
   if (!video?.videoUrl) return null
+  const url = resolveVideoUrl(video.videoUrl)
+  const aspect = video.aspectRatio || (video.width && video.height ? `${video.width}:${video.height}` : '16:9')
   return (
-    <div className="rounded-lg overflow-hidden border border-line bg-surface-1/60">
-      <Result on={video.videoUrl} how="letterbox">
-      <div className="relative bg-bg">
-        <video src={resolveVideoUrl(video.videoUrl)} controls playsInline loop muted={compact}
-          className={`w-full ${compact ? 'aspect-[9/16] object-cover' : 'max-h-[70vh] object-contain'}`} />
-        <div className={`absolute top-2 left-2 px-2.5 py-1 rounded-lg text-[10px] font-semibold uppercase tracking-wider ${tones[tone]} text-accent-ink`}>
-          {label}
-        </div>
-      </div>
-      </Result>
-      <div className="p-3 space-y-2">
-        <p className={`text-ink-2 ${compact ? 'text-xs line-clamp-2' : 'text-sm'} leading-relaxed`}>{video.prompt}</p>
-        {!compact && video.caption && (
-          <p className="text-ink-3 text-xs italic border-l-2 border-line-strong pl-3 whitespace-pre-line">{video.caption}</p>
-        )}
-        <div className="flex flex-wrap gap-1.5 pt-0.5">
-          <Tag tone={video.provider === 'zsky' ? 'sky' : 'emerald'}>{video.provider}</Tag>
-          {video.aspectRatio && <Tag>{video.aspectRatio}</Tag>}
-          {video.duration && <Tag>{video.duration}s</Tag>}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// Tick every second so countdown / elapsed display updates smoothly
-const useTick = (active) => {
-  const [, set] = useState(0)
-  useEffect(() => {
-    if (!active) return undefined
-    const id = setInterval(() => set(n => n + 1), 1000)
-    return () => clearInterval(id)
-  }, [active])
-}
-
-const fmtSec = (s) => {
-  if (!Number.isFinite(s) || s < 0) s = 0
-  const m = Math.floor(s / 60)
-  const r = Math.floor(s % 60)
-  return m > 0 ? `${m}m ${r}s` : `${r}s`
-}
-
-// Pretty timestamp for the modal: hh:mm:ss with millis
-const fmtTs = (ts) => {
-  if (!ts) return ''
-  const d = new Date(ts)
-  const pad = (n, w = 2) => String(n).padStart(w, '0')
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
-}
-
-// Tone-from-text — same rules used in the inline feed and the modal so the
-// expanded view shows the exact same colour coding the user saw in-card.
-const logTone = (text) => {
-  if (text.startsWith('✗')) return 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]'
-  if (text.startsWith('🎬')) return 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-  if (text.startsWith('✓')) return 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'
-  if (text.startsWith('⚡')) return 'text-accent'
-  if (text.startsWith('⏱')) return 'text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
-  if (text.startsWith('→') || text.startsWith('↑')) return 'text-accent'
-  if (text.startsWith('sampler')) return 'text-[color-mix(in_srgb,theme(colors.sky.400)_55%,rgb(var(--ink-1-c)))]'
-  return 'text-ink-2'
-}
-
-const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause }) => {
-  const [logsOpen, setLogsOpen] = useState(false)
-  // Toggle between the classic flat log list and the AgentPlan tree view.
-  // Default is 'plan' — same tree the deepfake / mesh / voice clones use,
-  // which scans cleanly and never cuts off content like the flat view did.
-  const [logsView, setLogsView] = useState('plan')
-  // Auto-scroll the modal log list to the latest line whenever new entries arrive
-  const modalScrollRef = useRef(null)
-  useEffect(() => {
-    if (logsOpen && modalScrollRef.current) {
-      modalScrollRef.current.scrollTop = modalScrollRef.current.scrollHeight
-    }
-  }, [logsOpen, job?.logs?.length])
-
-  const allLogs = Array.isArray(job?.logs) ? job.logs : []
-  const copy = STATUS_COPY[status] || STATUS_COPY.queued
-  const ringColor = {
-    cyan: 'border-accent-cyan/40 border-t-accent-cyan',
-    fuchsia: 'border-accent/40 border-t-accent',
-    amber: 'border-accent/40 border-t-accent',
-  }[copy.tone] || 'border-accent-cyan/40 border-t-accent-cyan'
-  // queued/local_queued sit behind the render worker → weaving (merging
-  // sources / long job). Anything actually running maps to shaping
-  // (transforming pixels).
-  const orbState = (status === 'queued' || status === 'local_queued')
-    ? 'weaving'
-    : 'shaping'
-
-  // Tick once per second so the live ETA / elapsed values refresh
-  useTick(true)
-
-  // Progress math — startedAt + estimatedSeconds come from BE/worker
-  const startedAt = job?.startedAt ? new Date(job.startedAt).getTime() : null
-  const estTotal = Number(job?.estimatedSeconds) || null
-  const elapsed = startedAt ? Math.max(0, (Date.now() - startedAt) / 1000) : 0
-  const remaining = estTotal ? Math.max(0, estTotal - elapsed) : null
-  const pct = (estTotal && elapsed > 0)
-    ? Math.min(99, Math.round((elapsed / estTotal) * 100))
-    : null
-
-  const barColor = {
-    cyan: 'bg-accent-cyan',
-    fuchsia: 'bg-accent',
-    amber: 'bg-accent',
-  }[copy.tone] || 'bg-accent-cyan'
-
-  return (
-    <div className="rounded-lg border border-line bg-surface-1/40 overflow-hidden">
-      {/* clip, not hidden: the frame grows when the log needs more room */}
-      <div className="aspect-[9/16] sm:aspect-video bg-surface-2/60 flex items-center justify-center relative overflow-clip py-6">
-        {/* the panel is exposed frame by frame as the render moves on */}
-        {pct != null && <div aria-hidden className="mo-frames absolute inset-0 opacity-[0.07]"><Fill pct={pct} className={barColor} /></div>}
-        <div className="relative text-center space-y-3 px-6 max-w-sm w-full">
-          {worker && orbState === 'weaving' ? (
-            <WorkerWait source={worker} />
-          ) : (
-            <>
-              <div className="flex items-center justify-center">
-                <ThinkingOrb state={orbState} size={64} theme="auto" aria-label={`${copy.label} — ${orbState}`} />
-              </div>
-              <p className="text-ink-2 text-sm font-semibold">{copy.label}…</p>
-              {!job?.progressMessage && <p className="text-ink-3 text-xs">{copy.hint}</p>}
-            </>
-          )}
-          {job?.progressMessage && <p className="text-ink-2 text-xs leading-relaxed">{job.progressMessage}</p>}
-
-          {pct != null && (
-            <>
-              <div className="w-full h-1.5 rounded-full bg-[color:var(--luxe-surface-hi)] overflow-hidden">
-                <Fill pct={pct} className={barColor} />
-              </div>
-              <div className="flex justify-between text-[10px] text-ink-3 font-mono">
-                <span>elapsed {fmtSec(elapsed)}</span>
-                <span className="text-ink-2"><Roll quiet value={pct} />%</span>
-                <span>~{fmtSec(remaining)} left</span>
-              </div>
-            </>
-          )}
-
-          {pct == null && estTotal && (
-            <p className="text-[10px] text-ink-3">
-              ETA ~{fmtSec(estTotal)} once it picks up
-            </p>
-          )}
-
-          {jobId && <p className="text-ink-3 text-[10px] font-mono break-all pt-1">{jobId}</p>}
-
-          {/* Live log feed — fills the otherwise-empty bottom of the spinner card
-              with a tall, scrollable, terminal-style activity stream: every line,
-              opened at the newest (col-reverse). The Expand button opens a
-              full-height modal with timestamps. Pause/Resume halts the
-              polling but the elapsed timer keeps running. */}
-          {(allLogs.length > 0) || onTogglePause ? (
-            <div className="mt-4 w-full">
-              {onTogglePause && (
-                <div className="flex items-center justify-between mb-2 px-1">
-                  <span className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider ${paused ? 'text-accent' : 'text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]'}`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${paused ? 'bg-accent' : 'bg-accent-emerald motion-safe:animate-pulse'}`} />
-                    {paused ? 'paused' : 'live'} · {allLogs.length} {allLogs.length === 1 ? 'event' : 'events'}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {/* Logs view toggle — flips between the flat tail and the AgentPlan tree. */}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        setLogsView(v => v === 'flat' ? 'plan' : 'flat')
-                      }}
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent/40 hover:border-accent bg-accent/10 hover:bg-accent/20 text-accent hover:text-accent transition-colors"
-                      title={logsView === 'flat' ? 'Switch to Plan view' : 'Switch to Logs view'}
-                    >
-                      {logsView === 'flat' ? 'Plan' : 'Logs'}
-                    </button>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); onTogglePause() }}
-                      className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-line-strong hover:border-accent/40 text-ink-2 hover:text-ink-1 transition-colors">
-                      {paused ? <><CaretRightOutlined className="text-[9px]" /> Resume</>
-                              : <><PauseOutlined className="text-[9px]" /> Pause</>}
-                    </button>
-                    {allLogs.length > 0 && logsView === 'flat' && (
-                      <button type="button" onClick={(e) => { e.stopPropagation(); setLogsOpen(true) }}
-                        className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent-cyan/40 hover:border-accent-cyan bg-accent-cyan/10 hover:bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
-                        <ExpandAltOutlined className="text-[9px]" /> Expand
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-              {/* Plan view — synthesised AgentPlan tree powered by /api/job-logs. */}
-              {logsView === 'plan' && jobId && (
-                <div onClick={(e) => e.stopPropagation()} className="flex max-h-80 sm:max-h-96 flex-col-reverse overflow-y-auto rounded-lg [&>*]:shrink-0" data-lenis-prevent
-                  role="region" aria-label="Render plan" tabIndex={0}>
-                  <JobLogsAgentPlan
-                    lane="video"
-                    jobId={jobId}
-                    status={status}
-                    progressMessage={job?.progressMessage}
-                    error={job?.error}
-                  />
-                </div>
-              )}
-              {logsView === 'flat' && allLogs.length > 0 && (
-                <div className="w-full text-left rounded-lg bg-bg/60 border border-line overflow-hidden">
-                  <div className="flex max-h-80 sm:max-h-96 flex-col-reverse overflow-y-auto p-3" data-lenis-prevent
-                    role="region" aria-label="Worker log" tabIndex={0}>
-                    <ul className="space-y-1">
-                      {allLogs.map((entry, i) => (
-                        <li key={`${entry?.ts || i}-${i}`}
-                            className={`text-[11px] font-mono leading-relaxed break-all ${logTone(entry?.msg || '')}`}>
-                          {entry?.msg || ''}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : null}
-
-          {/* Full-history modal — opens with the Expand button. Auto-scrolls to the newest line when more
-              events arrive while it's open. */}
-          <Modal open={logsOpen} onCancel={() => setLogsOpen(false)} footer={null}
-            width={760}
-            styles={{
-              content: { padding: 0, borderRadius: 16, overflow: 'hidden' },
-              body: { padding: 0 },
-              header: { display: 'none' },
-              mask: { backdropFilter: 'blur(6px)' },
-            }}
-            closeIcon={null}
-            centered>
-            <div className="flex items-center justify-between px-5 py-3 border-b border-line bg-accent-cyan/8">
-              <div className="flex items-center gap-2">
-                <span className={`w-2 h-2 rounded-full ${paused ? 'bg-accent' : 'bg-accent-emerald motion-safe:animate-pulse'}`} />
-                <h3 className="text-sm font-semibold text-ink-1 tracking-wide">
-                  Worker activity · <span className="font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">{jobId}</span>
-                </h3>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase tracking-wider text-ink-3">
-                  {allLogs.length} {allLogs.length === 1 ? 'event' : 'events'}
-                </span>
-                {onTogglePause && (
-                  <button type="button" onClick={onTogglePause}
-                    className="flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg border border-line-strong hover:border-accent/40 text-ink-2 hover:text-ink-1 transition-colors">
-                    {paused ? <><CaretRightOutlined className="text-[9px]" /> Resume</>
-                            : <><PauseOutlined className="text-[9px]" /> Pause</>}
-                  </button>
-                )}
-                <button type="button" onClick={() => setLogsOpen(false)}
-                  className="text-ink-2 hover:text-ink-1 text-xs px-2 py-1 rounded inline-flex items-center"
-                  aria-label="Close">
-                  ×
-                </button>
-              </div>
-            </div>
-            <div ref={modalScrollRef} className="max-h-[65vh] overflow-y-auto p-5 bg-surface-overlay">
-              {allLogs.length === 0 ? (
-                <p className="text-ink-3 text-sm text-center py-12">Waiting for the worker to emit its first event…</p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {allLogs.map((entry, i) => (
-                    <li key={`${entry?.ts || i}-${i}`} className="flex gap-3 items-start">
-                      <span className="text-[10px] font-mono text-ink-3 shrink-0 pt-0.5 select-none">
-                        {fmtTs(entry?.ts)}
-                      </span>
-                      <span className={`text-[12px] font-mono leading-relaxed break-all ${logTone(entry?.msg || '')}`}>
-                        {entry?.msg || ''}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </Modal>
-        </div>
-      </div>
+    <div>
+      <Monitor aspect={aspect} marks={false}
+        left={PROVIDER_NAME[video.provider] || video.provider || 'Video'}
+        right={[aspect.length < 6 && aspect, video.duration && `${video.duration} s`].filter(Boolean).join(', ')}
+        media={
+          <Result on={fresh && url} how="letterbox">
+            <video key={url} src={url} poster={thumbFromVideo(url, { width: 800, startOffset: 0 }) || undefined} controls playsInline loop autoPlay={fresh} muted={fresh} />
+          </Result>
+        } />
+      {video.prompt && <p className="mt-4 line-clamp-4 text-[15px] leading-relaxed text-ink-1" title={video.prompt}>{video.prompt}</p>}
+      {video.caption && (
+        <p className="mt-3 whitespace-pre-line border-l-2 border-accent pl-3 text-sm leading-relaxed text-ink-2">{video.caption}</p>
+      )}
     </div>
   )
 }
@@ -579,6 +295,13 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   const [copied, setCopied] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [logsPaused, setLogsPaused] = useState(false)
+  const [watching, setWatching] = useState(false) // the latest video as a player
+  const [missing, setMissing] = useState('')
+  const [link, setLink] = useState('') // a picture address while it is typed
+  const promptBox = useRef(null)
+  const preview = useRef(null)
+  const showRender = useRef(false)
+  const lenis = useLenis()
   const jobWorker = workerForProvider(job?.provider || provider)
   useWorkerBusy(loading && job?.status === 'processing', `${job?.logs?.length}${job?.progressMessage}`, jobWorker)
   const pollTimer = useRef(null)
@@ -811,376 +534,300 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
     navigate(`/ai/video/${encodeURIComponent(jobId)}`)
   }
 
-  const copyCaption = () => {
-    if (!video?.caption) return
-    navigator.clipboard?.writeText(video.caption).then(
+  const copyCaption = (of) => {
+    if (!of?.caption) return
+    navigator.clipboard?.writeText(of.caption).then(
       () => { setCopied(true); setTimeout(() => setCopied(false), 1800) },
       () => notice.error('Copy was blocked by the browser'),
     )
   }
 
-  const downloadVideo = () => {
-    if (!video?.videoUrl) return
-    saveVideo(resolveVideoUrl(video.videoUrl), `${video.videoId || 'ai-video'}.mp4`)
+  const downloadVideo = (of) => {
+    if (!of?.videoUrl) return
+    saveVideo(resolveVideoUrl(of.videoUrl), `${of.videoId || 'ai-video'}.mp4`)
       .catch((e) => notice.error(e.message))
   }
 
   const isPolicy = error && /safety filter|flagged|rephrasing|prompt was/i.test(error)
 
+  const caps = CAPABILITIES[provider] || {}
+  const modelCaps = provider === 'local' ? MODEL_CAPS[model] : null
+  const needsPrompt = modelCaps?.prompt !== false
+  const imageRequired = !!modelCaps?.imageRequired
+  const showImage = caps.imageUrl && (!modelCaps || modelCaps.i2v)
+  const onOwnGpu = provider === 'local' || provider === 'optimized'
+  const shown = video || (watching ? today : null)
+  const todayThumb = today?.videoUrl && thumbFromVideo(resolveVideoUrl(today.videoUrl), { width: 320 })
+  const sample = SAMPLES[aspectRatio] || SAMPLES['9:16']
+
+  const takeLink = (text) => {
+    const url = text.trim()
+    setLink(/^https?:\/\/\S+$/i.test(url) ? '' : url)
+    if (/^https?:\/\/\S+$/i.test(url)) { setImageUrl(url); setMissing('') }
+  }
+
+  // Says what is missing next to the button and puts the cursor there.
+  const start = () => {
+    if (needsPrompt && !prompt.trim()) { setMissing('First write what should happen.'); promptBox.current?.focus(); return }
+    if (imageRequired && !imageUrl.trim()) { setMissing('This model needs a picture to start from.'); return }
+    setMissing(''); setWatching(false)
+    showRender.current = true
+    generate()
+  }
+
+  // On a phone the monitor is far below the button: go there once the render starts.
+  useEffect(() => {
+    if (!loading || !showRender.current) return undefined
+    showRender.current = false
+    const id = setTimeout(() => {
+      const el = preview.current
+      if (!el || el.getBoundingClientRect().top < window.innerHeight * 0.6) return
+      if (lenis) lenis.scrollTo(el)
+      else el.scrollIntoView()
+    }, 60)
+    return () => clearTimeout(id)
+  }, [loading, lenis])
+
+  const generateButton = (
+    <Button variant="primary" className="vs-go w-full sm:ml-auto sm:w-auto" onClick={start} loading={loading} icon={<ThunderboltOutlined />}>
+      {loading ? 'Generating…' : 'Generate video'}
+    </Button>
+  )
+  const hint = (
+    <p role="status" className={missing ? 'font-semibold text-accent' : 'text-ink-2'}>
+      {missing || `Usually ready in ${provider === 'optimized' ? OPTIMIZED_MODES.find(m => m.id === optimizedMode)?.time : PROVIDERS.find(p => p.id === provider)?.time}.`}
+    </p>
+  )
+
   return (
     <>
-    <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-      {/* Form */}
-      <div className="lg:col-span-3 space-y-5">
-        <div>
-          <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">1 — Pick a provider</p>
-          <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {PROVIDERS.map(p => {
-              const active = provider === p.id
-              const gpu = workerForProvider(p.id)
-              return (
-                <button key={p.id} onClick={() => { if (p.disabled) return; setProvider(p.id) }} type="button"
-                  aria-pressed={active}
-                  aria-disabled={!!p.disabled}
-                  disabled={!!p.disabled}
-                  className={`luxe-card luxe-card-hover relative p-4 text-left overflow-hidden ${
-                    p.disabled
-                      ? 'opacity-75 cursor-not-allowed grayscale'
-                      : active
-                        ? `ring-2 ${p.border.replace('border-', 'ring-').replace('/60', '/70')}`
-                        : ''
-                  }`}>
-                  {active && (
-                    <div className="mo-pop absolute bottom-1.5 right-1.5 w-5 h-5 rounded-lg bg-accent flex items-center justify-center text-accent-ink z-10">
-                      <CheckOutlined className="text-[9px] font-bold" />
-                    </div>
-                  )}
-                  <div className="relative flex items-start justify-between gap-1 mb-1">
-                    <span className={`text-sm font-bold ${active ? 'text-ink-1' : 'text-ink-2'}`}>{p.label}</span>
-                    <span className="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded-lg bg-accent/10 border border-accent/40 text-accent whitespace-nowrap">
-                      {p.badge}
-                    </span>
-                  </div>
-                  <p className={`relative text-[11px] leading-snug ${active ? 'text-ink-2' : 'text-ink-3'}`}>{p.desc}</p>
-                  {gpu && <WorkerPulse source={gpu} className="mt-2.5" />}
-                </button>
-              )
-            })}
-          </div>
-
-          {provider === 'local' && (
-            <div className="mo-unfold mt-3">
-              <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Model</label>
-              <Select size="middle" value={model} onChange={pickModel} style={{ width: '100%' }}
-                popupMatchSelectWidth={false}
-                showSearch={{ optionFilterProp: 'search' }}
-                aria-label="Model"
-                placeholder="Search model…"
-                options={MODELS_BY_PROVIDER.local} />
-              <p className="text-[10px] text-ink-3 mt-1">
-                7 models live: LTX, Wan 2.1, Wan 2.1 I2V, Wan 2.2, Hunyuan, Mochi, SVD-XT.
-              </p>
-            </div>
-          )}
-
-          {provider === 'optimized' && (
-            <div className="mo-unfold mt-3 space-y-2">
-              <label className="text-[10px] text-ink-3 block uppercase tracking-wider">
-                Speed mode
-              </label>
-              <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {OPTIMIZED_MODES.map(m => {
-                  const active = optimizedMode === m.id
-                  return (
-                    <button key={m.id} onClick={() => setOptimizedMode(m.id)} type="button" aria-pressed={active}
-                      className={`p-2.5 rounded-lg border text-left transition-colors ${
-                        active
-                          ? 'border-accent-cyan/70 bg-accent-cyan/10'
-                          : 'border-line bg-surface-1/40 hover:border-line-strong hover:bg-surface-1'
-                      }`}>
-                      <div className="flex items-baseline justify-between mb-0.5">
-                        <span className={`text-xs font-semibold ${active ? 'text-ink-1' : 'text-ink-2'}`}>
-                          {m.label}
-                        </span>
-                        <span className={`text-[9px] font-mono ${active ? 'text-ink-1/80' : 'text-ink-3'}`}>
-                          {m.target}
-                        </span>
-                      </div>
-                      <p className={`text-[10px] leading-snug ${active ? 'text-ink-1/70' : 'text-ink-3'}`}>
-                        {m.desc}
-                      </p>
-                    </button>
-                  )
-                })}
-              </div>
-              <p className="text-[10px] text-ink-3">
-                Mode picks the model + step count for you (the "speed" knobs).
-                Duration / resolution / aspect ratio stay yours — set them below.
-              </p>
-            </div>
-          )}
-
-          {/* Background music — 5090 lanes only. Worker generates audio via
-              MusicGen on the local GPU and ffmpeg-muxes it into the mp4. */}
-          {(provider === 'local' || provider === 'optimized') && (
-            <div className="mt-4 p-3 rounded-lg border border-line bg-surface-1/40">
-              <label className="flex items-center justify-between gap-2 cursor-pointer">
-                <span className="flex items-center gap-2">
-                  <CustomerServiceOutlined className="text-base text-accent" />
-                  <span className="text-xs font-semibold text-ink-2">Add background music</span>
-                  <span className="text-[10px] text-ink-3">+10-30s · MusicGen on 5090</span>
-                </span>
-                <Switch size="small" aria-label="Add background music" checked={withMusic} onChange={setWithMusic} />
-              </label>
-              {withMusic && (
-                <div className="mt-2 space-y-1">
-                  <Input.TextArea
-                    value={musicPrompt} onChange={e => setMusicPrompt(e.target.value)}
-                    autoSize={{ minRows: 2, maxRows: 4 }}
-                    placeholder="e.g. 'cinematic orchestral build, slow cellos, hopeful' — leave blank to auto-derive from the video prompt"
-                    maxLength={400}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        <div>
-          {provider === 'local' && MODEL_CAPS[model]?.prompt === false ? (
-            <div className="p-4 rounded-lg bg-accent/8 border border-accent/20 text-xs text-ink-2">
-              <p className="font-semibold text-accent mb-1">No prompt needed for SVD-XT</p>
-              <p className="text-ink-2 leading-relaxed">
-                SVD-XT animates the source image directly using motion priors. Skip the prompt and
-                paste an image URL below.
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* flex-wrap so the Help button drops below the label on narrow
-                  screens instead of overflowing the row. */}
-              <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
-                <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider">2 — Describe your video</p>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <button type="button" onClick={() => setHelperOpen(true)}
-                    title="AI prompt helper + sample prompts"
-                    className="flex min-h-[44px] sm:min-h-0 items-center gap-1 text-[11px] font-semibold px-3 py-1 rounded-lg border border-accent/40 hover:border-accent bg-accent/10 hover:bg-accent/20 text-accent transition-colors">
-                    <BulbOutlined className="text-[10px]" /> Help me write
-                  </button>
-                  {prompt && (
-                    <button type="button" onClick={() => setPrompt('')}
-                      className="min-h-[44px] min-w-[44px] sm:min-h-0 text-[11px] text-ink-3 hover:text-ink-2 transition-colors">
-                      clear
-                    </button>
-                  )}
-                </div>
-              </div>
-              <Input.TextArea value={prompt} onChange={e => setPrompt(e.target.value)}
-                placeholder="a cat dancing"
-                className="luxe-textarea"
-                autoSize={{ minRows: 3, maxRows: 6 }} maxLength={400} showCount />
-
-              {/* Saved prompts — searchable Antd Select. Replaces the 12-tile
-                  grid that ate vertical space and the cartoony green "✓ pass
-                  safety filter" tag. Pick to set the textarea; clear to wipe.
-                  Type to filter — handy as the preset list grows. */}
-              <div className="mt-3">
-                <label className="text-[10px] text-ink-3 font-semibold uppercase tracking-wider mb-1.5 block">
-                  Saved prompts
-                </label>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)] lg:gap-x-8">
+      <div className="min-w-0">
+        <section className="vs-panel" aria-label="New video">
+          {needsPrompt ? (
+            <div className="vs-part vs-write">
+              <Input.TextArea ref={promptBox} value={prompt} onChange={e => { setPrompt(e.target.value); setMissing('') }}
+                aria-label="Describe your video"
+                placeholder="A panda eating bamboo, close up, soft morning light"
+                className="vs-prompt" variant="borderless"
+                autoSize={{ minRows: 3, maxRows: 7 }} maxLength={400} />
+              <div className="mt-4 flex flex-wrap items-center gap-2">
+                <Button size="large" variant="tonal" className="flex-1 sm:flex-none" icon={<BulbOutlined />} onClick={() => setHelperOpen(true)}>
+                  Help me write
+                </Button>
                 <Select
-                  showSearch
-                  allowClear
-                  placeholder="Search a saved prompt…"
+                  size="large" showSearch allowClear
+                  aria-label="Saved prompts"
+                  placeholder="Saved prompts"
+                  className="min-w-0 flex-1 sm:w-44 sm:flex-none"
                   value={PROMPT_PRESETS.includes(prompt) ? prompt : undefined}
-                  onChange={(value) => setPrompt(value || '')}
+                  onChange={(value) => { setPrompt(value || ''); setMissing('') }}
                   options={PROMPT_PRESETS.map(presetText => ({ value: presetText, label: presetText }))}
                   filterOption={(input, option) =>
                     (option?.label ?? '').toLowerCase().includes(input.toLowerCase())
                   }
-                  style={{ width: '100%' }}
+                  popupMatchSelectWidth={false}
                 />
+                {generateButton}
               </div>
-            </>
+              <div className="mt-3 flex min-h-[24px] items-center justify-between gap-4 text-sm">
+                {hint}
+                <span className="shrink-0 tabular-nums text-ink-2">{prompt.length} / 400</span>
+              </div>
+            </div>
+          ) : (
+            <div className="vs-part">
+              <p className="text-lg font-semibold text-ink-1">SVD-XT moves a picture on its own</p>
+              <p className="mt-1 text-[15px] leading-relaxed text-ink-2">It takes no prompt. Choose the picture below.</p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">{generateButton}{hint}</div>
+            </div>
           )}
 
-          {(() => {
-            const mc = provider === 'local' ? MODEL_CAPS[model] : null
-            const provImg = CAPABILITIES[provider]?.imageUrl
-            const showImage = provImg && (!mc || mc.i2v)
-            if (!showImage) return null
-            const required = mc?.imageRequired
-            return (
-              <div className="mt-3">
-                <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">
-                  Source image
-                  <span className={`normal-case ml-1 ${required ? 'text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]' : 'text-ink-3'}`}>
-                    — {required ? 'required' : 'optional, animates a still photo'}
-                  </span>
-                </label>
-                <div className="flex gap-2 flex-wrap">
-                  <Input value={imageUrl}
-                    onChange={e => { setImageUrl(e.target.value); if (!e.target.value) setSourceIsVault(false) }}
-                    placeholder="Image URL, or use a button" allowClear
-                    status={required && !imageUrl.trim() ? 'warning' : undefined} />
-                  <Upload
-                    accept="image/*,.heic,.heif"
-                    showUploadList={false}
-                    beforeUpload={(file) => { setSourceIsVault(false); return handleImageUpload(file) }}>
-                    <Button icon={<UploadOutlined />} loading={uploadingImage}>
-                      {uploadingImage ? 'Uploading' : 'Upload'}
-                    </Button>
-                  </Upload>
-                  <Button onClick={() => setLibraryOpen(true)} icon={<PictureOutlined />}>
-                    From Library
-                  </Button>
-                </div>
-                {imageUrl && (
-                  <div className="mt-2 flex items-center gap-2 flex-wrap">
-                    <img src={imageUrl} alt="source preview"
-                      className="w-16 h-16 object-cover rounded-md border border-line-strong"
-                      onError={(e) => { e.currentTarget.style.display = 'none' }} />
-                    <span className="text-[10px] text-ink-3 break-all">{imageUrl.slice(0, 80)}{imageUrl.length > 80 ? '…' : ''}</span>
-                    {sourceIsVault && (
-                      <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-lg border border-accent/50 bg-accent/10 text-accent inline-flex items-center gap-1">
-                        <LockOutlined /> Vault · output → Vault
+          <div className="vs-part space-y-5">
+            <div data-mo-tabs="frame" role="group" aria-label="Where it is made" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {PROVIDERS.filter(p => !p.disabled).map(p => {
+                const gpu = workerForProvider(p.id)
+                return (
+                  <button key={p.id} type="button" onClick={() => setProvider(p.id)} aria-pressed={provider === p.id} className="vs-pick">
+                    <span className="block text-base font-semibold text-ink-1">{p.label}</span>
+                    <span className="mt-0.5 block text-sm leading-snug text-ink-2">{p.desc}</span>
+                    {gpu && <WorkerPulse source={gpu} className="mt-2.5" />}
+                  </button>
+                )
+              })}
+            </div>
+
+            {provider === 'local' && (
+              <div className="mo-unfold grid gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,13rem)]">
+                <Field label="Model">
+                  <Select size="large" value={model} onChange={pickModel} className="w-full"
+                    popupMatchSelectWidth={false}
+                    showSearch={{ optionFilterProp: 'search' }}
+                    aria-label="Model"
+                    placeholder="Search model…"
+                    optionLabelProp="name"
+                    options={MODELS_BY_PROVIDER.local} />
+                </Field>
+                <Field label="Steps">
+                  <Select size="large" value={steps} onChange={setSteps} className="w-full"
+                    aria-label="Steps"
+                    popupMatchSelectWidth={false}
+                    options={[
+                      { value: 20, label: '20, fast' },
+                      { value: 25, label: '25, SVD default' },
+                      { value: 30, label: '30, default' },
+                      { value: 40, label: '40, sharper' },
+                      { value: 50, label: '50, slow, best quality' },
+                    ]} />
+                </Field>
+              </div>
+            )}
+
+            {provider === 'optimized' && (
+              <Field group label="Speed" note="Sets the model and the steps" className="mo-unfold">
+                <div data-mo-tabs="frame" role="group" aria-label="Speed" className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  {OPTIMIZED_MODES.map(m => (
+                    <button key={m.id} type="button" onClick={() => setOptimizedMode(m.id)} aria-pressed={optimizedMode === m.id} className="vs-pick">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="text-[15px] font-semibold text-ink-1">{m.label}</span>
+                        <span className="text-sm tabular-nums text-ink-1">{m.target}</span>
                       </span>
-                    )}
+                      <span className="mt-0.5 block text-sm leading-snug text-ink-2">{m.desc}</span>
+                    </button>
+                  ))}
+                </div>
+              </Field>
+            )}
+          </div>
+
+          {showImage && (
+            <div className="vs-part">
+              <Field group label="Start from a picture" note={imageRequired ? 'This model needs one' : 'Optional'}>
+                {imageUrl ? (
+                  <div className="flex items-center gap-4">
+                    <img src={imageUrl} alt="The picture your video starts from"
+                      className="h-16 w-16 shrink-0 rounded-2xl object-cover"
+                      onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm text-ink-1" title={imageUrl}>{imageUrl.split('/').pop()}</p>
+                      {sourceIsVault && (
+                        <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-ink-2"><LockOutlined /> From the Vault, so the video goes there too</p>
+                      )}
+                    </div>
+                    <Button size="large" onClick={() => { setImageUrl(''); setSourceIsVault(false) }}>Remove</Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <Upload
+                      accept="image/*,.heic,.heif"
+                      showUploadList={false}
+                      beforeUpload={(file) => { setSourceIsVault(false); return handleImageUpload(file) }}>
+                      <Button size="large" icon={<UploadOutlined />} loading={uploadingImage}>
+                        {uploadingImage ? 'Uploading' : 'Upload'}
+                      </Button>
+                    </Upload>
+                    <Button size="large" onClick={() => setLibraryOpen(true)} icon={<PictureOutlined />}>
+                      From library
+                    </Button>
+                    <Input size="large" value={link} className="min-w-[12rem] flex-1"
+                      aria-label="Picture link"
+                      onChange={e => setLink(e.target.value)}
+                      onPaste={e => { e.preventDefault(); takeLink(e.clipboardData.getData('text')) }}
+                      onPressEnter={() => takeLink(link)} onBlur={() => takeLink(link)}
+                      placeholder="or paste a link" />
                   </div>
                 )}
-                {libraryOpen && (
-                  <LibraryPickerModal
-                    open={libraryOpen}
-                    onClose={() => setLibraryOpen(false)}
-                    onPick={(item) => {
-                      setImageUrl(item.outputUrl || item.sourceUrl || '')
-                      setSourceIsVault(item.vault === 1 || item.vault === true)
-                      setLibraryOpen(false)
-                    }}
-                  />
-                )}
-                <p className="text-[10px] text-ink-3 mt-1">
-                  Accepts JPG, PNG, WEBP, HEIC, BMP — any image your browser can read.
-                </p>
-              </div>
-            )
-          })()}
-        </div>
+              </Field>
+              {libraryOpen && (
+                <LibraryPickerModal
+                  open={libraryOpen}
+                  onClose={() => setLibraryOpen(false)}
+                  onPick={(item) => {
+                    setImageUrl(item.outputUrl || item.sourceUrl || '')
+                    setSourceIsVault(item.vault === 1 || item.vault === true)
+                    setLibraryOpen(false)
+                  }}
+                />
+              )}
+            </div>
+          )}
 
-        <div>
-          <p className="text-ink-3 text-[10px] font-semibold uppercase tracking-wider mb-2">3 — Tune it</p>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div>
-              <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Aspect</label>
-              <Select size="middle" value={aspectRatio} onChange={setAspectRatio} style={{ width: '100%' }}
-                popupMatchSelectWidth={false}
-                options={[
-                  { value: '9:16', label: '9:16 Reel' },
-                  { value: '16:9', label: '16:9 Wide' },
-                  { value: '1:1', label: '1:1 Square' },
-                ]} />
-            </div>
-            <div>
-              <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Resolution</label>
-              <Select size="middle" value={resolution} onChange={setResolution} style={{ width: '100%' }}
-                popupMatchSelectWidth={false}
-                options={[
-                  { value: '720p', label: '720p' },
-                  { value: '1080p', label: '1080p' },
-                ]} />
-            </div>
-            {CAPABILITIES[provider]?.style && (
-              <div>
-                <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Style</label>
-                <Select size="middle" value={style} onChange={setStyle} style={{ width: '100%' }}
+          <div className="vs-part flex flex-wrap gap-x-4 gap-y-5 sm:gap-x-7">
+            <Field group label="Shape" className="w-full sm:w-auto">
+              <ShapePick value={aspectRatio} onChange={setAspectRatio} options={SHAPES} />
+            </Field>
+            <Field group label="Length">
+              <Choice label="Length" value={duration} onChange={setDuration} options={[5, 7, 10].map(s => ({ key: s, label: `${s} s` }))} />
+            </Field>
+            <Field group label="Quality">
+              <Choice label="Quality" value={resolution} onChange={setResolution} options={['720p', '1080p']} />
+            </Field>
+            {caps.style && (
+              <Field label="Style" className="w-full sm:w-44">
+                <Select size="large" value={style} onChange={setStyle} className="w-full"
+                  aria-label="Style"
                   popupMatchSelectWidth={false}
                   options={[
                     { value: 'cinematic', label: 'Cinematic' },
                     { value: 'realistic', label: 'Realistic' },
                     { value: 'anime', label: 'Anime' },
-                    { value: '3d render', label: '3D Render' },
+                    { value: '3d render', label: '3D render' },
                     { value: 'cyberpunk', label: 'Cyberpunk' },
-                    { value: 'oil painting', label: 'Oil Painting' },
+                    { value: 'oil painting', label: 'Oil painting' },
                   ]} />
-              </div>
+              </Field>
             )}
-            <div>
-              <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Duration</label>
-              <Select size="middle" value={duration} onChange={setDuration} style={{ width: '100%' }}
-                popupMatchSelectWidth={false}
-                options={[
-                  { value: 5, label: '5s' },
-                  { value: 7, label: '7s' },
-                  { value: 10, label: '10s' },
-                ]} />
-            </div>
-            {provider === 'local' && (
-              <div>
-                <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Steps</label>
-                <Select size="middle" value={steps} onChange={setSteps} style={{ width: '100%' }}
-                  popupMatchSelectWidth={false}
-                  options={[
-                    { value: 20, label: '20 — fast' },
-                    { value: 25, label: '25 — SVD default' },
-                    { value: 30, label: '30 — default' },
-                    { value: 40, label: '40 — sharper' },
-                    { value: 50, label: '50 — slow, max quality' },
-                  ]} />
-              </div>
-            )}
-            {CAPABILITIES[provider]?.audio && (
-              <div className="col-span-2 sm:col-span-1">
-                <label className="text-[10px] text-ink-3 block mb-1 uppercase tracking-wider">Audio</label>
-                <div className="h-[36px] max-md:h-[44px] flex items-center px-3 rounded-md bg-surface-1/60 border border-line">
-                  <Switch aria-label="Audio" checked={audio} onChange={setAudio} size="small" />
-                  <span className="ml-2 text-xs text-ink-2">{audio ? 'on' : 'off'}</span>
-                </div>
+          </div>
+
+          <div className="vs-part !py-3 grid gap-x-10 sm:grid-cols-2">
+            {caps.audio && <SwitchRow label="Sound" checked={audio} onChange={setAudio} />}
+            {onOwnGpu && <SwitchRow label="Background music" note="Adds 10 to 30 seconds" checked={withMusic} onChange={setWithMusic} />}
+            <SwitchRow label="Write a caption for it" checked={withCaption} onChange={setWithCaption} />
+            {onOwnGpu && withMusic && (
+              <div className="mo-unfold pb-3 sm:col-span-2">
+                <Input.TextArea
+                  value={musicPrompt} onChange={e => setMusicPrompt(e.target.value)}
+                  aria-label="Describe the music"
+                  autoSize={{ minRows: 2, maxRows: 4 }}
+                  placeholder="Slow cellos, hopeful, building up. Left empty, it follows the video prompt."
+                  maxLength={400}
+                />
               </div>
             )}
           </div>
 
-          <label className="flex min-h-[44px] items-center justify-between p-3 rounded-lg bg-surface-1/60 border border-line cursor-pointer mt-3">
-            <span className="text-xs text-ink-2">Auto-write Reel caption (Groq)</span>
-            <Switch aria-label="Auto-write Reel caption" checked={withCaption} onChange={setWithCaption} size="small" />
-          </label>
-        </div>
+        </section>
 
-        <Button type="primary" size="large" block onClick={generate} loading={loading}
-          disabled={(() => {
-            const mc = provider === 'local' ? MODEL_CAPS[model] : null
-            const promptNeeded = !mc || mc.prompt !== false
-            const imageNeeded = !!mc?.imageRequired
-            if (promptNeeded && !prompt.trim()) return true
-            if (imageNeeded && !imageUrl.trim()) return true
-            return false
-          })()}
-          icon={<ThunderboltOutlined />}
-          className="luxe-btn luxe-btn-primary"
-          style={{ height: 52, fontSize: 15, width: '100%' }}>
-          {loading ? 'Generating…' : 'Generate Video'}
-        </Button>
-
-        <div className="rounded-lg border border-line bg-surface-1/60 p-4">
-          <WorkerPanel size="md"
-            online="It picks up a video the moment you send it."
-            working="It is on a job now. A new video starts after it."
-            offline="You can still send a video. It waits in line and starts when the 5090 is back. ZSky doesn't need it." />
-          <p className="mt-3 text-[12px] leading-relaxed text-ink-2">
-            Studio Turbo and Studio Max run on a real RTX 5090 in Siddharth's home studio, with the
-            workflows from ComfyUI's official examples: LTX, Wan, Hunyuan, Mochi and SVD. It is capped
-            at {`${import.meta.env.VITE_GPU_POWER_LIMIT_W || 525}W`} to stay cool, and its progress
-            streams to this page.
-          </p>
-        </div>
       </div>
 
-      {/* Preview */}
-      <div className="lg:col-span-2">
-        <div className="lg:sticky lg:top-28 space-y-5">
-          {loading && (
-            <div className="space-y-3">
-              <Skeleton
+      {/* The monitor: the frame you are setting up, then the render, then the video */}
+      <div ref={preview} className="min-w-0 scroll-mt-28 lg:row-span-2">
+        <div className="space-y-4 lg:sticky lg:top-28">
+          {!loading && error && (
+            <div role="alert" className="mo-unfold rounded-[22px] bg-accent-rose/10 p-5">
+              <p className="text-base font-semibold text-ink-1">{isPolicy ? 'This prompt was refused' : 'That did not work'}</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-1 break-words">{error}</p>
+              <Button size="large" className="mt-3" icon={<ReloadOutlined />} onClick={generate}>Try again</Button>
+            </div>
+          )}
+
+          {/* After "Stop watching": follow it again, or open its own page, which survives a refresh. */}
+          {!loading && job && !video && !error && (
+            <div className="mo-unfold rounded-[22px] bg-accent-cyan/10 p-5">
+              <p className="text-base font-semibold text-ink-1">Your video is still being made</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-1">You stopped watching. The job goes on without this page.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button size="large" variant="primary" onClick={resumeWatching} icon={<CaretRightOutlined />}>Watch again</Button>
+                <Button size="large" onClick={openJobDetail}>Open its page</Button>
+              </div>
+            </div>
+          )}
+
+          {loading ? (
+            <>
+              <RenderStatus
                 worker={jobWorker}
+                aspect={job?.aspectRatio || aspectRatio}
                 jobId={job?.jobId || job?.videoId}
                 job={job}
                 status={
@@ -1191,103 +838,76 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
                    'queued')
                 }
                 paused={logsPaused}
-                onTogglePause={
-                  // Only show the pause button for the 5090 lanes — ZSky is so
-                  // fast (sub-30s) that pausing is meaningless, and Lightning's
-                  // worker doesn't emit logs.
-                  (provider === 'local' || provider === 'optimized')
-                    ? () => setLogsPaused(p => !p)
-                    : undefined
-                }
+                onTogglePause={onOwnGpu ? () => setLogsPaused(p => !p) : undefined}
               />
               {(job?.jobId || job?.videoId) && (
-                <>
+                <div>
                   <div className="grid grid-cols-2 gap-2">
-                    <Button onClick={cancel} icon={<PauseOutlined />}>
-                      Stop watching
-                    </Button>
-                    <Button onClick={openJobDetail} icon={<ExpandAltOutlined />}>
-                      Open detail page
-                    </Button>
+                    <Button size="large" onClick={cancel}>Stop watching</Button>
+                    <Button size="large" onClick={openJobDetail}>Open its page</Button>
                   </div>
-                  <p className="text-[10px] text-ink-3 text-center">
-                    Job continues in the background even after you stop watching.
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-
-          {/* After Stop-watching: re-attach polling OR open the dedicated
-              detail page. The detail page survives refreshes — useful when
-              the user wants to close this tab and check progress later. */}
-          {!loading && job && !video && !error && (
-            <div className="mo-unfold rounded-2xl border border-accent-cyan/30 bg-accent-cyan/5 p-4 space-y-2">
-              <p className="text-sm text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] font-semibold">
-                Job <span className="font-mono">{job.jobId || job.videoId}</span> still running
-              </p>
-              <p className="text-xs text-ink-2 leading-relaxed">
-                You stopped watching but the worker is still rendering. Re-attach the
-                live log feed below, or open the standalone detail page that survives
-                a refresh.
-              </p>
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <Button onClick={resumeWatching} icon={<CaretRightOutlined />} type="primary"
-                  style={{ backgroundImage: 'var(--grad)', border: 'none' }}>
-                  Watch logs again
-                </Button>
-                <Button onClick={openJobDetail} icon={<ExpandAltOutlined />}>
-                  Open detail page
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {!loading && video && (
-            <div className="space-y-3">
-              <VideoCard video={video} label={`via ${video.provider}`} tone="cyan" />
-              <div className="grid grid-cols-2 gap-2">
-                <Button onClick={downloadVideo} icon={<DownloadOutlined />} block>Save MP4</Button>
-                <Button onClick={copyCaption} icon={copied ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />} block disabled={!video.caption}>
-                  {copied ? 'Copied' : 'Copy caption'}
-                </Button>
-              </div>
-              <a href={resolveVideoUrl(video.videoUrl)} target="_blank" rel="noreferrer"
-                className="flex items-center gap-1.5 text-[11px] text-ink-3 hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors break-all">
-                <LinkOutlined /><span className="truncate" title={video.videoUrl}>{video.videoUrl}</span>
-              </a>
-            </div>
-          )}
-
-          {!loading && error && (
-            <div className={`mo-unfold p-4 rounded-xl ${isPolicy ? 'bg-accent/40 border border-accent/50' : 'bg-surface-1/60 border border-accent/40'}`}>
-              <p className={`text-sm font-semibold mb-1 ${isPolicy ? 'text-accent' : 'text-accent'}`}>
-                {isPolicy ? 'Prompt flagged' : 'Generation failed'}
-              </p>
-              <p className="text-ink-2 text-xs leading-relaxed mb-3">{error}</p>
-              <div className="flex flex-wrap gap-2">
-                <Button size="small" icon={<ReloadOutlined />} onClick={generate}>Try again</Button>
-              </div>
-            </div>
-          )}
-
-          {!loading && !video && !error && (
-            <>
-              <div className="text-[10px] uppercase tracking-wider text-ink-3 font-semibold">Latest video</div>
-              {today ? (
-                <VideoCard video={today} label="Latest" tone="pink" />
-              ) : (
-                <div className="aspect-[9/16] sm:aspect-video rounded-2xl border-2 border-dashed border-line flex items-center justify-center">
-                  <div className="text-center text-ink-3 px-6">
-                    <VideoCameraOutlined style={{ fontSize: 36 }} />
-                    <p className="text-sm mt-2">No videos yet</p>
-                    <p className="text-[11px] mt-1">Generate the first one →</p>
-                  </div>
+                  <p className="mt-2 text-center text-[13px] text-ink-2">It keeps rendering when you stop watching.</p>
                 </div>
               )}
             </>
+          ) : shown ? (
+            <>
+              <VideoCard video={shown} fresh={!!video} />
+              <div className="flex flex-wrap gap-2">
+                <Button size="large" onClick={() => downloadVideo(shown)} icon={<DownloadOutlined />}>Save MP4</Button>
+                {shown.caption && (
+                  <Button size="large" onClick={() => copyCaption(shown)} icon={copied ? <CheckOutlined className="mo-pop" /> : <CopyOutlined />}>
+                    {copied ? 'Copied' : 'Copy caption'}
+                  </Button>
+                )}
+                <Button size="large" variant="subtle" href={resolveVideoUrl(shown.videoUrl)} target="_blank" rel="noreferrer" icon={<LinkOutlined />}>Open file</Button>
+                {watching && <Button size="large" variant="subtle" onClick={() => setWatching(false)}>Back to the frame</Button>}
+              </div>
+            </>
+          ) : (
+            <Monitor
+              aspect={aspectRatio}
+              left={`${SHAPES.find(s => s.key === aspectRatio)?.label || ''} ${aspectRatio}`}
+              right={`${duration} s, ${resolution}`}
+              media={imageUrl && showImage
+                ? <img key={imageUrl} src={imageUrl} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden' }} />
+                : <MonitorClip key={sample.src} src={sample.src} poster={sample.poster} />}
+            >
+              {!(imageUrl && showImage) && (
+                <div className="mon-note">
+                  <p className="min-w-0 text-[15px] leading-snug">{sample.prompt}</p>
+                  {needsPrompt && prompt !== sample.prompt && (
+                    <Button size="large" aria-label="Use this prompt" className="glass shrink-0 !border-0 !text-white" onClick={() => { setPrompt(sample.prompt); setMissing('') }}>Use it</Button>
+                  )}
+                </div>
+              )}
+            </Monitor>
+          )}
+
+          {!loading && !shown && today?.videoUrl && (
+            <button type="button" onClick={() => setWatching(true)} className="vs-latest group">
+              <span className="vs-latest-pic">
+                {todayThumb ? <img src={todayThumb} alt="" loading="lazy" decoding="async" /> : <video src={resolveVideoUrl(today.videoUrl)} preload="metadata" muted playsInline />}
+                <PlayCircleOutlined className="vs-latest-play" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[15px] font-semibold text-ink-1">Watch the latest video</span>
+                <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-ink-2">{today.prompt}</span>
+              </span>
+            </button>
           )}
         </div>
+      </div>
+
+      <div className="vs-panel vs-part self-start">
+        <WorkerPanel size="md"
+          online="It picks up a video the moment you send it."
+          working="It is on a job now. A new video starts after it."
+          offline="You can still send a video. It waits in line and starts when the 5090 is back. ZSky doesn't need it." />
+        <p className="mt-3 max-w-[62ch] text-sm leading-relaxed text-ink-2">
+          Studio Turbo and Studio Max run on this card, in my home studio. It is held at {`${import.meta.env.VITE_GPU_POWER_LIMIT_W || 525} W`} to
+          stay cool, and its progress streams to this page.
+        </p>
       </div>
     </div>
 
@@ -1304,87 +924,13 @@ const GenerateTab = ({ today, setToday, onJobCompleted }) => {
   )
 }
 
-// ─── Library tab — paginated, no eager video loads ─────────
-const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggleSelect }) => {
-  const navigate = useNavigate()
-  const provColor =
-    video.provider === 'zsky'  ? 'bg-sky-500' :
-    video.provider === 'local' ? 'bg-accent' :
-                                 'bg-accent-emerald'
-  const date = new Date(video.createdAt)
-  const dateLabel = isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  const thumb = thumbFromVideo(resolveVideoUrl(video.videoUrl))
-  const isActive = video.status && video.status !== 'completed'
-
-  const handleClick = () => {
-    if (selectMode) { onToggleSelect?.(video.videoId); return }
-    // In-flight / failed → standalone detail page with live logs.
-    // Completed → existing in-page play modal.
-    if (isActive) { navigate(`/ai/video/${encodeURIComponent(video.videoId)}`); return }
-    onClick?.()
-  }
-
-  return (
-    <div className={`luxe-card luxe-card-hover group relative overflow-hidden ${
-      isSelected
-        ? 'ring-2 ring-accent-cyan/60'
-        : ''
-    }`}>
-      <button onClick={handleClick} className="w-full text-left">
-        <div className="relative aspect-[9/16] bg-surface-1 overflow-hidden">
-          {thumb ? (
-            <img src={thumb} alt={video.prompt} loading="lazy"
-              className={`w-full h-full object-cover transition-transform duration-300 ${
-                isSelected ? 'scale-95 opacity-80' : 'group-hover:scale-105'
-              }`} />
-          ) : isActive ? (
-            <JobTile job={video} />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <PlayCircleOutlined className="text-4xl text-ink-3" />
-            </div>
-          )}
-          {thumb && <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/30 opacity-100" />}
-          {!selectMode && thumb && (
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <PlayCircleOutlined className="text-5xl text-white" />
-            </div>
-          )}
-          <div className={`absolute top-2 left-2 max-w-[calc(100%-4rem)] break-words px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider ${provColor} text-accent-ink`}>
-            {video.provider}
-          </div>
-          {dateLabel && (
-            <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-lg text-[9px] bg-bg/60 text-ink-2 border border-line">
-              {dateLabel}
-            </div>
-          )}
-          {selectMode && (
-            <div className={`absolute top-2 right-2 w-6 h-6 flex items-center justify-center rounded-md border-2 transition-colors ${
-              isSelected
-                ? 'bg-accent-cyan border-accent-cyan text-accent-ink'
-                : 'bg-bg/60 border-line-strong text-ink-1/0'
-            }`}>
-              <CheckOutlined className="text-[12px] font-bold" />
-            </div>
-          )}
-        </div>
-        <div className="p-2.5">
-          <p className="text-xs text-ink-2 line-clamp-2 break-words leading-snug min-h-[2.4em]" title={video.prompt}>
-            {video.prompt}
-          </p>
-        </div>
-      </button>
-      {!selectMode && (
-        <button
-          onClick={(e) => { e.stopPropagation(); onDelete?.(video) }}
-          title="Delete video" aria-label="Delete video"
-          className="absolute top-2 right-2 w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent-rose text-ink-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity z-10">
-          <DeleteOutlined className="text-xs" />
-        </button>
-      )}
-    </div>
-  )
-}
+// A tab whose code is still on its way.
+const TabBones = () => (
+  <div role="status" aria-label="Loading" className="space-y-4">
+    <Bone className="h-56 w-full !rounded-[28px]" />
+    <Bone className="h-40 w-full !rounded-[28px]" />
+  </div>
+)
 
 // ─── Jobs tab ─────────────────────────────────────────────
 // Unified view across queued / processing / completed / failed.
@@ -1392,45 +938,29 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
 // Cards stream live updates only while user is on this tab — refresh on
 // status filter change, page change, or every 4s if there are still active
 // jobs (queued/processing). Completed-only view = no polling at all.
-const JOB_STATUS_META = {
-  queued:     { tone: 'amber',   ring: 'border-accent/60',   chip: 'bg-accent/15 text-accent border-accent/40',   label: 'Queued' },
-  processing: { tone: 'cyan',    ring: 'border-accent-cyan/70',    chip: 'bg-accent-cyan/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40',     label: 'Processing' },
-  completed:  { tone: 'emerald', ring: 'border-accent-emerald/50', chip: 'bg-accent-emerald/15 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border-accent-emerald/40', label: 'Completed' },
-  failed:     { tone: 'rose',    ring: 'border-accent-rose/60',    chip: 'bg-accent-rose/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-accent-rose/40',     label: 'Failed' },
-}
-
-const LANE_COPY = {
-  optimized: { label: 'Studio Turbo', bg: 'bg-accent-cyan' },
-  local:     { label: 'Studio Max',   bg: 'bg-accent' },
-  worker:    { label: 'GPU Worker',     bg: 'bg-accent-emerald' },
-  zsky:      { label: 'ZSky',           bg: 'bg-sky-500' },
-}
+const MODEL_NAME = Object.fromEntries([...MODELS_BY_PROVIDER.local.map(m => [m.value, m.name]), ['ltx-distilled', 'LTX distilled']])
 
 const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSelect }) => {
-  const meta = JOB_STATUS_META[job.status] || JOB_STATUS_META.queued
-  const lane = LANE_COPY[job.lane] || { label: job.lane || '?', bg: 'bg-surface-2' }
+  const lane = PROVIDER_NAME[job.lane] || job.lane
   const created = job.createdAt ? new Date(job.createdAt) : null
-  const ago = created ? timeAgo(created) : ''
-  const errShort = (job.error || '').slice(0, 120)
   const isLive = job.status === 'queued' || job.status === 'processing'
   const selectable = typeof onToggleSelect === 'function'
+  const thumb = job.videoUrl && thumbFromVideo(resolveVideoUrl(job.videoUrl), { width: 640 })
 
   return (
-    <div className={`luxe-card luxe-card-hover group relative overflow-hidden ring-1 transition-shadow ${
-      checked ? 'ring-accent' : meta.ring.replace('border-', 'ring-')
-    }`}>
-      <div className="aspect-video bg-bg/40 relative overflow-hidden">
+    <article className="vs-job group" data-checked={checked || undefined}>
+      <div className="vs-job-pic" data-theme="dark">
         <Link to={`/ai/video/${encodeURIComponent(job.videoId)}`}
           aria-label={`Open job: ${job.prompt || job.videoId}`}
-          className="block w-full h-full">
+          className="block h-full w-full">
           {job.status === 'completed' && job.videoUrl ? (
-            <video src={resolveVideoUrl(job.videoUrl)} poster={thumbFromVideo(resolveVideoUrl(job.videoUrl)) || undefined}
+            <video src={resolveVideoUrl(job.videoUrl)} poster={thumb || undefined}
               preload="none" muted loop playsInline
               onMouseEnter={(e) => e.currentTarget.play().catch(()=>{})}
               onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0 }}
-              className="w-full h-full object-cover" />
+              className="h-full w-full object-cover" />
           ) : (
-            <span className={`block w-full h-full ${lane.bg} opacity-25`} />
+            <JobTile job={job} />
           )}
         </Link>
         {/* Once a selection is going, a tap on the picture toggles instead of
@@ -1439,73 +969,44 @@ const JobCard = ({ job, onDelete, checked = false, selecting = false, onToggleSe
           <button type="button" tabIndex={-1} aria-hidden onClick={onToggleSelect} className="absolute inset-0 w-full h-full" />
         )}
         {selectable && (
-          <button
-            type="button"
-            onClick={onToggleSelect}
-            aria-label={checked ? 'Deselect job' : 'Select job'}
-            className={`absolute bottom-2 left-2 z-10 w-11 h-11 sm:w-7 sm:h-7 rounded-md grid place-items-center border transition ${
-              checked
-                ? 'border-accent bg-accent text-accent-ink'
-                : 'border-line-strong bg-bg/70 text-ink-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
-            }`}>
-            {checked ? '✓' : '☐'}
+          <button type="button" onClick={onToggleSelect} aria-pressed={checked} aria-label={checked ? 'Deselect job' : 'Select job'}
+            className="vs-job-btn left-3" data-on={checked || undefined}>
+            {checked ? <CheckOutlined /> : <span aria-hidden className="h-5 w-5 rounded-md border-2 border-white/90" />}
           </button>
         )}
-        <div className={`glass pointer-events-none absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${meta.chip}`}>
-          {meta.label}
-        </div>
-        <div className={`pointer-events-none absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[9px] font-semibold uppercase tracking-wider ${lane.bg} text-accent-ink`}>
-          {lane.label}
-        </div>
-        {/* Delete / cancel — top-right corner, only renders if a handler
-            was passed (the JobsTab passes one; other consumers might not).
-            Tooltip swaps label based on whether the row is live or
-            terminal. e.stopPropagation so the card's hover-play doesn't
-            grab the click. */}
         {onDelete && (
-          <button
-            type="button"
-            onClick={(e) => { e.stopPropagation(); onDelete(job) }}
+          <button type="button" onClick={(e) => { e.stopPropagation(); onDelete(job) }}
             title={isLive ? 'Cancel this job' : 'Delete this job'}
             aria-label={isLive ? 'Cancel job' : 'Delete job'}
-            className="absolute bottom-2 right-2 w-11 h-11 sm:w-8 sm:h-8 rounded-md grid place-items-center
-                       border border-accent-rose/40 bg-bg/80 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]
-                       hover:bg-accent-rose/25 hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] transition-colors
-                       [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
-            <DeleteOutlined className="text-xs" />
+            className="vs-job-btn right-3">
+            <DeleteOutlined />
           </button>
         )}
       </div>
-      <div className="p-3 space-y-1.5">
-        <p className="text-xs text-ink-2 line-clamp-2 break-words leading-snug min-h-[2.4em]" title={job.prompt}>
-          {job.prompt || '(no prompt)'}
-        </p>
-        <div className="flex items-center justify-between text-[10px] text-ink-3 font-mono">
-          <span>{job.model || '?'} · {job.duration ?? '?'}s · {job.resolution}</span>
-          <span>{ago}</span>
-        </div>
-        {job.status === 'failed' && errShort && (
-          <p className="text-[10px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-mono line-clamp-2 break-words pt-1 border-t border-accent-rose/20" title={errShort}>
-            {errShort}
-          </p>
-        )}
-      </div>
-    </div>
+      <p className="mt-3 line-clamp-2 min-h-[2.75em] break-words text-[15px] leading-snug text-ink-1" title={job.prompt}>
+        {job.prompt || 'No prompt'}
+      </p>
+      <p className="mt-1.5 flex items-baseline justify-between gap-3 text-sm text-ink-2">
+        <span className="truncate">{[lane, MODEL_NAME[job.model] || job.model, job.duration && `${job.duration} s`].filter(Boolean).join(', ')}</span>
+        <span className="shrink-0 tabular-nums">{created ? timeAgo(created) : ''}</span>
+      </p>
+    </article>
   )
 }
 
 const timeAgo = (date) => {
   const sec = Math.floor((Date.now() - date.getTime()) / 1000)
-  if (sec < 60) return `${sec}s ago`
-  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`
-  if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`
-  return `${Math.floor(sec / 86400)}d ago`
+  if (sec < 60) return 'just now'
+  if (sec < 3600) return `${Math.floor(sec / 60)} min ago`
+  if (sec < 86400) return `${Math.floor(sec / 3600)} h ago`
+  const days = Math.floor(sec / 86400)
+  return days < 60 ? `${days} d ago` : date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
 }
 
 const isLiveJob = (j) => j.status === 'queued' || j.status === 'processing'
 const jobKey = (j) => `${j.src}-${j.videoId}`
 
-const JobsTab = ({ refreshKey }) => {
+const JobsTab = ({ refreshKey, onStart }) => {
   const [statusFilter, setStatusFilter] = useQueryState('jobStatus', 'all', { allowed: ['all', 'queued', 'processing', 'completed', 'failed'] })
   // Multi-select state for bulk delete. Set of videoIds; reset on
   // filter / refresh change.
@@ -1519,7 +1020,7 @@ const JobsTab = ({ refreshKey }) => {
     load: async ({ page, limit }) => {
       const { data, error } = await listJobs({ status: statusFilter, page, limit })
       listFailsRef.current = error ? listFailsRef.current + 1 : 0
-      if (listFailsRef.current === 5) notice.error("Can't reach the server — retrying in the background.")
+      if (listFailsRef.current === 5) notice.error("The server does not answer. Trying again in the background.")
       return error ? { error } : { items: data.items, total: data.total, meta: data.counts }
     },
   })
@@ -1550,10 +1051,7 @@ const JobsTab = ({ refreshKey }) => {
     Modal.confirm({
       title: `Delete ${ids.length} job${ids.length === 1 ? '' : 's'}?`,
       content: (
-        <div className="text-xs space-y-2">
-          <p>Removes the row(s) + Cloudinary asset(s) for completed videos. In-flight jobs are cancelled (the GPU may still finish the current one but the row is gone).</p>
-          <p className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">Cannot be undone.</p>
-        </div>
+        <p className="text-sm text-ink-2">Finished videos are deleted for good. Jobs that still run are cancelled.</p>
       ),
       okText: 'Delete', cancelText: 'Back',
       okType: 'danger', okButtonProps: { danger: true },
@@ -1603,15 +1101,15 @@ const JobsTab = ({ refreshKey }) => {
   const requestDelete = (job) => {
     const isLive = job.status === 'queued' || job.status === 'processing'
     Modal.confirm({
-      title: isLive ? `Cancel job ${job.videoId.slice(-8)}?` : `Delete job ${job.videoId.slice(-8)}?`,
+      title: isLive ? 'Cancel this job?' : 'Delete this job?',
       content: isLive
-        ? "This removes the row before the worker finishes. If the worker has already started, the result lands in the database orphaned — you'll see it in Library and can delete it from there too."
-        : "This removes the row + Cloudinary asset. Can't be undone.",
+        ? 'If the render has already begun, it may still finish. The video then shows up in the Library.'
+        : 'The video is deleted for good.',
       okText:  isLive ? 'Cancel job' : 'Delete',
       okType:  'danger',
       okButtonProps: { danger: true },
       cancelText: 'Back',
-      autoFocusButton: 'cancel',
+      focusable: { autoFocusButton: 'cancel' },
       centered: true,
       onOk: async () => {
         const { error } = await deleteVideo(job.videoId)
@@ -1632,41 +1130,33 @@ const JobsTab = ({ refreshKey }) => {
 
   return (
     <div className="space-y-5">
-      <CategoryRail small marks={false} label="Job status" unit={['job', 'jobs']} options={filters} value={statusFilter} onChange={(v) => setStatusFilter(v)} />
-
-      {/* Multi-select action bar — only when there's at least one
-          selected, so the bar doesn't clutter the page on a fresh
-          load. "Select all" + bulk delete chip. */}
-      {items.length > 0 && (
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2 flex-wrap">
-            <button onClick={selectAll}
-              className="min-h-[44px] sm:min-h-[32px] text-[11px] font-semibold px-3 py-1 rounded-lg border border-line hover:border-line-strong text-ink-2 inline-flex items-center gap-1">
-              {allSelected ? '☐ Clear selection' : '☑ Select all'}
-            </button>
-            <span className="text-[10px] font-mono text-ink-3">
-              {selected.size} selected · {items.length} loaded
-            </span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <CategoryRail small marks={false} label="Job status" unit={['job', 'jobs']} options={filters} value={statusFilter} onChange={(v) => setStatusFilter(v)} />
+        {items.length > 0 && (
+          <div className="flex min-h-[44px] flex-wrap items-center gap-2">
+            <Button size="large" onClick={selectAll}>{allSelected ? 'Clear selection' : 'Select all'}</Button>
+            {selected.size > 0 && (
+              <>
+                <Button size="large" variant="danger" onClick={onBulkDelete} loading={bulkActing} icon={<DeleteOutlined />} className="mo-from-right">
+                  Delete {selected.size} job{selected.size === 1 ? '' : 's'}
+                </Button>
+                {!allSelected && <Button size="large" variant="subtle" onClick={() => setSelected(new Set())}>Clear</Button>}
+              </>
+            )}
           </div>
-          {selected.size > 0 && (
-            <button onClick={onBulkDelete} disabled={bulkActing}
-              className="mo-from-right min-h-[44px] sm:min-h-[32px] text-[11px] font-semibold px-3 py-1.5 rounded-lg border border-accent-rose/40 bg-accent-rose/10 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:bg-accent-rose/20 inline-flex items-center gap-1.5 disabled:opacity-40">
-              <DeleteOutlined /> Delete {selected.size} job{selected.size === 1 ? '' : 's'}
-            </button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Cards grid */}
       <AutoLoad
-        feed={feed} unit={['job', 'jobs']} first={6} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
-        skeleton={<><Bone className="aspect-video w-full !rounded-none" /><div className="space-y-2 p-3"><Bone className="h-3 w-1/3" /><Bone className="h-3 w-full" /><Bone className="h-3 w-2/3" /></div></>}
+        feed={feed} unit={['job', 'jobs']} first={6} className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3"
+        skeleton={<><Bone className="aspect-video w-full !rounded-[22px]" /><div className="mt-3 space-y-2.5"><Bone className="h-4 w-full" /><Bone className="h-4 w-2/3" /><Bone className="h-3 w-1/2" /></div></>}
         empty={
           <EmptyState
             icon={<VideoCameraOutlined />}
             title={statusFilter === 'all' ? 'No jobs yet' : `No ${statusFilter} jobs yet`}
-            hint="Start one in the Generate tab. Every job shows up here with live status."
-            example={statusFilter === 'all' ? 'Try: "a slow dolly through a neon market at dusk"' : undefined}
+            hint="Everything you generate shows up here while it is being made."
+            action={statusFilter === 'all' ? <Button size="large" variant="primary" onClick={onStart}>Make a video</Button> : undefined}
           />
         }
       >
@@ -1682,7 +1172,7 @@ const JobsTab = ({ refreshKey }) => {
   )
 }
 
-const LibraryTab = ({ refreshKey }) => {
+const LibraryTab = ({ refreshKey, onStart }) => {
   const [filter, setFilter] = useQueryState('lane', 'all', { allowed: ['all', 'zsky', 'optimized', 'local', 'worker'] })
   const [selected, setSelected] = useState(null)
   const feed = useAutoLoad({
@@ -1743,9 +1233,7 @@ const LibraryTab = ({ refreshKey }) => {
     Modal.confirm({
       title: `Delete ${ids.length} video${ids.length === 1 ? '' : 's'}?`,
       content: (
-        <p className="text-xs text-ink-3">
-          Permanently removes them from Cloudinary. Can't be undone.
-        </p>
+        <p className="text-sm text-ink-2">They are deleted for good.</p>
       ),
       okText: `Delete ${ids.length}`,
       okButtonProps: { danger: true },
@@ -1768,9 +1256,9 @@ const LibraryTab = ({ refreshKey }) => {
     Modal.confirm({
       title: 'Delete this video?',
       content: (
-        <div className="text-sm text-ink-2">
-          <p className="mb-2 italic">"{video.prompt}"</p>
-          <p className="text-xs text-ink-3">This permanently removes the video from Cloudinary. Can't be undone.</p>
+        <div className="space-y-2 text-sm text-ink-2">
+          {video.prompt && <p className="line-clamp-4 text-ink-1">{video.prompt}</p>}
+          <p>It is deleted for good.</p>
         </div>
       ),
       okText: 'Delete',
@@ -1809,29 +1297,29 @@ const LibraryTab = ({ refreshKey }) => {
         <div className="flex items-center gap-2 flex-wrap">
           {!selectMode ? (
             <>
-              <span className="text-[11px] text-ink-3">
+              <span className="mr-2 text-sm tabular-nums text-ink-2">
                 {total > 0 ? `${total} video${total === 1 ? '' : 's'}` : ''}
               </span>
               {items.length > 0 && (
-                <Button size="small" onClick={() => setSelectMode(true)}>Select</Button>
+                <Button size="large" onClick={() => setSelectMode(true)}>Select</Button>
               )}
             </>
           ) : (
             <>
-              <span className="text-[11px] text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">
+              <span className="mr-2 text-sm font-medium tabular-nums text-ink-1">
                 {selectedIds.size} selected
               </span>
-              <Button size="small" onClick={allSelected ? clearSelection : selectAll}>
+              <Button size="large" onClick={allSelected ? clearSelection : selectAll}>
                 {allSelected ? 'Clear' : 'Select all'}
               </Button>
-              <Button size="small" danger
+              <Button size="large" variant="danger"
                 disabled={selectedIds.size === 0}
                 loading={bulkDeleting}
                 icon={<DeleteOutlined />}
                 onClick={askDeleteSelected}>
-                Delete ({selectedIds.size})
+                Delete {selectedIds.size || ''}
               </Button>
-              <Button size="small" type="text" onClick={() => setSelectMode(false)}>
+              <Button size="large" variant="subtle" onClick={() => setSelectMode(false)}>
                 Cancel
               </Button>
             </>
@@ -1840,26 +1328,29 @@ const LibraryTab = ({ refreshKey }) => {
       </div>
 
       <AutoLoad
-        feed={feed} how="photo" unit={['video', 'videos']} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
-        skeleton={<><Bone className="aspect-[9/16] w-full !rounded-none" /><div className="space-y-1.5 p-2.5"><Bone className="h-3 w-full" /><Bone className="h-3 w-2/3" /></div></>}
+        feed={feed} how="photo" layout="masonry" unit={['video', 'videos']} className="gap-3 sm:gap-4 [--cols:1] sm:[--cols:2] lg:[--cols:3]"
+        skeleton={<Bone className="aspect-video w-full !rounded-[22px]" />}
         empty={
           <EmptyState
             icon={<AppstoreOutlined />}
             title={filter !== 'all' ? `No videos yet for ${filters.find(f => f.key === filter)?.label}` : 'No videos yet'}
-            hint="Generated videos appear here with thumbnails the moment a render finishes."
-            example={'Try: "cinematic drone shot over a misty coastline"'}
+            hint="Every finished video lands here."
+            action={<Button size="large" variant="primary" onClick={onStart}>Make a video</Button>}
           />
         }
       >
             {items.map(item => (
               <LibraryCard
-                key={item.videoId}
+                key={item.videoUrl ? item.videoId : `${item.videoId} job`}   // another shape, so another place in the columns
                 video={item}
-                onClick={() => setSelected(item)}
-                onDelete={askDelete}
+                film={resolveVideoUrl(item.videoUrl)}
+                poster={thumbFromVideo(resolveVideoUrl(item.videoUrl), { width: 640 })}
+                made={[PROVIDER_NAME[item.provider] || item.provider, MODEL_NAME[item.model] || item.model].filter(Boolean).join(', ')}
+                onOpen={() => setSelected(item)}
+                onDelete={() => askDelete(item)}
                 selectMode={selectMode}
-                isSelected={selectedIds.has(item.videoId)}
-                onToggleSelect={toggleSelect}
+                checked={selectedIds.has(item.videoId)}
+                onToggleSelect={() => toggleSelect(item.videoId)}
               />
             ))}
       </AutoLoad>
@@ -1868,8 +1359,7 @@ const LibraryTab = ({ refreshKey }) => {
         centered width={520} destroyOnHidden>
         {selected && (
           <>
-            <VideoCard video={selected} label={`via ${selected.provider}`}
-              tone={selected.provider === 'zsky' ? 'cyan' : 'pink'} />
+            <VideoCard video={selected} />
             <div className="mt-3 flex items-center justify-between gap-2">
               <Link to={`/ai/video/${encodeURIComponent(selected.videoId)}`} className="inline-flex min-h-[44px] items-center text-sm text-ink-2 underline underline-offset-4">Job page</Link>
               <Button size="large" icon={<DownloadOutlined />}
@@ -1885,6 +1375,15 @@ const LibraryTab = ({ refreshKey }) => {
 }
 
 // ─── Page ─────────────────────────────────────────────────
+const TABS = [
+  { key: 'generate', label: 'Generate' },
+  { key: 'library', label: 'Library' },
+  { key: 'cinema', label: 'Cinema' },
+  { key: 'cinema-library', label: 'Cinema Library' },
+  { key: 'combine', label: 'Combine' },
+  { key: 'jobs', label: 'Jobs' },
+]
+
 const AIVideo = () => {
   const [today, setToday] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -1914,80 +1413,78 @@ const AIVideo = () => {
   const onCompleted = () => setRefreshKey(k => k + 1)
 
   return (
+    <>
     <div className="relative min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
-      <div className="relative overflow-hidden">
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 page-top pb-8 min-w-0">
-          <h1 className="text-3xl sm:text-5xl md:text-6xl font-semibold tracking-tight leading-tight text-ink-1 mb-2 break-words">
-            {activeKey.startsWith('cinema')
-              ? <>Cinema · <span className="serif-accent text-grad">multi-shot</span></>
-              : <>Prompt to <span className="serif-accent text-grad">motion</span></>}
-          </h1>
-          <p className="text-ink-2 text-[15px] sm:text-base max-w-xl leading-relaxed">
-            {activeKey.startsWith('cinema')
-              ? 'One master prompt becomes a shot list, each shot is rendered, then stitched into one film.'
-              : 'Type a prompt, get a Reel-style video. ZSky answers in about a minute. Studio Turbo and Studio Max render on my own RTX 5090.'
-            }
-          </p>
-        </div>
-      </div>
+      <header className="max-w-6xl mx-auto px-4 sm:px-6 page-top min-w-0 lg:flex lg:items-end lg:justify-between lg:gap-12">
+        <h1 className="shrink-0 text-[clamp(2.5rem,5.4vw,4.25rem)] font-semibold tracking-tight leading-none text-ink-1">
+          {activeKey.startsWith('cinema')
+            ? <>One idea, many <span className="serif-accent text-grad">shots</span></>
+            : activeKey === 'combine' ? <>Many clips, one <span className="serif-accent text-grad">film</span></>
+            : <>Prompt to <span className="serif-accent text-grad">motion</span></>}
+        </h1>
+        <p className="mt-3 max-w-md text-base leading-relaxed text-ink-2 lg:mt-0 lg:pb-1">
+          {activeKey.startsWith('cinema')
+            ? 'Describe the film. It becomes a shot list, every shot is rendered and all of them are joined.'
+            : activeKey === 'combine' ? 'Two to twelve clips, joined into one MP4 on the server.'
+            : 'Write a sentence, get a clip. Rendered in the cloud or on the RTX 5090 at my desk.'}
+        </p>
+      </header>
 
-      <div className={`max-w-6xl mx-auto px-4 sm:px-6 pb-24 min-w-0 ${TOUCH}`}>
+      <div className={`max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-24 min-w-0 ${TOUCH}`}>
+        {/* antd keeps every opened tab mounted, so a render goes on being followed
+            from the other tabs. Only its bar is replaced. */}
         <Tabs
+          id="video"
           activeKey={activeKey}
           onChange={onTabChange}
-          size="large"
+          renderTabBar={() => (
+            <CategoryRail kind="tabs" label="Video studio" panelId={`video-panel-${activeKey}`} options={TABS} value={activeKey} onChange={onTabChange} className="mb-6 sm:mb-8" />
+          )}
           items={[
             {
               key: 'generate',
-              label: <span><ThunderboltOutlined /> Generate</span>,
+              label: 'Generate',
               children: <GenerateTab today={today} setToday={setToday} onJobCompleted={onCompleted} />,
             },
             {
               key: 'library',
-              label: <span><AppstoreOutlined /> Library</span>,
-              children: <LibraryTab refreshKey={refreshKey} />,
+              label: 'Library',
+              children: <LibraryTab refreshKey={refreshKey} onStart={() => onTabChange('generate')} />,
             },
             {
               key: 'cinema',
-              label: <span><VideoCameraOutlined /> Cinema</span>,
+              label: 'Cinema',
               children: (
-                <Suspense fallback={
-                  <div className="py-10 flex items-center justify-center text-ink-3 text-sm">
-                    Loading Cinema…
-                  </div>
-                }>
+                <Suspense fallback={<TabBones />}>
                   <Cinema embedded view="planner" refreshKey={refreshKey} />
                 </Suspense>
               ),
             },
             {
               key: 'cinema-library',
-              label: <span><VideoCameraOutlined /> Cinema Library</span>,
+              label: 'Cinema Library',
               children: (
-                <Suspense fallback={
-                  <div className="py-10 flex items-center justify-center text-ink-3 text-sm">
-                    Loading Cinema Library…
-                  </div>
-                }>
+                <Suspense fallback={<TabBones />}>
                   <Cinema embedded view="library" refreshKey={refreshKey} />
                 </Suspense>
               ),
             },
             {
               key: 'combine',
-              label: <span><ToolOutlined /> Combine</span>,
+              label: 'Combine',
               children: <VideoCombiner refreshKey={refreshKey} />,
             },
             {
               key: 'jobs',
-              label: <span><InfoCircleOutlined /> Jobs</span>,
-              children: <JobsTab refreshKey={refreshKey} />,
+              label: 'Jobs',
+              children: <JobsTab refreshKey={refreshKey} onStart={() => onTabChange('generate')} />,
             },
           ]}
         />
       </div>
     </div>
+    </>
   )
 }
 
@@ -2014,32 +1511,19 @@ function LibraryPickerModal({ open, onClose, onPick }) {
       open={open}
       onCancel={onClose}
       footer={null}
-      title="Pick an image from your library"
+      title="Choose a picture"
       width={920}
       centered
     >
       <div className='space-y-3'>
-        <Tabs
-          activeKey={tab}
-          onChange={setTab}
-          items={[
-            { key: 'public', label: <span className='inline-flex items-center gap-1.5'><GlobalOutlined /> Public</span> },
-            ...(hasVault ? [
-              { key: 'vault', label: <span className='inline-flex items-center gap-1.5'><LockOutlined /> Vault</span> },
-              { key: 'all',   label: 'All' },
-            ] : []),
-          ]}
-        />
-        {!hasVault && (
-          <p className='text-[11px] text-ink-3 inline-flex items-center gap-1.5'>
-            <LockOutlined /> Vault images are hidden — unlock the Vault on the Image Studio page first to see your private items here.
-          </p>
-        )}
+        {hasVault
+          ? <CategoryRail small label='Which images' value={tab} onChange={setTab} options={[{ key: 'public', label: 'Public' }, { key: 'vault', label: 'Vault' }, { key: 'all', label: 'All' }]} />
+          : <p className='text-sm text-ink-2'>Images from the Vault show up here once it is unlocked.</p>}
         <div className='max-h-[60vh] overflow-y-auto' data-lenis-prevent>
         <AutoLoad
           feed={feed} how='photo' unit={['image', 'images']} first={12} className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3'
           skeleton={<Bone className='aspect-square w-full' />}
-          empty={<p className='text-xs text-ink-3 py-6 text-center'>No images in this tab yet.</p>}
+          empty={<p className='py-10 text-center text-sm text-ink-2'>No pictures here yet.</p>}
         >
           {feed.items.map(item => {
             const url = item.outputUrl || item.sourceUrl
@@ -2051,16 +1535,16 @@ function LibraryPickerModal({ open, onClose, onPick }) {
                 type='button'
                 onClick={() => onPick(item)}
                 aria-label={`Use image: ${(item.prompt || 'untitled').slice(0, 60)}`}
-                className='group relative aspect-square rounded-lg overflow-hidden border border-line-strong hover:border-accent transition-colors'
+                className='vs-thumb group relative aspect-square overflow-hidden rounded-2xl'
               >
                 <img src={url} alt='' className='w-full h-full object-cover' onError={(e) => { e.currentTarget.style.opacity = 0.2 }} />
                 {isVault && (
-                  <span className='absolute top-1 right-1 text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-lg bg-accent text-accent-ink inline-flex items-center gap-1'>
+                  <span className='absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[13px] font-semibold text-accent-ink'>
                     <LockOutlined /> Vault
                   </span>
                 )}
-                <span className='absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent text-[10px] px-2 py-1 text-ink-2 opacity-0 group-hover:opacity-100 transition-opacity truncate'>
-                  {(item.prompt || '').slice(0, 60) || 'pick'}
+                <span aria-hidden className='absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/90 to-transparent px-3 pb-2 pt-6 text-left text-[13px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100'>
+                  {(item.prompt || '').slice(0, 60)}
                 </span>
               </button>
             )

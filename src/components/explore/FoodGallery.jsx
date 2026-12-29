@@ -1,32 +1,25 @@
-// Food Gallery — recipe browser.
+// Recipe gallery: one dish on the table with everything that goes into it
+// around the plate, and the rest of the kitchen below.
 //
-// Fix history: the old backend proxy pointed at foodish-api.com which
-// went 503 upstream in Sep 2026 and never recovered. We now consume
-// TheMealDB (also free, CORS-enabled, no key) which ships real recipes
-// with thumbnails, ingredients, category, cuisine, and video guides —
-// a much richer surface than random food photos.
-//
-// Endpoints:
-//   GET  /categories.php                        → 14 categories
+// Data and pictures: TheMealDB (free, CORS-enabled, no key).
 //   GET  /filter.php?c=<cat>                    → meals in a category
-//   GET  /random.php                            → single random recipe
-//   GET  /lookup.php?i=<id>                     → full recipe
+//   GET  /random.php                            → one whole recipe
+//   GET  /lookup.php?i=<id>                     → a whole recipe
 //   GET  /search.php?s=<q>                      → search by name
-// All served fresh, no cache — safe to hammer.
 
-import { useState, useEffect } from 'react'
-import { Input, Modal, Tag, Empty } from 'antd'
-import { SearchOutlined, ReloadOutlined, DownloadOutlined, PlayCircleOutlined } from '@ant-design/icons'
-import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
-import { LuxeLoader } from '../loaders'
-import AnimatedCard from './AnimatedCard'
-import CategoryRail from '../redesign/ui/CategoryRail'
-import { Result, Roll } from '../redesign/motion'
+import { useState, useEffect, useRef } from 'react'
+import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad, useReveal } from '../ui'
+import { Draw } from '../redesign/motion'
+import { Dialog, FilterChips, FriendlyError, Notice, SearchField, Stage, StageWait, dialogBox, dialogTitle } from '../science/ModuleShell'
+import Tile from './Tile'
+import { DrawnDish, DrawnPart } from './drawn'
+import { pictureReady } from './pictureReady'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import './explore.css'
 
 const API = 'https://www.themealdb.com/api/json/v1/1'
 
-// Categories are stable — hard-code the featured 8 rather than round-trip.
+// Categories are stable: the featured 8 are written down here.
 const CATEGORIES = ['Beef', 'Chicken', 'Dessert', 'Pasta', 'Seafood', 'Vegetarian', 'Breakfast', 'Pork']
   .map((name) => ({ key: name, label: name }))
 
@@ -37,15 +30,137 @@ const list = async (url, signal) => {
   const data = await res.json()
   return { items: Array.isArray(data?.meals) ? data.meals : [], done: true }
 }
+const oneAtRandom = (signal) => fetch(`${API}/random.php`, { signal }).then((r) => r.json()).then((d) => d?.meals?.[0] || null).catch(() => null)
 
-// Pull 8 random cards in parallel; TheMealDB has ~300 recipes total,
-// so eight fetches will rarely all collide.
+// Eight at once: there are about 300 recipes, so they rarely all collide.
 const hand = async (signal) => {
-  const responses = await Promise.all(
-    Array.from({ length: 8 }, () => fetch(`${API}/random.php`, { signal }).then(r => r.json()).catch(() => null))
-  )
-  const items = responses.map(r => r?.meals?.[0]).filter(Boolean)
+  const items = (await Promise.all(Array.from({ length: 8 }, () => oneAtRandom(signal)))).filter(Boolean)
   return items.length ? { items, done: true } : DOWN
+}
+
+const ingredientsOf = (m) => {
+  const out = []
+  for (let i = 1; i <= 20; i++) {
+    const name = m[`strIngredient${i}`]?.trim()
+    if (name) out.push({ name, measure: m[`strMeasure${i}`]?.trim() || '' })
+  }
+  return out
+}
+const partPicture = (name) => `https://www.themealdb.com/images/ingredients/${encodeURIComponent(name)}-Small.png`
+const aboutOf = (m) => [m.strArea, m.strCategory].filter((x) => x && x !== 'Unknown').join(', ')
+// "STEP 1" and "2." on a line of their own say nothing the numbers here do not.
+const stepsOf = (m) => (m.strInstructions || '').split(/\s*[\r\n]+\s*/).map((s) => s.replace(/^(step\s*)?\d+\s*[.):-]?\s+/i, '').replace(/^[▢•*-]\s*/, '').trim()).filter((s) => s && !/^(step\s*)?\d+[.:]?$/i.test(s))
+
+const downloadImage = async (url, name) => {
+  try {
+    const res = await fetch(url)
+    const blob = await res.blob()
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `${name || 'recipe'}.jpg`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  } catch {
+    window.open(url, '_blank') // the file could not be read: show it instead
+  }
+}
+
+
+const AROUND = 14
+function Table({ dish, busy, onOpen, onNext }) {
+  const [held, setHeld] = useState(null)
+  const parts = ingredientsOf(dish)
+  const around = parts.slice(0, AROUND)
+  const shown = parts[held]
+  return (
+    <Stage label="One dish" className="!bg-[#17110c] bg-[radial-gradient(80%_100%_at_28%_40%,rgb(120_70_30/0.55),transparent_75%)]">
+      <div className="grid items-center lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
+        <div className="p-3 sm:p-6">
+          <div className="food-table mx-auto w-full max-w-[34rem]">
+            <OutsidePicture key={dish.idMeal} src={dish.strMealThumb} alt={dish.strMeal} className="food-plate food-served h-[60%] w-[60%] object-cover" fallback={<DrawnDish bare name={dish.strMeal} />} />
+            <Draw on={dish.idMeal}>
+              <div>
+                {around.map(({ name, measure }, i) => (
+                  <button
+                    key={`${dish.idMeal}${i}`} data-pop type="button" className="food-part" style={{ '--a': `${i / around.length}turn` }}
+                    aria-label={[measure, name].filter(Boolean).join(' ')} aria-pressed={held === i}
+                    onPointerEnter={(e) => e.pointerType === 'mouse' && setHeld(i)} onPointerLeave={(e) => e.pointerType === 'mouse' && setHeld(null)}
+                    onFocus={() => setHeld(i)} onBlur={() => setHeld(null)} onClick={() => setHeld(i)}
+                  >
+                    <OutsidePicture src={partPicture(name)} width={200} height={200} fallback={<DrawnPart name={name} />} />
+                  </button>
+                ))}
+              </div>
+            </Draw>
+          </div>
+        </div>
+        <div className="p-6 pt-2 sm:p-10 sm:pt-2 lg:py-10 lg:pl-2">
+          <p className="text-lg text-ink-2">{aboutOf(dish)}</p>
+          <h2 className="mt-2 break-words text-[2.25rem] font-semibold leading-[1.04] tracking-[-0.03em] text-ink-1 sm:text-[3rem]">{dish.strMeal}</h2>
+          <p aria-live="polite" className="mt-5 min-h-[3.5rem] text-lg leading-snug text-ink-2">
+            {shown ? <><span className="font-semibold text-ink-1">{shown.name}</span>{shown.measure && `, ${shown.measure}`}</> : `${parts.length} things go into it.`}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button variant="primary" className="min-h-[52px] !rounded-full !px-7 !text-base !font-semibold" onClick={onOpen}>How to make it</Button>
+            <Button variant="secondary" className="min-h-[52px] !rounded-full !px-6 !text-base" loading={busy} onClick={onNext}>Another dish</Button>
+          </div>
+        </div>
+      </div>
+    </Stage>
+  )
+}
+
+/** What you need, to be ticked off with a finger while the pan is on. */
+function Needs({ parts }) {
+  const [got, setGot] = useState(() => new Set())
+  const flip = (i) => setGot((now) => { const next = new Set(now); if (!next.delete(i)) next.add(i); return next })
+  return (
+    <ul className="-mx-3 grid">
+      {parts.map(({ name, measure }, i) => (
+        <li key={i}>
+          <button type="button" aria-pressed={got.has(i)} onClick={() => flip(i)} className="flex min-h-[52px] w-full items-center gap-3 rounded-xl px-3 py-1.5 text-left transition-colors hover:bg-ink-1/[0.05]">
+            <OutsidePicture src={partPicture(name)} width={40} height={40} loading="lazy" fallback={<DrawnPart name={name} />} className={`h-10 w-10 shrink-0 object-contain transition-opacity ${got.has(i) ? 'opacity-30' : ''}`} />
+            <span className={`min-w-0 flex-1 break-words text-body font-medium ${got.has(i) ? 'text-ink-3 line-through' : 'text-ink-1'}`}>{name}</span>
+            <span className={`max-w-[45%] break-words text-right text-[0.9375rem] ${got.has(i) ? 'text-ink-3 line-through' : 'text-ink-2'}`}>{measure}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Recipe({ meal, failed, picture, name, onRetry, onClose }) {
+  const parts = meal ? ingredientsOf(meal) : []
+  const steps = meal ? stepsOf(meal) : []
+  const button = 'min-h-[48px] !rounded-full !px-6'
+  return (
+    <Dialog label={name} onClose={onClose} picture={<OutsidePicture src={picture} alt={name} className={`${dialogBox} !object-cover`} fallback={<DrawnDish name={name} />} />}>
+      <h2 className={dialogTitle}>{name}</h2>
+      {failed ? <FriendlyError error="It did not load" onRetry={onRetry} /> : !meal ? (
+        <div role="status" aria-label="Loading the recipe" className="space-y-4 pt-2"><Bone className="h-5 w-1/2" />{Array.from({ length: 7 }, (_, i) => <Bone key={i} className="h-10 w-full" />)}</div>
+      ) : (
+        <>
+          <p className="text-body text-ink-2">{[aboutOf(meal), ...(meal.strTags?.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 4) || [])].join(', ')}</p>
+          <h3 className="pt-3 text-xl font-semibold tracking-tight text-ink-1">You need</h3>
+          <Needs key={meal.idMeal} parts={parts} />
+          <h3 className="pt-3 text-xl font-semibold tracking-tight text-ink-1">Then</h3>
+          <ol className="space-y-4">
+            {steps.map((s, i) => (
+              <li key={i} className="grid grid-cols-[1.75rem_minmax(0,1fr)] text-body leading-relaxed text-ink-1">
+                <span aria-hidden className="serif-accent text-2xl leading-none text-accent">{steps.length > 1 ? i + 1 : ''}</span>
+                <span className="min-w-0 break-words">{s}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-wrap gap-3 pt-3">
+            {meal.strYoutube && <Button variant="primary" className={`${button} !font-semibold`} href={meal.strYoutube} target="_blank" rel="noreferrer noopener">Watch it on YouTube</Button>}
+            {meal.strSource && <Button variant="secondary" className={button} href={meal.strSource} target="_blank" rel="noreferrer noopener">Original recipe</Button>}
+            <Button variant="secondary" className={button} onClick={() => downloadImage(meal.strMealThumb, meal.strMeal)}>Download the photo</Button>
+          </div>
+        </>
+      )}
+    </Dialog>
+  )
 }
 
 const FoodGallery = () => {
@@ -53,10 +168,10 @@ const FoodGallery = () => {
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
   const [round, setRound] = useState(0)
-  const [selectedId, setSelectedId] = useState(null)
-  const [detail, setDetail] = useState(null)
-  const [detailLoading, setDetailLoading] = useState(false)
-  const [detailError, setDetailError] = useState(false)
+  const [dish, setDish] = useState(null) // on the table: null while it is on its way, false when it did not come
+  const [serving, setServing] = useState(false)
+  const [open, setOpen] = useState(null) // { meal, picture, name, id, failed }
+  const asked = useRef(null)
 
   const feed = useAutoLoad({
     key: query ? `find ${query}` : category || `hand ${round}`,
@@ -67,6 +182,16 @@ const FoodGallery = () => {
   })
   const shown = useReveal(feed.items, { key: feed.key, from: feed })
 
+  const serve = async () => {
+    setServing(true)
+    const next = await oneAtRandom()
+    // The next plate is only carried in once its photo is there.
+    if (next) await pictureReady(next.strMealThumb, 3000)
+    setDish((now) => next || now || false)
+    setServing(false)
+  }
+  useEffect(() => { serve() }, [])
+
   const loadRandom = () => { setSearch(''); setQuery(''); setCategory(null); setRound(n => n + 1) }
   const pickCategory = (cat) => { setCategory(cat); setSearch(''); setQuery('') }
 
@@ -75,160 +200,44 @@ const FoodGallery = () => {
   const debouncedSearch = useDebouncedValue(search, 400)
   useEffect(() => { setQuery(debouncedSearch.trim()) }, [debouncedSearch])
 
-  const openDetail = async (id) => {
-    setSelectedId(id)
-    setDetail(null)
-    setDetailError(false)
-    setDetailLoading(true)
-    try {
-      const res = await fetch(`${API}/lookup.php?i=${id}`)
-      const data = await res.json()
-      setDetail(data?.meals?.[0] || null)
-      setDetailError(!data?.meals?.[0])
-    } catch {
-      setDetailError(true)
-    }
-    setDetailLoading(false)
-  }
-
-  const ingredients = (m) => {
-    if (!m) return []
-    const out = []
-    for (let i = 1; i <= 20; i++) {
-      const ing = m[`strIngredient${i}`]?.trim()
-      const measure = m[`strMeasure${i}`]?.trim()
-      if (ing) out.push({ ing, measure })
-    }
-    return out
-  }
-
-  const downloadImage = async (url, name) => {
-    try {
-      const res = await fetch(url)
-      const blob = await res.blob()
-      const link = document.createElement('a')
-      link.href = URL.createObjectURL(blob)
-      link.download = `${name || 'recipe'}.jpg`
-      link.click()
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-    } catch {
-      // Fallback: open in new tab
-      window.open(url, '_blank')
-    }
+  const openRecipe = async (m) => {
+    const id = m.idMeal
+    asked.current = id
+    const base = { id, name: m.strMeal, picture: m.strMealThumb, meal: m.strInstructions ? m : null, failed: false }
+    setOpen(base)
+    if (base.meal) return
+    const meal = await fetch(`${API}/lookup.php?i=${id}`).then((r) => r.json()).then((d) => d?.meals?.[0] || null).catch(() => null)
+    if (asked.current === id) setOpen((now) => now && { ...now, meal, failed: !meal })
   }
 
   return (
-    <div className="space-y-6">
-      {/* Search + shuffle */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Input.Search
-          placeholder="Search recipes by name..."
-          allowClear size="large"
-          enterButton={<SearchOutlined />}
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          onSearch={(v) => setQuery(v.trim())}
-          className="flex-1"
-        />
-        <Button variant="secondary" size="large" icon={<ReloadOutlined />} onClick={loadRandom}>
-          Random 8
-        </Button>
-      </div>
-      <p className="text-xs text-ink-3 -mt-3">
-        Search across every recipe in the database, or shuffle for 8 random dishes.
-      </p>
+    <div className="space-y-8">
+      {dish ? <Table dish={dish} busy={serving} onNext={serve} onOpen={() => openRecipe(dish)} />
+        : dish === null && <Stage label="One dish" className="min-h-[30rem] lg:min-h-[36rem]"><StageWait>Setting the table</StageWait></Stage>}
 
-      <CategoryRail label="Kind of dish" options={CATEGORIES} value={search ? null : category} onChange={pickCategory} />
-
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-        <span className="text-ink-3"><Roll quiet value={feed.items.length} /> recipes</span>
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <SearchField className="sm:flex-1" value={search} onChange={setSearch} onSubmit={(v) => setQuery(v.trim())} label="Search recipes" placeholder="Curry, pie, pancakes" />
+          <Button variant="secondary" className="min-h-[56px] !rounded-2xl !px-6 !text-base" onClick={loadRandom}>Eight at random</Button>
+        </div>
+        <FilterChips label="Kind of dish" options={CATEGORIES} value={search ? null : category} onChange={pickCategory} />
       </div>
 
       <AutoLoad
         feed={shown} how="photo" unit={['recipe', 'recipes']} first={12}
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
-        skeleton={<><Bone className="aspect-square w-full !rounded-none" /><div className="p-2.5"><Bone className="h-3 w-3/4" /></div></>}
-        empty={<Empty description={<span className="text-ink-3">No recipes match that filter.</span>} />}
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4"
+        skeleton={<><Bone className="aspect-square w-full !rounded-none" /><div className="p-4"><Bone className="h-5 w-3/4" /></div></>}
+        empty={<Notice title={`Nothing on the menu for "${query}"`} action="Eight at random" onAction={loadRandom}>Try one word, such as curry or soup.</Notice>}
       >
-          {shown.items.map(m => (
-            <AnimatedCard
-              key={m.idMeal}
-              tiltAmount={10}
-              onClick={() => openDetail(m.idMeal)}
-              effect="fire"
-              className="cursor-pointer rounded-xl overflow-hidden border border-white/5 bg-ink-1/[0.02] hover:border-white/20 transition-colors"
-            >
-              <img src={m.strMealThumb} alt={m.strMeal} loading="lazy"
-                className="w-full aspect-square object-cover" />
-              <div className="p-2.5">
-                <p className="text-ink-1 text-[11px] font-semibold break-words leading-tight">{m.strMeal}</p>
-              </div>
-            </AnimatedCard>
-          ))}
+        {shown.items.map(m => (
+          <Tile key={m.idMeal} onClick={() => openRecipe(m)}>
+            <span className="block overflow-hidden"><OutsidePicture src={`${m.strMealThumb}/medium`} width={500} height={500} loading="lazy" className="aspect-square w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" fallback={<DrawnDish name={m.strMeal} />} /></span>
+            <span className="block break-words p-4 text-[1.0625rem] font-semibold leading-snug text-ink-1">{m.strMeal}</span>
+          </Tile>
+        ))}
       </AutoLoad>
 
-      {/* Detail modal */}
-      <Modal
-        open={!!selectedId}
-        onCancel={() => { setSelectedId(null); setDetail(null) }}
-        footer={null}
-        width={640}
-        centered
-        destroyOnClose
-      >
-        {detailError ? (
-          <p className="py-20 text-center text-sm text-ink-2">This recipe did not load. Close and try again.</p>
-        ) : detailLoading || !detail ? (
-          <div className="py-20 flex justify-center">
-            <LuxeLoader variant="cosmos" size="md" label="Loading recipe…" />
-          </div>
-        ) : (
-          <div>
-            <Result on={detail.idMeal} how="focus">
-            <img src={detail.strMealThumb} alt={detail.strMeal} className="w-full h-56 object-cover rounded-lg mb-4" />
-            </Result>
-            <h2 className="text-xl font-bold text-ink-1 mb-2">{detail.strMeal}</h2>
-            <div className="flex flex-wrap gap-1.5 mb-4">
-              {detail.strCategory && <Tag color="orange">{detail.strCategory}</Tag>}
-              {detail.strArea && <Tag color="cyan">{detail.strArea}</Tag>}
-              {detail.strTags?.split(',').filter(Boolean).slice(0, 4).map(t => (
-                <Tag key={t}>{t.trim()}</Tag>
-              ))}
-            </div>
-
-            <h4 className="text-xs font-semibold text-ink-2 mb-2">INGREDIENTS</h4>
-            <Result on={detail.idMeal} how="lines">
-            <div className="grid grid-cols-2 gap-x-3 gap-y-1 mb-4">
-              {ingredients(detail).map(({ ing, measure }, i) => (
-                <div key={i} className="flex items-baseline justify-between text-xs border-b border-white/5 py-1">
-                  <span className="text-ink-1">{ing}</span>
-                  <span className="text-ink-3 text-[11px] shrink-0 ml-2">{measure}</span>
-                </div>
-              ))}
-            </div>
-            </Result>
-
-            <h4 className="text-xs font-semibold text-ink-2 mb-2">INSTRUCTIONS</h4>
-            <p className="text-ink-2 text-xs leading-relaxed whitespace-pre-line mb-4">{detail.strInstructions}</p>
-
-            <div className="flex flex-wrap gap-2">
-              <Button variant="primary" icon={<DownloadOutlined />} onClick={() => downloadImage(detail.strMealThumb, detail.strMeal)}>
-                Download photo
-              </Button>
-              {detail.strYoutube && (
-                <Button variant="secondary" icon={<PlayCircleOutlined />} href={detail.strYoutube} target="_blank" rel="noreferrer noopener">
-                  Watch on YouTube
-                </Button>
-              )}
-              {detail.strSource && (
-                <Button variant="ghost" href={detail.strSource} target="_blank" rel="noreferrer noopener">
-                  Original recipe
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-      </Modal>
+      {open && <Recipe key={open.id} {...open} onRetry={() => openRecipe({ idMeal: open.id, strMeal: open.name, strMealThumb: open.picture })} onClose={() => { asked.current = null; setOpen(null) }} />}
     </div>
   )
 }

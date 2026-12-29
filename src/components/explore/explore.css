@@ -1,0 +1,69 @@
+/* What the explore pages move, beyond the shared motion set. */
+
+/* Rick & Morty: a green whirl with a ragged edge. It turns when somebody steps
+   through and then stands still. */
+.rm-portal { position: relative; isolation: isolate; display: grid; place-items: center; aspect-ratio: 1; }
+.rm-portal > i { position: absolute; inset: 0; z-index: -1; border-radius: 47% 53% 51% 49% / 52% 48% 53% 47%; }
+.rm-portal > i:nth-of-type(1) {
+  background: radial-gradient(circle, transparent 38%, rgb(12 60 32 / 0.75) 70%), repeating-conic-gradient(from 20deg, #e6ffb0 0deg, #8ee23f 14deg, #2f9e3c 34deg, #b9f56a 52deg, #1c7a37 72deg);
+  filter: blur(5px); box-shadow: 0 0 90px 14px rgb(120 240 90 / 0.4);
+}
+.rm-portal > i:nth-of-type(2) {
+  inset: 9%; border-radius: 53% 47% 49% 51% / 48% 52% 47% 53%;
+  background: repeating-conic-gradient(from 0deg, rgb(240 255 190 / 0.9) 0deg, transparent 16deg, rgb(26 112 48 / 0.85) 40deg);
+  filter: blur(7px);
+}
+.rm-turn { animation: rm-turn 2600ms cubic-bezier(0.1, 0.7, 0.2, 1); }
+.rm-turn-back { animation: rm-turn 2600ms cubic-bezier(0.1, 0.7, 0.2, 1) reverse; }
+@keyframes rm-turn { from { transform: rotate(-420deg) scale(0.55); } }
+@media (prefers-reduced-motion: reduce) { .rm-turn, .rm-turn-back { animation: none; } }
+
+/* Magic: a hand of cards held as a fan. --o runs from -3 to 3. */
+.mtg-hand { display: flex; justify-content: center; padding: 3.5rem 1rem 4.5rem; }
+.mtg-hand > * {
+  --w: clamp(6.25rem, 15vw, 11.5rem);
+  position: relative; flex: none; width: var(--w); margin-inline: calc(var(--w) * -0.17);
+  transform-origin: 50% 160%; transform: rotate(calc(var(--o) * 5.5deg));
+}
+.mtg-hand button { display: block; width: 100%; border-radius: 4.8% / 3.5%; box-shadow: 0 12px 30px rgb(0 0 0 / 0.55); transition: transform 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.mtg-hand > :is(:hover, :focus-within) { z-index: 2; }
+.mtg-hand > :is(:hover, :focus-within) button { transform: translateY(-9%) scale(1.12); }
+.mtg-card { border-radius: 4.8% / 3.5%; }
+@media (max-width: 639px) {
+  .mtg-hand { padding: 2.5rem 0 3rem; }
+  .mtg-hand > * { --w: 26vw; margin-inline: -7.4vw; transform: rotate(calc(var(--o) * 3.5deg)); }
+  .mtg-hand > :is(:first-child, :last-child) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .mtg-hand button { transition: none; } }
+
+/* Recipes: a plate on a dark table with what goes into it laid out around. */
+.food-table { position: relative; aspect-ratio: 1; }
+.food-plate {
+  position: absolute; inset: 20%; border-radius: 50%; overflow: hidden;
+  border: clamp(8px, 1.3vw, 16px) solid #f3efe7; outline: 1px solid rgb(255 255 255 / 0.25);
+  box-shadow: 0 34px 60px -10px rgb(0 0 0 / 0.75), inset 0 0 0 2px rgb(0 0 0 / 0.35);
+}
+.food-served { animation: food-served 900ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes food-served { from { transform: translateY(-14%) rotate(-28deg) scale(1.12); opacity: 0; } }
+/* --a: its place on the circle, as a turn */
+.food-part { position: absolute; left: 50%; top: 50%; width: 15%; height: 15%; min-width: 44px; min-height: 44px; translate: -50% -50%; transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1)); }
+.food-table { --r: min(15rem, 36.5vw); }
+@media (min-width: 1024px) { .food-table { --r: 13.4rem; } }
+.food-part .op { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.55)); transition: transform 220ms cubic-bezier(0.2, 0.9, 0.3, 1.4); }
+.food-part:is(:hover, :focus-visible, [aria-pressed="true"]) .op { transform: scale(1.3); }
+@media (prefers-reduced-motion: reduce) { .food-served { animation: none; } .food-part .op { transition: none; } }
+
+/* Countries: the flag, lifted off a dark sea. */
+.flag-sea { background: radial-gradient(circle at 50% 42%, #14344f, #060d18 78%); }
+.great-flag { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 28px 56px -12px rgb(0 0 0 / 0.75); }
+.land-up { transform-box: fill-box; transform-origin: center; animation: land-up 700ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes land-up { from { transform: scale(0.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .land-up { animation: none; } }
+
+/* Quotes: words arrive one after another; read aloud, they light up as they are
+   said. --i: which word it is. */
+.quote-word { transition: opacity 260ms ease-out; animation: quote-word 700ms calc(var(--i) * 45ms) cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes quote-word { from { opacity: 0.12; } }
+.quote-said .quote-word { opacity: 0.32; animation: none; }
+.quote-said .quote-word[data-said] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .quote-word { animation: none; transition: none; } }

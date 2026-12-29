@@ -1,210 +1,132 @@
-// AsteroidTracker — near-Earth objects for the current week.
+// AsteroidTracker: every near-Earth object that came past in the last seven days.
 //
-// Composition:
-//   1. Hero strip
-//   2. Telemetry — total, hazardous, safe, days-tracked
-//   3. Filter chips — sort (miss distance / size / date) + "hazardous only"
-//   4. Grid cards — name, diameter, miss distance (km + AU + Earth-Moon),
-//      velocity, hazardous badge, next-approach date
-//   5. Loads sorted by miss distance ascending by default
+//   lanes     the Earth on the left, one lane a day, each rock as far away as it
+//             really passed; a click takes the nearest rock
+//   chosen    its distance, size, speed and the page about it at JPL
+//   list      nearest, biggest or by date, and only the hazardous ones
+//
+// "Hazardous" is NASA's class: bigger than about 140 m on an orbit that can come
+// within 7.5 million km. It does not mean that one is on its way to us.
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { fetchAsteroids, formatNumber, formatDistance, todayStr, daysAgo } from '../../api/nasa'
-import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Draw } from '../redesign/motion'
-import { AutoLoad, useReveal } from '../ui'
+import { fetchAsteroids, formatNumber, todayStr, daysAgo } from '../../api/nasa'
+import { ModuleHero, Stage, StageWait, SectionHeader, FilterChips, FriendlyError, Notice, Facts } from './ModuleShell'
+import { Result } from '../redesign/motion'
+import { AutoLoad, Button, useReveal } from '../ui'
 
 const AU_KM = 149_597_870.7
-const LD_KM = 384_400 // 1 lunar distance
+const LD_KM = 384_400 // the distance of the Moon
 
-/* ── Danger badge ── */
-const DangerBadge = ({ hazardous }) => (
-  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-    hazardous
-      ? 'bg-red-500/15 tone-rose border border-red-500/40'
-      : 'bg-emerald-500/15 tone-game border border-emerald-500/40'
-  }`}>
-    <span className={`w-1.5 h-1.5 rounded-full ${hazardous ? 'bg-red-400 animate-pulse' : 'bg-emerald-400'}`} />
-    {hazardous ? 'Hazardous' : 'Safe'}
-  </span>
+const nameOf = (a) => a.name.replace(/[()]/g, '').trim()
+const kmOf = (a) => parseFloat(a.close_approach_data?.[0]?.miss_distance?.kilometers || 0)
+const speedOf = (a) => parseFloat(a.close_approach_data?.[0]?.relative_velocity?.kilometers_per_hour || 0)
+const sizesOf = (a) => [a.estimated_diameter?.meters?.estimated_diameter_min || 0, a.estimated_diameter?.meters?.estimated_diameter_max || 0]
+const dayOf = (date, opts = { weekday: 'short', day: 'numeric', month: 'short' }) => new Date(date).toLocaleDateString(undefined, { ...opts, timeZone: 'UTC' })
+const farOf = (km) => (km >= 1e6 ? `${(km / 1e6).toFixed(1)}M km` : `${formatNumber(Math.round(km))} km`)
+const moons = (km) => (km / LD_KM < 10 ? (km / LD_KM).toFixed(1) : Math.round(km / LD_KM))
+const timeOf = (a) => a.close_approach_data?.[0]?.close_approach_date_full?.split(' ')[1]
+
+/* ── A rock: the same lumps for the same asteroid every time ── */
+const rockLook = (a) => {
+  let n = +a.id % 9973
+  const r = (low, high) => { n = (n * 7919 + 104729) % 99991; return Math.round(low + (n / 99991) * (high - low)) }
+  return {
+    borderRadius: `${r(38, 62)}% ${r(38, 62)}% ${r(36, 64)}% ${r(36, 64)}% / ${r(38, 62)}% ${r(38, 62)}% ${r(38, 62)}% ${r(38, 62)}%`,
+    rotate: `${r(-60, 60)}deg`,
+  }
+}
+const pixels = (a) => Math.min(38, 6 + Math.sqrt((sizesOf(a)[0] + sizesOf(a)[1]) / 2) * 1.05)
+
+const Rock = ({ asteroid, size = pixels(asteroid), className = '', style }) => (
+  <span
+    aria-hidden
+    className={`rock block ${asteroid.is_potentially_hazardous_asteroid ? 'rock-hot' : ''} ${className}`}
+    style={{ width: size, height: size * 0.86, ...rockLook(asteroid), ...style }}
+  />
 )
 
-/* ── Card for a single NEO ── */
-const AsteroidCard = ({ asteroid, maxDiam }) => {
-  const approach = asteroid.close_approach_data?.[0]
-  const distKm = parseFloat(approach?.miss_distance?.kilometers || 0)
-  const velKmh = parseFloat(approach?.relative_velocity?.kilometers_per_hour || 0)
-  const diamMax = asteroid.estimated_diameter?.meters?.estimated_diameter_max || 0
-  const diamMin = asteroid.estimated_diameter?.meters?.estimated_diameter_min || 0
-  const diam = (diamMin + diamMax) / 2
-  const au = distKm / AU_KM
-  const ld = distKm / LD_KM
-  const sizePct = maxDiam > 0 ? Math.min(100, Math.max(4, (diam / maxDiam) * 100)) : 4
-
-  const hazardous = asteroid.is_potentially_hazardous_asteroid
-
-  return (
-    <div className={`luxe-card p-4 sm:p-5 h-full flex flex-col transition-[transform,border-color] hover:-translate-y-0.5 ${
-      hazardous ? 'hover:border-red-500/40' : 'hover:border-cyan-500/30'
-    }`}>
-      <div className={`absolute inset-x-0 top-0 h-0.5 opacity-70 ${hazardous ? 'bg-red-500' : 'bg-cyan-500'}`} />
-      <div className="flex items-start justify-between gap-2 mb-3">
-        <h4 className="text-ink-1 font-bold text-sm leading-tight break-words min-w-0 flex-1">{asteroid.name.replace(/[()]/g, '')}</h4>
-        <DangerBadge hazardous={hazardous} />
-      </div>
-
-      <div className="text-[10px] text-ink-3 font-mono mb-3">
-        approach {asteroid.approach_date}
-      </div>
-
-      {/* Size bar */}
-      <div className="mb-3">
-        <div className="flex justify-between text-[10px] mb-1">
-          <span className="text-ink-3 uppercase tracking-wider">Diameter</span>
-          <span className="tone-eng font-mono">{diam.toFixed(0)} m</span>
-        </div>
-        <Draw>
-        <div className="w-full bg-surface-2 rounded-full h-1.5 overflow-hidden">
-          <div data-grow="x" className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" style={{ width: `${sizePct}%` }} />
-        </div>
-        </Draw>
-      </div>
-
-      {/* Miss distance triple readout */}
-      <div className="grid grid-cols-3 gap-2 mb-3">
-        <div>
-          <div className="text-[10px] text-ink-3 uppercase tracking-wider">km</div>
-          <div className="text-xs text-ink-1 font-mono">{formatDistance(distKm)}</div>
-        </div>
-        <div>
-          <div className="text-[10px] text-ink-3 uppercase tracking-wider">AU</div>
-          <div className="text-xs text-ink-1 font-mono">{au.toFixed(4)}</div>
-        </div>
-        <div>
-          <div className="text-[10px] text-ink-3 uppercase tracking-wider">LD</div>
-          <div className="text-xs text-ink-1 font-mono">{ld.toFixed(1)}</div>
-        </div>
-      </div>
-
-      <div className="mt-auto pt-3 border-t border-line/60 flex items-center justify-between text-xs">
-        <span className="text-ink-3">Velocity</span>
-        <span className="tone-tool font-mono">{formatNumber(Math.round(velKmh))} km/h</span>
-      </div>
-    </div>
-  )
-}
-
-/* ── Approach orbit visualisation (canvas) ── */
-const OrbitViz = ({ asteroids, onlyHazardous }) => {
-  const canvasRef = useRef(null)
-  const only = useRef(false)
-  only.current = onlyHazardous
-  const rafRef = useRef(null)
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const ctx = canvas.getContext('2d')
-    const resize = () => {
-      canvas.width = canvas.offsetWidth * dpr
-      canvas.height = canvas.offsetHeight * dpr
-    }
-    resize()
-    const w = () => canvas.width / dpr
-    const h = () => canvas.height / dpr
-
-    const rocks = (asteroids || []).slice(0, 16).map((a, i) => ({
-      angle: (i / Math.min(asteroids.length, 16)) * Math.PI * 2,
-      dist: 40 + Math.random() * 80,
-      size: Math.max(2, parseFloat(a.estimated_diameter?.meters?.estimated_diameter_max || 3) / 60),
-      speed: 0.0015 + Math.random() * 0.004,
-      hazardous: a.is_potentially_hazardous_asteroid,
-    }))
-
-    let t = 0
-    let safe = 1 // how clearly the safe ones show
-    let alive = false
-    const draw = () => {
-      if (!alive) return
-      // They fall in from outside and settle on their paths.
-      const fall = 1 + 2.4 * Math.pow(1 - Math.min(1, t / 40), 3)
-      safe += ((only.current ? 0.14 : 1) - safe) * 0.12
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, w(), h())
-      const cx = w() / 2, cy = h() / 2
-
-      // Earth glow + core
-      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 24)
-      grad.addColorStop(0, 'rgba(59,130,246,0.9)')
-      grad.addColorStop(1, 'rgba(59,130,246,0)')
-      ctx.fillStyle = grad
-      ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#3b82f6'
-      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill()
-
-      // Orbit rings
-      for (let r = 50; r <= 130; r += 20) {
-        ctx.beginPath()
-        ctx.arc(cx, cy, r, 0, Math.PI * 2)
-        ctx.strokeStyle = 'rgba(100,116,139,0.15)'
-        ctx.lineWidth = 0.5
-        ctx.stroke()
-      }
-
-      rocks.forEach((r) => {
-        const x = cx + Math.cos(r.angle + t * r.speed) * r.dist * fall
-        const y = cy + Math.sin(r.angle + t * r.speed) * r.dist * fall
-        const size = Math.min(r.size, 5)
-        ctx.beginPath(); ctx.arc(x, y, size, 0, Math.PI * 2)
-        ctx.globalAlpha = Math.min(1, t / 24) * (r.hazardous ? 1 : safe)
-        ctx.fillStyle = r.hazardous ? '#ef4444' : '#94a3b8'
-        ctx.shadowBlur = r.hazardous ? 8 : 0
-        ctx.shadowColor = r.hazardous ? '#ef4444' : 'transparent'
-        ctx.fill()
-        ctx.shadowBlur = 0
-        ctx.globalAlpha = 1
-      })
-
-      t++
-      rafRef.current = requestAnimationFrame(draw)
-    }
-    // Only while it can be seen.
-    const seen = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting === alive) return
-      alive = entry.isIntersecting
-      if (alive) draw()
-      else cancelAnimationFrame(rafRef.current)
+/* ── The lanes ── */
+const START = 15 // where the Moon's side of space begins, in percent of the width
+const Lanes = ({ asteroids, days, onlyHazardous, chosen, onChoose }) => {
+  const far = Math.max(10, ...asteroids.map((a) => kmOf(a) / LD_KM))
+  const at = useCallback((ld) => START + Math.sqrt(ld / far) * (95 - START), [far])
+  const placed = useMemo(() => {
+    const inLane = {}
+    return [...asteroids].sort((a, b) => kmOf(a) - kmOf(b)).map((a) => {
+      const lane = days.indexOf(a.approach_date)
+      const k = (inLane[lane] = (inLane[lane] || 0) + 1)
+      return { a, x: at(kmOf(a) / LD_KM), y: ((lane + 0.5 + [0, -0.2, 0.2][k % 3]) / days.length) * 100 }
     })
-    seen.observe(canvas)
+  }, [asteroids, days, at])
+  const marks = [1, 10, 50, 100, 150].filter((m) => m <= far)
 
-    const onResize = () => resize()
-    window.addEventListener('resize', onResize)
-    return () => {
-      alive = false
-      seen.disconnect()
-      cancelAnimationFrame(rafRef.current)
-      window.removeEventListener('resize', onResize)
-    }
-  }, [asteroids])
-
-  const REDUCE = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
-  if (REDUCE) {
-    // Static SVG fallback for reduced-motion users
-    return (
-      <div className="w-full h-48 rounded-xl bg-bg border border-line flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-4 h-4 rounded-full bg-blue-500 mx-auto mb-2 shadow-[0_0_16px_#3b82f6]" />
-          <div className="text-xs text-ink-3">Earth · {asteroids.length} NEOs this week</div>
-        </div>
-      </div>
-    )
+  // The nearest rock to the finger, so nobody has to hit six pixels.
+  const pick = (e) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    let best = null
+    placed.forEach((p) => {
+      if (onlyHazardous && !p.a.is_potentially_hazardous_asteroid) return
+      const d = Math.hypot(e.clientX - box.left - (p.x / 100) * box.width, e.clientY - box.top - (p.y / 100) * box.height)
+      if (d < 44 && (!best || d < best.d)) best = { d, a: p.a }
+    })
+    if (best) onChoose(best.a)
   }
 
   return (
-    <canvas ref={canvasRef} className="w-full h-48 rounded-xl bg-bg border border-line" />
+    <>
+      <div role="img" aria-label={`${asteroids.length} asteroids and how far from the Earth they passed. The list below has them all.`} className="relative h-[25rem] cursor-pointer overflow-hidden sm:h-[27rem]" onClick={pick}>
+        <div aria-hidden className="rock-earth absolute top-1/2 [translate:0_-50%] rounded-full" />
+        {days.map((d, i) => (
+          <div key={d} className="absolute inset-x-0" style={{ top: `${(i / days.length) * 100}%`, height: `${100 / days.length}%` }}>
+            {i > 0 && <i className="absolute left-[16%] right-0 top-0 h-px bg-white/[0.07]" />}
+          </div>
+        ))}
+        {marks.map((m) => <i key={m} aria-hidden className="absolute bottom-0 top-0 w-px bg-white/[0.08]" style={{ left: `${at(m)}%` }} />)}
+        <span aria-hidden className="absolute top-1/2 h-3 w-3 [translate:-50%_-50%] rounded-full bg-[radial-gradient(circle_at_30%_35%,#f4f1ea,#8f8b84)]" style={{ left: `${at(1)}%` }} />
+        {placed.map(({ a, x, y }, i) => {
+          const on = chosen?.id === a.id
+          const dim = onlyHazardous && !a.is_potentially_hazardous_asteroid
+          return (
+            <span key={a.id} aria-hidden className={`absolute transition-opacity duration-300 ${on ? 'z-[2]' : ''}`} style={{ left: `${x}%`, top: `${y}%`, opacity: dim ? 0.12 : 1 }}>
+              <span className="rock-in absolute" style={{ animationDelay: `${i * 22}ms`, '--from': `${40 + (i % 5) * 9}vw` }}>
+                <span className="absolute block -translate-x-1/2 -translate-y-1/2"><Rock asteroid={a} /></span>
+                {on && <i className="absolute [translate:-50%_-50%] rounded-full border-2 border-white" style={{ width: pixels(a) + 16, height: pixels(a) + 16 }} />}
+              </span>
+              {on && <span className={`absolute whitespace-nowrap rounded-md bg-black/75 px-2 text-sm font-semibold leading-6 text-white ${x > 60 ? 'right-6' : 'left-6'} ${y > 50 ? 'bottom-3' : 'top-3'}`}>{nameOf(a)}</span>}
+            </span>
+          )
+        })}
+        {days.map((d, i) => <span key={d} aria-hidden className="absolute left-4 z-[1] -translate-y-1/2 text-sm font-medium text-white [text-shadow:0_1px_6px_#000] sm:left-6" style={{ top: `${((i + 0.5) / days.length) * 100}%` }}>{dayOf(d, { weekday: 'short', day: 'numeric' })}</span>)}
+      </div>
+      <div aria-hidden className="relative h-14 border-t border-line text-sm tabular-nums text-ink-2">
+        {marks.map((m) => <span key={m} className="absolute top-1.5 -translate-x-1/2 whitespace-nowrap" style={{ left: `${at(m)}%` }}>{m === 1 ? 'Moon' : `${m}×`}</span>)}
+        <span className="absolute bottom-1 right-4 sm:right-6">times the distance of the Moon</span>
+      </div>
+    </>
+  )
+}
+
+/* ── One line of the list ── */
+const AsteroidLine = ({ asteroid, active, onSelect }) => {
+  const km = kmOf(asteroid)
+  const [low, high] = sizesOf(asteroid)
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={active}
+      className={`flex min-h-[4.75rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${active ? 'bg-surface-2' : 'hover:bg-surface-1'}`}
+    >
+      <span className="flex w-10 shrink-0 justify-center"><Rock asteroid={asteroid} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-[0.9375rem] font-medium leading-snug text-ink-1">{nameOf(asteroid)}{asteroid.is_potentially_hazardous_asteroid && <span className="ml-2 whitespace-nowrap text-sm font-semibold tone-rose">Hazardous</span>}</span>
+        <span className="mt-0.5 block text-sm leading-snug text-ink-2">{Math.round((low + high) / 2)} m · {dayOf(asteroid.approach_date)}</span>
+      </span>
+      <span className="shrink-0 text-right tabular-nums">
+        <span className="block text-[0.9375rem] font-semibold text-ink-1">{farOf(km)}</span>
+        <span className="mt-0.5 block text-sm text-ink-2">{moons(km)}× Moon</span>
+      </span>
+    </button>
   )
 }
 
@@ -214,8 +136,10 @@ const AsteroidTracker = () => {
   const [error, setError] = useState(null)
   const [sortBy, setSortBy] = useState('distance') // default: nearest first
   const [showHazardousOnly, setShowHazardousOnly] = useState(false)
+  const [chosenId, setChosenId] = useState(null)
   const [updated, setUpdated] = useState(null)
   const abortRef = useRef(null)
+  const stageRef = useRef(null)
 
   const fetchData = useCallback(async () => {
     if (abortRef.current) abortRef.current.abort()
@@ -246,133 +170,117 @@ const AsteroidTracker = () => {
       objs.map(o => ({ ...o, approach_date: date }))
     )
   }, [data])
+  const days = useMemo(() => [...new Set(allAsteroids.map((a) => a.approach_date))].sort().reverse(), [allAsteroids])
 
   const filteredSorted = useMemo(() => {
     let list = [...allAsteroids]
     if (showHazardousOnly) list = list.filter(a => a.is_potentially_hazardous_asteroid)
     list.sort((a, b) => {
-      if (sortBy === 'size') {
-        return (b.estimated_diameter?.meters?.estimated_diameter_max || 0) - (a.estimated_diameter?.meters?.estimated_diameter_max || 0)
-      }
-      if (sortBy === 'date') {
-        return new Date(a.approach_date) - new Date(b.approach_date)
-      }
-      // default: distance ascending (closest first)
-      const da = parseFloat(a.close_approach_data?.[0]?.miss_distance?.kilometers || 0)
-      const db = parseFloat(b.close_approach_data?.[0]?.miss_distance?.kilometers || 0)
-      return da - db
+      if (sortBy === 'size') return sizesOf(b)[1] - sizesOf(a)[1]
+      if (sortBy === 'date') return new Date(b.approach_date) - new Date(a.approach_date) || kmOf(a) - kmOf(b)
+      return kmOf(a) - kmOf(b)
     })
     return list
   }, [allAsteroids, sortBy, showHazardousOnly])
   const shown = useReveal(filteredSorted, { key: `${sortBy}|${showHazardousOnly}`, step: 36 })
 
-  const maxDiam = useMemo(
-    () => Math.max(...allAsteroids.map(a => a.estimated_diameter?.meters?.estimated_diameter_max || 0), 1),
-    [allAsteroids]
-  )
   const hazCount = useMemo(() => allAsteroids.filter(a => a.is_potentially_hazardous_asteroid).length, [allAsteroids])
   const total = data?.element_count ?? allAsteroids.length
+  const nearest = useMemo(() => allAsteroids.reduce((best, a) => (!best || kmOf(a) < kmOf(best) ? a : best), null), [allAsteroids])
+  const chosen = filteredSorted.find((a) => a.id === chosenId) || (showHazardousOnly ? filteredSorted[0] : nearest)
 
-  // Nearest approach in km
-  const nearestKm = useMemo(() => {
-    if (allAsteroids.length === 0) return null
-    return Math.min(...allAsteroids.map(a => parseFloat(a.close_approach_data?.[0]?.miss_distance?.kilometers || Infinity)))
-  }, [allAsteroids])
+  const choose = (a) => {
+    setChosenId(a.id)
+    stageRef.current?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-8">
       <ModuleHero
-        title="Asteroid Tracker"
-        subtitle="Every near-Earth object detected in the last seven days, sorted by how close it swept past. Red badge = potentially hazardous per NASA's classification."
+        title="Asteroid *tracker*"
+        subtitle="Every known rock that came past the Earth in the last seven days, and how far it missed us."
         updated={updated}
-        accent="orange"
+        loading={loading}
+        facts={[
+          { label: 'this week', value: data ? total : null },
+          { label: 'hazardous class', value: data ? hazCount : null, title: 'Bigger than about 140 m on an orbit that can come within 7.5 million km' },
+          { label: 'closest', value: nearest ? farOf(kmOf(nearest)) : null },
+        ]}
       />
-
-      {/* Telemetry */}
-      <div>
-        <SectionHeader>Live telemetry</SectionHeader>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard tone="orange" label="NEOs this week" value={total} ctx="last 7 days · NASA NeoWs" loading={loading} />
-          <StatCard tone="red" label="Hazardous" value={hazCount} ctx="PHA classification" loading={loading} />
-          <StatCard tone="emerald" label="Safe" value={total - hazCount} ctx="non-hazardous passes" loading={loading} />
-          <StatCard
-            tone="cyan" label="Closest miss"
-            value={nearestKm ? formatDistance(nearestKm) : '—'}
-            ctx={nearestKm ? `${(nearestKm / LD_KM).toFixed(1)} lunar distances` : 'tracking…'}
-            loading={loading}
-          />
-        </div>
-      </div>
 
       <FriendlyError error={error} onRetry={fetchData} />
 
-      {loading ? (
-        <div className="py-16 flex items-center justify-center">
-          <LuxeLoader variant="cosmos" size="lg" label="scanning near-Earth space…" />
-        </div>
-      ) : (
-        <>
-          {/* Orbit visualisation */}
-          {allAsteroids.length > 0 && (
-            <div>
-              <SectionHeader>Approach visualisation</SectionHeader>
-              <div className="luxe-card p-4">
-                <OrbitViz asteroids={allAsteroids} onlyHazardous={showHazardousOnly} />
-                <div className="flex items-center gap-4 mt-2 text-[10px] text-ink-3">
-                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-blue-500" />Earth</span>
-                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-slate-400" />Safe pass</span>
-                  <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" />Hazardous</span>
+      {loading && !data ? (
+        <Stage label="Loading" className="h-[29rem]"><StageWait>Looking up the last seven days</StageWait></Stage>
+      ) : allAsteroids.length > 0 && (
+        <div ref={stageRef} className="scroll-mt-24">
+          <Stage label="How far they passed">
+            <Lanes asteroids={allAsteroids} days={days} onlyHazardous={showHazardousOnly} chosen={chosen} onChoose={(a) => setChosenId(a.id)} />
+            {chosen && (
+              <Result on={chosen.id} how="side" quiet>
+                <div className="grid gap-6 border-t border-line p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end" aria-live="polite">
+                  <div className="min-w-0">
+                    <p className="text-body text-ink-2">{dayOf(chosen.approach_date, { weekday: 'long', day: 'numeric', month: 'long' })}{timeOf(chosen) && `, ${timeOf(chosen)} UTC`}</p>
+                    <h2 className="mt-1.5 break-words text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem]">{nameOf(chosen)}</h2>
+                    <p className="mt-2 text-body text-ink-2">
+                      {chosen.is_potentially_hazardous_asteroid ? 'Big and on an orbit that comes close: NASA keeps an eye on it.' : 'Too small or too far off to worry about.'}{' '}
+                      The gap was {(kmOf(chosen) / AU_KM * 100).toFixed(1)}% of the way to the Sun.
+                    </p>
+                    {chosen.nasa_jpl_url && (
+                      <Button variant="subtle" className="!-ml-3 mt-2 min-h-[44px] !rounded-full !px-3 !text-ink-1" href={chosen.nasa_jpl_url} target="_blank" rel="noopener noreferrer">
+                        Its orbit at JPL
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="ml-1 h-4 w-4"><path d="M7 17 17 7M8 7h9v9" /></svg>
+                      </Button>
+                    )}
+                  </div>
+                  <Facts items={[
+                    { label: 'away', value: farOf(kmOf(chosen)) },
+                    { label: 'the way to the Moon', value: `${moons(kmOf(chosen))}×` },
+                    { label: 'across', value: `${Math.round(sizesOf(chosen)[0])}–${Math.round(sizesOf(chosen)[1])} m` },
+                    { label: 'speed', value: `${formatNumber(Math.round(speedOf(chosen)))} km/h` },
+                  ]} />
                 </div>
-              </div>
-            </div>
-          )}
+              </Result>
+            )}
+          </Stage>
+        </div>
+      )}
 
-          {/* Filters */}
-          <div>
-            <SectionHeader>Filter feed</SectionHeader>
-            <div className="flex flex-wrap items-center gap-3">
-              <FilterChips
-                label="Sort asteroids"
-                options={[
-                  { key: 'distance', label: 'Nearest first' },
-                  { key: 'size',     label: 'Biggest first' },
-                  { key: 'date',     label: 'By date' },
-                ]}
-                value={sortBy}
-                onChange={setSortBy}
-              />
-              <FilterChips
-                kind="toggle"
-                marks={false}
-                label="Hazard filter"
-                unit={['asteroid', 'asteroids']}
-                options={[{ key: 'hazard', label: 'Only hazardous', count: hazCount, hue: 'var(--rose)' }]}
-                value={showHazardousOnly ? 'hazard' : null}
-                onChange={() => setShowHazardousOnly(v => !v)}
-                className="sm:ml-auto"
-              />
-            </div>
-            <p className="text-[10px] text-ink-3 mt-2 font-mono">tip: nearest first shows what to keep an eye on this week</p>
+      {data && (
+        <section>
+          <SectionHeader>All of them</SectionHeader>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <FilterChips
+              label="Sort asteroids"
+              options={[
+                { key: 'distance', label: 'Nearest first' },
+                { key: 'size',     label: 'Biggest first' },
+                { key: 'date',     label: 'Newest first' },
+              ]}
+              value={sortBy}
+              onChange={setSortBy}
+            />
+            <FilterChips
+              kind="toggle"
+              marks={false}
+              label="Hazard filter"
+              unit={['asteroid', 'asteroids']}
+              options={[{ key: 'hazard', label: 'Only hazardous', count: hazCount, hue: 'var(--rose)' }]}
+              value={showHazardousOnly ? 'hazard' : null}
+              onChange={() => setShowHazardousOnly(v => !v)}
+            />
           </div>
 
-          {/* Grid */}
-          <AutoLoad feed={shown} unit={['asteroid', 'asteroids']} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-            {shown.items.map((a) => (
-              <AsteroidCard key={a.id} asteroid={a} maxDiam={maxDiam} />
-            ))}
+          <AutoLoad feed={shown} unit={['asteroid', 'asteroids']} how="row" className="-mx-3 grid grid-cols-1 gap-x-6 gap-y-1 sm:-mx-4 lg:grid-cols-2">
+            {shown.items.map((a) => <AsteroidLine key={a.id} asteroid={a} active={chosen?.id === a.id} onSelect={() => choose(a)} />)}
           </AutoLoad>
 
           {filteredSorted.length === 0 && (
-            <div className="luxe-card p-6 text-center">
-              <p className="text-ink-2 font-semibold mb-1">No NEOs match this filter</p>
-              <p className="text-ink-3 text-sm">
-                {showHazardousOnly
-                  ? 'Good news — no hazardous objects flagged this week.'
-                  : 'Try a different sort or clear the filter.'}
-              </p>
-            </div>
+            <Notice title={showHazardousOnly ? 'None of that class this week' : 'Nothing came past this week'} action={showHazardousOnly ? 'Show all' : null} onAction={() => setShowHazardousOnly(false)}>
+              {showHazardousOnly ? 'Everything that came past was small or stayed far away.' : 'That is rare. Look again tomorrow.'}
+            </Notice>
           )}
-        </>
+        </section>
       )}
     </div>
   )

@@ -126,21 +126,14 @@ export default function AgentPlan({
     },
   }
 
-  // Status → status badge classes (dark theme — bg-tinted with light text)
-  const statusBadgeClass = (status) => {
-    switch (status) {
-      case 'completed':
-        return 'bg-green-500/20 text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))] border border-green-500/30'
-      case 'in-progress':
-        return 'bg-blue-500/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border border-blue-500/30'
-      case 'need-help':
-        return 'bg-yellow-500/20 text-accent border border-yellow-500/30'
-      case 'failed':
-        return 'bg-red-500/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-red-500/30'
-      default:
-        return 'bg-surface-2 text-ink-2 border border-line'
-    }
+  // Status → its colour and its word
+  const STATUS = {
+    completed: ['text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]', 'Done'],
+    'in-progress': ['text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]', 'Working'],
+    'need-help': ['text-accent', 'Needs help'],
+    failed: ['text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]', 'Failed'],
   }
+  const WAITING = ['text-ink-3', 'Waiting']
 
   const renderStatusIcon = (status, size = 'task') => {
     const cls = size === 'task' ? 'h-4 w-4' : 'h-3.5 w-3.5'
@@ -152,9 +145,9 @@ export default function AgentPlan({
   }
 
   return (
-    <div className="bg-bg text-ink-1 h-full overflow-auto p-2">
+    <div className="text-ink-1 h-full overflow-auto">
       <motion.div
-        className="bg-surface-1 border border-line rounded-lg shadow overflow-hidden"
+        className="overflow-hidden"
         initial={{ opacity: 0, y: 10 }}
         animate={{
           opacity: 1,
@@ -163,7 +156,7 @@ export default function AgentPlan({
         }}
       >
         <LayoutGroup>
-          <div className="p-4 overflow-hidden">
+          <div className="p-2 sm:p-3 overflow-hidden">
             <ul className="space-y-1 overflow-hidden">
               {tasks.map((task, index) => {
                 const isExpanded = expandedTasks.includes(task.id)
@@ -180,7 +173,7 @@ export default function AgentPlan({
                   >
                     {/* Task row */}
                     <motion.div
-                      className="group flex items-center px-3 py-1.5 rounded-md"
+                      className="group flex min-h-[44px] items-center px-3 rounded-md"
                       whileHover={{
                         backgroundColor: 'rgba(255,255,255,0.03)',
                         transition: { duration: 0.2 },
@@ -201,13 +194,21 @@ export default function AgentPlan({
                       </motion.div>
 
                       <motion.div
-                        className="flex min-w-0 flex-grow cursor-pointer items-center justify-between"
+                        className="flex min-h-[44px] min-w-0 flex-grow cursor-pointer items-center justify-between"
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={isExpanded}
                         onClick={() => toggleTaskExpansion(task.id)}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter' && e.key !== ' ') return
+                          e.preventDefault()
+                          toggleTaskExpansion(task.id)
+                        }}
                       >
                         <div className="mr-2 flex-1 truncate">
                           <span
                             className={`text-sm ${
-                              isCompleted ? 'text-ink-3 line-through' : 'text-ink-1'
+                              isCompleted ? 'text-ink-2' : 'text-ink-1'
                             }`}
                           >
                             {task.title}
@@ -216,13 +217,13 @@ export default function AgentPlan({
 
                         <div className="flex flex-shrink-0 items-center space-x-2 text-xs">
                           <motion.span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${statusBadgeClass(task.status)}`}
+                            className={`text-xs font-semibold ${(STATUS[task.status] || WAITING)[0]}`}
                             variants={statusBadgeVariants}
                             initial="initial"
                             animate="animate"
                             key={task.status}
                           >
-                            {task.status}
+                            {(STATUS[task.status] || WAITING)[1]}
                           </motion.span>
                         </div>
                       </motion.div>
@@ -288,11 +289,7 @@ export default function AgentPlan({
                                     </motion.div>
 
                                     <span
-                                      className={`text-xs font-mono leading-snug break-all ${
-                                        subtask.status === 'completed'
-                                          ? 'text-ink-3 line-through'
-                                          : 'text-ink-2'
-                                      }`}
+                                      className="text-xs font-mono leading-snug break-all text-ink-2"
                                     >
                                       {subtask.title}
                                     </span>

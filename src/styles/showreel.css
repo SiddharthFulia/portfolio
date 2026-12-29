@@ -1,0 +1,112 @@
+/* /ai/video/showreel. A scene is a window (clip-path) onto a picture that is
+   fixed to the screen, so the pictures stand still and wipe over each other
+   while the words scroll past. Nothing here listens to scrolling. */
+.reel-scene {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 100svh;
+  background: rgb(var(--bg-c));
+}
+.reel-first { min-height: max(560px, calc(100svh - var(--ai-top, 0px))); }
+.reel-window { position: absolute; inset: 0; z-index: -1; clip-path: inset(0); }
+.reel-picture { position: fixed; inset: 0; height: 100vh; height: 100lvh; }
+/* The first one sits below the menu and leaves with the page. */
+.reel-first .reel-picture { position: absolute; height: 100%; }
+.reel-picture img,
+.reel-picture video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.reel-picture video { opacity: 0; transition: opacity 300ms linear; }
+.reel-picture video[data-on] { opacity: 1; }
+/* The words need a calm, dark ground: from below, and a little from the left. */
+.reel-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgb(var(--bg-c) / 0.94) 0%, rgb(var(--bg-c) / 0.78) 32%, rgb(var(--bg-c) / 0.12) 68%, rgb(var(--bg-c) / 0.2) 100%),
+    linear-gradient(to right, rgb(var(--bg-c) / 0.5), transparent 60%);
+}
+.reel-text { padding-block: 7rem max(2.5rem, env(safe-area-inset-bottom)); }
+.reel-first .reel-text { padding-block: 3rem 1.5rem; }
+/* On a phone the "back to top" button stands in the lower right corner. */
+@media (max-width: 767px) { .reel-scene:not(.reel-first) .reel-text { padding-bottom: 5.25rem; } }
+.reel-title { font-size: clamp(2.6rem, 7.2vw, 6.25rem); font-weight: 600; line-height: 0.98; letter-spacing: -0.035em; text-wrap: balance; }
+.reel-title .serif-accent { padding-right: 0.08em; }
+.reel-quote {
+  margin-block: 1rem 1.15rem;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.25rem;
+  line-height: 1.35;
+  color: rgb(var(--ink-1-c) / 0.86);
+}
+.reel-quote::before { content: "\201C"; }
+.reel-quote::after { content: "\201D"; }
+
+.reel-pause {
+  position: absolute;
+  right: max(1.25rem, env(safe-area-inset-right));
+  top: 1.25rem;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  color: rgb(var(--ink-1-c));
+  font-size: 18px;
+}
+
+.reel-pick {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
+  transition: transform 260ms var(--ease-out), box-shadow 200ms;
+}
+.reel-pick img { width: 100%; height: 100%; object-fit: cover; }
+.reel-pick span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1.4rem 0.6rem 0.45rem;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: #fff;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.8), transparent);
+}
+.reel-pick[aria-pressed="true"] { box-shadow: 0 0 0 2px rgb(var(--accent-c)); }
+.reel-pick:active { transform: scale(0.96); }
+@media (hover: hover) { .reel-pick:hover { transform: translateY(-4px); } }
+
+/* From a sentence to a clip: one light runs along the line, once per look. */
+.reel-path li { position: relative; }
+.reel-node { display: block; width: 16px; height: 16px; border-radius: 999px; background: var(--grad); }
+.reel-path li::before { content: ""; position: absolute; left: 28px; right: 0; top: 7px; height: 2px; border-radius: 2px; background: var(--line-strong); }
+@media (min-width: 1024px) { .reel-path li:last-child::before { display: none; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reel-path li::after {
+      content: "";
+      position: absolute;
+      left: 28px;
+      right: 0;
+      top: 7px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--grad);
+      transform-origin: left;
+      animation: reel-fill linear both;
+      animation-timeline: view();
+      animation-range: entry calc(30% + var(--i) * 25%) cover calc(28% + var(--i) * 10%);
+    }
+    @media (min-width: 1024px) { .reel-path li:last-child::after { display: none; } }
+  }
+}
+@keyframes reel-fill { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .reel-pick, .reel-picture video { transition: none; }
+}

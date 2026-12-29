@@ -1,0 +1,52 @@
+/* What the science pages move, beyond the shared motion set. */
+
+/* The ring around the chosen place on a map. */
+.ev-ping { transform-box: fill-box; transform-origin: center; animation: ev-ping 1800ms var(--ease-out) 3; }
+@keyframes ev-ping { from { transform: scale(0.2); opacity: 1; } to { transform: scale(1); opacity: 0; } }
+.ev-ping { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ev-ping { animation: none; opacity: 0.8; } }
+
+/* The Sun and the aurora sit on black without the frame and lettering of their
+   source pictures. */
+.sw-disc { -webkit-mask-image: radial-gradient(circle, #000 58%, transparent 66%); mask-image: radial-gradient(circle, #000 58%, transparent 66%); }
+.sw-disc[data-feed="storms"] { -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 68%); mask-image: radial-gradient(circle, #000 60%, transparent 68%); }
+.sw-disc[data-feed="cmes"] { -webkit-mask-image: radial-gradient(circle, #000 48%, transparent 66%); mask-image: radial-gradient(circle, #000 48%, transparent 66%); }
+
+/* Every button here is big enough for a finger, with a mouse too. */
+:where(.data-page .sid-btn) { min-height: 44px; }
+
+/* antd controls in the typeface of the page around them. */
+.data-page :is(.sid-btn, .ant-input, .ant-select, .ant-picker) { font-family: inherit; }
+
+/* The tail of a "y" in the italic word of a title. */
+.data-page h1 > span > span { padding-bottom: 0.22em; margin-bottom: -0.22em; }
+.data-page h1 [data-word] { padding-bottom: 0.18em; margin-bottom: -0.18em; }
+
+/* Asteroids: grey-brown lumps lit from the Earth's side, red-hot rim for the
+   hazardous class, and the limb of the Earth at the left edge. */
+.rock {
+  background: radial-gradient(circle at 28% 30%, #d9cbb8 0%, #9b8a77 38%, #4d4239 78%, #2a2420 100%);
+  box-shadow: inset -2px -2px 5px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(0 0 0 / 0.35);
+}
+.rock-hot {
+  background: radial-gradient(circle at 28% 30%, #ffd2b8 0%, #e8623f 40%, #7d1f1a 82%, #45100f 100%);
+  box-shadow: inset -2px -2px 5px rgb(0 0 0 / 0.45), 0 0 14px 2px rgb(255 90 60 / 0.5);
+}
+.rock-earth {
+  left: calc(13% - 46rem); width: 46rem; height: 46rem;
+  background: radial-gradient(circle at 100% 50%, rgb(120 190 255 / 0.35), transparent 34%), url("/media/earth/day-1024.webp") 72% 46% / 300% auto #0b2a55;
+  box-shadow: 0 0 60px 6px rgb(90 170 255 / 0.45), inset -14px 0 40px 4px rgb(150 210 255 / 0.4);
+}
+.rock-in { animation: rock-in 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes rock-in { from { transform: translateX(var(--from)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rock-in { animation: none; } }
+
+/* The rover looks around: the newest photo pans once, slowly. */
+.mars-pan { animation: mars-pan 14s cubic-bezier(0.3, 0, 0.3, 1) both; }
+@keyframes mars-pan { from { transform: scale(1.1) translateX(4%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .mars-pan { animation: none; } }
+
+/* The picture of the day in its own shape and never larger than it is, so its
+   corners can be round. */
+.op.apod-main > img { margin: auto; width: auto; height: auto; max-width: 100%; max-height: 100%; }
+@media (min-width: 640px) { .op.apod-main > img { border-radius: 0.5rem; } }

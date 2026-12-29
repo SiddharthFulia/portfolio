@@ -1,17 +1,17 @@
-// EarthImagery — Landsat 8 imagery at any lat/lng on Earth.
+// EarthImagery: any place on Earth as Landsat 8 and 9 saw it last, from NASA GIBS.
 //
-// Composition:
-//   1. Hero strip
-//   2. Telemetry — selected coordinates, date, zoom, region
-//   3. Coordinate inputs + date + zoom slider + "Use my location" button
-//   4. Preset location chips (12 cities / features)
-//   5. Fetched image display with metadata footer
+//   place     a well-known one, a click on the map, numbers, or where you are:
+//             each of them loads its picture at once
+//   day       the newest clear pass before it; Landsat comes by every few days
+//   width     how much ground the picture shows
 
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { fetchEarthImagery } from '../../api/nasa'
-import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Result, Roll } from '../redesign/motion'
+import { ModuleHero, Stage, FilterChips, FriendlyError, Field, fieldClass } from './ModuleShell'
+import WorldMap, { Pin, x, y } from './WorldMap'
+import { Result } from '../redesign/motion'
+import { Button, Slider } from '../ui'
+import { DrawnGround } from './drawn'
 
 const PRESETS = [
   { key: 'ny',      label: 'New York',        lat: 40.7128,   lon: -74.006 },
@@ -27,208 +27,143 @@ const PRESETS = [
   { key: 'amazon',  label: 'Amazon',          lat: -3.4653,   lon: -62.2159 },
   { key: 'sahara',  label: 'Sahara Desert',   lat: 23.4162,   lon: 25.6628 },
 ]
+const today = () => new Date().toISOString().slice(0, 10)
+const presetAt = (lat, lon) => PRESETS.find((p) => p.lat === +lat && p.lon === +lon)
+const degrees = (lat, lon) => `${Math.abs(lat).toFixed(3)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lon).toFixed(3)}° ${lon < 0 ? 'W' : 'E'}`
+const nice = (date) => new Date(date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const across = (dim) => Math.round(dim * 111)
 
 const EarthImagery = () => {
   const [lat, setLat] = useState('40.7128')
   const [lon, setLon] = useState('-74.006')
-  const [date, setDate] = useState('2024-01-01')
+  const [date, setDate] = useState(today)
   const [dim, setDim] = useState(0.15)
   const [shot, setShot] = useState(null) // { url, date, lat, lon, dim } of the loaded crop
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
-  const [presetKey, setPresetKey] = useState('ny')
-  const [updated, setUpdated] = useState(null)
   const [geoState, setGeoState] = useState('idle') // idle | loading | denied
   const abortRef = useRef(null)
+  const stageRef = useRef(null)
 
-  const fetchImage = useCallback(async () => {
-    if (!lat || !lon) { setError('No coordinates given'); return }
+  const valid = lat !== '' && lon !== '' && Math.abs(+lat) <= 90 && Math.abs(+lon) <= 180
+
+  // Loads what is set, or with something changed about it right now.
+  const fetchImage = useCallback(async (now = {}) => {
+    const ask = { lat, lon, date, dim, ...now }
+    if (ask.lat === '' || ask.lon === '') { setError('No coordinates given'); return }
     if (abortRef.current) abortRef.current.abort()
     const controller = new AbortController()
     abortRef.current = controller
     setLoading(true)
     setError(null)
-    const { data, error: err } = await fetchEarthImagery({ lat, lon, date, dim }, { signal: controller.signal })
+    const { data, error: err } = await fetchEarthImagery(ask, { signal: controller.signal })
     if (controller.signal.aborted) return
     setLoading(false)
     setError(err)
-    setShot(data && { ...data, lat, lon, dim })
-    if (data) setUpdated(new Date())
+    if (data) setShot({ ...data, lat: ask.lat, lon: ask.lon, dim: ask.dim })
   }, [lat, lon, date, dim])
 
-  useEffect(() => () => abortRef.current?.abort(), [])
+  useEffect(() => {
+    fetchImage()
+    return () => abortRef.current?.abort()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { if (shot) URL.revokeObjectURL(shot.url) }, [shot])
 
+  const goTo = (nextLat, nextLon) => {
+    const at = { lat: String(nextLat), lon: String(nextLon) }
+    setLat(at.lat)
+    setLon(at.lon)
+    fetchImage(at)
+  }
   const useMyLocation = () => {
     if (!navigator.geolocation) { setGeoState('denied'); return }
     setGeoState('loading')
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setLat(pos.coords.latitude.toFixed(4))
-        setLon(pos.coords.longitude.toFixed(4))
-        setPresetKey('')
         setGeoState('idle')
+        goTo(pos.coords.latitude.toFixed(4), pos.coords.longitude.toFixed(4))
       },
       () => setGeoState('denied'),
       { timeout: 8000 }
     )
   }
 
-  const setPreset = (key) => {
-    const p = PRESETS.find(x => x.key === key)
-    if (!p) return
-    setPresetKey(key)
-    setLat(String(p.lat))
-    setLon(String(p.lon))
-  }
-
-  // Reset presetKey if user manually edits coords
-  useEffect(() => {
-    const active = PRESETS.find(p => String(p.lat) === lat && String(p.lon) === lon)
-    setPresetKey(active?.key || '')
-  }, [lat, lon])
-
-  const currentPreset = PRESETS.find(p => p.key === presetKey)
+  const place = shot && presetAt(shot.lat, shot.lon)?.label
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-8">
       <ModuleHero
-        title="Earth Imagery"
-        subtitle="Satellite crops of any point on the planet from the Landsat 8 and 9 archive. Pick a preset, enter your own coordinates, or grant location to see your neighbourhood from orbit."
-        updated={updated}
-        accent="emerald"
+        title="Earth *imagery*"
+        subtitle="Any place on the planet as the Landsat satellites saw it on their last clear pass. Click the map to go there."
         live={false}
       />
 
-      {/* Telemetry */}
-      <div>
-        <SectionHeader>Current coordinates</SectionHeader>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard tone="emerald" label="Region"    value={currentPreset?.label || 'Custom point'} ctx={`${(+lat).toFixed(3)}°, ${(+lon).toFixed(3)}°`} loading={false} live={false} />
-          <StatCard tone="cyan"    label="Date"      value={date} ctx="newest clear pass before this day" loading={false} live={false} />
-          <StatCard tone="violet"  label="Zoom (dim)" value={`${dim}°`} ctx="field of view width" loading={false} live={false} />
-          <StatCard tone="amber"   label="Source"    value="Landsat 8/9" ctx="via NASA GIBS · 30 m ground resolution" loading={false} live={false} />
-        </div>
-      </div>
+      <FilterChips
+        label="Places"
+        options={PRESETS.map(p => ({ key: p.key, label: p.label }))}
+        value={presetAt(lat, lon)?.key || ''}
+        onChange={(key) => { const p = PRESETS.find((one) => one.key === key); goTo(p.lat, p.lon) }}
+      />
 
-      {/* Inputs */}
-      <div>
-        <SectionHeader>Query</SectionHeader>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div>
-            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold mb-1 block">Latitude</label>
-            <input
-              type="number" step="0.001"
-              value={lat} onChange={e => setLat(e.target.value)}
-              className="w-full px-3 py-2.5 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm focus:outline-none focus:border-emerald-500/50 transition-colors font-mono"
-              placeholder="-90 to 90"
-              aria-describedby="lat-help"
-            />
-            <p id="lat-help" className="text-[10px] text-ink-3 mt-1">north (+) to south (−), −90 to 90</p>
-          </div>
-          <div>
-            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold mb-1 block">Longitude</label>
-            <input
-              type="number" step="0.001"
-              value={lon} onChange={e => setLon(e.target.value)}
-              className="w-full px-3 py-2.5 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm focus:outline-none focus:border-emerald-500/50 transition-colors font-mono"
-              placeholder="-180 to 180"
-              aria-describedby="lon-help"
-            />
-            <p id="lon-help" className="text-[10px] text-ink-3 mt-1">east (+) to west (−), −180 to 180</p>
-          </div>
-          <div>
-            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold mb-1 block">Date</label>
-            <input
-              type="date"
-              value={date} onChange={e => setDate(e.target.value)}
-              max={new Date().toISOString().slice(0, 10)}
-              className="w-full px-3 py-2.5 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm focus:outline-none focus:border-emerald-500/50 transition-colors font-mono"
-              aria-describedby="date-help"
-            />
-            <p id="date-help" className="text-[10px] text-ink-3 mt-1">Landsat passes every few days — you get the last clear one</p>
-          </div>
-          <div>
-            <label className="text-[10px] text-ink-3 uppercase tracking-widest font-bold mb-1 block">Zoom · dim <span className="tone-game font-mono">{dim}°</span></label>
-            <input
-              type="range"
-              min="0.02" max="0.5" step="0.01"
-              value={dim} onChange={e => setDim(parseFloat(e.target.value))}
-              className="w-full h-2 bg-surface-2 rounded-lg appearance-none cursor-pointer accent-emerald-500 mt-3"
-              aria-describedby="zoom-help"
-            />
-            <p id="zoom-help" className="text-[10px] text-ink-3 mt-1">field width in degrees — smaller = closer</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 mt-4">
-          <button
-            onClick={fetchImage}
-            disabled={loading}
-            className="luxe-press tap-44 px-5 py-2.5 rounded-full text-sm font-semibold border border-emerald-500/50 bg-emerald-500/20 tone-game hover:bg-emerald-500/30 transition-colors disabled:opacity-40"
-          >
-            {loading ? 'Fetching…' : 'Fetch imagery'}
-          </button>
-          <button
-            onClick={useMyLocation}
-            disabled={geoState === 'loading'}
-            className="luxe-press tap-44 px-4 py-2.5 rounded-full text-sm font-semibold border border-cyan-500/40 bg-cyan-500/10 tone-eng hover:bg-cyan-500/20 transition-colors disabled:opacity-40"
-          >
-            {geoState === 'loading' ? 'Locating…' : 'Use my location'}
-          </button>
-          {geoState === 'denied' && (
-            <span className="text-[10px] tone-ai font-mono">location permission denied — try a preset</span>
-          )}
-        </div>
-      </div>
-
-      {/* Presets */}
-      <div>
-        <SectionHeader>Quick locations</SectionHeader>
-        <FilterChips
-          label="Quick locations"
-          options={PRESETS.map(p => ({ key: p.key, label: p.label }))}
-          value={presetKey}
-          onChange={setPreset}
-        />
-      </div>
-
-      <FriendlyError error={error} onRetry={fetchImage} />
-
-      {/* Result */}
-      {loading || shot ? (
-        <div className="luxe-card overflow-hidden">
-          {loading ? (
-            <div className="h-96 flex items-center justify-center">
-              <LuxeLoader variant="cosmos" size="lg" label="pulling from Landsat…" />
+      <div ref={stageRef}>
+        <Stage label="Satellite picture" aria-busy={loading}>
+          <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+            <div className="relative aspect-square overflow-hidden bg-surface-1 lg:aspect-auto lg:min-h-[36rem]">
+              {/* where it will be, on the map, until the satellite picture is here */}
+              {!shot && valid && <div aria-hidden className={`absolute inset-0 ${loading ? '' : 'opacity-30'}`}><DrawnGround at={[+lon, +lat]} span={9} /></div>}
+              {shot && (
+                <Result on={shot.url} how="scan">
+                  <img src={shot.url} alt={`${place || degrees(+shot.lat, +shot.lon)} from space`} className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${loading ? 'opacity-40' : ''}`} />
+                </Result>
+              )}
+              {loading && <div role="status" className="mo-sweep absolute inset-0 flex items-end p-4 sm:p-6"><p className="rounded-xl bg-black/70 px-3.5 py-2 text-body text-white">Looking for the last clear pass</p></div>}
+              {error && !loading && !shot && <div className="absolute inset-0 flex items-center p-5 sm:p-10"><FriendlyError error={error} onRetry={() => fetchImage()} className="w-full" /></div>}
+              {shot && !loading && (
+                <p className="absolute bottom-4 left-4 rounded-xl bg-black/70 px-3.5 py-2 text-sm text-white sm:bottom-6 sm:left-6">
+                  {shot.date ? nice(shot.date) : 'Date not known'}, {across(shot.dim)} km across
+                </p>
+              )}
             </div>
-          ) : (
-            <Result on={shot.url} how="scan">
-            <img src={shot.url} alt={`Landsat imagery at ${shot.lat}, ${shot.lon}`} className="block w-full" />
-            </Result>
-          )}
-          {!loading && (
-            <div className="px-4 py-3 border-t border-line/60 flex flex-wrap items-center gap-4 text-[11px] text-ink-3 font-mono">
-              <span>lat <span className="text-ink-1"><Roll value={shot.lat} />°</span></span>
-              <span>lon <span className="text-ink-1"><Roll value={shot.lon} />°</span></span>
-              <span>captured <span className="text-ink-1">{shot.date}</span></span>
-              <span>dim <span className="text-ink-1">{shot.dim}°</span></span>
-              <span className="ml-auto tone-game">Landsat 8/9 · NASA HLS</span>
+
+            <div className="flex min-w-0 flex-col">
+              <WorldMap
+                compact look="day" focus={[+lon || 0, +lat || 0]} label={`Map, ${degrees(+lat, +lon)} is marked`}
+                onPick={(lng, la) => goTo(Math.max(-85, Math.min(85, la)).toFixed(3), lng.toFixed(3))}
+                className="border-b border-line max-lg:border-t"
+              >
+                {valid && (
+                  <g key={`${lat},${lon}`}>
+                    <circle className="ev-ping" cx={x(+lon)} cy={y(+lat)} r="12" fill="none" stroke="#ffb454" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                    <Pin at={[+lon, +lat]} hue="#ffb454" size={10} active />
+                  </g>
+                )}
+              </WorldMap>
+
+              <form onSubmit={(e) => { e.preventDefault(); fetchImage() }} className="flex flex-1 flex-col justify-between gap-6 p-5 sm:p-8">
+                <div>
+                  <h2 className="text-3xl font-semibold leading-tight tracking-tight">{presetAt(lat, lon)?.label || 'Your own place'}</h2>
+                  <p className="mt-1.5 text-body tabular-nums text-ink-2">{valid ? degrees(+lat, +lon) : 'Latitude goes from -90 to 90, longitude from -180 to 180.'}</p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <Field label="Latitude"><input type="number" inputMode="decimal" step="any" min="-90" max="90" required value={lat} onChange={(e) => setLat(e.target.value)} className={fieldClass} /></Field>
+                  <Field label="Longitude"><input type="number" inputMode="decimal" step="any" min="-180" max="180" required value={lon} onChange={(e) => setLon(e.target.value)} className={fieldClass} /></Field>
+                  <Field label="Last clear pass before" className="col-span-2"><input type="date" value={date} max={today()} required onChange={(e) => setDate(e.target.value)} className={fieldClass} /></Field>
+                  <div className="col-span-2">
+                    <p className="flex justify-between text-sm font-medium text-ink-2"><span>Width of the picture</span><span className="tabular-nums text-ink-1">{across(dim)} km</span></p>
+                    <Slider min={0.02} max={0.5} step={0.01} value={dim} onChange={setDim} onChangeComplete={(v) => fetchImage({ dim: v })} tooltip={{ open: false }} ariaLabelForHandle="Width of the picture in degrees" className="!mx-1 !mb-0" />
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button htmlType="submit" variant="primary" className="min-h-[48px] !rounded-full !px-6 !font-semibold" loading={loading && !!shot} disabled={!valid}>Get the picture</Button>
+                  <Button className="min-h-[48px] !rounded-full !px-6" onClick={useMyLocation} loading={geoState === 'loading'}>Where I am</Button>
+                  {geoState === 'denied' && <p role="alert" className="w-full text-body text-ink-1">Your browser did not share your location. Click the map instead.</p>}
+                </div>
+                {error && !loading && shot && <p role="alert" className="text-body text-ink-1">That one did not load, so you still see the picture before it. Try another day or place.</p>}
+              </form>
             </div>
-          )}
-        </div>
-      ) : !error && (
-        <div className="luxe-card p-10 text-center">
-          <div className="mx-auto w-14 h-14 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mb-4">
-            <svg className="w-7 h-7 tone-game" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
-              <circle cx="12" cy="12" r="10" />
-              <path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" />
-            </svg>
           </div>
-          <p className="text-ink-1 font-semibold mb-1">Pick a location, then hit "Fetch imagery"</p>
-          <p className="text-ink-3 text-sm">Crops are 1024 px JPEGs of the last clear pass.</p>
-        </div>
-      )}
+        </Stage>
+      </div>
     </div>
   )
 }

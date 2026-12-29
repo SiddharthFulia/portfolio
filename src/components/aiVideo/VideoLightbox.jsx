@@ -8,7 +8,7 @@ import { Result } from '../redesign/motion'
 
 export default function VideoLightbox({ video, onClose }) {
   return (
-    <Modal open={!!video} onCancel={onClose} footer={null} centered width={1040} destroyOnClose
+    <Modal open={!!video} onCancel={onClose} footer={null} centered width={1040} destroyOnHidden
       title={<span className="block truncate pr-8">{video?.title}</span>}>
       {video && (
         <>

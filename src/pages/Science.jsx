@@ -1,15 +1,12 @@
 // Cosmos — the NASA hub landing page.
 //
 // Composition:
-//   1. Hero                 — SplitHeading + subtitle + live pill,
-//                             beside a Moon that crumbles into Saturn, then a
-//                             space station, as you scroll (effects/disintegrate)
-//   2. Live telemetry row   — 6 cards, polled every 30 s
-//   3. Category chips       — All · Imagery · Space Weather · Objects · Missions
-//   4. Module grid          — 11 GlassCard tiles with a picture (CardPicture),
-//                             category dot, icon, description and a Live /
-//                             Catalog pill. APOD, EPIC and ISS show today's data
-//   5. Stats footer         — proxied API count, cache TTL, archive size
+//   1. Hero     a Moon that crumbles into Saturn, then a space station, as you
+//               scroll (effects/disintegrate), and what is happening right now
+//               in one row of plain text, polled every 30 s
+//   2. Rail     All · Imagery · Space Weather · Objects · Missions
+//   3. Feeds    11 tiles, a picture and two lines each. The picture of the day,
+//               the Earth camera and the space station show today's data
 //
 // All existing /science/:module sub-routes still work — module ids are
 // preserved (apod, asteroids, weather, earth, epic, media, imagery, mars,
@@ -19,9 +16,8 @@ import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
   fetchAPOD, fetchISS as fetchISSPosition, fetchAstros, fetchAsteroids,
-  fetchFlares, fetchEPIC, todayStr, daysAgo, formatDistance,
+  fetchFlares, fetchEPIC, todayStr, daysAgo,
 } from '../api/nasa'
-import { LuxeLoader } from '../components/loaders'
 import Reveal from '../components/redesign/motion/Reveal'
 import { Arrive, Roll } from '../components/redesign/motion'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
@@ -34,7 +30,7 @@ import { Button } from '../components/ui'
 import { SCIENCE_MODULES as MODULES } from '../data/modules'
 import { inWords } from '../lib/inWords'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
-import { CountLine } from '../components/redesign/ui/CountRoll'
+import '../components/science/science.css'
 
 /* ── Categories ── */
 const CATEGORIES = [
@@ -45,38 +41,12 @@ const CATEGORIES = [
   { key: 'missions', label: 'Missions' },
 ]
 
-/* ── Category hue — one --cat-* token per group: the marks in the category
- *    row and the small dot on tiles and telemetry cards. ── */
+/* ── Category hue: the marks in the category row ── */
 const CAT_HUES = {
   imagery:  'var(--cat-ai)',
   weather:  'var(--cat-eng)',
   objects:  'var(--cat-tool)',
   missions: 'var(--cat-sim)',
-}
-
-/* ── Telemetry card dots — map the old tone names onto category hues ── */
-const TONE_DOTS = {
-  amber:   'var(--accent)',
-  orange:  'var(--cat-tool)',
-  yellow:  'var(--cat-ai)',
-  violet:  'var(--cat-sim)',
-  cyan:    'var(--cat-eng)',
-  emerald: 'var(--cat-game)',
-}
-
-/* ── Icons (heroicons-ish, matching the previous set) ── */
-const ICONS = {
-  apod:       (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 21h16.5a1.5 1.5 0 001.5-1.5V4.5a1.5 1.5 0 00-1.5-1.5H3.75a1.5 1.5 0 00-1.5 1.5v15a1.5 1.5 0 001.5 1.5z" /></svg>),
-  asteroids:  (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><circle cx="12" cy="12" r="6" /><path strokeLinecap="round" d="M8 4l1 2M16 4l-1 2M4 16l2-1M20 16l-2-1M6 7l1.5 1M18 7l-1.5 1" /></svg>),
-  weather:    (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><circle cx="12" cy="12" r="4" /><path strokeLinecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" /></svg>),
-  earth:      (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><circle cx="12" cy="12" r="10" /><path strokeLinecap="round" d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z" /></svg>),
-  epic:       (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" /><circle cx="12" cy="13" r="3" /></svg>),
-  media:      (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>),
-  mars:       (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><circle cx="12" cy="12" r="10" /><path strokeLinecap="round" d="M8 10c1-2 3-3 4-3s3 1 4 3M9 15c1 1 2 1.5 3 1.5s2-.5 3-1.5" /></svg>),
-  tech:       (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" /></svg>),
-  fireballs:  (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M15.362 5.214A8.252 8.252 0 0112 21 8.25 8.25 0 016.038 7.048 8.287 8.287 0 009 9.6a8.983 8.983 0 013.361-6.867 8.21 8.21 0 003 2.48z" /><path strokeLinecap="round" strokeLinejoin="round" d="M12 18a3.75 3.75 0 00.495-7.467 5.99 5.99 0 00-1.925 3.546 5.974 5.974 0 01-2.133-1A3.75 3.75 0 0012 18z" /></svg>),
-  satellites: (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M8.288 15.038a5.25 5.25 0 01-1.326-3.538c0-1.326.493-2.538 1.326-3.538m7.424 7.076a5.25 5.25 0 001.326-3.538c0-1.326-.493-2.538-1.326-3.538M12 8.25v7.5m-6 3.75h12a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H6A1.5 1.5 0 004.5 6v12A1.5 1.5 0 006 19.5z" /></svg>),
-  imagery:    (<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5a17.92 17.92 0 01-8.716-2.247m0 0A9.015 9.015 0 003 12c0-1.605.42-3.113 1.157-4.418" /></svg>),
 }
 
 const FEED_UNIT = ['feed', 'feeds']
@@ -99,8 +69,6 @@ function useTelemetry() {
     astros:    { loading: true, data: null },
     epic:      { loading: true, data: null },
   })
-  const [updated, setUpdated] = useState(null)
-
   useEffect(() => {
     let cancelled = false
 
@@ -124,48 +92,22 @@ function useTelemetry() {
         astros:   { loading: false, data: astros.status   === 'fulfilled' ? astros.value.data   : null },
         epic:     { loading: false, data: epic.status     === 'fulfilled' ? epic.value.data     : null },
       })
-      setUpdated(new Date())
     }
 
     load()
-    const t = setInterval(load, 30_000)
+    const t = setInterval(() => { if (!document.hidden) load() }, 30_000)
     return () => { cancelled = true; clearInterval(t) }
   }, [])
 
-  return { ...state, updated }
+  return state
 }
 
-/* ── Small stat card used in the telemetry row ── */
-const StatCard = ({ tone = 'amber', label, icon, value, ctx, loading, href }) => {
-  const dot = TONE_DOTS[tone] || 'var(--accent)'
-  const body = (
-    <div className="relative h-full min-w-0 rounded-card border border-line bg-surface-1 p-3 sm:p-4 transition-colors hover:border-line-strong">
-      <div className="flex items-center gap-2 mb-1.5 min-w-0">
-        <span className="shrink-0 text-ink-3 [&_svg]:w-4 [&_svg]:h-4">{icon}</span>
-        <span className="min-w-0 break-words leading-snug text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.18em] text-ink-3 font-mono font-semibold">{label}</span>
-        <span aria-hidden className="ml-auto shrink-0 w-1.5 h-1.5 rounded-full animate-pulse motion-reduce:animate-none" style={{ background: dot }} title="live" />
-      </div>
-      {loading ? (
-        <div className='py-1'><LuxeLoader variant='cosmos' size='sm' /></div>
-      ) : (
-        <div className="text-ink-1 font-semibold text-base sm:text-lg leading-tight truncate" title={typeof value === 'string' ? value : undefined}><Roll value={value ?? '—'} /></div>
-      )}
-      {ctx && <div className="text-caption text-ink-3 mt-1 leading-snug break-words">{ctx}</div>}
-    </div>
-  )
-  return href ? <Link to={href} className="block h-full min-w-0">{body}</Link> : body
-}
+const degrees = (lat, lng) => `${Math.abs(lat).toFixed(1)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lng).toFixed(1)}° ${lng < 0 ? 'W' : 'E'}`
 
-/* ── Hero — SplitHeading, live pill, refresh time. The telemetry
- *    row docks at its foot, so live numbers stay on the first screen. ── */
+/* ── Hero. The row of live facts docks at its foot, so it stays on the first
+ *    screen. ── */
 const Hero = ({ t }) => {
-  const { updated } = t
   const lenis = useLenis()
-
-  const relTime = useMemo(() => {
-    if (!updated) return 'syncing…'
-    return updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-  }, [updated])
 
   const iss = t.iss.data?.iss_position
   const notes = [
@@ -173,7 +115,7 @@ const Hero = ({ t }) => {
     { name: 'Saturn', text: "Search NASA's archive", to: '/science/media' },
     {
       name: 'Space station',
-      text: iss ? `Now over ${(+iss.latitude).toFixed(1)}°, ${(+iss.longitude).toFixed(1)}°` : 'Track it live',
+      text: iss ? `Now over ${degrees(+iss.latitude, +iss.longitude)}` : 'Track it live',
       to: '/science/satellites',
     },
   ]
@@ -188,38 +130,26 @@ const Hero = ({ t }) => {
 
   return (
     <header>
-      <Disintegrate notes={notes} dock={<Reveal delay={0.05}><TelemetryRow t={t} /></Reveal>}>
+      <Disintegrate notes={notes} dock={<Reveal delay={0.05}><RightNow t={t} /></Reveal>}>
         <SplitHeading
           as="h1"
-          className="text-h1 font-semibold tracking-tight text-ink-1"
+          className="text-[length:var(--fs-h1)] font-semibold leading-[1.02] tracking-[-0.035em] text-ink-1"
           text="A window on the *cosmos*"
         />
 
         <Reveal>
-          <p className="text-ink-2 mt-5 text-body sm:text-lg max-w-2xl leading-relaxed">
-            A single portal into {inWords(MODULES.length).toLowerCase()} live space feeds — daily astronomy imagery,
-            near-Earth objects, solar weather, Earth events from orbit, and the
-            full NASA image archive. Every feed is cached, and no key ever
-            reaches your browser.
+          <p className="mt-5 max-w-xl text-pretty text-lg leading-relaxed text-ink-2">
+            {inWords(MODULES.length)} live views of space from NASA and its neighbours: today's picture,
+            the rocks flying past, the weather on the Sun, and the Earth from far away.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-caption font-semibold text-ink-2">
-              <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
-              Live · refresh 30 s
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-caption font-mono text-ink-3">
-              last sync {relTime}
-            </span>
-            <Link
-              to="/science/apod"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-accent/40 px-4 text-caption font-semibold text-accent transition-colors hover:border-accent"
-            >
-              Start with today's APOD →
-            </Link>
-            <Button variant="ghost" onClick={toFeeds} className="!min-h-[44px] !rounded-full !px-4 !text-caption !font-semibold">
-              Browse all {MODULES.length} feeds ↓
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Button variant="primary" onClick={toFeeds} className="min-h-[52px] !rounded-full !px-7 !text-base !font-semibold">
+              See all {MODULES.length} feeds
             </Button>
+            <Link to="/science/apod" className="inline-flex min-h-[52px] items-center rounded-full border border-line-strong px-6 text-base font-semibold text-ink-1 transition-colors hover:border-accent">
+              Today's picture
+            </Link>
           </div>
         </Reveal>
       </Disintegrate>
@@ -227,12 +157,19 @@ const Hero = ({ t }) => {
   )
 }
 
-/* ── Telemetry row (6 cards) ─────────────────────────────── */
-const TelemetryRow = ({ t }) => {
-  // APOD title
-  const apodTitle = t.apod.data?.title || '—'
-  const apodDate  = t.apod.data?.date
+/* ── Right now: six facts, each a way into its feed ──────── */
+const Fact = ({ to, value, label, loading, small }) => (
+  <Link to={to} className="group flex min-h-[44px] min-w-0 flex-col-reverse justify-end gap-1.5 lg:border-l lg:border-line-strong lg:px-5 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0">
+    <span className="text-sm leading-snug text-ink-2 transition-colors group-hover:text-ink-1">{label}</span>
+    {loading ? <span aria-hidden className="mo-sweep block h-6 w-20 rounded-lg bg-surface-2" /> : (
+      <span className={`min-h-[1.5rem] font-semibold leading-tight tracking-tight tabular-nums text-ink-1 ${small ? 'line-clamp-2 text-[1.0625rem]' : 'text-xl sm:text-2xl sm:leading-none'}`}>
+        {value == null ? '–' : small ? value : <Roll value={String(value)} />}
+      </span>
+    )}
+  </Link>
+)
 
+const RightNow = ({ t }) => {
   // Nearest asteroid this week: pick lowest miss distance
   let nearest = null
   if (t.asteroid.data?.near_earth_objects) {
@@ -253,71 +190,39 @@ const TelemetryRow = ({ t }) => {
 
   // ISS lat/lng
   const issPos = t.iss.data?.iss_position
-  const issTxt = issPos ? `${(+issPos.latitude).toFixed(2)}°, ${(+issPos.longitude).toFixed(2)}°` : null
 
   // Astros in space
   const astrosCount = t.astros.data?.number ?? null
-  const crafts = t.astros.data?.people ? [...new Set(t.astros.data.people.map(p => p.craft))].join(' · ') : null
 
   // Latest EPIC frame timestamp
   const latestEpic = Array.isArray(t.epic.data) && t.epic.data.length ? t.epic.data[0] : null
-  const epicTs = latestEpic?.date ? latestEpic.date.split(' ')[0] : null
+  const epicDay = latestEpic?.date ? new Date(latestEpic.date.slice(0, 10)).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }) : null
 
   return (
-    <div className="mx-auto max-w-container px-6 pb-8">
-      <p className="eyebrow mb-3">Live telemetry</p>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-        <StatCard
-          tone="amber" label="APOD today" icon={ICONS.apod}
-          value={apodTitle.length > 28 ? apodTitle.slice(0, 26) + '…' : apodTitle}
-          ctx={apodDate || 'astronomy pic of the day'}
-          loading={t.apod.loading} href="/science/apod"
-        />
-        <StatCard
-          tone="orange" label="Nearest NEO" icon={ICONS.asteroids}
-          value={nearest ? nearest.name.replace(/[()]/g, '') : '—'}
-          ctx={nearest ? `miss ${formatDistance(nearest.km)}` : 'this week · NeoWs'}
-          loading={t.asteroid.loading} href="/science/asteroids"
-        />
-        <StatCard
-          tone="yellow" label="Solar flares 24h" icon={ICONS.weather}
-          value={flareCount === null ? '—' : flareCount}
-          ctx="NOAA · last 24 hours"
-          loading={t.flares.loading} href="/science/weather"
-        />
-        <StatCard
-          tone="violet" label="ISS position" icon={ICONS.satellites}
-          value={issTxt || '—'}
-          ctx="live lat / lng"
-          loading={t.iss.loading} href="/science/satellites"
-        />
-        <StatCard
-          tone="cyan" label="Astros in space" icon={ICONS.epic}
-          value={astrosCount ?? '—'}
-          ctx={crafts || 'currently orbiting'}
-          loading={t.astros.loading} href="/science/satellites"
-        />
-        <StatCard
-          tone="emerald" label="EPIC latest" icon={ICONS.earth}
-          value={epicTs || '—'}
-          ctx="DSCOVR L1 · full-disk Earth"
-          loading={t.epic.loading} href="/science/epic"
-        />
+    <div className="mx-auto max-w-container px-5 pb-8 sm:px-6">
+      <h2 className="sr-only">Right now</h2>
+      <div className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-[1.45fr_1fr_0.8fr_1.3fr_0.75fr_0.95fr] lg:gap-0">
+        <Fact to="/science/apod" small label="picture of the day" value={t.apod.data?.title} loading={t.apod.loading} />
+        <Fact to="/science/asteroids" label="nearest asteroid this week" value={nearest ? `${(nearest.km / 1e6).toFixed(1)}M km` : null} loading={t.asteroid.loading} />
+        <Fact to="/science/weather" label="flares in 24 hours" value={flareCount} loading={t.flares.loading} />
+        <Fact to="/science/satellites" label="space station" value={issPos ? degrees(+issPos.latitude, +issPos.longitude) : null} loading={t.iss.loading} />
+        <Fact to="/science/satellites" label="people in space" value={astrosCount} loading={t.astros.loading} />
+        <Fact to="/science/epic" label="last photo of the whole Earth" value={epicDay} loading={t.epic.loading} />
       </div>
     </div>
   )
 }
 
 /* ── ISS pin on the satellite card ───────────────────────────
- * The stored picture is the Satellite Tracker's 800x400 map centred in an
- * 800x450 frame, so its projection plus 25 gives the place in the picture. */
+ * The stored picture is the whole Earth, 800x400, centred in an 800x450 frame,
+ * so its projection plus 25 gives the place in the picture. */
 const issPin = (lat, lng) => ({
   left: `${((lng + 180) / 360) * 100}%`,
   top: `${((((90 - lat) / 180) * 400 + 25) / 450) * 100}%`,
 })
 
-/* ── Module card ─────────────────────────────────────────── */
-const ModuleCard = ({ m, live }) => {
+/* ── Module card: the picture does the talking ───────────── */
+const ModuleCard = ({ m, live, wide }) => {
   const hue = CAT_HUES[m.cat] || 'var(--accent)'
 
   return (
@@ -328,49 +233,27 @@ const ModuleCard = ({ m, live }) => {
       className="flex h-full min-w-0 flex-col"
     >
       {/* A stored picture of the feed; today's own image or position goes on top */}
-      <CardPicture id={`science/${m.id}`} hue={hue} live={live?.src} liveClass={live?.fit} className="border-b border-line">
+      <CardPicture
+        id={`science/${m.id}`} hue={hue} live={live?.src} liveClass={live?.fit}
+        className={wide ? 'sm:!aspect-auto sm:flex-1' : ''} sizes={wide ? '(min-width: 1024px) 780px, 92vw' : undefined}
+      >
         {live?.pin && (
-          <span aria-hidden data-iss-pin className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2" style={live.pin}>
-            <span className="absolute inset-0 rounded-full bg-cyan-400 opacity-60 animate-ping motion-reduce:animate-none" />
-            <span className="absolute inset-0 rounded-full bg-cyan-400 ring-2 ring-slate-900" />
+          <span aria-hidden data-iss-pin className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2" style={live.pin}>
+            <span className="absolute inset-0 rounded-full bg-[#ffb454] opacity-60 animate-ping motion-reduce:animate-none" />
+            <span className="absolute inset-0 rounded-full bg-[#ffb454] ring-2 ring-white" />
           </span>
         )}
         {live?.text && (
-          <span data-theme="dark" className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium tabular-nums text-ink-1">
-            <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-accent" />
-            {live.text}
-          </span>
+          <span data-theme="dark" className="absolute bottom-3 left-3 rounded-lg bg-black/75 px-2.5 py-1 text-sm font-medium tabular-nums text-ink-1">{live.text}</span>
         )}
       </CardPicture>
 
-      <div className="p-4 sm:p-5 flex flex-col flex-1 min-w-0">
-        <div className="mb-4 flex items-start gap-3">
-          <div className="shrink-0 text-ink-3 transition-colors group-hover:text-ink-1">
-            {ICONS[m.id]}
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 flex-wrap mb-1">
-              <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: hue }} />
-              <span className="text-ink-1 font-semibold text-[15px] break-words">{m.label}</span>
-            </div>
-            <p className="text-ink-2 text-body leading-relaxed break-words">{m.desc}</p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 mt-auto pt-4 border-t border-line flex-wrap">
-          <span className="text-caption text-ink-3 font-mono bg-surface-2 px-1.5 py-0.5 rounded-md border border-line">{m.api}</span>
-          {m.live ? (
-            <span className="inline-flex items-center gap-1.5 text-caption px-2 py-0.5 rounded-full border border-line text-ink-2 font-semibold">
-              <span aria-hidden className="w-1 h-1 rounded-full bg-accent animate-pulse motion-reduce:animate-none" />
-              Live
-            </span>
-          ) : (
-            <span className="text-caption text-ink-3 bg-surface-2 px-2 py-0.5 rounded-full border border-line">Catalog</span>
-          )}
-          <svg className="w-4 h-4 text-ink-3 group-hover:text-accent transition-colors ml-auto shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
-          </svg>
-        </div>
+      <div className="flex min-w-0 shrink-0 flex-col p-5 sm:p-6">
+        <h3 className="flex items-center justify-between gap-3 text-xl font-semibold leading-tight tracking-tight text-ink-1">
+          <span className="min-w-0 break-words">{m.label}</span>
+          <svg aria-hidden className="h-5 w-5 shrink-0 text-ink-3 transition-[transform,color] duration-200 group-hover:translate-x-1 group-hover:text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+        </h3>
+        <p className="mt-2 break-words text-body leading-relaxed text-ink-2">{m.desc}</p>
       </div>
     </GlassCard>
   )
@@ -397,78 +280,41 @@ const Science = () => {
       // The thumbs/ version is only 120 px wide, too blurry at this size
       map.epic = {
         src: `https://epic.gsfc.nasa.gov/archive/natural/${d}/jpg/${latestEpic.image}.jpg`,
-        fit: 'object-contain bg-black',
+        fit: 'object-contain bg-black scale-[1.12]',
       }
     }
     // Pin and label come from the same reading; without one, neither shows
     const lat = parseFloat(t.iss.data?.iss_position?.latitude)
     const lng = parseFloat(t.iss.data?.iss_position?.longitude)
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
-      map.satellites = { text: `ISS now at ${lat.toFixed(1)}°, ${lng.toFixed(1)}°`, pin: issPin(lat, lng) }
+      map.satellites = { text: `ISS over ${degrees(lat, lng)}`, pin: issPin(lat, lng) }
     }
     return map
   }, [t.apod.data, t.epic.data, t.iss.data])
 
   return (
-    <div className="relative isolate min-h-screen bg-bg text-ink-1">
+    <div className="data-page relative isolate min-h-screen bg-bg text-ink-1">
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)', 'var(--cat-sim)']} />
       {/* Hero, with the telemetry row docked at its foot */}
       <Hero t={t} />
 
       {/* Category row + module grid */}
-      <div className="mx-auto max-w-container px-6 pt-6 pb-16">
+      <div className="mx-auto max-w-container px-5 pb-24 pt-10 sm:px-6">
         <Reveal>
-          <div className="mb-4 flex items-baseline justify-between gap-4">
-            <h2 id="feeds" tabIndex={-1} className="text-[1.4rem] font-bold leading-tight tracking-tight text-ink-1 outline-none sm:text-[1.6rem]">Feeds</h2>
-            <CountLine count={filtered.length} total={MODULES.length} unit={FEED_UNIT} />
-          </div>
+          <h2 id="feeds" tabIndex={-1} className="mb-5 text-[1.75rem] font-semibold leading-tight tracking-tight text-ink-1 outline-none sm:text-[2.25rem]">All feeds</h2>
           <CategoryRail label="Filter feeds" unit={FEED_UNIT} options={FEED_OPTIONS} value={filter} onChange={setFilter} className="mb-8" />
         </Reveal>
 
         <Arrive watch={filtered}>
-        <div className="cv-auto-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div className="cv-auto-lg grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {filtered.map((m) => (
-            <div key={m.id} className="h-full">
-              <ModuleCard m={m} live={live[m.id]} />
+            <div key={m.id} className={`h-full ${m.id === 'apod' && filter === 'all' ? 'sm:col-span-2' : ''}`}>
+              <ModuleCard m={m} live={live[m.id]} wide={m.id === 'apod' && filter === 'all'} />
             </div>
           ))}
         </div>
         </Arrive>
 
-        {filtered.length === 0 && (
-          <div className="text-center py-20 rounded-card border border-line bg-surface-1 mt-6 p-8">
-            <p className="text-ink-1 font-semibold mb-1">No feeds in this category</p>
-            <p className="text-ink-3 text-sm mb-5">Try a different filter or browse all eleven.</p>
-            <button
-              type="button"
-              onClick={() => setFilter('all')}
-              className="inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-5 text-sm font-semibold text-ink-1 transition-colors hover:border-accent"
-            >
-              View all feeds
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Stats footer */}
-      <div className="cv-auto mx-auto max-w-container px-6 pb-16">
-        <Reveal>
-          <p className="eyebrow mb-3">By the numbers</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            {[
-              { n: '11',     l: 'live modules',    sub: 'each a distinct NASA / CNEOS feed' },
-              { n: '19+',    l: 'proxy routes',    sub: 'BE hides every API key' },
-              { n: '240 K',  l: 'media files',     sub: 'NASA Image & Video Library' },
-              { n: '10 min', l: 'cache TTL',       sub: 'stale fallback on 429' },
-            ].map(({ n, l, sub }) => (
-              <div key={l} className="rounded-card border border-line bg-surface-1 p-4 sm:p-5 min-w-0">
-                <div className="text-2xl sm:text-3xl font-semibold tabular-nums text-ink-1"><Roll value={n} /></div>
-                <div className="text-caption text-ink-3 uppercase tracking-[0.18em] font-mono mt-1">{l}</div>
-                <div className="text-caption text-ink-3 mt-1 leading-snug break-words">{sub}</div>
-              </div>
-            ))}
-          </div>
-        </Reveal>
       </div>
 
     </div>

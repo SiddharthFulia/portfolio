@@ -1,27 +1,125 @@
-// EPICViewer — daily Earth photos from NASA's DSCOVR spacecraft at L1.
+// EPICViewer: the whole lit side of the Earth, from NASA's camera on DSCOVR,
+// about 1.5 million kilometres away between us and the Sun.
 //
-// Composition:
-//   1. Hero strip
-//   2. Telemetry — image count, latest capture time, centroid lat/lng, Sun distance
-//   3. Date navigator (Older / Newer / Today) + native date picker
-//   4. Hero: full-quality latest frame with metadata
-//   5. Horizontal filmstrip of the newest day's frames (or the picked day)
+//   globe     every photo of one day lies on the one before: dragging, the
+//             slider, the arrow keys or the play button turn the Earth
+//   day       back, forward, any day of the archive, or the latest
+//   strip     all photos of that day
+//
+// A small version of each photo is there at once and the big one follows. Big
+// ones are fetched next to the one that is shown, and for the rest of the day
+// only when somebody turns the globe. When NASA's photos do not come at all, a
+// globe from our own map turns to the same places.
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { fetchEPIC, fetchEPICByDate, fetchEPICDates } from '../../api/nasa'
-import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FriendlyError } from './ModuleShell'
-import { Arrive, Result, Roll } from '../redesign/motion'
+import { ModuleHero, Stage, StageWait, FriendlyError, Notice, DayBar, Facts } from './ModuleShell'
+import { DrawnEarth } from './drawn'
+import { Button, OutsidePicture, Slider } from '../ui'
+import GestureHint from '../ui/GestureHint'
 
 // NASA sends "YYYY-MM-DD hh:mm:ss" in UTC without saying so; read as local time
 // it lands on the wrong day (and the wrong image folder) outside UTC.
 const utcDate = (s) => new Date(`${s.replace(' ', 'T')}Z`)
+const clock = (s) => utcDate(s).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' })
 
-/* ── Build EPIC image URL from a frame descriptor ── */
-const buildImageUrl = (image) => {
+/* ── The address of a photo: png (full size), jpg or thumbs ── */
+const imageUrl = (image, kind = 'jpg') => {
   if (!image?.date || !image?.image) return ''
   const day = image.date.slice(0, 10).replace(/-/g, '/')
-  return `https://epic.gsfc.nasa.gov/archive/natural/${day}/png/${image.image}.png`
+  return `https://epic.gsfc.nasa.gov/archive/natural/${day}/${kind}/${image.image}.${kind === 'png' ? 'png' : 'jpg'}`
+}
+const farAway = (p) => (p ? Math.hypot(p.x, p.y, p.z) : null)
+const place = (c) => (c ? `${Math.abs(c.lat).toFixed(1)}° ${c.lat < 0 ? 'S' : 'N'}, ${Math.abs(c.lon).toFixed(1)}° ${c.lon < 0 ? 'W' : 'E'}` : null)
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const thrifty = () => !!navigator.connection?.saveData || window.matchMedia('(max-width: 1023px)').matches
+
+const STEP = 46 // pixels of dragging per photo
+
+/* ── The day as one globe ── */
+const Globe = ({ images, index, onIndex, playing, onPlaying }) => {
+  const root = useRef(null)
+  const drag = useRef(null)
+  const [wanted, setWanted] = useState(() => new Set([0]))
+  const [ready, setReady] = useState(() => new Set())
+  const [small, setSmall] = useState(() => new Set()) // whose small version is
+  const [turning, setTurning] = useState(false) // somebody turned it: fetch the whole day
+  const [late, setLate] = useState(false)
+  const n = images.length
+  const drawn = !ready.has(index) && !small.has(index)
+  const none = late && !ready.size && !small.size // no photo at all
+  useEffect(() => { const t = setTimeout(() => setLate(true), 5000); return () => clearTimeout(t) }, [])
+
+  // The one on show, its neighbours, and everything once it turns
+  useEffect(() => {
+    setWanted((w) => {
+      const next = new Set(w)
+      next.add(index)
+      if (ready.has(index)) { next.add((index + 1) % n); if (turning) images.forEach((_, i) => next.add(i)) }
+      return next.size === w.size ? w : next
+    })
+  }, [index, ready, turning, images, n])
+
+  // Plays on as soon as the next photo is there
+  useEffect(() => {
+    const next = (index + 1) % n
+    if (!playing || !(none || (ready.has(index) && ready.has(next)))) return undefined
+    const timer = setTimeout(() => { if (!document.hidden) onIndex(next) }, 1100)
+    return () => clearTimeout(timer)
+  }, [playing, index, ready, none, n, onIndex])
+
+  const turn = (by) => { setTurning(true); onPlaying(false); onIndex((((index + by) % n) + n) % n) }
+  const onPointerDown = (e) => {
+    if (e.button) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { x: e.clientX, from: index }
+    setTurning(true)
+    onPlaying(false)
+  }
+  // Pushing the Earth to the left brings up what lies east, the earlier photo.
+  const onPointerMove = (e) => {
+    if (!drag.current) return
+    const by = Math.round((e.clientX - drag.current.x) / STEP)
+    const to = (((drag.current.from + by) % n) + n) % n
+    if (to !== index) onIndex(to)
+  }
+  const stop = () => { drag.current = null }
+
+  return (
+    <div className="relative mx-auto aspect-square w-full max-w-[38rem]">
+      <div
+        ref={root}
+        role="slider" tabIndex={0} aria-label="Turn the Earth" aria-valuemin={1} aria-valuemax={n} aria-valuenow={index + 1}
+        aria-valuetext={`${clock(images[index].date)} UTC, over ${place(images[index].centroid_coordinates)}`}
+        onKeyDown={(e) => {
+          const by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]
+          if (by) { e.preventDefault(); turn(by) }
+        }}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={stop} onPointerCancel={stop}
+        className="absolute inset-0 cursor-grab touch-pan-y select-none rounded-full active:cursor-grabbing"
+      >
+        {drawn && <DrawnEarth lng={images[index].centroid_coordinates?.lon} />}
+        {images.map((img, i) => (
+          <div key={img.identifier || i} aria-hidden className={`absolute inset-0 transition-opacity ease-linear motion-reduce:transition-none ${playing ? 'duration-[900ms]' : 'duration-200'} ${i === index ? 'opacity-100' : 'opacity-0'}`}>
+            {!ready.has(i) && <img src={imageUrl(img, 'thumbs')} alt="" draggable={false} onLoad={() => setSmall((s) => new Set(s).add(i))} className={`h-full w-full scale-[1.01] blur-[6px] ${small.has(i) ? '' : 'opacity-0'}`} />}
+            {wanted.has(i) && (
+              <img
+                src={imageUrl(img)} alt="" draggable={false}
+                onLoad={() => setReady((r) => new Set(r).add(i))}
+                onError={(e) => { if (!e.currentTarget.src.endsWith('.png')) e.currentTarget.src = imageUrl(img, 'png') }}
+                className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${ready.has(i) ? '' : 'opacity-0'}`}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      {none && <p role="status" className="absolute bottom-0 left-1/2 w-max max-w-full -translate-x-1/2 rounded-2xl bg-black/75 px-4 py-2 text-center text-[0.9375rem] leading-snug text-white">The photos do not come through right now. This globe is drawn.</p>}
+      <GestureHint
+        id="epic-turn" of={root} steps={['drag-x']} over
+        say="Drag the Earth to turn it." ready={ready.has(index) && !playing} className="!bottom-3"
+      />
+    </div>
+  )
 }
 
 const EPICViewer = () => {
@@ -29,10 +127,12 @@ const EPICViewer = () => {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [selectedIdx, setSelectedIdx] = useState(0)
+  const [playing, setPlaying] = useState(false)
   const [availableDates, setAvailableDates] = useState([]) // YYYY-MM-DD sorted DESC
   const [pickedDate, setPickedDate] = useState('') // '' = latest
   const [updated, setUpdated] = useState(null)
   const abortRef = useRef(null)
+  const stripRef = useRef(null)
 
   const fetchImages = useCallback(async (dateStr) => {
     if (abortRef.current) abortRef.current.abort()
@@ -49,6 +149,7 @@ const EPICViewer = () => {
     if (data && Array.isArray(data)) {
       setImages(data)
       setSelectedIdx(0)
+      setPlaying(data.length > 1 && !calm() && !thrifty())
       setUpdated(new Date())
     }
     setLoading(false)
@@ -63,8 +164,8 @@ const EPICViewer = () => {
     return () => { controller.abort(); if (abortRef.current) abortRef.current.abort() }
   }, [fetchImages])
 
-  const currentDate = pickedDate || (availableDates[0] || '')
-  // Neighbouring capture days — also found from a picked day that has no frames.
+  const currentDate = pickedDate || images[0]?.date?.slice(0, 10) || availableDates[0] || ''
+  // Neighbouring capture days, also found from a picked day that has no photos.
   const olderDate = availableDates.find(d => d < currentDate)
   const newerDate = availableDates.filter(d => d > currentDate).pop()
 
@@ -78,164 +179,97 @@ const EPICViewer = () => {
     fetchImages()
   }
 
-  const onPickDate = (e) => {
-    const v = e.target.value
-    setPickedDate(v)
-    fetchImages(v)
-  }
+  // Keeps the photo on show inside the strip, without moving the page.
+  useEffect(() => {
+    const el = stripRef.current
+    const on = el?.children[selectedIdx]
+    if (on) el.scrollTo({ left: on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: calm() ? 'auto' : 'smooth' })
+  }, [selectedIdx, images])
 
   const current = images[selectedIdx]
-  const centroidLat = current?.centroid_coordinates?.lat
-  const centroidLng = current?.centroid_coordinates?.lon
-  const captureTime = useMemo(() => {
-    if (!current?.date) return null
-    try { return utcDate(current.date).toISOString().replace('T', ' ').slice(0, 19) + ' UTC' }
-    catch { return current.date }
-  }, [current])
+  const distance = farAway(current?.dscovr_j2000_position)
+  const longDate = useMemo(() => current && utcDate(current.date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }), [current])
+  const pick = (i) => { setPlaying(false); setSelectedIdx(i) }
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-8">
       <ModuleHero
-        title="EPIC Earth Camera"
-        subtitle="Full-disk Earth photos captured by NASA's DSCOVR spacecraft at Lagrange point L1 — a stable spot 1.5 million kilometres out where Earth stays perfectly framed."
+        title="EPIC *Earth* camera"
+        subtitle="The whole sunlit side of our planet in one photo, taken a dozen or so times a day by NASA's camera on the DSCOVR spacecraft."
         updated={updated}
-        accent="cyan"
+        loading={loading}
+        facts={[
+          { label: 'photos that day', value: images.length || null },
+          { label: 'days in the archive', value: availableDates.length ? availableDates.length.toLocaleString() : null },
+        ]}
       />
 
-      {/* Telemetry */}
-      <div>
-        <SectionHeader>Live telemetry</SectionHeader>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard tone="cyan"    label="Frames that day"   value={images.length} ctx="unique full-disk photos" loading={loading} />
-          <StatCard tone="blue"    label="Latest capture"  value={captureTime ? captureTime.slice(11, 19) : '—'} ctx={captureTime ? captureTime.slice(0, 10) : 'awaiting downlink'} loading={loading} />
-          <StatCard tone="emerald" label="Centroid"        value={centroidLat != null ? `${(+centroidLat).toFixed(1)}°, ${(+centroidLng).toFixed(1)}°` : '—'} ctx="point directly under camera" loading={loading} />
-          <StatCard tone="violet"  label="Distance from Earth" value="1.5 M km" ctx="Lagrange L1 · steady view" loading={false} live={false} />
-        </div>
-      </div>
-
-      {/* Navigator */}
-      <div>
-        <SectionHeader>Browse capture dates</SectionHeader>
-        <div className="flex flex-wrap items-center gap-2">
-          <button onClick={() => goTo(olderDate)} disabled={!olderDate} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
-            ← Older
-          </button>
-          <input
-            type="date"
-            value={currentDate}
-            max={availableDates[0] || undefined}
-            min={availableDates[availableDates.length - 1] || undefined}
-            onChange={onPickDate}
-            aria-label="EPIC capture date"
-            className="px-3 py-2 bg-surface-1/60 border border-line rounded-full text-ink-1 text-xs sm:text-sm font-mono focus:outline-none focus:border-cyan-500/50 transition-colors"
-          />
-          <button onClick={() => goTo(newerDate)} disabled={!newerDate} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed">
-            Newer →
-          </button>
-          <button onClick={goLatest} className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-cyan-500/40 bg-cyan-500/10 tone-eng hover:bg-cyan-500/20 transition-colors">
-            Latest
-          </button>
-          <span className="text-[10px] text-ink-3 ml-auto font-mono">{availableDates.length} days in archive</span>
-        </div>
-      </div>
+      <DayBar
+        value={currentDate} min={availableDates[availableDates.length - 1]} max={availableDates[0]} label="Day of the photos"
+        onPick={goTo} older={olderDate} newer={newerDate}
+      >
+        <Button className="min-h-[54px] !rounded-full !px-6" onClick={goLatest}>Latest</Button>
+      </DayBar>
 
       <FriendlyError error={error} onRetry={() => fetchImages(pickedDate || null)} />
 
-      {loading ? (
-        <div className="py-16 flex items-center justify-center">
-          <LuxeLoader variant="cosmos" size="lg" label="downloading from L1…" />
-        </div>
-      ) : (!error && images.length === 0) ? (
-        <div className="luxe-card p-6 text-center">
-          <p className="text-ink-2 font-semibold mb-1">No frames captured for this day</p>
-          <p className="text-ink-3 text-sm">DSCOVR relays a batch every few hours; try the latest date.</p>
-        </div>
-      ) : (!error && current) ? (
-        <>
-          {/* Hero frame */}
-          <div className="luxe-card overflow-hidden">
-            <div className="relative bg-bg">
-              <Result on={selectedIdx} how="side">
-              <img
-                src={buildImageUrl(current)}
-                alt={`Earth from DSCOVR · ${current.date}`}
-                className="w-full max-h-[70vh] object-contain mx-auto"
-                loading="lazy"
-              />
-              </Result>
-              <div data-theme="dark" className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/40 bg-black/70 text-[11px] tone-eng font-mono">
-                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                Full-disk · natural colour
+      {!error && (loading && !images.length ? (
+        <Stage label="Loading" className="aspect-[4/5] sm:aspect-[2/1]"><StageWait>Waiting for the photos</StageWait></Stage>
+      ) : !images.length ? (
+        <Notice title="No photos from this day" action="Latest photos" onAction={goLatest}>The camera had a day off. Try the one before or after.</Notice>
+      ) : (
+        <Stage label="Earth from DSCOVR" className="!bg-black" aria-busy={loading}>
+          <div data-mo-wait={loading} className="grid items-center lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+            <Globe key={images[0].identifier} images={images} index={selectedIdx} onIndex={setSelectedIdx} playing={playing} onPlaying={setPlaying} />
+
+            <div className="min-w-0 space-y-7 p-5 pt-1 sm:p-8 lg:pl-2 lg:pr-12">
+              <div>
+                <p className="text-body text-ink-2">{longDate}</p>
+                <p className="mt-2 text-5xl font-semibold leading-none tracking-tight tabular-nums sm:text-6xl">
+                  {clock(current.date)}<span className="ml-2 text-[0.4em] tracking-normal text-ink-2">UTC</span>
+                </p>
+                <p className="mt-4 text-lg text-ink-1">Straight below: <span className="whitespace-nowrap tabular-nums">{place(current.centroid_coordinates) || 'not known'}</span></p>
               </div>
-            </div>
-            <div className="p-5 sm:p-6 space-y-3">
-              <div className="flex items-start justify-between gap-4 flex-wrap">
-                <h2 className="text-lg sm:text-xl font-bold text-ink-1">DSCOVR / EPIC Earth capture</h2>
-                <span className="shrink-0 px-3 py-1 bg-cyan-500/10 tone-eng text-xs font-mono rounded-full border border-cyan-500/30">
-                  frame <Roll quiet value={selectedIdx + 1} /> / {images.length}
-                </span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                <div>
-                  <div className="text-[10px] text-ink-3 uppercase tracking-widest">Capture time (UTC)</div>
-                  <div className="text-ink-1 font-mono text-xs mt-0.5">{captureTime || '—'}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] text-ink-3 uppercase tracking-widest">Centroid latitude</div>
-                  <div className="tone-eng font-mono text-xs mt-0.5">{centroidLat != null ? centroidLat.toFixed(2) + '°' : '—'}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] text-ink-3 uppercase tracking-widest">Centroid longitude</div>
-                  <div className="tone-eng font-mono text-xs mt-0.5">{centroidLng != null ? centroidLng.toFixed(2) + '°' : '—'}</div>
-                </div>
-                <div>
-                  <div className="text-[10px] text-ink-3 uppercase tracking-widest">Position (J2000)</div>
-                  <div className="tone-tool font-mono text-xs mt-0.5">
-                    {current.sun_j2000_position ? `${(current.sun_j2000_position.x / 1e6).toFixed(1)} M km` : '—'}
-                  </div>
+
+              <div className="flex items-center gap-4">
+                <Button variant="primary" aria-label={playing ? 'Pause' : 'Turn the Earth'} className="min-h-[56px] !w-14 !shrink-0 !rounded-full !p-0" disabled={images.length < 2} onClick={() => setPlaying(!playing)}>
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className="mx-auto h-6 w-6">{playing ? <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /> : <path d="M8 5v14l11-7z" />}</svg>
+                </Button>
+                <div className="min-w-0 flex-1">
+                  <Slider min={1} max={images.length} value={selectedIdx + 1} onChange={(v) => pick(v - 1)} tooltip={{ open: false }} ariaLabelForHandle="Photo" className="!mx-1" disabled={images.length < 2} />
+                  <p className="text-sm tabular-nums text-ink-2">Photo {selectedIdx + 1} of {images.length}</p>
                 </div>
               </div>
-              {current.caption && <p className="text-ink-2 text-sm">{current.caption}</p>}
+
+              <Facts items={[
+                { label: 'from the Earth to the camera', value: distance ? `${(distance / 1e6).toFixed(2)}M km` : null },
+              ]} />
+              <Button variant="subtle" className="!-ml-3 min-h-[44px] !rounded-full !px-3 !text-ink-1" href={imageUrl(current, 'png')} target="_blank" rel="noopener noreferrer">
+                Open it full size
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="ml-1 h-4 w-4"><path d="M7 17 17 7M8 7h9v9" /></svg>
+              </Button>
             </div>
           </div>
 
-          {/* Filmstrip */}
-          <div>
-            <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">{images.length} frames</span>}>
-              Filmstrip
-            </SectionHeader>
-            <Arrive how="photo" watch={images}>
-            <div data-mo-tabs="frame" className="flex gap-3 overflow-x-auto px-1 -mx-1 pt-1.5 pb-2 snap-x snap-mandatory scrollbar-thin">
-              {images.map((img, i) => (
-                <button
-                  key={img.identifier || i}
-                  aria-pressed={selectedIdx === i}
-                  onClick={() => setSelectedIdx(i)}
-                  className={`shrink-0 snap-start relative rounded-xl overflow-hidden transition-[box-shadow,transform,opacity,border-color] duration-300 ${
-                    selectedIdx === i
-                      ? 'ring-2 ring-cyan-400 scale-[1.02] shadow-lg shadow-cyan-900/30'
-                      : 'opacity-60 hover:opacity-100 border border-line'
-                  }`}
-                >
-                  <img
-                    src={buildImageUrl(img).replace('/png/', '/thumbs/').replace('.png', '.jpg')}
-                    alt={`Earth ${img.date}`}
-                    className="w-24 h-24 sm:w-28 sm:h-28 object-cover"
-                    loading="lazy"
-                    onError={(e) => { e.currentTarget.src = buildImageUrl(img) }}
-                  />
-                  <div data-theme="dark" className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent p-1">
-                    <span className="text-ink-1 text-[10px] font-mono">
-                      {utcDate(img.date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })}
-                    </span>
-                  </div>
-                </button>
-              ))}
-            </div>
-            </Arrive>
+          <div ref={stripRef} className="relative flex gap-1 overflow-x-auto border-t border-line px-3 py-3 scrollbar-thin sm:px-6" data-lenis-prevent-wheel>
+            {images.map((img, i) => (
+              <button
+                key={img.identifier || i}
+                type="button"
+                aria-pressed={selectedIdx === i}
+                aria-label={`Photo at ${clock(img.date)} UTC`}
+                onClick={() => pick(i)}
+                className={`flex min-w-[5.25rem] flex-1 flex-col items-center gap-1.5 rounded-2xl px-1 py-2 text-sm tabular-nums transition-[background-color,color] duration-200 ${selectedIdx === i ? 'bg-white/10 text-ink-1' : 'text-ink-2 hover:text-ink-1'}`}
+              >
+                <span className="block h-14 w-14 overflow-hidden rounded-full sm:h-16 sm:w-16">
+                  <OutsidePicture src={imageUrl(img, 'thumbs')} loading="lazy" onError={(e) => { if (!e.currentTarget.src.includes('/jpg/')) e.currentTarget.src = imageUrl(img) }} className="h-full w-full scale-[1.17]" fallback={<DrawnEarth lng={img.centroid_coordinates?.lon} />} />
+                </span>
+                {clock(img.date)}
+              </button>
+            ))}
           </div>
-        </>
-      ) : null}
+        </Stage>
+      ))}
     </div>
   )
 }

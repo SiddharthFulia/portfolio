@@ -56,41 +56,47 @@
 /* ── Hub ────────────────────────────────────────────────────────────── */
 .ai-card {
   position: relative;
-  isolation: isolate;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  overflow: hidden;
+  border-radius: 30px;
   background: rgb(var(--surface-1-c));
-  transition: border-color 200ms;
+  box-shadow: inset 0 0 0 1px var(--line), 0 34px 60px -48px rgb(0 0 0 / 0.75);
 }
-/* The studio hue, washed over the card's top on hover, and while the question
-   that is being typed is about it (opacity only). */
-.ai-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--h) 13%, transparent), transparent 72%);
-  opacity: 0.45;
-  transition: opacity 400ms var(--ease-out);
-}
-/* A studio the typed question is about answers the way it does to the mouse. */
-.ai-card[data-lit] { border-color: color-mix(in srgb, var(--h) 60%, var(--line)); }
-.ai-card[data-lit]::before { opacity: 1; }
-.ai-card[data-lit] .ai-art-lit { opacity: 1; }
-.ai-card[data-lit] .ai-art-bar:nth-child(odd) { transform: scaleY(0.62); }
-.ai-card[data-lit] .ai-art-bar:nth-child(even) { transform: scaleY(1.25); }
-.ai-card[data-lit] .ai-art-turn { transform: rotate(24deg); }
-.ai-card[data-lit] .ai-art-frame { transform: scale(0.93); }
-@media (hover: hover) {
-  .ai-card:hover { border-color: var(--line-strong); }
-  .ai-card:hover::before { opacity: 1; }
-}
+/* The studios a typed question is about step forward: the pictures of the
+   others fade back and theirs get a frame in the studio's colour. */
+.ai-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px var(--h); opacity: 0; pointer-events: none; transition: opacity 220ms; }
+.ai-card[data-lit]::after { opacity: 1; }
+.ai-stage > div { transition: opacity 260ms; }
+.ai-card[data-dim]:not(:hover, :focus-within) .ai-stage > div { opacity: 0.22; }
 
-.ai-composer { transition: border-color 200ms; }
-.ai-composer:focus-within { border-color: rgb(var(--accent-c) / 0.7); }
+/* The picture of a studio, with its name on it; dark in both themes. */
+.ai-stage { position: relative; display: block; overflow: hidden; background: #0b0c11; border-radius: 30px 30px 0 0; }
+.ai-stage:focus-visible { outline-offset: -5px; }
+.ai-name { position: absolute; inset: auto 0 0; padding: 5.5rem 1.375rem 1.25rem; background: linear-gradient(to top, rgb(7 8 11 / 0.94), rgb(7 8 11 / 0.72) 45%, transparent); pointer-events: none; }
+@media (min-width: 640px) { .ai-name { padding-inline: 1.625rem; } }
+
+.ai-composer {
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgb(var(--ink-1-c) / 0.05), transparent 90px), rgb(var(--surface-1-c));
+  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--line-strong), 0 34px 60px -44px rgb(0 0 0 / 0.8);
+  transition: box-shadow 200ms;
+}
+.ai-composer:focus-within { box-shadow: inset 0 0 0 2px rgb(var(--accent-c) / 0.8), 0 34px 60px -44px rgb(0 0 0 / 0.8); }
 .ai-composer textarea:focus-visible { outline: none; }
 .ai-composer .ai-send.ant-btn { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; }
+.ai-go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.125rem;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgb(var(--ink-1-c));
+  background: color-mix(in srgb, var(--h) 22%, transparent);
+}
+@media (hover: hover) { .ai-go:hover { background: color-mix(in srgb, var(--h) 38%, transparent); } }
 
 .ai-arrow { transition: transform 260ms var(--ease-out), opacity 200ms; }
 @media (hover: hover) {
@@ -100,18 +106,39 @@
   a.ai-card:hover .ai-arrow { transform: translate3d(4px, 0, 0); }
 }
 
-/* Drawings (components/ai/StudioArt.jsx) answer to the card's hover. */
-.ai-art-lit { opacity: 0; transition: opacity 320ms var(--ease-out); }
-.ai-art-bar { transform-box: fill-box; transform-origin: center; transition: transform 420ms var(--ease-out); }
-.ai-art-turn { transform-box: view-box; transform-origin: center; transition: transform 1200ms var(--ease-out); }
-.ai-art-frame { transform-box: view-box; transform-origin: center; transition: transform 500ms var(--ease-out); }
-@media (hover: hover) {
-  .ai-card:hover .ai-art-lit { opacity: 1; }
-  .ai-card:hover .ai-art-bar:nth-child(odd) { transform: scaleY(0.62); }
-  .ai-card:hover .ai-art-bar:nth-child(even) { transform: scaleY(1.25); }
-  .ai-card:hover .ai-art-turn { transform: rotate(24deg); }
-  .ai-card:hover .ai-art-frame { transform: scale(0.93); }
-}
+/* What the studios do (components/ai/StudioArt.jsx). */
+.ai-art-chat { position: absolute; inset: 0 0 5.5rem; background: radial-gradient(60% 60% at 50% 39%, color-mix(in srgb, var(--h) 26%, transparent), transparent 75%); }
+.ai-art-agent,
+.ai-art-ask { position: absolute; transform: translate(-50%, -50%); font-size: 15px; font-weight: 600; color: #fff; }
+.ai-art-agent { padding: 0.5rem 0.9rem; border-radius: 999px; background: #1c1d25; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14); }
+.ai-art-ask { left: 50%; top: 39%; width: max-content; max-width: 62%; padding: 0.75rem 1.1rem; border-radius: 20px 20px 6px; color: #17120a; background: var(--h); box-shadow: 0 14px 30px -14px var(--h); }
+.ai-art-ask > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.ai-art-lit { opacity: 0.55; transition: opacity 320ms var(--ease-out); }
+.ai-card[data-lit] .ai-art-lit { opacity: 1; }
+
+.ai-art-screen > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ai-art-face { display: grid; place-items: center; padding-bottom: 4.5rem; background: radial-gradient(50% 60% at 50% 40%, color-mix(in srgb, var(--rose) 30%, transparent), transparent 75%), #0d0d12; }
+
+.ai-art-wipe { --cut: 56%; position: absolute; inset: 0; }
+.ai-art-wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ai-art-sharp { position: absolute; inset: 0; overflow: hidden; transform: translateX(calc(var(--cut) - 100%)); transition: transform 420ms var(--ease-out); }
+.ai-art-sharp > img { transform: translateX(calc(100% - var(--cut))); transition: transform 420ms var(--ease-out); }
+.ai-art-edge { position: absolute; inset: 0; transform: translateX(var(--cut)); transition: transform 420ms var(--ease-out); }
+.ai-art-edge > b { position: absolute; inset: 0 auto 0 -1.5px; width: 3px; background: #fff; box-shadow: 0 0 18px rgb(0 0 0 / 0.5); }
+
+.ai-art-wave { position: absolute; inset: 1.5rem 1.5rem 7rem; display: flex; align-items: center; justify-content: space-between; }
+.ai-art-wave > i { width: 0.9%; min-width: 2px; border-radius: 99px; background: color-mix(in srgb, var(--h) calc(100% - var(--at)), var(--rose)); transition: transform 220ms var(--ease-out); }
+@media (max-width: 639px) { .ai-art-wave > i:nth-child(even) { display: none; } }
+
+.ai-art-solid { position: absolute; inset: 0; padding: 1.25rem 0 6rem; background: radial-gradient(55% 55% at 50% 38%, color-mix(in srgb, var(--h) 24%, transparent), transparent 75%); }
+
+/* Always as high as the stage and more, so the boxes stay on what they mark. */
+.ai-art-photo { position: absolute; top: -13%; left: 50%; height: 114%; min-width: 100%; aspect-ratio: 1280 / 732; transform: translateX(-45%); }
+.ai-art-photo > img { width: 100%; height: 100%; object-fit: cover; }
+.ai-art-box { position: absolute; border: 2.5px solid var(--h); border-radius: 6px; animation: ai-found 560ms var(--ease-out) calc(260ms + var(--i) * 180ms) backwards; }
+.ai-art-box > b { position: absolute; left: -2.5px; bottom: 100%; padding: 1px 8px 2px; border-radius: 6px 6px 0 0; font-size: 14px; font-weight: 600; color: #06110c; background: var(--h); }
+.ai-art-box:last-child > b { left: auto; right: -2.5px; }
+@keyframes ai-found { from { opacity: 0; transform: scale(1.35); } }
 
 .ai-rise { animation: ai-rise 520ms var(--ease-out) both; }
 .ai-rise:nth-child(2) { animation-delay: 50ms; }
@@ -124,7 +151,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ai-tools-in, .ai-rise { animation: none; }
-  .ai-card *, .ai-card::before { transition: none !important; }
+  .ai-card, .ai-card * { transition: none !important; }
+  .ai-art-box { animation: none; }
 }
 html[data-tier="low"] .ai-tools-in,
 html[data-tier="low"] .ai-rise { animation: none; }

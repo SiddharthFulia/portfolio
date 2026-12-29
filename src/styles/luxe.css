@@ -529,6 +529,24 @@
 @media (pointer: coarse) {
   :where(.ant-btn, .sid-btn, .luxe-btn, .ant-btn.ant-btn-sm, .ant-btn.ant-btn-lg) { min-height: 44px; }
 }
+/* The answers under a dialog also in any narrow window. */
+@media (max-width: 767px) {
+  :where(.ant-modal-confirm-btns .ant-btn, .ant-modal-footer .ant-btn) { min-height: 44px; }
+}
+
+/* Under the pointer the main button moves away from its label's colour, not
+   towards it: the label stays readable on paper too. */
+.ant-btn.ant-btn-color-primary.ant-btn-variant-solid {
+  --ant-btn-solid-bg-color-hover: color-mix(in srgb, rgb(var(--accent-c)) 90%, rgb(var(--ink-1-c)));
+  --ant-btn-solid-bg-color-active: color-mix(in srgb, rgb(var(--accent-c)) 82%, rgb(var(--ink-1-c)));
+}
+
+/* The filled red button, dark enough for its white label in both themes. */
+.ant-btn.ant-btn-color-dangerous.ant-btn-variant-solid {
+  --ant-btn-solid-bg-color: #c92a45;
+  --ant-btn-solid-bg-color-hover: #b3233c;
+  --ant-btn-solid-bg-color-active: #9c1d33;
+}
 
 /* Icon-only antd Buttons should NOT get the wrap padding — they
    were sized around a single glyph. Icon-only means the button

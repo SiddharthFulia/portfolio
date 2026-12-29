@@ -371,7 +371,7 @@ export default function AudioStudio() {
       <AudioLibrary refreshKey={libraryRefresh} />
 
       <PromptCoach open={coachOpen} onClose={() => setCoachOpen(false)}
-        family={kind} tip={{ label: k.by, blurb: FAMILY_TIPS[kind]?.blurb }} samples={PROMPT_SAMPLES[kind]}
+        family={kind} tip={{ label: k.by, blurb: FAMILY_TIPS[kind] }} samples={PROMPT_SAMPLES[kind]}
         placeholder={{ sfx: 'A door in an old castle', tts: 'A friendly welcome for my channel' }[kind] || 'Something calm for studying at night'}
         current={prompt} coach={coach} setCoach={setCoach}
         onApply={(text) => { setPrompt(text); setCoachOpen(false) }}

@@ -80,7 +80,7 @@
     "video": "/media/audio.webm"
   },
   "lipsync": {
-    "title": "Lip Sync",
+    "title": "Mimic",
     "poster": {
       "dark": "/media/lipsync.dark.webp",
       "light": "/media/lipsync.light.webp"
