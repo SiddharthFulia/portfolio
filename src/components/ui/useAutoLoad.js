@@ -16,8 +16,9 @@
 //   live     (item) => true while it still changes; refresh() covers these rows.
 //   remember a name: Back from a detail page finds the list where it was left.
 //
-// A source that says "too many requests" is asked again after a while, twice, and
-// the placeholders stay meanwhile. Only then, or after another error, it stops.
+// A source that says "too many requests" is asked again after a while, twice. The
+// placeholders stay meanwhile and `waits` ({ from, until }) says until when, so the
+// list can tell the visitor. Only then, or after another error, it stops.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigationType } from 'react-router-dom'
 
@@ -28,7 +29,7 @@ const GIVE_UP = 35_000
 
 const places = new Map()
 const byId = (x) => x.id
-const BLANK = { key: undefined, items: [], total: null, meta: null, status: 'first', error: '', added: 0, batches: 0, stale: '' }
+const BLANK = { key: undefined, items: [], total: null, meta: null, status: 'first', error: '', waits: null, added: 0, batches: 0, stale: '' }
 
 // The newest rows on top of what is loaded: rows that are still the same keep
 // their object, rows that left the window are gone, the rest stays as it was.
@@ -82,10 +83,13 @@ export function useAutoLoad(options) {
     for (const wait of WAITS) {
       if (!BUSY.test(answer?.error)) break
       const told = Number(/in (\d+) ?s/.exec(answer.error)?.[1])
-      answer = await askOnce(mine, request, Math.min(told || wait, 60) * 1000 + 500)
+      const ms = Math.min(told || wait, 60) * 1000 + 500
+      set({ waits: { from: Date.now(), until: Date.now() + ms } })
+      answer = await askOnce(mine, request, ms)
     }
+    if (answer && now.current.waits) set({ waits: null })
     return answer
-  }, [askOnce])
+  }, [askOnce, set])
 
   const refreshRef = useRef(null)
   const go = useCallback(async (quiet) => {
@@ -95,7 +99,7 @@ export function useAutoLoad(options) {
     mine.busy = true
     const { id = byId, size, gap = 400 } = opts.current
     const first = !mine.page
-    if (!quiet) set({ status: first ? 'first' : 'more', error: '' })
+    if (!quiet) set({ status: first ? 'first' : 'more', error: '', waits: null })
 
     const count = first ? 0 : now.current.items.length
     const page = !first && size && !mine.dry ? Math.floor(count / size) + 1 : mine.page + 1
@@ -222,7 +226,7 @@ export function useAutoLoad(options) {
     if (!name || !card || !host.current) return
     const { place, ...rest } = now.current
     if (rest.key === undefined) return
-    if (rest.status === 'more') rest.status = 'idle'
+    if (rest.status === 'more') { rest.status = 'idle'; rest.waits = null }
     places.set(name, { at: Date.now(), state: rest, place: { index: [...host.current.children].indexOf(card), top: card.getBoundingClientRect().top } })
   }, [])
   useEffect(() => () => {
@@ -253,7 +257,7 @@ export function useReveal(list, { key = '', step = 24, from } = {}) {
     key, items, host, error, added: n > step ? items.length - (n - step) : 0,
     total: waits || failed ? null : list.length,
     status: waits ? 'first' : failed ? 'error' : n >= list.length ? 'done' : 'idle',
-    batches: Math.ceil(items.length / step),
+    batches: Math.ceil(items.length / step), waits: waits ? from.waits : null,
     busy: loading, old: !!from?.old && !waits,
     next: failed ? from.next : more,
   }
