@@ -6,7 +6,7 @@
 // matches our schema, and we sanity-check every field before it
 // reaches Three.js. Generation runs on Groq Llama 3.3 70B (~1-2s).
 
-import { Suspense, useMemo, useRef, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { OrbitControls, Stars, Float } from '@react-three/drei'
 import { sendGroq } from '../../api/ai'

@@ -15,12 +15,11 @@
 // only inspect the next 7 points below (the classic Shamos bound), so
 // this is a real implementation, not brute force in a wig.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ExplanationBlock, VisualiserSection, VizPanel,
   ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
   ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
-import { Button } from '../../components/ui'
 
 // ─── Seeded RNG ────────────────────────────────────────────────
 function mulberry32(seed) {

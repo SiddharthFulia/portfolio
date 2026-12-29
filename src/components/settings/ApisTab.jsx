@@ -18,7 +18,7 @@ import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Segmented, Tag } from 'antd'
 import {
   ApiOutlined, ReloadOutlined, DashboardOutlined, WarningOutlined,
-  BarsOutlined, TableOutlined,
+  BarsOutlined,
 } from '@ant-design/icons'
 import { Button } from '../ui'
 import { apiCatalog, apiUsage } from '../../api/ai'

@@ -14,7 +14,7 @@
 // doesn't hold the whole race hostage.
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ConfigProvider, InputNumber, Segmented, Progress } from 'antd'
+import { ConfigProvider, InputNumber, Segmented } from 'antd'
 import { ExplanationBlock, VisualiserSection, VizPanel,
   ControlsPanel, StepControls, useStepEngine, MultiLangCode,
   ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE, svgTone,

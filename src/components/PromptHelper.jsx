@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Modal, Input, Tooltip } from 'antd'
 import { notice } from '../lib/notice'
 import { BulbOutlined, CopyOutlined, CheckOutlined, ReloadOutlined } from '@ant-design/icons'

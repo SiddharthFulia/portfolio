@@ -18,7 +18,7 @@
 //   - One-click multi-format export: GLB, OBJ, STL, PLY + PNG screenshot.
 //   - Fullscreen toggle, camera view chips, stats panel.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BulbOutlined } from '@ant-design/icons'
 import { submitMeshJob, getMeshStatus, uploadSourceImage } from '../../api/ai'
 import notify from '../../utils/notify'

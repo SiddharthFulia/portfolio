@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { Button, Modal } from 'antd'
+import { Modal } from 'antd'
 import { notice } from '../lib/notice'
 import { watchJob } from '../lib/jobWatcher'
 import {
