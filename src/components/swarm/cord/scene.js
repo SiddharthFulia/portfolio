@@ -408,7 +408,7 @@ export function createCord(canvas, { store, hues, kind, intro }) {
   }
 
   function draw(now) {
-    if (!size.w) return;
+    if (!size.w || !box.isConnected) return;   // the page can be left during warmUp()
     const view = store.get();
     const calm = isCalm();
     const dt = Math.min(64, now - (last || now));

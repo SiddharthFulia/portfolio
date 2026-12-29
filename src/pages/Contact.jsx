@@ -379,7 +379,7 @@ const Contact = () => {
         colorText: `rgb(${chan('--ink-1-c')})`,
         colorTextPlaceholder: `rgb(${chan('--ink-3-c')})`,
         borderRadius: 12,
-        fontFamily: 'var(--font-sans)',
+        fontFamily: 'inherit',
         fontSize: 16,                          // 16px inputs — no iOS zoom
       },
       components: {

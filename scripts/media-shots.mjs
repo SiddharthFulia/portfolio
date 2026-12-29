@@ -4,6 +4,7 @@
 //   prep(s)   s = { page, press, fill, next, wait }
 //             press(name, n)   the n-th button with that text or label
 //             fill(label, value, n)   the n-th field under that label
+//             write(text)   into the first large text field
 //             next(n)   n times "Step forward"
 //             freezeWhen(test)   the page stands still once test() is true: the
 //                       same moment of a running animation in both themes
@@ -53,6 +54,10 @@ export const TOPIC_SHOTS = {
 // shots of the home film, so nothing private can end up on a picture.
 const LAB = (id) => ({ url: `/shots/cards/lab/${id}.webm`, poster: `/shots/cards/lab/${id}-800.webp`, posterUrl: `/shots/cards/lab/${id}-800.webp` })
 const FILM = (n) => ({ url: `/shots/hero-frames/frame_${n}.webp`, poster: `/shots/hero-frames/frame_${n}.webp`, posterUrl: `/shots/hero-frames/frame_${n}.webp` })
+// Clips the models of /ai/video made for its showreel.
+const CLIP = (id) => ({ url: `/shots/media/showreel/${id}.webm`, poster: `/shots/media/showreel/${id}.webp` })
+// The graphics card at my desk is switched on, as on most days.
+const DESK = { '/api/ai-video/providers': { status: true, data: { workerOnline: false, workers: { worker: { online: false }, local: { online: true, lastSeenAt: new Date().toISOString(), workerId: 'local' } } } } }
 const day = (n) => new Date(Date.UTC(2026, 11, n, 9)).toISOString()
 const mb = (n) => Math.round(n * 1024 * 1024)
 
@@ -96,12 +101,17 @@ export const PAGE_SHOTS = {
       ] } },
     },
   },
+  'ai-video': { answers: { ...DESK, '/api/ai-video/today': { status: true, data: null } }, prep: async (s) => { await s.press('Use this prompt'); await s.wait(700) } },
+  'ai-video-tab-cinema': { answers: DESK, prep: async (s) => { await s.write('A samurai walks through a misty bamboo forest at dawn and finds an abandoned shrine'); await s.wait(400) } },
+  realism: { answers: DESK, prep: async (s) => { await s.write('A samurai waits in front of the shrine gate. The first light comes through the bamboo.'); await s.wait(400) } },
+  lipsync: { answers: DESK },
+  showreel: { answers: DESK },
   'realism-library': {
     answers: {
       '/api/realism/list': { data: { items: [
-        ['0001', 'The machine room, opening shot', 7.9], ['0025', 'Glass pipes, slow push in', 8.4], ['0050', 'Shards around the chip', 9.1],
-        ['0062', 'Panels come together', 8.8], ['0088', 'Red fog, wide', 7.2], ['0117', 'The wall of screens', 8.1],
-      ].map(([n, title, size], i) => ({ id: n, title, bytes: mb(size), createdAt: day(20 - i), ...FILM(n) })) } },
+        ['samurai-turn', 'He turns around in the mist', 7.9], ['wolves', 'The pack at first light', 8.4], ['neon', 'Rain on the neon street', 9.1],
+        ['surfer', 'Evening on the water', 8.8], ['forest', 'Bamboo after the rain', 7.2], ['samurai-walk', 'Towards the shrine', 8.1],
+      ].map(([id, title, size], i) => ({ id, title, bytes: mb(size), createdAt: day(20 - i), ...CLIP(id) })) } },
     },
   },
 }
@@ -128,6 +138,12 @@ export function hands(page, scope = 'main, #root') {
   return {
     page,
     press,
+    // Into the first large text field.
+    write: (text) => page.evaluate((v) => {
+      const field = document.querySelector('main textarea, #root textarea')
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value').set.call(field, v)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+    }, text),
     wait: (ms) => page.waitForTimeout(ms),
     freezeWhen: (test) => page.evaluate((text) => {
       const reached = new Function(`return (${text})()`)

@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react'
-import { Modal } from 'antd'
 import { notice } from '../lib/notice'
+import { Modal } from 'antd'
 import { bulk } from '../lib/bulk'
-import { DeleteOutlined, CheckOutlined, AppstoreOutlined, ReloadOutlined, CheckSquareOutlined } from '@ant-design/icons'
+import { DeleteOutlined, CheckOutlined, AppstoreOutlined, ReloadOutlined } from '@ant-design/icons'
 import useQueryState from '../hooks/useQueryState'
 import EmptyState from './redesign/studio/EmptyState'
 import CategoryRail from './redesign/ui/CategoryRail'
@@ -23,11 +23,12 @@ const PAGE_SIZE = 24
 //   getId           — (item) => string  (jobId / projectId)
 //   renderCard      — (item, { selectMode, checked, onToggleSelect, onDelete }) => JSX
 //   statuses        — list of status filter chips: [{ v, label, count }]; pass [] to skip
+//   large           — bigger cards, three in a row instead of four
 //   bulkAccent      — Tailwind hue for the sticky bulk toolbar ('emerald'/'fuchsia'/'amber')
 export default function StudioLibrary({
   refreshKey, title, listFn, bulkFn, getId, renderCard,
   statuses = ['completed', 'processing', 'queued', 'failed', 'all'],
-  bulkAccent = 'cyan',
+  bulkAccent = 'cyan', large = false,
 }) {
   // The filter is mirrored to the URL so refresh keeps the user where they were.
   // `sl` (studio library) prefix avoids collisions with parent state.
@@ -60,8 +61,8 @@ export default function StudioLibrary({
 
   const askDelete = (item) => {
     Modal.confirm({
-      title: 'Delete this item?',
-      content: <p className="text-sm text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-medium">⚠ Removes the row + Cloudinary asset. Can't be undone.</p>,
+      title: 'Delete this for good?',
+      content: 'The file goes too. It can not be brought back.',
       okText: 'Delete', okButtonProps: { danger: true }, cancelText: 'Keep', centered: true,
       onOk: async () => {
         const { error: err } = await bulkFn('delete', [getId(item)])
@@ -76,8 +77,8 @@ export default function StudioLibrary({
     const ids = Array.from(selected)
     if (!ids.length) { notice.warning('Select at least one item'); return }
     Modal.confirm({
-      title: `Delete ${ids.length} item${ids.length === 1 ? '' : 's'}?`,
-      content: <p className="text-sm text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] font-medium">⚠ Removes rows + Cloudinary assets. Can't be undone.</p>,
+      title: `Delete ${ids.length} for good?`,
+      content: 'The files go too. They can not be brought back.',
       okText: 'Delete', okButtonProps: { danger: true }, cancelText: 'Cancel', centered: true,
       onOk: async () => {
         setBulkBusy(true)
@@ -102,46 +103,21 @@ export default function StudioLibrary({
 
   return (
     <section className="mt-10">
-      <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
-        <h2 className="text-xs uppercase tracking-wider text-ink-3 flex items-center gap-2">
-          <AppstoreOutlined /> {title || 'Library'}
-          <CountRoll value={feed.total ?? 0} className="text-ink-2" />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h2 className="flex items-baseline gap-3 text-2xl font-semibold tracking-tight text-ink-1">
+          {title || 'Library'}
+          <CountRoll value={feed.total ?? 0} className="text-lg font-normal text-ink-2" />
         </h2>
-        <div className="flex items-center gap-2 flex-wrap">
-          <button onClick={() => refresh()}
-            className="text-[10px] text-ink-3 hover:text-ink-2 px-2 py-1 min-h-[32px] max-md:min-h-[44px] rounded border border-line hover:border-line-strong flex items-center gap-1">
-            <ReloadOutlined /> Refresh
-          </button>
-          <button onClick={() => setSelectMode(s => !s)}
-            className={`flex items-center gap-1 px-3 py-1 min-h-[32px] max-md:min-h-[44px] text-[10px] rounded-full border transition-[background-color,color,border-color] ${
-              selectMode
-                ? 'bg-accent/15 text-accent border-accent/50'
-                : 'bg-surface-1/60 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
-            }`}>
-            <CheckSquareOutlined /> {selectMode ? `Selecting (${selCount})` : 'Select'}
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
           {selectMode && (
             <>
-              <button onClick={selectAll} title="Everything loaded so far"
-                className="mo-from-right px-2 py-1 min-h-[32px] max-md:min-h-[44px] max-md:min-w-[44px] text-[10px] rounded-full bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
-                All
-              </button>
-              <button onClick={clearSelection}
-                className="mo-from-right px-2 py-1 min-h-[32px] max-md:min-h-[44px] max-md:min-w-[44px] text-[10px] rounded-full bg-surface-1/60 text-ink-2 border border-line hover:text-ink-1">
-                Clear
-              </button>
-              {/* Inline Delete — same row as Select. The sticky-bottom version
-                  forced the user to scroll past every card to reach it; this
-                  one is always visible right where they clicked Select. */}
-              {selCount > 0 && (
-                <button onClick={doBulkDelete} disabled={bulkBusy}
-                  title={`Delete ${selCount} selected`}
-                  className="mo-from-right flex items-center gap-1 text-[10px] px-3 py-1 min-h-[32px] max-md:min-h-[44px] rounded-full bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border border-accent-rose/40 font-semibold disabled:opacity-50 transition-colors">
-                  <DeleteOutlined /> Delete {selCount}
-                </button>
-              )}
+              {selCount > 0 && <Button size="large" variant="danger" className="mo-from-right" loading={bulkBusy} onClick={doBulkDelete} icon={<DeleteOutlined />}>Delete {selCount}</Button>}
+              <Button size="large" className="mo-from-right" onClick={selectAll} title="Everything loaded so far">All</Button>
+              <Button size="large" variant="subtle" className="mo-from-right" onClick={clearSelection} disabled={!selCount}>None</Button>
             </>
           )}
+          {!selectMode && <Button size="large" variant="subtle" onClick={() => refresh()} icon={<ReloadOutlined />}>Refresh</Button>}
+          <Button size="large" onClick={() => setSelectMode(s => !s)}>{selectMode ? 'Done' : 'Select'}</Button>
         </div>
       </div>
 
@@ -157,23 +133,20 @@ export default function StudioLibrary({
       )}
 
       {feed.stale && items.length > 0 && (
-        <p role="status" className="mb-3 flex items-center gap-3 flex-wrap text-xs text-ink-2">
-          Couldn't refresh the list: {feed.stale}
-          <Button size="small" className="max-md:!min-h-[44px]" onClick={() => refresh()}>Try again</Button>
+        <p role="status" className="mb-3 flex items-center gap-3 flex-wrap text-[15px] text-ink-1">
+          The list could not be refreshed: {feed.stale}
+          <Button size="large" onClick={() => refresh()}>Try again</Button>
         </p>
       )}
 
       <AutoLoad
-        feed={feed} how="photo" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
-        skeleton={<Bone className="aspect-video w-full !rounded-none" />}
+        feed={feed} how="photo" className={large ? 'grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3' : 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3'}
+        skeleton={large ? <><Bone className="aspect-video w-full !rounded-[22px]" /><Bone className="mt-3 h-4 w-full" /><Bone className="mt-2.5 h-4 w-1/2" /></> : <Bone className="aspect-video w-full !rounded-none" />}
         empty={
           <EmptyState
             icon={<AppstoreOutlined />}
-            title={filter === 'all' || filter === 'completed' ? 'The library is empty — for now' : `Nothing ${filter} right now`}
-            hint={filter === 'failed'
-              ? 'Good news: no failures on record. Jobs that error out land here with their worker transcript.'
-              : 'Kick off a generation above — finished jobs appear here with thumbnails, status and timestamps, and survive refreshes.'}
-            example={filter === 'failed' || filter === 'processing' || filter === 'queued' ? undefined : 'Try: "a slow dolly through a neon market at dusk"'}
+            title={filter === 'all' || filter === 'completed' ? 'Nothing here yet' : `Nothing ${filter}`}
+            hint={filter === 'failed' ? 'Jobs that stop with an error are listed here.' : 'What you make shows up here and stays.'}
           />
         }
       >

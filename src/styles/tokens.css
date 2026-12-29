@@ -424,6 +424,9 @@ html.theme-vt::view-transition-new(root) { z-index: 2147483646; }
 }
 html { overscroll-behavior-x: none; }
 
+/* The browser's own checkboxes, radios and ranges, blue by default. */
+:root, [data-theme] { accent-color: rgb(var(--accent-c)); }
+
 /* OKLCH composites via relative colour syntax — identity transforms of
    the exact same channels, so rendering is pixel-identical; the rgb
    channel tokens above remain the source of truth and the fallback. */

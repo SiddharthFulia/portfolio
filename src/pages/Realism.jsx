@@ -30,27 +30,24 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { notice } from "../lib/notice";
+import { Input } from "antd";
 import {
-  ExperimentOutlined,
-  ThunderboltOutlined,
-  CameraOutlined,
-  BulbOutlined,
-  HighlightOutlined,
-  BgColorsOutlined,
-  PlayCircleOutlined,
-  CloudUploadOutlined,
-  ReloadOutlined,
-  AppstoreOutlined,
-  RocketOutlined,
-  CheckCircleFilled,
-  DownloadOutlined,
+  AppstoreOutlined, CopyOutlined, DownloadOutlined, HighlightOutlined, PictureOutlined, ReloadOutlined, ThunderboltOutlined,
 } from "@ant-design/icons";
 import { useVault } from "../contexts/VaultContext";
 import AmbientBackdrop from "../components/redesign/ui/AmbientBackdrop";
 import { watchJob } from "../lib/jobWatcher";
-import { Button, WorkerPulse, WorkerWait } from "../components/ui";
+import { Bone, Button, Slider, WorkerPulse, WorkerWait } from "../components/ui";
 import saveVideo from "../components/aiVideo/saveVideo";
+import Monitor from "../components/aiVideo/Monitor";
+import LookPreview from "../components/aiVideo/LookPreview";
+import { Choice, Field } from "../components/aiVideo/fields";
+import { JobLog } from "../components/aiVideo/JobParts";
+import { plainLog } from "../components/aiVideo/logText";
+import CategoryRail from "../components/redesign/ui/CategoryRail";
+import { useLenis } from "../components/redesign/motion/SmoothScroll";
 import { Arrive, Result, send } from "../components/redesign/motion";
+import "../styles/video-studio.css";
 
 const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 
@@ -64,10 +61,10 @@ const BE_URL = import.meta.env.VITE_BE_URL || "http://localhost:4001";
 // user's pick of Hunyuan / Wan-I2V / LTX actually lands on the model
 // they selected.
 const MODELS = [
-  { key: "wan-2.1-i2v", label: "Wan 2.1 I2V",   note: "14B · best motion fidelity",     duration: 5, provider: "local" },
-  { key: "wan-2.2",     label: "Wan 2.2",       note: "5B · faster · text + image",     duration: 5, provider: "local" },
-  { key: "hunyuan",     label: "Hunyuan",       note: "Tencent DiT · most cinematic",   duration: 5, provider: "local" },
-  { key: "ltx-video",   label: "LTX I2V",       note: "2B distilled · fastest preview", duration: 5, provider: "local" },
+  { key: "wan-2.1-i2v", label: "Wan 2.1 I2V",   note: "14B, the most natural motion",  duration: 5, provider: "local" },
+  { key: "wan-2.2",     label: "Wan 2.2",       note: "5B, faster, text or picture",  duration: 5, provider: "local" },
+  { key: "hunyuan",     label: "Hunyuan",       note: "The most cinematic",            duration: 5, provider: "local" },
+  { key: "ltx-video",   label: "LTX I2V",       note: "2B, the quickest preview",      duration: 5, provider: "local" },
 ];
 
 function vaultHeaders() {
@@ -77,12 +74,25 @@ function vaultHeaders() {
   } catch { return {}; }
 }
 
-const fmtTime = (s) => {
-  if (!Number.isFinite(s)) return "—";
-  const m = Math.floor(s / 60);
-  const r = Math.floor(s % 60);
-  return `${m}:${String(r).padStart(2, "0")}`;
+// The picture the looks are shown on until the visitor brings one.
+const STILL = "/media/showreel/still-samurai.webp";
+
+// The camera's dials: a group of presets each, named the way people say it.
+const DIALS = [
+  { key: "lens", label: "Lens" },
+  { key: "lighting", label: "Light" },
+  { key: "tone", label: "Colour" },
+  { key: "grain", label: "Film" },
+  { key: "motion", label: "Camera move" },
+];
+const NAMES = {
+  "35mm-anamorphic": "35 mm anamorphic", "50mm-prime": "50 mm", "85mm-portrait": "85 mm portrait", "wide-24mm": "24 mm wide", macro: "Macro",
+  "golden-hour": "Golden hour", "overcast-natural": "Overcast", "practical-night": "Street lamps", "studio-key-fill": "Studio", volumetric: "Sunbeams", "neon-noir": "Neon noir",
+  clean: "Digital, clean", "kodak-vision3": "Kodak Vision3", "super-16": "Super 16", "super-8": "Super 8",
+  natural: "Natural", "warm-teal": "Teal and orange", desaturated: "Muted", bleach: "Bleach bypass",
+  subtle: "Handheld", "slow-push": "Slow push in", orbit: "Orbit", static: "Tripod",
 };
+const plainLabel = (text) => text.replace(/ · /g, ", ");
 
 export default function Realism() {
   const navigate = useNavigate();
@@ -99,6 +109,8 @@ export default function Realism() {
   const [model, setModel]       = useState("wan-2.1-i2v");
   const [resolution, setResolution] = useState("720p");
   const [steps, setSteps]       = useState(14);
+  const [dial, setDial]         = useState("lens");
+  const [missing, setMissing]   = useState(false);
   const [enrichResult, setEnrichResult] = useState(null);
   const [enriching, setEnriching]       = useState(false);
   const [heroFile, setHeroFile]         = useState(null);
@@ -114,6 +126,7 @@ export default function Realism() {
   const pollRef = useRef(null);
   const resultRef = useRef(null);
   const promptRef = useRef(null);
+  const lenis = useLenis();
 
   // localStorage key for the realism job history. Reading job IDs
   // from here is what powers the Realism library page.
@@ -160,7 +173,7 @@ export default function Realism() {
               if (top.saved) setStatus({ state: "completed", videoUrl: url, progressMessage: "Saved to library." });
               else saveToLibrary(top.jobId, url); // it finished while this tab was closed
             } else if (row.status === "failed") {
-              setStatus({ state: "failed", progressMessage: row.error || "Worker reported failure" });
+              setStatus({ state: "failed", progressMessage: row.error || "The worker gave no reason" });
             } else {
               setStatus({ state: row.status || "processing", progressMessage: row.progressMessage || "Picked up where you left off." });
               beginPoll(top.jobId);
@@ -192,8 +205,13 @@ export default function Realism() {
     takeHero(f);
   };
 
+  const askForPrompt = () => {
+    setMissing(true);
+    promptRef.current?.focus();
+  };
+
   const onEnrich = async () => {
-    if (!base.trim()) { notice.warning("Type a base prompt first"); return; }
+    if (!base.trim()) { askForPrompt(); return; }
     setEnriching(true);
     try {
       const res = await fetch(`${BE_URL}/api/realism/enrich-prompt`, {
@@ -229,7 +247,7 @@ export default function Realism() {
       body: JSON.stringify({ dataUrl }),
     });
     const body = await res.json();
-    if (!res.ok) throw new Error(body?.message || "Hero upload failed");
+    if (!res.ok) throw new Error(body?.message || "The picture could not be uploaded");
     // postUploadSourceImage returns { url, publicId, bytes, width, height, format }
     // wrapped in the standard `{ status, data }` envelope.
     return body?.data?.url || body?.url || "";
@@ -242,18 +260,23 @@ export default function Realism() {
     const finalPrompt = (variant === "raw")
       ? base.trim()
       : (enrichResult?.enriched?.trim() || base.trim());
-    if (!finalPrompt) { notice.warning("Type a prompt first"); return; }
+    if (!finalPrompt) { askForPrompt(); return; }
     if (!isUnlocked && !heroFile) {
       // not a hard block — many AI Video generations are open lane
     }
     setSubmitting(true);
-    setStatus({ state: "queued", progressMessage: "Preparing…" });
-    // the button sits far below the result panel
-    requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    setStatus({ state: "queued", progressMessage: "Preparing" });
+    // on a phone the button sits below the picture
+    requestAnimationFrame(() => {
+      const el = resultRef.current;
+      if (!el || el.getBoundingClientRect().top > 0) return;
+      if (lenis) lenis.scrollTo(el, { offset: -130 });
+      else el.scrollIntoView();
+    });
     try {
       let imageUrl = "";
       if (heroFile) {
-        setStatus({ state: "uploading", progressMessage: "Uploading hero frame…" });
+        setStatus({ state: "uploading", progressMessage: "Uploading your picture" });
         imageUrl = await uploadHero();
       }
       const m = MODELS.find((x) => x.key === model) || MODELS[0];
@@ -281,9 +304,9 @@ export default function Realism() {
       const data = await res.json();
       if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
       const newJobId = data?.data?.jobId || data?.data?.videoId;
-      if (!newJobId) throw new Error("BE didn't return a jobId");
+      if (!newJobId) throw new Error("The server gave no job number");
       setJobId(newJobId);
-      setStatus({ state: "processing", progressMessage: "Worker accepted the job — generating…" });
+      setStatus({ state: "processing", progressMessage: "The job is in line" });
       setLogs([]);
       pushHistory({
         jobId:       newJobId,
@@ -324,7 +347,7 @@ export default function Realism() {
       if (!body?.status) return show(`Not saved to the library: ${body?.message || "server error"}. Download it to keep it.`);
       pushHistory({ ...meta, jobId: id, saved: true });
       show("Saved to library.");
-    }).catch(() => show("Not saved to the library — can't reach the server. Download it to keep it."));
+    }).catch(() => show("Not saved to the library: can't reach the server. Download it to keep it."));
   };
 
   const beginPoll = (id) => {
@@ -353,7 +376,7 @@ export default function Realism() {
           saveToLibrary(id, finalUrl);
         } else if (row?.status === "failed") {
           pollRef.current = null;
-          setStatus({ state: "failed", progressMessage: row.error || "Worker reported failure" });
+          setStatus({ state: "failed", progressMessage: row.error || "The worker gave no reason" });
         } else {
           setStatus((prev) => ({
             ...(prev || {}),
@@ -379,411 +402,211 @@ export default function Realism() {
     setJobId(null); setStatus(null); setLogs([]);
   };
 
+  const set = { lens: setLens, lighting: setLighting, grain: setGrain, tone: setTone, motion: setMotion };
+  const look = { lens, lighting, grain, tone, motion };
+  const picture = heroPreview || STILL;
+  const chosen = presets?.[dial]?.find((e) => e.key === look[dial]);
+  const running = status && status.state !== "completed" && status.state !== "failed";
+  const film = status?.state === "completed" && status.videoUrl;
+
+  // Back to the preview, with the prompt and the look kept.
+  const clearStage = () => {
+    try { if (jobId) localStorage.setItem(CLOSED_KEY, jobId); } catch {}
+    setJobId(null); setStatus(null); setLogs([]);
+  };
+  const dropHero = () => {
+    setHeroFile(null); setHeroPreview("");
+    if (heroUrlRef.current) URL.revokeObjectURL(heroUrlRef.current);
+    heroUrlRef.current = null;
+  };
+
   return (
-    <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-16 px-4 sm:px-6 overflow-hidden">
+    <>
+    <div className="relative min-h-screen w-full bg-bg text-ink-1 page-top pb-24 px-4 sm:px-6 overflow-x-clip">
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
 
-      <div className="relative z-10 max-w-6xl mx-auto">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-3 mb-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-[0.18em] px-2 py-0.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">
-                <span className="w-1 h-1 rounded-full bg-accent-rose motion-safe:animate-pulse" />
-                Experimental · doesn’t touch AI Video
-              </span>
-              <WorkerPulse pill />
-            </div>
-            <h1 className="font-semibold tracking-tight text-3xl sm:text-4xl md:text-5xl text-ink-1">
-              Seedance-grade <span className="serif-accent text-grad">realism</span>
+      <div className="relative z-10 max-w-7xl mx-auto">
+        <header className="mb-8 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+          <div className="min-w-0">
+            <h1 className="text-[clamp(2.75rem,6.2vw,5rem)] font-semibold leading-[0.98] tracking-tight text-ink-1">
+              Look <span className="serif-accent text-grad">filmed</span>
             </h1>
-            <p className="mt-2 text-sm text-ink-2 max-w-3xl">
-              The reason Seedance looks insane isn’t the model — it’s the pipeline.
-              This lab enforces it: a richly enriched cinematic prompt + an optional
-              hero frame + image-to-video over text-to-video. Open-source video that
-              actually looks shot, not generated.
+            <p className="mt-3 max-w-[52ch] text-[17px] leading-relaxed text-ink-2">
+              Say what happens, then choose the lens, the light and the film. The rewrite puts them into the prompt.
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => navigate("/ai/video/realism/library")}
-              className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-xl bg-accent-rose hover:opacity-90 text-gray-950 text-sm font-semibold transition-colors"
-            >
-              <AppstoreOutlined /> Realism library
-            </button>
-            <button
-              onClick={() => navigate("/ai/video")}
-              title="Production AI Video library"
-              className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] rounded-xl border border-line-strong bg-ink-1/[0.04] hover:bg-ink-1/[0.08] text-ink-1 text-xs transition-colors"
-            >
-              AI Video
-            </button>
+          <div className="flex flex-wrap items-center gap-4">
+            <WorkerPulse />
+            <Button size="large" icon={<AppstoreOutlined />} onClick={() => navigate("/ai/video/realism/library")}>My renders</Button>
           </div>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-          {/* Left — prompt + enrich + result */}
-          <div className="lg:col-span-3 space-y-5">
-            {/* Base prompt */}
-            <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <ExperimentOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
-                <p className="text-sm font-semibold text-ink-1">Base prompt</p>
-                <span className="ml-auto text-[11px] text-ink-3">Plain English. We layer the cinematic stack for you.</span>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-8">
+          {/* The picture with the chosen look, then the render in its place */}
+          <div ref={resultRef} className="min-w-0 scroll-mt-32">
+            <Monitor aspect="16:9" stage={16 / 9} marks={!film}
+              left={film ? status.progressMessage : running ? "Your render" : heroPreview ? "Your picture, roughly graded" : "A still, roughly graded"}
+              right={film ? null : `5 s, ${resolution}`}
+              media={film
+                ? <Result on={status.videoUrl} how="letterbox"><video src={status.videoUrl} controls autoPlay muted loop playsInline /></Result>
+                : <LookPreview live src={picture} look={look} alt="" />}>
+              {running && (
+                <div className="mon-over mon-dim text-center" role="status">
+                  <div className="w-full max-w-md space-y-3">
+                    {jobId && <WorkerWait working={status.state === "processing"} sign={`${logs.length}${status.progressMessage}`} />}
+                    <p className="text-[15px] leading-relaxed text-ink-1">{plainLog(status.progressMessage)}</p>
+                  </div>
+                </div>
+              )}
+              {status?.state === "failed" && (
+                <div className="mon-over mon-dim text-center" role="alert">
+                  <div className="max-w-md">
+                    <p className="text-xl font-semibold text-ink-1">That did not work</p>
+                    <p className="mt-2 line-clamp-4 text-[15px] leading-relaxed text-ink-1 break-words">{status.progressMessage}</p>
+                    <Button size="large" className="mt-4" onClick={clearStage}>Back to the preview</Button>
+                  </div>
+                </div>
+              )}
+            </Monitor>
+            {(film || jobId) && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {film && <Button variant="primary" size="large" icon={<DownloadOutlined />} onClick={() => saveVideo(status.videoUrl, `${jobId || "realism"}.mp4`).catch((e) => notice.error(e.message))}>Save MP4</Button>}
+                {jobId && <Button size="large" onClick={() => navigate(`/ai/video/realism/job/${jobId}`)}>Job page</Button>}
+                {film && <Button size="large" onClick={clearStage}>Another shot</Button>}
               </div>
-              <textarea
-                ref={promptRef}
-                rows={8}
-                value={base}
-                onChange={(e) => setBase(e.target.value.slice(0, 5000))}
-                placeholder="A young woman pauses on a wet city street at night, neon signs reflecting off the puddles. She glances at her phone, then over her shoulder."
-                className="w-full bg-ink-1/[0.03] ring-1 ring-line focus:ring-accent-rose/40 outline-none rounded-lg px-3 py-2 text-sm text-ink-1 placeholder:text-ink-3 leading-relaxed resize-y min-h-[120px]"
-              />
-              <div className="mt-3 flex items-center gap-2 flex-wrap">
-                <button
-                  onClick={onEnrich}
-                  disabled={enriching || !base.trim()}
-                  className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 rounded-lg bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-gray-950 text-sm font-bold transition-colors"
-                >
-                  {enriching ? <ReloadOutlined spin /> : <ThunderboltOutlined />}
-                  {enriching ? "Enriching…" : "Enrich for realism"}
-                </button>
-                <span className="text-[11px] text-ink-3">
-                  Groq llama-3.3-70b · rewrite scales with input length
-                </span>
-                <span className={`ml-auto text-[10px] font-mono ${base.length >= 4800 ? 'text-accent' : 'text-ink-3'}`}>
-                  {base.length.toLocaleString()} / 5,000 chars
-                </span>
+            )}
+          </div>
+
+          <section aria-label="Your shot" className="vs-panel min-w-0 lg:self-start">
+            <div className="vs-part vs-write">
+              <Input.TextArea ref={promptRef} value={base} aria-label="Describe your shot"
+                onChange={(e) => { setBase(e.target.value.slice(0, 5000)); setMissing(false); }}
+                placeholder="A young woman pauses on a wet city street at night. She looks at her phone, then over her shoulder."
+                className="vs-prompt" variant="borderless" autoSize={{ minRows: enrichResult ? 3 : 5, maxRows: 10 }} />
+              <div className="mt-3 flex items-center justify-between gap-4 text-sm">
+                <p role="status" className="font-semibold text-accent">{missing && "First write what should happen."}</p>
+                <span className="shrink-0 tabular-nums text-ink-2">{base.length.toLocaleString()} / 5,000</span>
               </div>
             </div>
 
-            {/* Enriched output */}
             {enrichResult && (
-              <Result on={enrichResult.enriched} how="lines">
-              <div className="mo-unfold rounded-2xl ring-1 ring-accent-rose/30 bg-gradient-to-br from-accent-rose/5 to-accent/5 p-5">
-                <div className="flex items-center gap-2 mb-2">
-                  <CheckCircleFilled className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
-                  <p className="text-sm font-semibold text-ink-1">Cinematic rewrite</p>
-                  <button
-                    onClick={() => navigator.clipboard.writeText(enrichResult.enriched).then(() => notice.success("Copied"), () => notice.error("Copy was blocked by the browser"))}
-                    className="ml-auto min-h-[44px] px-2 text-[11px] text-ink-2 hover:text-ink-1"
-                  >
+              <div className="vs-part mo-unfold">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold text-ink-1">The rewrite</h2>
+                  <Button size="large" variant="subtle" icon={<CopyOutlined />}
+                    onClick={() => navigator.clipboard.writeText(enrichResult.enriched).then(() => notice.success("Copied"), () => notice.error("Copy was blocked by the browser"))}>
                     Copy
-                  </button>
+                  </Button>
                 </div>
-                <p className="text-[12px] text-ink-2 leading-relaxed whitespace-pre-wrap">
-                  {enrichResult.enriched}
-                </p>
-                {enrichResult.negative && (
-                  <div className="mt-3 pt-3 border-t border-line">
-                    <p className="text-[10px] uppercase tracking-[0.22em] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-1">Negative</p>
-                    <p className="text-[11px] text-ink-2">{enrichResult.negative}</p>
+                <Result on={enrichResult.enriched} how="lines">
+                  <div className="max-h-72 overflow-y-auto pr-2 lg:max-h-44" data-lenis-prevent tabIndex={0} role="group" aria-label="The rewritten prompt">
+                    <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink-1">{enrichResult.enriched}</p>
+                    {enrichResult.negative && <p className="mt-4 text-[15px] leading-relaxed text-ink-2"><b className="font-semibold text-ink-1">Kept out: </b>{enrichResult.negative}</p>}
+                    {enrichResult.breakdown && (
+                      <dl className="mt-4 space-y-2 text-[15px] leading-relaxed">
+                        {Object.entries(enrichResult.breakdown).map(([k, v]) => (
+                          <div key={k} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3">
+                            <dt className="font-semibold capitalize text-ink-1">{k}</dt>
+                            <dd className="text-ink-2">{String(v)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
                   </div>
-                )}
-                {enrichResult.breakdown && (
-                  <div className="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-2 text-[10px]">
-                    {Object.entries(enrichResult.breakdown).map(([k, v]) => (
-                      <div key={k} className="rounded-lg px-2 py-1.5 ring-1 ring-line bg-ink-1/[0.02]">
-                        <p className="font-mono uppercase tracking-[0.18em] text-ink-3">{k}</p>
-                        <p className="text-ink-2 mt-0.5 truncate" title={v}>{v}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-              </Result>
-            )}
-
-            {/* Result */}
-            {status && (
-              <div ref={resultRef} className="mo-unfold rounded-2xl ring-1 ring-line bg-bg overflow-hidden">
-                {status.state === "completed" && status.videoUrl ? (
-                  <>
-                    <Result on={status.videoUrl} how="letterbox"><video src={status.videoUrl} controls autoPlay muted loop playsInline className="w-full aspect-video bg-bg" /></Result>
-                    <div className="flex flex-wrap items-center gap-2 px-4 py-3">
-                      <p className="flex-1 min-w-[160px] text-xs text-ink-2">{status.progressMessage}</p>
-                      <Button size="large" icon={<DownloadOutlined />} onClick={() => saveVideo(status.videoUrl, `${jobId || "realism"}.mp4`).catch((e) => notice.error(e.message))}>Save MP4</Button>
-                      {jobId && <Button size="large" onClick={() => navigate(`/ai/video/realism/job/${jobId}`)}>Job page</Button>}
-                    </div>
-                  </>
-                ) : (
-                  <div className="aspect-video bg-bg grid place-items-center text-center px-4">
-                    <div>
-                      {status.state === "failed" || !jobId ? (
-                        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-accent-rose/10 ring-1 ring-accent-rose/30 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] text-[11px] mb-3 font-mono uppercase tracking-[0.2em]">
-                          {status.state}
-                        </div>
-                      ) : (
-                        <WorkerWait className="mb-3" working={status.state === "processing"} sign={`${logs.length}${status.progressMessage}`} />
-                      )}
-                      <p className="text-sm text-ink-2">{status.progressMessage}</p>
-                      {status.state !== "failed" && jobId && (
-                        <button
-                          onClick={() => navigate(`/ai/video/realism/job/${jobId}`)}
-                          className="mt-2 min-h-[44px] text-[11px] text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] hover:text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] underline"
-                        >
-                          Open full job page ·   {jobId.slice(0, 12)}…
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )}
+                </Result>
               </div>
             )}
 
-            {/* Live log strip */}
-            {jobId && logs.length > 0 && (
-              <div className="rounded-2xl ring-1 ring-line bg-bg/40 backdrop-blur p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <div className="w-1.5 h-1.5 rounded-full bg-accent-rose motion-safe:animate-pulse" />
-                  <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-ink-2">
-                    Live · worker
-                  </p>
-                  {jobId && (
-                    <button
-                      onClick={() => navigate(`/ai/video/realism/job/${jobId}`)}
-                      className="ml-auto text-[10px] font-mono uppercase tracking-[0.18em] text-ink-3 hover:text-ink-1"
-                    >
-                      open full →
-                    </button>
-                  )}
-                </div>
-                <div className="space-y-1 max-h-[220px] overflow-y-auto pr-1 text-[11px] font-mono leading-snug">
-                  {logs.slice(-14).map((line, i) => {
-                    const msg = typeof line === "string" ? line : (line?.msg ?? line?.message ?? String(line));
-                    const ts  = typeof line === "object" && line?.ts ? new Date(line.ts) : null;
-                    const isErr = /error|failed|exception/i.test(msg);
-                    return (
-                      <div key={i} className={`flex gap-2 ${i === Math.min(14, logs.length) - 1 ? "mo-rise" : ""} ${isErr ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-2"}`}>
-                        {ts && (
-                          <span className="text-ink-3 shrink-0">
-                            {ts.toLocaleTimeString([], { hour12: false }).slice(3)}
-                          </span>
-                        )}
-                        <span className="break-all">{msg}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Right — controls */}
-          <div className="lg:col-span-2 space-y-5">
-            <PresetCard
-              icon={<CameraOutlined />} title="Lens"
-              rows={5} entries={presets?.lens || []} failed={presetsFailed} onRetry={loadPresets} value={lens} onPick={setLens} into={promptRef}
-            />
-            <PresetCard
-              icon={<BulbOutlined />} title="Lighting"
-              rows={6} entries={presets?.lighting || []} failed={presetsFailed} onRetry={loadPresets} value={lighting} onPick={setLighting} into={promptRef}
-            />
-            <PresetCard
-              icon={<HighlightOutlined />} title="Grain"
-              entries={presets?.grain || []} failed={presetsFailed} onRetry={loadPresets} value={grain} onPick={setGrain} into={promptRef}
-            />
-            <PresetCard
-              icon={<BgColorsOutlined />} title="Color grade"
-              entries={presets?.tone || []} failed={presetsFailed} onRetry={loadPresets} value={tone} onPick={setTone} into={promptRef}
-            />
-            <PresetCard
-              icon={<PlayCircleOutlined />} title="Motion"
-              entries={presets?.motion || []} failed={presetsFailed} onRetry={loadPresets} value={motion} onPick={setMotion} into={promptRef}
-            />
-
-            {/* Hero frame */}
-            <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <CloudUploadOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
-                <p className="text-sm font-semibold text-ink-1">Hero frame · I2V anchor</p>
-                {heroFile && (
-                  <button
-                    onClick={() => { setHeroFile(null); setHeroPreview(""); if (heroUrlRef.current) URL.revokeObjectURL(heroUrlRef.current); heroUrlRef.current = null; }}
-                    className="ml-auto min-h-[44px] px-2 text-[11px] text-ink-2 hover:text-ink-1"
-                  >Remove</button>
-                )}
-              </div>
-              <p className="text-[11px] text-ink-3 mb-3">
-                The biggest realism win. Start from a curated frame (Flux Dev,
-                Photoshop, a real photo) — I2V then animates it instead of
-                inventing every pixel from text.
-              </p>
-              {heroPreview ? (
-                <Result on={heroPreview} how="focus"><img src={heroPreview} alt="Hero" className="w-full rounded-lg ring-1 ring-line" /></Result>
+            <div className="vs-part space-y-2.5">
+              {enrichResult?.enriched ? (
+                <>
+                  <Button variant="primary" className="vs-go w-full" loading={submitting} icon={<ThunderboltOutlined />} onClick={() => onSubmit("enriched")}>Generate the rewrite</Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="large" className="flex-1" disabled={submitting} onClick={() => onSubmit("raw")}>Generate as written</Button>
+                    <Button size="large" className="flex-1" loading={enriching} onClick={onEnrich}>Rewrite again</Button>
+                  </div>
+                </>
               ) : (
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => { e.preventDefault(); takeHero(e.dataTransfer.files?.[0]); }}
-                  className="w-full px-3 py-6 rounded-lg border border-dashed border-line-strong hover:border-accent-rose/60 text-xs text-ink-2 hover:text-ink-1 text-center"
-                >
-                  Drop a hero image, or click to pick · PNG / JPG
-                </button>
+                <>
+                  <Button variant="primary" className="vs-go w-full" loading={enriching} icon={<HighlightOutlined />} onClick={onEnrich}>
+                    {enriching ? "Rewriting" : "Rewrite with this look"}
+                  </Button>
+                  <Button className="vs-go w-full" loading={submitting} onClick={() => onSubmit("raw")}>Generate as written</Button>
+                </>
               )}
-              <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onPickHero} />
+              <Button size="large" variant="subtle" className="w-full" onClick={reset}>Start over</Button>
             </div>
+          </section>
 
-            {/* Model */}
-            <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <RocketOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
-                <p className="text-sm font-semibold text-ink-1">Animator</p>
-              </div>
-              <div data-mo-tabs="frame" className="space-y-1.5">
-                {MODELS.map((m) => {
-                  const active = model === m.key;
-                  return (
-                    <button
-                      key={m.key}
-                      aria-pressed={active}
-                      onClick={() => setModel(m.key)}
-                      className={`w-full text-left px-3 py-2 rounded-lg ring-1 transition-colors ${
-                        active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"
-                      }`}
-                    >
-                      <p className={`text-xs font-semibold ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-1"}`}>{m.label}</p>
-                      <p className="text-[10px] text-ink-3">{m.note} · {fmtTime(m.duration)}</p>
+          {/* The dials of the camera */}
+          <section aria-label="The look" className="min-w-0 lg:col-span-2">
+            <CategoryRail kind="tabs" marks={false} label="The look" value={dial} onChange={setDial} options={DIALS} panelId="look-tiles" />
+            <div id="look-tiles" role="tabpanel" aria-label={DIALS.find((d) => d.key === dial).label} className="mt-4 lg:min-h-[124px]">
+              {presets?.[dial] ? (
+                <Arrive how="row" watch={dial}>
+                <div data-mo-tabs="frame" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+                  {presets[dial].map((e) => (
+                    <button key={e.key} type="button" aria-pressed={look[dial] === e.key} title={plainLabel(e.label)} className="look-tile"
+                      onClick={(ev) => { if (look[dial] !== e.key) send(ev.currentTarget, promptRef.current?.resizableTextArea?.textArea, { nudge: false }); set[dial](e.key); }}>
+                      <LookPreview live={dial === "motion"} src={picture} look={{ [dial]: e.key }} />
+                      <span>{NAMES[e.key] || e.key.replace(/-/g, " ")}</span>
                     </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Resolution */}
-            <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <ExperimentOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
-                <p className="text-sm font-semibold text-ink-1">Resolution</p>
-              </div>
-              <div data-mo-tabs="frame" className="grid grid-cols-3 gap-2">
-                {[
-                  { key: "480p",  label: "480p",  note: "Fast" },
-                  { key: "720p",  label: "720p",  note: "Default" },
-                  { key: "1080p", label: "1080p", note: "Heavy" },
-                ].map((r) => {
-                  const active = resolution === r.key;
-                  return (
-                    <button key={r.key} aria-pressed={active} onClick={() => setResolution(r.key)}
-                      className={`px-3 py-2 rounded-lg text-center transition-[box-shadow,background-color] ring-1 ${active ? "ring-accent-rose bg-accent-rose/15" : "ring-line bg-ink-1/[0.02] hover:bg-ink-1/[0.05]"}`}>
-                      <p className={`text-xs font-mono ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-1"}`}>{r.label}</p>
-                      <p className="text-[10px] text-ink-3">{r.note}</p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Iterations (steps) */}
-            <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-5">
-              <div className="flex items-center gap-2 mb-2">
-                <ThunderboltOutlined className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" />
-                <p className="text-sm font-semibold text-ink-1">Iterations</p>
-                <span className="ml-auto text-[11px] text-ink-2 font-mono">{steps} steps</span>
-              </div>
-              <input
-                type="range" min={4} max={60} step={1} value={steps}
-                onChange={(e) => setSteps(parseInt(e.target.value, 10))}
-                className="w-full accent-accent-rose"
-              />
-              <div className="flex items-center justify-between text-[10px] text-ink-3 font-mono mt-1">
-                <span>4 · preview</span>
-                <span>14 · default</span>
-                <span>60 · max</span>
-              </div>
-              <p className="text-[11px] text-ink-3 mt-2">
-                More steps = more sampling passes = cleaner motion + detail, longer
-                render time. {steps >= 30 ? "≈ slow (1-3 min)" : steps >= 18 ? "≈ medium" : "≈ fast"}.
-              </p>
-            </div>
-
-            {/* Submit — two buttons when both raw + enriched are
-                available so you can A/B them without losing the
-                rewrite. Only one button (raw) when there's no
-                enrichment yet. */}
-            <div className="rounded-2xl ring-1 ring-accent-rose/30 bg-gradient-to-br from-accent-rose/10 to-accent/5 p-5">
-              <p className="text-[10px] uppercase tracking-[0.18em] font-mono text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] mb-2">Generate</p>
-              <p className="text-xs text-ink-2 mb-4">
-                Submits to the same /api/ai-video/generate worker the main AI Video
-                page uses. {enrichResult?.enriched
-                  ? "Try both — raw is faster to test, enriched usually looks more cinematic."
-                  : "Ship your prompt as-is, or click Enrich first for the cinematic rewrite."}
-              </p>
-
-              {/* Enriched submit (only when enrichment exists) */}
-              {enrichResult?.enriched && (
-                <button
-                  onClick={() => onSubmit("enriched")}
-                  disabled={submitting}
-                  className="mo-unfold w-full inline-flex min-h-[44px] items-center justify-center gap-2 px-5 py-3 rounded-xl bg-accent-rose hover:opacity-90 disabled:bg-surface-2 disabled:text-ink-3 text-gray-950 font-bold text-sm transition-colors"
-                >
-                  {submitting ? <ReloadOutlined spin /> : <RocketOutlined />}
-                  Generate · enriched rewrite
-                </button>
+                  ))}
+                </div>
+                </Arrive>
+              ) : presetsFailed ? (
+                <div className="vs-panel vs-part flex flex-wrap items-center justify-between gap-4">
+                  <p className="text-[15px] text-ink-1">The looks could not be loaded. The ones you see here still count.</p>
+                  <Button size="large" onClick={loadPresets} icon={<ReloadOutlined />}>Try again</Button>
+                </div>
+              ) : (
+                <Bone className="h-[218px] w-full rounded-[18px] lg:h-[124px]" />
               )}
+            </div>
+            <p className="mt-3 min-h-[1.5rem] text-[15px] leading-relaxed text-ink-2">{chosen && `In the prompt: ${plainLabel(chosen.label)}.`}</p>
+          </section>
+        </div>
 
-              {/* Raw submit — always available when base is non-empty */}
-              <button
-                onClick={() => onSubmit("raw")}
-                disabled={submitting || !base.trim()}
-                className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-sm transition-colors disabled:bg-surface-2 disabled:text-ink-3
-                  ${enrichResult?.enriched
-                    ? "mt-2 border border-accent-rose/40 bg-accent-rose/10 hover:bg-accent-rose/20 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]"
-                    : "bg-accent-rose hover:opacity-90 text-gray-950"
-                  }`}
-              >
-                {submitting ? <ReloadOutlined spin /> : <RocketOutlined />}
-                Generate · raw prompt
-              </button>
+        <section aria-label="Settings" className="vs-panel mt-6 grid lg:mt-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="vs-part" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); takeHero(e.dataTransfer.files?.[0]); }}>
+            <h2 className="text-xl font-semibold text-ink-1">Start from a picture</h2>
+            <p className="mt-1.5 max-w-[46ch] text-[15px] leading-relaxed text-ink-2">
+              The biggest step towards a real look. The model moves your picture instead of inventing every pixel.
+            </p>
+            {heroPreview ? (
+              <div className="mt-5 flex items-center gap-4">
+                <Result on={heroPreview} how="focus"><img src={heroPreview} alt="The picture your shot starts from" className="h-24 w-40 rounded-2xl object-cover" /></Result>
+                <Button size="large" onClick={dropHero}>Remove</Button>
+              </div>
+            ) : (
+              <Button size="large" className="mt-5" icon={<PictureOutlined />} onClick={() => fileInputRef.current?.click()}>Choose or drop a picture</Button>
+            )}
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" aria-label="Picture file" onChange={onPickHero} />
+          </div>
 
-              <button
-                onClick={reset}
-                className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] rounded-xl border border-line-strong text-ink-2 hover:text-ink-1 hover:bg-ink-1/[0.04] text-xs"
-              >
-                Start over
-              </button>
+          <div className="vs-part space-y-6 border-t border-line lg:!border-l lg:!border-t-0">
+            <Field group label="Model">
+              <div data-mo-tabs="frame" role="group" aria-label="Model" className="grid gap-2.5 sm:grid-cols-2">
+                {MODELS.map((m) => (
+                  <button key={m.key} type="button" aria-pressed={model === m.key} onClick={() => setModel(m.key)} className="vs-pick">
+                    <span className="text-[15px] font-semibold text-ink-1">{m.label}</span>
+                    <span className="mt-0.5 text-sm leading-snug text-ink-2">{m.note}</span>
+                  </button>
+                ))}
+              </div>
+            </Field>
+            <div className="grid gap-6 sm:grid-cols-2">
+              <Field group label="Resolution"><Choice label="Resolution" options={["480p", "720p", "1080p"]} value={resolution} onChange={setResolution} /></Field>
+              <Field group label={`${steps} steps`} note={steps >= 30 ? "1 to 3 minutes" : steps >= 18 ? "Medium" : "Fast"}>
+                <Slider min={4} max={60} value={steps} onChange={setSteps} ariaLabelForHandle="Steps" />
+              </Field>
             </div>
           </div>
-        </div>
-      </div>
-    </div>
-  );
-}
+        </section>
 
-function PresetCard({ rows = 4, icon, title, entries, value, onPick, into, failed, onRetry }) {
-  return (
-    <div className="rounded-2xl ring-1 ring-line bg-ink-1/[0.03] p-4">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]">{icon}</span>
-        <p className="text-xs font-semibold text-ink-1">{title}</p>
+        {jobId && logs.length > 0 && <div className="mt-8"><JobLog logs={logs} live={!!running} /></div>}
       </div>
-      {/* room for every option, so the column doesn't jump when they arrive */}
-      <Arrive how="row" watch={entries.length}>
-      <div data-mo-tabs="frame" className="space-y-1" style={{ minHeight: rows * 51.5 }}>
-        {entries.length === 0 ? (
-          failed ? (
-            <Button size="large" onClick={onRetry} icon={<ReloadOutlined />}>Couldn’t load — retry</Button>
-          ) : (
-            <p className="text-[11px] text-ink-3">Loading…</p>
-          )
-        ) : entries.map((e) => {
-          const active = value === e.key;
-          return (
-            <button
-              key={e.key}
-              aria-pressed={active}
-              // The choice becomes part of the prompt.
-              onClick={(ev) => { onPick(e.key); if (!active) send(ev.currentTarget, into.current, { nudge: false }); }}
-              className={`w-full text-left px-2.5 py-1.5 rounded-md ring-1 transition-colors ${
-                active ? "ring-accent-rose bg-accent-rose/15" : "ring-transparent hover:bg-ink-1/[0.04]"
-              }`}
-            >
-              <p className={`text-[11px] font-mono ${active ? "text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))]" : "text-ink-2"}`}>{e.key}</p>
-              <p className="text-[10px] text-ink-3 leading-snug">{e.label}</p>
-            </button>
-          );
-        })}
-      </div>
-      </Arrive>
     </div>
+    </>
   );
 }
