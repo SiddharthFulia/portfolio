@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useEffect, useCallback } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 
 // Konami Code: ↑ ↑ ↓ ↓ ← → ← → B A
 const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','KeyB','KeyA']
@@ -7,24 +7,21 @@ const EasterEggShow = lazy(() => import('./EasterEggShow'))
 
 const EasterEgg = () => {
   const [active, setActive] = useState(false)
-  const [seq, setSeq] = useState([])
-
-  const handleKey = useCallback((e) => {
-    setSeq(prev => {
-      const next = [...prev, e.code].slice(-10)
-      if (next.length === 10 && next.every((k, i) => k === KONAMI[i])) {
-        setActive(true)
-        setTimeout(() => setActive(false), 5000)
-        return []
-      }
-      return next
-    })
-  }, [])
+  const typed = useRef([])
 
   useEffect(() => {
-    window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
-  }, [handleKey])
+    let timer
+    const onKey = (e) => {
+      typed.current = [...typed.current, e.code].slice(-KONAMI.length)
+      if (!KONAMI.every((k, i) => k === typed.current[i])) return
+      typed.current = []
+      setActive(true)
+      clearTimeout(timer)
+      timer = setTimeout(() => setActive(false), 5000)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => { window.removeEventListener('keydown', onKey); clearTimeout(timer) }
+  }, [])
 
   if (!active) return null
 
