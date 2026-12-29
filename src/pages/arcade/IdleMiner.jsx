@@ -14,9 +14,10 @@
 //   and the endgame tier crosses into the billions.
 //
 // Rendering:
-//   Left-side mineshaft cross-section (SVG) with an animated pickaxe blow
-//   that swings on every click + a slow autoclick tick. Floating "+GOLD"
-//   numbers pop from the swing point and drift upward.
+//   One canvas for the cave (idle-miner/art.js), as large as the stage. The
+//   miner swings on every click, and by himself once something mines for him.
+//   What is owned stands on the ledges above him. Floating "+gold" numbers pop
+//   from the point that was hit and drift upward.
 //
 // Persistence:
 //   Whole state (gold, ownedTiers, prestigeMult, lastTs) → localStorage on
@@ -26,23 +27,29 @@
 //
 // Achievements:
 //   9 milestone achievements — first click, first pickaxe, million gold, first
-//   prestige, all-tier-owned, etc. Toast on unlock; the side panel lists them
-//   grayed until earned.
+//   prestige, all-tier-owned, etc. Toast on unlock; the list under the numbers
+//   shows which are still open.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Construction, Drill, Earth, Factory, HardHat, Mountain, Pickaxe, Star, Wrench } from 'lucide-react'
+import { Star } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import ToolList, { ToolArt } from '../../components/arcade/ToolList'
+import fillCanvas from '../../components/arcade/fillCanvas'
+import useWide from '../../components/arcade/puzzle/useWide'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { put, sprite } from '../../components/arcade/sprite'
 import { Button } from '../../components/ui'
+import { drawArm, drawCart, drawCave, drawMiner, drawOre, drawPickaxe, glow, METALS, planCave, TIER_ART } from './idle-miner/art'
+import './idle-miner/idle-miner.css'
 
 const RULES = [
   { heading: 'Goal', body: 'This is a classic idle-clicker. Click to earn gold, spend gold on upgrades, spend upgrades on generating more gold per second. Prestige when growth stalls to unlock a permanent multiplier and start again faster.' },
-  { heading: 'Controls', body: 'Left-click / tap the mineshaft — swing pickaxe, earn gold instantly. Auto-clickers do this for you in the background. Upgrade panel on the right shows what you can afford; click to buy.' },
+  { heading: 'Controls', body: 'Click or tap the cave: the miner swings his pickaxe and you earn gold at once (Enter does the same when the cave has the focus). Upgrades do this for you in the background. The list beside the cave shows what you can afford; click to buy.' },
   { heading: 'Upgrade tiers', body: 'Wooden Pickaxe (15g) — 0.1 gold/sec.\nStone (100g) — 1/sec.\nIron (1.1K) — 8/sec.\nGold (12K) — 47/sec.\nDiamond (130K) — 260/sec.\n... up to Planetary Core (14T) — 65M/sec. Every purchase multiplies the tier\'s next cost (×1.15 on Medium).' },
   { heading: 'Prestige', body: 'When growth slows, hit Prestige. Everything resets: gold, upgrades, autoclickers. In exchange you get a permanent multiplier based on total gold ever earned: +1× at the prestige threshold (100M on Easy, 1B on Medium, 10B on Hard), +2× at four times that, +3× at nine times, and so on.' },
   { heading: 'Offline earnings', body: 'The game keeps ticking while you\'re away. On return, offline gold is credited based on the elapsed time × your last per-second rate. Capped at 12 hours on Medium (24 on Easy, 6 on Hard).' },
-  { heading: 'Achievements', body: '9 milestones from "First Swing" to "Completionist (own every tier)". A toast pops on unlock. The side panel greys out anything not yet earned so you can see what\'s available to chase.' },
+  { heading: 'Achievements', body: '9 milestones from "First Swing" to "Completionist (own every tier)". A toast pops on unlock. The list of achievements shows which are still open.' },
   { heading: 'Difficulty', body: 'Easy = 500 starting gold, 1.10× cost growth (way easier), fast prestige threshold, 24 h offline cap. Hard = 0 starting gold, 1.20× cost growth (way steeper), high prestige threshold, 6 h offline cap. Custom exposes all four.' },
 ]
 
@@ -62,18 +69,18 @@ const CUSTOM_SCHEMA = {
 
 // ── Upgrade tiers ── 12 tiers. Costs scale on purchase via 1.15^owned.
 const TIERS = [
-  { id: 'wooden',   name: 'Wooden Pickaxe',   baseCost: 15,        cps: 0.1,     Icon: Pickaxe, tint: '#d6a676' },
-  { id: 'stone',    name: 'Stone Pickaxe',    baseCost: 100,       cps: 1,       Icon: Pickaxe, tint: '#a8b0bd' },
-  { id: 'iron',     name: 'Iron Pickaxe',     baseCost: 1100,      cps: 8,       Icon: Pickaxe, tint: '#dbe4f0' },
-  { id: 'gold',     name: 'Gold Pickaxe',     baseCost: 12000,     cps: 47,      Icon: Pickaxe, tint: '#fbbf24' },
-  { id: 'diamond',  name: 'Diamond Pickaxe',  baseCost: 130000,    cps: 260,     Icon: Pickaxe, tint: '#67e8f9' },
-  { id: 'shaft-1',  name: 'Small Shaft Crew', baseCost: 1.4e6,     cps: 1400,    Icon: HardHat, tint: '#fbbf24' },
-  { id: 'shaft-2',  name: 'Big Shaft Crew',   baseCost: 20e6,      cps: 7800,    Icon: Construction, tint: '#fb923c' },
-  { id: 'shaft-3',  name: 'Mining Rig',       baseCost: 330e6,     cps: 44000,   Icon: Wrench, tint: '#cbd5e1' },
-  { id: 'drill',    name: 'Auto-Drill',       baseCost: 5.1e9,     cps: 260000,  Icon: Drill, tint: '#67e8f9' },
-  { id: 'quarry',   name: 'Quarry',           baseCost: 75e9,      cps: 1.6e6,   Icon: Mountain, tint: '#c4b5fd' },
-  { id: 'refinery', name: 'Refinery',         baseCost: 1e12,      cps: 10e6,    Icon: Factory, tint: '#fda4af' },
-  { id: 'core',     name: 'Planetary Core',   baseCost: 14e12,     cps: 65e6,    Icon: Earth, tint: '#f0abfc' },
+  { id: 'wooden',   name: 'Wooden Pickaxe',   baseCost: 15,        cps: 0.1, short: 'Wooden' },
+  { id: 'stone',    name: 'Stone Pickaxe',    baseCost: 100,       cps: 1, short: 'Stone' },
+  { id: 'iron',     name: 'Iron Pickaxe',     baseCost: 1100,      cps: 8, short: 'Iron' },
+  { id: 'gold',     name: 'Gold Pickaxe',     baseCost: 12000,     cps: 47, short: 'Gold' },
+  { id: 'diamond',  name: 'Diamond Pickaxe',  baseCost: 130000,    cps: 260, short: 'Diamond' },
+  { id: 'shaft-1',  name: 'Small Shaft Crew', baseCost: 1.4e6,     cps: 1400, short: 'Small crew' },
+  { id: 'shaft-2',  name: 'Big Shaft Crew',   baseCost: 20e6,      cps: 7800, short: 'Big crew' },
+  { id: 'shaft-3',  name: 'Mining Rig',       baseCost: 330e6,     cps: 44000, short: 'Rig' },
+  { id: 'drill',    name: 'Auto-Drill',       baseCost: 5.1e9,     cps: 260000, short: 'Drill' },
+  { id: 'quarry',   name: 'Quarry',           baseCost: 75e9,      cps: 1.6e6, short: 'Quarry' },
+  { id: 'refinery', name: 'Refinery',         baseCost: 1e12,      cps: 10e6, short: 'Refinery' },
+  { id: 'core',     name: 'Planetary Core',   baseCost: 14e12,     cps: 65e6, short: 'Core' },
 ]
 
 // ── Achievements ──
@@ -164,8 +171,6 @@ export default function IdleMiner() {
   const [prestiges, setPrestiges] = useState(initial.prestiges)
   const [unlocked, setUnlocked]   = useState(initial.unlocked)
   const [soundOn, setSoundOn]     = useState(true)
-  const [swing, setSwing]         = useState(0)          // click animation seed
-  const [floaters, setFloaters]   = useState([])         // +gold popups
   const [toast, setToast]         = useState(null)       // achievement unlock
   const [offlineMsg, setOffline]  = useState(initial.offlineEarnings > 1 ? initial.offlineEarnings : 0)
 
@@ -221,31 +226,108 @@ export default function IdleMiner() {
     }
   }, [gold, totalEarned, totalClicks, totalBought, prestiges, cps, owned, unlocked, sfx])
 
-  // Floaters cleanup.
+  // ── Picture ──
+  const wide = useWide()
+  const canvasRef = useRef(null)
+  const viewRef = useRef(null)
+  viewRef.current = { owned, cps }
+  const showRef = useRef({ swung: -9, floaters: [], chips: [] })
   useEffect(() => {
-    if (!floaters.length) return
-    const cutoff = Date.now() - 1200
-    const timer = setTimeout(() => {
-      setFloaters(f => f.filter(x => x.ts > cutoff))
-    }, 400)
-    return () => clearTimeout(timer)
-  }, [floaters])
+    const canvas = canvasRef.current, still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let room = null, art = null, raf = 0, last = performance.now() / 1000, auto = 0
+    const stop = fillCanvas(canvas, (w, h, k) => {
+      const plan = planCave(w, h, TIERS.length), size = plan.man / 100
+      room = { w, h, k, plan, size }
+      const cart = Math.min(1.7, size * 0.7)
+      art = {
+        cave: sprite(k, w, h, (c) => { c.translate(-w / 2, -h / 2); drawCave(c, w, h, plan) }),
+        ore: sprite(k, plan.man * 1.3, plan.man * 1.1, (c) => { c.translate(0, plan.man * 0.45); drawOre(c, plan.man * 0.86) }),
+        man: sprite(k, size * 70, size * 110, (c) => { c.scale(size, size); c.translate(0, 48); drawMiner(c) }),
+        arm: sprite(k, size * 60, size * 60, (c) => { c.scale(size, size); drawArm(c) }),
+        cart: sprite(k, cart * 60, cart * 60, (c) => { c.scale(cart, cart); c.translate(0, 20); drawCart(c) }), cartSize: cart,
+        picks: Object.fromEntries(Object.entries(METALS).map(([id, m]) => [id, sprite(k, size * 60, size * 100, (c) => { c.scale(size, size); drawPickaxe(c, ...m, 36) })])),
+        things: Object.fromEntries(TIERS.map(({ id }) => [id, sprite(k, plan.step * 0.8, plan.step * 0.8, (c) => { c.scale(plan.step / 34, plan.step / 34); TIER_ART[id](c) })])),
+      }
+    })
+    const loop = () => {
+      raf = requestAnimationFrame(loop)
+      if (!room) return
+      const now = performance.now() / 1000, dt = Math.min(0.05, now - last); last = now
+      const t = still ? 0 : now, ctx = canvas.getContext('2d'), { w, h, plan, size } = room, show = showRef.current
+      const { owned: have, cps: rate } = viewRef.current
+      put(ctx, art.cave, w / 2, h / 2)
+      for (const x of [w * 0.2, w * 0.8]) glow(ctx, x, plan.floor - plan.man * 0.9, plan.man * 1.5, '255,176,84', 0.2 + Math.sin(t * 3 + x) * 0.02)
+
+      TIERS.forEach(({ id }, i) => {
+        const n = have[id]
+        if (!n) return
+        const [x, y] = plan.spot(i), s = plan.step
+        glow(ctx, x, y, s * 0.5, '255,190,96', 0.34)
+        ctx.save()
+        ctx.translate(x, y + Math.sin(t * 2.4 + i) * s * 0.02)
+        if (METALS[id]) ctx.rotate(Math.sin(t * 4 + i * 1.7) * 0.22) // pickaxes swing, the rest hums
+        ctx.drawImage(art.things[id].img, -s * 0.4, -s * 0.4, s * 0.8, s * 0.8)
+        ctx.restore()
+        const text = Math.max(11, Math.min(14, s * 0.15))
+        ctx.font = `700 ${text}px Poppins, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        const label = `×${n}`, half = ctx.measureText(label).width / 2 + 5
+        ctx.fillStyle = 'rgba(20,12,10,0.82)'; ctx.beginPath(); ctx.roundRect(x + s * 0.36 - half * 2, y + s * 0.34 - text * 0.8, half * 2, text * 1.5, text * 0.75); ctx.fill()
+        ctx.fillStyle = '#ffe27a'; ctx.fillText(label, x + s * 0.36 - half, y + s * 0.35)
+      })
+
+      // A cart of gold rolls by, the faster the mine works.
+      const speed = rate > 0 ? 16 + Math.min(90, Math.log10(rate + 1) * 12) : 0
+      if (speed) { const x = ((t * speed) % (w + 160)) - 80, y = plan.floor + (h - plan.floor) * 0.52; put(ctx, art.cart, x, y - art.cartSize * 20) }
+
+      // By himself he swings every second and a half.
+      if (rate > 0 && !still && now - auto > 1.5 && now - show.swung > 1.2) { auto = now; show.swung = now }
+      const x = w / 2 - plan.man * 0.42, y = plan.floor + 6, ore = [w / 2 + plan.man * 0.5, y]
+      const part = Math.min(1, (now - show.swung) / 0.34)
+      const hit = part < 0.35 ? part / 0.35 : 1 - (part - 0.35) / 0.65 // down fast, up slowly
+      const shake = part > 0.3 && part < 0.6 && !still ? Math.sin(now * 90) * 1.6 : 0
+      put(ctx, art.ore, ore[0] + shake, ore[1] - plan.man * 0.45)
+      const best = [...TIERS].reverse().find((tier) => METALS[tier.id] && have[tier.id])?.id || 'wooden'
+      const breath = Math.sin(t * 2) * size * 0.8
+      put(ctx, art.man, x, y - size * 48 + breath * 0.4)
+      ctx.save()
+      ctx.translate(x + size * 3, y - size * 49 + breath)
+      ctx.rotate(-0.95 + hit * 1.5)
+      ctx.save(); ctx.translate(size * 19, size * 6); ctx.rotate(0.35 + hit * 0.45); put(ctx, art.picks[best], 0, 0); ctx.restore()
+      put(ctx, art.arm, 0, 0)
+      ctx.restore()
+
+      for (const c of show.chips) {
+        c.life -= dt; c.vy += 900 * dt; c.x += c.vx * dt; c.y += c.vy * dt
+        ctx.globalAlpha = Math.max(0, Math.min(1, c.life * 3)); ctx.fillStyle = c.colour
+        ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill()
+      }
+      ctx.textAlign = 'center'; ctx.lineJoin = 'round'
+      for (const f of show.floaters) {
+        f.life -= dt
+        const age = 1.2 - f.life
+        ctx.globalAlpha = Math.max(0, Math.min(1, f.life / 0.6)); ctx.font = `800 ${20 + age * 8}px Poppins, sans-serif`
+        ctx.strokeStyle = 'rgba(40,18,4,0.8)'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y - age * 62); ctx.fillStyle = '#ffe27a'; ctx.fillText(f.text, f.x, f.y - age * 62)
+      }
+      ctx.globalAlpha = 1
+      show.chips = show.chips.filter((c) => c.life > 0); show.floaters = show.floaters.filter((f) => f.life > 0)
+      show.ore = [ore[0] - plan.man * 0.42, ore[1] - plan.man * 0.42]
+    }
+    raf = requestAnimationFrame(loop)
+    return () => { cancelAnimationFrame(raf); stop() }
+  }, [])
 
   // ── Interactions ──
   const clickMine = useCallback((e) => {
     setGold(g => g + goldPerClick)
     setEarned(g => g + goldPerClick)
     setClicks(c => c + 1)
-    setSwing(s => s + 1)
     sfx.hit()
-    // Add a floater at click point.
-    const rect = e.currentTarget.getBoundingClientRect()
-    const cx = e.clientX - rect.left
-    const cy = e.clientY - rect.top
-    setFloaters(f => {
-      const next = [...f, { id: Math.random(), x: cx || 100, y: cy || 100, amt: goldPerClick, ts: Date.now() }]
-      return next.slice(-20)   // cap floaters
-    })
+    // Chips fly from the ore, the number pops where it was clicked.
+    const rect = e.currentTarget.getBoundingClientRect(), show = showRef.current, [ox, oy] = show.ore || [100, 100]
+    const byKey = e.clientX === undefined
+    show.swung = performance.now() / 1000
+    show.floaters = [...show.floaters, { x: byKey ? ox : e.clientX - rect.left, y: byKey ? oy - 40 : e.clientY - rect.top, text: `+${fmt(goldPerClick)}`, life: 1.2 }].slice(-20)
+    for (let i = 0; i < 9; i++) show.chips.push({ x: ox, y: oy, vx: (Math.random() - 0.7) * 380, vy: -120 - Math.random() * 300, r: 1.6 + Math.random() * 3, life: 0.5 + Math.random() * 0.4, colour: i % 3 ? '#ffd34d' : '#a77c58' })
   }, [goldPerClick, sfx])
 
   const buy = useCallback((tier) => {
@@ -287,6 +369,17 @@ export default function IdleMiner() {
     setOwned({}); setMult(1); setPrestiges(0); setUnlocked({})
   }
 
+  const upgrades = (
+    <ToolList
+      label="Upgrades"
+      cols={4}
+      items={TIERS.filter((t, i) => !i || owned[t.id] || owned[TIERS[i - 1].id]).map((t) => {
+        const have = owned[t.id] || 0, cost = costOf(t, have, cfg.costMult)
+        return { id: t.id, name: wide ? t.name : t.short, note: `+${fmtRate(t.cps)} a second`, art: <ToolArt draw={TIER_ART[t.id]} view={26} />, badge: have, price: fmt(cost), disabled: gold < cost, hint: `Each mines ${fmtRate(t.cps)} gold a second`, onPick: () => buy(t) }
+      })}
+    />
+  )
+
   return (
     <GameShell
       title="Idle Miner"
@@ -318,217 +411,54 @@ export default function IdleMiner() {
           <span className="text-xl sm:text-2xl font-bold text-amber-300 tabular-nums">{fmt(gold)}</span>
         </div>
       }
+      footer={
+        <div className="tool-group">
+          <div className="mine-box">
+            <div className="tool-head"><span>Prestige, {prestiges} so far</span><b className="text-fuchsia-300">×{prestigeMult}</b></div>
+            <Button variant="accent" block onClick={doPrestige} disabled={prestigeGain < 1}>{prestigeGain < 1 ? `At ${fmt(nextPrestigeAt)} mined` : `Start again with +${prestigeGain}×`}</Button>
+          </div>
+          <div className="mine-box">
+            <div className="tool-head"><span>Achievements</span><span>{Object.keys(unlocked).length} of {ACHIEVEMENTS.length}</span></div>
+            <ul className="mine-goals">
+              {ACHIEVEMENTS.map((a) => (
+                <li key={a.id} title={a.desc} data-got={unlocked[a.id] ? '' : undefined}>
+                  <Star size={13} fill={unlocked[a.id] ? 'currentColor' : 'none'} aria-label={unlocked[a.id] ? 'Done:' : 'Open:'} />{a.name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      }
       controls={[
         { key: 'Click', label: 'Swing pickaxe' },
       ]}
     >
-      <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row min-h-[60vh]">
-        {/* Mineshaft + click area */}
-        <div className="flex-1 relative min-w-0">
-          <div
-            className="relative rounded-xl overflow-hidden border border-line bg-gradient-to-b from-[#231610] via-[#140b08] to-[#08050a] select-none cursor-pointer"
+      <div className="stage-row mine">
+        <div className="stage-board">
+          <Button
+            variant="bare"
+            className="mine-cave"
+            aria-label={`Swing the pickaxe for ${fmt(goldPerClick)} gold`}
             onPointerDown={clickMine}
-            style={{ width: '100%', minHeight: '480px', aspectRatio: '4 / 5', touchAction: 'manipulation' }}
+            onKeyDown={(e) => { if (!e.repeat && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); clickMine(e) } }}
           >
-            <MineshaftScene swing={swing} />
-            {/* Floaters */}
-            {floaters.map((f) => {
-              const dt = (Date.now() - f.ts) / 1000
-              const opacity = Math.max(0, 1 - dt / 1.2)
-              return (
-                <div key={f.id}
-                  className="absolute pointer-events-none text-amber-200 font-bold text-lg drop-shadow"
-                  style={{
-                    left: f.x, top: f.y - dt * 60,
-                    opacity,
-                    transform: `translate(-50%, -50%) scale(${1 + dt * 0.6})`,
-                  }}
-                >
-                  +{fmt(f.amt)}
-                </div>
-              )
-            })}
-            {/* Bottom stat overlay */}
-            <div className="absolute bottom-0 left-0 right-0 p-3 bg-black/40 backdrop-blur-sm border-t border-line text-xs flex flex-wrap gap-x-4 gap-y-1">
-              <span className="text-ink-1/60">Rate: <span className="text-emerald-300 font-mono">{fmtRate(cps)}/s</span></span>
-              <span className="text-ink-1/60">/click: <span className="text-amber-300 font-mono">{fmt(goldPerClick)}</span></span>
-              <span className="text-ink-1/60">Prestige: <span className="text-fuchsia-300 font-mono">×{prestigeMult}</span></span>
-              <span className="ml-auto text-ink-1/60">Total: <span className="text-ink-1 font-mono">{fmt(totalEarned)}</span></span>
-            </div>
-          </div>
-          {offlineMsg > 1 && (
-            <div
-              className="absolute top-2 left-2 right-2 sm:right-auto p-3 rounded-lg bg-black/70 border border-amber-400/40 text-amber-100 text-sm cursor-pointer"
-              onClick={() => setOffline(0)}
-            >
-              Welcome back. You earned <b className="text-amber-200">{fmt(offlineMsg)}</b> gold while away. <span className="text-ink-2">(tap to dismiss)</span>
+            <canvas ref={canvasRef} className="block h-full w-full" />
+          </Button>
+          {offlineMsg > 1 ? (
+            <Button variant="bare" className="board-note mine-back" onClick={() => setOffline(0)}>Welcome back: <b>{fmt(offlineMsg)}</b> gold was mined while you were away</Button>
+          ) : !totalClicks && !totalBought && <p className="board-note">{wide ? 'Click' : 'Tap'} the cave to mine, and buy your first pickaxe for {fmt(costOf(TIERS[0], 0, cfg.costMult))}</p>}
+          {toast && (
+            <div role="status" className="mine-toast">
+              <Star size={20} fill="currentColor" aria-hidden="true" />
+              <div><b>{toast.name}</b><span>{toast.desc}</span></div>
             </div>
           )}
         </div>
-
-        {/* Side panel */}
-        <div className="w-full lg:w-96 shrink-0 space-y-3">
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-xs uppercase tracking-wider text-ink-2">Upgrades</div>
-              <div className="text-xs text-ink-2">Cost ×{cfg.costMult.toFixed(2)} per owned</div>
-            </div>
-            <div className="space-y-1.5">
-              {TIERS.map((t, idx) => {
-                const have = owned[t.id] || 0
-                const cost = costOf(t, have, cfg.costMult)
-                const canAfford = gold >= cost
-                const unlocked_ = idx === 0 || (owned[TIERS[idx - 1]?.id] || 0) >= 1 || have > 0
-                if (!unlocked_) return null
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => buy(t)}
-                    disabled={!canAfford}
-                    className={`w-full text-left px-3 py-2 rounded-lg border transition-colors flex items-center gap-3 ${canAfford ? 'bg-amber-500/10 border-amber-400/30 hover:bg-amber-500/20 text-ink-1' : 'bg-white/5 border-line text-ink-2 cursor-not-allowed'}`}
-                  >
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg" style={{ color: t.tint, background: `color-mix(in srgb, ${t.tint} 16%, transparent)` }}><t.Icon size={22} aria-hidden="true" /></span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex justify-between items-baseline">
-                        <span className="font-semibold text-sm truncate" title={t.name}>{t.name}</span>
-                        <span className="text-xs text-ink-2 shrink-0 ml-2">×{have}</span>
-                      </div>
-                      <div className="flex justify-between text-xs">
-                        <span className="text-emerald-300">+{fmtRate(t.cps)}/s</span>
-                        <span className={canAfford ? 'text-amber-300' : 'text-ink-2'}>{fmt(cost)}g</span>
-                      </div>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Prestige</div>
-            <div className="text-xs text-ink-1/60 mb-2">
-              Current multiplier: <span className="text-fuchsia-300 font-mono">×{prestigeMult}</span>
-              &nbsp;·&nbsp; Resets: <span className="text-ink-1/80 font-mono">{prestiges}</span>
-            </div>
-            <div className="game-tools" style={{ '--cols': 1 }}><Button variant="accent" onClick={doPrestige} disabled={prestigeGain < 1}>{prestigeGain < 1 ? 'Prestige' : `Prestige, +${prestigeGain}× for good`}</Button></div>
-            <p className="mt-2 text-xs text-ink-2">Reset gold + upgrades. Keep the permanent multiplier.{prestigeGain < 1 && ` Unlocks at ${fmt(nextPrestigeAt)} total mined.`}</p>
-          </div>
-
-          <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Achievements ({Object.keys(unlocked).length} / {ACHIEVEMENTS.length})</div>
-            <div className="space-y-1">
-              {ACHIEVEMENTS.map((a) => {
-                const got = !!unlocked[a.id]
-                return (
-                  <div key={a.id} className={`text-xs flex gap-2 items-start ${got ? 'text-emerald-300' : 'text-ink-2'}`}>
-                    <Star size={14} className="mt-0.5 shrink-0" fill={got ? 'currentColor' : 'none'} aria-label={got ? 'Done' : 'Open'} />
-                    <div>
-                      <div className="font-semibold">{a.name}</div>
-                      <div className="text-ink-2">{a.desc}</div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
+        <div className={`stage-side ${wide ? 'tool-group mine-shop' : 'tool-dock'}`}>
+          {wide && <div className="tool-head"><span>Upgrades</span><span>each costs ×{cfg.costMult.toFixed(2)} more</span></div>}
+          {upgrades}
         </div>
-
-        {/* Achievement toast */}
-        {toast && (
-          <div role="status" className="pointer-events-none fixed bottom-6 left-1/2 z-50 w-max max-w-[88vw] -translate-x-1/2 rounded-xl border border-emerald-400/50 bg-surface-2 px-4 py-3 text-ink-1 shadow-lg">
-            <div className="text-sm text-emerald-300">Achievement</div>
-            <div className="font-semibold">{toast.name}</div>
-            <div className="text-sm text-ink-2">{toast.desc}</div>
-          </div>
-        )}
       </div>
     </GameShell>
-  )
-}
-
-// ── Mineshaft SVG scene ──
-function MineshaftScene({ swing }) {
-  // Animated pickaxe: rotates on `swing` change (React key trick).
-  const rockChunks = useMemo(() => {
-    const arr = []
-    for (let i = 0; i < 24; i++) {
-      arr.push({
-        x: 10 + Math.random() * 80,
-        y: 15 + Math.random() * 80,
-        r: 2 + Math.random() * 3,
-        c: ['#4a3020', '#5b4530', '#3a2018', '#6a4d33'][Math.floor(Math.random() * 4)],
-      })
-    }
-    return arr
-  }, [])
-
-  return (
-    <svg viewBox="0 0 100 130" className="w-full h-full block" preserveAspectRatio="xMidYMid meet">
-      {/* Ambient light gradient */}
-      <defs>
-        <radialGradient id="miner-light" cx="50%" cy="20%" r="80%">
-          <stop offset="0%" stopColor="rgba(251, 191, 36, 0.35)" />
-          <stop offset="60%" stopColor="rgba(251, 113, 133, 0.08)" />
-          <stop offset="100%" stopColor="rgba(0,0,0,0)" />
-        </radialGradient>
-        <linearGradient id="miner-wall" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#3a2418" />
-          <stop offset="100%" stopColor="#1a0f0a" />
-        </linearGradient>
-      </defs>
-
-      {/* Ceiling / sky sliver */}
-      <rect x="0" y="0" width="100" height="10" fill="#1a1626" />
-      <circle cx="20" cy="5" r="1" fill="#e879f9" opacity="0.5" />
-      <circle cx="80" cy="4" r="1" fill="#fbbf24" opacity="0.5" />
-
-      {/* Shaft walls */}
-      <rect x="0" y="10" width="100" height="120" fill="url(#miner-wall)" />
-      <rect x="0" y="10" width="100" height="120" fill="url(#miner-light)" />
-
-      {/* Rocks + veins */}
-      {rockChunks.map((r, i) => (
-        <circle key={i} cx={r.x} cy={r.y + 10} r={r.r} fill={r.c} opacity="0.85" />
-      ))}
-      {/* Gold veins */}
-      <path d="M20 40 Q30 45 45 42 T80 48" stroke="#fbbf24" strokeWidth="0.6" fill="none" opacity="0.7" />
-      <path d="M15 80 Q40 90 65 82 T95 95" stroke="#fbbf24" strokeWidth="0.5" fill="none" opacity="0.6" />
-      <path d="M5  110 Q30 105 55 112 T95 115" stroke="#fb7185" strokeWidth="0.4" fill="none" opacity="0.4" />
-
-      {/* Support beams */}
-      <rect x="8" y="10" width="3" height="120" fill="#2a1a10" />
-      <rect x="89" y="10" width="3" height="120" fill="#2a1a10" />
-
-      {/* Pickaxe (animated via CSS keyframes keyed on `swing`) */}
-      <g key={swing} style={{
-        transformOrigin: '50px 65px',
-        animation: 'sid-miner-swing 400ms cubic-bezier(.4, .0, .3, 1)',
-      }}>
-        <line x1="50" y1="65" x2="60" y2="90" stroke="#8a5a35" strokeWidth="2" strokeLinecap="round" />
-        <path d="M42 60 L58 70 L54 72 L48 68 L44 66 Z" fill="#9ca3af" stroke="#e5e7eb" strokeWidth="0.4" />
-        <circle cx="60" cy="90" r="1.5" fill="#5a3a20" />
-      </g>
-
-      {/* Miner cartoon */}
-      <circle cx="65" cy="95" r="4" fill="#f7d5a3" />
-      <rect x="61" y="98" width="8" height="10" fill="#3b82f6" />
-      <rect x="61" y="91" width="8" height="4" fill="#f59e0b" />        {/* helmet */}
-      <circle cx="65" cy="93" r="0.8" fill="#fbbf24" />                  {/* helmet lamp */}
-      <rect x="61" y="107" width="3" height="4" fill="#1f2937" />
-      <rect x="66" y="107" width="3" height="4" fill="#1f2937" />
-
-      {/* Keyframe once — cheap and self-contained. */}
-      <style>{`
-        @keyframes sid-miner-swing {
-          0%   { transform: rotate(-40deg); }
-          40%  { transform: rotate(20deg); }
-          100% { transform: rotate(0deg); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          @keyframes sid-miner-swing { 0%, 100% { transform: rotate(0deg); } }
-        }
-      `}</style>
-    </svg>
   )
 }
