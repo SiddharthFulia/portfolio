@@ -121,7 +121,7 @@ export default function ImageLibrary({ refreshKey, onStart }) {
       </div>
 
       <AutoLoad
-        feed={feed} how="photo" layout="masonry" unit={['picture', 'pictures']} className="gap-3 [--cols:2] sm:gap-4 lg:[--cols:3]"
+        feed={feed} how="photo" layout="masonry" unit={['picture', 'pictures']} className="gap-3 [--cols:2] sm:gap-4 sm:[--cols:3] lg:[--cols:4]"
         skeleton={<Bone className="!aspect-[4/3] w-full !rounded-[20px]" />}
         empty={
           <EmptyState
@@ -161,7 +161,7 @@ function Picture({ image, selecting, checked, onToggle, loggedIn, onDelete, onMo
 
   const menu = {
     items: [
-      url && { key: 'full', icon: <ExpandAltOutlined />, label: 'Open full size' },
+      url && state && { key: 'full', icon: <ExpandAltOutlined />, label: 'Open full size' },
       url && { key: 'animate', icon: <VideoCameraOutlined />, label: 'Turn into a video' },
       loggedIn && { key: 'move', icon: inVault(image) ? <GlobalOutlined /> : <LockOutlined />, label: inVault(image) ? 'Make public' : 'Move to vault' },
       { key: 'delete', icon: <DeleteOutlined />, label: 'Delete', danger: true },
@@ -175,22 +175,28 @@ function Picture({ image, selecting, checked, onToggle, loggedIn, onDelete, onMo
   }
 
   const label = image.prompt?.slice(0, 120) || 'Picture'
+  // A finished picture opens as just the picture. Its words are shown neither
+  // here nor one click further: this list is public.
+  const done = url && !state
+  // Tall ones are cut to a square, so that none is larger than the others.
+  const shape = image.width && image.height ? Math.max(1, image.width / image.height) : 1
   const face = (
     <>
       {seen
         ? <img src={url} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className={state ? 'opacity-50' : ''} />
         : <span className="absolute inset-0 grid place-items-center text-3xl text-ink-3" aria-hidden><PictureOutlined /></span>}
       {state && <span className="st-tag" data-side="left">{state}</span>}
-      {image.prompt && <span className="st-shot-text"><span>{image.prompt}</span></span>}
     </>
   )
 
   return (
-    <article className={`st-shot group ${checked ? 'is-checked' : ''}`} style={{ aspectRatio: image.width && image.height ? `${image.width} / ${image.height}` : '1' }}>
+    <article className={`st-shot group ${checked ? 'is-checked' : ''}`} style={{ aspectRatio: shape }}>
       {selecting
         ? <div role="checkbox" aria-checked={checked} aria-label={label} tabIndex={0} className="st-shot-hit cursor-pointer" onClick={onToggle}
             onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onToggle() } }}>{face}</div>
-        : <Link to={`/ai/image/${encodeURIComponent(image.imageId)}`} aria-label={label} className="st-shot-hit">{face}</Link>}
+        : done
+          ? <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className="st-shot-hit">{face}</a>
+          : <Link to={`/ai/image/${encodeURIComponent(image.imageId)}`} aria-label={label} className="st-shot-hit">{face}</Link>}
       {selecting
         ? <span aria-hidden className="st-check">{checked && <CheckOutlined className="mo-pop" />}</span>
         : (
