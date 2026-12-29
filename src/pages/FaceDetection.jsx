@@ -42,7 +42,7 @@ const FaceDetection = () => {
       <AmbientBackdrop />
       <div className="sight-font relative mx-auto max-w-container px-5 sm:px-6">
         <header>
-          <SplitHeading as="h1" animateOnMount text={'See what the *machine\u00a0sees*'}
+          <SplitHeading as="h1" text={'See what the *machine\u00a0sees*'}
             className="text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight" />
           <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <CategoryRail kind="tabs" label="Vision tools" panelId="vision-tool" marks={false} options={RAIL} value={active.id} onChange={setMode} className="min-w-0" />

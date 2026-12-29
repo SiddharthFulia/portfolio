@@ -282,7 +282,7 @@ export default function SentinelReplay() {
       <AmbientBackdrop />
       <div className="sight-font relative mx-auto max-w-container px-5 sm:px-6">
         {back}
-        <SplitHeading as="h1" animateOnMount text={when(rec.createdAt)}
+        <SplitHeading as="h1" text={when(rec.createdAt)}
           className="mt-1 text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight" />
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           {sources.length > 1 && <CategoryRail label="Which video" options={sources} value={source} onChange={switchSource} marks={false} className="min-w-0" />}

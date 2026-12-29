@@ -515,7 +515,7 @@ export default function HandTracking() {
       <AmbientBackdrop hues={['var(--cat-game)', 'var(--cat-eng)']} />
       <div className="sight-font relative mx-auto max-w-container px-5 sm:px-6">
         <header>
-          <SplitHeading as="h1" animateOnMount text="Track hands, *draw with a pinch*"
+          <SplitHeading as="h1" text="Track hands, *draw with a pinch*"
             className="text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight" />
           <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <CategoryRail kind="tabs" label="What your hand does" panelId="hand-mode" marks={false} options={rail} value={mode} onChange={setMode} className="min-w-0" />

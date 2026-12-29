@@ -376,7 +376,7 @@ export default function GestureHammy() {
       <AmbientBackdrop hues={['var(--cat-game)', 'var(--rose)']} />
       <div className='sight-font relative mx-auto max-w-container px-5 sm:px-6'>
         <header className='mb-6'>
-          <SplitHeading as='h1' animateOnMount className='text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight' text='Fifteen moods, *one dramatic hamster*' />
+          <SplitHeading as='h1' className='text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight' text='Fifteen moods, *one dramatic hamster*' />
           <p className='mt-3 text-[16px] leading-snug text-ink-2'>Hands, head and arms all count. Your camera picture stays on this device.</p>
         </header>
         <GestureBoard

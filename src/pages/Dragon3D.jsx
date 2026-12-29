@@ -89,7 +89,7 @@ export default function Dragon3D() {
       <AmbientBackdrop hues={['var(--cat-ai)', 'var(--rose)']} />
       <div className="sight-font relative mx-auto max-w-container px-5 sm:px-6">
         <header>
-          <SplitHeading as="h1" animateOnMount text="Say it, then *walk around it*"
+          <SplitHeading as="h1" text="Say it, then *walk around it*"
             className="text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight" />
           <div className="mt-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <CategoryRail kind="tabs" label="3D tools" panelId="view-3d" marks={false} options={TABS} value={active.key} onChange={setTab} className="min-w-0" />

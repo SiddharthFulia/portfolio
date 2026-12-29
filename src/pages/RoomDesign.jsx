@@ -383,7 +383,7 @@ export default function RoomDesign() {
       <AmbientBackdrop hues={["var(--cat-ai)", "var(--rose)"]} />
       <div className="sight-font relative mx-auto max-w-container px-5 sm:px-6">
         <header className="flex flex-col gap-x-10 gap-y-6 lg:flex-row lg:items-end lg:justify-between">
-          <SplitHeading as="h1" animateOnMount text="Film your room, *picture it new*"
+          <SplitHeading as="h1" text="Film your room, *picture it new*"
             className="max-w-[15ch] text-[clamp(2.4rem,4.6vw,3.75rem)] font-extrabold leading-[1.02] tracking-tight" />
           <Steps at={STEP_OF[stage]} />
         </header>
