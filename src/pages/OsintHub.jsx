@@ -667,7 +667,7 @@ function FeaturedStrip({ manifest, onRun }) {
         <StarFilled className='text-accent' />
         <span className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Featured — start here</span>
       </div>
-      <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3'>
+      <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3'>
         {items.map((t, i) => (
           <ToolCard
             key={`feat-${t.name}`}
