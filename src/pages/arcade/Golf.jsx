@@ -18,8 +18,8 @@ import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
   { heading: 'Goal', body: 'Sink your ball in each of the 9 holes using as few strokes as possible. Your score is the stroke total over the round, and the lowest round is kept as your best.' },
-  { heading: 'Controls', body: 'Drag from the ball to aim. Distance dragged = shot power (capped at MAX_POWER). Release to strike. The next hole loads by itself once you\'ve holed out. On mobile: touch and drag from the ball.' },
-  { heading: 'Terrain', body: '• Fairway: rolling friction 0.985 — smooth glide.\n• Sand: rolling friction 0.90 — kills momentum fast, get out ASAP.\n• Water: ball goes back to where you hit it from, plus a penalty stroke (none on Easy, 1 on Medium, 2 on Hard).\n• Boulder: static circle obstacle. Bounces at 0.85 restitution.\n• Walls: reflect at 0.85 restitution.' },
+  { heading: 'Controls', body: 'Pull back from the ball and let go: it flies the opposite way, like a slingshot. The further you pull, the harder the shot, up to a limit. The next hole loads by itself once you\'ve holed out. On mobile: touch and drag from the ball.' },
+  { heading: 'Terrain', body: '• Fairway: rolling friction 0.985 — smooth glide.\n• Sand: slows the ball fast (0.94 on Easy, 0.90 on Medium, 0.82 on Hard).\n• Water: ball goes back to where you hit it from, plus a penalty stroke (none on Easy, 1 on Medium, 2 on Hard).\n• Boulders and walls: the ball bounces off, a bit slower.' },
   { heading: 'Wind', body: 'Some holes have a constant wind vector. It pushes the ball while it rolls, harder the faster it goes — you can see the direction indicator in the top corner of a windy hole. Aim into or against wind accordingly.' },
   { heading: 'Par', body: 'Each hole has a stated par (2 to 5). Beat par → birdie (-1), eagle (-2), etc. Exceed par → bogey (+1), double bogey (+2). Final match score is total strokes across all 9 holes.' },
   { heading: 'Difficulty', body: 'Easy has no wind, forgiving sand and no water penalty. Hard doubles the wind, has sand that grabs the ball, a two-stroke water penalty, and moves each hole a little every round. Custom exposes wind strength, water penalty, sand friction and hole positioning.' },
@@ -362,6 +362,8 @@ export default function Golf() {
       const dh = Math.hypot(ball.x - s.hole[0], ball.y - s.hole[1])
       if (dh < HOLE_R && speed < 6 && !s.holed) {
         s.holed = true
+        ball.x = s.hole[0]; ball.y = s.hole[1]
+        ball.vx = 0; ball.vy = 0
         s.totalStrokes += s.strokes
         setTotalStrokes(s.totalStrokes)
         addParticles(s.hole[0], s.hole[1], 30, '#fbbf24')
@@ -441,12 +443,15 @@ export default function Golf() {
       ctx.lineTo(s.hole[0] + flagSway * 0.2, s.hole[1] - 30)
       ctx.closePath(); ctx.fill()
 
-      if (hole.wind[0] !== 0 || hole.wind[1] !== 0) {
+      if ((cfgRef.current.windMul ?? 1) > 0 && (hole.wind[0] !== 0 || hole.wind[1] !== 0)) {
         const wx = W - 60, wy = 60
         ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.font = 'bold 9px monospace'
         ctx.fillText('WIND', wx - 10, wy - 20)
         ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 2
         ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + hole.wind[0] * 500, wy + hole.wind[1] * 500); ctx.stroke()
+        // The dot is where the wind blows to.
+        ctx.fillStyle = '#a3e635'
+        ctx.beginPath(); ctx.arc(wx + hole.wind[0] * 500, wy + hole.wind[1] * 500, 3.5, 0, Math.PI * 2); ctx.fill()
       }
 
       if (s.aiming) {
