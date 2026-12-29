@@ -4,6 +4,7 @@ import App from './App.jsx'
 import './index.css'
 import './styles/tokens.css'
 import './styles/luxe.css'
+import './styles/glass.css'
 import 'katex/dist/katex.min.css'
 
 // Global auto-recover for Vite/Vercel chunk-hash mismatches. After a deploy,

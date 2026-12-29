@@ -1,0 +1,34 @@
+// The glass lens that glides along a row of links: movement in lens.js, looks
+// in styles/glass.css.
+//
+// It sits beside the glass bar, never inside it. A surface with its own
+// backdrop-filter hides the page from any backdrop-filter within it, so a lens
+// in there would have nothing to bend.
+import { useEffect, useRef } from "react";
+import { attachLens } from "./lens";
+
+const Half = () => (
+  <span className="lens-half">
+    <span className="lens-body">
+      <i className="lens-glow" data-follow />
+      <span className="lens-rim">
+        <i data-follow />
+        <b data-against />
+      </span>
+    </span>
+  </span>
+);
+
+/** `row`: ref of the element that holds the links. */
+export default function GlassLens({ row }) {
+  const ref = useRef(null);
+  useEffect(
+    () => attachLens(ref.current, row.current, { height: 46, reach: 4 }),
+    [row],
+  );
+  return (
+    <span ref={ref} aria-hidden className="lens">
+      <span className="lens-move"><Half /><Half /></span>
+    </span>
+  );
+}

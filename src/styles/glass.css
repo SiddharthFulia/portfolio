@@ -1,0 +1,110 @@
+/* Clear glass for the navigation: the lens that glides along the header
+   links (.lens, components/glass).
+
+   The header is nearly black with little behind it, so the glass can't live on
+   refraction alone. A thin rim that catches light on top, a dimmer answer along
+   the lower edge, a dark inner fall-off and a shadow below carry the look;
+   bending what is underneath comes on top of that. */
+
+:root,
+[data-theme="dark"] {
+  --glass-fill: linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.05) 42%, rgb(255 255 255 / 0.03) 62%, rgb(255 255 255 / 0.12));
+  --glass-in: inset 0 0 9px 1px rgb(255 255 255 / 0.12), inset 0 -7px 10px -8px rgb(255 255 255 / 0.4);
+  --glass-drop: 0 9px 18px -7px rgb(0 0 0 / 0.85), 0 2px 5px rgb(0 0 0 / 0.4);
+  --glass-rim: linear-gradient(180deg, rgb(255 255 255 / 0.66), rgb(255 255 255 / 0.3) 36%, rgb(255 255 255 / 0.22) 62%, rgb(255 255 255 / 0.5));
+  --glass-hot: rgb(255 255 255);
+  --glass-shine: rgb(255 255 255 / 0.34);
+  --glass-clear: brightness(1.22) saturate(1.5);
+}
+[data-theme="light"] {
+  --glass-fill: linear-gradient(180deg, rgb(20 18 24 / 0.06), rgb(20 18 24 / 0) 30%, rgb(20 18 24 / 0) 66%, rgb(20 18 24 / 0.04));
+  --glass-in: inset 0 0 8px 1px rgb(20 18 24 / 0.1), inset 0 3px 6px -2px rgb(20 18 24 / 0.16), inset 0 -3px 5px -1px rgb(255 255 255);
+  --glass-drop: 0 8px 16px -6px rgb(20 18 24 / 0.32), 0 1px 3px rgb(20 18 24 / 0.16);
+  --glass-rim: linear-gradient(180deg, rgb(20 18 24 / 0.36), rgb(20 18 24 / 0.24) 45%, rgb(20 18 24 / 0.18));
+  --glass-hot: rgb(255 255 255);
+  --glass-shine: rgb(255 255 255 / 0.9);
+  --glass-clear: brightness(1.02) saturate(1.15);
+}
+
+/* A ring one line thick. The mask also cuts the light that moves inside it;
+   overflow: hidden would cut it off the ring too. */
+.lens-rim {
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--glass-rim) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+/* ── The lens ───────────────────────────────────────────────────────────
+   Measured from the corner of .lens. Its two halves meet in the middle of the
+   capsule and each clips one long copy of it; lens.js moves the copies apart. */
+.lens {
+  --tall: 46px;  /* the same numbers as in GlassLens.jsx and lens.js */
+  --long: 340px;
+  --room: 26px;  /* for the shadow, above and below */
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.lens[data-on] { visibility: visible; }
+.lens-move { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.lens-half {
+  position: absolute;
+  top: calc(var(--tall) / -2 - var(--room));
+  left: 0;
+  width: calc(var(--long) / 2);
+  height: calc(var(--tall) + 2 * var(--room));
+  overflow: hidden;
+}
+.lens-half:first-child { left: calc(var(--long) / -2); }
+.lens-body {
+  position: absolute;
+  left: 0;
+  top: var(--room);
+  width: var(--long);
+  height: var(--tall);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--glass-fill);
+  box-shadow: var(--glass-in), var(--glass-drop);
+  opacity: 0;
+  -webkit-backdrop-filter: var(--glass-clear);
+  backdrop-filter: var(--glass-clear);
+}
+.lens[data-on] .lens-body,
+.lens[data-on] .lens-body i,
+.lens[data-on] .lens-body b { will-change: transform; }
+
+/* Lights. All of them sit at the left end and are moved to the pointer. */
+.lens-rim i,
+.lens-rim b,
+.lens-glow {
+  position: absolute;
+  left: -60px;
+  width: 120px;
+  height: 44px; /* no border-radius: the gradient ends there anyway, and the clip took 60ms to set up */
+}
+.lens-rim i { top: -22px; background: radial-gradient(closest-side, var(--glass-hot) 20%, transparent); }
+.lens-rim b { bottom: -26px; background: radial-gradient(closest-side, var(--glass-hot), transparent); opacity: 0.7; }
+.lens-glow { top: -26px; background: radial-gradient(closest-side, var(--glass-shine), transparent); }
+
+/* ── The words ──────────────────────────────────────────────────────── */
+.nav-links a:focus-visible { color: var(--text-1); border-radius: 999px; outline-offset: 5px; }
+
+/* tokens.css shortens every transition to 0.01ms here, which is still one frame
+   in the old place. */
+@media (prefers-reduced-motion: reduce) {
+  .lens * { transition: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .lens .lens-body { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (forced-colors: active) {
+  .lens { display: none; }
+}

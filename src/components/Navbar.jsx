@@ -7,6 +7,7 @@ import { useTheme } from "../hooks/useTheme";
 import { openPalette } from "./redesign/nav/CommandPalette";
 import { PhoneMenu, WorkbenchMenu } from "./redesign/nav/workbench/Shell";
 import { AI_HOME } from "../data/aiStudios";
+import GlassLens from "./glass/GlassLens";
 
 // Small copy of public/logo-sf.png (2 MB) for the menu bar: 44 px on screen,
 // 192 px wide so it stays sharp on dense screens.
@@ -99,6 +100,8 @@ const Navbar = () => {
     setHidden(y > prev && y > 160 && !menuOpen && !moreOpen);
   });
 
+  const linksRef = useRef(null);
+
   const toggleMusic = () => {
     if (!audioRef.current) return;
     if (playing) { audioRef.current.pause(); } else { audioRef.current.play(); }
@@ -139,8 +142,9 @@ const Navbar = () => {
         </span>
       </NavLink>
 
-      {/* Desktop nav — primary links with a sliding active pill. */}
-      <ul className='hidden lg:flex items-center gap-1 font-medium'>
+      {/* Desktop nav — primary links with a sliding active pill. The lens
+          that follows the pointer is outside the pill (GlassLens, below). */}
+      <ul ref={linksRef} className='nav-links hidden lg:flex items-center gap-1 font-medium'>
         {primaryLinks.map(l => (
           <li key={l.to}>
             <NavLink to={l.to} className="relative block rounded-full px-4 py-2 text-[14px] font-semibold text-ink-2 transition-colors hover:text-ink-1">
@@ -220,6 +224,7 @@ const Navbar = () => {
       <PhoneMenu open={menuOpen} onClose={() => setMenuOpen(false)} toggleRef={toggleRef}
         pages={primaryLinks} theme={theme} toggleTheme={toggleTheme} />
       </nav>
+      <GlassLens row={linksRef} />
     </motion.header>
   );
 };
