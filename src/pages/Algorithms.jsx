@@ -2,11 +2,12 @@
 // /algorithms/:slug and reuse <TopicShell />.
 //
 // Sections:
-//   1. Header — SplitHeading + intro + live count, with a small
-//      swarm building algorithm shapes beside it (effects/agentic-build)
-//   2. Featured picks — 6 curated cards at a glance
-//   3. Data Structures grid  (I in the spec)
-//   4. Algorithms grid       (II in the spec)
+//   1. Header with a small swarm building algorithm shapes beside it
+//      (effects/agentic-build), search and filters
+//   2. Six topics to start with, beside one large picture that follows
+//      what you point at
+//   3. All topics by category, each with the picture of its own drawing
+//      (public/media/algorithms-<slug>, see scripts/capture-media.mjs)
 //
 // The single source of truth for every card is
 // src/components/algorithms/topics.js — updating that file surfaces
@@ -17,7 +18,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Input } from 'antd'
-import { SearchOutlined, ArrowRightOutlined } from '@ant-design/icons'
+import { SearchOutlined } from '@ant-design/icons'
 import {
   TOPICS,
   TOPICS_BY_SLUG,
@@ -25,8 +26,8 @@ import {
   FILTERS,
   FEATURED_SLUGS,
 } from '../components/algorithms'
+import { Button } from '../components/ui'
 import Reveal from '../components/redesign/motion/Reveal'
-import SplitHeading from '../components/redesign/motion/SplitHeading'
 import GlassCard from '../components/redesign/ui/GlassCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
@@ -34,6 +35,9 @@ import CategoryHead from '../components/redesign/ui/CategoryHead'
 import { CountLine } from '../components/redesign/ui/CountRoll'
 import AgenticBuild from '../components/effects/agentic-build'
 import { Arrive } from '../components/redesign/motion'
+import { Stage } from '../components/redesign/nav/workbench/pictures'
+import { useSiteTheme } from '../components/redesign/theme'
+import '../styles/bench.css'
 
 /* ── Category hue — marks and dots only, per the --cat-* convention ── */
 const CATEGORY_HUES = {
@@ -56,60 +60,74 @@ const FILTER_HUES = {
 }
 const TOPIC_UNIT = ['topic', 'topics']
 
-function TopicCard({ topic }) {
-  const hue = CATEGORY_HUES[topic.category] || 'var(--accent)'
+const pictureOf = (topic) => ({ media: `algorithms-${topic.slug}`, kind: 'Algorithm', hue: CATEGORY_HUES[topic.category] })
+
+// The drawing of a topic: 400 px wide for ordinary screens, the full picture for sharp ones.
+function TopicPicture({ slug, className = '' }) {
+  const theme = useSiteTheme()
+  const file = `/media/algorithms-${slug}.${theme === 'light' ? 'light' : 'dark'}`
+  return (
+    <span aria-hidden className={`block aspect-[16/10] shrink-0 overflow-hidden bg-surface-1 ${className}`}>
+      <img
+        key={file} src={`${file}-400.webp`} srcSet={`${file}-400.webp 400w, ${file}.webp 1600w`} sizes="(min-width: 1024px) 380px, (min-width: 640px) 46vw, 92vw"
+        alt="" loading="lazy" decoding="async" draggable={false} onError={(e) => { e.currentTarget.style.visibility = 'hidden' }}
+        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transform-none"
+      />
+    </span>
+  )
+}
+
+// `row` lies down on phones: thirty tall cards would be a very long way.
+function TopicCard({ topic, row = false }) {
   return (
     <GlassCard
       as={Link}
       to={`/algorithms/${topic.slug}`}
-      hue={hue}
-      className="flex h-full min-w-0 flex-col p-4 sm:p-5"
+      hue={CATEGORY_HUES[topic.category]}
+      className={`flex h-full min-w-0 flex-col ${row ? 'max-sm:flex-row max-sm:items-center' : ''}`}
     >
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: hue }} />
-          <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-ink-3 truncate">
-            {topic.category === 'Data Structures' ? 'DS' : 'ALGO'}
-          </p>
-        </div>
-        <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md border border-line bg-surface-2 text-ink-2 shrink-0">
-          {topic.complexity}
-        </span>
+      <TopicPicture slug={topic.slug} className={row ? 'max-sm:w-[38%]' : ''} />
+      <div className={`flex min-w-0 flex-1 flex-col p-5 ${row ? 'max-sm:p-4' : ''}`}>
+        <h3 className="break-words text-lg font-semibold leading-tight transition-colors group-hover:text-accent">{topic.title}</h3>
+        <p className={`mt-2 break-words text-[15px] leading-normal text-ink-2 ${row ? 'max-sm:hidden' : ''}`}>{topic.summary}</p>
+        <p className={`mt-auto pt-4 font-mono text-sm text-ink-1 ${row ? 'max-sm:pt-1.5' : ''}`}>{topic.complexity}</p>
       </div>
-      <h3 className="text-[15px] font-semibold text-ink-1 leading-tight mb-1.5 break-words">
-        {topic.title}
-      </h3>
-      <p className="text-body text-ink-2 leading-relaxed break-words mb-3">
-        {topic.summary}
-      </p>
-      <span className="mt-auto text-[11px] font-mono text-ink-3 group-hover:text-accent transition-colors flex items-center gap-1">
-        Open <ArrowRightOutlined className="text-[10px] transition-transform group-hover:translate-x-0.5" />
-      </span>
     </GlassCard>
   )
 }
 
-function FeaturedCard({ topic }) {
+// Six names and one picture. Pointing at a name brings its picture in from the
+// side you came from; phones get the same six as cards you swipe through.
+function StartHere({ topics }) {
+  const [at, setAt] = useState(0)
+  const [from, setFrom] = useState('down')
+  const show = (i) => { if (i !== at) { setFrom(i > at ? 'down' : 'up'); setAt(i) } }
   return (
-    <GlassCard
-      as={Link}
-      to={`/algorithms/${topic.slug}`}
-      className="flex h-full min-w-0 flex-col p-5 min-h-[168px]"
-    >
-      <div className="flex-1 min-w-0">
-        <p className="eyebrow text-accent">Featured</p>
-        <h3 className="mt-2 text-lg font-semibold text-ink-1 leading-tight break-words">{topic.title}</h3>
-        <p className="mt-1.5 text-body text-ink-2 leading-relaxed break-words">
-          {topic.summary}
-        </p>
+    <>
+      <div className="hidden gap-10 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:gap-14">
+        <ul className="self-center" onFocus={(e) => { const i = e.target.dataset.at; if (i) show(+i) }}>
+          {topics.map((t, i) => (
+            <li key={t.slug} className="border-b border-line first:border-t">
+              <Link
+                to={`/algorithms/${t.slug}`} data-at={i} onPointerEnter={() => show(i)} data-on={i === at || undefined}
+                className="group flex min-h-[72px] items-center justify-between gap-6 py-3 transition-[padding,color] duration-300 data-[on]:pl-4 data-[on]:text-accent"
+              >
+                <span className="text-xl font-semibold leading-tight xl:text-2xl">{t.title}</span>
+                <span className="shrink-0 font-mono text-sm text-ink-2">{t.complexity}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <Link to={`/algorithms/${topics[at].slug}`} aria-label={`Open ${topics[at].title}`} tabIndex={-1} className="relative block aspect-[16/10]">
+          <Stage entry={pictureOf(topics[at])} from={from} />
+        </Link>
       </div>
-      <div className="mt-4 flex items-center justify-between text-[11px] font-mono">
-        <span className="text-ink-3">{topic.complexity}</span>
-        <span className="text-ink-2 group-hover:text-accent transition-colors flex items-center gap-1">
-          Open <ArrowRightOutlined className="text-[10px] transition-transform group-hover:translate-x-0.5" />
-        </span>
-      </div>
-    </GlassCard>
+      <ul data-lenis-prevent-horizontal className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 [scroll-padding-inline:16px] [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:hidden">
+        {topics.map((t) => (
+          <li key={t.slug} className="w-[78vw] max-w-[340px] shrink-0 snap-start"><TopicCard topic={t} /></li>
+        ))}
+      </ul>
+    </>
   )
 }
 
@@ -156,26 +174,19 @@ export default function Algorithms() {
   const shown = filtered.length
 
   return (
-    <div className="relative isolate min-h-screen bg-bg text-ink-1 pt-28 pb-16">
+    <div className="bench relative isolate min-h-screen bg-bg pb-16 pt-28 text-ink-1">
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)']} />
       <div className="mx-auto max-w-container px-4 sm:px-6 lg:px-8">
 
         {/* ── Hero: header, search, and the swarm beside them ── */}
         <div className="relative">
           <header className="mb-8 min-[1160px]:mb-12">
-            <SplitHeading
-              as="h1"
-              className="text-h1 font-semibold tracking-tight text-ink-1"
-              text="Every *algorithm* worth memorising"
-              animateOnMount
-            />
-            <Reveal>
-              <p className="mt-5 max-w-2xl text-body sm:text-base text-ink-2 leading-relaxed">
-                A hands-on tour of every data structure and algorithm worth memorising —
-                each one with a scrubbable animation, KaTeX-typeset proofs,
-                an annotated pseudocode block, and a real-world use case so the abstraction sticks.
-              </p>
-            </Reveal>
+            <h1 className="text-h1 font-semibold tracking-tight">
+              Every <span className="serif-accent text-grad">algorithm</span> worth memorising
+            </h1>
+            <p className="mt-5 max-w-[34rem] text-body text-ink-2">
+              Play each one step by step, change its input while it runs, and read the same idea as code in five languages.
+            </p>
           </header>
 
           {/* Beside the heading when there is room, otherwise right under it, so it
@@ -196,7 +207,7 @@ export default function Algorithms() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search topics, e.g. dijkstra"
                 prefix={<SearchOutlined className="text-ink-3" />}
-                className="!min-h-[44px] !max-w-md !bg-surface-1 !border-line !text-ink-1 !rounded-full"
+                className="!min-h-[52px] !max-w-md !rounded-2xl !border-line-strong !bg-surface-1 !text-ink-1"
                 aria-label="Search topics"
               />
               <CountLine count={shown} total={total} unit={TOPIC_UNIT} className="shrink-0" />
@@ -206,26 +217,13 @@ export default function Algorithms() {
           </Reveal>
         </div>
 
-        {/* ── Featured strip (hidden while searching) ── */}
+        {/* ── Where to start (hidden while searching) ── */}
         {!query && activeFilter === 'all' && featured.length > 0 && (
-          <section className="cv-auto mb-14" aria-label="Featured picks">
-            <Reveal>
-              <div className="flex items-baseline justify-between gap-3 flex-wrap mb-5">
-                <h2 className="text-h2 font-semibold tracking-tight text-ink-1">
-                  Featured <span className="serif-accent text-grad">picks</span>
-                </h2>
-                <p className="count-line"><span className="font-semibold text-ink-1">{featured.length}</span> to start with</p>
-              </div>
-            </Reveal>
-            <Arrive>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {featured.map((t) => (
-                <div key={t.slug} className="h-full">
-                  <FeaturedCard topic={t} />
-                </div>
-              ))}
-            </div>
-            </Arrive>
+          <section className="mb-24" aria-labelledby="start-here">
+            <h2 id="start-here" className="mb-7 text-h2 font-semibold">
+              Good ones to <span className="serif-accent text-grad">start with</span>
+            </h2>
+            <StartHere topics={featured} />
           </section>
         )}
 
@@ -234,7 +232,7 @@ export default function Algorithms() {
           const items = grouped[cat] || []
           if (!items.length) return null
           return (
-            <section key={cat} className="cv-auto-lg mb-16" aria-label={cat}>
+            <section key={cat} className="cv-auto-lg mb-20" aria-label={cat}>
               <Reveal>
                 <CategoryHead
                   className="mb-6"
@@ -247,10 +245,10 @@ export default function Algorithms() {
                 />
               </Reveal>
               <Arrive watch={items}>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
                 {items.map((t) => (
                   <div key={t.slug} className="h-full">
-                    <TopicCard topic={t} />
+                    <TopicCard topic={t} row />
                   </div>
                 ))}
               </div>
@@ -261,17 +259,11 @@ export default function Algorithms() {
 
         {/* ── Empty state ── */}
         {shown === 0 && (
-          <div className="mo-rise text-center py-16 rounded-card border border-line bg-surface-1">
-            <p className="text-ink-2 text-body mb-3">
-              No topics match <span className="text-ink-1">"{query}"</span>.
+          <div className="mo-rise grid min-h-[320px] place-items-center content-center gap-6 text-center">
+            <p className="text-h3 font-semibold">
+              {query ? <>Nothing here is called “{query}”.</> : 'Nothing under this filter.'}
             </p>
-            <button
-              type="button"
-              onClick={() => { setQuery(''); setActiveFilter('all') }}
-              className="inline-flex min-h-[44px] items-center rounded-full border border-line-strong px-5 text-sm font-semibold text-ink-1 transition-colors hover:border-accent"
-            >
-              Clear filters
-            </button>
+            <Button className="!min-h-[48px] !px-6" onClick={() => { setQuery(''); setActiveFilter('all') }}>Show all topics</Button>
           </div>
         )}
       </div>
