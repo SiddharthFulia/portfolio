@@ -75,7 +75,9 @@ export function createKit(project, { limits, draft, notes }) {
       if (media.status === 'failed') { store.dropUpload(media.id); notice.error(`"${media.name}": ${media.error || "this file couldn't be read."}`); }
       return;
     }
+    const before = store.get().uploads[item.id]?.state;
     store.putUpload(item.id, item);
+    if (item.state !== before && (item.state === 'failed' || item.state === 'lost')) notice.error(`"${item.name}" stopped uploading. ${item.error || ''}`.trim());
   }));
 
   const askLimits = () => api.getLimits().then((l) => { uploads.setLimits(l); store.set({ limits: l }); }).catch(() => {});

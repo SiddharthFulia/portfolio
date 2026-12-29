@@ -122,7 +122,7 @@ async function finish(item) {
 }
 
 function trouble(item, err) {
-  const again = err.code === 'NETWORK' || err.status >= 500 || err.status === 429 || err.code === 'CHUNK_HASH';
+  const again = err.code === 'NETWORK' || (err.status >= 500 && err.code !== 'DISK_FULL') || err.status === 429 || err.code === 'CHUNK_HASH';
   if (!again) {
     for (const f of item.flying.values()) f.ctrl.abort();
     item.state = err.code === 'NOT_FOUND' ? 'lost' : 'failed';
