@@ -24,14 +24,17 @@
 //   without firing. Bonus score for every hit; extra bonus for full
 //   sweep.
 //
-// Rendering: 16px chunky pixel sprites, 2-frame wing animation, star
-// field parallax background, subtle scanlines.
+// Rendering: chunky pixel sprites with a 2-frame wing beat over a nebula
+// and three layers of moving stars.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Crosshair } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
 import TouchPad from '../../components/arcade/TouchPad'
+import { backdrop, burst, glow, pixelArt, putPixels, say, seeded } from '../../components/arcade/canvasArt'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import sharpCanvas from '../../components/arcade/sharpCanvas'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -67,6 +70,46 @@ const FORMATION_TOP = 90
 const FORMATION_LEFT = 60
 const CELL_W = 36
 const CELL_H = 32
+
+// Sprites: left halves, mirrored by pixelArt(), PIXEL units per pixel. Enemies
+// look down, the way they dive. Two frames each: wings out and wings back.
+const PIXEL = 2
+const both = (frames, colours) => frames.map((rows) => pixelArt(rows, colours))
+const BOSS = [
+  ['......gg', '.....gGG', '...YYGGG', '..YYgGGG', 'P..YgGRG', 'PP..gGRW', 'PPp.gGGG', 'pPPpGGGG', 'pPPPpGGg', '.pPPPpGg', '..pPP.pG', '...pP..G', '....p..g'],
+  ['......gg', '.....gGG', '...YYGGG', '..YYgGGG', '.P.YgGRG', '.PP.gGRW', '.PPpgGGG', '.pPPGGGG', '.pPPpGGg', '..pPPpGg', '..pPPpG.', '...pP.G.', '...p..g.'],
+]
+const MOTH = [
+  ['.....RR', '.B..RRR', 'BBB.RWE', 'BBBBRWE', 'bBBBRRR', 'bBWBBRR', '.BWBBRR', '.bBBbRR', '..bBbrR', '...bb.r', '....b.r'],
+  ['.....RR', '....RRR', '.B..RWE', '.BB.RWE', '.BBBRRR', '.BWBBRR', '.BWBBRR', '..BBbRR', '..bBbrR', '...bb.r', '...b..r'],
+]
+const BEE = [
+  ['....YY', '.C.YYY', 'CCCYWE', 'cCCDDD', '.cCYYY', '..CDDD', '...YYY', '...DDD', '....YY', '.....D'],
+  ['....YY', '...YYY', '.C.YWE', '.CCDDD', '.CCYYY', '.cCDDD', '..cYYY', '...DDD', '....YY', '.....D'],
+]
+const FIGHTER = ['....W', '....W', '...WW', '...WC', 'R..WC', 'W.WWC', 'W.WWW', 'WWWBW', 'WWBBR', 'WB.RR', 'W..rR', '...r.']
+const ART = {
+  boss: both(BOSS, { G: '#6ee787', g: '#1d8a52', Y: '#ffd24a', P: '#c084fc', p: '#6d28d9', R: '#ff4d6a', W: '#ffffff' }),
+  // Hit once: it turns blue, the next shot takes it.
+  hurt: both(BOSS, { G: '#7cc4ff', g: '#2158b8', Y: '#ff9ad5', P: '#818cf8', p: '#3730a3', R: '#ff4d6a', W: '#ffffff' }),
+  moth: both(MOTH, { R: '#ff5f73', r: '#a51236', B: '#6bb8ff', b: '#1f4fb8', W: '#ffffff', E: '#10122e' }),
+  bee: both(BEE, { Y: '#ffd24a', D: '#c2571a', C: '#4fe3d6', c: '#0c7f86', W: '#ffffff', E: '#10122e' }),
+  fighter: pixelArt(FIGHTER, { W: '#f1f5ff', C: '#38d6f5', B: '#5b7bff', R: '#ff4d6a', r: '#ffb14a' }),
+  captive: pixelArt(FIGHTER, { W: '#ff9aa8', C: '#7a1030', B: '#c01f45', R: '#ff4d6a', r: '#7a1030' }),
+}
+
+// A far nebula; the stars in front of it move.
+const nebula = backdrop((g) => {
+  const sky = g.createLinearGradient(0, 0, 0, CANVAS_H)
+  sky.addColorStop(0, '#0a0b2a'); sky.addColorStop(0.55, '#070718'); sky.addColorStop(1, '#0d0a26')
+  g.fillStyle = sky; g.fillRect(0, 0, CANVAS_W, CANVAS_H)
+  // Clouds along a band from the lower left to the upper right.
+  const next = seeded(5)
+  for (let i = 0; i < 46; i++) {
+    const along = next(), off = (next() - 0.5) * 260
+    glow(g, along * CANVAS_W + off * 0.6, CANVAS_H * (1 - along) + off, 60 + next() * 120, ['#4338ca', '#9d174d', '#1d4ed8', '#6d28d9'][i % 4], 0.14)
+  }
+})
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 
@@ -152,6 +195,8 @@ export default function Galaga() {
   const canvasRef = useRef(null)
   const rafRef = useRef(0)
 
+  useEffect(() => sharpCanvas(canvasRef.current, CANVAS_W, CANVAS_H), [])
+
   const [status, setStatus] = useState('ready')
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(() => Number(localStorage.getItem('arcade.galaga.best') || 0))
@@ -188,6 +233,7 @@ export default function Galaga() {
       shake: 0,
       chromatic: 0,
       popups: [],
+      booms: [],              // {x, y, t, color}: enemies flying apart
       cooldown: 0,
       beam: null,             // { boss: enemyRef, alpha }
     }
@@ -249,7 +295,6 @@ export default function Galaga() {
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
-    canvas.width = CANVAS_W; canvas.height = CANVAS_H
 
     const steps = fixedSteps()
     let frame = 0
@@ -419,7 +464,7 @@ export default function Galaga() {
             boss.hasCaptive = true
             s.player.alive = false
             s.player.deathT = 0.6 // shorter penalty
-            s.popups.push({ x: s.player.x, y: s.player.y, text: 'CAPTURED!', ttl: 60, color: '#ff425c' })
+            s.popups.push({ x: s.player.x, y: s.player.y, text: 'Captured!', ttl: 60, color: '#ff425c' })
             s.shake = 15
             if (soundOn) sfx.hit()
             s.beam = null
@@ -440,6 +485,7 @@ export default function Galaga() {
             const pts = (e.boss ? (e.state === 'attacking' ? 400 : 150) : (e.state === 'attacking' ? 100 : 50)) * (s.isChallenging ? 2 : 1)
             s.score += pts
             s.popups.push({ x: e.x, y: e.y, text: `+${pts}`, ttl: 30, color: e.boss ? '#ffb8de' : '#37e0ff' })
+            s.booms.push({ x: e.x, y: e.y, t: 0, color: e.boss ? '#c084fc' : e.row < 3 ? '#ff5f73' : '#ffd24a' })
             e.dead = true
             b.dead = true
             s.challengeHits++
@@ -448,7 +494,7 @@ export default function Galaga() {
               // Free the fighter, dual mode!
               s.player.dual = true
               s.player.dualTimer = 20
-              s.popups.push({ x: s.player.x, y: s.player.y - 30, text: 'DUAL FIGHTER!', ttl: 60, color: '#a3ff9c' })
+              s.popups.push({ x: s.player.x, y: s.player.y - 30, text: 'Dual fighter!', ttl: 60, color: '#a3ff9c' })
               if (soundOn) sfx.win()
             }
             if (soundOn) sfx.hit()
@@ -482,6 +528,8 @@ export default function Galaga() {
       // Popups + decay
       for (const p of s.popups) p.ttl--
       s.popups = s.popups.filter(p => p.ttl > 0)
+      for (const m of s.booms) m.t += dt * 2.4
+      s.booms = s.booms.filter(m => m.t < 1)
       if (s.shake > 0) s.shake *= 0.9
       if (s.chromatic > 0) s.chromatic *= 0.92
 
@@ -492,7 +540,7 @@ export default function Galaga() {
         if (s.isChallenging) {
           if (s.challengeHits === s.challengeMax) {
             s.score += 10000
-            s.popups.push({ x: CANVAS_W / 2, y: CANVAS_H / 2, text: 'PERFECT +10000', ttl: 90, color: '#a3ff9c' })
+            s.popups.push({ x: CANVAS_W / 2, y: CANVAS_H / 2, text: 'Perfect +10,000', ttl: 90, color: '#a3ff9c' })
           }
         }
         queueStage(s.stage + 1)
@@ -509,29 +557,9 @@ export default function Galaga() {
       if (e.state === 'attacking' || e.state === 'entering') {
         ctx.rotate(e.angle - Math.PI / 2)
       }
-      if (e.boss) {
-        ctx.fillStyle = '#88ff88'
-        ctx.fillRect(-8, -6, 16, 12)
-        ctx.fillStyle = '#ffe066'
-        ctx.fillRect(-6, -10, 12, 4)
-        ctx.fillStyle = '#ff425c'
-        ctx.fillRect(-2, 4, 4, 4)
-        ctx.fillStyle = '#88ff88'
-        ctx.fillRect(-12, wing ? -4 : -2, 4, 6)
-        ctx.fillRect(8, wing ? -4 : -2, 4, 6)
-      } else {
-        ctx.fillStyle = '#ff425c'
-        ctx.fillRect(-6, -6, 12, 12)
-        ctx.fillStyle = '#fff'
-        ctx.fillRect(-4, -4, 8, 3)
-        ctx.fillStyle = '#37e0ff'
-        ctx.fillRect(wing ? -10 : -8, 0, 6, 4)
-        ctx.fillRect(wing ? 4 : 2, 0, 6, 4)
-      }
-      if (e.hasCaptive) {
-        ctx.fillStyle = '#ffe066'
-        ctx.fillRect(-4, 12, 8, 6)
-      }
+      if (e.hasCaptive) putPixels(ctx, ART.captive, 0, -28, PIXEL)
+      const kind = e.boss ? (e.hurt ? 'hurt' : 'boss') : e.row < 3 ? 'moth' : 'bee'
+      putPixels(ctx, ART[kind][wing ? 0 : 1], 0, 0, PIXEL)
       ctx.restore()
     }
 
@@ -542,13 +570,11 @@ export default function Galaga() {
       if (!reducedEl && s.shake > 0.1) {
         ctx.translate((Math.random() - 0.5) * s.shake * 0.4, (Math.random() - 0.5) * s.shake * 0.4)
       }
-      // background
-      ctx.fillStyle = '#000010'
-      ctx.fillRect(0, 0, CANVAS_W, CANVAS_H)
-      // stars
+      nebula(ctx, CANVAS_W, CANVAS_H)
+      // Stars: the nearer the layer, the faster, larger and brighter.
       for (const st of s.stars) {
-        ctx.fillStyle = st.layer === 0 ? '#3652ff' : st.layer === 1 ? '#7d8bff' : '#fff'
-        ctx.fillRect(st.x, st.y, st.s, st.s)
+        ctx.fillStyle = st.layer === 0 ? '#5a6bd8' : st.layer === 1 ? '#a9b6ff' : '#ffffff'
+        ctx.fillRect(st.x, st.y, st.s * 0.8, st.s * (0.8 + st.layer * 0.5))
       }
 
       // Beam
@@ -557,8 +583,8 @@ export default function Galaga() {
         ctx.save()
         ctx.globalAlpha = s.beam.alpha * 0.5
         const grd = ctx.createLinearGradient(boss.x, boss.y, boss.x, CANVAS_H)
-        grd.addColorStop(0, 'rgba(255,180,255,0.8)')
-        grd.addColorStop(1, 'rgba(255,180,255,0)')
+        grd.addColorStop(0, 'rgba(245,190,255,0.95)')
+        grd.addColorStop(1, 'rgba(192,132,252,0.1)')
         ctx.fillStyle = grd
         ctx.beginPath()
         ctx.moveTo(boss.x, boss.y + 8)
@@ -566,49 +592,52 @@ export default function Galaga() {
         ctx.lineTo(boss.x + 60, CANVAS_H)
         ctx.closePath()
         ctx.fill()
+        // Rings running down the cone.
+        ctx.strokeStyle = '#ffffff'
+        ctx.lineWidth = 2.4
+        const long = CANVAS_H - boss.y
+        for (let i = 0; i < 7; i++) {
+          const k = ((f / 70 + i / 7) % 1)
+          ctx.globalAlpha = s.beam.alpha * 0.55 * (1 - k)
+          ctx.beginPath(); ctx.ellipse(boss.x, boss.y + 8 + long * k, 4 + 56 * k, 1.5 + 5 * k, 0, 0, Math.PI); ctx.stroke()
+        }
         ctx.restore()
       }
 
       // Enemies
       for (const e of s.enemies) drawSprite(e, f)
+      for (const m of s.booms) burst(ctx, m.x, m.y, m.t, 30, m.color)
 
       // Bullets
-      ctx.fillStyle = '#fff2a8'
-      for (const b of s.bullets) ctx.fillRect(b.x - 1, b.y, 2, 8)
-      ctx.fillStyle = '#ff6ad5'
-      for (const b of s.enemyBullets) ctx.fillRect(b.x - 1, b.y, 2, 6)
+      for (const b of s.bullets) {
+        glow(ctx, b.x, b.y + 4, 13, '#38d6f5', 0.75)
+        ctx.fillStyle = '#eafcff'
+        ctx.fillRect(b.x - 1.4, b.y - 2, 2.8, 12)
+      }
+      for (const b of s.enemyBullets) {
+        glow(ctx, b.x, b.y + 3, 14, '#ff4d8d', 0.9)
+        ctx.fillStyle = '#ffe3ee'
+        ctx.fillRect(b.x - 1.6, b.y - 1, 3.2, 8)
+      }
 
       // Player
       if (s.player.alive) {
         drawPlayerAt(ctx, s.player.x, s.player.y)
         if (s.player.dual) drawPlayerAt(ctx, s.player.x + 20, s.player.y)
       } else if (!s.player.captured) {
-        // Explosion frames
-        const t = s.player.deathT
-        const rad = 2 + t * 40
-        ctx.strokeStyle = '#ff425c'
-        ctx.lineWidth = 2
-        ctx.beginPath(); ctx.arc(s.player.x, s.player.y, rad, 0, Math.PI*2); ctx.stroke()
-        ctx.strokeStyle = '#ffcf5a'
-        ctx.beginPath(); ctx.arc(s.player.x, s.player.y, rad * 0.6, 0, Math.PI*2); ctx.stroke()
+        burst(ctx, s.player.x, s.player.y, s.player.deathT / 1.1, 62, '#ff8a4c', 18)
       }
 
       // Popups
-      ctx.font = 'bold 12px monospace'
-      ctx.textAlign = 'center'
       for (const p of s.popups) {
-        ctx.fillStyle = p.color
-        ctx.globalAlpha = Math.min(1, p.ttl / 60)
-        ctx.fillText(p.text, p.x, p.y - (60 - p.ttl) * 0.4)
+        ctx.globalAlpha = Math.min(1, p.ttl / 30)
+        say(ctx, p.text, p.x, p.y - (60 - p.ttl) * 0.4, p.color, 14)
       }
       ctx.globalAlpha = 1
 
       // Stage intro
       if (s.stageIntroT > 0) {
-        ctx.font = 'bold 24px monospace'
-        ctx.fillStyle = s.isChallenging ? '#a3ff9c' : '#ffe066'
-        ctx.textAlign = 'center'
-        ctx.fillText(s.isChallenging ? 'CHALLENGING STAGE' : `STAGE ${s.stage}`, CANVAS_W/2, CANVAS_H/2)
+        say(ctx, s.isChallenging ? 'Challenging stage' : `Stage ${s.stage}`, CANVAS_W / 2, CANVAS_H / 2, s.isChallenging ? '#a3ff9c' : '#ffe066', 34, 800)
       }
 
       ctx.restore()
@@ -617,25 +646,14 @@ export default function Galaga() {
         ctx.save()
         ctx.globalCompositeOperation = 'screen'
         ctx.globalAlpha = 0.35
-        ctx.drawImage(canvas, s.chromatic * 0.3, 0)
+        ctx.drawImage(canvas, s.chromatic * 0.3, 0, CANVAS_W, CANVAS_H)
         ctx.restore()
       }
-
-      ctx.save()
-      ctx.globalAlpha = 0.08
-      ctx.fillStyle = '#000'
-      for (let y = 0; y < CANVAS_H; y += 2) ctx.fillRect(0, y, CANVAS_W, 1)
-      ctx.restore()
     }
 
     const drawPlayerAt = (ctx, x, y) => {
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(x - 8, y + 4, 16, 4)
-      ctx.fillRect(x - 4, y - 4, 8, 8)
-      ctx.fillRect(x - 1, y - 10, 2, 6)
-      ctx.fillStyle = '#37e0ff'
-      ctx.fillRect(x - 10, y + 8, 4, 4)
-      ctx.fillRect(x + 6,  y + 8, 4, 4)
+      glow(ctx, x, y + 14, 15 + Math.random() * 3, '#ffb14a', 0.8)
+      putPixels(ctx, ART.fighter, x, y, PIXEL)
     }
 
     rafRef.current = requestAnimationFrame(loop)
@@ -684,13 +702,7 @@ export default function Galaga() {
         { key: 'P',     label: 'Pause' },
       ]}
     >
-      <div className="w-full flex items-center justify-center p-2">
-        <canvas
-          ref={canvasRef}
-          className="max-w-full max-h-[70vh]"
-          style={{ imageRendering: 'pixelated', touchAction: 'none' }}
-        />
-      </div>
+      <canvas ref={canvasRef} className="touch-none" style={fitBoard(CANVAS_W, CANVAS_H)} />
       {status === 'ready' && <StartHint low />}
     </GameShell>
   )
