@@ -294,8 +294,32 @@
   --t-idle: rgb(255 255 255 / 0.13); --t-ahead: rgb(255 255 255 / 0.34); --t-now: rgb(255 226 166 / 0.55);
   animation: gb-grow 1.4s cubic-bezier(0.4, 0, 0.2, 1) backwards;
 }
+.gb-glyph-slow { animation-duration: 2.6s; }
+/* The box beside the board: a surface of the page, so it follows the theme. */
+.gb-live {
+  overflow: hidden; border-radius: 14px; border: 1px solid var(--line-strong);
+  background: radial-gradient(95% 62% at 50% 100%, #2a2042, transparent 78%), linear-gradient(180deg, #17141f, #0e0c15);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  transition: border-color 200ms linear;
+}
+[data-theme='light'] .gb-live {
+  background: radial-gradient(95% 62% at 50% 100%, #f1e4cd, transparent 78%), linear-gradient(180deg, #ffffff, #faf6ef);
+  box-shadow: 0 1px 2px rgb(60 40 10 / 0.06), 0 12px 26px -18px rgb(60 40 10 / 0.35);
+}
+[data-theme='light'] .gb-live .gb-glyph {
+  --t-white: #c4892a; --t-white-royal: #9a5600; --t-black: #7364e4; --t-black-royal: #d01f63;
+  --t-idle: rgb(40 28 10 / 0.17); --t-ahead: rgb(40 28 10 / 0.36); --t-now: rgb(154 86 0 / 0.6);
+}
+.gb-live[data-opens='true']:hover { border-color: var(--accent); }
+.gb-live > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.gb-live-icon { transition: transform 260ms cubic-bezier(0.2, 1.4, 0.4, 1); }
+.gb-live:hover .gb-live-icon { transform: rotate(-14deg) scale(1.16); }
+.gb-live-layer { transition: opacity 420ms linear; }
+.gb-live-layer[data-on='false'] { opacity: 0; }
+@keyframes gb-grow { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
 @media (prefers-reduced-motion: reduce) {
   .gb-glyph { animation: none; }
+  .gb-live-icon, .gb-live-layer { transition: none; }
 }
 .gb-result { animation: gb-card 420ms cubic-bezier(0.2, 1.1, 0.3, 1) backwards; }
 @keyframes gb-card { from { transform: translateY(26px) scale(0.94); opacity: 0; } }

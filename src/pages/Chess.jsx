@@ -44,6 +44,7 @@ import useQueryState from '../hooks/useQueryState'
 import { uciToMove, ENGINE_SUPPORTED_MODES } from '../lib/variantGame'
 import { generate960Fen } from '../lib/chess960'
 import { gameFor, materialOf, placement, uciSquares } from '../lib/chessTrack'
+import { FIRST, famousGame } from '../lib/famousGames'
 import { pgnResult, reasonOf, resultOf, timeResult } from '../lib/chessResult'
 import { localPlay, localAnalyze, localEngineAwake } from '../lib/stockfishLocal'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -176,7 +177,7 @@ export default function ChessPage() {
   const [saveModalOpen, setSaveModalOpen] = useState(false)
   const [saveName, setSaveName] = useState('')
   const [fullscreen, setFullscreen] = useState(false)
-  const [shapeOpen, setShapeOpen] = useState(false)
+  const [shapeOpen, setShapeOpen] = useState(false)    // false | 'own' | 'famous'
   const [cardFor, setCardFor] = useState(null)
   const boardApi = useRef(null)
 
@@ -630,6 +631,9 @@ export default function ChessPage() {
     return () => window.removeEventListener('keydown', on)
   }, [])
 
+  // A game that begins takes the board back from the famous one.
+  useEffect(() => { setShapeOpen(which => (which === 'famous' ? false : which)) }, [started, history.length])
+
   // The card comes after the board's own finale, for games played here.
   useEffect(() => {
     if (!resultId || !playedRef.current) return
@@ -706,6 +710,11 @@ export default function ChessPage() {
     )
   }
 
+  // The 3D shape over the board: this game, or a famous one while there is none.
+  const shapeOf = (which) => (which === 'famous'
+    ? { game: famousGame(FIRST.id), fromStart: true, caption: { name: FIRST.name, note: FIRST.short } }
+    : { game: gameData })
+
   const evalOn = showEval && engineSupported
   const stage = (full) => (
     <div className={`relative mx-auto w-full ${full ? 'gb-fit-full' : 'gb-fit'}`}>
@@ -737,14 +746,14 @@ export default function ChessPage() {
         {cardFor && cardFor === resultId && !past && !shapeOpen && (
           <ResultCard title={title} reason={reasonOf(result)} tone={tone} game={gameData}
             onClose={() => setCardFor(null)}
-            onShape={history.length > 1 ? () => setShapeOpen(true) : null}
+            onShape={history.length > 1 ? () => setShapeOpen('own') : null}
             onAgain={rematch}
             onAnalyze={engineSupported ? analyzeGame : null}
             onSave={openSaveModal} />
         )}
         {shapeOpen && (
           <Suspense fallback={null}>
-            <GameShape inPlace game={gameData} orientation={orientation} pieceSet={pieceSet}
+            <GameShape inPlace {...shapeOf(shapeOpen)} orientation={orientation} pieceSet={pieceSet}
               onClose={() => { setShapeOpen(false); setCardFor(null) }} className="!absolute inset-0 z-20" />
           </Suspense>
         )}
@@ -770,7 +779,7 @@ export default function ChessPage() {
               <nav aria-label="Variants" className="hidden flex-col xl:flex">
                 <VariantRail value={mode} onChange={pickVariant} />
                 <VariantRules value={mode} className="mt-3 border-t border-line px-2.5 pt-3.5" />
-                <LiveShape game={gameData} over={over} onOpen={() => setShapeOpen(true)} />
+                <LiveShape game={gameData} over={over} onOpen={() => setShapeOpen(history.length ? 'own' : 'famous')} />
               </nav>
 
               <div className="min-w-0">{fullscreen ? <div className="gb-fit mx-auto aspect-square w-full" /> : stage(false)}</div>
@@ -784,7 +793,7 @@ export default function ChessPage() {
                     action={past
                       ? <button type="button" onClick={() => goTo(history.length)} className="min-h-[36px] shrink-0 rounded-lg px-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/10 [@media(pointer:coarse)]:min-h-[44px]">Back to now</button>
                       : over && history.length > 1
-                        ? <button type="button" onClick={() => setShapeOpen(true)} className="min-h-[36px] shrink-0 rounded-lg px-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/10 [@media(pointer:coarse)]:min-h-[44px]">See its shape</button>
+                        ? <button type="button" onClick={() => setShapeOpen('own')} className="min-h-[36px] shrink-0 rounded-lg px-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/10 [@media(pointer:coarse)]:min-h-[44px]">See its shape</button>
                         : notice?.kind === 'error' && engineToMove && !thinking
                           ? <button type="button" onClick={() => { setNotice(null); setEngineTry(n => n + 1) }} className="min-h-[36px] shrink-0 rounded-lg px-2.5 text-[13px] font-semibold text-accent transition-colors hover:bg-accent/10 [@media(pointer:coarse)]:min-h-[44px]">Try again</button>
                           : null} />

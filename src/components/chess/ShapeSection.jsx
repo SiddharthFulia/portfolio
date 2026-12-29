@@ -1,11 +1,14 @@
 // "Every game has a shape": the 3D drawing with a few famous games to look at,
 // and the visitor's own as soon as there is one. It is drawn once when it
 // comes near the screen and only moves when somebody asks it to.
-import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import FAMOUS, { famousMoves } from '../../lib/famousGames'
+import { lazy, Suspense, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Box } from 'lucide-react'
+import FAMOUS, { FIRST, famousGame } from '../../lib/famousGames'
 import { followPieces, positionsOf } from '../../lib/chessTrack'
 import ShapeGlyph from './ShapeGlyph'
 import { stepFocus } from './Segmented'
+import useBoardLook, { BOARDS } from './boardLook'
+import { prefersStill } from './boardFx'
 
 const GameShape = lazy(() => import('./shape/GameShape'))
 
@@ -20,18 +23,72 @@ function facts(game) {
   ]
 }
 
-// The game on the board as a small flat drawing that grows with every move.
-// Still between moves; the full 3D shape opens from it when the game is over.
+const ROOM = 4   // half-moves of room above a game that is still going
+
+// The game on the board as a small flat drawing that grows with every move;
+// before the first move, a famous one. Still between moves. Nothing is worked
+// out before the box is seen, so where the rail is hidden it costs nothing.
+//
+//   onOpen — opens the full 3D shape: of the famous game, or of a finished one
 export function LiveShape({ game, over, onOpen }) {
+  const ref = useRef(null)
+  const ownRef = useRef(null)
+  const [seen, setSeen] = useState(false)
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.3 })
+    io.observe(ref.current)
+    return () => io.disconnect()
+  }, [])
+  const look = useBoardLook()
+  const board = BOARDS.find(b => b.id === look) || BOARDS[0]
   // Drawn after the move itself, so it never holds a move up.
   const late = useDeferredValue(game)
-  const Tag = over ? 'button' : 'div'
+  const shown = useDeferredValue(seen)
+  const plies = late.moves.length
+  const own = plies > 0
+  const count = Math.ceil(plies / 2)
+  const famous = useMemo(() => (shown ? famousGame(FIRST.id) : null), [shown])
+
+  // Every move makes the drawing a little denser. Its height is linear in
+  // time, so stretching it back to the old scale and letting go is exact.
+  const before = useRef(plies)
+  useLayoutEffect(() => {
+    const was = before.current
+    before.current = plies
+    if (!ownRef.current || over || prefersStill() || was < 1 || plies !== was + 1) return
+    ownRef.current.animate({ transform: [`scaleY(${(plies + ROOM) / (was + ROOM)})`, 'none'] }, { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' })
+  }, [plies, over])
+
+  const opens = over || !own
   return (
-    <Tag {...(over ? { type: 'button', onClick: onOpen } : {})}
-      className={`relative mt-4 min-h-[110px] flex-1 overflow-hidden rounded-xl border border-line-strong bg-[#0d0b14] text-left ${over ? 'transition-colors hover:border-accent' : ''}`}>
-      <ShapeGlyph game={late} span={26} className="absolute inset-0 h-full w-full" />
-      <span className="absolute left-3 top-2.5 text-[12px] font-medium text-[#d8d3e6]">{over ? 'See the shape of this game' : 'The shape of your game'}</span>
-    </Tag>
+    <div ref={ref} data-opens={opens} className="gb-live relative mt-4 flex min-h-[150px] flex-1 flex-col">
+      <div className="px-3 pt-2.5 leading-tight">
+        <p className="truncate text-[12.5px] font-semibold text-ink-1">{own ? 'The shape of your game' : 'The shape of a game'}</p>
+        <p className="mt-0.5 flex items-center justify-between gap-2 text-[12px] text-ink-2">
+          <span className="truncate tabular-nums">{!own ? FIRST.short : over ? `${count} ${count === 1 ? 'move' : 'moves'}, see it in 3D` : `${count} ${count === 1 ? 'move' : 'moves'} so far`}</span>
+          {opens && <Box size={14} aria-hidden className="gb-live-icon shrink-0" />}
+        </p>
+      </div>
+      <div className="relative mx-2 mt-1.5 min-h-0 flex-1 overflow-hidden" aria-hidden>
+        {famous && (
+          <div className="gb-live-layer absolute inset-0" data-on={!own}>
+            <ShapeGlyph game={famous} className="gb-glyph-slow h-full w-full" />
+          </div>
+        )}
+        {shown && own && (
+          <div ref={ownRef} className="absolute inset-0 origin-bottom">
+            <ShapeGlyph key={over ? 'over' : 'live'} game={late} rest={over ? 0 : ROOM} className="h-full w-full" />
+          </div>
+        )}
+      </div>
+      {/* The first rank, where every thread starts. */}
+      <div aria-hidden className="mx-2 mb-2 h-[6px] shrink-0 rounded-[2px]"
+        style={{ background: `repeating-linear-gradient(90deg, ${board.dark} 0 12.5%, ${board.light} 0 25%)` }} />
+      {opens && (
+        <button type="button" onClick={onOpen} className="absolute inset-0 rounded-[inherit]"
+          aria-label={own ? 'The shape of your game, see it in 3D' : `The shape of a game, ${FIRST.short}, see it in 3D`} />
+      )}
+    </div>
   )
 }
 
@@ -47,7 +104,7 @@ export default function ShapeSection({ own, orientation, pieceSet }) {
   }, [])
   const mine = pick === 'own' && own ? own : null
   const famous = FAMOUS.find(g => g.id === (mine ? null : pick)) || FAMOUS[1]
-  const game = useMemo(() => mine || { mode: 'standard', startFen: null, moves: famousMoves(famous.id) }, [mine, famous])
+  const game = useMemo(() => mine || famousGame(famous.id), [mine, famous])
   const numbers = useMemo(() => (near ? facts(game) : null), [near, game])
   const choices = [
     ...(own ? [{ id: 'own', name: 'Your game', sub: `${Math.ceil(own.moves.length / 2)} moves so far` }] : []),
