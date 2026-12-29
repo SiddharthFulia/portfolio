@@ -131,5 +131,6 @@ body:has(.ps-track:not([data-calm])) { overflow: clip visible !important; }
 .ps-end { scroll-margin-top: calc(var(--nav-bottom) + 1.5rem); }
 .ps-end:focus { outline: none; }
 /* The next section lies over the end of the stage; engine.js shows it through
-   the opening. */
+   the opening. Until the wall is there, it covers the words as it slides up. */
 .ps-end + * { position: relative; z-index: 1; }
+.ps-track:not([data-calm]):not(:has(.ps-canvas)) + .ps-end + * { background: var(--bg); }
