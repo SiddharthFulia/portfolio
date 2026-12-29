@@ -6,7 +6,7 @@ import { Button } from "../components/ui";
 import Editor from "../components/editor/Editor";
 import { getLimits, getProject } from "../api/editor";
 import { normaliseDoc } from "../lib/editor/doc";
-import { dropDraft, readDraft } from "../lib/editor/saver";
+import { dropDraft, judgeDraft, readDraft } from "../lib/editor/saver";
 import { takeOver } from "../lib/editor/handoff";
 import { uploads } from "../lib/editor/uploads";
 import "../styles/editor.css";
@@ -23,11 +23,12 @@ export default function VideoEditorProject() {
     Promise.all([getProject(id, ctrl.signal), getLimits()]).then(([project, limits]) => {
       if (ctrl.signal.aborted) return;
       uploads.setLimits(limits);
-      project.doc = normaliseDoc(project.doc);
       // Changes that didn't reach the server before the page was closed.
       let draft = readDraft(id);
-      if (draft && draft.rev === project.rev) draft = { ...draft, doc: normaliseDoc(draft.doc) };
-      else if (draft && draft.rev < project.rev) { dropDraft(id); draft = null; }
+      const what = judgeDraft(draft, project);
+      if (what === "drop") { if (draft) dropDraft(id); draft = null; }
+      else draft = { ...draft, doc: normaliseDoc(draft.doc), ask: what === "ask" };
+      project.doc = normaliseDoc(project.doc);
       setOpen({ project, limits, draft, files: takeOver(id) });
     }).catch((err) => { if (!ctrl.signal.aborted) setError(err); });
     return () => ctrl.abort();

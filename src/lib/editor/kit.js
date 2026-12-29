@@ -29,14 +29,14 @@ export function createKit(project, { limits, draft, notes }) {
   const id = project.id;
   const doc = bake(draft?.doc || project.doc);
   const store = createStore({
-    id, doc, title: draft?.title || project.title, rev: project.rev, limits,
+    id, doc, title: draft?.title || project.title, rev: draft?.ask ? draft.rev : project.rev, limits,
     media: byId(project.media.map((m) => ({ ...m, local: uploads.localUrl(m.id) }))),
     renders: project.renders,
     uploads: byId(uploads.all()),
   });
   const player = new Player(store);
   const saver = createSaver({
-    store, id,
+    store, id, unsaved: !!draft,
     onNewer: (p) => takeOver(p),
     onConflict: (p) => store.set({ conflict: p || { missing: true } }),
   });
@@ -376,7 +376,7 @@ export function createKit(project, { limits, draft, notes }) {
     const next = bake(get().doc);
     if (next !== get().doc) { store.set({ doc: next }); saver.touch(); }
   }));
-  if (draft) saver.touch(); else if (notes !== false) saver.settled();
+  if (draft?.ask) saver.ask(project); else if (draft) saver.touch(); else if (notes !== false) saver.settled();
 
   const kit = {
     id, store, player, saver, exporter, uploads, actions, edit,

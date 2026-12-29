@@ -12,18 +12,38 @@ export function readDraft(id) {
 }
 export function dropDraft(id) { try { localStorage.removeItem(draftKey(id)); } catch { /* storage blocked */ } }
 
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** A short mark of a document, to recognise it again. */
+function mark(doc) {
+  const text = JSON.stringify(doc);
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return `${text.length}.${(h >>> 0).toString(36)}`;
+}
 
 /**
+ * What to do with a draft when the project is opened: 'use' it, 'ask' because
+ * the project was changed elsewhere meanwhile, or 'drop' it.
+ */
+export function judgeDraft(draft, project) {
+  if (!draft?.doc) return 'drop';
+  if (draft.rev === project.rev) return 'use';
+  const theirs = mark(project.doc);
+  if (mark(draft.doc) === theirs) return 'drop';
+  // The last save arrived, only its answer didn't: the draft goes on from there.
+  return draft.lost?.includes(theirs) ? 'use' : 'ask';
+}
+
+/**
+ *   unsaved              the store starts with a draft the server doesn't have
  *   onNewer(project)     another tab saved and nothing here is unsaved: take it over
  *   onConflict(project)  both changed
  */
-export function createSaver({ store, id, onNewer, onConflict }) {
+export function createSaver({ store, id, unsaved, onNewer, onConflict }) {
   let timer = null;
   let draftTimer = null;
   let first = 0;             // when the oldest unsaved change was made
   let running = null;
-  let sent = null;           // what the last request carried
+  const lost = [];           // marks of saves that got no answer; they may have arrived
   let retry = 1500;
   let stopped = false;
   let blocked = false;       // a conflict waits for an answer
@@ -32,7 +52,7 @@ export function createSaver({ store, id, onNewer, onConflict }) {
 
   const say = (state, message) => { const old = store.get().save; if (old.state !== state || old.message !== message) store.set({ save: { state, message } }); };
   const now = () => { const { doc, title } = store.get(); return { doc, title }; };
-  let saved = now();
+  let saved = unsaved ? { doc: null, title: null } : now();
   const dirty = () => { const n = now(); return n.doc !== saved.doc || n.title !== saved.title; };
 
   function draft() {
@@ -40,7 +60,7 @@ export function createSaver({ store, id, onNewer, onConflict }) {
     draftTimer = null;
     if (!dirty()) return;
     const { rev, doc, title } = store.get();
-    try { localStorage.setItem(draftKey(id), JSON.stringify({ rev, title, doc, at: Date.now() })); } catch { /* full or blocked: the server copy has to do */ }
+    try { localStorage.setItem(draftKey(id), JSON.stringify({ rev, title, doc, lost })); } catch { /* full or blocked: the server copy has to do */ }
   }
 
   /** Undone back to what the server has: nothing to send, and no draft may bring the undone change back. */
@@ -70,8 +90,9 @@ export function createSaver({ store, id, onNewer, onConflict }) {
     if (!dirty()) { unchanged(); return undefined; }
     first = 0;
     const body = now();
-    sent = body;
     say('saving');
+    lost.push(mark(body.doc));
+    if (lost.length > 4) lost.shift();
     running = (async () => {
       try {
         const { rev } = await saveProject(id, { rev: store.get().rev, ...body }, { timeout: 30_000 });
@@ -96,6 +117,7 @@ export function createSaver({ store, id, onNewer, onConflict }) {
 
   function accept(rev, body) {
     store.set({ rev });
+    lost.length = 0;
     saved = body;
     channel?.postMessage({ id, rev, from: me });
     if (dirty()) { say('dirty'); touch(); } else { dropDraft(id); clearTimeout(draftTimer); draftTimer = null; say('saved'); }
@@ -105,7 +127,13 @@ export function createSaver({ store, id, onNewer, onConflict }) {
     let theirs = err.data?.doc ? err.data : null;
     try { theirs = await getProject(id); } catch { /* use what came with the refusal */ }
     // Our own save arrived, only its answer got lost.
-    if (theirs && same(theirs.doc, body.doc)) { accept(theirs.rev, body); return; }
+    const at = theirs ? mark(theirs.doc) : null;
+    if (at && at === mark(body.doc)) { accept(theirs.rev, body); return; }
+    if (at && lost.includes(at)) { accept(theirs.rev, { doc: theirs.doc, title: theirs.title }); return; }
+    ask(theirs);
+  }
+
+  function ask(theirs) {
     blocked = true;
     say('conflict');
     onConflict(theirs);
@@ -157,6 +185,7 @@ export function createSaver({ store, id, onNewer, onConflict }) {
       document.removeEventListener('visibilitychange', hidden);
       channel?.close();
     },
-    sent: () => sent,
+    /** The project was changed elsewhere while this page was closed. */
+    ask,
   };
 }
