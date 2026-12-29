@@ -764,6 +764,9 @@
    it, so it landed on the hint or button underneath. */
 .ant-input-textarea-show-count { margin-bottom: 22px; }
 
+/* An example text that doesn't fit ends in "…" instead of mid-letter. */
+input:placeholder-shown { text-overflow: ellipsis; }
+
 /* luxe-btn — whole labels; callers pick the copy length. */
 .luxe-btn {
   white-space: nowrap;
