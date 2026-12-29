@@ -31,6 +31,7 @@ import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js'
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js'
 import { PLYExporter } from 'three/examples/jsm/exporters/PLYExporter.js'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
+import Born from './Born'
 import { SimplifyModifier } from 'three/examples/jsm/modifiers/SimplifyModifier.js'
 
 // ── public option lists (also imported by the parent panel) ──────────
@@ -222,6 +223,7 @@ function GltfModel({ url, materialMode, decimation, wireframeOverlay, smoothShad
   }, [cloned, materialMode, decimation, wireframeOverlay, smoothShading, onLoaded])
 
   return (
+    <Born how="ground">
     <group
       scale={framing.scale}
       position={[
@@ -232,6 +234,7 @@ function GltfModel({ url, materialMode, decimation, wireframeOverlay, smoothShad
     >
       <primitive object={cloned} />
     </group>
+    </Born>
   )
 }
 
