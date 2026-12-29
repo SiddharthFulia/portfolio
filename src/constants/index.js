@@ -313,11 +313,11 @@ export const projects = [
     },
     {
         name: 'comfyui-job-queue',
-        description: 'Redis-backed job queue in front of ComfyUI. Priority lanes, GPU pinning, retry on OOM, and webhook callbacks on completion.',
+        description: 'Job queue in front of ComfyUI. RabbitMQ lanes for video, image, lipsync, audio and mesh, dead-letter queues, and progress callbacks.',
         link: 'https://github.com/SiddharthFulia/comfyui-job-queue',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
-        stack: ['Redis', 'ComfyUI', 'Webhooks'],
+        stack: ['RabbitMQ', 'ComfyUI', 'Python'],
     },
     {
         name: 'wan-i2v-cli',
