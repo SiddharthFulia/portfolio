@@ -478,12 +478,13 @@ export default function Timeline({ phone, touch }) {
                       const b = t.clips[i - 1];
                       const cut = t.kind === 'visual' && b && near(clipEnd(b), c.start, 0.6 / doc.fps) && c.type === 'media' && b.type === 'media' && !draft;
                       const on = c.transition.type !== 'none';
-                      // Beside a selected clip the button makes room for the edge that can be pulled.
-                      const mid = b && (chosen.has(c.id) || chosen.has(b.id)) && h > 40 ? h - 15 : (h - 4) / 2;
+                      // Beside a selected clip the button makes room for the edge that can be pulled; for fingers there is only room for one of them.
+                      const edge = b && (chosen.has(c.id) || chosen.has(b.id));
+                      const mid = edge && h > 40 ? h - 15 : (h - 4) / 2;
                       return (
                         <span key={c.id}>
                           <TimelineClip clip={c} media={media[c.mediaId]} zoom={zoom} height={h - 4} selected={chosen.has(c.id)} main={main} off={t.kind === 'audio' ? t.muted : t.hidden} painters={painters} version={version} tab={c.id === first} locked={t.locked} touch={touch} />
-                          {cut && clipLength(c) * zoom > 26 && clipLength(b) * zoom > 26 && (
+                          {cut && !(touch && edge) && clipLength(c) * zoom > 26 && clipLength(b) * zoom > 26 && (
                             <button type="button" className="ed-cut" data-on={on || undefined} style={{ transform: `translate(${c.start * zoom}px, ${mid}px) translate(-50%, -50%)` }} aria-label={on ? 'Change the transition at this cut' : 'Add a transition at this cut'} title={on ? 'Transition' : 'Add a transition'}
                               onClick={() => { store.select([c.id]); ui.openTool('transitions'); }}><Blend size={12} aria-hidden="true" /></button>
                           )}
