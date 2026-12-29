@@ -45,6 +45,7 @@ import { deepAnalyzeImage, extractSubject } from '../../api/vision'
 import { scannableOnWhite } from '../../lib/imageAnalysis'
 import { notice } from '../../lib/notice'
 import { LuxeLoader } from '../loaders'
+import { Arrive, Result } from '../redesign/motion'
 
 // FE-facing shape constants (mirror QRCompiler). Keep in sync manually if
 // they ever change on the editor side.
@@ -454,7 +455,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
           <div className='flex flex-col gap-3'>
             <div className='rounded-lg border border-line bg-surface-2 overflow-hidden aspect-square flex items-center justify-center'>
               {preview
-                ? <img src={preview} alt='Tattoo preview' className='w-full h-full object-cover' />
+                ? <Result on={preview} how='focus'><img src={preview} alt='Tattoo preview' className='w-full h-full object-cover' /></Result>
                 : <div className='text-ink-2 text-sm text-center px-4'>
                     <PictureOutlined className='text-2xl mb-2 block' />
                     Preview appears here.
@@ -476,7 +477,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
         </div>
 
         {error && (
-          <div className='mt-4 rounded-lg border border-rose-brand/40 bg-rose-brand/10 p-3 text-sm'>
+          <div className='mo-unfold mt-4 rounded-lg border border-rose-brand/40 bg-rose-brand/10 p-3 text-sm'>
             <div className='flex items-start gap-2'>
               <CloseCircleFilled className='text-rose-brand mt-0.5' />
               <div className='flex-1'>
@@ -583,6 +584,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
             {/* Dominant colors */}
             <div className='mb-4'>
               <div className='text-[10px] uppercase tracking-widest text-ink-2 font-bold mb-2'>Dominant palette</div>
+              <Arrive how='deal' watch={analysis.dominant_colors.join()}>
               <div className='flex flex-wrap gap-3'>
                 {analysis.dominant_colors.map((c, i) => (
                   <div key={i} className='flex items-center gap-2'>
@@ -595,6 +597,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
                   </div>
                 ))}
               </div>
+              </Arrive>
               <FieldHelp>Feeds the QR gradient (primary → secondary) and the swatch chips in the editor.</FieldHelp>
             </div>
 
@@ -739,7 +742,8 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
             Nothing saved yet. Analyze a tattoo above, then hit "Save this tattoo QR".
           </div>
         )}
-        <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
+        <Arrive watch={gallery.map((g) => g.id).join()}>
+        <div data-mo-wait={galleryLoading || undefined} className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
           {gallery.map((g) => (
             <div key={g.id} className='luxe-card p-3 flex flex-col gap-2'>
               <div className='flex items-start justify-between gap-2'>
@@ -792,6 +796,7 @@ export default function TattooStudio({ onApplyStyle, onUsePayload, currentPayloa
             </div>
           ))}
         </div>
+        </Arrive>
       </div>
     </div>
   )
