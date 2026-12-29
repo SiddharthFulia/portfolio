@@ -153,7 +153,10 @@ export default function useFilm({ mode, refs, progressRef, lenis }) {
       const shade = 1 - ramp(q, ...SHADE_OUT)
       shades.forEach((el) => show(el, shade * el.dataset.full))
       const gone = clamp(q / SIGN_OUT)
-      show(sign, 1 - gone)
+      // Not `hidden` like the others: bringing its layer back costs 150 ms on the way up.
+      sign.style.opacity = 1 - gone
+      sign.toggleAttribute('data-gone', gone === 1)
+      sign.tabIndex = gone < 1 ? 0 : -1
       sign.style.transform = gone ? `translate(-50%,${(gone * 28).toFixed(1)}px)` : ''
       draw()
     }

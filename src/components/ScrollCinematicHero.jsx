@@ -74,6 +74,8 @@ body:has(.film-run) { overflow: clip visible !important; }
   background: linear-gradient(transparent, #ff5d73 55%, #fff);
   animation: film-thread 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite;
 }
+.film-sign[data-gone] { pointer-events: none; }
+.film-sign[data-gone] .film-thread::after { animation-play-state: paused; }
 @keyframes film-thread { from { transform: translateY(-28px); } 75%, to { transform: translateY(60px); } }
 @media (prefers-reduced-motion: reduce) { .film-thread::after { animation: none; transform: translateY(32px); } }
 `
