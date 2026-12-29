@@ -12,6 +12,7 @@
 //   - Bubbles rise, capturing the candy and floating it up until popped.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { fitBoard } from '../../components/arcade/fitBoard'
@@ -649,17 +650,9 @@ export default function RopeCutter() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       overlay={status === 'won' ? (
-        <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
-          <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-400 bg-clip-text text-transparent">Monster is full!</div>
-          <div className="text-ink-1/70 text-sm">Final score {score.toLocaleString()}</div>
-          <button type="button" onClick={reset} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Play again</button>
-        </div>
+        <GameOverlay won title="The monster is full" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Play again" onAction={reset} />
       ) : status === 'over' ? (
-        <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
-          <div className="text-4xl font-bold text-rose-300">Candy lost!</div>
-          <div className="text-ink-1/70 text-sm">Score {score.toLocaleString()}</div>
-          <button type="button" onClick={() => { setScore((sc) => sc - stars * 500); loadLevel(level) }} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Retry level</button>
-        </div>
+        <GameOverlay title="The candy is lost" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Retry level" onAction={() => { setScore((sc) => sc - stars * 500); loadLevel(level) }} />
       ) : null}
     >
       <canvas
