@@ -47,7 +47,7 @@ const RULES = [
   { heading: 'Seasons', body: 'Spring → Summer → Autumn → Winter, each 5 in-game days. Winter is fallow (growth multiplier 0). Different crops only accept plants in their allowed seasons.' },
   { heading: 'Weather', body: 'Rolled once per in-game day. Sunny (default) — normal growth. Rain — automatically waters every tile that day. Cloudy — 15% slower growth.' },
   { heading: 'Persistence', body: 'The whole farm is saved to localStorage on every action (throttled). Close the tab, reopen it days later — everything is exactly where you left it, including partial growth stages.' },
-  { heading: 'Difficulty', body: 'Easy = 500 starting gold, short 12 s days (game moves fast), stable weather, cheap crop variety. Hard = 20 starting gold, long 60 s days, wild weather, only cheap crops. Custom exposes all four.' },
+  { heading: 'Difficulty', body: 'Easy = 500 starting gold, short 12 s days (game moves fast), stable weather, all seven crops. Hard = 20 starting gold, long 60 s days, wild weather, only tomato, corn and wheat. Custom exposes all four.' },
 ]
 
 const DIFFICULTIES = {
@@ -213,7 +213,7 @@ export default function FarmingSim() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weather, season.id])
 
-  const showFlash = (text, kind = 'ok') => {
+  const showFlash = (text, kind = 'bad') => {
     setFlash({ text, kind, ts: Date.now() })
     setTimeout(() => setFlash(f => (f && f.text === text ? null : f)), 1400)
   }
@@ -230,7 +230,7 @@ export default function FarmingSim() {
       setTiles(t => t.map((x, i) => i === idx ? { ...x, wetness: 1, kind: x.kind === 'tilled' ? 'watered' : x.kind } : x))
       sfx.pop()
     } else if (tool === 'seed') {
-      if (tile.kind !== 'watered' && tile.kind !== 'tilled') { showFlash('Till + water first'); return }
+      if (tile.kind !== 'watered') { showFlash('Till + water first'); return }
       const crop = CROPS[selectedSeed]
       if (!crop) return
       if (!crop.seasons.includes(season.id)) { showFlash(`${crop.name} won't grow in ${season.name}`); return }
@@ -309,7 +309,6 @@ export default function FarmingSim() {
       score={gold}
       scoreLabel="Gold"
       bestLabel="Peak gold"
-      level={Math.floor(hour / DAY_HOURS) + 1}
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
@@ -469,7 +468,7 @@ export default function FarmingSim() {
               <li>Hoe grass → tilled soil</li>
               <li>Water tilled → watered</li>
               <li>Plant a seed matching this season</li>
-              <li>Wait — rain speeds things up</li>
+              <li>Wait — rain waters the whole field</li>
               <li>Harvest ripe crops, sell for gold</li>
             </ol>
           </div>
