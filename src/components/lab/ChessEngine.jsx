@@ -1707,14 +1707,14 @@ export default function ChessEngine() {
             {/* Piece theme picker — purely cosmetic. Persisted to localStorage. */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span style={{ fontSize: '0.75rem', color: 'var(--luxe-fg-muted)', whiteSpace: 'nowrap' }}>Pieces:</span>
-              <div style={{ display: 'flex', gap: '4px', flex: 1 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', flex: 1, minWidth: 0 }}>
                 {Object.entries(PIECE_THEMES).map(([id, t]) => (
                   <button
                     key={id}
                     onClick={() => setPieceTheme(id)}
                     title={t.desc}
                     style={{
-                      flex: 1, padding: '4px 0',
+                      flex: '1 0 auto', padding: '4px 6px',
                       background: id === pieceTheme ? '#7c3aed' : 'var(--luxe-surface)',
                       border: id === pieceTheme ? '1px solid #a78bfa' : '1px solid rgba(255,255,255,0.08)',
                       borderRadius: '4px', color: id === pieceTheme ? '#fff' : 'var(--luxe-fg-muted)',
