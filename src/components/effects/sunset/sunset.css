@@ -52,3 +52,6 @@ html.has-sunset { transition: none; }
 .sky-clear { display: flex; align-items: flex-start; min-height: 92svh; }
 .sky-end { align-self: start; min-height: 74svh; color: rgb(232 233 240); }
 @media (prefers-reduced-transparency: reduce) { .sky-card, .sky-sheets > section { background: rgb(var(--surface-1-c)) !important; } }
+
+/* Warnings are small red words; on a card with the sky behind it they need more ink. */
+html[data-theme='light'] .sky-card .text-rose-brand:not([data-theme='dark'] *) { color: color-mix(in srgb, var(--rose) 62%, rgb(var(--ink-1-c))); }

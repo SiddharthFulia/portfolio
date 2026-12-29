@@ -101,11 +101,11 @@ export default function SunsetSky({ sunset }) {
     const resize = () => sky?.resize(stage.offsetWidth, stage.offsetHeight, Math.min(window.devicePixelRatio || 1, quality))
     const frame = (t) => {
       raf = requestAnimationFrame(frame)
+      if (last && t - last < 250) slow = Math.max(0, slow + (t - last > SLOW_MS ? 1 : -1))
+      last = t
       const { at, theme } = now.current, key = `${at}${theme}`
       // Standing still, only the water and the stars move: every other frame will do.
       if (key === drawn && t - shownAt < 30) return
-      if (last && t - last < 250) slow = Math.max(0, slow + (t - last > SLOW_MS ? 1 : -1))
-      last = t
       drawn = key
       shownAt = t
       sky.draw(theme, at, t / 1000)
