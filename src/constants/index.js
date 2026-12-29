@@ -265,11 +265,11 @@ export const projects = [
     // ── AI / ML / RAG ──
     {
         name: 'realism-prompt-engine',
-        description: 'Prompt engineering toolkit for photoreal image generation. Style presets, camera/lens tokens, and negative-prompt libraries for SDXL and Flux.',
+        description: 'Rewrites a plain brief into a photoreal video prompt for Wan, Hunyuan, LTX or Mochi. Runs on Groq, with presets for lens, light and grain.',
         link: 'https://github.com/SiddharthFulia/realism-prompt-engine',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
-        stack: ['SDXL', 'Flux', 'Prompt presets'],
+        stack: ['Groq', 'Prompt presets', 'Video prompts'],
     },
     {
         name: 'groq-llm-router',
