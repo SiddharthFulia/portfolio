@@ -289,11 +289,11 @@ export const projects = [
     },
     {
         name: 'rag-codebase-search',
-        description: 'Local RAG over source trees. AST-aware chunking, symbol indexing, and hybrid BM25 + dense retrieval for code Q&A.',
+        description: 'RAG over your own code. Splits it by syntax tree, searches with FAISS and MMR, and answers with file and line citations.',
         link: 'https://github.com/SiddharthFulia/rag-codebase-search',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
-        stack: ['BM25 + dense', 'AST chunking'],
+        stack: ['FAISS + MMR', 'AST chunking', 'Citations'],
     },
     {
         name: 'prompt-arena',
