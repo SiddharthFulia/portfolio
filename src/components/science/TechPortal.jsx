@@ -5,20 +5,22 @@
 //   2. Telemetry — result count, currently-showing, unique categories, top category
 //   3. Search bar + suggestion chips
 //   4. Patent cards (luxe glass, click for full detail modal)
-//   5. Pagination
+//      The answer holds every match; the cards come in while scrolling.
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { fetchTechTransfer, debounce } from '../../api/nasa'
-import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FilterChips, FriendlyError } from './ModuleShell'
-import { Arrive, Overlay } from '../redesign/motion'
+import { useState, useEffect, useMemo } from 'react'
+import { fetchTechTransfer } from '../../api/nasa'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import { AutoLoad, Bone, useAutoLoad, useReveal } from '../ui'
+import { ModuleHero, StatCard, SectionHeader, FilterChips } from './ModuleShell'
+import { Overlay } from '../redesign/motion'
 
 const QUICK_TERMS = ['engine', 'solar', 'propulsion', 'material', 'sensor', 'robot', 'thermal', 'optical']
 
 // technology.nasa.gov sends each patent as a bare array and wraps the matched
 // words in <span class="highlight">.
 const stripTags = (s = '') => s.replace(/<[^>]+>/g, '').trim()
-const parsePatent = (p) => ({
+const parsePatent = (p, i) => ({
+  key: `${p[1] || ''}-${i}`,
   id: p[1] || '',
   title: stripTags(p[2]) || 'NASA-developed technology',
   desc: stripTags(p[3]),
@@ -98,55 +100,26 @@ const DetailModal = ({ patent, onClose }) => {
 }
 
 const TechPortal = () => {
-  const [patents, setPatents] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [query, setQuery] = useState('engine')
+  const [asked, setAsked] = useState('engine')
   const [selectedPatent, setSelectedPatent] = useState(null)
-  const [page, setPage] = useState(1)
-  const [updated, setUpdated] = useState(null)
-  const abortRef = useRef(null)
 
-  const fetchPatents = useCallback(async (q = '') => {
-    if (abortRef.current) abortRef.current.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
-    setLoading(true)
-    setError(null)
+  const feed = useAutoLoad({
+    key: asked, id: (p) => p.key,
+    load: async ({ signal }) => {
+      const { data, error } = await fetchTechTransfer({ q: asked }, { signal })
+      return data?.results ? { items: data.results.map(parsePatent), done: true, meta: { updated: new Date() } } : { error: error || 'No answer' }
+    },
+  })
+  const patents = feed.items
+  const loading = feed.busy
+  const shown = useReveal(patents, { key: feed.key, step: 12, from: feed })
 
-    const searchTerm = q.trim() || 'engine'
-    const { data, error: err } = await fetchTechTransfer({ q: searchTerm }, { signal: controller.signal })
-    if (controller.signal.aborted) return
-    if (err) { setError(err); setLoading(false); return }
-    if (data?.results) {
-      setPatents(data.results.map(parsePatent))
-      setUpdated(new Date())
-    }
-    setLoading(false)
-  }, [])
-
-  const debouncedFetch = useMemo(
-    () => debounce((q) => { setPage(1); fetchPatents(q) }, 500),
-    [fetchPatents]
-  )
-
-  useEffect(() => {
-    fetchPatents('engine')
-    return () => { if (abortRef.current) abortRef.current.abort() }
-  }, [fetchPatents])
-
-  const onInput = (e) => {
-    setQuery(e.target.value)
-    debouncedFetch(e.target.value)
-  }
-  const onQuick = (q) => { setQuery(q); setPage(1); fetchPatents(q) }
-
-  const PER_PAGE = 12
-  const paginated = useMemo(() => {
-    const start = (page - 1) * PER_PAGE
-    return patents.slice(start, start + PER_PAGE)
-  }, [patents, page])
-  const totalPages = Math.max(1, Math.ceil(patents.length / PER_PAGE))
+  // Searches while typing; Enter and the quick terms do not wait.
+  const ask = (q) => setAsked(q.trim() || 'engine')
+  const typed = useDebouncedValue(query, 500)
+  useEffect(() => { ask(typed) }, [typed])
+  const onQuick = (q) => { setQuery(q); ask(q) }
 
   const byCategory = useMemo(() => {
     const m = {}
@@ -164,7 +137,7 @@ const TechPortal = () => {
       <ModuleHero
         title="Tech Portal"
         subtitle="Search NASA's patent catalogue and spinoff database — real technologies developed for space that are now licensable to industry. Filed as JSON, rendered as cards."
-        updated={updated}
+        updated={feed.meta?.updated}
         accent="sky"
         live={false}
       />
@@ -174,7 +147,7 @@ const TechPortal = () => {
         <SectionHeader>Live telemetry</SectionHeader>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           <StatCard tone="sky"    label="Match count"     value={patents.length} ctx={`for "${query}"`} loading={loading} />
-          <StatCard tone="cyan"   label="Showing"         value={paginated.length} ctx={`page ${page} of ${totalPages}`} loading={loading} live={false} />
+          <StatCard tone="cyan"   label="Showing"         value={shown.items.length} ctx={`of ${patents.length}, scroll for more`} loading={loading} live={false} />
           <StatCard tone="violet" label="Categories"      value={uniqueCategories} ctx="unique research areas" loading={loading} live={false} />
           <StatCard tone="amber"  label="Top category"    value={topCategory ? topCategory.slice(0, 20) : '—'} ctx="most common in results" loading={loading} live={false} />
         </div>
@@ -183,12 +156,12 @@ const TechPortal = () => {
       {/* Search */}
       <div>
         <SectionHeader>Search patents</SectionHeader>
-        <form onSubmit={(e) => { e.preventDefault(); setPage(1); fetchPatents(query) }} className="space-y-3">
+        <form onSubmit={(e) => { e.preventDefault(); ask(query) }} className="space-y-3">
           <div className="relative">
             <input
               type="search"
               value={query}
-              onChange={onInput}
+              onChange={(e) => setQuery(e.target.value)}
               placeholder="Try engine, solar, propulsion, sensor…"
               aria-label="Search NASA tech portal"
               className="w-full px-4 py-3 pl-10 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm placeholder-gray-500 focus:outline-none focus:border-sky-500/50 transition-colors"
@@ -209,26 +182,21 @@ const TechPortal = () => {
         </div>
       </div>
 
-      <FriendlyError error={error} onRetry={() => fetchPatents(query)} />
-
-      {loading ? (
-        <div className="py-16 flex items-center justify-center">
-          <LuxeLoader variant="cosmos" size="lg" label="searching NASA patents…" />
-        </div>
-      ) : error ? null : patents.length === 0 ? (
-        <div className="luxe-card p-6 text-center">
-          <p className="text-ink-2 font-semibold mb-1">No patents match "{query}"</p>
-          <p className="text-ink-3 text-sm">Try one of the suggestion chips above.</p>
-        </div>
-      ) : (
-        <>
-          <Arrive watch={paginated}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {paginated.map((patent, i) => {
+      <AutoLoad
+        feed={shown} unit={['patent', 'patents']} className="grid grid-cols-1 md:grid-cols-2 gap-3"
+        skeleton={<div className="space-y-2 p-4"><Bone className="h-4 w-4/5" /><Bone className="h-3 w-full" /><Bone className="h-3 w-3/5" /><Bone className="h-4 w-24" /></div>}
+        empty={
+          <div className="luxe-card p-6 text-center">
+            <p className="text-ink-2 font-semibold mb-1">No patents match "{asked}"</p>
+            <p className="text-ink-3 text-sm">Try one of the suggestion chips above.</p>
+          </div>
+        }
+      >
+            {shown.items.map((patent) => {
               const { id: patentId, category, title, desc } = patent
               return (
                 <button
-                  key={`${patentId || i}-${i}-${page}`}
+                  key={patent.key}
                   onClick={() => setSelectedPatent(patent)}
                   className="w-full text-left luxe-card p-4 hover:border-sky-500/30 transition-[border-color]"
                 >
@@ -257,51 +225,7 @@ const TechPortal = () => {
                 </button>
               )
             })}
-          </div>
-          </Arrive>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div data-mo-tabs className="flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">
-              <button
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                ← Prev
-              </button>
-              {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
-                let n
-                if (totalPages <= 7) n = i + 1
-                else if (page <= 4) n = i + 1
-                else if (page >= totalPages - 3) n = totalPages - 6 + i
-                else n = page - 3 + i
-                return (
-                  <button
-                    key={n}
-                    aria-current={page === n ? 'page' : undefined}
-                    onClick={() => setPage(n)}
-                    className={`w-9 h-9 rounded-full text-xs font-bold tabular-nums transition-colors ${
-                      page === n
-                        ? 'border border-sky-400/60 bg-sky-500/15 tone-eng'
-                        : 'border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1'
-                    }`}
-                  >
-                    {n}
-                  </button>
-                )
-              })}
-              <button
-                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="luxe-press tap-44 px-3 py-2 rounded-full text-xs font-semibold border border-line bg-surface-1/40 text-ink-2 hover:border-gray-700 hover:text-ink-1 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-              >
-                Next →
-              </button>
-            </div>
-          )}
-        </>
-      )}
+      </AutoLoad>
 
       {selectedPatent && <DetailModal patent={selectedPatent} onClose={() => setSelectedPatent(null)} />}
     </div>
