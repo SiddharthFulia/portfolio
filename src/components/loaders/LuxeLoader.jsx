@@ -1,8 +1,7 @@
 // LuxeLoader — branded per-page loader, refactored to render a
 // `thinking-orbs` ThinkingOrb instead of the old hand-rolled SVGs.
 //
-// The public API is unchanged — the same `variant`, `size`, `label` and
-// `className` props every call site passes. Under the hood each variant
+// Every call site passes `variant`, `size` and `label`. Each variant
 // picks the ThinkingOrb `state` whose semantics match:
 //
 //   physics · solving   (reasoning / computing)
@@ -52,7 +51,6 @@ export default function LuxeLoader({
   variant = 'generic',
   size    = 'md',
   label   = '',
-  className = '',
 }) {
   const state   = STATE_FOR_VARIANT[variant] || 'working'
   const orbSize = ORB_SIZE_FOR_SIZE[size]   || 64
@@ -60,7 +58,7 @@ export default function LuxeLoader({
   const isSmall = size === 'sm'
 
   const body = (
-    <div className={`flex flex-col items-center justify-center text-center ${className}`}>
+    <div className="flex flex-col items-center justify-center text-center">
       <ThinkingOrb state={state} size={orbSize} theme='auto' />
       {label && (
         <div className={`${isSmall ? 'text-[10px]' : 'text-[11px]'} text-ink-3 mt-2 leading-tight max-w-[16rem]`}>

@@ -550,7 +550,7 @@ const App = () => {
         <PageFade>
           <RoutesWithBoundary>
           <Routes>
-          <Route path='/' element={<Suspense fallback={<PageBoot variant="cosmos" />}><Home /></Suspense>} />
+          <Route path='/' element={<Suspense fallback={<PageBoot />}><Home /></Suspense>} />
           <Route path='/about' element={<Suspense fallback={<PageBoot />}><About /></Suspense>} />
           <Route path='/projects' element={<Suspense fallback={<PageBoot />}><Projects /></Suspense>} />
           <Route path='/contact' element={<Suspense fallback={<PageBoot />}><Contact /></Suspense>} />
