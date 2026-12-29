@@ -608,11 +608,7 @@ export default function CityBuilder() {
           </div>
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Cash</span>
-            <span className={`text-xl sm:text-2xl font-bold tabular-nums ${money < 0 ? 'text-rose-300' : 'text-emerald-300'}`}>${money}</span>
-          </div>
-          <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Tax</span>
-            <span className="text-xl sm:text-2xl font-bold tabular-nums text-amber-300">{tax}%</span>
+            <span className={`text-xl sm:text-2xl font-bold tabular-nums ${money < 0 ? 'text-rose-300' : 'text-emerald-300'}`}>${money.toLocaleString()}</span>
           </div>
         </>
       }
@@ -636,7 +632,7 @@ export default function CityBuilder() {
             </div>
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Tax rate</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2 flex justify-between">Tax rate <span className="text-sm font-bold tabular-nums text-amber-300">{tax}%</span></div>
             <Slider min={0} max={20} value={tax} onChange={setTax} ariaLabelForHandle="Tax rate" />
             <div className="text-xs text-ink-1/60 mt-1">
               {tax < 4 ? 'Low: people move in fast, little income' : tax > 12 ? 'High: good income, few move in' : 'Balanced'}
