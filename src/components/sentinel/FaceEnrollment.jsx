@@ -3,10 +3,11 @@
 // page owns the faces list (it also goes into POST /start), so this
 // panel just renders it + calls back after every mutation.
 
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Input, Upload, Modal } from 'antd'
-import { UserAddOutlined, DeleteOutlined, PictureOutlined, LockOutlined } from '@ant-design/icons'
-import Button from '../ui/Button'
+import { CloseOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { Button } from '../ui'
+import { Panel } from '../vision/Stage'
 import { notice } from '../../lib/notice'
 import { enrollFace, deleteFace } from './api'
 import { Arrive } from '../redesign/motion'
@@ -15,6 +16,8 @@ export default function FaceEnrollment({ faces, onChanged }) {
   const [name, setName] = useState('')
   const [files, setFiles] = useState([])
   const [submitting, setSubmitting] = useState(false)
+  const shots = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files])
+  useEffect(() => () => shots.forEach((u) => URL.revokeObjectURL(u)), [shots])
 
   const beforeUpload = (file) => {
     if (!file.type?.startsWith('image/')) {
@@ -66,80 +69,53 @@ export default function FaceEnrollment({ faces, onChanged }) {
   }
 
   return (
-    <div className='glass-surface rounded-card p-5 sm:p-6'>
-      <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-3 inline-flex items-center gap-1.5'>
-        <LockOutlined aria-hidden /> Face enrollment · Vault
-      </p>
-
-      <div className='grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] gap-3 items-start'>
-        <div className='space-y-3'>
-          <Input
-            size='large'
-            prefix={<UserAddOutlined className='text-ink-3' />}
-            placeholder='Name — how the overlay labels this person'
-            value={name}
-            maxLength={60}
-            onChange={(e) => setName(e.target.value)}
-            onPressEnter={submit}
-          />
-          <div className='flex flex-wrap items-center gap-2'>
-            <Upload
-              accept='image/*'
-              multiple
-              maxCount={3}
-              beforeUpload={beforeUpload}
-              showUploadList={false}
-              disabled={files.length >= 3}>
-              <Button icon={<PictureOutlined />} disabled={files.length >= 3}>
-                Add photo {files.length}/3
-              </Button>
-            </Upload>
-            {files.map((f, i) => (
-              <span key={`${f.name}-${i}`} className='mo-pop inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-line bg-surface-1/60 text-[11px] font-mono text-ink-2 max-w-[14rem]'>
-                <span className='truncate' title={f.name}>{f.name}</span>
-                <button
-                  type='button'
-                  aria-label={`Remove ${f.name}`}
-                  onClick={() => setFiles(prev => prev.filter((_, idx) => idx !== i))}
-                  className='text-ink-3 hover:text-rose-brand min-w-[32px] min-h-[32px] -my-1 -mr-2 inline-flex items-center justify-center'>
-                  ✕
-                </button>
-              </span>
-            ))}
-          </div>
-        </div>
-        <Button
-          variant='primary'
-          onClick={submit}
-          loading={submitting}
-          disabled={submitting || !name.trim() || !files.length}
-          className='min-h-[44px]'>
-          Enroll face
-        </Button>
-      </div>
+    <Panel>
+      <h2 className='text-[20px] font-bold tracking-tight'>People it knows by name</h2>
+      <p className='mt-1.5 max-w-[56ch] text-[15px] leading-snug text-ink-2'>Add a name and up to three clear photos. Switch on Known faces and their names appear on the video.</p>
 
       {faces.length > 0 && (
         <Arrive watch={faces.map(f => f.id).join()}>
-        <div className='mt-4 flex flex-wrap gap-2'>
-          {faces.map(f => (
-            <span key={f.id} className='inline-flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-full border border-accent-rose/40 bg-accent-rose/10 text-xs font-semibold text-rose-brand'>
-              {f.name}
-              <span className='text-[10px] font-mono opacity-70'>{(f.urls || f.photo_urls || []).length || 1} photo{((f.urls || f.photo_urls || []).length || 1) > 1 ? 's' : ''}</span>
-              <button
-                type='button'
-                aria-label={`Delete ${f.name}`}
-                onClick={() => requestDelete(f)}
-                className='min-w-[36px] min-h-[36px] -my-1 inline-flex items-center justify-center rounded-full hover:bg-accent-rose/20'>
-                <DeleteOutlined className='text-[11px]' />
-              </button>
-            </span>
-          ))}
-        </div>
+          <ul className='mt-5 flex flex-wrap gap-3'>
+            {faces.map(f => {
+              const urls = f.urls || f.photo_urls || []
+              const n = urls.length || 1
+              return (
+                <li key={f.id} className='flex items-center gap-3 rounded-2xl bg-ink-1/[0.045] py-2 pl-2 pr-1.5'>
+                  {urls[0]
+                    ? <img src={urls[0]} alt='' className='h-11 w-11 rounded-xl object-cover' />
+                    : <span aria-hidden className='grid h-11 w-11 place-items-center rounded-xl bg-ink-1/10 text-[18px] font-bold'>{f.name?.[0]?.toUpperCase()}</span>}
+                  <span>
+                    <b className='block text-[16px] font-semibold leading-tight'>{f.name}</b>
+                    <span className='text-[14px] text-ink-2'>{n} photo{n > 1 ? 's' : ''}</span>
+                  </span>
+                  <Button variant='subtle' aria-label={`Delete ${f.name}`} onClick={() => requestDelete(f)} icon={<DeleteOutlined />} className='!h-11 !w-11 !rounded-full' />
+                </li>
+              )
+            })}
+          </ul>
         </Arrive>
       )}
-      <p className='text-[10px] text-ink-3 mt-3'>
-        Enrolled faces ride along when a session starts — the worker embeds the photos once, then matches live.
-      </p>
-    </div>
+
+      <div className='mt-5 flex flex-wrap items-end gap-3'>
+        <label className='min-w-0 flex-[1_1_240px]'>
+          <span className='mb-1.5 block text-[15px] font-medium'>Name</span>
+          <Input size='large' placeholder='As it should appear on the video' value={name} maxLength={60} onChange={(e) => setName(e.target.value)} onPressEnter={submit} />
+        </label>
+        <div className='flex items-center gap-4'>
+          {files.map((f, i) => (
+            <span key={`${f.name}-${i}`} className='mo-pop relative h-11 w-11'>
+              <img src={shots[i]} alt={f.name} className='h-full w-full rounded-xl object-cover' />
+              <Button variant='secondary' aria-label={`Remove ${f.name}`} onClick={() => setFiles(prev => prev.filter((_, idx) => idx !== i))} icon={<CloseOutlined className='!text-[10px]' />} className='film-off' />
+            </span>
+          ))}
+          {files.length < 3 && (
+            <Upload accept='image/*' multiple maxCount={3} beforeUpload={beforeUpload} showUploadList={false}>
+              <Button size='large' icon={<PlusOutlined />}>{files.length ? 'Another' : 'Add photos'}</Button>
+            </Upload>
+          )}
+        </div>
+        <Button variant='primary' size='large' onClick={submit} loading={submitting} disabled={submitting || !name.trim() || !files.length}>Save this person</Button>
+      </div>
+    </Panel>
   )
 }
