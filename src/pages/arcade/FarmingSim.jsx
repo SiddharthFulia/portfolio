@@ -31,13 +31,14 @@
 //   quitting mid-game recovers exactly where you left off.
 //
 // Rendering:
-//   Pure CSS tile grid. Each tile is a colour + emoji sprite; growth stages
-//   are represented by scaling the emoji from 30% → 100% + colour tint. No
+//   Pure CSS tile grid. Each tile is a colour + a small drawing; growth stages
+//   are represented by scaling the drawing from 30% → 100% + colour tint. No
 //   canvas needed — 36 tiles is trivial to render at 60fps.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Cloud, CloudRain, Coins, Droplets, Flower2, Leaf, Shovel, ShoppingBasket, Snowflake, Sprout, Sun, Trash2 } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import { CropArt } from '../../components/arcade/LineArt'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
@@ -70,13 +71,13 @@ const TILES = ROWS * COLS
 
 // ── Crops ──
 const CROPS = {
-  tomato:   { name: 'Tomato',    icon: '🍅', seed: 8,   sell: 22,  time: 12, seasons: ['spring', 'summer'] },
-  corn:     { name: 'Corn',      icon: '🌽', seed: 12,  sell: 36,  time: 18, seasons: ['summer'] },
-  wheat:    { name: 'Wheat',     icon: '🌾', seed: 5,   sell: 14,  time: 8,  seasons: ['spring', 'autumn'] },
-  pumpkin:  { name: 'Pumpkin',   icon: '🎃', seed: 20,  sell: 80,  time: 30, seasons: ['autumn'] },
-  blueberry:{ name: 'Blueberry', icon: '🫐', seed: 14,  sell: 40,  time: 20, seasons: ['summer', 'autumn'] },
-  carrot:   { name: 'Carrot',    icon: '🥕', seed: 6,   sell: 18,  time: 10, seasons: ['spring'] },
-  sunflower:{ name: 'Sunflower', icon: '🌻', seed: 10,  sell: 30,  time: 14, seasons: ['summer'] },
+  tomato:   { name: 'Tomato',    seed: 8,   sell: 22,  time: 12, seasons: ['spring', 'summer'] },
+  corn:     { name: 'Corn',      seed: 12,  sell: 36,  time: 18, seasons: ['summer'] },
+  wheat:    { name: 'Wheat',     seed: 5,   sell: 14,  time: 8,  seasons: ['spring', 'autumn'] },
+  pumpkin:  { name: 'Pumpkin',   seed: 20,  sell: 80,  time: 30, seasons: ['autumn'] },
+  blueberry:{ name: 'Blueberry', seed: 14,  sell: 40,  time: 20, seasons: ['summer', 'autumn'] },
+  carrot:   { name: 'Carrot',    seed: 6,   sell: 18,  time: 10, seasons: ['spring'] },
+  sunflower:{ name: 'Sunflower', seed: 10,  sell: 30,  time: 14, seasons: ['summer'] },
 }
 const CROP_IDS = Object.keys(CROPS)
 
@@ -399,7 +400,7 @@ export default function FarmingSim() {
                       aria-pressed={isPicked}
                       className="flex-1 min-h-11 text-left flex items-center gap-2"
                     >
-                      <span className="text-lg leading-none">{c.icon}</span>
+                      <CropArt id={id} size={20} />
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold flex items-center gap-1">
                           {c.name}
@@ -441,7 +442,7 @@ export default function FarmingSim() {
                 const c = CROPS[id]
                 return (
                   <div key={id} className="flex items-center gap-2 px-2 py-1 rounded bg-white/5 border border-line text-xs">
-                    <span className="text-base leading-none">{c.icon}</span>
+                    <CropArt id={id} size={18} />
                     <span className="flex-1">{c.name}</span>
                     <span className="text-ink-1/60 font-mono">×{n}</span>
                     <button
@@ -483,7 +484,7 @@ export default function FarmingSim() {
 
 // ── Tile ──
 function Tile({ tile, onClick, tool }) {
-  const base = 'aspect-square rounded-lg border cursor-pointer flex items-center justify-center select-none transition-colors'
+  const base = 'relative aspect-square rounded-lg border cursor-pointer flex items-center justify-center select-none transition-colors'
   let bg = 'bg-green-800/60 border-green-700/40 hover:border-green-500/60'
   let content = null
 
@@ -501,14 +502,13 @@ function Tile({ tile, onClick, tool }) {
       : `bg-amber-900/80 border-amber-700/50 hover:border-amber-500/60`
     content = (
       <span
-        className="leading-none transition-transform pointer-events-none"
+        className="w-[58%] transition-transform pointer-events-none"
         style={{
-          fontSize: '2rem',
           transform: `scale(${scale}) translateY(${(1 - scale) * 6}px)`,
           filter: ready ? 'drop-shadow(0 0 8px rgba(251,191,36,0.6))' : `saturate(${0.4 + stage * 0.2})`,
         }}
       >
-        {crop?.icon || <Sprout size={28} />}
+        {crop ? <CropArt id={tile.seedId} size="100%" /> : <Sprout size="100%" />}
       </span>
     )
   }
@@ -519,7 +519,7 @@ function Tile({ tile, onClick, tool }) {
     <div className={`${base} ${bg}`} onClick={onClick} title={tile.kind}>
       {content}
       {wet && tile.kind !== 'grass' && (
-        <span className="absolute mt-6 ml-6 w-1.5 h-1.5 rounded-full bg-cyan-400" style={{ position: 'relative' }} />
+        <span className="absolute bottom-[10%] right-[10%] w-1.5 h-1.5 rounded-full bg-cyan-400" />
       )}
       {/* Tool preview ring */}
       {tool && !content && tile.kind === 'grass' && tool === 'hoe' && (

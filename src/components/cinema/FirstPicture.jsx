@@ -259,7 +259,6 @@ export default function FirstPicture({
         centered
         width="auto"
         styles={{
-          content: { background: 'transparent', boxShadow: 'none', padding: 0 },
           container: { background: 'transparent', boxShadow: 'none', padding: 0 },
           body: { padding: 0 },
           mask: { backdropFilter: 'blur(8px)', background: 'rgba(0,0,0,0.7)' },

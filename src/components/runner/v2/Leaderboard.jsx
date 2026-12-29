@@ -86,7 +86,7 @@ export default function Leaderboard({ onBack }) {
         </div>
 
         {err && (
-          <p className='mo-nudge text-rose-brand text-xs font-mono mb-3'>✗ {err}</p>
+          <p className='mo-nudge text-rose-brand text-xs font-mono mb-3'>{err}</p>
         )}
 
         <Spin spinning={loading}>

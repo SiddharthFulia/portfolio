@@ -41,7 +41,7 @@ export default function AudioLibrary({ refreshKey }) {
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState(() => new Set())
   const [busy, setBusy] = useState(false)
-  // Not Modal.confirm: that one knows no theme and is white on the dark page.
+  // Not Modal.confirm: this one stays in the page and follows a change of theme while open.
   const [dialog, dialogs] = Modal.useModal()
 
   useEffect(() => { setSelected(new Set()) }, [filter, refreshKey])

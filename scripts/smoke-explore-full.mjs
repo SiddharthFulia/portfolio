@@ -9,15 +9,20 @@ import { chromium } from 'playwright'
 const PORT = Number(process.env.PREVIEW_PORT || 4173)
 const BASE = `http://localhost:${PORT}`
 
+let dogs = 0 // every answer brings other dogs
+
 const MOCKS = {
   'quotes': {
-    handler: async (route) => {
-      const arr = Array.from({ length: 50 }, (_, i) => ({
-        q: `Test quote ${Math.random().toString(36).slice(2, 8)}#${i}`,
-        a: `Author ${i % 20}`,
+    // Two parts of 50. The second repeats ten of the first, which must not show twice.
+    handler: async (route, request) => {
+      const page = Number(new URL(request.url()).searchParams.get('page') || 1)
+      const skip = (page - 1) * 50
+      const rows = Array.from({ length: page > 2 ? 0 : 50 }, (_, i) => ({
+        q: `Test quote ${page === 2 && i < 10 ? i : skip + i}: the trick is to be patient`,
+        a: `Author ${i % 10}`,
         c: 30,
       }))
-      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(arr) })
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(page === 1 ? rows : { quotes: rows, skip, total: 100 }) })
     },
   },
   'pokemon': {
@@ -40,8 +45,9 @@ const MOCKS = {
     },
   },
   'rickmorty': {
-    handler: async (route) => {
-      const results = Array.from({ length: 20 }, (_, i) => ({
+    handler: async (route, request) => {
+      const from = (Number(new URL(request.url()).searchParams.get('page') || 1) - 1) * 20
+      const results = Array.from({ length: 20 }, (_, n) => n + from).map((i) => ({
         id: i + 1, name: `Char ${i + 1}`, status: ['Alive', 'Dead', 'unknown'][i % 3],
         species: 'Human', gender: 'Male', origin: { name: 'Earth' }, location: { name: 'Earth' },
         episode: Array.from({ length: 10 }, (_, j) => `https://ep/${j + 1}`),
@@ -68,6 +74,7 @@ const MOCKS = {
   'mtg': {
     handler: async (route, request) => {
       const url = new URL(request.url())
+      // Random cards come as a deck of 50.
       const random = url.searchParams.get('random')
       const card = (n) => ({
         id: `card-${n}-${Math.random()}`, name: `Test Card ${n}`,
@@ -78,7 +85,7 @@ const MOCKS = {
         image_uris: { small: 'https://picsum.photos/seed/c1/244/340', normal: 'https://picsum.photos/seed/c1/488/680', large: 'https://picsum.photos/seed/c1/672/936' },
       })
       if (random) {
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(card(1)) })
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: Array.from({ length: 50 }, (_, i) => card(i + 1)) }) })
       }
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: [card(1), card(2), card(3)], has_more: true }) })
     },
@@ -102,7 +109,7 @@ const MOCKS = {
     handler: async (route) => {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
         status: 'success',
-        message: Array.from({ length: 12 }, (_, i) => `https://picsum.photos/seed/d${i}/300/300`),
+        message: Array.from({ length: 24 }, () => `https://picsum.photos/seed/d${dogs++}/300/300`),
       }) })
     },
   },
@@ -124,8 +131,11 @@ const MOCKS = {
   },
 }
 
+// Lists that have more than the first screen here.
+const LONGER = new Set(['pokedex', 'rickmorty', 'mtg', 'dogs', 'countries', 'quotes'])
+
 async function testRoute(slug, subpath = '') {
-  const browser = await chromium.launch({ headless: true })
+  const browser = await chromium.launch({ channel: 'chrome', headless: true })
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     permissions: ['clipboard-read', 'clipboard-write'],
@@ -161,10 +171,27 @@ async function testRoute(slug, subpath = '') {
   await page.goto(`${BASE}${subpath || `/explore/${slug}`}`, { waitUntil: 'domcontentloaded' })
   await page.waitForTimeout(2500)
 
-  // Try one interactive click if there's a Load-more.
-  const lm = page.locator('button', { hasText: /load more|show more|random|shuffle/i }).first()
-  if (await lm.isVisible().catch(() => false)) {
-    await lm.click({ timeout: 1500 }).catch(() => {})
+  // The lists fill themselves while the visitor scrolls: go to their end a few times.
+  const cards = () => page.locator('.al-list > :not([data-bone])').count()
+  const start = await cards()
+  let end = start
+  for (let i = 0; i < 4; i++) {
+    await page.locator('.al-marker').last().scrollIntoViewIfNeeded({ timeout: 1500 }).catch(() => {})
+    await page.waitForTimeout(1800)
+    end = await cards()
+  }
+  if (!end) errors.push({ kind: 'list', msg: 'no cards' })
+  if (LONGER.has(slug) && end <= start) errors.push({ kind: 'list', msg: `still ${start} cards after scrolling to the end` })
+  if (slug === 'quotes') {
+    if (end !== 90) errors.push({ kind: 'list', msg: `${end} quotes instead of 90, ten of the 100 are doubles` })
+    if (!(await page.locator('.al-end').count())) errors.push({ kind: 'list', msg: 'the end of the list is not marked' })
+    for (const name of ['Add favourite', 'Copy quote']) {
+      await page.getByRole('button', { name, exact: true }).first().click({ timeout: 1500 }).catch(() => errors.push({ kind: 'button', msg: `no ${name} button` }))
+    }
+  }
+  const again = page.locator('button', { hasText: /random|shuffle/i }).first()
+  if (await again.isVisible().catch(() => false)) {
+    await again.click({ timeout: 1500 }).catch(() => {})
     await page.waitForTimeout(1500)
   }
 
@@ -177,15 +204,15 @@ async function testRoute(slug, subpath = '') {
   }
 
   await browser.close()
-  return errors
+  return { errors, start, end }
 }
 
 const ROUTES = ['pokedex', 'rickmorty', 'launches', 'mtg', 'memes', 'food', 'dogs', 'countries', 'quotes']
 let allErrors = 0
 
 for (const r of ROUTES) {
-  const errs = await testRoute(r)
-  console.log(`${r.padEnd(10)}  ${errs.length === 0 ? 'OK' : `FAIL (${errs.length})`}`)
+  const { errors: errs, start, end } = await testRoute(r)
+  console.log(`${r.padEnd(10)}  ${errs.length === 0 ? 'OK' : `FAIL (${errs.length})`}  ${start} cards, ${end} after scrolling`)
   for (const e of errs.slice(0, 4)) {
     console.log(`   [${e.kind}] ${e.msg.substring(0, 200)}`)
     if (e.stack) console.log(`   ↳ ${e.stack.substring(0, 500)}`)
@@ -194,7 +221,7 @@ for (const r of ROUTES) {
 }
 
 // foodish alias route.
-const foodishErrs = await testRoute('food', '/explore/foodish')
+const { errors: foodishErrs } = await testRoute('food', '/explore/foodish')
 console.log(`${'foodish'.padEnd(10)}  ${foodishErrs.length === 0 ? 'OK' : `FAIL (${foodishErrs.length})`}`)
 allErrors += foodishErrs.length
 

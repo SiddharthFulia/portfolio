@@ -10,6 +10,10 @@
 //
 // The words stand still unless their entrance runs (see play.js), so a heading
 // is never missing. All words are up within 600 ms, however long the line.
+//
+// The tails of g, p and y hang out of a tight line. The mask reaches past its
+// box for them, and so does each word, since a gradient only paints inside its
+// own box. The negative margins keep the layout as if none of it were there.
 import { useLayoutEffect, useRef } from "react";
 import { onScreen, play } from "./play";
 
@@ -47,8 +51,8 @@ export default function SplitHeading({ text, children, as = "h1", className = ""
     <Tag className={className} aria-label={source.replaceAll("*", "")}>
       <span ref={ref} aria-hidden className="inline">
         {words.map(({ word, accent }, i) => (
-          <span key={i} className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em]">
-            <span data-word className={`inline-block ${accent ? "serif-accent text-grad pr-[0.06em]" : ""}`}>{word}</span>
+          <span key={i} className="inline-block align-bottom [clip-path:inset(-0.1em_-0.14em_-0.2em)]">
+            <span data-word className={`-mb-[0.2em] inline-block pb-[0.2em] ${accent ? "serif-accent text-grad -mx-[0.14em] pl-[0.14em] pr-[0.2em]" : ""}`}>{word}</span>
             {i < words.length - 1 && "\u00a0"}
           </span>
         ))}

@@ -156,7 +156,7 @@ const ObjectDetect = () => {
       ctx.stroke()
 
       const label = `${obj.class} ${pct(obj.score)}`
-      ctx.font = '600 13px Geist, system-ui, sans-serif'; ctx.textBaseline = 'middle'
+      ctx.font = '600 13px "Work Sans", system-ui, sans-serif'; ctx.textBaseline = 'middle'
       const tw = ctx.measureText(label).width + 16
       const tx = Math.min(x, w - tw - 4), ty = y > 28 ? y - 26 : y + oh + 30 < h ? y + oh + 4 : y + 6
       ctx.beginPath(); ctx.roundRect(tx, ty, tw, 22, 11); ctx.fill()

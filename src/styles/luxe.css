@@ -737,10 +737,13 @@ button:focus-visible:not(:disabled) {
 }
 
 /* Pills / chips — anything using rounded-full presses inward. Covers
-   filter chips, tag toggles, and share buttons across the site. */
-[class*="rounded-full"]:active {
-  transform: scale(0.96);
-  transition: transform 80ms ease-out;
+   filter chips, tag toggles, and share buttons across the site.
+   scale, not transform: many of them are centred with a transform of their
+   own and jumped aside. Buttons press by the rule above, and whatever
+   brings a press of its own is left out, so nothing shrinks twice. */
+[class*="rounded-full"]:active:not(:where(button, .ant-btn, .glass-btn, [class*="active:scale"])) {
+  scale: 0.96;
+  transition: scale 80ms ease-out;
 }
 
 /* Switch (antd Switch) — brief amber ring pulse when flipped ON.
@@ -817,11 +820,11 @@ button:focus-visible:not(:disabled) {
     transition: none !important;
     animation: none !important;
   }
+  [class*="rounded-full"]:active { scale: none !important; }
   .ant-btn:active,
   .sid-btn:active,
   button[class*="rounded"]:active,
-  .ant-segmented-item:active,
-  [class*="rounded-full"]:active {
+  .ant-segmented-item:active {
     transform: none !important;
   }
   .ant-slider-handle:hover,

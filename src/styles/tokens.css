@@ -35,6 +35,7 @@
 
   /* Brand accent (amber) */
   --accent-c: 246 178 60;
+  --accent-words-c: 246 178 60;   /* the accent as words on a tint of itself */
   --accent-ink-c: 26 18 6;
 
   /* Glass system */
@@ -65,6 +66,7 @@
   /* Accent — darkened amber for WCAG AA on paper (≥4.5:1 as text on bg
      AND with --accent-ink on top when used as a button fill) */
   --accent-c: 161 98 7;
+  --accent-words-c: 119 74 13;   /* deeper here: the accent is only just 4.5:1 on plain paper */
   --accent-ink-c: 255 252 245;
 
   /* Glass system */
@@ -104,7 +106,7 @@
 
   /* Type — size-adjusted local fallbacks (declared at the end of this
      file) so text doesn't shift when the web fonts arrive. */
-  --font-sans: "Geist", "Geist Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Work Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Instrument Serif", "Instrument Serif Fallback", ui-serif, Georgia, serif;
   --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, monospace;
 
@@ -445,14 +447,6 @@ html { overscroll-behavior-x: none; }
 
 /* Size-adjusted fallback faces — text renders at web-font metrics from
    the first frame, so the swap doesn't shift layout. */
-@font-face {
-  font-family: "Geist Fallback";
-  src: local("Arial");
-  size-adjust: 104%;
-  ascent-override: 96%;
-  descent-override: 24%;
-  line-gap-override: 0%;
-}
 @font-face {
   font-family: "Geist Mono Fallback";
   src: local("Courier New");

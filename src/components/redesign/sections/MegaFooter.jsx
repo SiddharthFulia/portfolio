@@ -116,7 +116,7 @@ export default function MegaFooter() {
       {/* ── Statement + email ── */}
       <div className="mt-20 border-t border-line">
         <Marquee
-          aria-hidden
+          decorative
           className="py-5 text-[clamp(2.5rem,8vw,7rem)] font-extrabold tracking-tight text-ink-1/[0.06]"
           items={["Let's build", "something", "cinematic"]}
           baseVelocity={-1.2}

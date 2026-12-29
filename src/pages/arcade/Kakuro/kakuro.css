@@ -1,6 +1,5 @@
 /* Each clue throws a beam along its run: blue across, violet down. Where the
    two lit runs meet is the chosen cell, in amber. */
-.kk { --font-sans: "Work Sans", sans-serif; }   /* the font of the page around it */
 .kk-play { --across: #38c6ee; --down: #a78bfa; --bad: #fb7185; padding: 10px 6px 0; }
 .kk-board { container-type: inline-size; width: min(100%, 520px); margin-inline: auto; }
 .kk-grid { display: grid; grid-template: repeat(var(--h), minmax(0, 1fr)) / repeat(var(--w), minmax(0, 1fr)); aspect-ratio: var(--w) / var(--h); --cell: calc(100cqw / var(--w)); touch-action: manipulation; user-select: none; -webkit-user-select: none; }

@@ -7,7 +7,8 @@ const EMPTY = 0, PAWN = 1, KNIGHT = 2, BISHOP = 3, ROOK = 4, QUEEN = 5, KING = 6
 const OFF = -1 // off-board sentinel
 
 const PIECE_CHARS_W = { [PAWN]: '♙', [KNIGHT]: '♘', [BISHOP]: '♗', [ROOK]: '♖', [QUEEN]: '♕', [KING]: '♔' }
-const PIECE_CHARS_B = { [PAWN]: '♟', [KNIGHT]: '♞', [BISHOP]: '♝', [ROOK]: '♜', [QUEEN]: '♛', [KING]: '♚' }
+// \uFE0E: phones would show this one, and only this one, as an emoji.
+const PIECE_CHARS_B = { [PAWN]: '♟\uFE0E', [KNIGHT]: '♞', [BISHOP]: '♝', [ROOK]: '♜', [QUEEN]: '♛', [KING]: '♚' }
 const PIECE_NAMES = { [PAWN]: '', [KNIGHT]: 'N', [BISHOP]: 'B', [ROOK]: 'R', [QUEEN]: 'Q', [KING]: 'K' }
 
 // Material values (centipawns)

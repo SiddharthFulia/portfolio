@@ -76,7 +76,7 @@ export default function YoutubeDl() {
   // jobs submitted by anyone else who happens to hit the BE.
   const [trackedIds, setTrackedIds] = useState(loadTracked)
   const { isUnlocked } = useVault()
-  // Not Modal.confirm: that one knows no theme and is white on the dark page.
+  // Not Modal.confirm: this one stays in the page and follows a change of theme while open.
   const [dialog, dialogs] = Modal.useModal()
   // Remembers which terminal job IDs we've already toasted about so a
   // re-poll after refresh doesn't spam a fresh toast for each.

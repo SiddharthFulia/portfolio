@@ -13,6 +13,7 @@
 
 import { useState } from 'react'
 import { Modal } from 'antd'
+import { Coins, Heart, Play, Trophy } from 'lucide-react'
 import { Roll } from '../../redesign/motion'
 import { notice } from '../../../lib/notice'
 import { submitGameScore } from '../../../api/ai'
@@ -64,7 +65,7 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
       onCancel={wrap(onClose)}
       footer={null}
       centered
-      maskClosable={false}
+      mask={{ closable: false }}
       width={420}
       title={null}
       afterClose={() => {
@@ -83,15 +84,15 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
           <Roll value={Math.floor(score).toLocaleString()} />
         </h2>
         {isNewBest && (
-          <p className='mo-pop text-sm font-semibold text-accent'>🏆 New high score!</p>
+          <p className='mo-pop flex items-center justify-center gap-1.5 text-sm font-semibold text-accent'><Trophy size={16} aria-hidden /> New high score!</p>
         )}
         <div className='grid grid-cols-3 gap-2 pt-2'>
           <Stat label='Distance' value={`${Math.floor(distance).toLocaleString()} m`} />
-          <Stat label='Coins'    value={coins.toLocaleString()} icon='🪙' />
+          <Stat label='Coins'    value={coins.toLocaleString()} icon={<Coins size={14} className='text-accent' aria-hidden />} />
           <Stat label='Best'     value={Math.max(score, highScore).toLocaleString()} />
         </div>
         {submitError && (
-          <p className='mo-nudge text-[11px] font-mono text-rose-brand'>✗ {submitError}</p>
+          <p className='mo-nudge text-[11px] font-mono text-rose-brand'>{submitError}</p>
         )}
         {submitting && (
           <p className='text-[11px] font-mono text-ink-3'>Submitting score…</p>
@@ -102,7 +103,7 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
           <button
             onClick={onContinue}
             className='w-full text-sm font-bold px-6 py-3 rounded-full border border-accent/60 bg-accent/10 text-ink-1 hover:bg-accent/20 transition-colors min-h-[48px] inline-flex items-center justify-center gap-2'>
-            <span className='text-base'>💜</span>
+            <Heart size={18} className='text-accent' aria-hidden />
             Continue · one free revive
             <span className='text-[10px] font-mono opacity-70'>5s shield</span>
           </button>
@@ -111,17 +112,17 @@ export default function GameOverModal({ open, onContinue, onPlayAgain, onLeaderb
         <div className='flex items-center justify-center gap-2 pt-1'>
           <button
             onClick={wrap(onLeaderboard)}
-            className='text-xs font-semibold px-4 py-2.5 rounded-full border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1 transition-colors min-h-[44px]'>
-            🏆 Leaderboard
+            className='text-xs font-semibold px-4 py-2.5 rounded-full border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1 transition-colors min-h-[44px] inline-flex items-center gap-1.5'>
+            <Trophy size={14} aria-hidden /> Leaderboard
           </button>
           <button
             onClick={wrap(onPlayAgain)}
-            className={`text-sm font-bold px-6 py-2.5 rounded-full min-h-[44px] transition-colors ${
+            className={`inline-flex items-center gap-1.5 text-sm font-bold px-6 py-2.5 rounded-full min-h-[44px] transition-colors ${
               canContinue
                 ? 'border border-line-strong hover:border-accent text-ink-2 hover:text-ink-1'
                 : 'bg-accent text-accent-ink hover:opacity-90'
             }`}>
-            ▶ Play again
+            <Play size={14} fill='currentColor' aria-hidden /> Play again
           </button>
         </div>
       </div>
@@ -133,7 +134,7 @@ function Stat({ label, value, icon }) {
   return (
     <div className='rounded-lg border border-line bg-surface-2/60 px-2 py-2' style={{ fontVariantNumeric: 'tabular-nums' }}>
       <div className='text-[9px] uppercase tracking-wider text-ink-3 font-mono'>{label}</div>
-      <div className='text-sm font-bold text-ink-1'>{icon && <span className='mr-1'>{icon}</span>}<Roll value={value} /></div>
+      <div className='flex items-center justify-center gap-1 text-sm font-bold text-ink-1'>{icon}<Roll value={value} /></div>
     </div>
   )
 }

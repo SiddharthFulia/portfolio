@@ -1,9 +1,10 @@
 // StartMenu — landing card for /runner. Player name, difficulty,
-// optional hand-tracking toggle, "▶ Play" button, and a controls
+// optional hand-tracking toggle, "Play" button, and a controls
 // reference for the three input modes.
 
 import { useState } from 'react'
 import { Input, Segmented, Switch } from 'antd'
+import { Hand, Pause, Play, Trophy } from 'lucide-react'
 import { Button } from '../../ui'
 import AmbientBackdrop from '../../redesign/ui/AmbientBackdrop'
 import SplitHeading from '../../redesign/motion/SplitHeading'
@@ -37,8 +38,8 @@ export default function StartMenu({ onPlay, onLeaderboard }) {
             Subway-Surfers-style 3-lane endless runner. Play with keyboard, touch, or your hand.
           </p>
           {highScore > 0 && (
-            <p className='mt-3 text-caption font-mono text-ink-3'>
-              🏆 Best · <span className='tabular-nums text-accent'><Roll value={highScore.toLocaleString()} /></span>
+            <p className='mt-3 flex items-center justify-center gap-1.5 text-caption font-mono text-ink-3'>
+              <Trophy size={14} className='text-accent' aria-hidden /> Best <span className='tabular-nums text-accent'><Roll value={highScore.toLocaleString()} /></span>
             </p>
           )}
         </header>
@@ -80,7 +81,7 @@ export default function StartMenu({ onPlay, onLeaderboard }) {
           <div className='rounded-xl border border-line-strong bg-surface-2/60 px-4 py-3'>
             <div className='flex items-center justify-between gap-3'>
               <div className='min-w-0'>
-                <p className='text-sm font-semibold text-ink-1'>✋ Hand tracking</p>
+                <p className='flex items-center gap-1.5 text-sm font-semibold text-ink-1'><Hand size={16} className='text-accent' aria-hidden /> Hand tracking</p>
                 <p className='text-[11px] text-ink-2 mt-0.5'>Single hand · move it in the air like a joystick. Center = idle, up = jump, down = roll, left/right = lane change.</p>
               </div>
               <Switch checked={handOn} onChange={setHandOn} aria-label='Enable hand tracking' />
@@ -111,19 +112,19 @@ export default function StartMenu({ onPlay, onLeaderboard }) {
                 <tr><td>Jump</td><td>↑ / W / Space</td><td>swipe ↑</td><td>hand up</td></tr>
                 <tr><td>Roll</td><td>↓ / S</td><td>swipe ↓</td><td>hand down</td></tr>
                 <tr><td>Reset</td><td>—</td><td>—</td><td>hand center</td></tr>
-                <tr><td>Pause</td><td>Esc / P</td><td>tap ⏸</td><td>—</td></tr>
+                <tr><td>Pause</td><td>Esc / P</td><td><span className='inline-flex items-center gap-1'>tap <Pause size={11} fill='currentColor' role='img' aria-label='Pause' /></span></td><td>—</td></tr>
               </tbody>
             </table>
           </div>
 
           {/* Actions */}
           <div className='flex items-center gap-2 justify-end pt-1'>
-            <Button onClick={onLeaderboard} className='min-h-[44px] rounded-full px-4'>
-              🏆 Leaderboard
+            <Button onClick={onLeaderboard} icon={<Trophy size={14} aria-hidden />} className='min-h-[44px] rounded-full px-4'>
+              Leaderboard
             </Button>
             <Button variant='primary' onClick={handlePlay} disabled={!canPlay}
-              className='min-h-[44px] rounded-full px-6 font-bold'>
-              ▶ Play
+              icon={<Play size={14} fill='currentColor' aria-hidden />} className='min-h-[44px] rounded-full px-6 font-bold'>
+              Play
             </Button>
           </div>
         </div>

@@ -32,6 +32,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, CircleHelp } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import { FishArt } from '../../components/arcade/LineArt'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { Button } from '../../components/ui'
@@ -66,16 +67,16 @@ const CANVAS_H = 560
 
 // ── Species ──
 const SPECIES = [
-  { id: 'minnow',    name: 'Minnow',      icon: '🐟', zone: 'shallow', speed: 60, weight: [0.05, 0.2], xp: 5,  bait: 1, colour: '#a5b4fc' },
-  { id: 'perch',     name: 'Perch',       icon: '🐠', zone: 'shallow', speed: 45, weight: [0.4, 1.2],  xp: 12, bait: 1, colour: '#fbbf24' },
-  { id: 'bass',      name: 'Bass',        icon: '🐟', zone: 'mid',     speed: 35, weight: [1.5, 4.2],  xp: 25, bait: 2, colour: '#34d399' },
-  { id: 'trout',     name: 'Trout',       icon: '🐠', zone: 'mid',     speed: 55, weight: [1.0, 3.5],  xp: 22, bait: 2, colour: '#fb7185' },
-  { id: 'catfish',   name: 'Catfish',     icon: '🐡', zone: 'mid',     speed: 25, weight: [4.0, 12],   xp: 40, bait: 2, colour: '#a78bfa' },
-  { id: 'tuna',      name: 'Tuna',        icon: '🐟', zone: 'deep',    speed: 70, weight: [20, 80],    xp: 80, bait: 3, colour: '#22d3ee' },
-  { id: 'swordfish', name: 'Swordfish',   icon: '🐟', zone: 'deep',    speed: 90, weight: [60, 180],   xp: 120,bait: 3, colour: '#e5e7eb' },
-  { id: 'grouper',   name: 'Grouper',     icon: '🐡', zone: 'deep',    speed: 30, weight: [30, 100],   xp: 95, bait: 3, colour: '#d97706' },
-  { id: 'shark',     name: 'Shark',       icon: '🦈', zone: 'deep',    speed: 60, weight: [80, 400],   xp: 200,bait: 4, colour: '#94a3b8' },
-  { id: 'anglerfish',name: 'Anglerfish',  icon: '🐟', zone: 'abyss',   speed: 20, weight: [3, 8],      xp: 300,bait: 4, colour: '#e879f9' },
+  { id: 'minnow',    name: 'Minnow',      zone: 'shallow', speed: 60, weight: [0.05, 0.2], xp: 5,  bait: 1, colour: '#a5b4fc' },
+  { id: 'perch',     name: 'Perch',       zone: 'shallow', speed: 45, weight: [0.4, 1.2],  xp: 12, bait: 1, colour: '#fbbf24' },
+  { id: 'bass',      name: 'Bass',        zone: 'mid',     speed: 35, weight: [1.5, 4.2],  xp: 25, bait: 2, colour: '#34d399' },
+  { id: 'trout',     name: 'Trout',       zone: 'mid',     speed: 55, weight: [1.0, 3.5],  xp: 22, bait: 2, colour: '#fb7185' },
+  { id: 'catfish',   name: 'Catfish',     zone: 'mid',     speed: 25, weight: [4.0, 12],   xp: 40, bait: 2, colour: '#a78bfa' },
+  { id: 'tuna',      name: 'Tuna',        zone: 'deep',    speed: 70, weight: [20, 80],    xp: 80, bait: 3, colour: '#22d3ee' },
+  { id: 'swordfish', name: 'Swordfish',   zone: 'deep',    speed: 90, weight: [60, 180],   xp: 120,bait: 3, colour: '#e5e7eb' },
+  { id: 'grouper',   name: 'Grouper',     zone: 'deep',    speed: 30, weight: [30, 100],   xp: 95, bait: 3, colour: '#d97706' },
+  { id: 'shark',     name: 'Shark',       zone: 'deep',    speed: 60, weight: [80, 400],   xp: 200,bait: 4, colour: '#94a3b8' },
+  { id: 'anglerfish',name: 'Anglerfish',  zone: 'abyss',   speed: 20, weight: [3, 8],      xp: 300,bait: 4, colour: '#e879f9' },
 ]
 const SPECIES_BY_ID = SPECIES.reduce((m, s) => { m[s.id] = s; return m }, {})
 
@@ -560,7 +561,7 @@ export default function FishingSim() {
             {lastCatch && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/40 pointer-events-none">
                 <div className="text-center px-6 py-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 backdrop-blur">
-                  <div className="text-4xl">{lastCatch.sp.icon}</div>
+                  <FishArt id={lastCatch.sp.id} colour={lastCatch.sp.colour} size={56} className="mx-auto" />
                   <div className="text-2xl font-bold text-emerald-100">{lastCatch.sp.name}</div>
                   <div className="text-sm text-ink-1/70">{fmtWeight(lastCatch.weight)} · +{lastCatch.sp.xp} XP</div>
                 </div>
@@ -715,7 +716,7 @@ export default function FishingSim() {
                 return (
                   <div key={s.id} className={`px-2 py-1.5 rounded border text-xs ${rec ? 'bg-white/5 border-line' : 'bg-white/5 border-white/5 opacity-70'}`}>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-base">{rec ? s.icon : <CircleHelp size={18} aria-hidden="true" />}</span>
+                      {rec ? <FishArt id={s.id} colour={s.colour} size={20} /> : <CircleHelp size={18} aria-hidden="true" />}
                       <span className={rec ? 'font-semibold text-ink-1/80' : 'text-ink-2'}>{rec ? s.name : 'Not caught yet'}</span>
                     </div>
                     {rec && (

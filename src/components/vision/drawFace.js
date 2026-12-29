@@ -55,7 +55,7 @@ export function drawFaces(canvas, data, { mirror = false, mesh = true, box = tru
       ctx.stroke()
       const mood = typeof face.mood === 'string' ? face.mood : face.mood?.label
       if (mood) {
-        ctx.font = '600 14px Geist, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
+        ctx.font = '600 14px "Work Sans", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'
         const tw = ctx.measureText(mood).width + 20, tx = Math.min(Math.max(4, x0), w - tw - 4), ty = Math.max(4, y0 - 36)
         ctx.fillStyle = pal.box
         ctx.beginPath(); ctx.roundRect(tx, ty, tw, 26, 13); ctx.fill()
