@@ -1,16 +1,9 @@
-import { useState, useEffect, useCallback } from 'react'
+import { lazy, Suspense, useState, useEffect, useCallback } from 'react'
 
 // Konami Code: ↑ ↑ ↓ ↓ ← → ← → B A
 const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','KeyB','KeyA']
 
-const PARTICLES = Array.from({ length: 30 }, (_, i) => ({
-  id: i,
-  x: Math.random() * 100,
-  delay: Math.random() * 2,
-  size: 10 + Math.random() * 20,
-  duration: 2 + Math.random() * 3,
-  emoji: ['🚀','⭐','🎉','🔥','💫','✨','🎮','💻','🤖','🧠'][i % 10],
-}))
+const EasterEggShow = lazy(() => import('./EasterEggShow'))
 
 const EasterEgg = () => {
   const [active, setActive] = useState(false)
@@ -35,48 +28,7 @@ const EasterEgg = () => {
 
   if (!active) return null
 
-  return (
-    <div className="fixed inset-0 z-[9999] pointer-events-none overflow-hidden">
-      {/* Particles */}
-      {PARTICLES.map(p => (
-        <div
-          key={p.id}
-          className="absolute"
-          style={{
-            left: `${p.x}%`,
-            bottom: '-10%',
-            fontSize: p.size,
-            animation: `easterRise ${p.duration}s ease-out ${p.delay}s forwards`,
-          }}
-        >
-          {p.emoji}
-        </div>
-      ))}
-
-      {/* Center message */}
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className="text-center" style={{ animation: 'easterPop 0.5s ease-out 0.3s both' }}>
-          <div className="text-6xl mb-4">🎮</div>
-          <div className="text-ink-1 text-2xl font-black bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent">
-            KONAMI CODE ACTIVATED!
-          </div>
-          <div className="text-ink-2 text-sm mt-2">You found the secret!</div>
-        </div>
-      </div>
-
-      <style>{`
-        @keyframes easterRise {
-          0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-          100% { transform: translateY(-120vh) rotate(720deg); opacity: 0; }
-        }
-        @keyframes easterPop {
-          0% { transform: scale(0); opacity: 0; }
-          50% { transform: scale(1.2); }
-          100% { transform: scale(1); opacity: 1; }
-        }
-      `}</style>
-    </div>
-  )
+  return <Suspense fallback={null}><EasterEggShow /></Suspense>
 }
 
 export default EasterEgg
