@@ -13,13 +13,10 @@ import {
     typescript,
     python,
     cplusplus,
-    postgresql,
     pytorch,
     redis,
     docker,
-    mysql,
     langchain,
-    openai,
     rabbitmq,
     mui,
 } from "../assets/icons";
@@ -66,7 +63,6 @@ export const skills = [
         name: "MongoDB",
     },
     {
-        imageUrl: postgresql,
         name: "PostgreSQL",
     },
     {
@@ -94,7 +90,6 @@ export const skills = [
         name: "Docker",
     },
     {
-        imageUrl: mysql,
         name: "MySQL",
     },
     {
@@ -110,7 +105,6 @@ export const skills = [
         name: "LangChain",
     },
     {
-        imageUrl: openai,
         name: "OpenAI API",
     },
 ];

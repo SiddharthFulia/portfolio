@@ -141,7 +141,7 @@ const SKILL_GROUPS = [
 
 // These two logos are plain black.
 const BLACK_LOGOS = ['Express.js', 'GitHub'];
-// The files for these three are damaged drawings (MySQL reads "GGAS").
+// These three come from the icon set; they have no file of their own.
 const LOGO_INSTEAD = {
   'OpenAI API': <OpenAIFilled />,
   PostgreSQL: <DatabaseFilled style={{ color: '#4a8fc7' }} />,
