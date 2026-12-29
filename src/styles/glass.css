@@ -105,6 +105,9 @@ html.vt-nav .lens[data-on] { view-transition-name: nav-lens; }
 ::view-transition-old(nav-lens) { animation: none; opacity: 0; }
 ::view-transition-new(nav-lens) { animation: none; }
 
+/* Denser than other glass: over a bright page the words need it (4.5:1). */
+:root:not([data-theme="light"]) .vt-navbar { --glass-alpha: 0.76; }
+
 /* ── The words ──────────────────────────────────────────────────────── */
 .nav-links a { transition: color 160ms, transform 320ms var(--ease-out); }
 .nav-links a:active { transform: scale(0.95); transition: color 160ms, transform 90ms ease-out; }
