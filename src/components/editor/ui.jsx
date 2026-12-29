@@ -143,7 +143,7 @@ export function Pick({ label, value, options, onChange }) {
 // ── Dialog ─────────────────────────────────────────────────────
 
 /** A native modal dialog: focus stays inside, Escape closes, focus goes back afterwards. `sheet` slides up on phones. */
-export function Dialog({ open, onClose, title, children, footer, wide, className = '', sheet = true, hideTitle }) {
+export function Dialog({ open, onClose, title, children, footer, wide, className = '', sheet = true, hideTitle, must }) {
   const ref = useRef(null);
   const titleId = useId();
   const [mounted, setMounted] = useState(open);
@@ -176,7 +176,7 @@ export function Dialog({ open, onClose, title, children, footer, wide, className
       <div className="ed-dialog-box">
         <header className={hideTitle ? 'sr-only' : 'ed-dialog-head'}>
           <h2 id={titleId} tabIndex={-1}>{shown.title}</h2>
-          {!hideTitle && <IconBtn label="Close" icon={X} onClick={onClose} tip={false} />}
+          {!hideTitle && !must && <IconBtn label="Close" icon={X} onClick={onClose} tip={false} />}
         </header>
         <div className="ed-dialog-body">{shown.children}</div>
         {shown.footer && <footer className="ed-dialog-foot">{shown.footer}</footer>}

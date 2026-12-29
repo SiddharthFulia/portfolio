@@ -244,7 +244,7 @@ function Conflict() {
     navigate(`/ai/video/edit/p/${p.id}`);
   });
   return (
-    <Dialog open={!!conflict} onClose={() => {}} title={theirs ? 'This project was changed somewhere else' : 'This project no longer exists'} footer={theirs ? (
+    <Dialog open={!!conflict} must onClose={() => {}} title={theirs ? 'This project was changed somewhere else' : 'This project no longer exists'} footer={theirs ? (
       <>
         <Button loading={busy} onClick={copy}>Keep mine as a copy</Button>
         <Button loading={busy} onClick={() => { kit.takeOver(conflict); saver.resolved(); }}>Use the other version</Button>
