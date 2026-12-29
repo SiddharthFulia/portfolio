@@ -338,11 +338,11 @@ export const projects = [
     // ── Video / FFmpeg ──
     {
         name: 'ffmpeg-edit-server',
-        description: 'HTTP service wrapping FFmpeg for trim, concat, mix, and overlay ops. Job-based API with progress streaming and presigned uploads.',
+        description: 'HTTP service around FFmpeg. Upload clips, cut and join them, crop, and mix in music, then stream the result from its library.',
         link: 'https://github.com/SiddharthFulia/ffmpeg-edit-server',
         linkLabel: 'GitHub',
         tag: 'Video · OSS',
-        stack: ['FFmpeg', 'Job API', 'Progress streams'],
+        stack: ['FFmpeg', 'Express', 'Range streaming'],
     },
     {
         name: 'video-poster-frames',
