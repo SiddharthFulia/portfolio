@@ -11,14 +11,12 @@ const add = (parent, className) => {
   return el
 }
 
-const face = (strip, side, page, x) => {
-  const el = add(strip, `bk-face ${side}`)
-  if (!page) return el.style
+const print = (face, page, x) => {
+  if (!page) return
   const copy = page.cloneNode(true)
   copy.removeAttribute('id')
   copy.style.left = `${x}px`
-  el.append(copy)
-  return el.style
+  face.append(copy)
 }
 
 const smooth = (u) => u * u * (3 - 2 * u)
@@ -37,13 +35,22 @@ export function createSheet(host, front, back, width, count) {
   const strips = Array.from({ length: count }, (_, i) => {
     const strip = add(el, 'bk-strip')
     strip.style.width = `${w + (i < count - 1 ? over : 0)}px`
-    face(strip, 'bk-front', front, -i * w)
-    const rear = face(strip, 'bk-back', back, (i + 1) * w - width + (i < count - 1 ? over : 0))
-    return { strip, rear, inner: add(strip, 'bk-shade bk-shade-in').style, outer: add(strip, 'bk-shade bk-shade-out').style }
+    const fore = add(strip, 'bk-face bk-front'), rear = add(strip, 'bk-face bk-back')
+    return { strip, fore, rear, inner: add(strip, 'bk-shade bk-shade-in').style, outer: add(strip, 'bk-shade bk-shade-out').style }
   })
+  let printed = 0
 
   return {
     el,
+    // Copies the pages onto the next `n` strips; false when all have theirs.
+    print(n) {
+      for (; n > 0 && printed < count; n -= 1, printed += 1) {
+        const i = printed
+        print(strips[i].fore, front, -i * w)
+        print(strips[i].rear, back, (i + 1) * w - width + (i < count - 1 ? over : 0))
+      }
+      return printed < count
+    },
     // Draws the sheet at `t` (0 not turned, 1 turned) and returns how far it
     // reaches over the right and the left page, and how high it stands.
     draw(t) {
@@ -56,7 +63,7 @@ export function createSheet(host, front, back, width, count) {
         strip.style.transform = `translate3d(${x.toFixed(2)}px,0,${z.toFixed(2)}px) rotateY(${(-angle).toFixed(4)}rad)`
         inner.opacity = (fade * shadeAt(angleAt(i / count, t), turned)).toFixed(3)
         outer.opacity = (fade * shadeAt(angleAt((i + 1) / count, t), turned)).toFixed(3)
-        if (!back) rear.opacity = fade.toFixed(3)
+        if (!back) rear.style.opacity = fade.toFixed(3)
         x += Math.cos(angle) * w
         z += Math.sin(angle) * w
         right = Math.max(right, x); left = Math.max(left, -x); high = Math.max(high, z)

@@ -29,7 +29,7 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
   const on = (target, type, fn, options) => target.addEventListener(type, fn, { signal: gone.signal, passive: true, ...options })
 
   let per, count, width, start, end, step, flat
-  let strips = 10, slow = 0
+  let strips, slow = 0
   const sheets = new Map() // 'lo-hi' → sheet: the one in use and its neighbours
   let shown = null, told = null
   let placed = 0 // where we put the shelf
@@ -69,7 +69,7 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
     if (!sheets.has(key)) sheets.set(key, createSheet(turn, pages[a * per + per - 1], per === 2 && pages[b * per], width, strips))
     return sheets.get(key)
   }
-  // The next and the last sheet are made ready while nothing moves.
+  // The next and the last sheet are made ready while nothing moves, bit by bit.
   const prepare = () => {
     never(idle)
     idle = later(() => {
@@ -78,8 +78,18 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
       const keep = [[k - 1, k], [k, k + 1]].filter(([a, b]) => a >= 0 && b < count)
       const names = keep.map((pair) => pair.join('-'))
       sheets.forEach((s, key) => { if (!names.includes(key)) { s.el.remove(); sheets.delete(key) } })
-      keep.forEach(([a, b]) => sheetFor(a, b))
+      if (keep.some(([a, b]) => sheetFor(a, b).print(2))) prepare()
+      else keep.forEach(([a, b]) => rest(sheetFor(a, b)))
     }, { timeout: 600 })
+  }
+
+  // A finished sheet is laid out once and then left out of every frame. The
+  // very first one is also drawn, lying flat on its own page where nobody sees
+  // it, because the graphics card needs a moment for that.
+  let warm = false
+  const rest = (sheet) => {
+    if (!warm && sheet === sheetFor(lo, hi)) { warm = true; sheet.draw(0.012); sheet.el.dataset.on = '' }
+    setTimeout(() => { if (shown !== sheet) { delete sheet.el.dataset.on; sheet.el.dataset.rest = '' } }, 120)
   }
 
   const drawStacks = () => {
@@ -104,8 +114,10 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
     tell(open())
     const sheet = sheetFor(lo, hi)
     if (sheet !== shown) {
+      sheet.print(strips)
       if (shown) delete shown.el.dataset.on
       shown = sheet
+      delete sheet.el.dataset.rest
       sheet.el.dataset.on = ''
       // The spread ahead already lies there; its left page stays covered by the
       // old one until the sheet comes down on it.
@@ -254,6 +266,7 @@ export function createBook({ track, pin, book, calm, onSpread, scrollTo }) {
     per = +getComputedStyle(book).getPropertyValue('--per')
     count = pages.length / per
     width = shelf.clientWidth / per
+    strips = per === 1 ? 7 : 10
     start = Math.round(track.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(pin).top))
     end = start + track.offsetHeight - pin.offsetHeight
     step = (end - start) / (count - 1 + TAIL)

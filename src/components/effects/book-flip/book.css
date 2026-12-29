@@ -113,10 +113,11 @@
 .book[data-turning] :is(.bk-landing, .bk-cast) { visibility: visible; }
 .bk-turn, .bk-sheet, .bk-strip { transform-style: preserve-3d; }
 .bk-turn { position: absolute; top: 0; left: calc(var(--pw) * (var(--per) - 1)); width: var(--pw); height: var(--ph); pointer-events: none; }
-.bk-sheet { position: absolute; inset: 0; visibility: hidden; }
-.bk-sheet[data-on] { visibility: visible; }
+.bk-sheet { position: absolute; inset: 0; opacity: 0; } /* not visibility: that would restyle every copy */
+.bk-sheet[data-on] { opacity: 1; }
+.bk-sheet[data-rest] { content-visibility: hidden; }
 .bk-strip { position: absolute; left: 0; top: 0; height: 100%; transform-origin: left; will-change: transform; }
-.bk-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; background: var(--paper); }
+.bk-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; background: var(--paper); contain: strict; }
 .bk-face > .bk-page { position: absolute; top: 0; }
 .bk-back { transform: rotateY(180deg); }
 .bk-shade { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
