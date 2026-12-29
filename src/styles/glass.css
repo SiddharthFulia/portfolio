@@ -77,6 +77,9 @@
   -webkit-backdrop-filter: var(--glass-clear);
   backdrop-filter: var(--glass-clear);
 }
+@media (prefers-reduced-transparency: no-preference) {
+  html[data-bend]:not([data-tier="low"]) .lens-body { backdrop-filter: url(#lens-bend) var(--glass-clear); }
+}
 .lens[data-on] .lens-body,
 .lens[data-on] .lens-body i,
 .lens[data-on] .lens-body b { will-change: transform; }
