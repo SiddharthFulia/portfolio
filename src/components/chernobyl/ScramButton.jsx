@@ -41,7 +41,7 @@ export default function ScramButton({ onFire, disabled, fired }) {
               aria-label='AZ-5 — emergency SCRAM, drop all control rods'
               onClick={onFire}
               disabled={disabled}
-              className='!w-[84px] !min-h-[84px] !rounded-full !p-0 disabled:!opacity-70'
+              className='!w-[5.25rem] !min-h-[5.25rem] !rounded-full !p-0 disabled:!opacity-70'
             >
               <span className='flex flex-col items-center leading-none text-ink-1'>
                 <span className='text-lg font-black tracking-wide'>АЗ-5</span>
