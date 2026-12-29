@@ -12,6 +12,7 @@ const theme = {
   token: { fontFamily: 'inherit' },
   components: {
     Switch: accent, Checkbox: accent, Radio: accent, Spin: accent, Progress: { defaultColor: 'rgb(var(--accent-c))' },
+    Button: { colorPrimary: 'rgb(var(--accent-c))', colorPrimaryHover: 'rgb(var(--accent-c) / 0.9)', colorPrimaryActive: 'rgb(var(--accent-c) / 0.8)', primaryColor: 'rgb(var(--accent-ink-c))' },
     Input: field, InputNumber: field, Select: field,
     Slider: { handleColor: 'rgb(var(--accent-c))', handleActiveColor: 'rgb(var(--accent-c))', handleActiveOutlineColor: 'rgb(var(--accent-c) / 0.3)', handleColorDisabled: 'rgb(var(--ink-3-c))' },
   },
