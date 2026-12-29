@@ -189,3 +189,8 @@ html[data-tier="low"] .st-glow { display: none; }
   .st-shot:is(:hover, :focus-within) .st-shot-more.ant-btn, .st-shot-more.ant-dropdown-open.ant-btn { opacity: 1; }
 }
 @media (hover: none) { .st-shot-text { display: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .st-scan::before { animation: none; transform: translateY(100%); }
+  .st-choice > p, .st-choice > i::after, .st-more > summary > svg { transition: none; }
+}
