@@ -143,7 +143,7 @@ export default function ShapeSection({ own, orientation, pieceSet }) {
         )}
       </div>
       <div>
-        <div className="relative h-[440px] overflow-hidden rounded-[22px] border border-line-strong bg-[#0d0b14] sm:h-[560px]">
+        <div className="gb-room h-[440px] sm:h-[560px]">
         {near && (
           <Suspense fallback={null}>
             <GameShape key={`${mine ? 'own' : famous.id}-${started}`} game={game} orientation={mine ? orientation : 'white'} pieceSet={pieceSet} autoPlay={started} className="h-full !rounded-none" />
