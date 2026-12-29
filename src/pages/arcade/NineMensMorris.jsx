@@ -20,12 +20,17 @@
 //   - Mobility (movable pieces) — critical in mid-late game.
 //   - Blocked opponent pieces.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import BoardTable, { BoardTools, DISCS, tray } from '../../components/arcade/BoardTable'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import { fitBoard } from '../../components/arcade/fitBoard'
+import glide, { GLIDE_MS } from '../../components/arcade/glide'
+import useLater from '../../components/arcade/useLater'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { Button } from '../../components/ui'
 import { getSfx } from '../../components/arcade/sfx'
+import './nine-mens-morris.css'
 
 const RULES = [
   { heading: 'Goal', body: 'Reduce your opponent to 2 pieces on the board, OR leave them with no legal move. Both count as a win.' },
@@ -140,6 +145,8 @@ function initialState(cfg) {
     phase: 'placing',                   // 'placing' | 'moving' | 'flying'
     mustRemove: null,                   // HUMAN | AI | null (whose piece the ACTIVE side removes)
     lastMove: null,                     // node placed / moved to
+    lastFrom: null,                     // where that piece came from
+    gone: null,                         // { node, side } of the piece just taken
     winner: null,                       // 'human' | 'ai' | null
   }
 }
@@ -241,6 +248,8 @@ function applyAction(state, action, player) {
     phase: nextPhase,
     mustRemove: mill ? opponent : null,
     lastMove: action.to,
+    lastFrom: action.from ?? null,
+    gone: null,
     winner: null,
   }
 }
@@ -266,6 +275,7 @@ function applyRemoval(state, node, player) {
     board,
     onBoard,
     phase,
+    gone: { node, side: opponent },
     mustRemove: null,
     turn: opponent,
     winner,
@@ -399,8 +409,40 @@ function pickAiMove(state, depth) {
   return r.action
 }
 
-const CELL = 60           // px per grid cell (7×7 grid)
-const NODE_R = 12         // node radius
+// The picture: a 6×6 grid of 60 units and a margin around it.
+const CELL = 60
+const MARGIN = 32
+const SIDE = CELL * 6 + MARGIN * 2
+const at = (node) => [NODE_POS[node][0] * CELL + MARGIN, NODE_POS[node][1] * CELL + MARGIN]
+const LINES = [
+  [0, 2], [2, 4], [4, 6], [6, 0], // outer square
+  [8, 10], [10, 12], [12, 14], [14, 8], // middle
+  [16, 18], [18, 20], [20, 22], [22, 16], // inner
+  [1, 17], [3, 19], [5, 21], [7, 23], // spokes
+]
+const PIECE_R = 20
+const HIT_R = 29 // as large as two neighbours allow
+
+function Piece({ node, side, from, put, picked, gone }) {
+  const ref = useRef(null)
+  const [x, y] = at(node)
+  // The piece that has just moved slides in from where it stood.
+  useLayoutEffect(() => {
+    if (from == null) return
+    const [fx, fy] = at(from)
+    glide(ref.current, [[fx - x, fy - y]], { unit: 'px' })
+  }, [from, x, y])
+  return (
+    <g ref={ref} className="mm-piece" data-gone={gone || undefined} data-put={put || undefined}>
+      <circle cx={x} cy={y + 4} r={PIECE_R} fill="rgb(0 0 0 / 0.4)" />
+      <circle cx={x} cy={y + 1.6} r={PIECE_R} fill={side === HUMAN ? '#5f0a1a' : '#05070b'} />
+      <circle cx={x} cy={y} r={PIECE_R} fill={`url(#mm-${side})`} />
+      <circle cx={x} cy={y} r={PIECE_R * 0.64} fill="none" stroke="rgb(0 0 0 / 0.28)" strokeWidth="1.8" />
+      <circle cx={x} cy={y + 1} r={PIECE_R * 0.64} fill="none" stroke="rgb(255 255 255 / 0.28)" strokeWidth="0.8" />
+      {picked && <circle cx={x} cy={y} r={PIECE_R + 3.5} fill="none" stroke="#ffd66b" strokeWidth="3" />}
+    </g>
+  )
+}
 
 export default function NineMensMorris() {
   const [shellDifficulty, setShellDifficulty] = useState(() => savedDifficulty('nine-mens-morris'))
@@ -476,6 +518,7 @@ export default function NineMensMorris() {
     if (state.winner) return
     if (state.turn !== AI) return
     setAiThinking(true)
+    // Your piece arrives first: the search holds the page up.
     const t = setTimeout(() => {
       const act = pickAiMove(state, depth)
       if (!act) {
@@ -492,7 +535,7 @@ export default function NineMensMorris() {
         setState((s) => applyAction(s, act, AI))
       }
       setAiThinking(false)
-    }, 60)
+    }, GLIDE_MS + 60)
     return () => clearTimeout(t)
   }, [state, depth, soundOn])
 
@@ -505,13 +548,13 @@ export default function NineMensMorris() {
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
-  const overlay = state.winner ? (
+  const ended = useLater(Boolean(state.winner))
+  const overlay = ended ? (
     <GameOverlay won={state.winner === 'human'} title={state.winner === 'human' ? 'You win' : 'The AI wins'} stats={[['Your pieces', state.onBoard.human], ['AI pieces', state.onBoard.ai]]} action="New game" onAction={resetGame} />
   ) : null
 
-  const boardSize = CELL * 6
-  const humanRemaining = 9 - state.placed.human + 0        // still-to-place
-  const aiRemaining = 9 - state.placed.ai + 0
+  const humanRemaining = 9 - state.placed.human // still to place
+  const aiRemaining = 9 - state.placed.ai
   const humanOnBoard = state.onBoard.human
   const aiOnBoard = state.onBoard.ai
 
@@ -521,19 +564,18 @@ export default function NineMensMorris() {
       ? 'Flying'
       : 'Moving'
 
-  const promptText = state.mustRemove
-    ? state.mustRemove === AI
-      ? 'A mill. Take an AI piece that is not in a mill.'
-      : 'The AI takes one of your pieces…'
-    : aiThinking
-      ? 'The AI is thinking…'
-      : state.turn === HUMAN
-        ? state.phase === 'placing'
-          ? 'Your move. Place a piece on a free point.'
-          : 'Your move. Pick a piece, then where it goes.'
-        : 'The AI moves.'
+  const mine = state.turn === HUMAN && !aiThinking && !state.winner
+  const says = !mine ? (humanRemaining ? 'To place' : 'On the board') : state.mustRemove === AI
+    ? 'A mill. Take an AI piece.'
+    : state.phase === 'placing'
+      ? 'Place a piece on a free point'
+      : selected >= 0 ? 'Pick where it goes' : 'Your move, pick a piece'
 
-  const difficultyLabel = depth <= 3 ? 'Easy' : depth <= 5 ? 'Medium' : 'Hard'
+  // The mill that has just been closed, drawn over the board until the piece is taken.
+  const closed = state.mustRemove ? MILLS_AT_NODE[state.lastMove].filter((mi) => isMillFormed(state.board, mi, state.turn)) : []
+  // Beside the board: first the pieces still to be placed, then the ones taken.
+  const mineTray = humanRemaining ? tray(humanRemaining, DISCS.red, 'pieces to place') : tray(9 - aiOnBoard, DISCS.dark, 'AI pieces taken')
+  const theirTray = aiRemaining ? tray(aiRemaining, DISCS.dark, 'pieces to place') : tray(9 - humanOnBoard, DISCS.red, 'of your pieces taken')
 
   return (
     <GameShell
@@ -555,6 +597,7 @@ export default function NineMensMorris() {
          Pause button so fresh games don't render an ambient "paused"
          glyph in the top bar. */
       overlay={overlay}
+      ownEndScreen
       extraStats={
         <div className="flex items-center gap-4">
           <div className="flex flex-col items-start">
@@ -581,139 +624,67 @@ export default function NineMensMorris() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      footer={<>
-        <p role="status" className="text-center text-sm text-ink-1">{promptText}</p>
-        <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
-            <div>
-              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· looks {depth} moves ahead</span></p>
-            </div>
-          </div>
-          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
-            Form three in a row along any of the 16 mill lines to remove one opponent piece. Placing → Moving → Flying (once you're down to three pieces). Alpha-beta minimax with mill-aware move ordering, potential-mill counts, and mobility term.
-          </p>
-        </div>
-      </>}
+      mobile={<BoardTools at="board" cols={1}><Button onClick={resetGame}>New game</Button></BoardTools>}
     >
-      <div
-        className="relative w-full flex items-center justify-center py-6 select-none"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 30%, rgba(139,69,19,0.15), transparent 60%), linear-gradient(180deg, #1a0f05 0%, #0a0503 100%)',
-        }}
+      <BoardTable
+        look="radial-gradient(75% 60% at 50% 0%, rgb(255 180 100 / 0.18), transparent 75%), linear-gradient(#221208, #0e0703)"
+        theirs={{ name: 'AI', disc: DISCS.dark, active: !mine && !state.winner, note: state.winner ? '' : state.mustRemove === HUMAN ? 'A mill. It takes one of yours.' : aiThinking ? 'Thinking…' : aiRemaining ? 'To place' : 'On the board', tray: theirTray }}
+        mine={{ name: 'You', disc: DISCS.red, active: mine, note: says, tray: mineTray }}
       >
-        <svg
-          viewBox={`0 0 ${boardSize + 60} ${boardSize + 60}`}
-          style={{ width: 'min(100%, 500px)', maxWidth: '100%', height: 'auto' }}
-          className="touch-manipulation"
-        >
+        <svg data-board viewBox={`0 0 ${SIDE} ${SIDE}`} style={fitBoard(1, 1)} className="mm-board">
           <defs>
-            <linearGradient id="mmBoard" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#78350f" />
-              <stop offset="50%" stopColor="#5c2b06" />
-              <stop offset="100%" stopColor="#3f1c02" />
+            <linearGradient id="mm-wood" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#b9793f" />
+              <stop offset="0.5" stopColor="#8f5526" />
+              <stop offset="1" stopColor="#653613" />
             </linearGradient>
-            <radialGradient id="mmHuman" cx="0.4" cy="0.35" r="0.7">
-              <stop offset="0%" stopColor="#fecaca" />
-              <stop offset="45%" stopColor="#f43f5e" />
-              <stop offset="100%" stopColor="#7f1d1d" />
+            <pattern id="mm-grain" width="140" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-2)">
+              <path d="M0 3 C35 1 70 6 140 3 M0 9 C50 11 90 7 140 9" fill="none" stroke="#3a1c06" strokeOpacity="0.22" strokeWidth="1.2" />
+            </pattern>
+            <radialGradient id={`mm-${HUMAN}`} cx="0.38" cy="0.28" r="0.78">
+              <stop offset="0" stopColor="#ff9aa9" /><stop offset="0.48" stopColor="#e2364f" /><stop offset="1" stopColor="#8d1127" />
             </radialGradient>
-            <radialGradient id="mmAI" cx="0.4" cy="0.35" r="0.7">
-              <stop offset="0%" stopColor="#e5e7eb" />
-              <stop offset="45%" stopColor="#374151" />
-              <stop offset="100%" stopColor="#030712" />
+            <radialGradient id={`mm-${AI}`} cx="0.38" cy="0.28" r="0.78">
+              <stop offset="0" stopColor="#7d8797" /><stop offset="0.48" stopColor="#333b49" /><stop offset="1" stopColor="#10141c" />
             </radialGradient>
           </defs>
 
-          {/* Wooden panel */}
-          <rect x="0" y="0" width={boardSize + 60} height={boardSize + 60} fill="url(#mmBoard)" rx="10" />
+          {/* The board: a dark edge, the wood, a light rim on top */}
+          <rect width={SIDE} height={SIDE} rx="14" fill="#3d1f0a" />
+          <rect x="3" y="2" width={SIDE - 6} height={SIDE - 8} rx="12" fill="url(#mm-wood)" />
+          <rect x="3" y="2" width={SIDE - 6} height={SIDE - 8} rx="12" fill="url(#mm-grain)" />
+          <rect x="4" y="3" width={SIDE - 8} height={SIDE - 10} rx="11" fill="none" stroke="#ffdca8" strokeOpacity="0.35" strokeWidth="1.5" />
 
-          {/* Three concentric squares + spokes */}
-          {(() => {
-            const offset = 30
-            const lines = [
-              // outer square (nodes 0-1-2-3-4-5-6-7-0)
-              [0, 2], [2, 4], [4, 6], [6, 0],
-              // middle
-              [8, 10], [10, 12], [12, 14], [14, 8],
-              // inner
-              [16, 18], [18, 20], [20, 22], [22, 16],
-              // spokes
-              [1, 9], [9, 17], [3, 11], [11, 19], [5, 13], [13, 21], [7, 15], [15, 23],
-            ]
-            return lines.map(([a, b], i) => (
-              <line
-                key={`l-${i}`}
-                x1={NODE_POS[a][0] * CELL + offset}
-                y1={NODE_POS[a][1] * CELL + offset}
-                x2={NODE_POS[b][0] * CELL + offset}
-                y2={NODE_POS[b][1] * CELL + offset}
-                stroke="rgba(255, 235, 200, 0.55)"
-                strokeWidth="2"
-              />
-            ))
-          })()}
+          {/* Cut lines: dark, with a light lower edge */}
+          {[['#fbd9a4', 0.4, 4.5, 1.2], ['#3a1a05', 0.95, 4, 0]].map(([stroke, strokeOpacity, strokeWidth, dy]) => (
+            <g key={stroke} stroke={stroke} strokeOpacity={strokeOpacity} strokeWidth={strokeWidth} strokeLinecap="round" transform={`translate(${dy} ${dy})`}>
+              {LINES.map(([a, b]) => <line key={`${a}-${b}`} x1={at(a)[0]} y1={at(a)[1]} x2={at(b)[0]} y2={at(b)[1]} />)}
+            </g>
+          ))}
+          {NODE_POS.map((_, i) => <circle key={i} cx={at(i)[0]} cy={at(i)[1]} r="7.5" fill="#2c1303" stroke="#fbd9a4" strokeOpacity="0.4" strokeWidth="1.2" />)}
 
-          {/* Nodes */}
-          {NODE_POS.map(([x, y], i) => {
-            const cx = x * CELL + 30
-            const cy = y * CELL + 30
-            const v = state.board[i]
-            const isLegalTarget = legalTargets.has(i)
-            const isSelected = selected === i
-            const isLast = state.lastMove === i
+          {closed.map((mi) => <line key={mi} className="mm-mill" pathLength="1" x1={at(MILLS[mi][0])[0]} y1={at(MILLS[mi][0])[1]} x2={at(MILLS[mi][2])[0]} y2={at(MILLS[mi][2])[1]} />)}
+
+          {state.gone && <Piece key={`gone-${state.gone.node}`} node={state.gone.node} side={state.gone.side} gone />}
+          {Array.from(state.board).map((v, i) => (v === EMPTY ? null : (
+            <Piece key={`${i}-${v}`} node={i} side={v} from={state.lastMove === i ? state.lastFrom : null} put={state.lastMove === i && state.lastFrom == null} picked={selected === i} />
+          )))}
+          {state.lastMove != null && state.board[state.lastMove] !== EMPTY && <circle cx={at(state.lastMove)[0]} cy={at(state.lastMove)[1]} r="4" fill="#ffd66b" />}
+
+          {/* What a tap can do, and the places it can land on */}
+          {NODE_POS.map((_, i) => {
+            const [x, y] = at(i)
+            const target = legalTargets.has(i)
             return (
-              <g key={i} onClick={() => handleNodeClick(i)} style={{ cursor: (isLegalTarget || v === HUMAN) ? 'pointer' : 'default' }}>
-                <circle cx={cx} cy={cy} r={NODE_R + 8} fill="transparent" />
-                <circle cx={cx} cy={cy} r={NODE_R * 0.5} fill="rgba(0,0,0,0.4)" />
-                {v !== EMPTY && (
-                  <>
-                    <circle
-                      cx={cx} cy={cy}
-                      r={NODE_R * 1.6}
-                      fill={v === HUMAN ? 'url(#mmHuman)' : 'url(#mmAI)'}
-                      stroke={isSelected ? '#fbbf24' : isLast ? '#fbbf24' : 'transparent'}
-                      strokeWidth={isSelected ? 3 : isLast ? 2 : 0}
-                      style={{ filter: 'drop-shadow(0 2px 3px rgba(0,0,0,0.5))' }}
-                    />
-                    <circle
-                      cx={cx - NODE_R * 0.5}
-                      cy={cy - NODE_R * 0.5}
-                      r={NODE_R * 0.35}
-                      fill="white"
-                      opacity="0.35"
-                    />
-                  </>
-                )}
-                {isLegalTarget && v === EMPTY && (
-                  <motion.circle
-                    cx={cx} cy={cy}
-                    r={NODE_R * 1.2}
-                    fill="none"
-                    stroke="#34d399"
-                    strokeWidth="2"
-                    initial={{ opacity: 0.4 }}
-                    animate={{ opacity: [0.4, 1, 0.4] }}
-                    transition={{ duration: 1.4, repeat: Infinity }}
-                  />
-                )}
-                {isLegalTarget && v !== EMPTY && state.mustRemove === AI && (
-                  <motion.circle
-                    cx={cx} cy={cy}
-                    r={NODE_R * 1.9}
-                    fill="none"
-                    stroke="#f43f5e"
-                    strokeWidth="2"
-                    strokeDasharray="4 3"
-                    animate={{ rotate: [0, 360] }}
-                    transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
-                  />
-                )}
+              <g key={i} onClick={() => handleNodeClick(i)} style={{ cursor: target || (state.board[i] === HUMAN && mine) ? 'pointer' : 'default' }}>
+                <circle cx={x} cy={y} r={HIT_R} fill="transparent" />
+                {target && state.board[i] === EMPTY && <circle cx={x} cy={y} r="11" className="mm-free" />}
+                {target && state.board[i] !== EMPTY && <circle cx={x} cy={y} r={PIECE_R + 4} className="mm-take" />}
               </g>
             )
           })}
         </svg>
-      </div>
+      </BoardTable>
     </GameShell>
   )
 }
