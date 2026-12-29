@@ -6,7 +6,7 @@ import { ArrowLeftOutlined, ReloadOutlined, PauseOutlined, CaretRightOutlined } 
 import AmbientBackdrop from './redesign/ui/AmbientBackdrop'
 import { Button } from './ui'
 import { Result } from './redesign/motion'
-import { JobLog, JobStage } from './aiVideo/JobParts'
+import { JobLog, JobStage, JobStop } from './aiVideo/JobParts'
 
 // Shared detail page for any single job/asset in the studio stack. URL pattern:
 //   <tool>/:id    →  /ai/video/<videoId>, /ai/image/<imageId>, /ai/audio/<jobId>,
@@ -135,6 +135,8 @@ export default function JobDetailPage({
     ? Math.min(99, Math.round((elapsed / estTotal) * 100))
     : null
 
+  // The video form takes its prompt from the address.
+  const again = lane === 'video' && job?.prompt ? `${backTo}?prompt=${encodeURIComponent(job.prompt)}` : null
   const live = status === 'queued' || status === 'processing'
   const [head, accent] = missing ? ['No such', 'job'] : HEADINGS[status] || [title, '']
 
@@ -161,12 +163,12 @@ export default function JobDetailPage({
           {/* hideLogs lanes show their logs (and plan) inside renderOutput, so not only when done */}
           {(status === 'completed' || (hideLogs && job)) && renderOutput && renderOutput(job)}
           {status === 'failed' && (
-            <div role="alert" className="rounded-[28px] bg-accent-rose/10 p-6 sm:p-8">
-              <p className="max-w-[62ch] text-[17px] leading-relaxed text-ink-1 break-words">
-                {missing ? 'It may have been deleted, or the link is wrong.' : job?.error || error || 'The worker gave no reason.'}
-              </p>
-              <Button size="large" variant="primary" className="mt-5" onClick={() => navigate(backTo)}>Back to {title}</Button>
-            </div>
+            <JobStop film={FILM.has(lane)} after={startedAt && completedAt ? elapsed : null}
+              pct={startedAt && completedAt && estTotal ? Math.min(96, Math.round((elapsed / estTotal) * 100)) : null}
+              reason={missing ? 'It may have been deleted, or the link is wrong.' : job?.error || error || 'The worker gave no reason.'}>
+              {again && <Button size="large" variant="primary" onClick={() => navigate(again)}>Use this prompt again</Button>}
+              <Button size="large" variant={again ? 'secondary' : 'primary'} onClick={() => navigate(backTo)}>Back to {title}</Button>
+            </JobStop>
           )}
           {live && (
             <JobStage film={FILM.has(lane)} pct={pct} elapsed={elapsed} remaining={remaining} message={job?.progressMessage}

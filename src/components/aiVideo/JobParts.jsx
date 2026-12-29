@@ -42,6 +42,20 @@ export function JobStage({ film = false, pct = null, elapsed = 0, remaining = nu
   )
 }
 
+/** The same screen after a job that failed: the strip stops where the job did. */
+export function JobStop({ film = false, pct = null, after = null, reason, children }) {
+  return (
+    <section data-theme="dark" role="alert" className="job-stage job-stop">
+      {pct != null && <div aria-hidden className={`absolute inset-0 opacity-25 ${film ? 'mo-frames' : ''}`}><Fill pct={pct} className="bg-accent-rose" /></div>}
+      <div className="relative mx-auto w-full max-w-2xl text-center text-ink-1">
+        {after != null && <p className="mb-3 text-[15px] tabular-nums">Stopped after {fmtSec(after)}</p>}
+        <p className={`text-balance font-semibold leading-snug break-words ${reason.length > 140 ? 'text-lg' : 'text-2xl sm:text-3xl'}`}>{reason}</p>
+        <div className="mt-7 flex flex-wrap justify-center gap-2">{children}</div>
+      </div>
+    </section>
+  )
+}
+
 /** facts: [[name, value]]; empty values are left out. */
 export function Facts({ facts }) {
   const shown = facts.filter(([, value]) => value)
