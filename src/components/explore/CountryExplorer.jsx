@@ -1,75 +1,45 @@
-// Country Explorer — 250 countries: flag, capital, population, area,
-// languages, currencies, region, neighbours.
+// Country Explorer: a flag cut out in the shape of its country, with the
+// countries around it to walk on to, a map of the Earth to pick from, and all
+// 250 of them as a wall of flags.
 //
-// Fix history: the old BE proxy at /api/proxy/countries called the
-// restcountries.com/v3.1/all endpoint, which was fully deprecated in
-// mid-2026 (returns a "please migrate to v5" error for every request).
-// The public v5 requires an API key. We switched to the mledoze dataset
-// mirrored on jsDelivr, which is CORS-enabled, free, cached 7d at the
-// edge, and ships the same shape we need (name, cca2, cca3, capital,
-// population, area, region, subregion, languages, currencies, borders).
-//
-// Flags: mledoze doesn't ship image URLs, so we use flagcdn.com/w160/{cca2}.png
-// — a static CDN with SVG + PNG in every ratio. Emoji flag is also
-// available on each country and shown as a fallback in the card.
+// Data: /api/proxy/countries. When that does not answer, the mledoze dataset on
+// jsDelivr (free, CORS-enabled) has the same fields except population, time
+// zones and flag pictures; those come from flagcdn.com by country code.
+// Outlines: public/media/earth/countries.json, see shapes.js.
 
-import { useState, useMemo } from 'react'
-import { Input, Select, Tag, Modal, Descriptions, Statistic, Segmented } from 'antd'
-import { SearchOutlined, GlobalOutlined } from '@ant-design/icons'
-import { AutoLoad, Bone, useAutoLoad, useReveal } from '../ui'
-import AnimatedCard from './AnimatedCard'
-import { Roll } from '../redesign/motion'
+import { useState, useMemo, useId } from 'react'
+import { Select } from 'antd'
+import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
+import { Dialog, FilterChips, Notice, SearchField, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
+import WorldMap, { Dot, x, y } from '../science/WorldMap'
+import Tile from './Tile'
+import { countryAt, flatPath, outline, useShapes } from './shapes'
 import { fetchCountries } from '../../api/nasa'
+import './explore.css'
 
-const REGIONS = ['All', 'Africa', 'Americas', 'Asia', 'Europe', 'Oceania']
-
-// jsDelivr mirror of mledoze/countries — same shape as restcountries v3
-// minus a couple of fields (flag URLs, which we compute from cca2).
+const REGIONS = ['All', 'Africa', 'Americas', 'Asia', 'Europe', 'Oceania'].map((key) => ({ key, label: key === 'All' ? 'Whole world' : key }))
 const MLEDOZE_URL = 'https://cdn.jsdelivr.net/gh/mledoze/countries@master/countries.json'
 
-const formatPop = (n) => {
-  if (!n) return '—'
-  if (n >= 1e9) return `${(n / 1e9).toFixed(2)}B`
-  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`
-  if (n >= 1e3) return `${(n / 1e3).toFixed(0)}K`
-  return n.toLocaleString()
-}
+const normalise = (rows) => rows.map((c) => ({
+  code: c.cca3 || c.name?.common,
+  name: c.name?.common || '',
+  official: c.name?.official || '',
+  flag: c.cca2 ? `https://flagcdn.com/w640/${c.cca2.toLowerCase()}.webp` : c.flags?.png,
+  small: c.cca2 ? `https://flagcdn.com/w320/${c.cca2.toLowerCase()}.webp` : c.flags?.png,
+  at: c.latlng?.length === 2 ? [c.latlng[1], c.latlng[0]] : null,
+  capital: c.capital?.[0] || '',
+  population: c.population || 0,
+  area: c.area > 0 ? c.area : 0,
+  region: c.region || '',
+  subregion: c.subregion || '',
+  languages: Object.values(c.languages || {}),
+  currencies: Object.values(c.currencies || {}).map(({ name, symbol }) => (symbol ? `${name} (${symbol})` : name)),
+  zones: (c.timezones || []).map((zone) => zone.replace('-', '\u2212')),
+  borders: c.borders || [],
+}))
 
-// Normalise both restcountries v3 and mledoze schemas into the shape
-// the UI expects. Both use `name.common`, `region`, `population`,
-// `languages` (object of code → name), `currencies` (object of code →
-// {name, symbol}). mledoze doesn't have `flags.png` — synthesize it.
-const normalise = (raw) => {
-  if (!Array.isArray(raw)) return []
-  return raw.map(c => {
-    const cca2 = c.cca2?.toLowerCase() || null
-    return {
-      cca2: c.cca2,
-      cca3: c.cca3,
-      name: c.name,
-      flags: c.flags || (cca2 ? {
-        png: `https://flagcdn.com/w160/${cca2}.png`,
-        svg: `https://flagcdn.com/${cca2}.svg`,
-      } : null),
-      flagEmoji: c.flag,
-      capital: c.capital,
-      population: c.population,
-      area: c.area,
-      region: c.region,
-      subregion: c.subregion,
-      languages: c.languages,
-      currencies: c.currencies,
-      timezones: c.timezones,
-      borders: c.borders,
-      cca2Upper: c.cca2,
-    }
-  })
-}
-
-const codeOf = (c) => c.cca3 || c.name?.common
-
-// Try the BE proxy first; if it returns the deprecation error (or
-// any non-array), fall back to the mledoze dataset on jsDelivr.
+// Try the BE proxy first; if it returns an error (or any non-array), fall back
+// to the mledoze dataset on jsDelivr.
 const loadCountries = async ({ signal }) => {
   const { data } = await fetchCountries({}, { signal })
   if (Array.isArray(data) && data.length > 0) return { items: normalise(data), done: true }
@@ -77,188 +47,190 @@ const loadCountries = async ({ signal }) => {
   return res.ok ? { items: normalise(await res.json()), done: true } : { error: 'Could not load country data' }
 }
 
+const peopleOf = ({ population: n }) => (!n ? '' : n >= 1e9 ? `${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : n.toLocaleString('en'))
+const areaOf = ({ area: n }) => (!n ? '' : `${n < 10 ? n : Math.round(n).toLocaleString('en')} km²`)
+
+const zonesOf = ({ zones }) => (zones.length > 1 ? `${zones.length} zones, ${zones[0]} to ${zones[zones.length - 1]}` : zones[0])
+
+// Flags with the important part next to the pole: a narrow country shows that
+// end of it, all others the middle.
+const BY_THE_POLE = new Set('USA MYS AUS NZL CHL GRC URY TGO LBR TWN CHN FJI TUV CUB CZE JOR PHL ZAF PSE SDN SSD BHS PRI MOZ GUY VUT KWT ARE TLS SLB DJI COM'.split(' '))
+
+const W = 600; const H = 560
+/** The country in its flag, the land around it as dark shapes to click. */
+function Cutout({ country, shapes, byCode, lit, onLit, onPick, className = '' }) {
+  const id = useId()
+  const view = useMemo(() => (shapes ? outline(shapes, country.code, W, H) : null), [shapes, country.code])
+  const flagAlone = shapes === false || (shapes && (!view || view.rough))
+  const [bx, by, bw, bh] = view?.box || []
+  const around = (code) => {
+    const there = byCode.get(code)
+    return (
+      <path
+        key={code} d={view.land[code]} stroke="#0a1626" strokeWidth="1.2" strokeLinejoin="round" fill={lit === code ? '#5b7391' : country.borders.includes(code) ? '#2c4059' : '#1c2b3e'}
+        className={`transition-[fill] duration-200 ${there ? 'cursor-pointer' : ''}`}
+        onPointerEnter={() => there && onLit(code)} onPointerLeave={() => onLit(null)} onClick={() => there && onPick(there)}
+      >{there && <title>{there.name}</title>}</path>
+    )
+  }
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={flagAlone ? `The flag of ${country.name}` : `${country.name} in the colours of its flag`} className={`overflow-visible ${className}`}>
+      <defs>
+        <radialGradient id={`${id}s`} cx="50%" cy="45%" r="75%"><stop offset="0" stopColor="#12304a" /><stop offset="1" stopColor="#060d18" /></radialGradient>
+        {view && <clipPath id={`${id}c`}><path d={view.path} /></clipPath>}
+      </defs>
+      <rect x={-W} y={-H} width={W * 3} height={H * 3} fill={`url(#${id}s)`} />
+      {view && Object.keys(view.land).filter((code) => !view.inner.includes(code)).map(around)}
+      {view && !flagAlone && (
+        <g key={country.code} className="land-up">
+          <path d={view.path} fill="#000" opacity="0.45" transform="translate(0 12)" />
+          <path d={view.path} fill="#e9e6df" />
+          <image href={country.flag} x={bx} y={by} width={bw} height={bh} preserveAspectRatio={`${BY_THE_POLE.has(country.code) ? 'xMin' : 'xMid'}YMid slice`} clipPath={`url(#${id}c)`} />
+          <path d={view.path} fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
+        </g>
+      )}
+      {view && !flagAlone && view.inner.map(around)}
+      {flagAlone && (
+        <g key={country.code} className="land-up">
+          <image href={country.flag} x={W * 0.24} y={H * 0.27} width={W * 0.52} height={H * 0.46} style={{ filter: 'drop-shadow(0 16px 24px rgb(0 0 0 / 0.6))' }} />
+        </g>
+      )}
+    </svg>
+  )
+}
+
+function About({ country, byCode, lit, onLit, onPick, className = '' }) {
+  const around = country.borders.map((code) => byCode.get(code)).filter(Boolean)
+  const facts = [
+    ['Capital', country.capital], ['People', peopleOf(country)], ['Area', areaOf(country)],
+    ['Where', country.subregion || country.region], ['Spoken', country.languages.join(', ')], ['Money', country.currencies.join(', ')],
+    ['Time', zonesOf(country)],
+    ['Code', country.code],
+  ].filter(([, value]) => value)
+  return (
+    <div className={className}>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5 text-[1.0625rem] leading-snug">
+        {facts.map(([label, value]) => <div key={label} className="contents"><dt className="text-ink-2">{label}</dt><dd className="break-words font-medium tabular-nums text-ink-1">{value}</dd></div>)}
+      </dl>
+      {around.length > 0 && (
+        <ul aria-label="Neighbours" className="mt-6 flex flex-wrap gap-2">
+          {around.map((n) => (
+            <li key={n.code}>
+              <button
+                type="button" onClick={() => onPick(n)} onPointerEnter={() => onLit(n.code)} onPointerLeave={() => onLit(null)} onFocus={() => onLit(n.code)} onBlur={() => onLit(null)}
+                className={`flex min-h-[44px] items-center gap-2.5 rounded-xl py-1.5 pl-2 pr-3.5 text-left text-[0.9375rem] font-medium text-ink-1 transition-colors ${lit === n.code ? 'bg-ink-1/15' : 'bg-ink-1/[0.06]'}`}
+              >
+                <img src={n.small} alt="" width={36} height={24} loading="lazy" className="h-6 w-9 shrink-0 rounded-[4px] object-cover" />{n.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+const Official = ({ country }) => (country.official && country.official !== country.name ? <p className="mt-2 text-lg leading-snug text-ink-2">{country.official}</p> : null)
+
+function World({ country, countries, shapes, byCode, onPick, onAny }) {
+  const [lit, setLit] = useState(null)
+  const go = (c) => { setLit(null); onPick(c) }
+  const land = shapes && shapes[country.code]
+  const pick = (lng, lat, reach) => {
+    const [near, far] = countries.reduce((best, c) => { const d = c.at ? Math.hypot((c.at[0] - lng) * Math.cos((lat * Math.PI) / 180), c.at[1] - lat) : 999; return d < best[1] ? [c, d] : best }, [null, 999])
+    // Right on a dot is that country, however small. Then the land under the
+    // finger, and at sea the nearest island.
+    const hit = far < reach / 5 ? near : byCode.get(countryAt(shapes, lng, lat)) || (far < Math.max(6, reach) && near)
+    if (hit) go(hit)
+  }
+  return (
+    <Stage label="One country">
+      <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="relative h-[19rem] overflow-hidden sm:h-[26rem] lg:h-auto lg:min-h-[36rem]">
+          <Cutout country={country} shapes={shapes} byCode={byCode} lit={lit} onLit={setLit} onPick={go} className="absolute inset-0 h-full w-full" />
+        </div>
+        <div className="flex flex-col p-6 sm:p-10">
+          <div aria-live="polite">
+            <h2 className="break-words text-[2.25rem] font-semibold leading-[1.04] tracking-[-0.03em] text-ink-1 sm:text-[3rem]">{country.name}</h2>
+            <Official country={country} />
+          </div>
+          <About country={country} byCode={byCode} lit={lit} onLit={setLit} onPick={go} className="mb-8 mt-6" />
+          <Button variant="primary" className="mt-auto min-h-[52px] self-start !rounded-full !px-7 !text-base !font-semibold" onClick={onAny}>Take me somewhere</Button>
+        </div>
+      </div>
+      <WorldMap look="day" focus={country.at} onPick={pick} label={`${country.name} on a map of the Earth`} under={<span aria-hidden className="absolute inset-0 bg-[#05070d]/35" />}>
+        {land && <path d={flatPath(land, x, y)} fill="#ffb02e" fillOpacity="0.75" stroke="#fff" strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
+        {countries.map((c) => c.at && c.code !== country.code && <Dot key={c.code} at={c.at} size={3} stroke="#fff" opacity="0.6" />)}
+        {country.at && <><Dot at={country.at} size={22} stroke="#ffb02e" opacity="0.35" /><Dot at={country.at} size={8} stroke="#fff" /></>}
+      </WorldMap>
+    </Stage>
+  )
+}
+
+const SORTS = [{ value: 'name', label: 'From A to Z' }, { value: 'population', label: 'Most people first' }, { value: 'area', label: 'Largest first' }]
+const anyOf = (list) => list[Math.floor(Math.random() * list.length)]
+
 const CountryExplorer = () => {
-  const feed = useAutoLoad({ key: 'world', load: loadCountries, id: codeOf })
+  const feed = useAutoLoad({ key: 'world', load: loadCountries, id: (c) => c.code })
   const countries = feed.items
+  const shapes = useShapes()
   const [search, setSearch] = useState('')
   const [region, setRegion] = useState('All')
   const [sortBy, setSortBy] = useState('name')
-  const [selected, setSelected] = useState(null)
+  const [picked, setPicked] = useState(null)
+  const [open, setOpen] = useState(null)
+  const [lit, setLit] = useState(null)
+
+  const byCode = useMemo(() => new Map(countries.map((c) => [c.code, c])), [countries])
+  // The visit starts in a country with something around it.
+  const start = useMemo(() => anyOf(countries.filter((c) => c.borders.length > 2 && c.area > 60_000)) || countries[0], [countries])
+  const country = picked || start
 
   const filtered = useMemo(() => {
-    let list = [...countries]
-    if (region !== 'All') list = list.filter(c => c.region === region)
-    if (search) {
-      const q = search.toLowerCase()
-      list = list.filter(c =>
-        c.name?.common?.toLowerCase().includes(q) ||
-        c.name?.official?.toLowerCase().includes(q) ||
-        c.capital?.[0]?.toLowerCase().includes(q)
-      )
-    }
-    list.sort((a, b) => {
-      if (sortBy === 'population') return (b.population || 0) - (a.population || 0)
-      if (sortBy === 'area') return (b.area || 0) - (a.area || 0)
-      return (a.name?.common || '').localeCompare(b.name?.common || '')
-    })
-    return list
+    const q = search.trim().toLowerCase()
+    return countries
+      .filter((c) => (region === 'All' || c.region === region) && (!q || [c.name, c.official, c.capital].some((s) => s.toLowerCase().includes(q))))
+      .sort((a, b) => (sortBy === 'name' ? a.name.localeCompare(b.name) : b[sortBy] - a[sortBy]))
   }, [countries, search, region, sortBy])
   const shown = useReveal(filtered, { key: `${search}|${region}|${sortBy}`, step: 60, from: feed })
-
-  // Neighbour lookup (cca3 → country) for the detail modal.
-  const byCca3 = useMemo(() => {
-    const m = new Map()
-    countries.forEach(c => { if (c.cca3) m.set(c.cca3, c) })
-    return m
-  }, [countries])
-
-  const neighbours = selected?.borders?.map(code => byCca3.get(code)).filter(Boolean) || []
+  const noteOf = sortBy === 'population' ? peopleOf : sortBy === 'area' ? areaOf : (c) => c.capital
 
   return (
-    <div className="space-y-6">
-      {/* Controls */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <Input
-          placeholder="Search by name or capital..."
-          prefix={<SearchOutlined className="text-ink-3" />}
-          allowClear size="large"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          className="flex-1"
-        />
-        <Select
-          value={region}
-          onChange={setRegion}
-          size="large" style={{ minWidth: 140 }}
-          options={REGIONS.map(r => ({ value: r, label: r }))}
-        />
-        <Select
-          value={sortBy}
-          onChange={setSortBy}
-          size="large" style={{ minWidth: 170 }}
-          options={[
-            { value: 'name', label: 'Sort · A → Z' },
-            { value: 'population', label: 'Sort · Population' },
-            { value: 'area', label: 'Sort · Area' },
-          ]}
-        />
-      </div>
-      <p className="text-xs text-ink-3 -mt-3">
-        Filter across country name, official name, or capital. Click any card for full details and neighbours.
-      </p>
+    <div className="space-y-8">
+      {country ? <World country={country} countries={countries} shapes={shapes} byCode={byCode} onPick={setPicked} onAny={() => setPicked(anyOf(countries.filter((c) => c.code !== country.code)))} />
+        : !feed.error && <Stage label="One country" className="min-h-[40rem]"><StageWait>Unfolding the map</StageWait></Stage>}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
-        <span className="text-ink-3">
-          <GlobalOutlined className="mr-1.5" />
-          <Roll quiet value={filtered.length} /> of {countries.length} countries
-        </span>
+      <div className="space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <SearchField className="sm:flex-1" value={search} onChange={setSearch} label="Search countries" placeholder="A country or its capital" />
+          <Select value={sortBy} onChange={setSortBy} size="large" aria-label="Order" className="!h-14 sm:w-56" options={SORTS} />
+        </div>
+        <FilterChips label="Region" options={REGIONS} value={region} onChange={setRegion} />
       </div>
 
-      {/* Grid */}
       <AutoLoad
-        feed={shown} unit={['country', 'countries']} first={20}
-        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"
-        skeleton={
-          <div className="p-3">
-            <div className="mb-2 flex items-center gap-2"><Bone className="h-7 w-10" /><Bone className="h-3 flex-1" /></div>
-            <Bone className="h-2.5 w-1/2" />
-            <div className="mt-2.5 flex justify-between"><Bone className="h-3 w-10" /><Bone className="h-3 w-12" /></div>
-          </div>
-        }
-        empty={
-          <div className="rounded-xl border border-white/5 bg-ink-1/[0.02] p-10 text-center">
-            <p className="text-ink-2 text-sm">No countries match that filter.</p>
-          </div>
-        }
+        feed={shown} how="rise" unit={['country', 'countries']} first={15}
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5"
+        skeleton={<><Bone className="aspect-[3/2] w-full !rounded-none" /><div className="space-y-2 p-4"><Bone className="h-5 w-3/4" /><Bone className="h-4 w-1/2" /></div></>}
+        empty={<Notice title="No country of that name" action="Show all" onAction={() => { setSearch(''); setRegion('All') }}>Capitals work too, such as Lima.</Notice>}
       >
-            {shown.items.map(c => (
-              <AnimatedCard key={c.cca3 || c.name?.common} tiltAmount={8} onClick={() => setSelected(c)}
-                className="cursor-pointer rounded-xl border border-white/5 bg-ink-1/[0.02] p-3 hover:border-white/20 transition-colors">
-                <div className="mb-2 flex flex-col items-start gap-1.5 min-[380px]:flex-row min-[380px]:items-center min-[380px]:gap-2">
-                  {c.flags?.png ? (
-                    <img src={c.flags.png} alt="" className="w-7 h-5 min-[360px]:w-10 min-[360px]:h-7 object-cover rounded ring-1 ring-white/10" loading="lazy"
-                      onError={(e) => { e.currentTarget.style.display = 'none' }} />
-                  ) : (
-                    <span className="text-2xl">{c.flagEmoji || '🏳️'}</span>
-                  )}
-                  <span className="min-w-0 text-ink-1 text-xs font-bold break-words leading-tight">{c.name?.common}</span>
-                </div>
-                <div className="text-ink-3 text-[10px]">{c.capital?.[0] || '—'}</div>
-                <div className="flex items-center justify-between mt-1">
-                  <span className="tone-eng text-[10px] font-mono">{formatPop(c.population)}</span>
-                  <Tag className="text-[9px] m-0 !py-0" color="default">{c.region}</Tag>
-                </div>
-              </AnimatedCard>
-            ))}
+        {shown.items.map((c) => (
+          <Tile key={c.code} onClick={() => setOpen(c)}>
+            <span className="block overflow-hidden"><img src={c.small} alt="" width={320} height={213} loading="lazy" className="aspect-[3/2] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" /></span>
+            <span className="block p-4">
+              <span className="block break-words text-[1.0625rem] font-semibold leading-snug text-ink-1">{c.name}</span>
+              <span className="mt-1 block break-words text-[0.9375rem] leading-snug text-ink-2">{noteOf(c) || '\u00a0'}</span>
+            </span>
+          </Tile>
+        ))}
       </AutoLoad>
 
-      {/* Detail modal */}
-      <Modal
-        open={!!selected}
-        onCancel={() => setSelected(null)}
-        footer={null}
-        width={560}
-        centered
-        destroyOnClose
-      >
-        {selected && (
-          <div>
-            <div className="flex items-center gap-3 mb-4">
-              {selected.flags?.png ? (
-                <img key={selected.cca3} src={selected.flags.png} alt="" className="mo-unfurl w-20 h-14 object-cover rounded ring-1 ring-white/10" />
-              ) : (
-                <span className="text-4xl">{selected.flagEmoji || '🏳️'}</span>
-              )}
-              <div>
-                <h2 className="text-xl font-bold text-ink-1">{selected.name?.common}</h2>
-                <p className="text-ink-3 text-xs">{selected.name?.official}</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-3 mb-4">
-              <Statistic title={<span className="text-ink-3 text-[11px]">Population</span>}
-                value={selected.population || 0} formatter={(v) => <Roll value={Number(v).toLocaleString()} />} valueStyle={{ fontSize: 16 }} />
-              <Statistic title={<span className="text-ink-3 text-[11px]">Area</span>}
-                value={selected.area ? `${Math.round(selected.area).toLocaleString()} km²` : '—'}
-                formatter={(v) => <Roll value={v} />} valueStyle={{ fontSize: 14 }} />
-              <Statistic title={<span className="text-ink-3 text-[11px]">Region</span>}
-                value={selected.region || '—'} valueStyle={{ fontSize: 14 }} />
-            </div>
-            <Descriptions column={1} size="small" bordered>
-              <Descriptions.Item label="Capital">{selected.capital?.[0] || '—'}</Descriptions.Item>
-              <Descriptions.Item label="Subregion">{selected.subregion || '—'}</Descriptions.Item>
-              <Descriptions.Item label="Languages">
-                {selected.languages ? Object.values(selected.languages).join(', ') : '—'}
-              </Descriptions.Item>
-              <Descriptions.Item label="Currencies">
-                {selected.currencies
-                  ? Object.values(selected.currencies).map(cc => `${cc.name}${cc.symbol ? ` (${cc.symbol})` : ''}`).join(', ')
-                  : '—'}
-              </Descriptions.Item>
-              <Descriptions.Item label="Timezones">
-                {selected.timezones?.slice(0, 3).join(', ') || '—'}
-                {selected.timezones?.length > 3 && ` +${selected.timezones.length - 3} more`}
-              </Descriptions.Item>
-              <Descriptions.Item label="Code">{selected.cca3}</Descriptions.Item>
-            </Descriptions>
-
-            {neighbours.length > 0 && (
-              <div className="mt-4">
-                <h4 className="text-xs font-semibold text-ink-2 mb-2">NEIGHBOURS</h4>
-                <div className="flex flex-wrap gap-1.5">
-                  {neighbours.map(n => (
-                    <button key={n.cca3}
-                      onClick={() => setSelected(n)}
-                      className="flex items-center gap-1.5 px-2 py-1 rounded border border-line hover:border-amber-500/50 hover:bg-amber-500/5 transition-colors">
-                      {n.flags?.png && <img src={n.flags.png} alt="" className="w-4 h-3 object-cover rounded-sm" />}
-                      <span className="text-xs text-ink-1">{n.name?.common}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </Modal>
+      {open && (
+        <Dialog label={open.name} onClose={() => setOpen(null)} picture={<Cutout country={open} shapes={shapes} byCode={byCode} lit={lit} onLit={setLit} onPick={setOpen} className="h-[17rem] w-full sm:h-[24rem] lg:h-full" />}>
+          <div><h2 className={dialogTitle}>{open.name}</h2><Official country={open} /></div>
+          <About country={open} byCode={byCode} lit={lit} onLit={setLit} onPick={(c) => { setLit(null); setOpen(c) }} />
+        </Dialog>
+      )}
     </div>
   )
 }
