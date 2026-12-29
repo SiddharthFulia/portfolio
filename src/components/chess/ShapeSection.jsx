@@ -107,7 +107,7 @@ export default function ShapeSection({ own, orientation, pieceSet }) {
   const game = useMemo(() => mine || famousGame(famous.id), [mine, famous])
   const numbers = useMemo(() => (near ? facts(game) : null), [near, game])
   const choices = [
-    ...(own ? [{ id: 'own', name: 'Your game', sub: `${Math.ceil(own.moves.length / 2)} moves so far` }] : []),
+    ...(own ? [{ id: 'own', name: 'Your game', sub: `${Math.ceil(own.moves.length / 2)} moves` }] : []),
     ...FAMOUS.map(g => ({ id: g.id, name: g.name, sub: g.where })),
   ]
   return (
