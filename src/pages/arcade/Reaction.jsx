@@ -263,13 +263,13 @@ export default function Reaction() {
   }
 
   const modeSwitch = (
-    <div className="absolute top-3 left-1/2 -translate-x-1/2 z-30 flex gap-1 bg-black/80 border border-line rounded-full p-1">
+    <div className="absolute top-3 inset-x-2 mx-auto w-fit z-30 flex gap-1 bg-black/80 border border-line rounded-full p-1">
       {['single', 'sequence', 'stroop'].map((m) => (
         <button
           key={m}
           type="button"
           onClick={() => { clearTimers(); setMode(m); setState('idle'); setTrials([]); setReactionMs(null) }}
-          className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'}`}
+          className={`px-3 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider whitespace-nowrap transition-colors ${mode === m ? 'bg-white text-black' : 'text-ink-1/70 hover:text-ink-1'}`}
         >
           {m === 'single' ? 'Single' : m === 'sequence' ? `${trialLen} avg` : 'Stroop'}
         </button>
