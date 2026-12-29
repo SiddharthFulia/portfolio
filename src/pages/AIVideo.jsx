@@ -31,6 +31,7 @@ import RenderStatus from '../components/aiVideo/RenderStatus'
 import Monitor, { MonitorClip } from '../components/aiVideo/Monitor'
 import { Choice, Field, ShapePick, SwitchRow } from '../components/aiVideo/fields'
 import JobTile from '../components/aiVideo/JobTile'
+import LibraryCard from '../components/aiVideo/LibraryCard'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import EmptyState from '../components/redesign/studio/EmptyState'
@@ -931,88 +932,6 @@ const TabBones = () => (
   </div>
 )
 
-// ─── Library tab — paginated, no eager video loads ─────────
-const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggleSelect }) => {
-  const navigate = useNavigate()
-  const provColor =
-    video.provider === 'zsky'  ? 'bg-sky-500' :
-    video.provider === 'local' ? 'bg-accent' :
-                                 'bg-accent-emerald'
-  const date = new Date(video.createdAt)
-  const dateLabel = isNaN(date.getTime()) ? '' : date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  const thumb = thumbFromVideo(resolveVideoUrl(video.videoUrl))
-  const isActive = video.status && video.status !== 'completed'
-
-  const handleClick = () => {
-    if (selectMode) { onToggleSelect?.(video.videoId); return }
-    // In-flight / failed → standalone detail page with live logs.
-    // Completed → existing in-page play modal.
-    if (isActive) { navigate(`/ai/video/${encodeURIComponent(video.videoId)}`); return }
-    onClick?.()
-  }
-
-  return (
-    <div className={`luxe-card luxe-card-hover group relative overflow-hidden ${
-      isSelected
-        ? 'ring-2 ring-accent-cyan/60'
-        : ''
-    }`}>
-      <button onClick={handleClick} className="w-full text-left">
-        <div className="relative aspect-[9/16] bg-surface-1 overflow-hidden">
-          {thumb ? (
-            <img src={thumb} alt={video.prompt} loading="lazy"
-              className={`w-full h-full object-cover transition-transform duration-300 ${
-                isSelected ? 'scale-95 opacity-80' : 'group-hover:scale-105'
-              }`} />
-          ) : isActive ? (
-            <JobTile job={video} />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <PlayCircleOutlined className="text-4xl text-ink-3" />
-            </div>
-          )}
-          {thumb && <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/30 opacity-100" />}
-          {!selectMode && thumb && (
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <PlayCircleOutlined className="text-5xl text-white" />
-            </div>
-          )}
-          <div className={`absolute top-2 left-2 max-w-[calc(100%-4rem)] break-words px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider ${provColor} text-accent-ink`}>
-            {video.provider}
-          </div>
-          {dateLabel && (
-            <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded-lg text-[9px] bg-bg/60 text-ink-2 border border-line">
-              {dateLabel}
-            </div>
-          )}
-          {selectMode && (
-            <div className={`absolute top-2 right-2 w-6 h-6 flex items-center justify-center rounded-md border-2 transition-colors ${
-              isSelected
-                ? 'bg-accent-cyan border-accent-cyan text-accent-ink'
-                : 'bg-bg/60 border-line-strong text-ink-1/0'
-            }`}>
-              <CheckOutlined className="text-[12px] font-bold" />
-            </div>
-          )}
-        </div>
-        <div className="p-2.5">
-          <p className="text-xs text-ink-2 line-clamp-2 break-words leading-snug min-h-[2.4em]" title={video.prompt}>
-            {video.prompt}
-          </p>
-        </div>
-      </button>
-      {!selectMode && (
-        <button
-          onClick={(e) => { e.stopPropagation(); onDelete?.(video) }}
-          title="Delete video" aria-label="Delete video"
-          className="absolute top-2 right-2 w-11 h-11 sm:w-8 sm:h-8 flex items-center justify-center rounded-lg bg-bg/70 hover:bg-accent-rose text-ink-1 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity z-10">
-          <DeleteOutlined className="text-xs" />
-        </button>
-      )}
-    </div>
-  )
-}
-
 // ─── Jobs tab ─────────────────────────────────────────────
 // Unified view across queued / processing / completed / failed.
 // Reads from `GET /api/ai-video/jobs` (SQLite-backed, paginated, gzipped).
@@ -1411,8 +1330,8 @@ const LibraryTab = ({ refreshKey, onStart }) => {
       </div>
 
       <AutoLoad
-        feed={feed} how="photo" unit={['video', 'videos']} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"
-        skeleton={<><Bone className="aspect-[9/16] w-full !rounded-none" /><div className="space-y-1.5 p-2.5"><Bone className="h-3 w-full" /><Bone className="h-3 w-2/3" /></div></>}
+        feed={feed} how="photo" layout="masonry" unit={['video', 'videos']} className="gap-3 sm:gap-4 [--cols:1] sm:[--cols:2] lg:[--cols:3]"
+        skeleton={<Bone className="aspect-video w-full !rounded-[22px]" />}
         empty={
           <EmptyState
             icon={<AppstoreOutlined />}
@@ -1424,13 +1343,16 @@ const LibraryTab = ({ refreshKey, onStart }) => {
       >
             {items.map(item => (
               <LibraryCard
-                key={item.videoId}
+                key={item.videoUrl ? item.videoId : `${item.videoId} job`}   // another shape, so another place in the columns
                 video={item}
-                onClick={() => setSelected(item)}
-                onDelete={askDelete}
+                film={resolveVideoUrl(item.videoUrl)}
+                poster={thumbFromVideo(resolveVideoUrl(item.videoUrl), { width: 640 })}
+                made={[PROVIDER_NAME[item.provider] || item.provider, MODEL_NAME[item.model] || item.model].filter(Boolean).join(', ')}
+                onOpen={() => setSelected(item)}
+                onDelete={() => askDelete(item)}
                 selectMode={selectMode}
-                isSelected={selectedIds.has(item.videoId)}
-                onToggleSelect={toggleSelect}
+                checked={selectedIds.has(item.videoId)}
+                onToggleSelect={() => toggleSelect(item.videoId)}
               />
             ))}
       </AutoLoad>

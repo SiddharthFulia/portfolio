@@ -129,6 +129,27 @@
   .vs-job:hover .vs-job-btn, .vs-job-btn:focus-visible { opacity: 1; }
   .vs-job-btn:not([data-on]):hover { background: rgb(10 10 14 / 0.92); }
 }
+/* ── Library: the film is the card ────────────────────────────────── */
+.vs-film { position: relative; overflow: hidden; aspect-ratio: var(--ratio); border-radius: 22px; background: #101015; color: #fff; }
+@media (max-width: 639px) { .vs-film { aspect-ratio: max(var(--ratio), 0.8); } }
+.vs-film-open { position: absolute; inset: 0; width: 100%; border-radius: inherit; text-align: left; }
+.vs-film-open:focus-visible { outline-offset: -4px; }
+.vs-film-open :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vs-film-live { opacity: 0; transition: opacity 260ms; }
+.vs-film-live[data-on] { opacity: 1; }
+.vs-film-text { position: absolute; inset: auto 0 0; display: grid; gap: 3px; padding: 3.25rem 1.125rem 1rem; background: linear-gradient(to top, rgb(0 0 0 / 0.84), rgb(0 0 0 / 0.62) 55%, transparent); }
+.vs-film .vs-job-wait { justify-content: flex-start; padding: 1.125rem 4rem 5.5rem 1.125rem; }
+.vs-film .vs-job-wait ~ .vs-film-text { background: none; }
+.vs-film[data-checked]::after { content: ""; position: absolute; inset: 0; border: 4px solid rgb(var(--accent-c)); border-radius: inherit; pointer-events: none; }
+.vs-film-del, .vs-film-mark { position: absolute; top: 0.75rem; right: 0.75rem; display: grid; place-items: center; }
+.vs-film-del { width: 44px; height: 44px; border-radius: 14px; font-size: 16px; background: rgb(10 10 14 / 0.72); transition: opacity 160ms, background-color 160ms; }
+.vs-film-mark { width: 32px; height: 32px; border: 2px solid rgb(255 255 255 / 0.9); border-radius: 10px; font-size: 16px; background: rgb(10 10 14 / 0.5); pointer-events: none; }
+.vs-film-mark[data-on] { border-color: transparent; color: rgb(var(--accent-ink-c)); background: rgb(var(--accent-c)); }
+@media (hover: hover) {
+  .vs-film-del { opacity: 0; }
+  .vs-film:hover .vs-film-del, .vs-film:focus-within .vs-film-del { opacity: 1; }
+  .vs-film-del:hover { background: rgb(10 10 14 / 0.92); }
+}
 .vs-thumb img { transition: transform 500ms var(--ease-out); }
 .vs-thumb:focus-visible { outline-offset: 3px; }
 @media (hover: hover) { .vs-thumb:hover img { transform: scale(1.05); } }
@@ -172,7 +193,7 @@
 .mon-dim { background: rgb(0 0 0 / 0.72); }
 
 @media (prefers-reduced-motion: reduce) {
-  .mon-matte, .mon-mark, .vs-pick, .vs-shape, .vs-latest *, .vs-job-pic video, .vs-thumb img { transition: none; }
+  .mon-matte, .mon-mark, .vs-pick, .vs-shape, .vs-latest *, .vs-job-pic video, .vs-film-live, .vs-film-del, .vs-thumb img { transition: none; }
 }
 .mon-note {
   position: absolute;
