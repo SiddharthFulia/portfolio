@@ -161,7 +161,7 @@ export default function SplatViewer() {
                   </>
                 ) : (
                   <>
-                    <Button variant="primary" size="large" className="max-sm:w-full" icon={<ArrowRightOutlined />} onClick={() => openScene(SCENES[0])}>Step into the garden</Button>
+                    <Button variant="primary" size="large" className="max-sm:w-full" icon={<ArrowRightOutlined />} onClick={() => openScene(SCENES[0])}>Step into the garden, {SCENES[0].size}</Button>
                     <Button size="large" className="max-sm:flex-1" icon={<UploadOutlined />} onClick={() => fileRef.current?.click()}>Open your own</Button>
                     <Button size="large" variant="ghost" className="max-sm:flex-1" onClick={() => show({})}>Empty editor</Button>
                   </>
@@ -214,7 +214,14 @@ export default function SplatViewer() {
           The editor is{" "}
           <a href="https://superspl.at/editor" target="_blank" rel="noreferrer" className="idea">SuperSplat by PlayCanvas</a>.
           It can select, crop, move, recolour and export. Your own PLY, SPLAT, KSPLAT and SPZ files stay in your browser.
-          The three places come from Mark Kellogg&apos;s GaussianSplats3D demo.
+        </p>
+        <p className="mt-3 max-w-[70ch] text-[15px] leading-relaxed text-ink-2">
+          The garden and the bonsai were photographed for{" "}
+          <a href="https://jonbarron.info/mipnerf360/" target="_blank" rel="noreferrer" className="idea">Mip-NeRF 360</a> by Jonathan Barron and others,{" "}
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="idea">CC BY 4.0</a>, the truck for{" "}
+          <a href="https://www.tanksandtemples.org/" target="_blank" rel="noreferrer" className="idea">Tanks and Temples</a> by Arno Knapitsch and others.
+          The files of dots come from Mark Kellogg&apos;s{" "}
+          <a href="https://github.com/mkkellogg/GaussianSplats3D" target="_blank" rel="noreferrer" className="idea">GaussianSplats3D</a> demo.
         </p>
       </div>
     </div>
