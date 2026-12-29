@@ -5,24 +5,20 @@
 // weather_code: [] } }. We show the current block big + a compact 12-hour
 // temperature strip.
 
+import { CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun } from 'lucide-react'
 import { Roll } from '../../redesign/motion'
 import { HeroLine, Chip, CollapseRawJson } from './_shared.jsx'
 
-// WMO weather code → short label + emoji. Compact mapping — good enough for
+// WMO weather code → icon and its name. Compact mapping — good enough for
 // a summary strip; the raw JSON footer exposes the numeric code for anyone
 // who needs the exact WMO reference.
-function wmoIcon(code) {
-  if (code == null) return '·'
-  if (code === 0) return '☀️'
-  if (code <= 3) return '⛅'
-  if (code <= 48) return '🌫️'
-  if (code <= 57) return '🌦️'
-  if (code <= 67) return '🌧️'
-  if (code <= 77) return '❄️'
-  if (code <= 82) return '🌧️'
-  if (code <= 86) return '🌨️'
-  if (code <= 99) return '⛈️'
-  return '·'
+const SKIES = [
+  [0, Sun, 'clear'], [3, CloudSun, 'partly cloudy'], [48, CloudFog, 'fog'], [57, CloudDrizzle, 'drizzle'],
+  [67, CloudRain, 'rain'], [77, CloudSnow, 'snow'], [82, CloudRain, 'showers'], [86, CloudSnow, 'snow showers'], [99, CloudLightning, 'thunderstorm'],
+]
+function Sky({ code }) {
+  const [, Icon, name] = (code != null && SKIES.find(([upTo]) => code <= upTo)) || []
+  return Icon ? <Icon role='img' aria-label={name} size={20} strokeWidth={1.75} className='mx-auto text-ink-2' /> : null
 }
 
 export default function WeatherViz({ data }) {
@@ -57,7 +53,7 @@ export default function WeatherViz({ data }) {
           {strip.map((h) => (
             <div key={h.t} className='shrink-0 w-14 text-center bg-ink-1/[0.03] rounded px-1 py-1.5'>
               <div className='text-[9px] text-ink-3'>{h.t?.slice(11, 16)}</div>
-              <div className='text-lg leading-none my-0.5'>{wmoIcon(h.code)}</div>
+              <div className='my-1 h-5'><Sky code={h.code} /></div>
               <div className='text-ink-1 text-xs'>{Math.round(h.temp)}°</div>
             </div>
           ))}

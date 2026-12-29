@@ -9,10 +9,10 @@
 import { useState } from 'react'
 import { CaretRightOutlined } from '@ant-design/icons'
 
-// ISO 3166 alpha-2 → regional-indicator flag emoji. Falls back to a white
-// flag when the code is missing / unknown so the layout never collapses.
+// ISO 3166 alpha-2 → regional-indicator flag emoji. Nothing when
+// the code is missing or unknown.
 export function flagEmoji(code) {
-  if (!code || typeof code !== 'string' || code.length !== 2) return '🏳️'
+  if (!code || typeof code !== 'string' || code.length !== 2) return ''
   const A = 0x1F1E6
   const chars = code.toUpperCase().split('').map((c) => String.fromCodePoint(A + c.charCodeAt(0) - 65))
   return chars.join('')

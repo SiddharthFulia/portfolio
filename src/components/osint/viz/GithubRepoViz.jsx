@@ -8,7 +8,7 @@ import { HeroLine, Chip, CollapseRawJson } from './_shared.jsx'
 export default function GithubRepoViz({ data }) {
   if (!data?.full_name) return null
   const stats = [
-    ['★', data.stargazers_count],
+    ['stars', data.stargazers_count],
     ['forks', data.forks_count],
     ['issues', data.open_issues_count],
     ['watchers', data.subscribers_count ?? data.watchers_count],
