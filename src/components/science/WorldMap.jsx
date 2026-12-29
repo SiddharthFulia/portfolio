@@ -10,8 +10,8 @@
 //         and is pushed sideways
 // onPick  a click or tap anywhere, with how many degrees a fingertip covers, so
 //         the page can take the nearest thing instead of asking for precision
-// under   something between the picture and the marks (a canvas)
-import { forwardRef, useEffect, useRef, useState } from 'react'
+// under   something between the picture and the marks (a canvas, <NightSide>)
+import { forwardRef, useEffect, useId, useRef, useState } from 'react'
 import { sunLat, lastFullDay } from './gibs'
 
 export const NORTH = 84
@@ -33,6 +33,34 @@ export function Pin({ at, hue, size = 8, active = false }) {
       <Dot at={at} size={active ? size * 1.5 : size} stroke={hue} />
       <Dot at={at} size={size * (active ? 0.75 : 0.36)} stroke="#fff" opacity={active ? 1 : 0.9} />
     </g>
+  )
+}
+
+/** The half of the Earth where it is night at that moment, for `under`. */
+export function NightSide({ time }) {
+  const id = useId()
+  const date = new Date(time)
+  const sun = (sunLat(date) * Math.PI) / 180 || 1e-4
+  // The Sun crosses each meridian up to a quarter of an hour early or late.
+  const b = (2 * Math.PI * (Math.floor((date - Date.UTC(date.getUTCFullYear(), 0, 0)) / 86_400_000) - 81)) / 364
+  const late = 9.87 * Math.sin(2 * b) - 7.53 * Math.cos(b) - 1.5 * Math.sin(b)
+  const noon = 180 - ((date.getUTCHours() * 60 + date.getUTCMinutes() + late) / 1440) * 360
+  const edge = Array.from({ length: 81 }, (_, i) => {
+    const lng = -200 + i * 5
+    return `${x(lng)} ${y((Math.atan(-Math.cos(((lng - noon) * Math.PI) / 180) / Math.tan(sun)) * 180) / Math.PI).toFixed(1)}`
+  })
+  const pole = y(sun > 0 ? -120 : 120)
+  return (
+    <svg viewBox={`0 0 360 ${HIGH}`} aria-hidden className="absolute inset-0 h-full w-full">
+      <filter id={`${id}b`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.5" /></filter>
+      <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="360" height={HIGH}>
+        <path d={`M${x(-200)} ${pole}L${edge.join('L')}L${x(200)} ${pole}Z`} fill="#fff" filter={`url(#${id}b)`} />
+      </mask>
+      <g mask={`url(#${id})`}>
+        <rect width="360" height={HIGH} fill="#03040c" />
+        <image href="/media/earth/night-2048.webp" x="0" y={NORTH - 90} width="360" height="180" />
+      </g>
+    </svg>
   )
 }
 

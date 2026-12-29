@@ -1,176 +1,136 @@
-// SatelliteViewer — live ISS position + orbital-elements browser for
-// famous satellites (Hubble, TESS, Landsat, etc.).
+// SatelliteViewer: the space station and any other satellite, on the Earth as
+// the Sun lights it right now.
 //
-// Composition:
-//   1. Hero strip
-//   2. Telemetry — ISS lat/lng, ISS speed (derived), astros in space, tracked crafts
-//   3. Live world map with the ISS pin (updates every 5 s) + orbit ground track
-//   4. "Famous satellites" preset chips → shows orbital elements from TLE
-//   5. Satellite search + expandable TLE detail
+//   map        day and night side, the ISS where it is (asked every 5 seconds)
+//              and the lap it flies next, and the same for the chosen satellite
+//   chosen     its orbit in numbers and as a sketch, and its two-line elements
+//   catalogue  every tracked satellite, searched while typing
+//   crew       who is up there today
+//
+// The ISS position comes from the feed. Everything else about an orbit is worked
+// out here from its elements, see orbit.js.
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { fetchISS as fetchISSPosition, fetchAstros, fetchTLE } from '../../api/nasa'
-import { LuxeLoader } from '../loaders'
-import { ModuleHero, StatCard, SectionHeader, FilterChips } from './ModuleShell'
-import { Arrive, Draw } from '../redesign/motion'
+import { ModuleHero, Stage, SectionHeader, FilterChips, SearchField, FriendlyError, Notice, Facts } from './ModuleShell'
+import WorldMap, { NightSide, Pin, x, y } from './WorldMap'
+import { parseTLE, orbitFacts, placeAt, trackOf, issTrack, cutAtDateLine } from './orbit'
+import { Arrive, Draw, Result } from '../redesign/motion'
 import { AutoLoad, Bone, useAutoLoad } from '../ui'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
-const FAMOUS_SATS = ['ISS', 'HUBBLE', 'TESS', 'LANDSAT 8', 'STARLINK', 'GOES']
+const FAMOUS = [
+  ['HUBBLE', 'Hubble'], ['ISS', 'ISS'], ['TESS', 'TESS'], ['LANDSAT 8', 'Landsat 8'], ['STARLINK', 'Starlink'], ['GOES', 'GOES'],
+].map(([key, label]) => ({ key, label }))
+const ISS_ID = 25544
+const ISS_HUE = '#ffb454'
+const SAT_HUE = '#7dd3fc'
+const PAGE = 20
+
 // The catalogue lists the Hubble telescope as HST; "HUBBLE" only finds cubesats.
 const catalogueTerm = (q) => (/^hubble( space telescope)?$/i.test(q.trim()) ? 'HST' : q)
+const nameOf = (sat) => (sat.name === 'HST' ? 'Hubble Space Telescope' : sat.name)
+const shortOf = (sat) => (sat.name === 'HST' ? 'Hubble' : sat.name.slice(0, 22))
+const degrees = ([lng, lat]) => `${Math.abs(lat).toFixed(1)}° ${lat < 0 ? 'S' : 'N'}, ${Math.abs(lng).toFixed(1)}° ${lng < 0 ? 'W' : 'E'}`
+const lapOf = (min) => (min >= 2880 ? `${(min / 1440).toFixed(1)} days` : min >= 180 ? `${(min / 60).toFixed(1)} h` : `${min.toFixed(1)} min`)
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/* ── Continent paths ── */
-const CONTINENTS = [
-  'M 100,80 L 130,70 160,75 180,90 200,80 220,90 240,100 230,130 220,160 200,180 180,200 160,190 140,200 120,180 110,160 100,140 90,120 95,100Z',
-  'M 180,220 L 200,210 220,220 230,250 220,280 210,310 190,340 170,330 160,300 165,270 170,240Z',
-  'M 370,80 L 400,70 420,80 430,90 420,110 400,120 380,110 370,100Z',
-  'M 370,140 L 400,130 430,140 450,170 440,210 430,250 410,280 390,290 370,270 360,240 355,200 360,170Z',
-  'M 440,60 L 500,50 560,60 620,70 660,90 680,120 660,150 620,160 580,150 540,140 500,130 460,120 440,100Z',
-  'M 620,260 L 660,250 700,260 720,280 710,310 680,320 640,310 620,290Z',
-]
+/* ── The lap ahead, fading out towards its end ── */
+const Track = ({ points, hue }) => (
+  <g fill="none" stroke={hue} strokeLinecap="round" strokeLinejoin="round">
+    {cutAtDateLine(points).map((part, i) => part.length > 1 && (
+      <path key={i} d={`M${part.map((p) => `${x(p[0]).toFixed(2)} ${y(p[1]).toFixed(2)}`).join('L')}`} strokeWidth="2" strokeOpacity={i ? 0.5 : 0.85} vectorEffect="non-scaling-stroke" />
+    ))}
+  </g>
+)
 
-const toXY = (lng, lat) => ({
-  x: ((parseFloat(lng) + 180) / 360) * 800,
-  y: ((90 - parseFloat(lat)) / 180) * 400,
-})
+/* ── Glides from one position to the next, except over the date line ── */
+const Craft = ({ at, hue, name, below }) => {
+  const last = useRef(at)
+  const jump = Math.abs(at[0] - last.current[0]) > 90
+  useEffect(() => { last.current = at }, [at])
+  const left = at[0] > 120
+  return (
+    <g className="motion-reduce:!transition-none" style={{ transform: `translate(${at[0]}px, ${-at[1]}px)`, transition: jump ? 'none' : 'transform 5s linear' }}>
+      <circle className="ev-ping" cx={x(0)} cy={y(0)} r="7" fill="none" stroke={hue} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <Pin at={[0, 0]} hue={hue} size={11} active />
+      <text
+        x={x(left ? -5 : 5)} y={y(0) + (below ? 6.4 : -3)} textAnchor={left ? 'end' : 'start'} fill="#fff" stroke="#03040c" strokeWidth="1.1" paintOrder="stroke"
+        className="text-[6.5px] font-semibold sm:text-[4.6px]"
+      >{name}</text>
+    </g>
+  )
+}
 
-/* ── Live ISS ground-track map ── */
-// The orbit of one satellite, drawn from its own elements: tilt, stretch and
-// height above ground.
+/* ── The orbit of one satellite: tilt, stretch and height above ground ── */
 const OrbitSketch = ({ inclination, eccentricity, altitude }) => {
-  const rx = Math.min(74, 26 * (1 + Math.max(0, altitude || 0) / 6371))
+  const rx = Math.min(74, 27 * (1 + Math.max(0, altitude || 0) / 6371))
   const ry = rx * 0.34
   const ecc = Math.min(0.8, eccentricity || 0)
+  const room = rx * (1 + ecc) + 7
   return (
     <Draw>
-      <svg viewBox="-90 -48 180 96" className="h-24 w-full" role="img" aria-label={`Orbit tilted ${inclination.toFixed(0)} degrees`}>
-        <circle r="22" fill="#1e3a8a" stroke="#3b82f6" />
-        <line x1="-34" y1="0" x2="34" y2="0" stroke="currentColor" strokeOpacity="0.35" strokeDasharray="3 3" />
-        <g transform={`rotate(${-Math.min(inclination, 180 - inclination)}) translate(${rx * ecc} 0)`} fill="none" stroke="var(--cat-sim)">
-          <path d={`M ${-rx} 0 A ${rx} ${ry} 0 0 1 ${rx} 0`} strokeOpacity="0.35" strokeWidth="1.2" />
-          <path data-draw d={`M ${-rx} 0 A ${rx} ${ry} 0 0 0 ${rx} 0`} strokeWidth="2" strokeLinecap="round" />
-          <circle data-pop cx={rx} cy="0" r="4.5" fill="var(--accent)" stroke="none" />
+      <svg viewBox={`${-room} ${-room * 0.8} ${room * 2} ${room * 1.6}`} className="h-44 w-full sm:h-52" role="img" aria-label={`Orbit tilted ${inclination.toFixed(0)} degrees`}>
+        <defs>
+          <radialGradient id="sat-earth" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stopColor="#5aa9ff" /><stop offset="0.55" stopColor="#1f4fa8" /><stop offset="1" stopColor="#0a1633" /></radialGradient>
+          <clipPath id="sat-front"><rect x="-120" y="0" width="240" height="120" /></clipPath>
+        </defs>
+        <g transform={`rotate(${-Math.min(inclination, 180 - inclination)}) translate(${rx * ecc} 0)`} fill="none" stroke={SAT_HUE}>
+          <path d={`M ${-rx} 0 A ${rx} ${ry} 0 0 1 ${rx} 0`} strokeOpacity="0.4" strokeWidth="1.3" />
+        </g>
+        <circle r="22" fill="url(#sat-earth)" />
+        <path d="M-30 0H30" stroke="#fff" strokeOpacity="0.35" strokeDasharray="2.5 3" />
+        <g transform={`rotate(${-Math.min(inclination, 180 - inclination)}) translate(${rx * ecc} 0)`} fill="none" stroke={SAT_HUE}>
+          <path data-draw d={`M ${-rx} 0 A ${rx} ${ry} 0 0 0 ${rx} 0`} strokeWidth="2.2" strokeLinecap="round" />
+          <circle data-pop cx={rx} cy="0" r="4.5" fill="#fff" stroke="none" />
         </g>
       </svg>
     </Draw>
   )
 }
 
-const ISSMap = ({ pos, trail }) => {
-  const point = pos ? toXY(pos.longitude, pos.latitude) : null
-  // Glides to each new position, except over the date line.
-  const before = trail.length > 1 ? toXY(trail[trail.length - 2].lon, trail[trail.length - 2].lat) : null
-  const glide = point && before && Math.abs(point.x - before.x) < 200 ? 'transform 1400ms cubic-bezier(0.3, 0, 0.3, 1)' : 'none'
-  // Break the track where the ISS crosses the date line, or it draws a stripe
-  // across the whole map.
-  const tracks = trail.reduce((segs, p) => {
-    const last = segs[segs.length - 1]
-    if (last && Math.abs(p.lon - last[last.length - 1].lon) < 180) last.push(p)
-    else segs.push([p])
-    return segs
-  }, [])
-
+/* ── One line of the catalogue ── */
+const SatelliteLine = ({ sat, active, onSelect }) => {
+  const orbit = orbitFacts(parseTLE(sat.line1, sat.line2))
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl bg-bg border border-line">
-      <svg viewBox="0 0 800 400" className="w-full h-auto">
-        {[...Array(7)].map((_, i) => (
-          <line key={`h${i}`} x1="0" y1={i * (400/6)} x2="800" y2={i * (400/6)} stroke="#1e293b" strokeWidth="0.5" />
-        ))}
-        {[...Array(13)].map((_, i) => (
-          <line key={`v${i}`} x1={i * (800/12)} y1="0" x2={i * (800/12)} y2="400" stroke="#1e293b" strokeWidth="0.5" />
-        ))}
-        {CONTINENTS.map((d, i) => (
-          <path key={i} d={d} fill="#1e293b" stroke="#334155" strokeWidth="0.5" />
-        ))}
-        <line x1="0" y1="200" x2="800" y2="200" stroke="#334155" strokeWidth="0.5" strokeDasharray="4,4" />
-
-        {/* Ground track trail */}
-        {tracks.filter(seg => seg.length > 1).map((seg, i) => (
-          <polyline
-            key={i}
-            points={seg.map(p => `${toXY(p.lon, p.lat).x},${toXY(p.lon, p.lat).y}`).join(' ')}
-            fill="none"
-            stroke="#22d3ee"
-            strokeWidth="1.5"
-            strokeOpacity="0.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray="4 3"
-          />
-        ))}
-
-        {/* ISS pin */}
-        {point && (
-          <g className="motion-reduce:!transition-none" style={{ transform: `translate(${point.x}px, ${point.y}px)`, transition: glide }}>
-            <circle r="16" fill="none" stroke="#22d3ee" strokeWidth="1" opacity="0.5">
-              <animate attributeName="r" from="8" to="22" dur="1.5s" repeatCount="indefinite" />
-              <animate attributeName="opacity" from="0.6" to="0" dur="1.5s" repeatCount="indefinite" />
-            </circle>
-            <circle r="6" fill="#22d3ee" stroke="#0f172a" strokeWidth="1.5" style={{ filter: 'drop-shadow(0 0 6px #22d3ee)' }} />
-            <text x="10" y="-6" fill="#67e8f9" fontSize="10" fontFamily="ui-monospace, monospace">ISS</text>
-          </g>
-        )}
-      </svg>
-      <div data-theme="dark" className="absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-cyan-500/40 bg-black/70 text-[11px] tone-eng font-mono">
-        <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-        Live · refresh 5 s
-      </div>
-    </div>
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={active}
+      className={`flex min-h-[4.5rem] w-full items-center gap-4 rounded-2xl px-3 py-3 text-left transition-colors sm:px-4 ${active ? 'bg-surface-2' : 'hover:bg-surface-1'}`}
+    >
+      <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${active ? '' : 'bg-ink-3/50'}`} style={active ? { background: SAT_HUE, boxShadow: `0 0 12px ${SAT_HUE}` } : undefined} />
+      <span className="min-w-0 flex-1">
+        <span className="block break-words text-[0.9375rem] font-medium leading-snug text-ink-1">{nameOf(sat)}</span>
+        {/* Re-entered satellites stay listed with their last elements, so show how old they are. */}
+        <span className="mt-0.5 block text-sm leading-snug text-ink-2">No. {sat.satelliteId} · data from {sat.date?.slice(0, 10) || 'an unknown date'}</span>
+      </span>
+      {orbit && <span className="shrink-0 text-right text-[0.9375rem] font-medium tabular-nums text-ink-1">{Math.round(orbit.altitude).toLocaleString()} km</span>}
+    </button>
   )
 }
 
-/* ── Parse TLE line 2 into orbital elements ── */
-function parseTLE(line2) {
-  if (!line2) return null
-  const parts = line2.trim().split(/\s+/)
-  if (parts.length < 8) return null
-  const inclination = parseFloat(parts[2])
-  const raan = parseFloat(parts[3])
-  const eccentricity = parseFloat('0.' + parts[4])
-  const argPerigee = parseFloat(parts[5])
-  const meanAnomaly = parseFloat(parts[6])
-  const meanMotion = parseFloat(parts[7]) // revs/day
-  return { inclination, raan, eccentricity, argPerigee, meanAnomaly, meanMotion }
-}
-
-/* ── Derive orbital period + altitude from mean motion ── */
-function orbitFacts(elements) {
-  if (!elements?.meanMotion) return null
-  const revsPerDay = elements.meanMotion
-  const periodMinutes = 1440 / revsPerDay
-  // Kepler's third law — a = (GM/(2π/T)²)^(1/3); Earth GM = 398600.4418 km³/s²
-  const GM = 398600.4418
-  const n = (revsPerDay * 2 * Math.PI) / 86400
-  const a = Math.cbrt(GM / (n * n))
-  const altitude = a - 6371 // km above Earth surface
-  return { periodMinutes, altitude }
-}
-
 const SatelliteViewer = () => {
-  const [issPos, setIssPos] = useState(null)
-  const [trail, setTrail] = useState([])
+  const [iss, setIss] = useState(null)        // { at, before, altitude, velocity }
+  const [now, setNow] = useState(Date.now)
   const [people, setPeople] = useState([])
   const [searchQuery, setSearchQuery] = useState('HUBBLE')
   const [asked, setAsked] = useState('HUBBLE')
   const [loading, setLoading] = useState(true)
-  const [selectedSat, setSelectedSat] = useState(null)
+  const [error, setError] = useState(null)
+  const [chosen, setChosen] = useState(null)
   const [updated, setUpdated] = useState(null)
-  const issTimerRef = useRef(null)
+  const stageRef = useRef(null)
 
-  // Fetch ISS position every 5s
   const fetchISSTick = useCallback(async () => {
-    const { data } = await fetchISSPosition()
-    if (data?.iss_position) {
-      const lat = parseFloat(data.iss_position.latitude)
-      const lon = parseFloat(data.iss_position.longitude)
-      setIssPos({ latitude: lat, longitude: lon })
-      setTrail(t => {
-        const next = [...t, { lat, lon }]
-        return next.slice(-60) // keep last ~5 min of ground track
-      })
-      setUpdated(new Date())
-    }
+    const { data, error: err } = await fetchISSPosition()
+    setNow(Date.now())
+    if (!data?.iss_position) { setError(err || 'No answer'); return }
+    const at = [parseFloat(data.iss_position.longitude), parseFloat(data.iss_position.latitude)]
+    setError(null)
+    // The same answer twice says nothing about the direction.
+    setIss((was) => (was && was.at[0] === at[0] ? was : { at, before: was?.at || null, altitude: data.altitude, velocity: data.velocity }))
+    setUpdated(new Date())
   }, [])
 
   const fetchPeople = useCallback(async () => {
@@ -178,217 +138,164 @@ const SatelliteViewer = () => {
     if (data?.people) setPeople(data.people)
   }, [])
 
+  // Every 5 seconds, while somebody is looking
+  useEffect(() => {
+    Promise.all([fetchISSTick(), fetchPeople()]).finally(() => setLoading(false))
+    const timer = setInterval(() => { if (!document.hidden) fetchISSTick() }, 5000)
+    return () => clearInterval(timer)
+  }, [fetchISSTick, fetchPeople])
+
   const catalogue = useAutoLoad({
     key: asked, id: (sat) => sat.satelliteId, gap: 800, endless: true,
     load: async ({ page, signal }) => {
-      const params = { search: catalogueTerm(asked), page_size: 20 }
-      const { data, error } = await fetchTLE(page > 1 ? { ...params, page } : params, { signal })
-      if (!data?.member) return { error: error || 'No answer' }
-      // A server that does not pass `page` on answers with the first page again.
+      const params = { search: catalogueTerm(asked), page_size: PAGE }
+      const { data, error: err } = await fetchTLE(page > 1 ? { ...params, page } : params, { signal })
+      if (!data?.member) return { error: err || 'No answer' }
+      // A server that does not pass `page` on answers with the first page again,
+      // and its total counts the whole catalogue whatever was searched for.
       const again = page > 1 && data.parameters?.page !== page
-      return { items: again ? [] : data.member, total: data.totalItems, done: again || page * 20 >= data.totalItems }
+      const done = again || data.member.length < PAGE || page * PAGE >= data.totalItems
+      return { items: again ? [] : data.member, total: done ? undefined : data.totalItems, done }
     },
   })
   const satellites = catalogue.items
 
-  useEffect(() => {
-    Promise.all([fetchISSTick(), fetchPeople()]).finally(() => setLoading(false))
-    issTimerRef.current = setInterval(fetchISSTick, 5000)
-    return () => clearInterval(issTimerRef.current)
-  }, [fetchISSTick, fetchPeople])
-
   // Searches while typing; Enter and the famous ones do not wait.
-  const ask = (q) => { if (q.trim()) setAsked(q.trim()) }
+  const ask = (q) => { if (q.trim() && q.trim() !== asked) { setChosen(null); setAsked(q.trim()) } }
   const typed = useDebouncedValue(searchQuery, 400)
-  useEffect(() => { ask(typed) }, [typed])
+  useEffect(() => { ask(typed) }, [typed]) // eslint-disable-line react-hooks/exhaustive-deps
   const onQuickPick = (q) => { setSearchQuery(q); ask(q) }
 
-  const craftBreakdown = useMemo(() => {
+  // The first match until another one is chosen
+  const sat = chosen || satellites[0]
+  const elements = useMemo(() => (sat ? parseTLE(sat.line1, sat.line2) : null), [sat])
+  const orbit = orbitFacts(elements)
+  const isISS = sat?.satelliteId === ISS_ID
+  const stale = elements && !isISS && Math.abs(now - elements.epoch) > 12 * 86_400_000
+
+  const issPath = useMemo(() => (iss?.before ? issTrack(iss.before, iss.at) : null), [iss])
+  const minute = Math.floor(now / 60_000)
+  const satPath = useMemo(() => (elements && !isISS && !stale ? trackOf(elements, minute * 60_000) : null), [elements, isISS, stale, minute])
+  const satAt = satPath && placeAt(elements, now)
+  const night = useMemo(() => <NightSide time={minute * 60_000} />, [minute])
+
+  const choose = (s) => {
+    setChosen(s)
+    stageRef.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
+  }
+
+  const crews = useMemo(() => {
     const m = {}
-    people.forEach(p => { m[p.craft] = (m[p.craft] || 0) + 1 })
-    return m
+    people.forEach((p) => { (m[p.craft] ||= []).push(p.name) })
+    return Object.entries(m)
   }, [people])
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-8">
       <ModuleHero
-        title="Satellite Tracker"
-        subtitle="Live position of the International Space Station on a world map, plus the crew currently aboard, plus a searchable catalogue of every tracked satellite with its two-line orbital elements."
+        title="Satellite *tracker*"
+        subtitle="The space station over the Earth as it is lit right now, and the next lap of any satellite you pick."
         updated={updated}
-        accent="violet"
+        loading={loading}
+        facts={[
+          { label: 'ISS height', value: iss?.altitude ? `${Math.round(iss.altitude)} km` : null },
+          { label: 'ISS speed', value: iss?.velocity ? `${Math.round(iss.velocity / 10) * 10} km/h`.replace(/^(\d\d)/, '$1,') : null },
+          { label: 'people in space', value: people.length || null },
+        ]}
       />
 
-      {/* Telemetry */}
-      <div>
-        <SectionHeader>Live telemetry</SectionHeader>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard
-            tone="cyan" label="ISS latitude"
-            value={issPos ? `${issPos.latitude.toFixed(3)}°` : '—'}
-            ctx="north (+) / south (−)"
-            loading={loading}
-          />
-          <StatCard
-            tone="violet" label="ISS longitude"
-            value={issPos ? `${issPos.longitude.toFixed(3)}°` : '—'}
-            ctx="east (+) / west (−)"
-            loading={loading}
-          />
-          <StatCard
-            tone="emerald" label="People in space"
-            value={people.length}
-            ctx={Object.entries(craftBreakdown).map(([c, n]) => `${c}: ${n}`).join(' · ') || 'currently orbiting'}
-            loading={loading}
-          />
-          <StatCard
-            tone="amber" label="ISS orbit"
-            value="≈ 92 min"
-            ctx="one lap around Earth · 27 600 km/h"
-            live={false}
-          />
-        </div>
+      {!iss && !loading && <FriendlyError error={error} onRetry={fetchISSTick} />}
+
+      <div ref={stageRef} className="scroll-mt-24">
+        <Stage label="Live map">
+          <div className="relative">
+            <WorldMap
+              look="day" focus={iss?.at || satAt || [0, 0]} under={night}
+              label={[iss && `The space station is over ${degrees(iss.at)}`, satAt && `${nameOf(sat)} is over ${degrees(satAt)}`].filter(Boolean).join('. ') || 'The Earth, day and night side'}
+            >
+              {satPath && <Track points={satPath} hue={SAT_HUE} />}
+              {issPath && <Track points={issPath} hue={ISS_HUE} />}
+              {satAt && <Craft key={sat.satelliteId} at={satAt} hue={SAT_HUE} name={shortOf(sat)} below={iss && Math.abs(iss.at[1] - satAt[1]) < 10 && satAt[1] < iss.at[1]} />}
+              {iss && <Craft at={iss.at} hue={ISS_HUE} name="ISS" />}
+            </WorldMap>
+          </div>
+          <p className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line px-5 py-4 text-body text-ink-2 sm:px-8">
+            <span className="flex items-center gap-2.5"><i aria-hidden className="h-2.5 w-2.5 rounded-full" style={{ background: ISS_HUE }} />Space station <span className="whitespace-nowrap tabular-nums text-ink-1">{iss ? degrees(iss.at) : 'position not known'}</span></span>
+            {satAt && <span className="flex items-center gap-2.5"><i aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: SAT_HUE }} />{shortOf(sat)} <span className="whitespace-nowrap tabular-nums text-ink-1">{degrees(satAt)}</span></span>}
+          </p>
+
+          {sat && elements && orbit && (
+            <Result on={sat.satelliteId} how="side" quiet>
+              <div className="grid items-center gap-x-10 gap-y-3 border-t border-line p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+                <div className="min-w-0 space-y-6">
+                  <div>
+                    <h2 className="break-words text-2xl font-semibold leading-tight tracking-tight sm:text-[1.75rem]">{nameOf(sat)}</h2>
+                    <p className="mt-2 text-body text-ink-2">
+                      No. {sat.satelliteId}, orbit data from {sat.date?.slice(0, 10) || 'an unknown date'}.
+                      {stale && ' Too far from today to say where it is now.'}
+                    </p>
+                  </div>
+                  <Facts
+                    items={[
+                      { label: 'above ground', value: `${Math.round(orbit.altitude).toLocaleString()} km` },
+                      { label: 'one lap', value: lapOf(orbit.periodMinutes) },
+                      { label: 'tilt to the equator', value: `${elements.inclination.toFixed(2)}°` },
+                      { label: 'out of round', value: elements.eccentricity.toFixed(5), title: 'Eccentricity: 0 is a circle' },
+                    ]}
+                  />
+                </div>
+                <OrbitSketch inclination={elements.inclination} eccentricity={elements.eccentricity} altitude={orbit.altitude} />
+                <details className="group min-w-0 lg:col-span-2">
+                  <summary className="inline-flex min-h-[44px] cursor-pointer list-none items-center gap-2 rounded-full text-body font-medium text-ink-1 [&::-webkit-details-marker]:hidden">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="h-4 w-4 transition-transform group-open:rotate-90"><path d="m9 6 6 6-6 6" /></svg>
+                    Two-line elements
+                  </summary>
+                  <div tabIndex={0} role="group" aria-label="Two-line elements" className="mt-2 overflow-x-auto rounded-2xl bg-white/[0.06] p-4 scrollbar-thin" data-lenis-prevent>
+                    <pre className="w-max font-mono text-sm leading-relaxed text-ink-1">{sat.line1}{'\n'}{sat.line2}</pre>
+                  </div>
+                </details>
+              </div>
+            </Result>
+          )}
+        </Stage>
       </div>
 
-      {loading ? (
-        <div className="py-16 flex items-center justify-center">
-          <LuxeLoader variant="cosmos" size="lg" label="pinging low-Earth orbit…" />
+      <section>
+        <SectionHeader>Pick a satellite</SectionHeader>
+        <div className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          <SearchField value={searchQuery} onChange={setSearchQuery} onSubmit={ask} label="Search satellites" placeholder="Name or number" />
+          <FilterChips label="Well-known satellites" options={FAMOUS} value={searchQuery.toUpperCase()} onChange={onQuickPick} />
         </div>
-      ) : (
-        <>
-          {/* ISS map */}
-          <ISSMap pos={issPos} trail={trail} />
+        <AutoLoad
+          feed={catalogue} how="row" className="-mx-3 grid grid-cols-1 gap-x-6 gap-y-1 sm:-mx-4 lg:grid-cols-2" first={6} unit={['satellite', 'satellites']}
+          skeleton={<div className="space-y-2.5 p-4"><Bone className="h-4 w-2/5" /><Bone className="h-3 w-3/5" /></div>}
+          empty={<Notice title={`No satellite called "${asked}"`}>Try a shorter name, or its catalogue number.</Notice>}
+        >
+          {satellites.map((s) => <SatelliteLine key={s.satelliteId} sat={s} active={sat?.satelliteId === s.satelliteId} onSelect={() => choose(s)} />)}
+        </AutoLoad>
+      </section>
 
-          {/* Crew list */}
-          <div>
-            <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">{people.length} humans off-world</span>}>
-              Current crew
-            </SectionHeader>
-            {people.length === 0 ? (
-              <div className="luxe-card p-6 text-center">
-                <p className="text-ink-3 text-sm">No one is in orbit right now (or the feed is quiet).</p>
-              </div>
-            ) : (
-              <Arrive>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3">
-                {people.map((p, i) => (
-                  <div key={i} className="luxe-card p-3 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 flex items-center justify-center text-ink-1 text-sm font-bold shrink-0">
-                      {p.name?.charAt(0) || '?'}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-ink-1 text-xs font-semibold truncate" title={p.name}>{p.name}</div>
-                      <div className="text-[10px] tone-sim font-mono">{p.craft}</div>
+      {!loading && (
+        <section>
+          <SectionHeader>In space today</SectionHeader>
+          {people.length === 0 ? (
+            <Notice title="The crew list is not answering" action="Try again" onAction={fetchPeople}>The map does not need it.</Notice>
+          ) : (
+            <Arrive>
+              <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+                {crews.map(([craft, names]) => (
+                  <div key={craft} className="flex gap-6 border-t border-line-strong pt-5">
+                    <span className="w-12 shrink-0 text-5xl font-semibold leading-none tracking-tight tabular-nums text-ink-1">{names.length}</span>
+                    <div className="min-w-0">
+                      <h3 className="text-body text-ink-2">on {craft === 'ISS' ? 'the ISS' : craft}</h3>
+                      <p className="mt-1.5 text-lg font-medium leading-relaxed text-ink-1">{names.join(', ')}</p>
                     </div>
                   </div>
                 ))}
               </div>
-              </Arrive>
-            )}
-          </div>
-
-          {/* Satellite search */}
-          <div>
-            <SectionHeader>Satellite catalogue</SectionHeader>
-            <form onSubmit={(e) => { e.preventDefault(); ask(searchQuery) }} className="space-y-3">
-              <div className="relative">
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search Hubble, TESS, Landsat, GOES…"
-                  aria-label="Search satellites"
-                  className="w-full px-4 py-3 pl-10 bg-surface-1/60 border border-line rounded-xl text-ink-1 text-sm placeholder-gray-500 focus:outline-none focus:border-violet-500/50 transition-colors"
-                />
-                <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
-              <p className="text-[10px] text-ink-3 font-mono">tip: results update as you type</p>
-            </form>
-
-            <div className="mt-3">
-              <FilterChips
-                label="Well-known satellites"
-                options={FAMOUS_SATS.map(s => ({ key: s, label: s }))}
-                value={searchQuery.toUpperCase()}
-                onChange={onQuickPick}
-              />
-            </div>
-
-              <div className="mt-4 max-h-[520px] overflow-y-auto pr-1" data-lenis-prevent>
-              <AutoLoad
-                feed={catalogue} how="row" className="space-y-2" first={6} unit={['satellite', 'satellites']}
-                skeleton={<div className="space-y-2 p-3"><Bone className="h-4 w-2/5" /><Bone className="h-2.5 w-3/5" /></div>}
-                empty={
-                  <div className="luxe-card p-6 text-center">
-                    <p className="text-ink-2 font-semibold mb-1">No satellites match "{asked}"</p>
-                    <p className="text-ink-3 text-sm">Try one of the preset chips.</p>
-                  </div>
-                }
-              >
-                {satellites.map((sat) => {
-                  const elements = parseTLE(sat.line2)
-                  const facts = orbitFacts(elements)
-                  const open = selectedSat?.satelliteId === sat.satelliteId
-                  return (
-                    <button
-                      key={sat.satelliteId}
-                      onClick={() => setSelectedSat(open ? null : sat)}
-                      className={`w-full text-left luxe-card p-3 transition-colors ${
-                        open ? 'border-violet-500/40 bg-violet-500/5' : 'hover:border-gray-700'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <div className="text-ink-1 text-sm font-semibold truncate" title={sat.name}>{sat.name}</div>
-                          {/* Re-entered satellites stay listed with their last elements, so show how old they are. */}
-                          <div className="text-[10px] text-ink-3 font-mono mt-0.5">catalog #{sat.satelliteId} · orbit data from {sat.date?.slice(0, 10) || 'unknown date'}</div>
-                        </div>
-                        <svg className={`w-4 h-4 text-ink-3 transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </div>
-
-                      {open && (
-                        <div className="mo-unfold mt-3 pt-3 border-t border-line/60 space-y-2">
-                          {elements && facts && <OrbitSketch inclination={elements.inclination} eccentricity={elements.eccentricity} altitude={facts.altitude} />}
-                          {elements && (
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
-                              <div>
-                                <div className="text-[9px] text-ink-3 uppercase tracking-wider">Inclination</div>
-                                <div className="tone-sim font-mono text-xs">{elements.inclination.toFixed(2)}°</div>
-                              </div>
-                              <div>
-                                <div className="text-[9px] text-ink-3 uppercase tracking-wider">Eccentricity</div>
-                                <div className="tone-tool font-mono text-xs">{elements.eccentricity.toFixed(5)}</div>
-                              </div>
-                              <div>
-                                <div className="text-[9px] text-ink-3 uppercase tracking-wider">Period</div>
-                                <div className="tone-eng font-mono text-xs">{facts ? facts.periodMinutes.toFixed(1) + ' min' : '—'}</div>
-                              </div>
-                              <div>
-                                <div className="text-[9px] text-ink-3 uppercase tracking-wider">Altitude</div>
-                                <div className="tone-game font-mono text-xs">{facts ? facts.altitude.toFixed(0) + ' km' : '—'}</div>
-                              </div>
-                            </div>
-                          )}
-                          <div>
-                            <div className="text-[9px] text-ink-3 uppercase tracking-wider mb-1">TLE line 1</div>
-                            <code className="block tone-eng text-[10px] font-mono break-all bg-surface-2 rounded p-2 border border-line">{sat.line1}</code>
-                          </div>
-                          <div>
-                            <div className="text-[9px] text-ink-3 uppercase tracking-wider mb-1">TLE line 2</div>
-                            <code className="block tone-eng text-[10px] font-mono break-all bg-surface-2 rounded p-2 border border-line">{sat.line2}</code>
-                          </div>
-                        </div>
-                      )}
-                    </button>
-                  )
-                })}
-              </AutoLoad>
-              </div>
-          </div>
-        </>
+            </Arrive>
+          )}
+        </section>
       )}
     </div>
   )
