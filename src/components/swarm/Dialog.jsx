@@ -7,7 +7,7 @@ const EXIT_MS = 200;
 // A native modal <dialog>: the browser traps focus, makes the page behind it
 // inert, closes on Escape and gives focus back when it closes.
 //   side: undefined (centred) | 'left' | 'right' (drawer)
-export default function Dialog({ open, onClose, title, hideTitle = false, side, wide = false, children, footer }) {
+export default function Dialog({ open, onClose, title, hideTitle = false, side, children, footer }) {
   const ref = useRef(null);
   const titleId = useId();
   const [mounted, setMounted] = useState(open);
@@ -37,7 +37,6 @@ export default function Dialog({ open, onClose, title, hideTitle = false, side, 
       ref={ref}
       aria-labelledby={titleId}
       data-side={side}
-      data-wide={wide || undefined}
       data-lenis-prevent
       className="sw-dialog"
       onCancel={(e) => { if (e.target !== ref.current) return; e.preventDefault(); onClose(); }}

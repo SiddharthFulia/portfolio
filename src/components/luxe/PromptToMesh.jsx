@@ -122,7 +122,7 @@ function writeHistory(items) {
 function randomSeed() { return Math.floor(Math.random() * 2 ** 31) }
 
 // ── small UI atoms ───────────────────────────────────────────────────
-function Chip({ active, onClick, children, disabled, tint = 'amber' }) {
+function Chip({ active, onClick, children, tint = 'amber' }) {
   const tintMap = {
     amber:   'border-amber-400/60   bg-amber-500/10   ring-amber-400/40   text-accent',
     violet:  'border-violet-400/60  bg-violet-500/10  ring-violet-400/40  text-ink-1',
@@ -132,12 +132,12 @@ function Chip({ active, onClick, children, disabled, tint = 'amber' }) {
   }
   return (
     <button
-      type="button" onClick={onClick} disabled={disabled} aria-pressed={active}
+      type="button" onClick={onClick} aria-pressed={active}
       className={`max-sm:min-h-[44px] px-2.5 py-1.5 rounded-md text-[11px] font-semibold border transition-[background-color,border-color,color,box-shadow] ${
         active
           ? `${tintMap[tint]} ring-1`
           : 'border-line bg-surface-1/40 text-ink-2 hover:text-ink-1 hover:border-gray-700'
-      } disabled:opacity-40 disabled:cursor-not-allowed`}
+      }`}
     >
       {children}
     </button>
@@ -161,7 +161,7 @@ function Slider({ label, value, min, max, step = 1, onChange, accent = 'amber-40
   )
 }
 
-function Section({ title, eyebrow, children, collapsible = false, defaultOpen = true, tint = 'amber' }) {
+function Section({ eyebrow, children, collapsible = false, defaultOpen = true, tint = 'amber' }) {
   const [open, setOpen] = useState(defaultOpen)
   const eyebrowTint = {
     amber: 'text-accent', violet: 'text-ink-2', cyan: 'text-ink-2',
@@ -180,7 +180,6 @@ function Section({ title, eyebrow, children, collapsible = false, defaultOpen = 
           <span className="text-xs text-ink-3">{open ? '−' : '+'}</span>
         )}
       </button>
-      {title && <h3 className="text-sm font-semibold text-ink-1 mt-1">{title}</h3>}
       {open && <div className={collapsible ? 'mo-unfold mt-2' : 'mt-2'}>{children}</div>}
     </div>
   )

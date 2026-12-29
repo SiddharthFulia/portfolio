@@ -134,7 +134,7 @@ export const PROMPT_SAMPLES = {
 // If `family` doesn't match a known FAMILY_TIPS entry, the helper falls
 // back to a generic sdxl-like prompt set.
 export default function PromptHelper({
-  open, onClose, family = 'music', onApply, onAppend, onApplyNegative,
+  open, onClose, family = 'music', onApply, onAppend,
   currentPrompt = '',
   idea: parentIdea, setIdea: setParentIdea,
   coachResult: parentResult, setCoachResult: setParentResult,
@@ -266,18 +266,6 @@ export default function PromptHelper({
                   {coachResult.prompt}
                 </p>
               </div>
-              {coachResult.negative && onApplyNegative && (
-                <div className="pt-2 border-t border-accent/20">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] uppercase tracking-wider text-rose-brand font-semibold">Negative prompt (suggested)</span>
-                    <button onClick={() => { onApplyNegative(coachResult.negative); notice.success('Negative prompt applied') }}
-                      className="flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-accent-rose/10 hover:bg-accent-rose/20 text-rose-brand border border-accent-rose/40 font-semibold">
-                      <CheckOutlined /> Apply
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-ink-2 font-mono leading-relaxed whitespace-pre-wrap break-words">{coachResult.negative}</p>
-                </div>
-              )}
             </div>
           )}
         </section>
