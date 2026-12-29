@@ -9,9 +9,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
-import { fitBoard } from '../../components/arcade/fitBoard'
+import fillCanvas from '../../components/arcade/fillCanvas'
 import { getSfx } from '../../components/arcade/sfx'
+import { fillStage } from '../../components/arcade/stageCanvas'
 import { Button, Slider } from '../../components/ui'
+import { drawAll, layout } from './snake-ai/view'
 
 // ── Neural net (2 layers, dense, tanh + softmax) ─────────────
 // Input:  24 features
@@ -30,7 +32,7 @@ const GENOME = W1_SIZE + B1_SIZE + W2_SIZE + B2_SIZE
 
 const RULES = [
   { heading: 'What is this?', body: 'A live genetic algorithm running 10 to 50 snakes in parallel (20 on Medium). Each snake carries a tiny 2-layer neural net (24 → 12 tanh → 4 argmax). Every generation the top performers cross over and mutate to produce the next.' },
-  { heading: 'Reading the screen', body: 'The big board on the left shows the best snake still alive, with its weights below. The small boards on the right are the whole population. While they circle or run into walls the nets are still untrained; later they head for the food.' },
+  { heading: 'Reading the screen', body: 'The big board shows the best snake still alive. The small boards are the whole population, that snake has the yellow frame. Below them are the weights of its net (orange pushes, blue holds back) and the best result of each generation. While they circle or run into walls the nets are still untrained; later they head for the food.' },
   { heading: 'Neural net inputs', body: 'For each of 8 directions the snake sees: (a) 1 / distance to wall, (b) whether food is visible along that ray, (c) whether its own body is visible. 8 × 3 = 24 features feed into the hidden layer.' },
   { heading: 'GA loop', body: '1. Simulate every snake until it dies (wall / self / starve @ 220 idle steps).\n2. Sort by fitness = 2^score + step_bonus − starve_penalty.\n3. Keep the top 2 genomes untouched.\n4. Fill the rest with crossover(a, b) + mutation.\n5. Repeat.' },
   { heading: 'Controls', body: 'This is a spectator sim — there\'s no player. Use the speed slider to step 1-30× faster. Space pauses the sim.' },
@@ -51,7 +53,6 @@ const CUSTOM_SCHEMA = {
 }
 
 const BOARD = 15
-const CELL_HERO = 22
 const MAX_STEPS = 220     // steps without food before starve
 
 function randomGenome() {
@@ -279,29 +280,7 @@ export default function SnakeAi() {
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const dpr = Math.max(1, window.devicePixelRatio || 1)
-    // Layout: 4 columns × 5 rows of mini boards on the right,
-    // one big hero board on the left showing the best snake.
-    const heroSize = BOARD * CELL_HERO
-    const gap = 6
-    // Mini boards shrink for big populations; the canvas is resized to fit them
-    // plus the history graph underneath.
-    let grid = null
-    const layout = (n) => {
-      const cell = n <= 20 ? 12 : 8
-      const cols = n <= 20 ? 4 : 6
-      const size = BOARD * cell
-      const rows = Math.ceil(n / cols)
-      grid = { n, cell, cols, size, rows }
-      const totalW = heroSize + 20 + cols * (size + gap) + 2
-      const totalH = Math.max(heroSize + 130, 8 + rows * (size + gap) + 56)
-      canvas.width = totalW * dpr
-      canvas.height = totalH * dpr
-      Object.assign(canvas.style, fitBoard(totalW, totalH))
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
+    let room = null, box = null, boxFor = 0
     let raf = 0
     let last = performance.now()
 
@@ -325,133 +304,20 @@ export default function SnakeAi() {
       raf = requestAnimationFrame(step)
     }
 
-    const drawBoard = (snake, x, y, cell) => {
-      // Background
-      ctx.fillStyle = '#0e1216'
-      ctx.fillRect(x, y, BOARD * cell, BOARD * cell)
-      ctx.strokeStyle = snake.alive ? '#1e293b' : '#7f1d1d'
-      ctx.lineWidth = 1
-      ctx.strokeRect(x + 0.5, y + 0.5, BOARD * cell - 1, BOARD * cell - 1)
-      // Grid subtle
-      if (cell >= 16) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.03)'
-        for (let g = 1; g < BOARD; g++) {
-          ctx.beginPath(); ctx.moveTo(x + g * cell, y); ctx.lineTo(x + g * cell, y + BOARD*cell); ctx.stroke()
-          ctx.beginPath(); ctx.moveTo(x, y + g * cell); ctx.lineTo(x + BOARD*cell, y + g * cell); ctx.stroke()
-        }
-      }
-      // Food
-      ctx.fillStyle = '#ef4444'
-      for (const [fx, fy] of snake.foods) {
-        ctx.beginPath(); ctx.arc(x + fx*cell + cell/2, y + fy*cell + cell/2, cell*0.4, 0, Math.PI*2); ctx.fill()
-      }
-      // Body
-      for (let i = snake.body.length - 1; i >= 0; i--) {
-        const [bx, by] = snake.body[i]
-        const t = 1 - i / Math.max(1, snake.body.length - 1)
-        const hue = 140 + t * 40
-        ctx.fillStyle = i === 0 ? '#4ade80' : `hsl(${hue}, 60%, ${45 + t * 15}%)`
-        ctx.fillRect(x + bx*cell + 1, y + by*cell + 1, cell - 2, cell - 2)
-      }
-      // Score badge
-      if (cell < 16) {
-        ctx.fillStyle = 'rgba(0,0,0,0.6)'
-        ctx.fillRect(x, y, 22, 12)
-        ctx.fillStyle = '#e5e7eb'
-        ctx.font = 'bold 9px ui-monospace, monospace'
-        ctx.textAlign = 'left'
-        ctx.fillText(String(snake.score), x + 3, y + 9)
-      }
-    }
-
-    const drawHeatmap = (genome, x, y, w, h) => {
-      // Draw W1 (INPUT × HIDDEN = 24 × 12) as a heatmap
-      const cellW = w / HIDDEN
-      const cellH = h / INPUT
-      for (let i = 0; i < INPUT; i++) {
-        for (let hh = 0; hh < HIDDEN; hh++) {
-          const v = genome[i * HIDDEN + hh]
-          const t = Math.max(-1, Math.min(1, v))
-          const r = t > 0 ? 255 : Math.floor(255 * (1 + t))
-          const g = t > 0 ? Math.floor(255 * (1 - t)) : Math.floor(255 * (1 + t))
-          const b = t > 0 ? 0 : 255
-          ctx.fillStyle = `rgb(${r}, ${g}, ${b})`
-          ctx.globalAlpha = 0.85
-          ctx.fillRect(x + hh * cellW, y + i * cellH, Math.ceil(cellW), Math.ceil(cellH))
-        }
-      }
-      ctx.globalAlpha = 1
-      ctx.strokeStyle = 'rgba(255,255,255,0.15)'
-      ctx.strokeRect(x, y, w, h)
-    }
-
     const draw = () => {
-      const s = stateRef.current; if (!s) return
-      if (grid?.n !== s.pop.length) layout(s.pop.length)
-      const { cell: miniCell, cols, size: miniSize, rows } = grid
-      ctx.fillStyle = '#0a0a0e'
-      ctx.fillRect(0, 0, canvas.width / dpr, canvas.height / dpr)
-      // Hero — best living snake or #0
+      const s = stateRef.current
+      if (!s || !room) return
+      if (!box || boxFor !== s.pop.length) { box = layout(room.w, room.h, s.pop.length); boxFor = s.pop.length }
+      // the living snake that ate most, or the first when none is left
       let hero = s.pop.find((sn) => sn.alive) || s.pop[0]
-      // Actually prefer the highest-score one for visibility
       for (const sn of s.pop) if (sn.alive && sn.score > (hero.alive ? hero.score : -1)) hero = sn
-      drawBoard(hero, 8, 8, CELL_HERO)
-      // Hero label
-      ctx.fillStyle = '#fbbf24'
-      ctx.font = 'bold 12px ui-monospace, monospace'
-      ctx.textAlign = 'left'
-      ctx.fillText(`BEST ALIVE · score ${hero.score} · steps ${hero.steps}`, 8, heroSize + 26)
-      ctx.fillStyle = '#94a3b8'
-      ctx.font = '10px ui-monospace, monospace'
-      ctx.fillText(`Generation ${s.gen} · population ${s.pop.length} · genome ${GENOME}`, 8, heroSize + 42)
-
-      // Heatmap of hero's W1 layer
-      const hmX = 8, hmY = heroSize + 54
-      const hmW = heroSize, hmH = 60
-      drawHeatmap(hero.genome, hmX, hmY, hmW, hmH)
-      ctx.fillStyle = '#94a3b8'
-      ctx.font = '9px ui-monospace, monospace'
-      ctx.fillText('Layer 1 weights (input × hidden). Red = strong +, Blue = strong -', hmX, hmY + hmH + 12)
-
-      // Mini boards
-      const gx = heroSize + 20
-      const gy = 8
-      for (let i = 0; i < s.pop.length; i++) {
-        const col = i % cols
-        const row = Math.floor(i / cols)
-        const bx = gx + col * (miniSize + gap)
-        const by = gy + row * (miniSize + gap)
-        drawBoard(s.pop[i], bx, by, miniCell)
-      }
-
-      // History sparkline
-      if (s.history.length > 1) {
-        const sx = gx
-        const sy = gy + rows * (miniSize + gap) + 8
-        const sw = cols * miniSize + (cols - 1) * gap
-        const sh = 40
-        ctx.fillStyle = 'rgba(255,255,255,0.05)'
-        ctx.fillRect(sx, sy, sw, sh)
-        ctx.strokeStyle = '#334155'
-        ctx.strokeRect(sx + 0.5, sy + 0.5, sw - 1, sh - 1)
-        const maxV = Math.max(3, ...s.history)
-        ctx.strokeStyle = '#4ade80'
-        ctx.lineWidth = 1.5
-        ctx.beginPath()
-        for (let i = 0; i < s.history.length; i++) {
-          const px = sx + (i / (s.history.length - 1)) * sw
-          const py = sy + sh - (s.history[i] / maxV) * (sh - 4) - 2
-          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py)
-        }
-        ctx.stroke()
-        ctx.fillStyle = '#94a3b8'
-        ctx.font = '9px ui-monospace, monospace'
-        ctx.fillText(`Best per gen · max ${maxV}`, sx + 4, sy + 10)
-      }
+      ctx.clearRect(0, 0, room.w, room.h)
+      drawAll(ctx, box, room.k, s, hero, { cells: BOARD, inputs: INPUT, hidden: HIDDEN })
     }
 
+    const stop = fillCanvas(canvas, (w, h, k) => { room = { w, h, k }; box = null; draw() })
     raf = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(raf)
+    return () => { cancelAnimationFrame(raf); stop() }
   }, [speed, bestEver])
 
   const onPause = () => {
@@ -504,20 +370,17 @@ export default function SnakeAi() {
         { key: 'Skip', label: 'Next generation' },
       ]}
       footer={
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-xl border border-line bg-white/5 p-3 sm:col-span-2">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Playback speed</div>
-            <Slider min={1} max={30} value={speed} onChange={setSpeed} accent="fuchsia" ariaLabelForHandle="Playback speed" />
-            <div className="text-xs text-ink-1/60 mt-1">{speed}×. Faster trains sooner, slower is easier to watch.</div>
+        <div className="grid gap-3 rounded-2xl border border-line bg-white/5 p-3">
+          <div>
+            <div className="flex items-baseline justify-between text-sm"><span>Speed</span><span className="font-bold tabular-nums">{speed}×</span></div>
+            <Slider min={1} max={30} value={speed} onChange={setSpeed} accent="amber" ariaLabelForHandle="Playback speed" />
+            <p className="text-xs text-ink-2">Faster trains sooner, slower is easier to watch.</p>
           </div>
-          <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Fast forward</div>
-            <div className="game-tools" style={{ '--cols': 1 }}><Button variant="accent" onClick={skipToNextGen}>Next generation</Button></div>
-          </div>
+          <div className="game-tools" style={{ '--cols': 1 }}><Button onClick={skipToNextGen}>Next generation</Button></div>
         </div>
       }
     >
-      <canvas ref={canvasRef} />
+      <canvas ref={canvasRef} style={{ ...fillStage, touchAction: 'auto' }} />
     </GameShell>
   )
 }
