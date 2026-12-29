@@ -12,6 +12,7 @@ import { Link } from 'react-router-dom'
 import { hasWebGL } from '../../WebGLBoundary'
 import { getTier } from '../../../lib/perfTier'
 import { afterPaint } from '../afterPaint'
+import GestureHint from '../../ui/GestureHint'
 import loadGrains from './loadGrains'
 import './disintegrate.css'
 
@@ -62,6 +63,8 @@ export default function Disintegrate({ notes, dock, children }) {
   const [active, setActive] = useState(0)
   const track = useRef(null), stage = useRef(null), box = useRef(null), host = useRef(null), focus = useRef(null)
   const lines = useRef([])
+  const crumble = useRef(0) // the hint scrolling a little
+  const [up, setUp] = useState(false)
 
   const shown = useRef(0)
   const still = calm || lost
@@ -118,7 +121,7 @@ export default function Disintegrate({ notes, dock, children }) {
           if (gone) return
           scene = m.default({
             host: host.current, focus: focus.current, grains, dprCap: high ? 2 : 1.5,
-            readScroll, isWide: () => pinned, onProgress: report, onLost: () => setLost(true),
+            readScroll: () => clamp(readScroll() + crumble.current), isWide: () => pinned, onProgress: report, onGathered: () => setUp(true), onLost: () => setLost(true),
           })
           wake()
         })
@@ -145,6 +148,16 @@ export default function Disintegrate({ notes, dock, children }) {
           <div ref={box} className="dis-scene min-w-0">
             <div ref={host} className="dis-canvas" aria-hidden>{still && !lost && <Still />}</div>
             <div ref={focus} className="dis-focus" aria-hidden>{lost && <Still />}</div>
+            {!still && (
+              <div className="dis-hint">
+                <GestureHint
+                  id="science-dust" of={box} steps={['scroll']} over bare className="!bottom-0"
+                  say="Scroll to turn the Moon to dust and see it gather into Saturn, then a space station."
+                  ready={up}
+                  act={(_, x, y) => { crumble.current = y * 0.14 }}
+                />
+              </div>
+            )}
           </div>
         </div>
         <div className="relative z-10 mx-auto w-full max-w-container px-6 pb-8 pt-6">
