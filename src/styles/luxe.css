@@ -529,6 +529,10 @@
 @media (pointer: coarse) {
   :where(.ant-btn, .sid-btn, .luxe-btn, .ant-btn.ant-btn-sm, .ant-btn.ant-btn-lg) { min-height: 44px; }
 }
+/* The answers under a dialog also in any narrow window. */
+@media (max-width: 767px) {
+  :where(.ant-modal-confirm-btns .ant-btn, .ant-modal-footer .ant-btn) { min-height: 44px; }
+}
 
 /* Icon-only antd Buttons should NOT get the wrap padding — they
    were sized around a single glyph. Icon-only means the button
