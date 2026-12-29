@@ -47,7 +47,7 @@ const RULES = [
   { heading: 'Crops', body: 'Seven crops with their own season / cost / growth time / sell price:\nTomato (spring/summer) — 8 → 22 in 12 h.\nCorn (summer) — 12 → 36 in 18 h.\nWheat (spring/autumn) — 5 → 14 in 8 h.\nPumpkin (autumn) — 20 → 80 in 30 h.\nBlueberry (summer/autumn) — 14 → 40 in 20 h.\nCarrot (spring) — 6 → 18 in 10 h.\nSunflower (summer) — 10 → 30 in 14 h.' },
   { heading: 'Seasons', body: 'Spring → Summer → Autumn → Winter, each 5 in-game days. Winter is fallow (growth multiplier 0). Different crops only accept plants in their allowed seasons.' },
   { heading: 'Weather', body: 'Rolled once per in-game day. Sunny (default) — normal growth. Rain — automatically waters every tile that day. Cloudy — 15% slower growth.' },
-  { heading: 'Persistence', body: 'The whole farm is saved to localStorage on every action (throttled). Close the tab, reopen it days later — everything is exactly where you left it, including partial growth stages.' },
+  { heading: 'Saving', body: 'The farm is saved in this browser as you play. Close the tab, come back days later, and every plant is where you left it.' },
   { heading: 'Difficulty', body: 'Easy = 500 starting gold, short 12 s days (game moves fast), stable weather, all seven crops. Hard = 20 starting gold, long 60 s days, wild weather, only tomato, corn and wheat. Custom exposes all four.' },
 ]
 

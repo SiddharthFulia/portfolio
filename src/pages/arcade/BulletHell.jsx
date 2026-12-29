@@ -45,7 +45,6 @@ const RULES = [
   { heading: 'Hitbox convention', body: 'Your visual sprite is a plane, but the real hitbox is a tiny circle at the centre: 4 px on Easy, 3 px on Medium, 2 px on Hard. This is a classic danmaku trick — everything looks impossibly tight but is actually thread-able if you focus.' },
   { heading: 'Graze', body: 'Pass within ~24 px of a bullet without being hit and you score +2, once per bullet. Easy doubles it, Hard halves it. Weaving close pays more than hiding at the edge.' },
   { heading: 'Boss patterns', body: 'Spiral — bullets radiate from the boss and rotate over time.\nWave — sinusoidal streams sweep left-right.\nAimed — bullets fire directly at your current position.\nBeam — a wide beam sweeps across the field, forcing dodges.' },
-  { heading: 'Perf', body: 'Bullets live in a typed-array pool (up to 1024 alive at once). Above 400 live bullets the glow is switched off to keep the frame budget. On a mid-range laptop the game sustains 60 fps.' },
   { heading: 'Difficulty', body: 'Easy = 4 px hitbox, 5 bombs, only spiral/wave patterns, 2× graze bonus. Hard = 2 px hitbox, 1 bomb, all 4 patterns unlocked, half graze bonus. Custom exposes hitbox size, bomb count, patterns unlocked, and graze multiplier.' },
 ]
 

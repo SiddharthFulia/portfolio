@@ -25,7 +25,7 @@ import { getSfx } from '../../components/arcade/sfx'
 const RULES = [
   { heading: 'Goal', body: 'Clear every brick on all 20 levels without letting the ball fall off the bottom. Beating level 20 wins the game.' },
   { heading: 'Controls', body: 'Arrow keys or A / D move the paddle. Enter, ↑ or W launches the ball from the paddle and fires lasers when the laser power-up is active. On touch devices, drag anywhere on the playfield to move the paddle and tap to launch.' },
-  { heading: 'Scoring', body: 'Each brick is worth 20 × its starting HP (a 3-HP brick pays 60). The +500 power-up drops a flat bonus. High scores persist locally per browser.' },
+  { heading: 'Scoring', body: 'Each brick is worth 20 × its starting HP (a 3-HP brick pays 60). The +500 power-up drops a flat bonus. Your best score is kept in this browser.' },
   { heading: 'Power-ups', body: 'Bricks have a 14% chance to drop a capsule (20% on Easy, 8% on Hard). Catch it with the paddle to trigger the effect:\n• MULTI (M) — split each ball into three, up to 6 new balls.\n• WIDE (W) — enlarges the paddle for ~12 s.\n• LASER (L) — fires paired lasers for ~10 s.\n• SLOW (S) — slows the ball to 60% for ~10 s.\n• +1 LIFE (+) — extra life, capped at 6.\n• +500 ($) — flat point bonus.' },
   { heading: 'Levels & bricks', body: 'Each level uses a hand-crafted layout (checker, pyramid, arches, boss wall, etc.). Higher-HP bricks glow different colours and crack visibly as you damage them.' },
   { heading: 'Lives', body: 'You start with 3 lives. You lose a life only when the last ball in play drops. Running out ends the game — surviving all 20 layouts wins.' },

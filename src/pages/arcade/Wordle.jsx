@@ -35,7 +35,7 @@ const RULES = [
   { heading: 'Controls', body: 'Type letters with your keyboard (or tap the on-screen keyboard). Enter submits a completed row. Backspace erases. You cannot submit an incomplete or non-dictionary word.' },
   { heading: 'Feedback tiles', body: 'After each guess, tiles flip to reveal how close you were:\n• Green — right letter, right position.\n• Yellow — right letter, wrong position.\n• Grey — letter is not in the word.\nDuplicates are handled the canonical way — you only get yellow for as many copies of a letter as remain unmatched.' },
   { heading: 'Keyboard aggregation', body: 'The on-screen keyboard colours accumulate across attempts. A letter marked green never downgrades. This lets you cross out or lock in letters at a glance.' },
-  { heading: 'Streaks & sharing', body: 'Your solve streak persists across sessions. A loss OR a "give up" resets it. The share button produces the classic emoji grid you can paste anywhere.' },
+  { heading: 'Streaks & sharing', body: 'Your streak of solved words is kept between visits. A loss or "Give up" resets it. The share button produces the classic emoji grid you can paste anywhere.' },
   { heading: 'Hard mode', body: 'When hard mode is on, every green tile MUST appear in the same position in every subsequent guess, and every yellow letter MUST be included. This bans "spam guessing" for information.' },
   { heading: 'Difficulty', body: 'Easy gives 8 attempts, Medium 6; both accept obscure words. Hard gives only 4, turns on hard mode, and rejects any word not in the answer list. Custom exposes attempts, hard mode, and dictionary strictness.' },
 ]

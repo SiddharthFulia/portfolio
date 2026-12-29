@@ -38,7 +38,7 @@ import { Button } from '../../components/ui'
 const RULES = [
   { heading: 'Goal', body: 'Fill the 9×9 grid so that every row, every column and each of the nine 3×3 boxes contain the digits 1–9 exactly once. The puzzle you start with is guaranteed to have a unique solution.' },
   { heading: 'Controls', body: 'Click / tap a cell to select it. Type 1–9 or use the number bar to enter a digit. Delete or 0 clears. Toggle pencil mode (P) to jot small candidates instead. Ctrl/Cmd + Z undoes, Shift-Z redoes. Arrow keys move the selection.' },
-  { heading: 'Scoring & timer', body: 'Each puzzle is timed. Faster completions rank higher; your best time per difficulty persists locally. There is no per-move scoring — this is a race against yourself and the clock.' },
+  { heading: 'Scoring & timer', body: 'Each puzzle is timed. Faster completions rank higher; your best time is kept for each difficulty. There is no per-move scoring — this is a race against yourself and the clock.' },
   { heading: 'Conflict feedback', body: 'When you enter a digit that clashes with the row, column or box, that digit glows red. The clue cells you start with are locked and cannot be changed.' },
   { heading: 'Hints', body: 'You start with 6 hints on Easy, 3 on Medium and 1 on Hard and Expert. A hint fills in the cell you picked, or the next empty one if you picked none. Used hints do not refund.' },
   { heading: 'Pencil marks', body: 'Pencil mode paints small candidate digits into a cell without committing. Useful for tracking twins, triples and X-wings. In Custom mode you can auto-fill all pencils on generation.' },
