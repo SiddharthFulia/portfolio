@@ -28,6 +28,7 @@ import { workerForProvider } from '../lib/workerStatus'
 import { AutoLoad, Bone, WorkerPulse, WorkerPanel, WorkerWait, useAutoLoad } from '../components/ui'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
+import JobTile from '../components/aiVideo/JobTile'
 import { ThinkingOrb } from 'thinking-orbs'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
@@ -1336,13 +1337,15 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
               className={`w-full h-full object-cover transition-transform duration-300 ${
                 isSelected ? 'scale-95 opacity-80' : 'group-hover:scale-105'
               }`} />
+          ) : isActive ? (
+            <JobTile job={video} />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
               <PlayCircleOutlined className="text-4xl text-ink-3" />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/30 opacity-100" />
-          {!selectMode && (
+          {thumb && <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/30 opacity-100" />}
+          {!selectMode && thumb && (
             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
               <PlayCircleOutlined className="text-5xl text-white" />
             </div>
@@ -1689,7 +1692,29 @@ const LibraryTab = ({ refreshKey }) => {
       return error ? { error } : { items: data.items, total: data.total }
     },
   })
-  const { items, total } = feed
+  const { items, total, change, refresh } = feed
+
+  // Tiles of unfinished jobs stay current. Each job is asked for by itself: the
+  // list searches the video store, which allows so many calls an hour.
+  const rows = useRef(items)
+  rows.current = items
+  const anyLive = items.some(isLiveJob)
+  useEffect(() => {
+    if (!anyLive) return undefined
+    let busy = false
+    const id = setInterval(async () => {
+      if (busy || document.hidden) return
+      busy = true
+      for (const row of rows.current.filter(isLiveJob).slice(0, 6)) {
+        const { data, error } = await getJobStatus(row.videoId)
+        if (data && (data.status !== 'queued' || row.status !== 'queued')) change(row.videoId, data)
+        else if (/not found/i.test(error || '')) refresh({ quiet: true })
+      }
+      busy = false
+    }, 4000)
+    return () => clearInterval(id)
+  }, [anyLive, change, refresh])
+
   // Multi-select state
   const [selectMode, setSelectMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState(() => new Set())
