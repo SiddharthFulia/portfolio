@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CATEGORIES, ROUTES, VAULT_PAGES, mediaSlug, search } from "../../../data/routes";
 import { hueFor } from "../../../data/workbench";
 import MediaPoster from "../media/MediaPoster";
+import Drawn from "../ui/Drawn";
 import NewTag from "../ui/NewTag";
 
 const EVT = "open-command-palette";
@@ -18,8 +19,7 @@ const labelOf = (r) => r.kind ?? (r.vault ? "Vault" : CATEGORIES.find((c) => c.i
 function Thumb({ r }) {
   const box = "hidden h-10 w-16 shrink-0 rounded-lg border border-line sm:block";
   if (r.card) return <img src={`/cards/${r.card}-400.webp`} alt="" loading="lazy" className={`${box} object-cover`} />;
-  if (r.glyph) return <span aria-hidden className={`${box} truncate px-1 text-center font-serif text-[14px] italic leading-[38px] text-ink-2`}>{r.glyph}</span>;
-  return <MediaPoster slug={mediaSlug(r)} title={r.title} className={box} />;
+  return <MediaPoster small slug={mediaSlug(r)} title={r.title} className={box} fallback={<span className={`${box} bg-surface-2`}><Drawn kind={r.kind} hue={r.hue ?? hueFor(r)} className="h-full" /></span>} />;
 }
 
 export default function CommandPalette() {
