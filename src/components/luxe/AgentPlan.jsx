@@ -316,11 +316,7 @@ export default function AgentPlan({
                                     </motion.div>
 
                                     <span
-                                      className={`text-xs font-mono leading-snug break-all ${
-                                        subtask.status === 'completed'
-                                          ? 'text-ink-3'
-                                          : 'text-ink-2'
-                                      }`}
+                                      className="text-xs font-mono leading-snug break-all text-ink-2"
                                     >
                                       {subtask.title}
                                     </span>

@@ -884,7 +884,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                     )}
                   </div>
                   {open && shot.jobId && (
-                    <div className="mo-unfold mt-4 max-h-80 overflow-y-auto" data-lenis-prevent>
+                    <div className="mo-unfold mt-4 max-h-80 overflow-y-auto rounded-xl" data-lenis-prevent>
                       <JobLogsAgentPlan lane="video" jobId={shot.jobId} status={state} error={shot.error} />
                     </div>
                   )}
@@ -902,7 +902,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
                   )}
                 </div>
                 {combineExpanded && combineJobId && (
-                  <div className="mo-unfold mt-4 max-h-80 overflow-y-auto" data-lenis-prevent>
+                  <div className="mo-unfold mt-4 max-h-80 overflow-y-auto rounded-xl" data-lenis-prevent>
                     <JobLogsAgentPlan lane="combine" jobId={combineJobId} status={combineRow?.status || 'queued'} error={combineRow?.error} />
                   </div>
                 )}
