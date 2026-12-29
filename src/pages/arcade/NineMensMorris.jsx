@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -505,14 +506,7 @@ export default function NineMensMorris() {
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
   const overlay = state.winner ? (
-    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center pointer-events-none">
-      <div className="text-center">
-        <div className="text-3xl sm:text-5xl font-black mb-2"
-          style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          {state.winner === 'human' ? 'You Win!' : 'AI Wins'}
-        </div>
-      </div>
-    </div>
+    <GameOverlay won={state.winner === 'human'} title={state.winner === 'human' ? 'You win' : 'The AI wins'} stats={[['Your pieces', state.onBoard.human], ['AI pieces', state.onBoard.ai]]} action="New game" onAction={resetGame} />
   ) : null
 
   const boardSize = CELL * 6
