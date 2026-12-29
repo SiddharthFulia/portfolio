@@ -9,7 +9,7 @@ import { STEMS } from '../../data/audioStudio'
 import { notice } from '../../lib/notice'
 import AudioRecorder from '../AudioRecorder'
 import { Arrive } from '../redesign/motion'
-import { LastLines } from '../studio/JobLog'
+import { LogLines } from '../studio/JobLog'
 import Player from '../studio/Player'
 import { Button, WorkerWait } from '../ui'
 import Says from './Says'
@@ -192,9 +192,9 @@ export default function SoundDeck({
         <div className="mo-unfold mt-5">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 className="st-label">What the machine says</h2>
-            <Button variant="subtle" className="st-link" icon={<ExpandAltOutlined />} onClick={openLog}>Whole log</Button>
+            <Button variant="subtle" className="st-link" icon={<ExpandAltOutlined />} onClick={openLog}>Larger</Button>
           </div>
-          <LastLines logs={job.logs} count={4} />
+          <LogLines logs={job.logs} />
         </div>
       )}
       {shows === 'result' && stems && (stems.lyrics ? (

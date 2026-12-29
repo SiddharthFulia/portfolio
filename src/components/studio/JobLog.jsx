@@ -1,5 +1,5 @@
-// What the machine says while it works on a job: the last lines on the page, the
-// whole log in a dialog.
+// What the machine says while it works on a job: every line in a box on the page,
+// and larger, with the time of each line, in a dialog.
 import { useEffect, useRef } from 'react'
 import { Modal } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
@@ -14,17 +14,20 @@ const logTone = (text = '') => {
 }
 const logText = (text = '') => text.replace(/^[\p{Extended_Pictographic}\uFE0F✓✗\s]+/u, '')
 
-/** The last few lines; the newest one is in colour. */
-export function LastLines({ logs, count = 5 }) {
+/** Every line, the newest one in colour. The box opens at the newest line (column
+ *  reverse) and stays put while somebody reads further up. */
+export function LogLines({ logs }) {
   if (!logs?.length) return <p className="text-sm text-ink-2">Nothing from the machine yet.</p>
   return (
-    <ul className="space-y-1.5">
-      {logs.slice(-count).map((entry, i, all) => (
-        <li key={`${entry?.ts || i}-${logs.length - all.length + i}`} className={`break-words text-sm leading-relaxed ${i === all.length - 1 ? `mo-rise ${logTone(entry?.msg)}` : 'text-ink-2'}`}>
-          {logText(entry?.msg)}
-        </li>
-      ))}
-    </ul>
+    <div className="st-lines" data-lenis-prevent role="region" aria-label="What the machine says" tabIndex={0}>
+      <ul className="space-y-1.5">
+        {logs.map((entry, i) => (
+          <li key={`${entry?.ts || i}-${i}`} className={`break-words text-sm leading-relaxed ${i === logs.length - 1 ? `mo-rise ${logTone(entry?.msg)}` : 'text-ink-2'}`}>
+            {logText(entry?.msg)}
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

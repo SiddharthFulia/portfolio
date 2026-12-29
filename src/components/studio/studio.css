@@ -151,6 +151,10 @@ html[data-tier="low"] .st-glow { display: none; }
 .st-scan::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34%; background: linear-gradient(to bottom, transparent, rgb(var(--accent-c) / 0.34)); border-bottom: 2px solid rgb(var(--accent-c)); box-shadow: 0 8px 30px rgb(var(--accent-c) / 0.5); animation: st-scan 2.6s ease-in-out infinite; }
 @keyframes st-scan { from { transform: translateY(-100%); } to { transform: translateY(300%); } }
 
+/* The log of a job, opened at its newest line. */
+.st-lines { display: flex; flex-direction: column-reverse; max-height: 196px; overflow-y: auto; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--line); background: rgb(var(--surface-1-c) / 0.7); }
+.st-lines:focus-visible { outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }
+
 /* Pictures to start from. */
 .st-made { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 .st-made > .ant-btn { position: relative; width: 100%; height: auto; min-width: 0; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: 16px; overflow: hidden; }

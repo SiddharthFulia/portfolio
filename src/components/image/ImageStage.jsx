@@ -13,7 +13,7 @@ import JobLogsAgentPlan from '../JobLogsAgentPlan'
 import CategoryRail from '../redesign/ui/CategoryRail'
 import { Arrive, Result } from '../redesign/motion'
 import Compare from '../studio/Compare'
-import { LastLines } from '../studio/JobLog'
+import { LogLines } from '../studio/JobLog'
 import { notice } from '../../lib/notice'
 import { Button, WorkerWait } from '../ui'
 
@@ -34,12 +34,12 @@ function Progress({ job, status, openLog }) {
     <div className="mo-unfold mt-5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <CategoryRail small kind="tabs" label="How to show the progress" options={VIEWS} value={view} onChange={setView} panelId="image-progress" />
-        <Button variant="subtle" className="st-link" icon={<ExpandAltOutlined />} onClick={openLog}>Whole log</Button>
+        <Button variant="subtle" className="st-link" icon={<ExpandAltOutlined />} onClick={openLog}>Larger</Button>
       </div>
       <div id="image-progress">
         {view === 'plan' ? (
           <JobLogsAgentPlan lane="image" jobId={job.imageId} status={status} progressMessage={job.progressMessage} error={job.error} />
-        ) : <LastLines logs={job.logs} />}
+        ) : <LogLines logs={job.logs} />}
       </div>
     </div>
   )
