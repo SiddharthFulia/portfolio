@@ -97,8 +97,8 @@ export default function CommandPalette() {
                     <Thumb r={r} />
                     <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: r.kind ? "var(--text-3)" : hueFor(r) }} />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2 text-[15px] font-medium text-ink-1"><span className="truncate">{r.title}</span><NewTag of={r} /></span>
-                      <span className="block truncate text-[13px] text-ink-3">{r.blurb}</span>
+                      <span className="flex items-center gap-2 text-[15px] font-medium text-ink-1"><span className="min-w-0 [overflow-wrap:anywhere]">{r.title}</span><NewTag of={r} /></span>
+                      <span className="line-clamp-2 text-[13px] text-ink-3">{r.blurb}</span>
                     </span>
                     <span className="hidden shrink-0 text-[13px] text-ink-3 sm:block">{labelOf(r)}</span>
                   </button>
