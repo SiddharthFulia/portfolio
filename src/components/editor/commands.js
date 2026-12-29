@@ -138,6 +138,7 @@ export function bindKeys(commands, store) {
   for (const c of commands) for (const k of c.keys) map.set(k, c);
   const down = (e) => {
     if (e.defaultPrevented || e.isComposing || document.querySelector('dialog[open]')) return;
+    if (e.target.closest?.('[role=menu]')) return;      // an open menu has its own keys
     const combo = comboOf(e);
     const cmd = map.get(combo);
     if (!cmd) return;
