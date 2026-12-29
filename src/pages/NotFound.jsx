@@ -42,7 +42,7 @@ export default function NotFound() {
         <SplitHeading
           as="h1"
           text="This room *doesn't exist.*"
-          className="text-h1 font-bold tracking-tight"
+          className="text-h1"
         />
         <p className="mt-4 max-w-xl text-ink-2">
           Nothing lives at <code className="rounded-md border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[0.85em] text-ink-1">{pathname}</code> — but

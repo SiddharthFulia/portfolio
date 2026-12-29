@@ -114,7 +114,7 @@ export default function Lookup({ tool, inputs, asked, missing, onDone }) {
     <div className="space-y-10 sm:space-y-12" style={{ '--hue': tool.hue }}>
       <header>
         <TopRow to="/osint" back="All lookups"><CopyLink /></TopRow>
-        <SplitHeading as="h1" text={tool.head} className="text-balance text-[length:var(--fs-h1)] font-semibold leading-none tracking-[-0.035em] text-ink-1" />
+        <SplitHeading as="h1" text={tool.head} className="text-balance text-h1 text-ink-1" />
         <p className="mt-4 max-w-2xl text-pretty text-[17px] leading-relaxed text-ink-2">{tool.desc}</p>
       </header>
       <Fields key={JSON.stringify(inputs)} tool={tool} inputs={inputs} onRun={run} busy={state.is === 'wait' || state.busy} />
