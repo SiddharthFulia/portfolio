@@ -225,24 +225,24 @@ export default function ApisOverview({ rows = [], usage = null }) {
       </div>
 
       {/* ── Top-N leaderboards ─────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 items-start lg:grid-cols-3 gap-3">
         <Panel
           title="Hottest endpoints · 24h"
           subtitle="Top 10 by call volume."
         >
-          <BarChart data={topHot} height={280} gradient />
+          <BarChart data={topHot} gradient />
         </Panel>
         <Panel
           title="Slowest endpoints · 24h"
           subtitle="Top 5 by avg latency (ms)."
         >
-          <BarChart data={topSlow} height={200} color="#8b5cf6" />
+          <BarChart data={topSlow} color="#8b5cf6" unit=" ms" />
         </Panel>
         <Panel
           title="Error-iest endpoints · 24h"
           subtitle="Top 5 by 4xx + 5xx rate."
         >
-          <BarChart data={topErr} height={200} color="#f43f5e" />
+          <BarChart data={topErr} color="#f43f5e" unit="%" />
         </Panel>
       </div>
     </div>
