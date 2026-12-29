@@ -219,7 +219,7 @@ export default function Tempest() {
     let frame = 0
 
     const loop = (t) => {
-      for (let n = steps(t); n > 0; n--) { frame++; if (status === 'playing') step(1 / 60, frame) }
+      for (let n = steps(t); n > 0; n--) { frame++; if (status === 'playing') step(1 / 60) }
       draw(frame)
       rafRef.current = requestAnimationFrame(loop)
     }
@@ -247,7 +247,7 @@ export default function Tempest() {
       }
     }
 
-    const step = (dt, f) => {
+    const step = (dt) => {
       const s = state.current; if (!s) return
       if (s.startCountdown > 0) { s.startCountdown--; return }
 
@@ -263,7 +263,7 @@ export default function Tempest() {
       s.bullets = s.bullets.filter(b => b.z > 0)
 
       // Spikes grow outward from the far end
-      for (const [rail, sp] of s.spikes) {
+      for (const sp of s.spikes.values()) {
         if (sp.growing) sp.z = Math.min(sp.z + 0.002, 0.9)
       }
 

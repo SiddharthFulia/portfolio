@@ -10,7 +10,7 @@ import { reducedMotion } from './ctx';
 const BOARD = { width: 1920, height: 1080 };
 
 /** Draws one or more overlays, each at its place, the way they will look in the video. */
-export function Sample({ overlays, height = 44, doc = BOARD, label }) {
+export function Sample({ overlays, height = 44 }) {
   const ref = useRef(null);
   const [fonts, setFonts] = useState(0);
   useEffect(() => {
@@ -22,12 +22,12 @@ export function Sample({ overlays, height = 44, doc = BOARD, label }) {
     return () => { on = false; off(); };
   }, [overlays]);
   useEffect(() => {
-    const c = sample(overlays[0], doc, height * 2);
+    const c = sample(overlays[0], BOARD, height * 2);
     const el = ref.current;
     el.width = c.width; el.height = c.height;
     el.getContext('2d').drawImage(c, 0, 0);
-  }, [overlays, height, doc, fonts]);
-  return <canvas ref={ref} className="ed-sample" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} />;
+  }, [overlays, height, fonts]);
+  return <canvas ref={ref} className="ed-sample" aria-hidden />;
 }
 
 /** A ready-made title, all its parts in place on a small frame. */

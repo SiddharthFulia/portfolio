@@ -233,7 +233,6 @@ const Lab = () => {
             as='h1'
             className='text-h1 font-semibold tracking-tight text-ink-1'
             text='The interactive *lab*'
-            animateOnMount
           />
           <Reveal>
             <p className='text-ink-2 mt-5 text-body max-w-2xl lg:max-w-lg xl:max-w-2xl leading-relaxed'>
@@ -372,7 +371,7 @@ const Lab = () => {
           </Arrive>
         )}
 
-        {/* Cross-link to DSA tutorials — used to live here as a category */}
+        {/* Cross-link to DSA tutorials */}
         <Reveal delay={0.1}>
           <div className='mt-8 rounded-card border border-line bg-surface-1 px-5 py-5 flex flex-col sm:flex-row items-start sm:items-center gap-4'>
             <div className='min-w-0 flex-1'>

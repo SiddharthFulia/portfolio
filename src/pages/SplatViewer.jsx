@@ -106,7 +106,6 @@ export default function SplatViewer() {
         <header className="mb-6 sm:mb-8">
           <SplitHeading
             as="h1"
-            animateOnMount
             text="Walk through any *Gaussian splat*"
             className="text-4xl sm:text-5xl font-semibold tracking-tight text-ink-1"
           />

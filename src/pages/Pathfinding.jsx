@@ -1202,58 +1202,9 @@ function makeGenerator(key, graph, revAdj, src, dst) {
   }
 }
 
-// Sync runner — spins the generator to completion off the animation
-// loop. Used by Run-All. Returns {name, path, visited, edgesRelaxed, ms,
-// pathKm, found, iterations}.
-function runAlgoSync(key, graph, revAdj, src, dst, timeBudgetMs = 6000) {
-  const meta = ALGO_MAP.get(key)
-  const t0 = performance.now()
-  const gen = makeGenerator(key, graph, revAdj, src, dst)
-  if (!gen) return null
-  let visited = 0, iterations = 0, edgesRelaxed = 0
-  let last = null
-  const cadence = 5000    // clock-check every N iterations
-  while (true) {
-    const r = gen.next()
-    iterations++
-    if (r.done) { last = r.value; break }
-    if (r.value && r.value.u !== undefined && !r.value.skipped) visited++
-    if (r.value && typeof r.value.edgesRelaxed === 'number') edgesRelaxed = r.value.edgesRelaxed
-    // Budget check — skip the perf.now() cost on most iters.
-    if ((iterations % cadence) === 0 && (performance.now() - t0) > timeBudgetMs) {
-      return {
-        key, name: meta.name, path: null, visited, iterations, edgesRelaxed,
-        ms: performance.now() - t0, pathKm: 0, found: false, timedOut: true,
-      }
-    }
-  }
-  let path = null
-  if (last?.found) {
-    if (key === 'bidirectional' || key === 'bidiAstar') {
-      path = reconstructBidi(last.prevF, last.prevB, src, dst, last.meet)
-    } else if (key === 'jps') {
-      const raw = reconstruct(last.prev, src, dst)
-      path = expandContractedPath(raw, last.meta)
-    } else {
-      path = reconstruct(last.prev, src, dst)
-    }
-  }
-  const ms = performance.now() - t0
-  return {
-    key,
-    name: meta.name,
-    path,
-    visited,
-    iterations,
-    edgesRelaxed: last?.edgesRelaxed ?? edgesRelaxed,
-    ms,
-    pathKm: path ? pathKm(path, graph.nodes) : 0,
-    found: !!path,
-  }
-}
-
-// Async runner — same shape as runAlgoSync but chunks work across
-// microtasks so it can be raced against Promise.race([...timeout]).
+// Async runner — spins the generator to completion off the animation loop, for
+// Run-All. Returns {name, path, visited, edgesRelaxed, ms, pathKm, found,
+// iterations}. Chunks work across microtasks so it can be raced against Promise.race([...timeout]).
 // Yields every `chunk` iterations via setTimeout(0) so the UI stays
 // responsive and a wall-clock cap can win the race even for an algorithm
 // that would otherwise burn a whole thread.
@@ -1545,7 +1496,6 @@ export default function Pathfinding() {
   const genRef          = useRef(null)
   const visitedSetRef   = useRef(new Set())
   const visitedListRef  = useRef([])
-  const frontierRef     = useRef(new Set())
   const pathRef         = useRef(null)
   const startTsRef      = useRef(0)
   const rafRef          = useRef(null)
@@ -1776,7 +1726,6 @@ export default function Pathfinding() {
     if (!g) return
     visitedSetRef.current = new Set()
     visitedListRef.current = []
-    frontierRef.current = new Set([src])
     pathRef.current = null
     bidiSideRef.current = new Map()
     startTsRef.current = 0
@@ -2254,7 +2203,6 @@ export default function Pathfinding() {
 
         // Label anchor sits to the right of a small dot, vertically centred.
         const tx0 = sx + DOT_GAP
-        const ty0 = sy - textH / 2
         const bb = {
           x0: sx - DOT_R - 2 - PAD_X,
           y0: sy - textH / 2 - PAD_Y,

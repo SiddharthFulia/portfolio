@@ -59,7 +59,6 @@ export default function ImageEnhancerDetail() {
     accentClass="text-ink-1"
     backTo="/ai/image"
     getStatus={getImageStatus}
-    idKey="imageId"
     workerOf={(job) => (job.engine === 'cloud' ? null : 'local')}
     renderOutput={(job) => <ImageOutput job={job} />}
   />

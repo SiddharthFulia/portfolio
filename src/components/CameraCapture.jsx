@@ -9,8 +9,6 @@ import './camera.css'
 //
 // Props:
 //   onSnap(dataUrl, blob)  — fires when the user clicks "Use this"
-//   facing                  — 'user' (front) or 'environment' (back). Default 'user'.
-//                             The component also exposes a toggle in the UI.
 //   start, onClose          — opens the camera at once and says when it is put
 //                             away, for a caller with a button of its own
 //
@@ -21,10 +19,10 @@ import './camera.css'
 //   • Closed on unmount, "Re-take", and "Use this" so the LED indicator
 //     turns off promptly.
 export default function CameraCapture({
-  onSnap, facing: initialFacing = 'user', start = false, onClose,
+  onSnap, start = false, onClose,
 }) {
   const [state, setState] = useState('idle')   // idle | streaming | preview
-  const [facing, setFacing] = useState(initialFacing)
+  const [facing, setFacing] = useState('user') // front or back camera, switched in the UI
   const [snap, setSnap] = useState('')
   const videoRef = useRef(null)
   const canvasRef = useRef(null)

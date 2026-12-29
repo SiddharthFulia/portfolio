@@ -13,7 +13,6 @@ import { ExplanationBlock, VisualiserSection, VizPanel,
   ControlsPanel, StepControls, useStepEngine, MultiLangCode, lineMap,
   ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
 } from '../../components/algorithms'
-import { Button } from '../../components/ui'
 
 function mulberry32(seed) {
   let a = (seed | 0) || 1

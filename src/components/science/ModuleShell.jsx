@@ -15,13 +15,13 @@ import { Roll } from '../redesign/motion'
 /* ── Accent styles — theme tokens only. Six hue variants (literal class
  *    strings so Tailwind JIT keeps them) aliased onto the eleven legacy
  *    tone keys so every module's accentFor('cyan') call still works. ── */
-const HUE_ACCENT = { bar: 'bg-accent', dot: 'bg-accent', ring: 'hover:border-accent/50', ico: 'text-accent', pill: 'text-accent bg-accent/10 border-accent/30', grad: 'text-grad' }
-const HUE_AI     = { bar: 'bg-[var(--cat-ai)]',   dot: 'bg-[var(--cat-ai)]',   ring: 'hover:border-[color-mix(in_srgb,var(--cat-ai)_50%,transparent)]',   ico: 'text-[var(--cat-ai)]',   pill: 'text-[var(--cat-ai)] bg-[color-mix(in_srgb,var(--cat-ai)_12%,transparent)] border-[color-mix(in_srgb,var(--cat-ai)_30%,transparent)]',   grad: 'text-grad' }
-const HUE_GAME   = { bar: 'bg-[var(--cat-game)]', dot: 'bg-[var(--cat-game)]', ring: 'hover:border-[color-mix(in_srgb,var(--cat-game)_50%,transparent)]', ico: 'text-[var(--cat-game)]', pill: 'text-[var(--cat-game)] bg-[color-mix(in_srgb,var(--cat-game)_12%,transparent)] border-[color-mix(in_srgb,var(--cat-game)_30%,transparent)]', grad: 'text-grad' }
-const HUE_ENG    = { bar: 'bg-[var(--cat-eng)]',  dot: 'bg-[var(--cat-eng)]',  ring: 'hover:border-[color-mix(in_srgb,var(--cat-eng)_50%,transparent)]',  ico: 'text-[var(--cat-eng)]',  pill: 'text-[var(--cat-eng)] bg-[color-mix(in_srgb,var(--cat-eng)_12%,transparent)] border-[color-mix(in_srgb,var(--cat-eng)_30%,transparent)]',  grad: 'text-grad' }
-const HUE_SIM    = { bar: 'bg-[var(--cat-sim)]',  dot: 'bg-[var(--cat-sim)]',  ring: 'hover:border-[color-mix(in_srgb,var(--cat-sim)_50%,transparent)]',  ico: 'text-[var(--cat-sim)]',  pill: 'text-[var(--cat-sim)] bg-[color-mix(in_srgb,var(--cat-sim)_12%,transparent)] border-[color-mix(in_srgb,var(--cat-sim)_30%,transparent)]',  grad: 'text-grad' }
-const HUE_TOOL   = { bar: 'bg-[var(--cat-tool)]', dot: 'bg-[var(--cat-tool)]', ring: 'hover:border-[color-mix(in_srgb,var(--cat-tool)_50%,transparent)]', ico: 'text-[var(--cat-tool)]', pill: 'text-[var(--cat-tool)] bg-[color-mix(in_srgb,var(--cat-tool)_12%,transparent)] border-[color-mix(in_srgb,var(--cat-tool)_30%,transparent)]', grad: 'text-grad' }
-const HUE_ROSE   = { bar: 'bg-[var(--rose)]',     dot: 'bg-[var(--rose)]',     ring: 'hover:border-[color-mix(in_srgb,var(--rose)_50%,transparent)]',     ico: 'text-[var(--rose)]',     pill: 'text-[var(--rose)] bg-[color-mix(in_srgb,var(--rose)_12%,transparent)] border-[color-mix(in_srgb,var(--rose)_30%,transparent)]',     grad: 'text-grad' }
+const HUE_ACCENT = { bar: 'bg-accent', dot: 'bg-accent', ring: 'hover:border-accent/50', grad: 'text-grad' }
+const HUE_AI     = { bar: 'bg-[var(--cat-ai)]',   dot: 'bg-[var(--cat-ai)]',   ring: 'hover:border-[color-mix(in_srgb,var(--cat-ai)_50%,transparent)]',   grad: 'text-grad' }
+const HUE_GAME   = { bar: 'bg-[var(--cat-game)]', dot: 'bg-[var(--cat-game)]', ring: 'hover:border-[color-mix(in_srgb,var(--cat-game)_50%,transparent)]', grad: 'text-grad' }
+const HUE_ENG    = { bar: 'bg-[var(--cat-eng)]',  dot: 'bg-[var(--cat-eng)]',  ring: 'hover:border-[color-mix(in_srgb,var(--cat-eng)_50%,transparent)]',  grad: 'text-grad' }
+const HUE_SIM    = { bar: 'bg-[var(--cat-sim)]',  dot: 'bg-[var(--cat-sim)]',  ring: 'hover:border-[color-mix(in_srgb,var(--cat-sim)_50%,transparent)]',  grad: 'text-grad' }
+const HUE_TOOL   = { bar: 'bg-[var(--cat-tool)]', dot: 'bg-[var(--cat-tool)]', ring: 'hover:border-[color-mix(in_srgb,var(--cat-tool)_50%,transparent)]', grad: 'text-grad' }
+const HUE_ROSE   = { bar: 'bg-[var(--rose)]',     dot: 'bg-[var(--rose)]',     ring: 'hover:border-[color-mix(in_srgb,var(--rose)_50%,transparent)]',     grad: 'text-grad' }
 
 const ACCENT = {
   amber:   HUE_ACCENT,
@@ -40,14 +40,13 @@ const ACCENT = {
 export function accentFor(tone) { return ACCENT[tone] || ACCENT.cyan }
 
 /* ── Stat card (matches Cosmos hub telemetry row) ── */
-export function StatCard({ tone = 'cyan', label, icon, value, ctx, loading, live = true }) {
+export function StatCard({ tone = 'cyan', label, value, ctx, loading, live = true }) {
   const s = accentFor(tone)
   return (
     <div className={`relative overflow-hidden rounded-2xl border border-line bg-surface-1/70 p-3 sm:p-4 h-full transition-colors ${s.ring}`}>
       {/* short while the feed is asked, full width once it has answered */}
       <div className={`absolute inset-x-0 top-0 h-0.5 ${s.bar} opacity-60 origin-left transition-transform duration-500 ease-out-expo motion-reduce:transition-none ${loading ? 'scale-x-[0.12]' : ''}`} />
       <div className="flex items-center gap-2 mb-1.5">
-        {icon && <span className={s.ico}>{icon}</span>}
         <span className="text-[10px] uppercase tracking-widest text-ink-3 font-bold">{label}</span>
         {live && <span className={`ml-auto w-1.5 h-1.5 rounded-full ${s.dot} animate-pulse motion-reduce:animate-none`} title="live" />}
       </div>
@@ -68,7 +67,6 @@ export function ModuleHero({
   updated,
   accent = 'cyan',
   live = true,
-  pills = [],   // extra pills to render alongside the live pill
 }) {
   const s = accentFor(accent)
   const relTime = useMemo(() => {
@@ -103,11 +101,6 @@ export function ModuleHero({
               last sync <Roll quiet value={relTime} />
             </span>
           )}
-          {pills.map((p, i) => (
-            <span key={i} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-semibold ${p.className || 'border-line-strong bg-surface-1/60 text-ink-2'}`}>
-              {p.icon}{p.label}
-            </span>
-          ))}
         </div>
       </div>
     </div>
@@ -155,9 +148,9 @@ export function FriendlyError({ error, onRetry }) {
 }
 
 /* ── Section header (eyebrow + optional trailing content) ── */
-export function SectionHeader({ children, trailing, className = '' }) {
+export function SectionHeader({ children, trailing }) {
   return (
-    <div className={`flex items-center gap-3 mb-3 ${className}`}>
+    <div className="flex items-center gap-3 mb-3">
       <div className="eyebrow flex-1 truncate">{children}</div>
       {trailing}
     </div>

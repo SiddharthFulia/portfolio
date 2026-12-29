@@ -56,7 +56,6 @@ const LOGICAL_W = 400
 const LOGICAL_H = 640
 const WALL_W = 30
 const GRAV = 1200
-const JUMP_V = -680
 const RUN_SPEED = 320
 const FIRE_LAG = 100 // the fire trails the bottom edge by this much at most
 
