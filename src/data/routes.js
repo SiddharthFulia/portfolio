@@ -87,6 +87,12 @@ export const ROUTES = [...PAGES.filter((r) => r.primary), aiHub, ...aiTools, ...
 /** What the site lists: every tool by its own name, without the pages inside another tool. */
 export const toolRoutes = [...aiTools.filter((t) => !t.unlisted || t.shelf), ...PAGES.filter((r) => r.cat && !r.inside)];
 
+/** Second addresses: the same page under another name. Kept working, listed nowhere. */
+export const ALIASES = {
+  "/game": "/runner", "/engineering": "/physics", "/routes": "/pathfinding", "/tools": "/osint", "/youtube": "/yt-dl",
+  "/hands": "/hand", "/draw": "/hand", "/learn": "/algorithms", "/creative": "/lab", "/arcade": "/codex",
+};
+
 export const routeAt = (path) => ROUTES.find((r) => r.path === path) ?? VAULT_PAGES.find((r) => r.path === path);
 
 /** Poster slug: named on the route when the capture predates its URL, otherwise the path itself. */
