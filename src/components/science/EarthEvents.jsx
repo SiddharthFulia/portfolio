@@ -95,10 +95,10 @@ const Closer = ({ event, onStep, many }) => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" className="!h-11 !rounded-full !px-5 !font-semibold" disabled={!many} onClick={() => onStep(1)}>Next event</Button>
-          <Button className="!h-11 !rounded-full !px-5" disabled={!many} onClick={() => onStep(-1)}>Previous</Button>
+          <Button variant="primary" className="!min-h-[44px] !rounded-full !px-5 !font-semibold" disabled={!many} onClick={() => onStep(1)}>Next event</Button>
+          <Button className="!min-h-[44px] !rounded-full !px-5" disabled={!many} onClick={() => onStep(-1)}>Previous</Button>
           {event.sources?.[0]?.url && (
-            <Button variant="subtle" className="!h-11 !rounded-full !px-4" href={event.sources[0].url} target="_blank" rel="noopener noreferrer">Read the report</Button>
+            <Button variant="subtle" className="!min-h-[44px] !rounded-full !px-4" href={event.sources[0].url} target="_blank" rel="noopener noreferrer">Read the report</Button>
           )}
         </div>
       </div>

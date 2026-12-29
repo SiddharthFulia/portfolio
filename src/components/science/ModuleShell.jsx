@@ -70,16 +70,22 @@ export function StatCard({ tone = 'cyan', label, icon, value, ctx, loading, live
   )
 }
 
+/* "18.6 km/s": the number leads, its unit is smaller. */
+function Figure({ value }) {
+  const [, number, unit] = /^([\d.,]+)\s(\S+)$/.exec(value) || [null, value]
+  return <><Roll value={number} />{unit && <span className="ml-1 text-[0.6em] tracking-normal text-ink-2">{unit}</span>}</>
+}
+
 /* ── A row of numbers, set in type instead of boxes ── */
 export function Facts({ items, loading, className = '' }) {
   return (
-    <dl className={`grid ${items.length === 4 ? 'grid-cols-2' : 'grid-cols-3'} gap-x-5 gap-y-5 sm:flex sm:flex-wrap sm:gap-x-0 ${className}`}>
+    <dl className={`grid ${items.length === 4 ? 'grid-cols-2' : 'grid-cols-3'} gap-x-4 gap-y-5 sm:flex sm:flex-wrap sm:gap-x-0 ${className}`}>
       {items.map(({ label, value, title }) => (
         <div key={label} title={title} className="flex min-w-0 flex-col-reverse justify-end gap-2 sm:border-l sm:border-line-strong sm:px-6 sm:first:border-l-0 sm:first:pl-0 sm:last:pr-0">
           <dt className="text-sm leading-snug text-ink-2">{label}</dt>
           <dd className="min-h-[1.75rem] whitespace-nowrap text-[1.625rem] font-semibold leading-none tracking-tight tabular-nums text-ink-1 sm:min-h-[2rem] sm:text-[2rem]">
             {loading ? <span aria-hidden className="mo-sweep block h-7 w-20 rounded-lg bg-surface-2 sm:h-8" />
-              : value == null ? <span aria-label="not known">–</span> : <Roll value={value} />}
+              : value == null ? <span aria-label="not known">–</span> : <Figure value={value} />}
           </dd>
         </div>
       ))}
@@ -212,7 +218,7 @@ export function SearchField({ value, onChange, onSubmit, label, placeholder, chi
         className="h-full min-w-0 flex-1 bg-transparent px-3 text-base text-ink-1 !outline-none placeholder:text-ink-3 [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
-        <Button variant="subtle" aria-label="Clear search" className="!h-11 !w-11 !shrink-0 !rounded-xl !p-0" onClick={() => { onChange(''); input.current.focus() }}>
+        <Button variant="subtle" aria-label="Clear search" className="!min-h-[44px] !w-11 !shrink-0 !rounded-xl !p-0" onClick={() => { onChange(''); input.current.focus() }}>
           <svg {...ICON} className="mx-auto h-4 w-4"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </Button>
       )}
@@ -223,7 +229,7 @@ export function SearchField({ value, onChange, onSubmit, label, placeholder, chi
 
 /* ── Older, a date, newer: one control. Extra buttons go on its right end. ── */
 export function DayBar({ value, min, max, label, onPick, older, newer, children, className = '' }) {
-  const step = '!h-11 !w-11 !rounded-full !p-0'
+  const step = '!h-11 min-h-[44px] !w-11 !rounded-full !p-0'
   return (
     <div className={`flex max-w-full items-center rounded-full border border-line-strong bg-surface-1 p-1 ${className}`}>
       <Button variant="subtle" aria-label="Day before" disabled={!older} onClick={() => onPick(older)} className={step}>

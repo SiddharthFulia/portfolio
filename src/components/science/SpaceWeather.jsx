@@ -365,7 +365,7 @@ const SpaceWeather = () => {
 
       {!loading && (
         <section>
-          <SectionHeader trailing={day != null && <Button className="!h-11 !rounded-full !px-5" onClick={() => setDay(null)}>Show all 30 days</Button>}>
+          <SectionHeader trailing={day != null && <Button className="!min-h-[44px] !rounded-full !px-5" onClick={() => setDay(null)}>Show all 30 days</Button>}>
             {day == null ? `Latest ${unit[1]}` : `${FEEDS[tab].label} on ${dayOf(Date.now() - (29 - day) * DAY)}`}
           </SectionHeader>
           {listed.length === 0 ? (

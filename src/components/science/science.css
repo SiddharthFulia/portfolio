@@ -12,5 +12,8 @@
 .sw-disc[data-feed="storms"] { -webkit-mask-image: radial-gradient(circle, #000 60%, transparent 68%); mask-image: radial-gradient(circle, #000 60%, transparent 68%); }
 .sw-disc[data-feed="cmes"] { -webkit-mask-image: radial-gradient(circle, #000 48%, transparent 66%); mask-image: radial-gradient(circle, #000 48%, transparent 66%); }
 
+/* Every button here is big enough for a finger, with a mouse too. */
+:where(.data-page .sid-btn) { min-height: 44px; }
+
 /* antd controls in the typeface of the page around them. */
 .data-page :is(.sid-btn, .ant-input, .ant-select, .ant-picker) { font-family: inherit; }
