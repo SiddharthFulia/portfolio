@@ -24,6 +24,7 @@ import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import EmptyState from '../components/redesign/studio/EmptyState'
 import { Button, WorkerPulse, WorkerWait } from '../components/ui'
 import { useWorkerBusy } from '../hooks/useWorkerStatus'
+import { Arrive, Result, Roll } from '../components/redesign/motion'
 
 // localStorage key — persists the in-flight enhancement across refreshes
 const INFLIGHT_KEY = 'sid-imgenh-inflight'
@@ -1064,7 +1065,7 @@ function NegativePromptField({ value, onChange, family, supported = true }) {
       </div>
       {open && (
         <>
-          <Input.TextArea
+          <Input.TextArea rootClassName="mo-unfold"
             value={value} onChange={e => onChange(e.target.value)}
             className="luxe-textarea"
             autoSize={{ minRows: 2, maxRows: 5 }}
@@ -1129,14 +1130,14 @@ function WorkflowCard({ workflow: w, active, onSelect }) {
     : w.family === 't2i'     ? 'bg-accent/15 text-accent'
     : 'bg-accent-cyan/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]'
   return (
-    <button type="button" onClick={onSelect}
+    <button type="button" aria-pressed={active} onClick={onSelect}
       className={`luxe-card luxe-card-hover relative p-3 text-left overflow-hidden group ${
         active
           ? 'ring-2 ring-accent-cyan/70'
           : ''
       }`}>
       {active && (
-        <span aria-hidden className="absolute top-0 right-0 w-5 h-5 rounded-bl-lg bg-accent-cyan flex items-center justify-center text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))] z-10">
+        <span aria-hidden className="mo-pop absolute top-0 right-0 w-5 h-5 rounded-bl-lg bg-accent-cyan flex items-center justify-center text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))] z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </span>
       )}
@@ -1161,14 +1162,14 @@ function WorkflowCard({ workflow: w, active, onSelect }) {
 // Flat Cloud preset card.
 function PresetCard({ preset: p, active, onSelect, onExpand }) {
   return (
-    <button type="button" onClick={onSelect}
+    <button type="button" aria-pressed={active} onClick={onSelect}
       className={`luxe-card luxe-card-hover relative p-4 text-left overflow-hidden group ${
         active
           ? `ring-2 ${p.border.replace('border-', 'ring-').replace('/40', '/70')}`
           : ''
       }`}>
       {active && (
-        <div className="absolute top-0 right-0 w-5 h-5 rounded-bl-lg bg-accent flex items-center justify-center text-accent-ink z-10">
+        <div className="mo-pop absolute top-0 right-0 w-5 h-5 rounded-bl-lg bg-accent flex items-center justify-center text-accent-ink z-10">
           <CheckOutlined className="text-[10px] font-bold" />
         </div>
       )}
@@ -1276,7 +1277,7 @@ function GenerateSection({
             {sourceDataUrl ? (
               <div className="space-y-2">
                 <div className="relative">
-                  <img src={sourceDataUrl} alt="source" className="w-full max-h-72 object-contain rounded-lg" />
+                  <Result on={!!sourceDataUrl} how="focus"><img src={sourceDataUrl} alt="source" className="w-full max-h-72 object-contain rounded-lg" /></Result>
                   <button onClick={reset}
                     className="luxe-btn luxe-btn-secondary absolute top-2 right-2 text-[10px]"
                     style={{ padding: '4px 10px' }}>
@@ -1341,7 +1342,7 @@ function GenerateSection({
             <div className="flex items-center justify-between mb-2">
               <p className="text-[10px] uppercase tracking-wider text-ink-3">Enhanced output</p>
               {status && status !== 'completed' && (
-                <span className={`text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-lg border ${
+                <span key={status} className={`mo-pop text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-lg border ${
                   status === 'queued'     ? 'bg-accent/15 text-accent border-accent/40'
                   : status === 'processing' ? 'bg-accent-cyan/15 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40'
                   : 'bg-accent-rose/15 text-[color-mix(in_srgb,theme(colors.accent.rose)_55%,rgb(var(--ink-1-c)))] border-accent-rose/40'
@@ -1350,7 +1351,7 @@ function GenerateSection({
             </div>
             {resultUrl ? (
               <>
-                <img src={resultUrl} alt="enhanced" className="w-full max-h-72 object-contain rounded-lg" />
+                <Result on={resultUrl} how="after"><img src={resultUrl} data-before={t2iMode ? undefined : sourceDataUrl || undefined} alt="enhanced" className="w-full max-h-72 object-contain rounded-lg" /></Result>
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="text-[10px] text-ink-3">
                     {job?.engine === 'cloud'
@@ -1429,7 +1430,7 @@ function GenerateSection({
                     <div className="flex items-center justify-between mb-1 px-1">
                       <span className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[color-mix(in_srgb,theme(colors.accent.emerald)_55%,rgb(var(--ink-1-c)))]">
                         <span className="w-1.5 h-1.5 rounded-full bg-accent-emerald motion-safe:animate-pulse" />
-                        live · {job.logs.length} {job.logs.length === 1 ? 'event' : 'events'}
+                        live · <Roll quiet value={job.logs.length} /> {job.logs.length === 1 ? 'event' : 'events'}
                       </span>
                       <button type="button" onClick={() => setLogsModalOpen(true)}
                         className="max-sm:min-h-[44px] flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-accent-cyan/40 hover:border-accent-cyan bg-accent-cyan/10 hover:bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
@@ -1442,7 +1443,7 @@ function GenerateSection({
                         <ul className="space-y-0.5">
                           {job.logs.slice(-12).map((entry, i) => (
                             <li key={`${entry?.ts || i}-${i}`}
-                                className={`text-[10px] sm:text-[11px] font-mono leading-snug break-all ${logTone(entry?.msg || '')}`}>
+                                className={`text-[10px] sm:text-[11px] font-mono leading-snug break-all ${i === Math.min(12, job.logs.length) - 1 ? 'mo-rise' : ''} ${logTone(entry?.msg || '')}`}>
                               {entry?.msg || ''}
                             </li>
                           ))}
@@ -1522,7 +1523,7 @@ function GenerateSection({
                 {/* Family filter chips — quick categorisation of the
                     workflow list. Hidden in t2iMode (already filtered). */}
                 {!t2iMode && setFamilyFilter && (
-                  <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-surface-1/60 border border-line">
+                  <div data-mo-tabs className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-surface-1/60 border border-line">
                     {[
                       { id: 'all',     label: 'All' },
                       { id: 'img2img', label: 'Image → Image' },
@@ -1532,7 +1533,7 @@ function GenerateSection({
                     ].map(c => {
                       const active = familyFilterProp === c.id
                       return (
-                        <button key={c.id} onClick={() => setFamilyFilter(c.id)}
+                        <button key={c.id} aria-pressed={active} onClick={() => setFamilyFilter(c.id)}
                           className={`max-sm:min-h-[44px] text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-colors ${
                             active
                               ? 'bg-accent-cyan text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))]'
@@ -1545,7 +1546,8 @@ function GenerateSection({
                   </div>
                 )}
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 [perspective:1200px]">
+              <Arrive watch={visibleWorkflows.map(w => w.id).join()}>
+              <div data-mo-tabs="frame" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 [perspective:1200px]">
                 {visibleWorkflows.length === 0 ? (
                   <div className="col-span-full text-center text-xs text-ink-3 py-6 border border-dashed border-line rounded-xl">
                     No workflows in this category — pick another filter above.
@@ -1558,6 +1560,7 @@ function GenerateSection({
                   )
                 })}
               </div>
+              </Arrive>
             </div>
 
             {/* Prompt — required by some workflows. Pick from a template (drops
@@ -1699,7 +1702,7 @@ function GenerateSection({
                 Maps to denoise: Subtle 0.25 / Balanced 0.50 / Heavy 0.75 / Wild 1.00.
                 Demystifies what the denoise slider actually does. */}
             {showDenoise && wf.id === 'custom-sdxl' && (
-              <div className="flex items-center gap-2 flex-wrap">
+              <div data-mo-tabs className="flex items-center gap-2 flex-wrap">
                 <span className="text-[10px] uppercase tracking-wider text-ink-3">Variation</span>
                 {[
                   { label: 'Subtle',   v: 0.25, hint: 'small polish, identity preserved' },
@@ -1710,7 +1713,7 @@ function GenerateSection({
                   const active = Math.abs((tunings.denoise || 0) - p.v) < 0.02
                   return (
                     <Tooltip key={p.label} title={p.hint}>
-                      <button type="button"
+                      <button type="button" aria-pressed={active}
                         onClick={() => setTunings(t => ({ ...t, denoise: p.v }))}
                         className={`max-sm:min-h-[44px] text-[10px] px-2.5 py-1 rounded-lg border transition-colors ${
                           active
@@ -1755,7 +1758,7 @@ function GenerateSection({
           // Cloud mode: existing preset cards (now with 3D tilt + glow)
           <section className="mb-6">
             <h2 className="text-xs uppercase tracking-wider text-ink-3 mb-3">Choose a polish</h2>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 [perspective:1200px]">
+            <div data-mo-tabs="frame" className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 [perspective:1200px]">
               {PRESETS.map(p => (
                 <PresetCard key={p.id} preset={p}
                   active={selectedPreset === p.id}
@@ -1922,8 +1925,8 @@ function ImageLibrary({ refreshKey }) {
       {/* Visibility toggle — Public showcase / Vault (private, requires login).
           Vault chip is hidden entirely when not logged in. */}
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-surface-1/60 border border-line w-fit">
-          <button onClick={() => setVisibility('public')}
+        <div data-mo-tabs className="flex items-center gap-1 p-1 rounded-lg bg-surface-1/60 border border-line w-fit">
+          <button aria-pressed={visibility === 'public'} onClick={() => setVisibility('public')}
             className={`max-sm:min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${
               visibility === 'public'
                 ? 'bg-accent-cyan/15 text-ink-1 border border-accent-cyan/40'
@@ -1934,7 +1937,7 @@ function ImageLibrary({ refreshKey }) {
             <span className="hidden sm:inline text-[9px] opacity-60">showcase</span>
           </button>
           {loggedIn && (
-            <button onClick={() => setVisibility('vault')}
+            <button aria-pressed={visibility === 'vault'} onClick={() => setVisibility('vault')}
               className={`max-sm:min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${
                 visibility === 'vault'
                   ? 'bg-accent-cyan/15 text-ink-1 border border-accent-cyan/40'
@@ -1970,11 +1973,11 @@ function ImageLibrary({ refreshKey }) {
         )}
       </div>
 
-      <div className="flex items-center gap-2 flex-wrap">
+      <div data-mo-tabs className="flex items-center gap-2 flex-wrap">
         {filters.map(f => {
           const active = filter === f.v
           return (
-            <button key={f.v} onClick={() => setFilter(f.v)}
+            <button key={f.v} aria-pressed={active} onClick={() => setFilter(f.v)}
               className={`max-sm:min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-colors ${
                 active
                   ? 'bg-accent-cyan/20 text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] border-accent-cyan/40'
@@ -2008,6 +2011,7 @@ function ImageLibrary({ refreshKey }) {
           example={filter === 'all' ? 'Try: "restore this old family photo, 4x upscale"' : undefined}
         />
       ) : (
+        <Arrive how="photo" watch={data.items.map(it => it.imageId).join()}>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {data.items.map(it => (
             <LibraryCard key={it.imageId} image={it} onDelete={askDelete}
@@ -2020,6 +2024,7 @@ function ImageLibrary({ refreshKey }) {
             />
           ))}
         </div>
+        </Arrive>
       )}
 
       {data.total > 24 && (
@@ -2031,7 +2036,7 @@ function ImageLibrary({ refreshKey }) {
           one card is selected. Move/Public actions require vault auth; the
           BE rejects with 401 if missing. */}
       {selectMode && selCount > 0 && (
-        <div className="sticky bottom-3 z-30 mx-auto max-w-xl">
+        <div className="mo-rise sticky bottom-3 z-30 mx-auto max-w-xl">
           <div className="rounded-lg border border-accent-cyan/40 bg-bg/95 backdrop-blur p-3 flex items-center justify-between gap-3 flex-wrap">
             <span className="text-xs text-ink-2">
               <span className="font-mono text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))]">{selCount}</span> selected
@@ -2111,7 +2116,7 @@ function LibraryCard({ image, onDelete, selectMode = false, checked = false, onT
               ? 'bg-accent-cyan text-[color-mix(in_srgb,theme(colors.accent.cyan)_25%,theme(colors.cyan.950))] shadow-md'
               : 'bg-bg/70 text-ink-2 border border-line-strong hover:bg-bg/90 hover:text-ink-1'
           }`}>
-          {checked ? <CheckOutlined className="text-[11px]" /> : ''}
+          {checked ? <CheckOutlined className="mo-pop text-[11px]" /> : ''}
         </button>
       )}
 
@@ -2314,7 +2319,7 @@ function PromptHelperModal({
           </div>
 
           {coachResult && (
-            <div className="mt-3 rounded-lg border border-accent/40 bg-accent/8 p-3 space-y-3">
+            <div className="mo-unfold mt-3 rounded-lg border border-accent/40 bg-accent/8 p-3 space-y-3">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[10px] uppercase tracking-wider text-accent font-semibold">
@@ -2394,6 +2399,7 @@ function PromptHelperModal({
             </span>
             <span className="text-[9px] font-mono text-ink-3">{samples.length} starter{samples.length === 1 ? '' : 's'}</span>
           </div>
+          <Arrive how="row">
           <ul className="space-y-2">
             {samples.map((s, i) => (
               <li key={i} className="rounded-xl border border-line bg-surface-1/40 hover:border-accent-cyan/40 transition-colors p-3 group">
@@ -2449,6 +2455,7 @@ function PromptHelperModal({
               </li>
             ))}
           </ul>
+          </Arrive>
         </section>
       </div>
     </Modal>
