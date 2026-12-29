@@ -864,9 +864,9 @@ export async function ytdlStatus(id) {
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function ytdlList(limit = 30) {
+export async function ytdlList({ page = 1, limit = 30 } = {}) {
   try {
-    const data = await get(ENDPOINTS.YTDL_LIST, { limit }, mine(8000));
+    const data = await get(ENDPOINTS.YTDL_LIST, { page, limit }, mine(8000));
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
