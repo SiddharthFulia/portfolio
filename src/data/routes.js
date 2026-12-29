@@ -5,8 +5,9 @@
 //
 // AI pages are not listed here: they come from ./aiStudios.js. How the menu
 // arranges it all: ./workbench.js. The games, demos, topics and modules behind
-// a `drawer` page: ./collections.js.
+// a `drawer` page: ./collections.js. Numbers in the texts: ./counts.js.
 import { AI_HOME, AI_TOOLS } from "./aiStudios.js";
+import { COUNTS } from "./counts.js";
 
 export const CATEGORIES = [
   { id: "ai", label: "AI Studios", hue: "var(--cat-ai)" },
@@ -23,16 +24,16 @@ const PAGES = [
   { path: "/contact", title: "Contact", blurb: "Email, socials, form", primary: true },
 
   // Engineered
-  { path: "/chess", title: "Chess", blurb: "Play the engine or a friend, 10 variants, puzzles", cat: "eng", featured: true, keywords: "stockfish engine analysis openings fen pgn 960 atomic crazyhouse" },
+  { path: "/chess", title: "Chess", blurb: `Play the engine or a friend in ${COUNTS.chess} modes, solve puzzles`, cat: "eng", featured: true, keywords: "stockfish engine analysis openings fen pgn 960 atomic crazyhouse" },
   { path: "/qr", title: "QR Compiler", blurb: "Reed–Solomon QR studio, artistic and scan-tested", cat: "eng" },
   { path: "/pathfinding", title: "City Pathfinding", blurb: "A* and Dijkstra on real OpenStreetMap cities", cat: "eng" },
 
   // Science & simulations
-  { path: "/science", title: "Cosmos", blurb: "Space, live from NASA: 11 feeds", cat: "sim", featured: true, drawer: "science" },
+  { path: "/science", title: "Cosmos", tab: "Cosmos · NASA hub", blurb: `Space, live from NASA: ${COUNTS.science} feeds`, cat: "sim", featured: true, drawer: "science" },
   { path: "/physics", title: "Double Pendulum", blurb: "Chaos, phase portraits, Lyapunov exponents", cat: "sim" },
   { path: "/chernobyl", title: "Chernobyl RBMK", blurb: "Reactor physics you can push too far", cat: "sim" },
   { path: "/atoms", title: "Atom Playground", blurb: "Periodic table and isotopes, WASM physics", cat: "sim" },
-  { path: "/explore", title: "Web Playground", blurb: "9 public APIs to play with: Pokemon, rockets, memes, countries", cat: "sim", drawer: "explore", keywords: "explore api" },
+  { path: "/explore", title: "Web Playground", blurb: `${COUNTS.explore} public APIs to play with: Pokemon, rockets, memes, countries`, cat: "sim", drawer: "explore", keywords: "explore api" },
 
   // Hand-tracking
   { path: "/runner", title: "Hand Runner", blurb: "Endless runner you steer with your hand", cat: "game", featured: true },
@@ -41,10 +42,10 @@ const PAGES = [
   { path: "/gesture-hammy", title: "Hammy Hamster", blurb: "A hamster that reacts to your face and hands", cat: "game", keywords: "gesture hammy" },
 
   // Toolbox
-  { path: "/codex", title: "Codex", blurb: "55 hand-built browser games", cat: "tool", featured: true, drawer: "codex", keywords: "games arcade play" },
-  { path: "/osint", title: "OSINT Hub", blurb: "31 live lookup tools and a directory of 1,000+ more", cat: "tool" },
-  { path: "/lab", title: "Interactive Lab", blurb: "31 browser-native demos", cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects" },
-  { path: "/algorithms", title: "Algorithms", blurb: "30 step-through DSA topics with a code runner", cat: "tool", drawer: "algorithms", keywords: "learn data structures" },
+  { path: "/codex", title: "Codex", tab: `Codex · ${COUNTS.codex} games`, blurb: `${COUNTS.codex} hand-built browser games`, cat: "tool", featured: true, drawer: "codex", keywords: "games arcade play" },
+  { path: "/osint", title: "OSINT Hub", blurb: `${COUNTS.osint} live lookup tools and a directory of 1,000+ more`, cat: "tool" },
+  { path: "/lab", title: "Interactive Lab", blurb: `${COUNTS.lab} browser-native demos`, cat: "tool", primary: true, drawer: "lab", keywords: "experiments creative effects" },
+  { path: "/algorithms", title: "Algorithms", blurb: `${COUNTS.algorithms} step-through DSA topics with a code runner`, cat: "tool", drawer: "algorithms", keywords: "learn data structures" },
   // Two older pages that belong with the algorithms; the menu keeps them in that drawer
   { path: "/chess-classic", title: "Chess engine, visualized", what: "How it picks a move", blurb: "Watch a small engine search: move tree, scores and cut-offs", cat: "tool", inside: "algorithms", keywords: "minimax alpha beta" },
   { path: "/simple-game", title: "Snake, line by line", what: "The game beside its code", blurb: "The game and its code side by side, one step at a time", cat: "tool", inside: "algorithms", keywords: "code python learn" },
@@ -65,7 +66,7 @@ const WHAT = {
   "/physics": "Chaos you can drag", "/chernobyl": "Run the reactor", "/atoms": "Nuclear physics",
   "/runner": "Steer with your hand", "/hand": "Draw in the air", "/gesture-memes": "Faces into memes", "/gesture-hammy": "He copies you",
   "/codex": "Browser games", "/lab": "Small experiments", "/algorithms": "Watch them run",
-  "/osint": "31 lookup tools", "/yt-dl": "Save as MP3 or MP4",
+  "/osint": `${COUNTS.osint} lookup tools`, "/yt-dl": "Save as MP3 or MP4",
 };
 for (const p of PAGES) p.what ??= WHAT[p.path] ?? "";
 
