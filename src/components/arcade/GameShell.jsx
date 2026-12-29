@@ -316,7 +316,7 @@ export default function GameShell({
   soundOn = true,
   onSoundToggle,
   controls = [],             // [{ key: 'Space', label: 'Fire' }, …]
-  mobile,                    // ReactNode — usually <TouchDPad />
+  mobile,                    // touch controls — <TouchPad />
   extraStats = null,         // optional additional stat blocks
   overlay = null,            // optional custom overlay (renders above viewport)
   footer = null,             // optional extra footer content
@@ -635,13 +635,9 @@ export default function GameShell({
             <div className="lg:hidden mt-4 w-full max-w-sm mx-auto"><UpNext games={nextPicks} /></div>
           )}
 
-          {/* Mobile touch controls — always visible below the viewport on
-              <lg screens (never behind hover), above the bottom bar */}
-          {mobile && (
-            <div className="lg:hidden mt-3 flex justify-center">
-              {mobile}
-            </div>
-          )}
+          {/* Touch controls right below the board. They show themselves on
+              touch screens only (TouchPad). */}
+          {!showGameOverOverlay && mobile}
 
           {/* Caller-supplied footer block (e.g. "AI Difficulty" panel).
               Rendered as a normal flow block INSIDE the main column so it
