@@ -168,7 +168,7 @@ export default function Algorithms() {
                 allowClear
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search topics — dijkstra, sorting, DP…"
+                placeholder="Search topics, e.g. dijkstra"
                 prefix={<SearchOutlined className="text-ink-3" />}
                 className="!min-h-[44px] !bg-surface-1 !border-line !text-ink-1 !rounded-full"
                 aria-label="Search topics"
