@@ -90,9 +90,9 @@ void main() {
   float limit = mix(uLimit.x, uLimit.y, smoothstep(0.05, 0.6, texture(uHush, vec2(p.x / uSize.x, (p.y + uTop) / uPageH)).r));
   if (uLight > 0.5) {
     c = mix(uPage, vec3(1.0), web * 0.4) * (1.0 - 0.035 * (1.0 - pools));
-    c = c * (1.0 + crest * 0.35);
+    c = c * (1.0 + crest * 0.5);
     c = mix(c, vec3(1.0), clamp(lit * 1.6 + glint * 0.6, 0.0, 1.0));
-    c = mix(c, tint * 0.6 + 0.4, clamp(away * 1.7, 0.0, 0.85));
+    c = mix(c, tint * 0.6 + 0.4, clamp(away * 2.5, 0.0, 0.85));
     float l = lum(c);
     c = mix(c, vec3(1.0), clamp((limit - l) / (1.0 - l), 0.0, 1.0));
   } else {
