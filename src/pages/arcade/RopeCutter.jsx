@@ -307,7 +307,7 @@ export default function RopeCutter() {
   }, [beep])
 
   useEffect(() => {
-    let raf, last = performance.now()
+    let raf
     const canvas = canvasRef.current
     if (!canvas) return
     if (canvas.width !== W) { canvas.width = W; canvas.height = H }

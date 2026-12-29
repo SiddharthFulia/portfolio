@@ -275,7 +275,7 @@ export default function LineRider() {
   }, [saveTrack])
 
   useEffect(() => {
-    let raf, last = performance.now()
+    let raf
     const canvas = canvasRef.current
     if (!canvas) return
     canvas.width = W; canvas.height = H
