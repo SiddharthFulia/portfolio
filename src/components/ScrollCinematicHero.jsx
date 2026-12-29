@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRightOutlined, RightOutlined } from '@ant-design/icons'
 import LandingLiquid from './effects/landing/LandingLiquid'
+import useEarlyLayout from './effects/landing/earlyLayout'
 import useFilm, { FRAME_COUNT, framePath } from './effects/landing/useFilm'
 import useHold from './effects/landing/useHold'
 import useReturnPlace from './effects/landing/useReturnPlace'
@@ -130,6 +131,7 @@ export default function ScrollCinematicHero({
   })
   useHold(still ? null : lenis)
   useReturnPlace(lenis)
+  useEarlyLayout()
 
   const glideTo = (y) => (lenis ? lenis.scrollTo(y) : window.scrollTo({ top: y, behavior: 'smooth' }))
   const onSign = (e) => {
