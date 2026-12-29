@@ -55,9 +55,9 @@ export default function ShotRow({
   // the whole chain so continuity holds).
   musicOn = false, onToggleMusic,
   // §69 director context — used for local risk scoring + Fix-with-AI.
-  bible = {}, directorState = {},
+  bible = {},
   model = 'wan-2.2', motionStrength = 0.5,
-  hasHeroImage = false, continuityMode = true, realismMode = true,
+  hasHeroImage = false, continuityMode = true,
 }) {
   const [text, setText] = useState(initialPrompt)
   const [savedText, setSavedText] = useState(initialPrompt)

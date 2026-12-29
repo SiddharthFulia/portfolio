@@ -340,12 +340,10 @@ export default function Storyboard({ project, navigate, onShotsChange, onDiscard
                   // §69 continuity director context — used for risk
                   // scoring + Fix-with-AI prompt.
                   bible={bible}
-                  directorState={directorState}
                   model={renderProvider === 'local' ? beastModel : 'wan-2.2'}
                   motionStrength={motion}
                   hasHeroImage={!!heroImageUrl}
                   continuityMode={continuityMode}
-                  realismMode={realismMode}
                 />
               ))}
             </ol>
