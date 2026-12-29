@@ -445,7 +445,7 @@ export default function GameShell({
     >
       {/* ── Top bar ───────────────────────────────── */}
       <header className="sticky top-0 z-30 backdrop-blur-md bg-bg/70 border-b border-line">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 sm:gap-3">
           <Link
             to="/codex"
             className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 text-ink-2 hover:text-ink-1 transition-colors text-sm"
@@ -454,9 +454,10 @@ export default function GameShell({
             <span className="hidden sm:inline">Codex</span>
           </Link>
 
-          <div className="h-4 w-px bg-line-strong mx-1" />
+          <div className="hidden sm:block h-4 w-px bg-line-strong mx-1" />
 
-          <h1 className="font-poppins font-black tracking-tight text-xl sm:text-2xl text-grad truncate">
+          {/* phones: a long name takes two lines, it used to end in "Wh…" */}
+          <h1 title={title} className="min-w-0 font-poppins font-black tracking-tight text-[clamp(0.8rem,4.2vw,1rem)] leading-[1.15] break-words line-clamp-2 min-[400px]:text-xl sm:text-2xl sm:leading-normal sm:line-clamp-1 text-grad">
             {title}
           </h1>
 
@@ -475,7 +476,7 @@ export default function GameShell({
             </span>
           )}
 
-          <div className="flex-1" />
+          <div className="ml-auto" />
 
           {hasRules && (
             <IconBtn onClick={() => setRulesOpen(true)} title="How to play" ariaLabel="Show rules">
