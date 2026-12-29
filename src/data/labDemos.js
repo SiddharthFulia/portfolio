@@ -2,14 +2,15 @@
 // search read names and descriptions from here; the component behind each id is
 // in src/pages/Lab.jsx, its picture in cardPictures.js.
 
-// hue: a --cat-* token, used only for the small dot or label on each tile.
+// hue: a --cat-* token or a sixth colour, used only for the small dot or label on
+// each tile and the marks in the category row.
 export const LAB_CATEGORIES = [
   { id: 'motion',       label: 'Motion',       desc: 'Animations, marquees, morph & wave',   hue: 'var(--cat-eng)'  },
   { id: 'effects',      label: 'Effects',      desc: 'Particles, shaders, glow, distortion', hue: 'var(--cat-sim)'  },
   { id: 'interactions', label: 'Interactions', desc: 'Hover, drag, magnetic, generators',    hue: 'var(--cat-ai)'   },
   { id: 'simulations',  label: 'Simulations',  desc: 'Physics, gravity, cellular automata',  hue: 'var(--cat-tool)' },
   { id: 'algorithms',   label: 'Algorithms',   desc: 'Sorting, pathfinding, trees, graphs',  hue: 'var(--cat-game)' },
-  { id: 'games-data',   label: 'Games & Data', desc: 'Games, SQL, code sandboxes',           hue: 'var(--cat-eng)'  },
+  { id: 'games-data',   label: 'Games & Data', desc: 'Games, SQL, code sandboxes',           hue: '#6ea8fe'         },
 ]
 
 export const LAB_DEMOS = [

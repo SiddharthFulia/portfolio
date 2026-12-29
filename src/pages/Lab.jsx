@@ -7,6 +7,8 @@ import GlassCard from '../components/redesign/ui/GlassCard'
 import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CountUp from '../components/redesign/ui/CountUp'
+import CategoryRail from '../components/redesign/ui/CategoryRail'
+import { CountLine } from '../components/redesign/ui/CountRoll'
 import LabCluster from '../components/effects/momentum/LabCluster'
 import { LAB_CATEGORIES as CATEGORIES, LAB_DEMOS } from '../data/labDemos'
 
@@ -161,6 +163,8 @@ const DemoFrame = ({ demo, onClose }) => {
   )
 }
 
+const DEMO_UNIT = ['demo', 'demos']
+
 /* ─────────────────────────────────────────────────────────────────
  * Main Lab page
  * ─────────────────────────────────────────────────────────────── */
@@ -178,16 +182,15 @@ const Lab = () => {
   })
   const contentRef = useRef(null)
 
-  const filtered = useMemo(() => {
+  // What the search leaves, over all categories: the row counts these.
+  const matching = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return DEMOS.filter(d => {
-      if (activeCat !== 'all' && d.cat !== activeCat) return false
-      if (!q) return true
-      return d.title.toLowerCase().includes(q) ||
-             d.desc.toLowerCase().includes(q) ||
-             d.tags.some(t => t.toLowerCase().includes(q))
-    })
-  }, [activeCat, query])
+    return DEMOS.filter(d => !q ||
+      d.title.toLowerCase().includes(q) ||
+      d.desc.toLowerCase().includes(q) ||
+      d.tags.some(t => t.toLowerCase().includes(q)))
+  }, [query])
+  const filtered = useMemo(() => matching.filter(d => activeCat === 'all' || d.cat === activeCat), [matching, activeCat])
 
   const activeDemo = openId ? DEMOS.find(d => d.id === openId) : null
 
@@ -209,12 +212,14 @@ const Lab = () => {
     }, 60)
   }
 
-  // Count per category — used in the filter chips
-  const catCounts = useMemo(() => {
-    const map = { all: DEMOS.length }
-    for (const c of CATEGORIES) map[c.id] = DEMOS.filter(d => d.cat === c.id).length
-    return map
-  }, [])
+  const catOptions = useMemo(() => [
+    { key: 'all', label: 'All', whole: true, count: matching.length, total: DEMOS.length },
+    ...CATEGORIES.map(c => ({
+      key: c.id, label: c.label, hue: c.hue,
+      count: matching.filter(d => d.cat === c.id).length,
+      total: DEMOS.filter(d => d.cat === c.id).length,
+    })),
+  ], [matching])
 
   return (
     <div className='relative isolate min-h-screen bg-bg text-ink-1'>
@@ -268,53 +273,23 @@ const Lab = () => {
               <label htmlFor='lab-search' className='block text-xs font-semibold text-ink-2 mb-1.5'>
                 Search demos
               </label>
-              <input
-                id='lab-search'
-                type='search'
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder='Try "particles", "matrix", "sort"…'
-                className='w-full sm:w-96 min-h-[44px] px-4 rounded-full bg-surface-1 border border-line text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-colors text-sm'
-              />
+              <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4'>
+                <input
+                  id='lab-search'
+                  type='search'
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder='Try "particles", "matrix", "sort"…'
+                  className='w-full sm:w-96 min-h-[44px] px-4 rounded-full bg-surface-1 border border-line text-ink-1 placeholder:text-ink-3 focus:outline-none focus:border-accent/60 focus:bg-surface-2 transition-colors text-sm'
+                />
+                <CountLine count={filtered.length} total={DEMOS.length} unit={DEMO_UNIT} />
+              </div>
               <p className='text-caption text-ink-3 mt-1.5'>
                 Filter by title, tag or description — instant, no submit.
               </p>
             </div>
 
-            {/* Filter chips */}
-            <div>
-              <div className='block text-xs font-semibold text-ink-2 mb-1.5'>
-                Category
-              </div>
-              <div className='flex flex-wrap gap-2'>
-                {[{ id: 'all', label: 'All' }, ...CATEGORIES].map(c => {
-                  const isActive = activeCat === c.id
-                  return (
-                    <button
-                      key={c.id}
-                      type='button'
-                      onClick={() => setActiveCat(c.id)}
-                      className={`inline-flex min-h-[44px] items-center gap-1.5 px-4 rounded-full text-xs font-semibold border transition-colors ${
-                        isActive
-                          ? 'bg-accent text-accent-ink border-transparent'
-                          : 'bg-surface-1 text-ink-2 border-line hover:border-line-strong hover:text-ink-1'
-                      }`}
-                    >
-                      {c.id !== 'all' && (
-                        <span aria-hidden className='w-1.5 h-1.5 rounded-full' style={{ background: isActive ? 'var(--accent-ink)' : c.hue }} />
-                      )}
-                      {c.label}
-                      <span className={`font-mono text-[10px] tabular-nums ${isActive ? 'text-accent-ink/70' : 'text-ink-3'}`}>
-                        {catCounts[c.id]}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-              <p className='text-caption text-ink-3 mt-1.5'>
-                Chips filter the grid in place. Combine with search for tight matches.
-              </p>
-            </div>
+            <CategoryRail label='Category' unit={DEMO_UNIT} options={catOptions} value={activeCat} onChange={setActiveCat} />
           </Reveal>
         </div>
       </header>
