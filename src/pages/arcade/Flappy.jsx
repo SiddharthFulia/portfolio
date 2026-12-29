@@ -16,6 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Star } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -342,18 +343,6 @@ export default function Flappy() {
         ctx.fillText(String(s.score), LOGICAL_W / 2, 90)
       }
 
-      if (status === 'ready') {
-        ctx.fillStyle = 'rgba(0,0,0,0.35)'
-        ctx.fillRect(60, 260, 360, 120)
-        ctx.fillStyle = '#fff'
-        ctx.font = 'bold 22px system-ui, sans-serif'
-        ctx.textAlign = 'center'
-        ctx.fillText('Tap / Space to Flap', LOGICAL_W / 2, 300)
-        ctx.font = '13px system-ui, sans-serif'
-        ctx.fillStyle = 'rgba(255,255,255,0.7)'
-        ctx.fillText('Squeeze through the pipes — day cycles every 100 points.', LOGICAL_W / 2, 328)
-      }
-
       ctx.restore()
       rafRef.current = requestAnimationFrame(step)
     }
@@ -428,6 +417,7 @@ export default function Flappy() {
         ref={canvasRef}
         style={{ ...fitBoard(3, 4), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint low title="Mind the pipes" text="Every pair you pass is a point." tap="Tap to flap" keys="Press Space to flap" />}
     </GameShell>
   )
 }
