@@ -5,15 +5,17 @@
 // Data: /api/proxy/countries. When that does not answer, the mledoze dataset on
 // jsDelivr (free, CORS-enabled) has the same fields except population, time
 // zones and flag pictures; those come from flagcdn.com by country code.
-// Outlines: public/media/earth/countries.json, see shapes.js.
+// Outlines: public/media/earth/countries.json, see shapes.js. Until a flag is
+// here, or when it does not come, its colours are: flagColours.js.
 
 import { useState, useMemo, useId } from 'react'
 import { Select } from 'antd'
-import { AutoLoad, Bone, Button, useAutoLoad, useReveal } from '../ui'
+import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad, useReveal } from '../ui'
 import { Dialog, FilterChips, Notice, SearchField, Stage, StageWait, dialogTitle } from '../science/ModuleShell'
 import WorldMap, { Dot, x, y } from '../science/WorldMap'
 import Tile from './Tile'
 import { countryAt, flatPath, outline, useShapes } from './shapes'
+import { flagColours } from './flagColours'
 import { fetchCountries } from '../../api/nasa'
 import './explore.css'
 
@@ -24,6 +26,7 @@ const normalise = (rows) => rows.map((c) => ({
   code: c.cca3 || c.name?.common,
   name: c.name?.common || '',
   official: c.name?.official || '',
+  short: c.cca2,
   flag: c.cca2 ? `https://flagcdn.com/w640/${c.cca2.toLowerCase()}.webp` : c.flags?.png,
   small: c.cca2 ? `https://flagcdn.com/w320/${c.cca2.toLowerCase()}.webp` : c.flags?.png,
   at: c.latlng?.length === 2 ? [c.latlng[1], c.latlng[0]] : null,
@@ -56,6 +59,22 @@ const zonesOf = ({ zones }) => (zones.length > 1 ? `${zones.length} zones, ${zon
 // end of it, all others the middle.
 const BY_THE_POLE = new Set('USA MYS AUS NZL CHL GRC URY TGO LBR TWN CHN FJI TUV CUB CZE JOR PHL ZAF PSE SDN SSD BHS PRI MOZ GUY VUT KWT ARE TLS SLB DJI COM'.split(' '))
 
+/** The flag in a small picture. */
+const Flag = ({ country, className, ...size }) => (
+  <OutsidePicture src={country.small} loading="lazy" className={className} {...size} fallback={<img src={flagColours(country.short)} alt="" className="block h-full w-full" />} />
+)
+/** The same inside a drawing, where `at` is x, y, width and height. */
+function DrawnFlag({ country, at: [x, y, width, height], coarse: [cx, cy, cw, ch] = [x, y, width, height], fit }) {
+  const [up, setUp] = useState(false)
+  const fade = 'transition-opacity duration-300 motion-reduce:transition-none'
+  return (
+    <>
+      <image href={flagColours(country.short)} x={cx} y={cy} width={cw} height={ch} preserveAspectRatio="none" className={`${fade} delay-150 ${up ? 'opacity-0' : ''}`} />
+      <image href={country.flag} x={x} y={y} width={width} height={height} preserveAspectRatio={fit} onLoad={() => setUp(true)} className={`${fade} ${up ? '' : 'opacity-0'}`} />
+    </>
+  )
+}
+
 const W = 600; const H = 560
 /** The country in its flag, the land around it as dark shapes to click. */
 function Cutout({ country, shapes, byCode, lit, onLit, onPick, className = '' }) {
@@ -85,14 +104,14 @@ function Cutout({ country, shapes, byCode, lit, onLit, onPick, className = '' })
         <g key={country.code} className="land-up">
           <path d={view.path} fill="#000" opacity="0.45" transform="translate(0 12)" />
           <path d={view.path} fill="#e9e6df" />
-          <image href={country.flag} x={bx} y={by} width={bw} height={bh} preserveAspectRatio={`${BY_THE_POLE.has(country.code) ? 'xMin' : 'xMid'}YMid slice`} clipPath={`url(#${id}c)`} />
+          <g clipPath={`url(#${id}c)`}><DrawnFlag country={country} at={[bx, by, bw, bh]} fit={`${BY_THE_POLE.has(country.code) ? 'xMin' : 'xMid'}YMid slice`} /></g>
           <path d={view.path} fill="none" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
         </g>
       )}
       {view && !flagAlone && view.inner.map(around)}
       {flagAlone && (
         <g key={country.code} className="land-up">
-          <image href={country.flag} x={W * 0.24} y={H * 0.27} width={W * 0.52} height={H * 0.46} style={{ filter: 'drop-shadow(0 16px 24px rgb(0 0 0 / 0.6))' }} />
+          <g style={{ filter: 'drop-shadow(0 16px 24px rgb(0 0 0 / 0.6))' }}><DrawnFlag country={country} at={[W * 0.24, H * 0.27, W * 0.52, H * 0.46]} coarse={[W * 0.24, H * 0.5 - W * 0.173, W * 0.52, W * 0.347]} fit="xMidYMid meet" /></g>
         </g>
       )}
     </svg>
@@ -120,7 +139,7 @@ function About({ country, byCode, lit, onLit, onPick, className = '' }) {
                 type="button" onClick={() => onPick(n)} onPointerEnter={() => onLit(n.code)} onPointerLeave={() => onLit(null)} onFocus={() => onLit(n.code)} onBlur={() => onLit(null)}
                 className={`flex min-h-[44px] items-center gap-2.5 rounded-xl py-1.5 pl-2 pr-3.5 text-left text-[0.9375rem] font-medium text-ink-1 transition-colors ${lit === n.code ? 'bg-ink-1/15' : 'bg-ink-1/[0.06]'}`}
               >
-                <img src={n.small} alt="" width={36} height={24} loading="lazy" className="h-6 w-9 shrink-0 rounded-[4px] object-cover" />{n.name}
+                <Flag country={n} width={36} height={24} className="h-6 w-9 shrink-0 rounded-[4px] object-cover" />{n.name}
               </button>
             </li>
           ))}
@@ -216,7 +235,7 @@ const CountryExplorer = () => {
       >
         {shown.items.map((c) => (
           <Tile key={c.code} onClick={() => setOpen(c)}>
-            <span className="block overflow-hidden"><img src={c.small} alt="" width={320} height={213} loading="lazy" className="aspect-[3/2] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" /></span>
+            <span className="block overflow-hidden"><Flag country={c} width={320} height={213} className="aspect-[3/2] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" /></span>
             <span className="block p-4">
               <span className="block break-words text-[1.0625rem] font-semibold leading-snug text-ink-1">{c.name}</span>
               <span className="mt-1 block break-words text-[0.9375rem] leading-snug text-ink-2">{noteOf(c) || '\u00a0'}</span>
