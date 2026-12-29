@@ -560,15 +560,12 @@ export default function Frogger() {
 
       // HUD strip.
       ctx.fillStyle = '#fff'
-      ctx.font = 'bold 13px system-ui'; ctx.textAlign = 'left'
-      ctx.fillText(`TIME`, 12, 24)
+      ctx.font = 'bold 18px system-ui'; ctx.textAlign = 'left'
+      ctx.fillText('Time', 12, 26)
       ctx.fillStyle = 'rgba(255,255,255,0.2)'
       ctx.fillRect(60, 14, 200, 12)
       ctx.fillStyle = s.timer > 20 ? '#22c55e' : s.timer > 10 ? '#f59e0b' : '#ef4444'
       ctx.fillRect(60, 14, 200 * Math.max(0, s.timer / (cfgRef.current.timer || 60)), 12)
-      ctx.fillStyle = '#fff'
-      ctx.textAlign = 'right'
-      ctx.fillText(`LIVES ${lives}   LV ${level}`, W - 12, 24)
 
       ctx.restore()
       raf = requestAnimationFrame(tick)

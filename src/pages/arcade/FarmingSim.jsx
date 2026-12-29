@@ -36,17 +36,18 @@
 //   canvas needed — 36 tiles is trivial to render at 60fps.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Cloud, CloudRain, Coins, Droplets, Flower2, Leaf, Shovel, ShoppingBasket, Snowflake, Sprout, Sun, Trash2 } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 
 const RULES = [
   { heading: 'Goal', body: 'Grow crops, harvest them, sell them, buy more seeds. There\'s no fixed win state — best score is peak gold total. The clock only runs while the page is open.' },
-  { heading: 'Controls', body: 'Click a tool from the tool bar. Click a tile to apply it.\n⛏️ Hoe — tills grass into soil.\n💧 Watering — waters a tilled tile.\n🌱 Plant — sows selected seed on a watered tile.\n🧺 Harvest — picks a ripe crop into inventory.\n🗑️ Clear — returns any tile to grass.' },
+  { heading: 'Controls', body: 'Click a tool from the tool bar. Click a tile to apply it.\nHoe — tills grass into soil.\nWatering — waters a tilled tile.\nPlant — sows selected seed on a watered tile.\nHarvest — picks a ripe crop into inventory.\nClear — returns any tile to grass.' },
   { heading: 'Crops', body: 'Seven crops with their own season / cost / growth time / sell price:\nTomato (spring/summer) — 8 → 22 in 12 h.\nCorn (summer) — 12 → 36 in 18 h.\nWheat (spring/autumn) — 5 → 14 in 8 h.\nPumpkin (autumn) — 20 → 80 in 30 h.\nBlueberry (summer/autumn) — 14 → 40 in 20 h.\nCarrot (spring) — 6 → 18 in 10 h.\nSunflower (summer) — 10 → 30 in 14 h.' },
   { heading: 'Seasons', body: 'Spring → Summer → Autumn → Winter, each 5 in-game days. Winter is fallow (growth multiplier 0). Different crops only accept plants in their allowed seasons.' },
   { heading: 'Weather', body: 'Rolled once per in-game day. Sunny (default) — normal growth. Rain — automatically waters every tile that day. Cloudy — 15% slower growth.' },
-  { heading: 'Persistence', body: 'The whole farm is saved to localStorage on every action (throttled). Close the tab, reopen it days later — everything is exactly where you left it, including partial growth stages.' },
+  { heading: 'Saving', body: 'The farm is saved in this browser as you play. Close the tab, come back days later, and every plant is where you left it.' },
   { heading: 'Difficulty', body: 'Easy = 500 starting gold, short 12 s days (game moves fast), stable weather, all seven crops. Hard = 20 starting gold, long 60 s days, wild weather, only tomato, corn and wheat. Custom exposes all four.' },
 ]
 
@@ -80,25 +81,25 @@ const CROPS = {
 const CROP_IDS = Object.keys(CROPS)
 
 const SEASONS = [
-  { id: 'spring', name: 'Spring', tint: 'from-emerald-500/30 to-lime-500/10',   emoji: '🌸', grow: 1.0 },
-  { id: 'summer', name: 'Summer', tint: 'from-amber-500/30 to-orange-500/10',   emoji: '☀️', grow: 1.2 },
-  { id: 'autumn', name: 'Autumn', tint: 'from-orange-500/30 to-rose-500/10',    emoji: '🍂', grow: 0.9 },
-  { id: 'winter', name: 'Winter', tint: 'from-sky-500/30 to-slate-500/10',      emoji: '❄️', grow: 0 },
+  { id: 'spring', name: 'Spring', tint: 'from-emerald-500/30 to-lime-500/10',   Icon: Flower2, grow: 1.0 },
+  { id: 'summer', name: 'Summer', tint: 'from-amber-500/30 to-orange-500/10',   Icon: Sun, grow: 1.2 },
+  { id: 'autumn', name: 'Autumn', tint: 'from-orange-500/30 to-rose-500/10',    Icon: Leaf, grow: 0.9 },
+  { id: 'winter', name: 'Winter', tint: 'from-sky-500/30 to-slate-500/10',      Icon: Snowflake, grow: 0 },
 ]
 
 const WEATHERS = [
-  { id: 'sun',   name: 'Sunny',  emoji: '☀️',  waters: false, growMult: 1.0 },
-  { id: 'rain',  name: 'Rain',   emoji: '🌧️', waters: true,  growMult: 1.0 },
-  { id: 'cloud', name: 'Cloudy', emoji: '☁️',  waters: false, growMult: 0.85 },
+  { id: 'sun',   name: 'Sunny',  Icon: Sun,  waters: false, growMult: 1.0 },
+  { id: 'rain',  name: 'Rain',   Icon: CloudRain, waters: true,  growMult: 1.0 },
+  { id: 'cloud', name: 'Cloudy', Icon: Cloud,  waters: false, growMult: 0.85 },
 ]
 
 // Tools
 const TOOLS = [
-  { id: 'hoe',    name: 'Hoe',       icon: '⛏️', desc: 'Till grass → tillable soil' },
-  { id: 'water', name: 'Watering',   icon: '💧', desc: 'Water a tilled tile' },
-  { id: 'seed',   name: 'Plant',     icon: '🌱', desc: 'Plant selected seed on watered tile' },
-  { id: 'harvest',name: 'Harvest',   icon: '🧺', desc: 'Collect ripe crops → inventory' },
-  { id: 'sell',   name: 'Clear',     icon: '🗑️', desc: 'Return a tile to grass' },
+  { id: 'hoe',    name: 'Hoe',       Icon: Shovel, desc: 'Turns grass into soil' },
+  { id: 'water', name: 'Watering',   Icon: Droplets, desc: 'Waters tilled soil' },
+  { id: 'seed',   name: 'Plant',     Icon: Sprout, desc: 'Sows the picked seed on watered soil' },
+  { id: 'harvest',name: 'Harvest',   Icon: ShoppingBasket, desc: 'Collects ripe crops' },
+  { id: 'sell',   name: 'Clear',     Icon: Trash2, desc: 'Turns a tile back into grass' },
 ]
 
 const STORAGE_KEY = 'sid-farming-sim-v1'
@@ -308,7 +309,7 @@ export default function FarmingSim() {
       category="Sim"
       score={gold}
       scoreLabel="Gold"
-      bestLabel="Peak gold"
+      bestLabel="Peak"
       status="playing"
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
@@ -326,22 +327,21 @@ export default function FarmingSim() {
       extraStats={
         <div className="flex gap-6">
           <div className="flex flex-col">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Season</span>
-            <span className="text-lg font-bold text-emerald-300">{season.emoji} {season.name}</span>
-          </div>
-          <div className="flex flex-col">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Day</span>
             <span className="text-lg font-bold text-ink-1">{seasonDay} / 5</span>
           </div>
           <div className="flex flex-col">
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Season</span>
+            <span className="text-lg font-bold text-emerald-300 inline-flex items-center gap-1.5"><season.Icon size={16} aria-hidden="true" />{season.name}</span>
+          </div>
+          <div className="flex flex-col">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Weather</span>
-            <span className="text-lg font-bold text-cyan-300">{weatherObj.emoji} {weatherObj.name}</span>
+            <span className="text-lg font-bold text-cyan-300 inline-flex items-center gap-1.5"><weatherObj.Icon size={16} aria-hidden="true" />{weatherObj.name}</span>
           </div>
         </div>
       }
       controls={[
         { key: 'Click', label: 'Use selected tool on tile' },
-        { key: 'Tap',   label: 'Touch (mobile)' },
       ]}
     >
       <div className="p-3 sm:p-4 flex flex-col gap-3 lg:flex-row">
@@ -366,8 +366,8 @@ export default function FarmingSim() {
                 className={`p-2 rounded-lg border text-xs flex flex-col items-center gap-0.5 transition-colors ${tool === tl.id ? 'bg-amber-500/25 border-amber-400/60 text-ink-1' : 'bg-white/5 border-line hover:border-white/25 text-ink-1/80'}`}
                 title={tl.desc}
               >
-                <span className="text-xl leading-none">{tl.icon}</span>
-                <span className="text-[10px]">{tl.name}</span>
+                <tl.Icon size={20} aria-hidden="true" />
+                <span className="text-xs max-[359px]:text-[11px]">{tl.name}</span>
               </button>
             ))}
           </div>
@@ -382,10 +382,10 @@ export default function FarmingSim() {
         <div className="w-full lg:w-80 shrink-0 space-y-3">
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="flex items-center justify-between mb-2">
-              <div className="text-[11px] uppercase tracking-widest text-ink-1/40">Seeds</div>
-              <span className="text-xs text-amber-300 font-mono">💰 {gold}g</span>
+              <div className="text-xs uppercase tracking-wider text-ink-2">Seeds</div>
+              <span className="text-sm text-amber-300 font-mono inline-flex items-center gap-1.5"><Coins size={16} aria-hidden="true" />{gold}g</span>
             </div>
-            <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+            <div className="space-y-1.5">
               {CROP_IDS.filter((id, i) => i < cfg.cropCount || seeds[id] > 0).map((id) => {
                 const c = CROPS[id]
                 const own = seeds[id] || 0
@@ -396,15 +396,16 @@ export default function FarmingSim() {
                     <button
                       type="button"
                       onClick={() => setSeedSel(id)}
-                      className="flex-1 text-left flex items-center gap-2"
+                      aria-pressed={isPicked}
+                      className="flex-1 min-h-11 text-left flex items-center gap-2"
                     >
                       <span className="text-lg leading-none">{c.icon}</span>
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold flex items-center gap-1">
                           {c.name}
-                          {!inSeason && <span className="text-[9px] text-ink-1/40 border border-white/15 rounded px-1">off</span>}
+                          {!inSeason && <span className="text-xs text-ink-2 border border-white/15 rounded px-1">off</span>}
                         </div>
-                        <div className="text-[10px] text-ink-1/50">
+                        <div className="text-xs text-ink-2">
                           seed {c.seed}g · sell {c.sell}g · {c.time}h grow
                         </div>
                       </div>
@@ -414,7 +415,8 @@ export default function FarmingSim() {
                       type="button"
                       onClick={() => buySeed(id)}
                       disabled={gold < c.seed}
-                      className={`px-2 py-1 rounded text-[11px] font-semibold border ${gold >= c.seed ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25' : 'border-line bg-white/5 text-ink-1/30 cursor-not-allowed'}`}
+                      aria-label={`Buy ${c.name}`}
+                      className={`min-h-11 min-w-12 px-3 rounded-lg text-sm font-semibold border ${gold >= c.seed ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25' : 'border-line bg-white/5 text-ink-2 cursor-not-allowed'}`}
                     >
                       Buy
                     </button>
@@ -426,12 +428,12 @@ export default function FarmingSim() {
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="flex items-center justify-between mb-2">
-              <div className="text-[11px] uppercase tracking-widest text-ink-1/40">Inventory</div>
-              <span className="text-[11px] text-ink-1/50">{invTotal.count} items · <span className="text-amber-300">{invTotal.value}g</span></span>
+              <div className="text-xs uppercase tracking-wider text-ink-2">Inventory</div>
+              <span className="text-xs text-ink-2">{invTotal.count} items · <span className="text-amber-300">{invTotal.value}g</span></span>
             </div>
             <div className="space-y-1">
               {CROP_IDS.filter((id) => (inventory[id] || 0) > 0).length === 0 && (
-                <div className="text-[11px] text-ink-1/50 italic">Empty. Harvest ripe crops to fill it.</div>
+                <div className="text-xs text-ink-2 italic">Empty. Harvest ripe crops to fill it.</div>
               )}
               {CROP_IDS.map((id) => {
                 const n = inventory[id] || 0
@@ -445,7 +447,8 @@ export default function FarmingSim() {
                     <button
                       type="button"
                       onClick={() => sellCrop(id)}
-                      className="px-2 py-0.5 rounded border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-[10px] font-semibold"
+                      aria-label={`Sell ${c.name}`}
+                      className="min-h-11 min-w-12 px-3 rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-100 hover:bg-amber-500/25 text-sm font-semibold"
                     >Sell</button>
                   </div>
                 )
@@ -457,16 +460,16 @@ export default function FarmingSim() {
                 onClick={sellAll}
                 className="mt-2 w-full px-3 py-2 rounded-lg font-semibold border border-amber-400/40 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30 text-sm"
               >
-                Sell all → +{invTotal.value}g
+                Sell all for {invTotal.value}g
               </button>
             )}
           </div>
 
-          <div className="p-3 rounded-xl bg-white/5 border border-line text-[11px] text-ink-1/60 leading-relaxed">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Loop</div>
+          <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Loop</div>
             <ol className="list-decimal pl-4 space-y-0.5">
-              <li>Hoe grass → tilled soil</li>
-              <li>Water tilled → watered</li>
+              <li>Hoe the grass</li>
+              <li>Water the soil</li>
               <li>Plant a seed matching this season</li>
               <li>Wait — rain waters the whole field</li>
               <li>Harvest ripe crops, sell for gold</li>
@@ -505,7 +508,7 @@ function Tile({ tile, onClick, tool }) {
           filter: ready ? 'drop-shadow(0 0 8px rgba(251,191,36,0.6))' : `saturate(${0.4 + stage * 0.2})`,
         }}
       >
-        {crop?.icon || '🌱'}
+        {crop?.icon || <Sprout size={28} />}
       </span>
     )
   }

@@ -179,7 +179,7 @@ const SatelliteViewer = () => {
   }, [])
 
   const catalogue = useAutoLoad({
-    key: asked, id: (sat) => sat.satelliteId, gap: 800, endless: true,
+    key: asked, id: (sat) => sat.satelliteId, gap: 800,
     load: async ({ page, signal }) => {
       const params = { search: catalogueTerm(asked), page_size: 20 }
       const { data, error } = await fetchTLE(page > 1 ? { ...params, page } : params, { signal })

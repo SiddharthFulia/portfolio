@@ -6,6 +6,7 @@ import CardPicture from '../components/redesign/ui/CardPicture'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import ModulePicker from '../components/effects/cylinder/ModulePicker'
 import { EXPLORE_MODULES as MODULES } from '../data/modules'
+import { inWords } from '../lib/inWords'
 
 /* Rows of the grid: wide + one, three, one + wide, wide + one. */
 const WIDE = new Set([0, 6, 7])
@@ -31,7 +32,7 @@ const ModuleGrid = () => (
 )
 
 const Title = () => (
-  <SplitHeading as="h1" className="font-semibold text-ink-1" text="Nine ways to *explore*" animateOnMount />
+  <SplitHeading as="h1" className="font-semibold text-ink-1" text={`${inWords(MODULES.length)} ways to *explore*`} animateOnMount />
 )
 
 /* A drum to spin, or the plain grid. The title is part of both. */

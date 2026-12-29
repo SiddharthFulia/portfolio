@@ -52,7 +52,7 @@ export default function DifficultySelect({
       <div
         role="tablist"
         aria-label="Difficulty"
-        className={`flex flex-wrap rounded-xl glass-surface p-1 gap-1 ${compact ? '' : 'w-full sm:w-auto'}`}
+        className={`flex flex-wrap rounded-xl glass-surface p-1 gap-1 ${compact ? '' : 'w-full lg:w-auto'}`}
       >
         {modes.map((m) => {
           const active = m === value
@@ -63,7 +63,7 @@ export default function DifficultySelect({
               role="tab"
               aria-selected={active}
               onClick={() => onChange?.(m)}
-              className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-200 ease-out active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none ${
+              className={`min-h-[44px] flex-1 sm:min-h-0 px-2 sm:px-3 lg:px-1.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] duration-200 ease-out active:scale-[0.97] motion-reduce:active:scale-100 motion-reduce:transition-none ${
                 active
                   ? 'text-accent-ink shadow-subtle'
                   : 'text-ink-2 hover:text-ink-1 hover:bg-ink-1/5'
@@ -82,7 +82,7 @@ export default function DifficultySelect({
             const v = customValues[key] ?? spec.default
             return (
               <div key={key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,140px)] items-center gap-3">
-                <label className="text-xs text-ink-2 leading-snug">
+                <label className="text-xs leading-tight text-ink-2">
                   {spec.label || key}
                 </label>
                 <div className="flex items-center gap-2">

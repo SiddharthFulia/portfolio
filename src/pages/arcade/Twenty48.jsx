@@ -11,10 +11,12 @@
 //   • Swipe: horizontal beats vertical if |dx|>|dy|, threshold 24px.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { useCellSize } from '../../components/arcade/useCellSize'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Button } from '../../components/ui'
 
 const RULES = [
   { heading: 'Goal', body: 'Slide the numbered tiles until two matching numbers touch, merging into their sum. Keep merging until you build the target tile (default 2048) — reach it and you win, but you can keep playing to chase 4096, 8192 and beyond.' },
@@ -340,7 +342,7 @@ export default function Twenty48() {
         { key: '↑↓←→', label: 'Slide' },
         { key: 'WASD', label: 'Slide (alt)' },
         { key: 'U / Z', label: 'Undo' },
-        { key: 'Swipe', label: 'Mobile' },
+        { key: 'Swipe', label: 'Slide the tiles' },
       ]}
       rules={RULES}
       difficulty={difficulty}
@@ -353,20 +355,10 @@ export default function Twenty48() {
       ownEndScreen
     >
       <div className="flex flex-col items-center gap-4 p-3 sm:p-6">
-        <div className="flex flex-wrap items-center justify-center gap-2 [&>button]:whitespace-nowrap">
-          <button
-            onClick={() => newGame(4)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===4 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
-          >4×4 Classic</button>
-          <button
-            onClick={() => newGame(5)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${size===5 ? 'bg-amber-500 text-black border-amber-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'}`}
-          >5×5 Endless</button>
-          <button
-            onClick={undo}
-            disabled={!history.length}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold border bg-white/5 text-ink-1/70 border-line hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
-          >Undo</button>
+        <div className="game-tools w-full max-w-sm max-[359px]:[&>button]:!px-1" style={{ '--cols': 3 }}>
+          <Button variant={size === 4 ? 'tonal' : 'secondary'} aria-pressed={size === 4} onClick={() => newGame(4)}>4×4 Classic</Button>
+          <Button variant={size === 5 ? 'tonal' : 'secondary'} aria-pressed={size === 5} onClick={() => newGame(5)}>5×5 Endless</Button>
+          <Button onClick={undo} disabled={!history.length}>Undo</Button>
         </div>
 
         <div
@@ -435,22 +427,11 @@ export default function Twenty48() {
           )}
 
           {status === 'won' && (
-            <div className="absolute inset-0 rounded-2xl flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-sm">
-              <div className="text-4xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
-                {cfg.target} unlocked
-              </div>
-              <div className="text-ink-1/70 text-sm">Keep going for higher tiles</div>
-            </div>
+            <GameOverlay won title={`${cfg.target} unlocked`} text="Keep going for higher tiles." />
           )}
 
           {status === 'over' && (
-            <div className="absolute inset-0 rounded-2xl flex flex-col items-center justify-center gap-3 bg-black/60 backdrop-blur-sm">
-              <div className="text-4xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">Grid locked</div>
-              <div className="text-ink-1/70 text-sm">Score {score.toLocaleString()}</div>
-              <button onClick={reset} className="mt-1 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold">
-                New game
-              </button>
-            </div>
+            <GameOverlay title="No moves left" stats={[['Score', score.toLocaleString()], ['Best', Math.max(best, score).toLocaleString()]]} action="New game" onAction={reset} />
           )}
 
           {paused && status === 'playing' && (
@@ -461,11 +442,11 @@ export default function Twenty48() {
         </div>
 
         <div className="text-center max-w-md">
-          <div className="text-ink-1/50 text-xs">
-            Slide the whole board with arrow keys or swipe. Equal tiles combine. Reach {cfg.target} to trigger the win pop — keep going for higher stacks.
+          <div className="text-ink-2 text-sm">
+            Swipe or use the arrow keys. Equal tiles merge. Reach {cfg.target}, then keep going.
           </div>
           {!anyMovesLeft && status !== 'over' && (
-            <div className="text-rose-300 text-xs mt-2">No moves left — press R to reset.</div>
+            <div className="text-rose-300 text-xs mt-2">No moves left.</div>
           )}
         </div>
       </div>

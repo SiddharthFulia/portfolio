@@ -12,10 +12,11 @@ import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransf
 import { Link } from "react-router-dom";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { countOf } from "../../../data/collections";
-import { CATEGORIES, isNew, search, toolRoutes } from "../../../data/routes";
+import { CATEGORIES, search, toolRoutes } from "../../../data/routes";
 import { DRAWERS, SHELVES, hueFor } from "../../../data/workbench";
 import { Crop, Stage } from "../nav/workbench/pictures";
 import Reveal from "../motion/Reveal";
+import NewTag from "../ui/NewTag";
 
 const DRAWER_SHELF = {
   id: "drawers", label: "Whole collections", hue: "var(--accent)",
@@ -179,7 +180,7 @@ export default function WorkbenchIndex() {
                       <span className="min-w-0">
                         <span className="flex items-center gap-2 text-[21px] font-extrabold leading-tight tracking-[-0.035em] transition-opacity duration-300 sm:text-[clamp(25px,2.7vw,36px)] sm:leading-[1.05] [@media(hover:hover)]:group-hover/idx:opacity-40 group-hover/row:!opacity-100 group-focus-visible/row:!opacity-100">
                           <span className="bg-[linear-gradient(var(--h),var(--h))] bg-[length:0%_3px] bg-[0_100%] bg-no-repeat pb-0.5 transition-[background-size] duration-500 ease-out-expo group-hover/row:bg-[length:100%_3px] group-focus-visible/row:bg-[length:100%_3px]">{r.title}</span>
-                          {isNew(r) && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold tracking-normal text-accent-ink">New</span>}
+                          <NewTag of={r} />
                         </span>
                         <span className="mt-0.5 block text-[14px] text-ink-2">{r.what}</span>
                       </span>

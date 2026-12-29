@@ -35,7 +35,7 @@
 .loop-game .puzzle-buttons { display: contents; }
 @media (max-width: 479px) { .loop-game .puzzle-buttons .ant-btn { padding-inline: 11px; } .loop-game .puzzle-buttons > :nth-child(n + 5) { order: 2; } .loop-game .puzzle-buttons > :first-child { order: 1; } }
 .loop-tools { display: flex; gap: 2px; padding: 0 3px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line-strong); }
-.loop-tools .ant-btn { min-height: 38px; margin-block: 3px; padding-inline: 10px; border-radius: 8px; }
+.loop-tools .ant-btn { min-height: 44px; padding-inline: 10px; border-radius: 8px; }
 .loop-tools .ant-btn:disabled { opacity: 0.38; }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,15 +1,19 @@
 // Everything behind the Workbench drawers, one entry per game, demo, topic and
-// module: { path, title, blurb, kind, card | media | glyph }. Built from the lists
+// module: { path, title, blurb, kind, card | media }. Built from the lists
 // the pages themselves use. Import it lazily: nothing here is needed at first load.
 import { CATEGORIES as GAME_CATEGORIES, PLAYABLE_GAMES } from "../components/arcade/gameRegistry.js";
 import { CATEGORIES as TOPIC_CATEGORIES, TOPICS } from "../components/algorithms/topics.js";
+import { CHESS_MODES, CHESS_PARTS } from "./chessModes.js";
 import { LAB_CATEGORIES, LAB_DEMOS } from "./labDemos.js";
 import { EXPLORE_MODULES, SCIENCE_MODULES } from "./modules.js";
+import { OSINT_CATEGORIES, OSINT_TOOLS } from "./osintTools.js";
 import { ROUTES } from "./routes.js";
+import { hueFor } from "./workbench.js";
 
 const group = (label, items) => ({ label, items });
 
-const topic = (t) => ({ path: `/algorithms/${t.slug}`, title: t.title, what: t.complexity, blurb: t.summary, kind: "Algorithm", glyph: t.complexity, keywords: t.tags.join(" ") });
+const TOPIC_HUE = hueFor(ROUTES.find((r) => r.drawer === "algorithms"));
+const topic = (t) => ({ path: `/algorithms/${t.slug}`, title: t.title, what: t.complexity, blurb: t.summary, kind: "Algorithm", hue: TOPIC_HUE, media: `algorithms-${t.slug}`, keywords: t.tags.join(" ") });
 const inside = (id) => ROUTES.filter((r) => r.inside === id).map((r) => ({ ...r, kind: "Page" }));
 
 const SCIENCE_LABELS = { imagery: "Pictures", weather: "Weather", objects: "Passing by", missions: "Missions" };
@@ -29,12 +33,29 @@ export const COLLECTIONS = {
   science: Object.entries(SCIENCE_LABELS).map(([id, label]) => group(label, SCIENCE_MODULES.filter((m) => m.cat === id).map((m) => ({
     path: `/science/${m.id}`, title: m.label, blurb: m.desc, kind: "NASA", card: `science/${m.id}`, keywords: `nasa space ${m.api}`,
   })))),
-  explore: [group("All nine", EXPLORE_MODULES.map((m) => ({
+  explore: [group("All of them", EXPLORE_MODULES.map((m) => ({
     path: `/explore/${m.id}`, title: m.label, blurb: m.desc, kind: "Web toy", card: `explore/${m.id}`, keywords: "api",
   })))],
 };
 
-/** The same entries in one flat list, for searching. */
-export const COLLECTION_ITEMS = Object.values(COLLECTIONS).flatMap((groups) => groups.flatMap((g) => g.items)).filter((i) => i.kind !== "Page");
+/** Parts of a page that has no drawer, by the path of that page. Only the search lists them. */
+export const EXTRAS = {
+  "/osint": OSINT_TOOLS.map((t) => ({
+    path: `/osint?tool=${t.id}`, title: t.title, blurb: t.desc, kind: "Lookup", media: "osint",
+    keywords: `osint lookup ${t.id} ${OSINT_CATEGORIES.find((c) => c.slug === t.cat).label}`,
+  })),
+  "/chess": [
+    ...CHESS_MODES.filter((m) => m.id !== "standard").map((m) => ({
+      path: `/chess?variant=${m.id}`, title: m.name, blurb: m.rules, kind: "Chess", media: "chess", keywords: "chess variant mode",
+    })),
+    ...CHESS_PARTS.map((p) => ({ path: `/chess?tab=${p.id}`, title: p.title, blurb: p.desc, kind: "Chess", media: "chess", keywords: p.keywords })),
+  ],
+};
+
+/** Everything behind the drawers and the extras in one flat list, for searching. */
+export const COLLECTION_ITEMS = [
+  ...Object.values(COLLECTIONS).flatMap((groups) => groups.flatMap((g) => g.items)).filter((i) => i.kind !== "Page"),
+  ...Object.values(EXTRAS).flat(),
+];
 
 export const countOf = (id) => COLLECTIONS[id].reduce((n, g) => n + g.items.filter((i) => i.kind !== "Page").length, 0);

@@ -8,11 +8,13 @@
 // snapshot pushed once per animation frame.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import { Button } from '../../components/ui'
 import { RULES, DIFFICULTIES, CUSTOM_SCHEMA } from './tower-defense/rules'
 
 // ── Grid & path ────────────────────────────────────────────────
@@ -674,7 +676,8 @@ export default function TowerDefense() {
       category="Strategy"
       score={wave}
       best={best}
-      level={wave}
+      scoreLabel="Wave"
+      bestLabel="Best wave"
       status={status}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn((v) => !v)}
@@ -698,8 +701,8 @@ export default function TowerDefense() {
       footer={
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Buy tower</div>
-            <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(6.25rem,1fr))]">
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Buy tower</div>
+            <div className="grid grid-cols-2 xl:grid-cols-4 gap-2">
               {TOWER_KEYS.map((k) => {
                 const t = TOWERS[k]
                 const cost = costOf(t.tiers[0])
@@ -709,13 +712,14 @@ export default function TowerDefense() {
                     type="button"
                     key={k}
                     onClick={() => setSelectedType(k)}
-                    className={`rounded-lg border p-2 text-left transition-[border-color,background-color] ${active ? 'border-amber-400 bg-amber-400/10' : 'border-line hover:border-white/30'}`}
+                    aria-pressed={active}
+                    className="game-tool rounded-lg"
                   >
                     <div className="flex items-center gap-1.5 mb-1">
                       <span className="w-3 h-3 shrink-0 rounded-full" style={{ background: t.accent }} />
                       <span className="min-w-0 text-[13px] leading-tight font-semibold">{t.name}</span>
                     </div>
-                    <div className="text-[10px] text-ink-1/60 leading-tight mb-1">{t.desc}</div>
+                    <div className="text-xs text-ink-2 leading-snug mb-1">{t.desc}</div>
                     <div className="text-xs text-amber-300 font-bold">{cost}g</div>
                   </button>
                 )
@@ -723,7 +727,7 @@ export default function TowerDefense() {
             </div>
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Selected</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Selected</div>
             {towerAtSelected ? (
               <div className="space-y-2">
                 <div className="text-sm">
@@ -732,60 +736,36 @@ export default function TowerDefense() {
                   </span>{' '}
                   <span className="text-ink-1/60">Tier {towerAtSelected.tier + 1}</span>
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
+                <div className="game-tools">
+                  <Button
+                    variant="success"
                     disabled={towerAtSelected.tier >= 2 || gold < costOf(TOWERS[towerAtSelected.type].tiers[towerAtSelected.tier + 1])}
                     onClick={() => upgradeTower(selectedTower)}
-                    className="flex-1 px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-semibold disabled:opacity-40 hover:bg-emerald-500/30"
                   >
-                    Upgrade{towerAtSelected.tier < 2 ? ` (${costOf(TOWERS[towerAtSelected.type].tiers[towerAtSelected.tier + 1])}g)` : ' Max'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => sellTower(selectedTower)}
-                    className="px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs font-semibold hover:bg-rose-500/30"
-                  >
-                    Sell
-                  </button>
+                    {towerAtSelected.tier < 2 ? `Upgrade, ${costOf(TOWERS[towerAtSelected.type].tiers[towerAtSelected.tier + 1])}g` : 'Fully upgraded'}
+                  </Button>
+                  <Button variant="danger" onClick={() => sellTower(selectedTower)}>Sell</Button>
                 </div>
               </div>
             ) : (
-              <div className="text-xs text-ink-1/50">Click a tower to upgrade or sell it.</div>
+              <div className="text-sm text-ink-2">Pick a tower on the map to upgrade or sell it.</div>
             )}
             <div className="mt-3 pt-3 border-t border-line">
-              <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">Next wave preview</div>
+              <div className="text-xs uppercase tracking-wider text-ink-2 mb-1">Next wave preview</div>
               <div className="text-xs text-ink-1/80">
-                Wave {nextWavePreview.n}{nextWavePreview.isBoss ? ' — BOSS' : ''} · {nextWavePreview.enemies.length} enemies
+                Wave {nextWavePreview.n}{nextWavePreview.isBoss ? ', with a boss' : ''} · {nextWavePreview.enemies.length} enemies
               </div>
-              <button
-                type="button"
-                onClick={startNow}
-                disabled={inWave || status === 'over'}
-                className="mt-2 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-rose-500 text-ink-1 text-sm font-semibold disabled:opacity-40"
-              >
-                {inWave ? 'Wave in progress' : countdown > 0 ? `Start now (+${countdown * 2}g) · auto in ${countdown}s` : 'Start next wave'}
-              </button>
+              <div className="game-tools mt-2" style={{ '--cols': 1 }}>
+                <Button variant="primary" onClick={startNow} disabled={inWave || status === 'over'}>
+                  {inWave ? 'Wave in progress' : countdown > 0 ? `Start now for +${countdown * 2}g, or in ${countdown} s` : 'Start next wave'}
+                </Button>
+              </div>
             </div>
           </div>
         </div>
       }
       overlay={status === 'over' ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className="text-center">
-            <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-300 bg-clip-text text-transparent mb-2">
-              Game Over
-            </div>
-            <div className="text-ink-1/70 mb-4">Reached wave {wave}</div>
-            <button
-              type="button"
-              onClick={onRestart}
-              className="px-5 py-2 rounded-lg bg-white text-black font-semibold hover:bg-white/90"
-            >
-              Try again
-            </button>
-          </div>
-        </div>
+        <GameOverlay title="They got through" stats={[['Wave', wave], ['Best wave', best]]} action="Try again" onAction={onRestart} />
       ) : null}
     >
       <canvas

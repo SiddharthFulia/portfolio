@@ -22,7 +22,10 @@
 // vector-graphics odd-one-out.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Crosshair, Zap } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
+import TouchPad from '../../components/arcade/TouchPad'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -532,12 +535,6 @@ export default function Tempest() {
       }
       ctx.globalAlpha = 1
 
-      // HUD overlay: superzappers count
-      ctx.font = 'bold 12px monospace'
-      ctx.textAlign = 'left'
-      ctx.fillStyle = '#37e0ff'
-      ctx.fillText(`SUPERZAP × ${s.superzaps}`, 16, 22)
-
       if (s.startCountdown > 0) {
         ctx.font = 'bold 22px monospace'
         ctx.fillStyle = '#ffe066'
@@ -569,8 +566,8 @@ export default function Tempest() {
 
   useEffect(() => { sfx.setEnabled(soundOn) }, [soundOn, sfx])
 
-  const touchHold = (k, v) => {
-    keys.current[k] = v
+  const touchHold = (dir, v) => {
+    keys.current[{ left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }[dir]] = v
     if (v && status === 'ready') setStatus('playing')
   }
 
@@ -605,6 +602,15 @@ export default function Tempest() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
+      mobile={(
+        <TouchPad
+          dirs={['left', 'right']} onDir={touchHold}
+          actions={[
+            { label: 'Fire', icon: Crosshair, tone: 'fire', repeat: true, onPress: fire },
+            { label: 'Zap', icon: Zap, tone: 'rare', onPress: superzap },
+          ]}
+        />
+      )}
       controls={[
         { key: '← →',   label: 'Rotate' },
         { key: 'Space', label: 'Fire' },
@@ -618,12 +624,7 @@ export default function Tempest() {
           style={{ touchAction: 'none' }}
         />
       </div>
-      <div className="sm:hidden grid grid-cols-4 gap-2 p-3 border-t border-line bg-white/5 touch-none select-none">
-        <button type="button" onPointerDown={() => touchHold('ArrowLeft', true)}  onPointerUp={() => touchHold('ArrowLeft', false)} onPointerLeave={() => touchHold('ArrowLeft', false)} onPointerCancel={() => touchHold('ArrowLeft', false)}  className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">←</button>
-        <button type="button" onPointerDown={() => touchHold('ArrowRight', true)} onPointerUp={() => touchHold('ArrowRight', false)} onPointerLeave={() => touchHold('ArrowRight', false)} onPointerCancel={() => touchHold('ArrowRight', false)} className="h-12 rounded-lg bg-white/10 border border-white/20 text-ink-1 text-lg active:bg-white/20">→</button>
-        <button type="button" onPointerDown={fire}       className="h-12 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-semibold active:bg-amber-500/30">FIRE</button>
-        <button type="button" onPointerDown={superzap}   className="h-12 rounded-lg bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-sm font-semibold active:bg-cyan-500/30">ZAP</button>
-      </div>
+      {status === 'ready' && <StartHint low />}
     </GameShell>
   )
 }

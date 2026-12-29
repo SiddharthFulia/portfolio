@@ -291,8 +291,6 @@ export default function GestureHammy() {
     current: 'default', candidate: 'default', streak: 0,
   })
 
-  useEffect(() => { document.title = 'Hammy Hamster · Sid' }, [])
-
   const start = async () => {
     setError(null)
     setLoading(true)

@@ -19,7 +19,8 @@
 //                   caller passes `difficulty` + `onDifficultyChange`.
 //     (desktop)     Collapses to a horizontal HUD strip below `lg`.
 //   • Center      : `children` — the actual <canvas> or DOM game viewport.
-//   • Bottom bar  : key-cap shortcuts legend + Restart. Sticks on mobile.
+//   • Bottom bar  : key-cap shortcuts legend + Restart. On touch screens the
+//                   legend shows gestures instead of keys (touchHints.js).
 //   • Overlays    : glass paused overlay ("Space to resume") and glass
 //                   game-over overlay (score/best, "New high score!",
 //                   Replay + three "Up next" picks with poster thumbs —
@@ -45,14 +46,19 @@
 // Games are expected to manage their own state; this shell only renders
 // chrome + surfaces the current score/level/status coming from the parent.
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { CATEGORY_ACCENTS, PLAYABLE_GAMES } from './gameRegistry'
+import { Button } from '../ui'
 import GameRules from './GameRules'
 import DifficultySelect from './DifficultySelect'
 import { CUSTOM_KEY, DIFFICULTY_KEY, writeJSON } from './savedMode'
 import MediaPoster from '../redesign/media/MediaPoster'
 import { cardFrame } from './cardFrames'
+import { touchHints } from './touchHints'
+import GameOverlay from './GameOverlay'
+import { NewBestContext } from './NewBest'
+import './game-shell.css'
 
 /* ── localStorage helpers ──────────────────────────────
  * All Codex high scores share a common `codex.*` namespace so we can
@@ -127,6 +133,18 @@ function usePrefersReducedMotion() {
   return reduced
 }
 
+/* True where a finger is the main pointer: hints then speak of taps, not keys. */
+function useTouchScreen() {
+  const [touch, setTouch] = useState(() => window.matchMedia?.('(pointer: coarse)').matches ?? false)
+  useEffect(() => {
+    const mq = window.matchMedia?.('(pointer: coarse)')
+    const sync = () => setTouch(mq.matches)
+    mq?.addEventListener?.('change', sync)
+    return () => mq?.removeEventListener?.('change', sync)
+  }, [])
+  return touch
+}
+
 /* ── Slug inference ──────────────────────────────────
  * The shell needs a slug to namespace localStorage. If the page doesn't
  * pass one, derive it from the URL (/codex/xyz or the legacy /arcade/xyz
@@ -152,18 +170,19 @@ const STATUS_HUES = {
   playing: { label: 'Playing',   hue: 'var(--cat-game)', pulse: true },
   paused:  { label: 'Paused',    hue: 'var(--accent)',   pulse: false },
   over:    { label: 'Game Over', hue: 'var(--rose)',     pulse: false },
-  won:     { label: 'Cleared',   hue: 'var(--fuchsia)',  pulse: false },
+  won:     { label: 'Won',       hue: 'var(--fuchsia)',  pulse: false },
   ready:   { label: 'Ready',     hue: 'var(--cat-eng)',  pulse: false },
   idle:    { label: 'Ready',     hue: 'var(--cat-eng)',  pulse: false },
   soon:    { label: 'Coming soon', hue: 'var(--accent)', pulse: false }, // placeholder page, nothing to play yet
 }
 
-const StatusPill = ({ status, reducedMotion }) => {
+// `plain`: just the dot and the word, for the title bar of a phone.
+const StatusPill = ({ status, reducedMotion, plain = false }) => {
   const s = STATUS_HUES[status] || STATUS_HUES.playing
   return (
     <span
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wide border"
-      style={{
+      className={`inline-flex items-center gap-1.5 uppercase tracking-wide ${plain ? 'text-[10px] font-semibold leading-none' : 'px-2.5 py-1 rounded-full text-[11px] font-semibold border'}`}
+      style={plain ? { color: s.hue } : {
         color: s.hue,
         borderColor: `color-mix(in srgb, ${s.hue} 30%, transparent)`,
         background: `color-mix(in srgb, ${s.hue} 12%, transparent)`,
@@ -188,11 +207,14 @@ const STAT_TINTS = {
   emerald: 'var(--cat-game)',
 }
 
+// Fast games: nothing but the board on the page, and no panel beside it.
+const GOAL_BELOW = new Set(['Arcade', 'Physics', 'Runner', 'Retro', 'Reflex'])
+
 const Stat = ({ label, value, big = false, accent = 'amber' }) => (
-  <div className={`flex flex-col items-start rounded-xl border border-line bg-surface-2/60 px-3 py-2 ${big ? 'min-w-[7rem]' : 'min-w-[4.5rem]'}`}>
-    <span className="text-[10px] uppercase tracking-widest text-ink-3 font-mono">{label}</span>
+  <div className={`game-stat ${big ? 'game-stat-big' : ''}`}>
+    <span>{label}</span>
     <span
-      className={`font-poppins font-black tabular-nums leading-tight ${big ? 'text-3xl sm:text-4xl lg:text-[2.75rem]' : 'text-lg sm:text-xl'}`}
+      className={`font-poppins font-black tabular-nums leading-tight ${big ? 'text-xl sm:text-2xl lg:text-[2.75rem]' : 'text-[17px] sm:text-xl'}`}
       style={{ color: STAT_TINTS[accent] || STAT_TINTS.amber }}
     >
       {value}
@@ -264,7 +286,7 @@ function UpNext({ games }) {
               className="aspect-[8/5]"
               frame={cardFrame(g.slug)}
             />
-            <span className="block px-2 py-2 text-[11px] font-medium leading-tight text-ink-2 group-hover/next:text-ink-1 break-words">
+            <span className="block px-1.5 lg:px-1 py-2 text-[11px] lg:text-[10.5px] lg:tracking-tight font-medium leading-tight text-ink-2 group-hover/next:text-ink-1">
               {g.title}
             </span>
           </Link>
@@ -284,7 +306,10 @@ export default function GameShell({
   bestLabel = 'Best',        // 'Time' / 'Best time' or 'You' / 'AI'
   trackBest = true,          // false when a bigger `score` isn't better —
                              // nothing is then saved as a high score
+  newBest,                   // such a game reports a record itself on its end
+                             // screen: { label: 'New best time', was: '1:20' }
   level,                     // optional — hidden if not passed
+  levelLabel = 'Level',      // what that number is: 'Wave', 'Hole', …
   status = 'playing',        // playing | paused | over | won | ready | idle | soon
   onRestart,
   onPause,
@@ -295,7 +320,7 @@ export default function GameShell({
   soundOn = true,
   onSoundToggle,
   controls = [],             // [{ key: 'Space', label: 'Fire' }, …]
-  mobile,                    // ReactNode — usually <TouchDPad />
+  mobile,                    // touch controls — <TouchPad />
   extraStats = null,         // optional additional stat blocks
   overlay = null,            // optional custom overlay (renders above viewport)
   footer = null,             // optional extra footer content
@@ -313,10 +338,12 @@ export default function GameShell({
 }) {
   const resolvedSlug = useResolvedSlug(slug, title)
   const reducedMotion = usePrefersReducedMotion()
+  const touch = useTouchScreen()
+  const hints = touch ? touchHints(controls) : controls
   const wrapRef = useRef(null)
 
   // Auto-persist best. If the caller doesn't pass `best`, we track it
-  // internally so the game-over overlay can still say "New high score".
+  // internally so the end screen can still report a new high score.
   const [internalBest, setInternalBest] = useState(() => readBest(resolvedSlug))
   // Never below the score on screen — many games save their best at game over only.
   const displayBest = trackBest && typeof best === 'number' ? Math.max(best, Number(score) || 0) : best ?? internalBest
@@ -345,23 +372,38 @@ export default function GameShell({
     if (!comingSoon) touchRecent(resolvedSlug)
   }, [resolvedSlug, comingSoon])
 
-  // Capture whether the current game-over screen is a NEW high — sampled
-  // once when status flips to `over` so we don't flicker as best updates.
-  const [isNewHigh, setIsNewHigh] = useState(false)
-  const prevStatus = useRef(status)
+  // A new personal best is measured against the best from before this run: the
+  // best itself rises with the score. The mark comes down while the score is 0.
+  // Clearing a level can end the screen too, so a run reports it once there and
+  // then again when it is really over.
+  const showGameOverOverlay = status === 'over' || status === 'won'
+  const bar = useRef({ from: null, told: false })
+  const beaten = trackBest && showGameOverOverlay && Number(score) > (bar.current.from ?? 0) && !(status === 'won' && bar.current.told)
+  const was = bar.current.from
+  const ownBest = newBest !== undefined
+  const newBestLabel = ownBest ? newBest?.label : beaten ? (bestLabel === 'Best' ? 'New high score' : `New ${bestLabel[0].toLowerCase()}${bestLabel.slice(1)}`) : null
+  const newBestWas = ownBest ? newBest?.was : was ? was.toLocaleString() : null
+  const record = useMemo(() => (newBestLabel ? { label: newBestLabel, was: newBestWas } : null), [newBestLabel, newBestWas])
+  const over = status === 'over'
   useEffect(() => {
-    if (prevStatus.current !== 'over' && status === 'over') {
-      // score has already been folded into best via the effect above.
-      // A "new high" is one where the game-over score EQUALS best AND
-      // best was raised in this game (score > 0).
-      setIsNewHigh(trackBest && score > 0 && score >= displayBest)
-    }
-    if (status !== 'over') setIsNewHigh(false)
-    prevStatus.current = status
-  }, [status, score, displayBest, trackBest])
+    if (!showGameOverOverlay && (bar.current.from === null || !(Number(score) > 0))) bar.current = { from: typeof best === 'number' ? best : internalBest, told: false }
+  }, [showGameOverOverlay, score, best, internalBest])
+  useEffect(() => {
+    if (!beaten || over) return
+    return () => { bar.current.told = true }
+  }, [beaten, over])
+
+  // More than four numbers get two low rows on a phone from the start, and four
+  // do on a very narrow one. Before, the fifth slipped to a second row once the score had grown, and the board
+  // jumped in the middle of a run.
+  const statsRef = useRef(null)
+  useLayoutEffect(() => {
+    const el = statsRef.current, n = el.querySelectorAll('.game-stat, .game-stats-more .flex-col').length
+    if (n > 3) el.dataset.rows = n === 4 ? 'four' : n % 2 ? 'odd' : 'even'
+    else delete el.dataset.rows
+  })
 
   const [rulesOpen, setRulesOpen] = useState(false)
-  const showGameOverOverlay = status === 'over' || status === 'won'
   // A game with its own end screen keeps it. The generic card used to sit on top
   // and block its buttons ("Next level", "Keep going", "Pick another track").
   const ownEnd = ownEndScreen || Boolean(overlay)
@@ -443,14 +485,15 @@ export default function GameShell({
       ref={wrapRef}
       data-theme="dark"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
-      className="min-h-screen bg-bg text-ink-1 flex flex-col"
+      className="game-shell min-h-screen bg-bg text-ink-1 flex flex-col"
     >
       {/* ── Top bar ───────────────────────────────── */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-bg/70 border-b border-line">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-2 sm:gap-3">
+      <header className="sticky top-0 z-40 backdrop-blur-md bg-bg/70 border-b border-line">
+        <div className="max-w-7xl mx-auto px-2 sm:px-6 py-2 sm:py-3 flex items-center gap-2 sm:gap-3">
           <Link
             to="/codex"
-            className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 text-ink-2 hover:text-ink-1 transition-colors text-sm"
+            aria-label="Back to all games"
+            className="inline-flex h-11 w-11 sm:h-auto sm:w-auto shrink-0 items-center justify-center gap-1.5 text-ink-2 hover:text-ink-1 transition-colors text-sm"
           >
             <IconChevron />
             <span className="hidden sm:inline">Codex</span>
@@ -458,10 +501,13 @@ export default function GameShell({
 
           <div className="hidden sm:block h-4 w-px bg-line-strong mx-1" />
 
-          {/* phones: a long name takes two lines, it used to end in "Wh…" */}
-          <h1 title={title} className="min-w-0 font-poppins font-black tracking-tight text-[clamp(0.8rem,4.2vw,1rem)] leading-[1.15] break-words line-clamp-2 min-[400px]:text-xl sm:text-2xl sm:leading-normal sm:line-clamp-1 text-grad">
-            {title}
-          </h1>
+          {/* The whole title at every width: a long one takes a second line. */}
+          <div className="min-w-0">
+            <h1 className="font-poppins font-black tracking-tight text-[17px] max-[359px]:text-[13px] leading-[1.15] sm:text-2xl sm:leading-tight text-grad" style={{ textWrap: 'balance' }}>
+              {title}
+            </h1>
+            <div className="mt-1 flex lg:hidden"><StatusPill status={status} reducedMotion={reducedMotion} plain /></div>
+          </div>
 
           <span className={`hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium border rounded-full px-2.5 py-0.5 ${accent.chip}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${accent.dot}`} />
@@ -519,21 +565,21 @@ export default function GameShell({
       )}
 
       {/* ── Body: rail + viewport ─────────────────── */}
-      <div className="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 gap-5">
+      <div className="flex-1 flex flex-col lg:flex-row max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 lg:py-5 gap-3 lg:gap-5">
         {/* Left rail (desktop) / horizontal HUD strip (mobile) */}
         <aside className="lg:w-60 shrink-0">
-          <div className="glass-surface rounded-2xl px-3 py-3 flex lg:flex-col flex-row flex-wrap items-start lg:items-stretch gap-2 lg:gap-2">
+          <div ref={statsRef} className="game-stats glass-surface rounded-2xl p-1.5 lg:p-3">
             {!comingSoon && <Stat label={scoreLabel} value={scoreStr} big accent="amber" />}
             {!comingSoon && <Stat label={bestLabel} value={bestStr}       accent="rose" />}
-            {typeof level === 'number' && <Stat label="Level" value={level} accent="fuchsia" />}
-            {extraStats}
-            <div className="lg:mt-1 self-center lg:self-start">
+            {level != null && <Stat label={levelLabel} value={level} accent="fuchsia" />}
+            <div className="game-stats-more">{extraStats}</div>
+            <div className="hidden lg:block basis-full mt-1">
               <StatusPill status={status} reducedMotion={reducedMotion} />
             </div>
           </div>
           {hasDifficulty && (
-            <div className="mt-3">
-              <div className="text-[10px] uppercase tracking-widest text-ink-3 font-mono mb-1.5 px-1">
+            <div className="mt-2 lg:mt-3">
+              <div className="hidden lg:block text-[10px] uppercase tracking-widest text-ink-3 font-mono mb-1.5 px-1">
                 Difficulty
               </div>
               <DifficultySelect
@@ -551,6 +597,9 @@ export default function GameShell({
               {subtitle}
             </p>
           )}
+          {showGameOverOverlay && nextPicks.length > 0 && (
+            <div className="hidden lg:block mt-5 px-1"><UpNext games={nextPicks} /></div>
+          )}
         </aside>
 
         {/* Center — the game itself.
@@ -564,6 +613,7 @@ export default function GameShell({
         <main className="relative lg:flex-1 flex flex-col min-w-0">
           <div className="relative flex items-center justify-center">
             <div className="relative w-full rounded-2xl overflow-hidden bg-bg border border-line shadow-elevated">
+              <NewBestContext.Provider value={record}>
               {children}
               {overlay}
 
@@ -582,56 +632,26 @@ export default function GameShell({
                 </div>
               )}
 
-              {/* Game over / won overlay — glass card + replay + next picks */}
               {showGameOverOverlay && !ownEnd && (
-                <div className={`absolute inset-0 z-10 bg-bg/60 backdrop-blur-sm flex overflow-y-auto p-4 ${reducedMotion ? '' : 'transition-opacity duration-200'}`}>
-                  <div className="glass-surface rounded-2xl m-auto w-full max-w-sm px-6 py-6 text-center">
-                    <div className={`font-poppins font-black text-3xl sm:text-4xl mb-3 ${status === 'won' ? '' : 'text-grad'}`}
-                      style={status === 'won' ? { color: 'var(--cat-game)' } : undefined}
-                    >
-                      {status === 'won' ? 'You won!' : 'Game Over'}
-                    </div>
-                    <div className="text-ink-2 mb-2">
-                      {scoreLabel} <span className="font-bold text-ink-1 tabular-nums">{scoreStr}</span>
-                      <span className="text-ink-3 mx-2">·</span>
-                      {bestLabel} <span className="font-bold text-ink-1 tabular-nums">{bestStr}</span>
-                    </div>
-                    {isNewHigh ? (
-                      <div className="text-accent text-sm font-semibold mb-4">
-                        ✨ New high score!
-                      </div>
-                    ) : (
-                      <div className="h-4" />
-                    )}
-                    {onRestart && (
-                      <button
-                        type="button"
-                        onClick={onRestart}
-                        className="inline-flex min-h-[44px] items-center gap-2 px-6 rounded-xl bg-accent hover:bg-accent/90 text-accent-ink font-semibold transition-colors"
-                      >
-                        <IconReload />
-                        Replay
-                      </button>
-                    )}
-
-                    {nextPicks.length > 0 && <div className="mt-6 pt-4 border-t border-line text-left"><UpNext games={nextPicks} /></div>}
-                  </div>
-                </div>
+                <GameOverlay
+                  title={status === 'won' ? 'You won' : 'Game over'}
+                  won={status === 'won'}
+                  stats={[[scoreLabel, scoreStr], [bestLabel, bestStr]]}
+                  action={onRestart && 'Play again'}
+                  onAction={onRestart}
+                />
               )}
+              </NewBestContext.Provider>
             </div>
           </div>
 
-          {showGameOverOverlay && ownEnd && nextPicks.length > 0 && (
-            <div className="mt-4 w-full max-w-sm mx-auto"><UpNext games={nextPicks} /></div>
+          {showGameOverOverlay && nextPicks.length > 0 && (
+            <div className="lg:hidden mt-4 w-full max-w-sm mx-auto"><UpNext games={nextPicks} /></div>
           )}
 
-          {/* Mobile touch controls — always visible below the viewport on
-              <lg screens (never behind hover), above the bottom bar */}
-          {mobile && (
-            <div className="lg:hidden mt-3 flex justify-center">
-              {mobile}
-            </div>
-          )}
+          {/* Touch controls right below the board. They show themselves on
+              touch screens only (TouchPad). */}
+          {!showGameOverOverlay && mobile}
 
           {/* Caller-supplied footer block (e.g. "AI Difficulty" panel).
               Rendered as a normal flow block INSIDE the main column so it
@@ -641,6 +661,15 @@ export default function GameShell({
           {footer && (
             <div className="mt-4">{footer}</div>
           )}
+
+          {/* A phone has room to spare under a wide board. */}
+          {!footer && !showGameOverOverlay && GOAL_BELOW.has(category) && rules?.[0]?.heading === 'Goal' && (
+            <div className="mt-4 rounded-2xl border border-line bg-surface-1/50 p-4 lg:hidden">
+              <h2 className="text-sm font-semibold text-ink-1">Goal</h2>
+              <p className="mt-1 text-sm leading-relaxed text-ink-2">{rules[0].body}</p>
+              <Button className="mt-3 !h-11" onClick={() => setRulesOpen(true)}>All rules</Button>
+            </div>
+          )}
         </main>
       </div>
 
@@ -648,11 +677,11 @@ export default function GameShell({
           Key-cap shortcuts legend on the left, Restart on the right —
           nothing else. Page-specific footer content renders inside
           <main> above. */}
-      <footer className="sticky bottom-0 z-20 backdrop-blur-md bg-bg/70 border-t border-line">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-4 overflow-x-auto">
-          {controls.length > 0 && (
+      <footer className="lg:sticky bottom-0 z-40 backdrop-blur-md bg-bg/70 border-t border-line">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center gap-4">
+          {hints.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">
-              {controls.map((c, i) => (
+              {hints.map((c, i) => (
                 <span key={i} className="inline-flex items-center gap-1.5 text-xs text-ink-2 sm:whitespace-nowrap">
                   <Key>{c.key}</Key>
                   <span>{c.label}</span>

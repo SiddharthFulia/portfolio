@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
@@ -505,14 +506,7 @@ export default function NineMensMorris() {
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
 
   const overlay = state.winner ? (
-    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center pointer-events-none">
-      <div className="text-center">
-        <div className="text-3xl sm:text-5xl font-black mb-2"
-          style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          {state.winner === 'human' ? 'You Win!' : 'AI Wins'}
-        </div>
-      </div>
-    </div>
+    <GameOverlay won={state.winner === 'human'} title={state.winner === 'human' ? 'You win' : 'The AI wins'} stats={[['Your pieces', state.onBoard.human], ['AI pieces', state.onBoard.ai]]} action="New game" onAction={resetGame} />
   ) : null
 
   const boardSize = CELL * 6
@@ -522,22 +516,22 @@ export default function NineMensMorris() {
   const aiOnBoard = state.onBoard.ai
 
   const phaseLabel = state.phase === 'placing'
-    ? `Placing (${state.placed.human + state.placed.ai}/18)`
+    ? 'Placing'
     : state.phase === 'flying'
       ? 'Flying'
       : 'Moving'
 
   const promptText = state.mustRemove
     ? state.mustRemove === AI
-      ? 'Mill! Remove an AI piece (not in a mill).'
-      : 'AI removing your piece…'
+      ? 'A mill. Take an AI piece that is not in a mill.'
+      : 'The AI takes one of your pieces…'
     : aiThinking
-      ? 'AI thinking…'
+      ? 'The AI is thinking…'
       : state.turn === HUMAN
         ? state.phase === 'placing'
-          ? 'Place a piece'
-          : 'Select a piece, then destination'
-        : 'AI turn'
+          ? 'Your move. Place a piece on a free point.'
+          : 'Your move. Pick a piece, then where it goes.'
+        : 'The AI moves.'
 
   const difficultyLabel = depth <= 3 ? 'Easy' : depth <= 5 ? 'Medium' : 'Hard'
 
@@ -550,6 +544,7 @@ export default function NineMensMorris() {
       scoreLabel="Your pieces"
       bestLabel="AI pieces"
       trackBest={false}
+      levelLabel="Look-ahead"
       level={depth}
       status={status}
       soundOn={soundOn}
@@ -567,12 +562,12 @@ export default function NineMensMorris() {
             <span className="text-sm font-bold text-amber-300">{phaseLabel}</span>
           </div>
           <div className="flex flex-col items-start">
-            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Reserve</span>
+            <span className="text-[10px] uppercase tracking-widest text-ink-1/40">To place</span>
             <span className="text-sm font-bold text-fuchsia-300 tabular-nums">{humanRemaining} / {aiRemaining}</span>
           </div>
           <div className="flex flex-col items-start">
             <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Turn</span>
-            <span className="text-sm font-bold text-ink-1">{promptText}</span>
+            <span className="text-sm font-bold text-ink-1">{(state.mustRemove || state.turn) === HUMAN && !aiThinking ? 'You' : 'AI'}</span>
           </div>
         </div>
       }
@@ -586,19 +581,20 @@ export default function NineMensMorris() {
       customSchema={CUSTOM_SCHEMA}
       customValues={customValues}
       onCustomChange={setCustomValues}
-      footer={
+      footer={<>
+        <p role="status" className="text-center text-sm text-ink-1">{promptText}</p>
         <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· depth {depth}</span></p>
+              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· looks {depth} moves ahead</span></p>
             </div>
           </div>
-          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
             Form three in a row along any of the 16 mill lines to remove one opponent piece. Placing → Moving → Flying (once you're down to three pieces). Alpha-beta minimax with mill-aware move ordering, potential-mill counts, and mobility term.
           </p>
         </div>
-      }
+      </>}
     >
       <div
         className="relative w-full flex items-center justify-center py-6 select-none"

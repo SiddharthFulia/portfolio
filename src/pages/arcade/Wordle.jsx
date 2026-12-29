@@ -22,7 +22,10 @@
 //   • Share button generates the emoji grid the classic Wordle way.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Delete } from 'lucide-react'
 import GameShell from '../../components/arcade/GameShell'
+import NewBest from '../../components/arcade/NewBest'
+import { Button } from '../../components/ui'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
 import { ANSWERS, VALID_GUESSES, VALID_GUESS_COUNT } from './wordleWords'
@@ -32,7 +35,7 @@ const RULES = [
   { heading: 'Controls', body: 'Type letters with your keyboard (or tap the on-screen keyboard). Enter submits a completed row. Backspace erases. You cannot submit an incomplete or non-dictionary word.' },
   { heading: 'Feedback tiles', body: 'After each guess, tiles flip to reveal how close you were:\n• Green — right letter, right position.\n• Yellow — right letter, wrong position.\n• Grey — letter is not in the word.\nDuplicates are handled the canonical way — you only get yellow for as many copies of a letter as remain unmatched.' },
   { heading: 'Keyboard aggregation', body: 'The on-screen keyboard colours accumulate across attempts. A letter marked green never downgrades. This lets you cross out or lock in letters at a glance.' },
-  { heading: 'Streaks & sharing', body: 'Your solve streak persists across sessions. A loss OR a "give up" resets it. The share button produces the classic emoji grid you can paste anywhere.' },
+  { heading: 'Streaks & sharing', body: 'Your streak of solved words is kept between visits. A loss or "Give up" resets it. The share button produces the classic emoji grid you can paste anywhere.' },
   { heading: 'Hard mode', body: 'When hard mode is on, every green tile MUST appear in the same position in every subsequent guess, and every yellow letter MUST be included. This bans "spam guessing" for information.' },
   { heading: 'Difficulty', body: 'Easy gives 8 attempts, Medium 6; both accept obscure words. Hard gives only 4, turns on hard mode, and rejects any word not in the answer list. Custom exposes attempts, hard mode, and dictionary strictness.' },
 ]
@@ -175,7 +178,8 @@ export default function Wordle() {
   const [flippingRow, setFlippingRow] = useState(-1)
   const sfxRef = useRef(getSfx())
   const flipTimer = useRef(0)
-  useEffect(() => () => clearTimeout(flipTimer.current), [])
+  const flashTimer = useRef(0)
+  useEffect(() => () => { clearTimeout(flipTimer.current); clearTimeout(flashTimer.current) }, [])
 
   useEffect(() => { sfxRef.current.setEnabled(soundOn) }, [soundOn])
   useEffect(() => {
@@ -188,8 +192,9 @@ export default function Wordle() {
   const showFlash = useCallback((text) => {
     setFlash({ text, id: Date.now() })
     setShake(true)
+    clearTimeout(flashTimer.current)
     setTimeout(() => setShake(false), 500)
-    setTimeout(() => setFlash(null), 1400)
+    flashTimer.current = setTimeout(() => setFlash(null), 1800)
   }, [])
 
   const submit = useCallback(() => {
@@ -312,6 +317,8 @@ export default function Wordle() {
     } catch (_) { /* clipboard blocked */ }
   }
 
+  const over = status === 'won' || status === 'over'
+
   return (
     <GameShell
       title="Wordle"
@@ -322,7 +329,6 @@ export default function Wordle() {
       bestLabel="Best streak"
       restartKey={false}
       ownEndScreen
-      level={hardMode ? 2 : 1}
       status={status === 'won' ? 'won' : status === 'over' ? 'over' : (paused ? 'paused' : 'playing')}
       extraStats={
         <>
@@ -353,33 +359,21 @@ export default function Wordle() {
       customValues={customValues}
       onCustomChange={setCustomValues}
     >
-      <div className="flex flex-col items-center gap-4 sm:gap-6 p-3 sm:p-6">
-        {/* Toggle rail */}
-        <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => setHardMode((v) => !v)}
-            disabled={history.length > 0}
-            aria-pressed={hardMode}
-            title={history.length > 0 ? 'Cannot switch mid-game' : ''}
-            className={`min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-lg font-semibold border transition ${hardMode ? 'bg-rose-500 text-black border-rose-400' : 'bg-white/5 text-ink-1/70 border-line hover:bg-white/10'} disabled:opacity-40 disabled:cursor-not-allowed`}
-          >
-            Hard mode: {hardMode ? 'on' : 'off'}
-          </button>
-          <button
-            type="button"
-            onClick={giveUp}
-            disabled={status !== 'playing' || flippingRow >= 0}
-            className="min-h-[44px] sm:min-h-0 px-3 py-1.5 rounded-lg font-semibold border bg-white/5 text-ink-1/70 border-line hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            Give up
-          </button>
-        </div>
+      <div className="flex flex-col items-center gap-2 px-1 py-2 sm:gap-3 sm:p-5">
+        {/* What a guess was refused for. The line has its own place, so it never
+            covers a button or a letter. */}
+        <p role="status" className="grid h-8 place-items-center text-center text-sm text-ink-2">
+          {flash ? <span key={flash.id} className="wordle-flash rounded-full bg-ink-1 px-4 py-1.5 font-semibold text-bg">{flash.text}</span>
+            : history.length === 0 && status === 'playing' ? `Guess the five-letter word in ${ROWS} tries.` : null}
+        </p>
 
         {/* Board */}
         <div
           className="relative"
           style={{
+            // On a phone the tiles give way so that board and keys fit one screen,
+            // and five of them always fit its width.
+            '--tile': `min(clamp(38px, calc((100svh - 545px) / ${ROWS}), 56px), calc((100vw - 90px) / 5))`,
             animation: shake ? 'wordle-shake 400ms cubic-bezier(.36,.07,.19,.97)' : undefined,
           }}
         >
@@ -410,68 +404,51 @@ export default function Wordle() {
               )
             })}
           </div>
-
-          {flash && (
-            <div
-              key={flash.id}
-              className="absolute left-1/2 -top-8 -translate-x-1/2 whitespace-nowrap"
-              style={{ animation: 'wordle-flash 1.4s ease-out forwards' }}
-            >
-              <div className="px-3 py-1.5 rounded-full bg-white text-black font-semibold text-xs shadow-lg">
-                {flash.text}
-              </div>
-            </div>
-          )}
         </div>
 
-        {/* Result panel */}
-        {(status === 'won' || status === 'over') && (
-          <div className="flex flex-col items-center gap-3 mt-2">
-            <div className="text-2xl font-black bg-gradient-to-r from-amber-300 via-rose-300 to-fuchsia-400 bg-clip-text text-transparent">
-              {status === 'won' ? `Nailed it in ${history.length}` : 'Answer was'}
+        {over ? (
+          <div className="mt-3 flex flex-col items-center gap-3 px-3 text-center">
+            <NewBest row />
+            <div role="status">
+              <h2 className={`font-poppins text-3xl font-black ${status === 'won' ? 'text-grad' : 'text-ink-1'}`}>{status === 'won' ? `Got it in ${history.length}` : answer.toUpperCase()}</h2>
+              <p className="mt-1 text-ink-2">{status === 'won' ? `${streak} in a row` : 'was the word. Your streak starts again.'}</p>
             </div>
-            <div className="text-ink-1/80 font-mono text-lg tracking-widest uppercase">
-              {answer}
-            </div>
-            <pre className="text-xs text-ink-1/70 leading-5 font-mono bg-white/5 border border-line rounded-lg p-3 max-w-full overflow-x-auto">
-{shareText}
-            </pre>
-            <div className="flex gap-2">
-              <button
-                onClick={doShare}
-                className="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black font-semibold text-sm"
-              >
-                {copied ? 'Copied!' : 'Share result'}
-              </button>
-              <button
-                onClick={reset}
-                className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-semibold text-sm"
-              >
-                New word
-              </button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button variant="primary" size="large" className="!min-h-[48px] min-w-[10rem] !font-bold" onClick={reset}>New word</Button>
+              <Button size="large" className="!min-h-[48px]" onClick={doShare}>{copied ? 'Copied' : 'Share result'}</Button>
             </div>
           </div>
-        )}
-
-        {/* On-screen keyboard */}
-        <div className="w-full max-w-md flex flex-col gap-1.5 mt-2">
-          {KEYBOARD_ROWS.map((row, i) => (
-            <div key={i} className="flex gap-1 sm:gap-1.5 justify-center">
-              {row.map((k) => (
-                <Key
-                  key={k}
-                  label={k}
-                  onPress={() => {
-                    if (k === 'ENTER') submit()
-                    else if (k === 'BACK') backspace()
-                    else type(k)
-                  }}
-                  state={kbdState[k]}
-                />
+        ) : (
+          <>
+            {/* The keys touch each other: the gaps between them are drawn inside
+                the buttons, so there is no spot that does nothing. */}
+            <div className="mt-1 flex w-full max-w-lg touch-manipulation flex-col sm:mt-2">
+              {KEYBOARD_ROWS.map((row, i) => (
+                <div key={i} className="flex justify-center">
+                  {row.map((k) => (
+                    <Key
+                      key={k}
+                      label={k}
+                      onPress={() => {
+                        if (k === 'ENTER') submit()
+                        else if (k === 'BACK') backspace()
+                        else type(k)
+                      }}
+                      state={kbdState[k]}
+                    />
+                  ))}
+                </div>
               ))}
             </div>
-          ))}
-        </div>
+
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+              <Button className="!min-h-[44px]" variant={hardMode ? 'tonal' : 'secondary'} onClick={() => setHardMode((v) => !v)} disabled={history.length > 0} aria-pressed={hardMode} title={history.length > 0 ? 'Only before the first guess' : undefined}>
+                Hard mode: {hardMode ? 'on' : 'off'}
+              </Button>
+              <Button className="!min-h-[44px]" onClick={giveUp} disabled={flippingRow >= 0}>Give up</Button>
+            </div>
+          </>
+        )}
       </div>
 
       {confetti && <WordleConfetti onDone={() => setConfetti(false)} />}
@@ -483,12 +460,14 @@ export default function Wordle() {
           30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
           40%, 60%      { transform: translate3d(4px, 0, 0); }
         }
+        .wordle-flash { animation: wordle-flash 1.8s ease-out forwards; }
         @keyframes wordle-flash {
-          0%   { opacity: 0; transform: translate(-50%, 10px); }
-          10%  { opacity: 1; transform: translate(-50%, 0); }
-          80%  { opacity: 1; }
-          100% { opacity: 0; transform: translate(-50%, -6px); }
+          0%   { opacity: 0; transform: translateY(6px); }
+          8%   { opacity: 1; transform: none; }
+          85%  { opacity: 1; }
+          100% { opacity: 0; }
         }
+        @media (prefers-reduced-motion: reduce) { .wordle-flash { animation: none; } }
         @keyframes wordle-pop {
           0%   { transform: scale(.85); }
           40%  { transform: scale(1.08); }
@@ -509,14 +488,12 @@ const MARK_WORDS = { g: 'right spot', y: 'wrong spot', x: 'not in the word' }
 
 function Tile({ letter, mark, flipping, delay, typing }) {
   const { bg, ink } = MARK_COLORS[mark] || { bg: 'transparent', ink: '#fff' }
-  // five tiles and their gaps always fit the card, down to a 320px phone
-  const size = 'min(56px, calc((100vw - 90px) / 5))'
   return (
     <div
       role="img"
       aria-label={letter ? `${letter}${mark ? `, ${MARK_WORDS[mark]}` : ''}` : 'empty'}
       style={{
-        width: size, height: size,
+        width: 'var(--tile)', height: 'var(--tile)',
         perspective: 600,
       }}
     >
@@ -538,7 +515,7 @@ function Tile({ letter, mark, flipping, delay, typing }) {
             border: `2px solid ${letter ? '#6b7280' : '#374151'}`,
             borderRadius: 4,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 30, fontWeight: 800, color: '#fff', textTransform: 'uppercase',
+            fontSize: 'calc(var(--tile) * 0.53)', fontWeight: 800, color: '#fff', textTransform: 'uppercase',
             backfaceVisibility: 'hidden',
             animation: typing ? 'wordle-pop 140ms ease-out' : undefined,
           }}
@@ -554,7 +531,7 @@ function Tile({ letter, mark, flipping, delay, typing }) {
             border: `2px solid ${bg}`,
             borderRadius: 4,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: 30, fontWeight: 800, color: ink, textTransform: 'uppercase',
+            fontSize: 'calc(var(--tile) * 0.53)', fontWeight: 800, color: ink, textTransform: 'uppercase',
             transform: 'rotateX(180deg)',
             backfaceVisibility: 'hidden',
             boxShadow: mark ? `0 4px 12px -6px ${bg}` : undefined,
@@ -576,21 +553,15 @@ function Key({ label, onPress, state }) {
       type="button"
       aria-label={label === 'BACK' ? 'Delete letter' : label === 'ENTER' ? 'Enter' : `${label}${state ? `, ${MARK_WORDS[state]}` : ''}`}
       onClick={onPress}
-      className={`rounded-md font-bold select-none active:scale-95 transition-transform ${wide ? 'text-[0.625rem]' : 'text-xs'} sm:text-sm`}
-      style={{
-        background: bg,
-        color: fg,
-        height: '3rem',
-        minWidth: 0,
-        padding: 0,
-        flex: wide ? '1.8 1 0' : '1 1 0',
-        maxWidth: wide ? '5rem' : '2.75rem',
-        textTransform: label.length === 1 ? 'uppercase' : 'none',
-        border: '1px solid rgba(255,255,255,0.06)',
-        boxShadow: 'inset 0 -2px 0 rgba(0,0,0,0.25)',
-      }}
+      className="group/key min-w-0 select-none p-[2px] pb-1.5 sm:p-[3px] sm:pb-1.5"
+      style={{ flex: wide ? '1.55 1 0' : '1 1 0', maxWidth: wide ? 84 : 52 }}
     >
-      {label === 'BACK' ? '⌫' : label}
+      <span
+        className={`flex h-[52px] items-center justify-center rounded-md font-bold transition-transform group-active/key:scale-95 motion-reduce:transition-none ${wide ? 'text-xs' : 'text-lg uppercase sm:text-base'}`}
+        style={{ background: bg, color: fg, border: '1px solid rgba(255,255,255,0.06)', boxShadow: 'inset 0 -2px 0 rgba(0,0,0,0.25)' }}
+      >
+        {label === 'BACK' ? <Delete size={20} aria-hidden="true" /> : label === 'ENTER' ? 'Enter' : label}
+      </span>
     </button>
   )
 }
