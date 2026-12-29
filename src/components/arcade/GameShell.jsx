@@ -202,7 +202,7 @@ const Stat = ({ label, value, big = false, accent = 'amber' }) => (
 // Styled keyboard key-cap — the bottom inset shadow sells the physical
 // key look. Used in the controls legend + overlay hints.
 const Key = ({ children }) => (
-  <kbd className="inline-flex min-w-[1.75rem] items-center justify-center rounded-md border border-line-strong bg-surface-2 px-1.5 py-1 font-mono text-[10px] leading-none text-ink-1 shadow-[inset_0_-2px_0_0_var(--line-strong)]">
+  <kbd className="inline-flex shrink-0 min-w-[1.75rem] items-center justify-center rounded-md border border-line-strong bg-surface-2 px-1.5 py-1 font-mono text-[10px] leading-none text-ink-1 shadow-[inset_0_-2px_0_0_var(--line-strong)]">
     {children}
   </kbd>
 )
