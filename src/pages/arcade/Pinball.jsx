@@ -24,6 +24,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import StartHint from '../../components/arcade/StartHint'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -578,6 +579,7 @@ export default function Pinball() {
         ref={canvasRef}
         style={{ ...fitBoard(W, H), touchAction: 'none' }}
       />
+      {status === 'ready' && <StartHint tap="Hold, then let go to launch" keys="Hold Space, then let go to launch" />}
     </GameShell>
   )
 }
