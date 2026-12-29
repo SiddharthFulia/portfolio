@@ -273,11 +273,11 @@ export const projects = [
     },
     {
         name: 'groq-llm-router',
-        description: 'Drop-in router across Groq models (8B-instant, 70B-versatile, 120B). Latency-aware fallback, token budgeting, and streaming SSE.',
+        description: 'Drop-in router across Groq models (8B-instant, 70B-versatile, 120B). Picks by type of work, falls back on a 429, and streams over SSE.',
         link: 'https://github.com/SiddharthFulia/groq-llm-router',
         linkLabel: 'GitHub',
         tag: 'AI · OSS',
-        stack: ['Groq', 'SSE streaming', 'Token budget'],
+        stack: ['Groq', 'SSE streaming', '429 fallback'],
     },
     {
         name: 'rag-cinematic',
