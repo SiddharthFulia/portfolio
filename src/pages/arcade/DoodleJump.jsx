@@ -11,14 +11,18 @@
 // World is procedurally seeded (mulberry32) with progressive difficulty:
 // platforms sparser and higher gaps as height climbs. Best score
 // (max height in metres) stored under `arcade.doodle.best`.
+//
+// The sky fills the whole stage. Platforms and doodle stay in the 400 units
+// of the world, where leaving on one side brings you back on the other.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
-import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
+import { drawCloud, pick, wrap } from '../../components/arcade/scenery'
 import { getSfx } from '../../components/arcade/sfx'
+import stageCanvas, { fillStage, shadeSides } from '../../components/arcade/stageCanvas'
 
 const BEST_KEY = 'arcade.doodle.best'
 
@@ -174,14 +178,8 @@ export default function DoodleJump() {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect()
-      canvas.width = Math.round(rect.width * dpr)
-      canvas.height = Math.round(rect.height * dpr)
-    }
-    resize()
-    const ro = new ResizeObserver(resize); ro.observe(canvas)
+    const paint = () => { if (stateRef.current) draw(ctx, view, stateRef.current, reducedRef.current) }
+    const view = stageCanvas(canvas, LOGICAL_W, LOGICAL_H, { redraw: paint })
     let last = performance.now()
 
     const step = (t) => {
@@ -189,11 +187,11 @@ export default function DoodleJump() {
       const s = stateRef.current
       if (!s) { rafRef.current = requestAnimationFrame(step); return }
       if (status === 'playing') update(s, dt)
-      draw(ctx, canvas, s, status, reducedRef.current)
+      paint()
       rafRef.current = requestAnimationFrame(step)
     }
     rafRef.current = requestAnimationFrame(step)
-    return () => { cancelAnimationFrame(rafRef.current); ro.disconnect() }
+    return () => { cancelAnimationFrame(rafRef.current); view.stop() }
   }, [status])
 
   const update = useCallback((s, dt) => {
@@ -376,10 +374,7 @@ export default function DoodleJump() {
         { key: 'R', label: 'Restart' },
       ]}
     >
-      <canvas
-        ref={canvasRef}
-        style={{ ...fitBoard(2, 3), touchAction: 'none' }}
-      />
+      <canvas ref={canvasRef} style={fillStage} />
       {status === 'ready' && <StartHint title="Up and up" text="Springs throw you higher, clouds vanish. Land on monsters to beat them." tap="Tap left or right to start" keys="Press ← or → to start" />}
     </GameShell>
   )
@@ -398,27 +393,18 @@ function makePlatform(rand, y, score) {
   return { x, y, type, dx, alive: true, hit: false }
 }
 
-function draw(ctx, canvas, s, status, reduced) {
-  const W = canvas.width, H = canvas.height
-  const sx = W / LOGICAL_W, sy = H / LOGICAL_H
-  ctx.save(); ctx.scale(sx, sy)
+function draw(ctx, view, s, reduced) {
+  ctx.save()
   const amp = reduced ? 0 : Math.min(8, s.shake * 2)
   const ox = amp * (Math.random() * 2 - 1), oy = amp * (Math.random() * 2 - 1)
   ctx.translate(ox, oy)
+  drawSky(ctx, view, s.camY, Math.min(1, s.maxHeight / 6000))
+  shadeSides(ctx, view, LOGICAL_W)
 
-  const height = Math.min(1, s.maxHeight / 6000)
-  const grd = ctx.createLinearGradient(0, 0, 0, LOGICAL_H)
-  grd.addColorStop(0, lerpColor('#a7d8ff', '#312e81', height))
-  grd.addColorStop(1, lerpColor('#e0f2ff', '#0f172a', height))
-  ctx.fillStyle = grd
-  ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H)
-
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'
-  ctx.lineWidth = 1
-  for (let y = 0; y < LOGICAL_H; y += 24) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LOGICAL_W, y); ctx.stroke()
-  }
-
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, view.top - 10, LOGICAL_W, view.h + 20)
+  ctx.clip()
   for (const p of s.platforms) { if (p.alive) drawPlatform(ctx, p) }
   for (const m of s.monsters) if (m.alive) drawMonster(ctx, m)
   for (const pu of s.pickups) if (pu.alive) drawPickup(ctx, pu)
@@ -431,6 +417,7 @@ function draw(ctx, canvas, s, status, reduced) {
   ctx.globalAlpha = 1
 
   drawDoodle(ctx, s.doodle)
+  ctx.restore()
   if (s.splat) {
     for (const q of s.splat) {
       q.t += 0.016; q.x += q.vx * 0.016; q.y += q.vy * 0.016; q.vy += 200 * 0.016
@@ -441,46 +428,91 @@ function draw(ctx, canvas, s, status, reduced) {
     }
     ctx.globalAlpha = 1
   }
-
-  ctx.font = 'bold 18px system-ui, sans-serif'
-  ctx.fillStyle = 'rgba(255,255,255,0.85)'
-  ctx.strokeStyle = 'rgba(0,0,0,0.35)'
-  ctx.lineWidth = 3
-  ctx.textAlign = 'left'
-  ctx.strokeText(`${s.score}`, 12, 26)
-  ctx.fillText(`${s.score}`, 12, 26)
   ctx.restore()
 }
 
-function drawPlatform(ctx, p) {
-  const y = p.y, x = p.x
-  const colors = {
-    static:    { top: '#22c55e', bot: '#166534', rim: '#052e16' },
-    moving:    { top: '#38bdf8', bot: '#0369a1', rim: '#082f49' },
-    breakable: { top: '#94a3b8', bot: '#475569', rim: '#0f172a' },
-    spring:    { top: '#fbbf24', bot: '#b45309', rim: '#3f1d0a' },
-    cloud:     { top: '#ffffff', bot: '#e5e7eb', rim: '#94a3b8' },
-  }[p.type] || { top: '#22c55e', bot: '#166534', rim: '#052e16' }
-
-  const grd = ctx.createLinearGradient(0, y, 0, y + PLAT_H)
-  grd.addColorStop(0, colors.top); grd.addColorStop(1, colors.bot)
+// From a morning over the hills up into the night: `high` goes from 0 to 1.
+function drawSky(ctx, view, camY, high) {
+  const grd = ctx.createLinearGradient(0, view.top, 0, view.bottom)
+  grd.addColorStop(0, lerpColor('#6bb8f5', '#1e1b4b', high))
+  grd.addColorStop(1, lerpColor('#e4f4ff', '#312e81', high))
   ctx.fillStyle = grd
-  roundRect(ctx, x, y, PLAT_W, PLAT_H, 6)
-  ctx.fill()
-  ctx.strokeStyle = colors.rim
-  ctx.lineWidth = 2
-  ctx.stroke()
+  ctx.fillRect(view.left - 10, view.top - 10, view.w + 20, view.h + 20)
 
-  if (p.type === 'spring') {
-    ctx.fillStyle = '#f59e0b'
-    ctx.fillRect(x + PLAT_W / 2 - 8, y - 6, 16, 6)
-    ctx.strokeRect(x + PLAT_W / 2 - 8, y - 6, 16, 6)
+  if (high > 0.15) {
+    ctx.globalAlpha = Math.min(1, (high - 0.15) * 2)
+    ctx.fillStyle = '#ffffff'
+    for (let i = 0; i < 90; i++) {
+      const size = 0.8 + pick(i + 300) * 1.8
+      ctx.fillRect(view.left + pick(i) * view.w, view.top + wrap(pick(i + 90) * view.h + camY * 0.06, view.h), size, size)
+    }
   }
-  if (p.type === 'moving') {
-    ctx.strokeStyle = 'rgba(255,255,255,0.4)'
+  const span = view.h + 160, count = Math.round((view.w * span) / 42000)
+  ctx.globalAlpha = 0.9 - high * 0.7
+  for (let i = 0; i < count; i++) {
+    const w = 46 + pick(i + 40) * 54
+    drawCloud(ctx, view.left - 40 + pick(i + 60) * (view.w + 40), view.top - 80 + wrap((i / count) * span + camY * (0.18 + pick(i) * 0.14), span), w, '#ffffff', '#d5e9fa')
+  }
+  ctx.globalAlpha = 1
+
+  // the hills you leave behind
+  for (const [colour, wide, tall, pace] of [['#9fd8b4', 230, 150, 0.16], ['#5fbf83', 170, 84, 0.3]]) {
+    const base = LOGICAL_H + 24 + camY * pace
+    if (base - tall * 1.4 > view.bottom) continue
+    ctx.fillStyle = colour
+    for (let i = Math.floor(view.left / wide) - 1; i * wide < view.right; i++) {
+      const h = tall * (0.8 + pick(i + tall) * 0.6)
+      ctx.beginPath()
+      ctx.moveTo((i - 0.25) * wide, base)
+      ctx.quadraticCurveTo((i + 0.5) * wide, base - h * 2, (i + 1.25) * wide, base)
+      ctx.fill()
+    }
+    ctx.fillRect(view.left - 10, base - 1, view.w + 20, Math.max(0, view.bottom - base + 11))
+  }
+}
+
+const PLATFORM = {
+  static:    { top: '#4ade80', bot: '#15803d', rim: '#14532d' },
+  moving:    { top: '#7dd3fc', bot: '#0369a1', rim: '#0c4a6e' },
+  breakable: { top: '#cbd5e1', bot: '#64748b', rim: '#334155' },
+  spring:    { top: '#fcd34d', bot: '#d97706', rim: '#78350f' },
+  cloud:     { top: '#ffffff', bot: '#cfe3f5', rim: '#8fb0cc' },
+}
+function drawPlatform(ctx, p) {
+  const { x, y, type } = p
+  const c = PLATFORM[type]
+  if (type === 'spring') {
+    ctx.strokeStyle = '#e2e8f0'
+    ctx.lineWidth = 2.5
     ctx.beginPath()
-    ctx.moveTo(x + 12, y + PLAT_H / 2)
-    ctx.lineTo(x + PLAT_W - 12, y + PLAT_H / 2)
+    for (let i = 0; i < 4; i++) { ctx.moveTo(x + PLAT_W / 2 - 8, y - 2 - i * 3); ctx.lineTo(x + PLAT_W / 2 + 8, y - 4 - i * 3) }
+    ctx.stroke()
+    ctx.fillStyle = '#ef4444'
+    ctx.beginPath(); ctx.roundRect(x + PLAT_W / 2 - 12, y - 17, 24, 5, 2.5); ctx.fill()
+  }
+  const grd = ctx.createLinearGradient(0, y, 0, y + PLAT_H)
+  grd.addColorStop(0, c.top); grd.addColorStop(1, c.bot)
+  ctx.fillStyle = grd
+  ctx.strokeStyle = c.rim
+  ctx.lineWidth = 2
+  ctx.beginPath(); ctx.roundRect(x, y, PLAT_W, PLAT_H, 7); ctx.fill(); ctx.stroke()
+  ctx.fillStyle = 'rgba(255,255,255,0.45)'
+  ctx.beginPath(); ctx.roundRect(x + 5, y + 2.5, PLAT_W - 10, 2.5, 1.5); ctx.fill()
+
+  if (type === 'moving') { // arrows: this one goes left and right
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'
+    ctx.beginPath()
+    for (const [at, dir] of [[14, -1], [PLAT_W - 14, 1]]) {
+      ctx.moveTo(x + at - dir * 3, y + 6); ctx.lineTo(x + at + dir, y + 9); ctx.lineTo(x + at - dir * 3, y + 12)
+    }
+    ctx.stroke()
+  }
+  if (type === 'breakable') { // cracks
+    ctx.strokeStyle = '#334155'
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.moveTo(x + 20, y); ctx.lineTo(x + 25, y + 6); ctx.lineTo(x + 21, y + 9); ctx.lineTo(x + 26, y + PLAT_H)
+    ctx.moveTo(x + 46, y); ctx.lineTo(x + 41, y + 5); ctx.lineTo(x + 47, y + 10); ctx.lineTo(x + 43, y + PLAT_H)
     ctx.stroke()
   }
 }
@@ -536,7 +568,7 @@ function drawPickup(ctx, pu) {
 
 function drawDoodle(ctx, d) {
   ctx.save()
-  ctx.translate(d.x, d.y)
+  ctx.translate(d.x, d.y - 8) // d.y is where it bounces, near the feet
   ctx.scale(d.dir, 1)
   const sq = d.squash
   ctx.scale(sq, 2 - sq)
