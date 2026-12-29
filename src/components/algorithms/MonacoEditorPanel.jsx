@@ -15,7 +15,6 @@
 import Editor from '@monaco-editor/react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { registerAlgoThemes } from './monacoThemes'
-import '../../styles/video-studio.css'
 
 // Sensible cross-language editor defaults tuned for algorithm reading:
 //   - 13px font, JetBrains Mono if present (falls back to Menlo/Consolas)
