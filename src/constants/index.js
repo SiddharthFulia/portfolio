@@ -436,11 +436,11 @@ export const projects = [
     },
     {
         name: 'gsap-chapter-reel',
-        description: 'Chapter-based scroll storytelling component. Snap-to-section, progress dots, and GSAP ScrollTrigger orchestration.',
+        description: 'Chapter-based scroll storytelling for React. GSAP ScrollTrigger pins each chapter, brings in its text, and drifts a glow behind it.',
         link: 'https://github.com/SiddharthFulia/gsap-chapter-reel',
         linkLabel: 'GitHub',
         tag: 'Frontend · OSS',
-        stack: ['ScrollTrigger', 'Snap sections'],
+        stack: ['ScrollTrigger', 'Pinned chapters'],
     },
 ];
 
