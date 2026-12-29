@@ -186,6 +186,14 @@
 .drum::before { left: 0; background: radial-gradient(100% 50% at 0 50%, rgb(var(--bg-c) / var(--shade)), transparent); }
 .drum::after { right: 0; background: radial-gradient(100% 50% at 100% 50%, rgb(var(--bg-c) / var(--shade)), transparent); }
 
+/* The hint's hand holds the rim by its lower edge. Its arrows wait below the
+   marks, and show only while it stands still. */
+.mw-hint { position: absolute; z-index: 2; left: 0; right: 0; bottom: -20px; display: flex; justify-content: center; pointer-events: none; }
+.mw-hint .gh { --gh-hue: var(--hue); --travel: 104px; --hand: 36px; gap: 0; }
+.mw-hint .gh-drag-x { width: 88px; }
+.mw-hint .gh-head { transition: opacity 200ms; }
+.mw-hint [data-now] .gh-head { opacity: 0; }
+
 /* ── The names turn with the drum ── */
 .mw-names { position: relative; column-gap: var(--gap); height: calc(var(--name) * 1.16); margin-top: clamp(2px, 1svh, 12px); }
 .mw-name {

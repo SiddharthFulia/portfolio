@@ -42,6 +42,7 @@ export function createDrum({ stage, ring, slots, start = 0, rollIn = 1.6, onFron
   let drag = null;
   let press = 0;       // 0..1, the drum gives way a little under the hand
   let lean = 0;        // extra turn from page scrolling, always falls back to 0
+  let tug = 0;         // extra turn while the hint shows what a drag does
   let stepPx = 1;
   let cardW = 1;
   let reach = HIDDEN;
@@ -70,6 +71,7 @@ export function createDrum({ stage, ring, slots, start = 0, rollIn = 1.6, onFron
   const arrived = () => !spring || (Math.abs(pos - spring.to) < 0.012 && Math.abs(speed()) < 0.06);
 
   function springTo(to, v0, w) {
+    keepTug();
     const a = pos - to;
     spring = { to, a, b: v0 + w * a, w, t0: performance.now() };
     wake();
@@ -100,7 +102,7 @@ export function createDrum({ stage, ring, slots, start = 0, rollIn = 1.6, onFron
   }
 
   function render() {
-    const at = pos + lean;
+    const at = pos + lean + tug;
     ring.style.transform =
       `translateZ(${(-cardW * (1 / RAD + press * 0.07)).toFixed(2)}px) rotateY(${(-at * STEP_DEG).toFixed(3)}deg)`;
     for (let i = 0; i < n; i++) {
@@ -156,6 +158,15 @@ export function createDrum({ stage, ring, slots, start = 0, rollIn = 1.6, onFron
     if (busy) wake();
   }
 
+  // The hint's hand on the rim, in pixels. Only while nothing else moves the drum.
+  function pull(px) {
+    if (drag || wheelTimer || !arrived()) return;
+    tug = -px / stepPx;
+    wake();
+  }
+  // A real move starts from where the hint has pulled the drum to.
+  function keepTug() { pos += tug; tug = 0; }
+
   function wake() {
     if (raf || !onScreen) return;
     if (performance.now() - last > 100) { last = performance.now(); lastScroll = window.scrollY; }
@@ -165,6 +176,7 @@ export function createDrum({ stage, ring, slots, start = 0, rollIn = 1.6, onFron
   /* ── Pointer ── */
   function onDown(e) {
     if (e.button !== 0 || !e.isPrimary) return;
+    if (tug) springTo(Math.round(pos + tug), 0, 6);
     const caught = Math.abs(speed()) > 0.6;
     pressTarget = target();
     swallowClick = caught;
@@ -218,6 +230,7 @@ export function createDrum({ stage, ring, slots, start = 0, rollIn = 1.6, onFron
   // Sideways swipes on a trackpad. Vertical wheel stays with the page.
   function onWheel(e) {
     if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+    keepTug();
     if (!wheelTimer) wheelHome = target();
     spring = null;
     pos += clamp(e.deltaX, -160, 160) / stepPx;
@@ -275,7 +288,7 @@ export function createDrum({ stage, ring, slots, start = 0, rollIn = 1.6, onFron
       cancelAnimationFrame(raf);
       raf = 0;
       if (spring) { pos = spring.to; spring = null; }
-      lean = 0;
+      lean = tug = 0;
       if (started) render();
     }
   }, { threshold: [0, 0.5] });
@@ -302,6 +315,7 @@ export function createDrum({ stage, ring, slots, start = 0, rollIn = 1.6, onFron
   return {
     current: () => (started || spring ? mod(target(), n) : start),
     step: (d) => mod(go(mod(target() + d, n)), n),
+    pull,
     destroy() {
       cancelAnimationFrame(raf);
       clearTimeout(wheelTimer);

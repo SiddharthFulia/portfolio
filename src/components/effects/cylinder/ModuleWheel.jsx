@@ -8,6 +8,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../ui';
+import GestureHint from '../../ui/GestureHint';
 import { CARD_DEG, createDrum } from './drum';
 import { playMoment } from './moments';
 import './drum.css';
@@ -16,6 +17,7 @@ const STRIPS = 8;
 const strips = Array.from({ length: STRIPS }, (_, j) => j);
 const OVERLAP = 1; // px each strip adds on both sides, which closes the seams
 const FOCUS = { pokedex: -0.11, launches: 0.75, dogs: 0.62, countries: 0, quotes: 0 }; // what a narrow card shows: 0 left, 1 right
+const TUG = 104; // px the hint pulls the rim; its hand travels as far (--travel)
 const picture = (id) => `/cards/explore/${id}-800.webp`;
 // "T-minus" stays on one line.
 const whole = (text) => text.split(/(\S+-\S+)/).map((w, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{w}</span> : w));
@@ -156,6 +158,15 @@ export default function ModuleWheel({ modules, title, switcher }) {
     setPlaying(rest);
   };
 
+  // The hint takes the rim and pulls; the arrow keys follow.
+  const pushed = useRef(0);
+  const hint = useCallback((step, x) => {
+    drum.current?.pull(x * TUG);
+    const d = step === 'keys' && Math.abs(x) > 0.05 ? -Math.sign(x) : 0;
+    if (d && d !== pushed.current) press(d);
+    pushed.current = d;
+  }, [press]);
+
   const [back, next] = useMemo(() => [[-1, 'Previous module'], [1, 'Next module']].map(([d, label]) => (
     <Button key={d} data-d={d} className="mw-key" aria-label={label} icon={<Cap d={d} />} onClick={() => { say(drum.current.step(d)); press(d); }} />
   )), [press, say]);
@@ -177,6 +188,19 @@ export default function ModuleWheel({ modules, title, switcher }) {
               <Card key={m.id} module={m} index={i} isFront={i === front} playing={i === playing} loaded={near(i)} onDone={done} />
             ))}
           </ul>
+          <div className="mw-hint">
+            <GestureHint
+              id="explore-wheel"
+              of={stage}
+              bare
+              caps={false}
+              steps={['drag-x', 'keys']}
+              say="Drag to spin the wheel, or use the left and right arrow keys. Enter opens the module in front."
+              sayTouch="Swipe sideways to spin the wheel. Tap the module in front to open it."
+              ready={ready}
+              act={hint}
+            />
+          </div>
         </div>
         <div ref={names} aria-hidden="true" className="mw-names">
           {modules.map((m, i) => (
