@@ -13,7 +13,7 @@
 //
 // The tails of g, p and y hang out of a tight line. The mask reaches past its
 // box for them, and so does each word, since a gradient only paints inside its
-// own box. The negative margins keep the layout as if none of it were there.
+// own box. Lines are balanced, so no word of an accent stands alone. The negative margins keep the layout as if none of it were there.
 import { useLayoutEffect, useRef } from "react";
 import { onScreen, play } from "./play";
 
@@ -48,7 +48,7 @@ export default function SplitHeading({ text, children, as = "h1", className = ""
   );
 
   return (
-    <Tag className={className} aria-label={source.replaceAll("*", "")}>
+    <Tag className={`[text-wrap:balance] ${className}`} aria-label={source.replaceAll("*", "")}>
       <span ref={ref} aria-hidden className="inline">
         {words.map(({ word, accent }, i) => (
           <span key={i} className="inline-block align-bottom [clip-path:inset(-0.1em_-0.14em_-0.2em)]">
