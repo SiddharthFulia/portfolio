@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { useCellSize } from '../../components/arcade/useCellSize'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
@@ -372,15 +373,7 @@ export default function Reversi() {
   }, [humanMoves, aiThinking, gameOver, turn])
 
   const overlay = gameOver ? (
-    <div className="absolute inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center pointer-events-none">
-      <div className="text-center">
-        <div className="text-3xl sm:text-5xl font-black mb-2"
-          style={{ backgroundImage: 'linear-gradient(90deg,#fbbf24,#f43f5e,#e879f9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-          {black > white ? 'You Win!' : black < white ? 'AI Wins' : 'Draw'}
-        </div>
-        <div className="text-ink-1/70 text-sm">Black {black} — White {white}</div>
-      </div>
-    </div>
+    <GameOverlay won={black > white} title={black > white ? 'You win' : black < white ? 'The AI wins' : 'A draw'} stats={[['You (black)', black], ['AI (white)', white]]} action="New game" onAction={resetGame} />
   ) : null
 
   const difficultyLabel = depth <= 3 ? 'Easy' : depth <= 6 ? 'Medium' : 'Hard'
