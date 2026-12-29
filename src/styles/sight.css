@@ -128,3 +128,12 @@
 .sight-card-button:hover img, .sight-card-button[aria-pressed="true"] img { scale: 1.05; }
 .sight-done { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--cat-game); color: #06130d; font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .sight-card-button.sid-btn, .sight-shot img { transition: none; } }
+
+/* ── Sentinel ──────────────────────────────────────────────────────── */
+/* A name or a thing that was found */
+.film-tag { padding: 6px 12px; border-radius: 10px; font-size: 15px; font-weight: 600; background: color-mix(in srgb, var(--h) 18%, transparent); }
+/* over the page, so nothing under it moves */
+.film-alert { position: fixed; left: 50%; top: 92px; z-index: 40; translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 16px; padding: 16px 22px; border-radius: 20px; background: #b91c1c; color: #fff; box-shadow: 0 18px 40px -18px rgb(185 28 28 / 0.8); }
+.film-alert .anticon { font-size: 28px; }
+.film-alert b { display: block; font-size: 18px; }
+.film-alert span { font-size: 15px; font-variant-numeric: tabular-nums; }

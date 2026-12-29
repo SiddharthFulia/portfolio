@@ -1,16 +1,18 @@
-// Live-updating stats strip under both the Upload and Live tabs:
-// big people count + 60-sample sparkline, recognised-face chips, a
-// sticky fire/smoke banner (only while an alert is <5s fresh), the
-// alert timeline and a telemetry row. Pure render — all state comes
-// from useSentinelFeed at page level.
+// The numbers under both the Upload and the Live tab while a session runs:
+// people in the picture with the last 60 answers as a curve, how far the job
+// is, who and what was found, alerts (with a banner that stays only while an
+// alert is under 5 s old) and the worker's own log. Pure render: all state
+// comes from useSentinelFeed at page level. `done` leaves the progress out.
 
 import { useEffect, useRef, useState } from 'react'
-import { AreaChart, Area, ResponsiveContainer, YAxis } from 'recharts'
-import { TeamOutlined, FireOutlined, DashboardOutlined, SmileOutlined, AimOutlined } from '@ant-design/icons'
-import { fmtPts } from './constants'
+import { FireOutlined, CloudOutlined } from '@ant-design/icons'
+import { fmtPts, PRESETS } from './constants'
+import { Panel } from '../vision/Stage'
 import { Arrive, Fill, Roll } from '../redesign/motion'
 
 const ALERT_FRESH_MS = 5000
+const ALERT_NAME = { fire: 'Fire', smoke: 'Smoke' }
+const presetName = (id) => PRESETS.find((p) => p.id === id)?.label || id
 
 function fmtS(s) {
   if (!s && s !== 0) return '—'
@@ -20,7 +22,22 @@ function fmtS(s) {
   return m > 0 ? `${m}m ${String(r).padStart(2, '0')}s` : `${r}s`
 }
 
-export default function LiveStats({ feed, chosenPreset }) {
+const Title = ({ children }) => <h3 className='text-[18px] font-bold tracking-tight'>{children}</h3>
+
+/** The count over the last answers; the newest is at the right edge. */
+function Curve({ series }) {
+  if (series.length < 2) return <p className='flex h-full items-end text-[15px] text-ink-2'>The curve starts with the next answer.</p>
+  const most = Math.max(1, ...series.map((s) => s.count))
+  const line = series.map((s, i) => `${(i / (series.length - 1)) * 1000},${96 - (s.count / most) * 84}`).join(' L')
+  return (
+    <svg viewBox='0 0 1000 100' preserveAspectRatio='none' className='h-full w-full' role='img' aria-label={`People over the last ${series.length} answers, at most ${most}`}>
+      <path d={`M0,100 L${line} L1000,100 Z`} fill='var(--accent)' fillOpacity='.2' />
+      <path d={`M${line}`} fill='none' stroke='var(--accent)' strokeWidth='2.5' strokeLinejoin='round' vectorEffect='non-scaling-stroke' />
+    </svg>
+  )
+}
+
+export default function LiveStats({ feed, chosenPreset, done = false }) {
   const { last, series, names, alerts, lastAlertAt, progress, logs } = feed
   const logBox = useRef(null)
   useEffect(() => {
@@ -28,7 +45,7 @@ export default function LiveStats({ feed, chosenPreset }) {
     if (logBox.current) logBox.current.scrollTop = logBox.current.scrollHeight
   }, [logs])
 
-  // The banner expires on a clock, not on an event — tick while fresh so
+  // The banner expires on a clock, not on an event: tick while fresh so
   // it disappears 5s after the last alert even if no new events arrive.
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
@@ -41,9 +58,9 @@ export default function LiveStats({ feed, chosenPreset }) {
   if (!last && !alerts.length && !progress && !logs?.length) return null
 
   const count = last?.people?.count ?? 0
-  const runningPreset = last?.preset
+  const running = last?.preset
 
-  // Current custom detections grouped by label ("drone ×2") — custom only
+  // Current custom detections grouped by label ("drone ×2"). Custom only
   // runs every 2nd analysed frame, so this reflects the latest event.
   const customGroups = []
   if (last?.custom?.length) {
@@ -55,205 +72,100 @@ export default function LiveStats({ feed, chosenPreset }) {
     for (const [label, n] of byLabel) customGroups.push({ label, n })
   }
 
+  const facts = [
+    progress && ['Running for', fmtS(progress.elapsedS)],
+    progress && ['Time left', typeof progress.etaS === 'number' ? fmtS(progress.etaS) : '—'],
+    progress && ['Most people at once', <Roll key='p' quiet value={progress.peakPeople} />],
+    progress && ['Pictures read', `${progress.framesAnalyzed}${progress.framesDropped > 0 ? `, ${progress.framesDropped} skipped` : ''}`],
+    last && ['Speed', `${Number(last.fps || 0).toFixed(1)} a second, ${last.latencyMs ?? '—'} ms behind`],
+    last?.gpu && ['Graphics card', `${last.gpu.util}% busy, ${last.gpu.temp}°C`],
+    last && ['Looking closely', chosenPreset === 'auto' && running && running !== 'auto' ? `Auto, now ${presetName(running)}` : presetName(running || chosenPreset)],
+  ].filter(Boolean)
+
+  const alertList = alerts.length > 0 && (
+    <Panel className={done || logs?.length ? 'lg:col-span-5' : 'lg:col-span-12'}>
+      <Title><Roll quiet value={alerts.length} /> {alerts.length === 1 ? 'alert' : 'alerts'}</Title>
+      <Arrive how='row' watch={alerts.length}>
+        <ul className='mt-2 max-h-[264px] overflow-y-auto pr-1' data-lenis-prevent>
+          {alerts.slice(0, 20).map((a, i) => (
+            <li key={`${a.pts}-${a.type}-${alerts.length - i}`} className='flex items-center gap-3 border-b border-line py-2.5 text-[15px] last:border-0'>
+              <span aria-hidden className='h-2.5 w-2.5 shrink-0 rounded-full' style={{ background: a.type === 'fire' ? '#ef4444' : '#f97316' }} />
+              <b className='font-semibold'>{ALERT_NAME[a.type] || a.type}</b>
+              <span className='tabular-nums text-ink-2'>{Math.round((a.conf || 0) * 100)}% sure</span>
+              <span className='ml-auto tabular-nums text-ink-2'>{fmtPts(a.pts)}</span>
+            </li>
+          ))}
+        </ul>
+      </Arrive>
+      {alerts.length > 20 && <p className='mt-2 text-[14px] text-ink-2'>{alerts.length - 20} earlier ones are in the recording.</p>}
+    </Panel>
+  )
+
   return (
-    <div className='space-y-4'>
+    <div className='space-y-4 lg:space-y-5'>
       {alertFresh && (
-        <div
-          role='alert'
-          className='sticky top-20 z-20 rounded-card border border-red-500/60 bg-red-500/15 px-4 py-3 flex items-center gap-3 motion-safe:animate-pulse'>
-          <FireOutlined aria-hidden className='text-xl text-red-500' />
-          <div className='min-w-0'>
-            <p className='text-sm font-bold text-ink-1'>
-              {alerts[0]?.type === 'smoke' ? 'Smoke detected' : 'Fire detected'}
-            </p>
-            <p className='text-[11px] text-ink-2 tabular-nums'>
-              confidence {Math.round((alerts[0]?.conf || 0) * 100)}% · at {fmtPts(alerts[0]?.pts)}
-            </p>
-          </div>
+        <div role='alert' className='film-alert mo-pop'>
+          {alerts[0]?.type === 'smoke' ? <CloudOutlined aria-hidden /> : <FireOutlined aria-hidden />}
+          <p>
+            <b>{alerts[0]?.type === 'smoke' ? 'Smoke detected' : 'Fire detected'}</b>
+            <span>{Math.round((alerts[0]?.conf || 0) * 100)}% sure, at {fmtPts(alerts[0]?.pts)}</span>
+          </p>
         </div>
       )}
 
-      <div className='grid grid-cols-1 md:grid-cols-[220px_minmax(0,1fr)] gap-4'>
-        <div className='glass-surface rounded-card p-4'>
-          <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono inline-flex items-center gap-1.5'>
-            <TeamOutlined aria-hidden /> People in frame
-          </p>
-          <p className='text-5xl font-extrabold text-ink-1 tabular-nums mt-1'><Roll quiet value={count} /></p>
-        </div>
-
-        <div className='glass-surface rounded-card p-4'>
-          <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-1'>Last 60 samples</p>
-          <div className='h-16'>
-            {series.length > 1 ? (
-              <ResponsiveContainer width='100%' height='100%'>
-                <AreaChart data={series} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id='sentinelPeopleFill' x1='0' y1='0' x2='0' y2='1'>
-                      <stop offset='0%' stopColor='rgb(var(--accent-c))' stopOpacity={0.45} />
-                      <stop offset='100%' stopColor='rgb(var(--accent-c))' stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <YAxis hide domain={[0, 'dataMax + 1']} allowDecimals={false} />
-                  <Area
-                    type='monotone'
-                    dataKey='count'
-                    stroke='rgb(var(--accent-c))'
-                    strokeWidth={1.5}
-                    fill='url(#sentinelPeopleFill)'
-                    isAnimationActive={false}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <p className='text-[11px] text-ink-3 h-full flex items-center'>Waiting for events…</p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {names.length > 0 && (
-        <div className='glass-surface rounded-card p-4'>
-          <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-2 inline-flex items-center gap-1.5'>
-            <SmileOutlined aria-hidden /> Recognised
-          </p>
-          <Arrive watch={names.join()}>
-          <div className='flex flex-wrap gap-1.5'>
-            {names.map(n => (
-              <span key={n} className='px-2.5 py-1 rounded-full border border-accent-rose/40 bg-accent-rose/10 text-xs font-semibold text-rose-brand'>
-                {n}
-              </span>
-            ))}
-          </div>
-          </Arrive>
-        </div>
-      )}
-
-      {customGroups.length > 0 && (
-        <div className='glass-surface rounded-card p-4'>
-          <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-2 inline-flex items-center gap-1.5'>
-            <AimOutlined aria-hidden /> Custom objects · {last.custom.length}
-          </p>
-          <Arrive watch={customGroups.map(g => g.label).join()}>
-          <div className='flex flex-wrap gap-1.5'>
-            {customGroups.map(({ label, n }) => (
-              <span key={label} className='px-2.5 py-1 rounded-full border border-violet-400/40 bg-violet-500/10 text-xs font-semibold text-violet-500 tabular-nums'>
-                {label}{n > 1 ? ` ×${n}` : ''}
-              </span>
-            ))}
-          </div>
-          </Arrive>
-        </div>
-      )}
-
-      {alerts.length > 0 && (
-        <div className='glass-surface rounded-card p-4'>
-          <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-2 inline-flex items-center gap-1.5'>
-            <FireOutlined aria-hidden /> Alert timeline · <Roll quiet value={alerts.length} />
-          </p>
-          <Arrive how='row' watch={alerts.length}>
-          <ul className='space-y-1.5'>
-            {alerts.slice(0, 20).map((a, i) => (
-              <li key={`${a.pts}-${a.type}-${alerts.length - i}`} className='flex items-center gap-3 text-xs'>
-                <span className='font-mono text-ink-3 tabular-nums w-10 shrink-0'>{fmtPts(a.pts)}</span>
-                <span className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider ${
-                  a.type === 'fire'
-                    ? 'bg-red-500/15 text-red-500 border border-red-500/40'
-                    : 'bg-ink-1/10 text-ink-2 border border-line-strong'
-                }`}>
-                  {a.type}
-                </span>
-                <span className='text-ink-3 tabular-nums'>{Math.round((a.conf || 0) * 100)}%</span>
-              </li>
-            ))}
-          </ul>
-          </Arrive>
-          {alerts.length > 20 && (
-            <p className='text-[10px] text-ink-3 mt-2'>+ {alerts.length - 20} earlier — all land in the recording's event log.</p>
+      <div className='grid gap-4 lg:grid-cols-12 lg:gap-5'>
+        <Panel className={done && !alerts.length ? 'lg:col-span-12' : 'lg:col-span-7'}>
+          <Title>{done ? 'People at the end' : 'People in the picture'}</Title>
+          <p className='mt-1 text-[clamp(4rem,8vw,6.5rem)] font-extrabold leading-none tracking-tight tabular-nums'><Roll quiet value={count} /></p>
+          <div className='mt-4 h-[120px] flex-auto'><Curve series={series} /></div>
+          {(names.length > 0 || customGroups.length > 0) && (
+            <Arrive watch={[...names, ...customGroups.map((g) => g.label)].join()}>
+              <ul className='mt-5 flex flex-wrap gap-2'>
+                {names.map((n) => <li key={`n-${n}`} className='film-tag' style={{ '--h': 'var(--rose)' }}>{n}</li>)}
+                {customGroups.map(({ label, n }) => <li key={`c-${label}`} className='film-tag' style={{ '--h': 'var(--cat-sim)' }}>{label}{n > 1 ? ` ×${n}` : ''}</li>)}
+              </ul>
+            </Arrive>
           )}
-        </div>
-      )}
+        </Panel>
 
-      {progress && (
-        <div className='glass-surface rounded-card p-4'>
-          <div className='flex flex-wrap items-baseline justify-between gap-2 mb-2'>
-            <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono inline-flex items-center gap-1.5'>
-              <DashboardOutlined aria-hidden /> Processing
-              {progress.crowd && (
-                <span className='ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-accent-rose/15 text-accent-rose border border-accent-rose/40'>
-                  crowd mode
-                </span>
-              )}
-            </p>
-            <p className='text-[11px] font-mono text-ink-3 tabular-nums'>
-              {progress.framesAnalyzed} frames
-              {progress.framesDropped > 0 ? ` · ${progress.framesDropped} dropped` : ' · 0 dropped'}
-            </p>
-          </div>
-          {typeof progress.pct === 'number' && (
-            <div className='h-2 w-full rounded-full bg-ink-1/10 overflow-hidden mb-2'>
-              <Fill pct={progress.pct * 100} className='bg-gradient-to-r from-accent to-accent-rose' />
+        {!done && <Panel className='lg:col-span-5'>
+          <Title>{progress?.crowd ? 'Progress, in crowd mode' : 'Progress'}</Title>
+          {typeof progress?.pct === 'number' && (
+            <div className='mt-3 h-2 w-full overflow-hidden rounded-full bg-ink-1/10'>
+              <Fill pct={progress.pct * 100} className='bg-accent' />
             </div>
           )}
-          <div className='grid grid-cols-2 sm:grid-cols-4 gap-3 text-[11px] font-mono text-ink-2 tabular-nums'>
-            <div>
-              <p className='text-[10px] uppercase tracking-wider text-ink-3'>elapsed</p>
-              <p>{fmtS(progress.elapsedS)}</p>
-            </div>
-            <div>
-              <p className='text-[10px] uppercase tracking-wider text-ink-3'>eta</p>
-              <p>{typeof progress.etaS === 'number' ? fmtS(progress.etaS) : '—'}</p>
-            </div>
-            <div>
-              <p className='text-[10px] uppercase tracking-wider text-ink-3'>peak</p>
-              <p><Roll quiet value={progress.peakPeople} /> ppl</p>
-            </div>
-            <div>
-              <p className='text-[10px] uppercase tracking-wider text-ink-3'>alerts</p>
-              <p><Roll quiet value={progress.alerts} /></p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {logs?.length > 0 && (
-        <div className='glass-surface rounded-card p-4'>
-          <p className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-2 inline-flex items-center gap-1.5'>
-            <DashboardOutlined aria-hidden /> Worker log · {logs.length}
-          </p>
-          <div ref={logBox} className='max-h-48 overflow-y-auto rounded border border-line bg-surface-2/60 p-2 font-mono text-[11px] leading-snug'>
-            {logs.map((l, i) => (
-              <div key={`${l.ts}-${i}`} className='flex gap-2'>
-                <span className='shrink-0 text-ink-3 tabular-nums'>
-                  {new Date(l.ts * 1000).toLocaleTimeString('en-GB', { hour12: false })}
-                </span>
-                <span className={`shrink-0 uppercase tracking-wider text-[10px] self-center ${
-                  l.level === 'error' ? 'text-red-500'
-                  : l.level === 'warning' ? 'text-accent'
-                  : 'text-ink-3'
-                }`}>
-                  {l.level.slice(0, 4)}
-                </span>
-                <span className='shrink-0 text-rose-brand'>{l.name}</span>
-                <span className='text-ink-1 break-all'>{l.msg}</span>
+          <dl className='mt-3 divide-y divide-line'>
+            {facts.map(([name, value]) => (
+              <div key={name} className='flex items-baseline justify-between gap-4 py-2 text-[15px]'>
+                <dt className='shrink-0 text-ink-2'>{name}</dt>
+                <dd className='text-right font-semibold tabular-nums'>{value}</dd>
               </div>
             ))}
-          </div>
-        </div>
-      )}
+            {!facts.length && <p className='py-2 text-[15px] text-ink-2'>Waiting for the first answer.</p>}
+          </dl>
+        </Panel>}
+        {done && alertList}
+      </div>
 
-      {last && (
-        <div className='glass-surface rounded-card px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[11px] font-mono text-ink-2 tabular-nums'>
-          <span className='inline-flex items-center gap-1.5 text-ink-3'>
-            <DashboardOutlined aria-hidden /> telemetry
-          </span>
-          <span>{(last.fps ?? 0).toFixed ? (last.fps || 0).toFixed(1) : last.fps} fps</span>
-          <span>{last.latencyMs ?? '—'} ms</span>
-          {last.gpu && <span>gpu {last.gpu.util}% · {last.gpu.temp}°C</span>}
-          <span className='text-accent'>
-            {chosenPreset === 'auto' && runningPreset && runningPreset !== 'auto'
-              ? `auto → ${runningPreset}`
-              : (runningPreset || chosenPreset)}
-          </span>
+      {((!done && alerts.length > 0) || logs?.length > 0) && (
+        <div className='grid gap-4 lg:grid-cols-12 lg:gap-5'>
+          {!done && alertList}
+          {logs?.length > 0 && (
+            <Panel className={!done && alerts.length ? 'lg:col-span-7' : 'lg:col-span-12'}>
+              <Title>What the 5090 says</Title>
+              <div ref={logBox} data-lenis-prevent className='mt-3 max-h-56 overflow-y-auto font-mono text-[13px] leading-relaxed'>
+                {logs.map((l, i) => (
+                  <div key={`${l.ts}-${i}`} className='flex gap-3'>
+                    <span className='shrink-0 tabular-nums text-ink-3'>{new Date(l.ts * 1000).toLocaleTimeString('en-GB', { hour12: false })}</span>
+                    <span className={`break-words ${l.level === 'error' ? 'text-red-500' : l.level === 'warning' ? 'text-ink-1' : 'text-ink-2'}`}>
+                      <b className='font-semibold text-ink-1'>{l.name}</b> {l.level === 'error' ? 'Error: ' : l.level === 'warning' ? 'Warning: ' : ''}{l.msg}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </Panel>
+          )}
         </div>
       )}
     </div>
