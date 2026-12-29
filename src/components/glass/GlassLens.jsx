@@ -24,7 +24,7 @@ const Half = () => (
 export default function GlassLens({ row, soft = false }) {
   const ref = useRef(null);
   useEffect(
-    () => attachLens(ref.current, row?.current ?? ref.current.parentElement, soft ? { height: 34, reach: 0 } : { height: 46, reach: 4 }),
+    () => attachLens(ref.current, row?.current ?? ref.current.parentElement, soft ? { height: 34, reach: 0 } : { height: 46, reach: 4, warm: true }),
     [row, soft],
   );
   return (

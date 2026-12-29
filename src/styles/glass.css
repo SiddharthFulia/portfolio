@@ -157,7 +157,9 @@ nav.vt-navbar:active { transform: none; }
 .glass-btn::before { background: var(--glass-base); }
 .glass-btn::after { background: var(--glass-fill); box-shadow: var(--glass-in), var(--glass-drop); opacity: 0; }
 .glass-btn > .glass-edge { opacity: 0.36; }
-.glass-edge > i { opacity: 0; }
+/* On a layer of its own for good: folding it back into the header after the fade
+   cost one 90ms frame. */
+.glass-edge > i { opacity: 0; will-change: opacity; }
 .glass-btn::after,
 .glass-btn > .glass-edge,
 .glass-edge > i { transition: opacity 240ms var(--ease-out); }
@@ -172,6 +174,9 @@ nav.vt-navbar:active { transform: none; }
   .glass-btn:hover > .glass-edge { opacity: 0.85; }
   .glass-btn:hover > .glass-edge > i { opacity: 1; }
 }
+/* Drawn once while the page is idle, too faint to see: whenIdle in lens.js. */
+[data-warm] .glass-btn:not(:hover)::after,
+[data-warm] .glass-btn:not(:hover) > .glass-edge > i { opacity: 0.004; transition: none; }
 .glass-btn:active { transform: scale(0.95); }
 .vt-navbar .glass-btn:not(.glass-amber):focus-visible { color: var(--text-1); }
 .vt-navbar .glass-btn:focus-visible { border-radius: 999px; outline: 2px solid rgb(var(--accent-c)); outline-offset: 2px; }

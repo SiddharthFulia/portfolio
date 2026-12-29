@@ -18,7 +18,22 @@ const STEP = 1 / 240;
 const stillness = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)"); } catch { return { matches: false }; } };
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-export function attachLens(layer, row, { height, reach }) {
+// The graphics card sets up a new look the first time it is drawn, and that
+// costs a visible stutter. So each look is drawn once while the page is idle,
+// too faint to see (FAINT), and is ready when the pointer comes.
+const FAINT = 0.004;
+let warmed = false;
+
+function whenIdle(fn) {
+  if (!window.matchMedia?.("(hover: hover)").matches) return () => {};
+  let gone = false;
+  const go = () => (window.requestIdleCallback || setTimeout)(() => { if (!gone) fn(); });
+  if (document.readyState === "complete") go(); else window.addEventListener("load", go, { once: true });
+  return () => { gone = true; window.removeEventListener("load", go); };
+}
+
+/** `warm`: draw it once ahead of time. Only the lens that bends light is worth it. */
+export function attachLens(layer, row, { height, reach, warm }) {
   const move = layer.firstElementChild;
   const [left, right] = [...move.children].map((half) => {
     const body = half.firstElementChild;
@@ -140,6 +155,24 @@ export function attachLens(layer, row, { height, reach }) {
     L.x = L.to; R.x = R.to; L.v = R.v = 0;
   };
 
+  // A few frames in the sizes and squeezes to come.
+  let gone = false;
+  const cancelWarm = whenIdle(() => {
+    if (!warm || warmed || on) return;
+    warmed = true;
+    let n = 0;
+    const pass = () => {
+      if (on || gone) return; // in use already, or taken away
+      if (n++ === 8) { seen = 0; layer.removeAttribute("data-on"); return; }
+      L.x = 60 + n * 7.3; R.x = L.x + 60 + n * 9; L.to = R.to = L.x;
+      S.x = n % 2 ? 1 : 0.9; y = 30; light = L.x + 20; seen = FAINT;
+      draw();
+      requestAnimationFrame(pass);
+    };
+    layer.setAttribute("data-on", "");
+    pass();
+  });
+
   row.addEventListener("pointerover", onOver);
   row.addEventListener("pointermove", onMove, { passive: true });
   row.addEventListener("pointerleave", onLeave);
@@ -153,6 +186,8 @@ export function attachLens(layer, row, { height, reach }) {
 
   return () => {
     cancelAnimationFrame(raf);
+    gone = true;
+    cancelWarm();
     row.removeEventListener("pointerover", onOver);
     row.removeEventListener("pointermove", onMove);
     row.removeEventListener("pointerleave", onLeave);
@@ -181,7 +216,15 @@ export function attachRimLight(root) {
   const onMove = (e) => { if (light) light.style.transform = `translate3d(${e.clientX - from}px,0,0)`; };
   root.addEventListener("pointerover", onOver);
   root.addEventListener("pointermove", onMove, { passive: true });
+  let timer = 0;
+  const cancelWarm = whenIdle(() => {
+    root.dataset.warm = "";
+    timer = setTimeout(() => { delete root.dataset.warm; }, 200);
+  });
   return () => {
+    cancelWarm();
+    clearTimeout(timer);
+    delete root.dataset.warm;
     root.removeEventListener("pointerover", onOver);
     root.removeEventListener("pointermove", onMove);
   };
