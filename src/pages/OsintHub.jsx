@@ -1,4 +1,4 @@
-// OSINT Powerhouse — 150+ open-source intel APIs at your fingertips.
+// OSINT Powerhouse — 31 live lookup tools plus a searchable API directory.
 //
 // v4 layout (categorized single-page):
 //   • Compressed hero: single-line header with live pulse dot showing
@@ -27,7 +27,7 @@ import {
   ExperimentOutlined, StarFilled, ClockCircleFilled,
   ClusterOutlined, IdcardOutlined,
   DollarCircleOutlined, BookOutlined, PhoneOutlined, CompassOutlined,
-  RocketOutlined, GithubOutlined, SmileOutlined, LockOutlined,
+  RocketOutlined, GithubOutlined, SmileOutlined,
 } from '@ant-design/icons'
 import { Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
@@ -60,8 +60,30 @@ async function osintGet(path) {
   return body
 }
 
+async function getDirect(url) {
+  const res = await fetch(url)
+  if (res.status === 429) throw new Error('This free service allows 10 lookups a day. Try again tomorrow.')
+  if (!res.ok) throw new Error(`The data source answered ${res.status}`)
+  return res.json()
+}
+
+// The free name services allow 10 lookups a day per address, and every visitor
+// shares the server's 10. When those run out, the browser uses its own.
+const NAME_TOOLS = ['genderize', 'agify', 'nationalize']
+
+async function runTool(name, path, inputs) {
+  // Through our server, ipify would name the server's address, not the visitor's.
+  if (name === 'ipify') return getDirect('https://api.ipify.org?format=json')
+  try {
+    return await osintGet(path)
+  } catch (e) {
+    if (e.status !== 429 || !NAME_TOOLS.includes(name)) throw e
+    return getDirect(`https://api.${name}.io/?name=${encodeURIComponent(inputs.name.trim().toLowerCase())}`)
+  }
+}
+
 // ── Category configuration ──────────────────────────────────
-// Every one of the 32 tools appears in exactly one category. Order here
+// Every one of the 31 tools appears in exactly one category. Order here
 // controls the section render order on the Tools tab. Slugs are stable —
 // they seed the sticky filter chip values and never change.
 const CATEGORIES = [
@@ -116,7 +138,7 @@ const CATEGORIES = [
     short: 'Comms',
     icon: <PhoneOutlined />,
     tone: 'rose',
-    subhead: 'Phone number validation and carrier metadata.',
+    subhead: 'Phone number validation, country and line type.',
     tools: ['phone'],
   },
   {
@@ -154,15 +176,6 @@ const CATEGORIES = [
     tone: 'amber',
     subhead: 'Playful endpoints — random personas and one-liner jokes.',
     tools: ['randomuser', 'joke'],
-  },
-  {
-    slug: 'auth',
-    label: 'Auth-required',
-    short: 'Auth',
-    icon: <LockOutlined />,
-    tone: 'rose',
-    subhead: 'These need a BE-side API key. They fire and return a graceful 501 when unconfigured.',
-    tools: ['openaq'],
   },
 ]
 
@@ -377,7 +390,7 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
     }
     setLoading(true); setError(null)
     try {
-      const r = await osintGet(buildUrl(curInputs))
+      const r = await runTool(tool.name, buildUrl(curInputs), curInputs)
       setData(r?.data ?? r)
       setLastStatus('ok')
       if (fromUser && onRun) onRun(tool.name)
@@ -531,7 +544,7 @@ function CategoryHeader({ cat, count }) {
 // If activeSlug is 'all', every non-empty section renders. Otherwise only
 // the matching section renders. Featured strip + recent strip are handled
 // at the parent level so they always live above the sections.
-function CategorizedTools({ manifest, q, filter, activeSlug, onRun }) {
+function CategorizedTools({ manifest, q, activeSlug, onRun }) {
   const byName = useMemo(() => {
     const m = {}
     for (const t of manifest) m[t.name] = t
@@ -539,8 +552,6 @@ function CategorizedTools({ manifest, q, filter, activeSlug, onRun }) {
   }, [manifest])
 
   const matchesFilters = (t) => {
-    if (filter === 'keyless' && t.needsKey) return false
-    if (filter === 'key' && !t.needsKey) return false
     const needle = q.trim().toLowerCase()
     if (!needle) return true
     return (
@@ -563,7 +574,7 @@ function CategorizedTools({ manifest, q, filter, activeSlug, onRun }) {
     }
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [byName, q, filter, activeSlug])
+  }, [byName, q, activeSlug])
 
   // Any manifest tools that aren't in our category map? Show them in an
   // "Uncategorized" bucket so the BE can add a new tool without a FE change.
@@ -572,7 +583,7 @@ function CategorizedTools({ manifest, q, filter, activeSlug, onRun }) {
       .filter((t) => !TOOL_TO_CAT[t.name])
       .filter(matchesFilters)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manifest, q, filter])
+  }, [manifest, q])
 
   const showUncat = uncategorized.length > 0 && (activeSlug === 'all' || activeSlug === 'uncat')
 
@@ -942,7 +953,6 @@ export default function OsintHub() {
   const [manifest, setManifest] = useState(null)
   const [manifestErr, setManifestErr] = useState(null)
   const [q, setQ] = useState('')
-  const [filter, setFilter] = useState('all')
   const [tab, setTab] = useState('tools')
   const [activeSlug, setActiveSlug] = useState('all')
   const { recent, push: pushRecent } = useRecentTools()
@@ -996,7 +1006,7 @@ export default function OsintHub() {
                   OSINT <span className='serif-accent text-grad'>powerhouse</span>
                 </h1>
                 <p className='text-ink-2 mt-2 text-xs sm:text-sm max-w-2xl'>
-                  {catalog.stats.total}+ intel APIs · {total || 32} auto-fired live tools organised by category · every response through a custom visualisation. All CORS-proxied.
+                  {catalog.stats.total}+ intel APIs · {total || 31} auto-fired live tools organised by category · every response through a custom visualisation.
                 </p>
               </div>
               <div className='flex flex-wrap items-center gap-1.5 shrink-0'>
@@ -1030,16 +1040,6 @@ export default function OsintHub() {
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                   />
-                  <Segmented
-                    size='small'
-                    value={filter}
-                    onChange={setFilter}
-                    options={[
-                      { label: 'All', value: 'all' },
-                      { label: 'Keyless', value: 'keyless' },
-                      { label: 'Key', value: 'key' },
-                    ]}
-                  />
                 </div>
               )}
               items={[
@@ -1049,8 +1049,8 @@ export default function OsintHub() {
               ]}
             />
 
-            {/* Mobile: search + filter row */}
-            {tab === 'tools' && <div className='md:hidden flex flex-col gap-2'>
+            {/* Mobile: search */}
+            {tab === 'tools' && <div className='md:hidden'>
               <Input
                 allowClear
                 size='small'
@@ -1058,17 +1058,6 @@ export default function OsintHub() {
                 placeholder={total ? `Search ${total} tools…` : 'Loading tools…'}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-              />
-              <Segmented
-                size='small'
-                block
-                value={filter}
-                onChange={setFilter}
-                options={[
-                  { label: 'All', value: 'all' },
-                  { label: 'Keyless', value: 'keyless' },
-                  { label: 'Key-only', value: 'key' },
-                ]}
               />
             </div>}
 
@@ -1106,18 +1095,17 @@ export default function OsintHub() {
             ) : (
               <div className='space-y-6'>
                 {/* Featured — pinned above categories, only when no filter/search narrows the page */}
-                {activeSlug === 'all' && !q.trim() && filter === 'all' && (
+                {activeSlug === 'all' && !q.trim() && (
                   <FeaturedStrip manifest={manifest} onRun={pushRecent} />
                 )}
                 {/* Recently used — only when there's history AND we're on the default view */}
-                {activeSlug === 'all' && !q.trim() && filter === 'all' && recent.length > 0 && (
+                {activeSlug === 'all' && !q.trim() && recent.length > 0 && (
                   <RecentStrip manifest={manifest} recent={recent} onRun={pushRecent} />
                 )}
                 {/* Categorized sections — the heart of the page */}
                 <CategorizedTools
                   manifest={manifest}
                   q={q}
-                  filter={filter}
                   activeSlug={activeSlug}
                   onRun={pushRecent}
                 />

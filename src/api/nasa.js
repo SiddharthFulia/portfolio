@@ -147,6 +147,63 @@ export function fetchEarthEvents(params = {}, options = {}) {
   return cachedGet(ENDPOINTS.EONET, params, { ...options, request: requestEonet });
 }
 
+// ── Mars rover photos ──
+// NASA's own raw-image feeds. Only the navigation cameras: the rest is mostly
+// Sun, sky and calibration frames.
+const MARS_PAGE = 100;
+const MARS_FEEDS = {
+  curiosity: {
+    url: (page) => `https://mars.nasa.gov/api/v1/raw_image_items/?${new URLSearchParams({
+      order: 'sol desc,date_taken desc', per_page: MARS_PAGE, page,
+      condition_1: 'msl:mission', search: 'NAV_LEFT_B|NAV_RIGHT_B', extended: 'thumbnail::sample_type::noteq',
+    })}`,
+    read: (d) => ({
+      total: d.total,
+      photos: d.items.map((p) => {
+        const src = (p.https_url || p.url).replace(/^http:/, 'https:');
+        return { id: p.id, sol: p.sol, date: p.date_taken, title: p.title, credit: p.image_credit || 'NASA/JPL-Caltech', thumb: src, large: src };
+      }),
+    }),
+  },
+  perseverance: {
+    url: (page) => `https://mars.nasa.gov/rss/api/?${new URLSearchParams({
+      feed: 'raw_images', category: 'mars2020', feedtype: 'json', ver: '1.2', num: MARS_PAGE, page,
+      // One camera: asking for both takes NASA 12 s instead of 2 s.
+      order: 'sol desc', search: 'NAVCAM_LEFT', extended: 'sample_type::full',
+    })}`,
+    read: (d) => ({
+      total: d.total_results,
+      photos: d.images.map((p) => ({
+        id: p.imageid, sol: p.sol, date: `${p.date_taken_utc}Z`, title: p.title, credit: p.credit || 'NASA/JPL-Caltech',
+        thumb: p.image_files.small, large: p.image_files.large,
+      })),
+    }),
+  },
+};
+
+// The rovers shoot bursts of the same view: keep one photo per minute.
+const onePerMinute = (photos) => {
+  let kept = null;
+  return photos.filter((p) => {
+    const t = Date.parse(p.date);
+    if (kept !== null && Math.abs(kept - t) < 60_000) return false;
+    kept = t;
+    return true;
+  });
+};
+
+// The feeds allow browsers, so nothing goes through our server.
+export function fetchMarsPhotos(rover, page = 0, options = {}) {
+  const feed = MARS_FEEDS[rover];
+  const request = async (url, _params, { signal }) => {
+    const res = await fetch(url, { signal });
+    if (!res.ok) throw Object.assign(new Error(`Request failed: ${res.status}`), { status: res.status });
+    const { total, photos } = feed.read(await res.json());
+    return { total, photos: onePerMinute(photos) };
+  };
+  return cachedGet(feed.url(page), {}, { ...options, request });
+}
+
 // ── Media Search ──
 export function fetchMediaSearch(params = {}, options = {}) {
   return cachedGet(ENDPOINTS.IMAGES, params, { ...options, skipCache: true });

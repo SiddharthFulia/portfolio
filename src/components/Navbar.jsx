@@ -157,7 +157,7 @@ const Navbar = () => {
       hue: 'var(--cat-tool)',
       items: [
         { to: '/codex',      label: 'Codex',            desc: '45 hand-coded games · rulebooks · difficulty modes · real AI' },
-        { to: '/osint',      label: 'OSINT Powerhouse', desc: '150+ intel APIs · live earthquakes / fires / ISS / breaches' },
+        { to: '/osint',      label: 'OSINT Powerhouse', desc: '31 live lookup tools · earthquakes / fires / ISS / weather alerts' },
         { to: '/lab',        label: 'Lab',              desc: '31 interactive demos · motion · shaders · games · data viz' },
         { to: '/algorithms', label: 'Algorithms',       desc: '30 interactive visualisers · sort · graphs · DP · trees' },
         { to: '/science',    label: 'Explore Space',    desc: '11 NASA modules · APOD · Mars · Asteroids' },

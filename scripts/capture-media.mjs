@@ -72,8 +72,7 @@ const slugify = (p) =>
 // Detail pages that live behind URL params, so they never appear in
 // routes.js — ids mirror the MODULES tables in Science.jsx / Explore.jsx.
 // Posters only: a still is enough for a detail tile, and 20 extra loops
-// would double the runtime. (mars is the retired-API card, still captured
-// so the slug resolves.)
+// would double the runtime.
 const SUB_MODULES = [
   ...['apod', 'epic', 'imagery', 'media', 'weather', 'earth', 'asteroids', 'fireballs', 'satellites', 'tech', 'mars']
     .map((id) => ({ path: `/science/${id}`, title: `Science · ${id}` })),

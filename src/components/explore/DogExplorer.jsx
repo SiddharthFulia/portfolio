@@ -1,4 +1,4 @@
-// Dog Explorer — 120+ breeds, browse random or by breed.
+// Dog Explorer — 110+ breeds, browse random or by breed.
 //
 // Data source: dog.ceo (via /api/proxy/dogbreeds and friends). The API
 // exposes a nested breed → sub-breeds map. We flatten it into a single
@@ -83,7 +83,7 @@ const DogExplorer = () => {
           showSearch
           allowClear
           size="large"
-          placeholder="Search 120+ breeds..."
+          placeholder="Search 110+ breeds..."
           value={selectedBreed}
           onChange={loadBreed}
           options={breeds}

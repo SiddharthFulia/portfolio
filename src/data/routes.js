@@ -41,7 +41,7 @@ const PAGES = [
 
   // Toolbox
   { path: "/codex", title: "Codex", blurb: "45 hand-built browser games", cat: "tool", featured: true },
-  { path: "/osint", title: "OSINT Hub", blurb: "150+ intel APIs behind one interface", cat: "tool" },
+  { path: "/osint", title: "OSINT Hub", blurb: "31 live lookup tools and a directory of 1,000+ more", cat: "tool" },
   { path: "/lab", title: "Interactive Lab", blurb: "31 browser-native demos", cat: "tool", primary: true },
   { path: "/algorithms", title: "Algorithms", blurb: "30 step-through DSA topics with a code runner", cat: "tool" },
   { path: "/yt-dl", title: "YouTube DL", blurb: "yt-dlp behind a clean front end", cat: "tool" },

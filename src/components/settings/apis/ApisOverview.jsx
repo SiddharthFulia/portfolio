@@ -86,7 +86,7 @@ function Panel({ title, subtitle, children, className = '', right }) {
 
 export default function ApisOverview({ rows = [], usage = null }) {
   // Metrics are counted per path, and several rows can share one (GET and
-  // POST, or the 32 OSINT tools), so totals and charts use each path once.
+  // POST, or the 31 OSINT tools), so totals and charts use each path once.
   const paths = useMemo(() => [...new Map(rows.map(r => [r.path, r])).values()], [rows])
 
   const stats = useMemo(() => {

@@ -11,7 +11,7 @@ const MODULES = [
   { id: 'mtg',       label: 'Magic Cards',        hue: 'var(--cat-ai)',   desc: 'Search Scryfall by name, oracle text, or type. Random hands on demand.' },
   { id: 'memes',     label: 'Meme Generator',     hue: 'var(--cat-ai)',   desc: 'Pick a template, add top and bottom captions, download the PNG.' },
   { id: 'food',      label: 'Recipe Gallery',     hue: 'var(--cat-tool)', desc: 'Real recipes with ingredients, instructions, and video guides.' },
-  { id: 'dogs',      label: 'Dog Explorer',       hue: 'var(--cat-ai)',   desc: '120+ breeds and sub-breeds, shuffled or filtered.' },
+  { id: 'dogs',      label: 'Dog Explorer',       hue: 'var(--cat-ai)',   desc: '110+ breeds and sub-breeds, shuffled or filtered.' },
   { id: 'countries', label: 'World Countries',    hue: 'var(--cat-game)', desc: '250 countries with flags, population, languages, and clickable neighbours.' },
   { id: 'quotes',    label: 'Quote Wall',         hue: 'var(--cat-eng)',  desc: 'Endless quote batches with copy, favourite, and search.' },
 ]

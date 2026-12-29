@@ -5,7 +5,7 @@
 //   2. Telemetry — image count, latest capture time, centroid lat/lng, Sun distance
 //   3. Date navigator (Older / Newer / Today) + native date picker
 //   4. Hero: full-quality latest frame with metadata
-//   5. Horizontal filmstrip of today's frames (or the picked day)
+//   5. Horizontal filmstrip of the newest day's frames (or the picked day)
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { fetchEPIC, fetchEPICByDate, fetchEPICDates } from '../../api/nasa'
@@ -105,7 +105,7 @@ const EPICViewer = () => {
       <div>
         <SectionHeader>Live telemetry</SectionHeader>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-          <StatCard tone="cyan"    label="Frames today"    value={images.length} ctx="unique full-disk photos" loading={loading} />
+          <StatCard tone="cyan"    label="Frames that day"   value={images.length} ctx="unique full-disk photos" loading={loading} />
           <StatCard tone="blue"    label="Latest capture"  value={captureTime ? captureTime.slice(11, 19) : '—'} ctx={captureTime ? captureTime.slice(0, 10) : 'awaiting downlink'} loading={loading} />
           <StatCard tone="emerald" label="Centroid"        value={centroidLat != null ? `${(+centroidLat).toFixed(1)}°, ${(+centroidLng).toFixed(1)}°` : '—'} ctx="point directly under camera" loading={loading} />
           <StatCard tone="violet"  label="Distance from Earth" value="1.5 M km" ctx="Lagrange L1 · steady view" loading={false} live={false} />
@@ -199,7 +199,7 @@ const EPICViewer = () => {
           {/* Filmstrip */}
           <div>
             <SectionHeader trailing={<span className="text-[10px] text-ink-3 font-mono">{images.length} frames</span>}>
-              Today's filmstrip
+              Filmstrip
             </SectionHeader>
             <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-thin">
               {images.map((img, i) => (

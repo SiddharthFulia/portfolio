@@ -323,7 +323,8 @@ const SatelliteViewer = () => {
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="text-ink-1 text-sm font-semibold truncate">{sat.name}</div>
-                          <div className="text-[10px] text-ink-3 font-mono mt-0.5">catalog #{sat.satelliteId}</div>
+                          {/* Re-entered satellites stay listed with their last elements, so show how old they are. */}
+                          <div className="text-[10px] text-ink-3 font-mono mt-0.5">catalog #{sat.satelliteId} · orbit data from {sat.date?.slice(0, 10) || 'unknown date'}</div>
                         </div>
                         <svg className={`w-4 h-4 text-ink-3 transition-transform shrink-0 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />

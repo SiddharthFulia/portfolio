@@ -33,7 +33,6 @@ export const TOOL_DEFAULTS = {
   // Science / environment
   'nasa-neo':    { date: new Date().toISOString().slice(0, 10) },
   waqi:          { city: 'new-york' },
-  openaq:        { city: 'Delhi' },
   // Fun / demo
   randomuser:    {},
   picsum:        { limit: '6' },

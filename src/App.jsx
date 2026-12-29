@@ -788,7 +788,7 @@ const App = () => {
           <Route path='/atoms'           element={<Suspense fallback={<PageBoot />}><Atoms /></Suspense>} />
           <Route path='/gesture-memes'   element={<Suspense fallback={<PageBoot />}><GestureMemes /></Suspense>} />
           <Route path='/gesture-hammy'   element={<Suspense fallback={<PageBoot />}><GestureHammy /></Suspense>} />
-          {/* OSINT Powerhouse — 150+ intel APIs (live telemetry + full catalog).
+          {/* OSINT Powerhouse — 31 lookup tools (live telemetry + full catalog).
               `/tools` is an alias so both URLs resolve to the same page. */}
           <Route path='/osint'           element={<Suspense fallback={<PageBoot />}><Osint /></Suspense>} />
           <Route path='/tools'           element={<Suspense fallback={<PageBoot />}><Osint /></Suspense>} />

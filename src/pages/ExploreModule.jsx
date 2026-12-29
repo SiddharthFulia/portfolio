@@ -36,7 +36,7 @@ const META = {
   foodish:   { label: 'Recipe Gallery',  hue: 'var(--cat-tool)',
     info: 'Search recipes by name or category. Each card opens with the full ingredient list, step-by-step instructions, and a YouTube link where available.' },
   dogs:      { label: 'Dog Explorer',    hue: 'var(--cat-ai)',
-    info: 'Random dog photos from 120+ breeds. Search breeds in the dropdown, click Shuffle for new photos. Sub-breeds listed with a dot.' },
+    info: 'Random dog photos from 110+ breeds. Search breeds in the dropdown, click Shuffle for new photos. Sub-breeds listed with a dot.' },
   countries: { label: 'World Countries', hue: 'var(--cat-game)',
     info: '250 countries with flags, capitals, population, languages, currencies, and clickable neighbours. Filter by region, sort by population or area.' },
   quotes:    { label: 'Quote Wall',      hue: 'var(--cat-eng)',

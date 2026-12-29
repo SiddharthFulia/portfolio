@@ -2,7 +2,7 @@
 //
 // Composition:
 //   1. Hero strip           — SplitHeading + subtitle + live pill
-//   2. Live telemetry row   — 6 cards, polled every 30 s from NASA / open-notify
+//   2. Live telemetry row   — 6 cards, polled every 30 s
 //   3. Category chips       — All · Imagery · Space Weather · Objects · Missions
 //   4. Module grid          — 11 GlassCard tiles with category dot, icon,
 //                             description, a Live / Catalog pill, and an
@@ -49,14 +49,14 @@ const MODULES = [
   { id: 'apod',       label: 'Picture of the Day',  api: 'APOD',         desc: 'Daily astronomy image with full expert context.',                cat: 'imagery',  live: true  },
   { id: 'epic',       label: 'EPIC Earth Camera',    api: 'EPIC',         desc: 'Daily full-disk Earth photos from DSCOVR at L1, 1.5 M km out.',  cat: 'imagery',  live: true  },
   { id: 'imagery',    label: 'Earth Imagery',         api: 'Landsat',      desc: 'Landsat 8 satellite crops of any lat / lng on the planet.',      cat: 'imagery',  live: false },
-  { id: 'media',      label: 'Media Library',        api: 'Images',       desc: 'Search millions of NASA-catalogued images, videos & audio.',    cat: 'imagery',  live: false },
+  { id: 'media',      label: 'Media Library',        api: 'Images',       desc: 'Search 240,000+ NASA images, videos and audio files.',          cat: 'imagery',  live: false },
   { id: 'weather',    label: 'Space Weather',        api: 'DONKI',        desc: 'Solar flares, geomagnetic storms & CMEs (last 30 days).',       cat: 'weather',  live: true  },
   { id: 'earth',      label: 'Earth Events',         api: 'EONET',        desc: 'Live wildfires, volcanoes, storms tracked from orbit.',         cat: 'weather',  live: true  },
   { id: 'asteroids',  label: 'Asteroid Tracker',     api: 'NeoWs',        desc: 'Every near-Earth object detected this week + hazard flags.',    cat: 'objects',  live: true  },
   { id: 'fireballs',  label: 'Fireball Tracker',     api: 'CNEOS',        desc: 'Atmospheric fireball events — energy, velocity, impact zones.', cat: 'objects',  live: true  },
   { id: 'satellites', label: 'Satellite Tracker',    api: 'TLE / ISS',    desc: 'Live ISS lat/lng, altitude, and orbital elements.',             cat: 'missions', live: true  },
   { id: 'tech',       label: 'Tech Portal',          api: 'TechTransfer', desc: 'Search NASA patents, tech transfer catalogue, spinoffs.',       cat: 'missions', live: false },
-  { id: 'mars',       label: 'Mars Rovers',          api: 'Mars',         desc: 'Rover mission info — Curiosity, Perseverance (API retired).',   cat: 'missions', live: false, retired: true },
+  { id: 'mars',       label: 'Mars Rovers',          api: 'Mars',         desc: 'Newest photos from Curiosity and Perseverance on the surface.',  cat: 'missions', live: true  },
 ]
 
 /* ── Telemetry card dots — map the old tone names onto category hues ── */
@@ -173,8 +173,8 @@ const Hero = ({ updated }) => {
         <p className="text-ink-2 mt-5 text-body sm:text-lg max-w-2xl leading-relaxed">
           A single portal into eleven live space feeds — daily astronomy imagery,
           near-Earth objects, solar weather, Earth events from orbit, and the
-          full NASA image archive. Every module is proxied and cached; no key
-          hits your browser.
+          full NASA image archive. Every feed is cached, and no key ever
+          reaches your browser.
         </p>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -252,13 +252,13 @@ const TelemetryRow = ({ t }) => {
         <StatCard
           tone="yellow" label="Solar flares 24h" icon={ICONS.weather}
           value={flareCount === null ? '—' : flareCount}
-          ctx="DONKI · last 24 hours"
+          ctx="NOAA · last 24 hours"
           loading={t.flares.loading} href="/science/weather"
         />
         <StatCard
           tone="violet" label="ISS position" icon={ICONS.satellites}
           value={issTxt || '—'}
-          ctx="live lat / lng · open-notify"
+          ctx="live lat / lng"
           loading={t.iss.loading} href="/science/satellites"
         />
         <StatCard
@@ -318,9 +318,6 @@ const ModuleCard = ({ m, preview }) => {
             <div className="flex items-center gap-2 flex-wrap mb-1">
               <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: hue }} />
               <span className="text-ink-1 font-semibold text-[15px] break-words">{m.label}</span>
-              {m.retired && (
-                <span className="text-[10px] text-ink-3 border border-line bg-surface-2 px-1.5 py-0.5 rounded-md font-mono uppercase tracking-wider">Retired</span>
-              )}
             </div>
             <p className="text-ink-2 text-body leading-relaxed break-words">{m.desc}</p>
           </div>
@@ -459,7 +456,7 @@ const Science = () => {
             {[
               { n: '11',     l: 'live modules',    sub: 'each a distinct NASA / CNEOS feed' },
               { n: '19+',    l: 'proxy routes',    sub: 'BE hides every API key' },
-              { n: '500 M',  l: 'images archived', sub: 'NASA Image & Video Library' },
+              { n: '240 K',  l: 'media files',     sub: 'NASA Image & Video Library' },
               { n: '10 min', l: 'cache TTL',       sub: 'stale fallback on 429' },
             ].map(({ n, l, sub }) => (
               <div key={l} className="rounded-card border border-line bg-surface-1 p-4 sm:p-5 min-w-0">
