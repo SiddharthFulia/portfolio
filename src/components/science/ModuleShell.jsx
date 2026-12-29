@@ -10,6 +10,7 @@
 
 import { useMemo } from 'react'
 import { LuxeLoader } from '../loaders'
+import { Roll } from '../redesign/motion'
 
 /* ── Accent styles — theme tokens only. Six hue variants (literal class
  *    strings so Tailwind JIT keeps them) aliased onto the eleven legacy
@@ -43,7 +44,8 @@ export function StatCard({ tone = 'cyan', label, icon, value, ctx, loading, live
   const s = accentFor(tone)
   return (
     <div className={`relative overflow-hidden rounded-2xl border border-line bg-surface-1/70 p-3 sm:p-4 h-full transition-colors ${s.ring}`}>
-      <div className={`absolute inset-x-0 top-0 h-0.5 ${s.bar} opacity-60`} />
+      {/* short while the feed is asked, full width once it has answered */}
+      <div className={`absolute inset-x-0 top-0 h-0.5 ${s.bar} opacity-60 origin-left transition-transform duration-500 ease-out-expo motion-reduce:transition-none ${loading ? 'scale-x-[0.12]' : ''}`} />
       <div className="flex items-center gap-2 mb-1.5">
         {icon && <span className={s.ico}>{icon}</span>}
         <span className="text-[10px] uppercase tracking-widest text-ink-3 font-bold">{label}</span>
@@ -52,7 +54,7 @@ export function StatCard({ tone = 'cyan', label, icon, value, ctx, loading, live
       {loading ? (
         <div className='py-1'><LuxeLoader variant='cosmos' size='sm' /></div>
       ) : (
-        <div className="text-ink-1 font-bold text-base sm:text-lg leading-tight truncate" title={typeof value === 'string' ? value : undefined}>{value ?? '—'}</div>
+        <div className="text-ink-1 font-bold text-base sm:text-lg leading-tight truncate" title={typeof value === 'string' ? value : undefined}>{typeof value === 'string' || typeof value === 'number' ? <Roll value={value} /> : value ?? '—'}</div>
       )}
       {ctx && <div className="text-[10px] text-ink-3 mt-1 leading-snug break-words">{ctx}</div>}
     </div>
@@ -97,8 +99,8 @@ export function ModuleHero({
             </span>
           )}
           {updated && (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-line-strong bg-surface-1/60 text-[11px] text-ink-2 font-mono">
-              last sync {relTime}
+            <span className="mo-rise inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-line-strong bg-surface-1/60 text-[11px] text-ink-2 font-mono">
+              last sync <Roll quiet value={relTime} />
             </span>
           )}
           {pills.map((p, i) => (
@@ -115,7 +117,7 @@ export function ModuleHero({
 /* ── Filter chip row (used across modules for date / type / category chips) ── */
 export function FilterChips({ options, value, onChange, className = '' }) {
   return (
-    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+    <div data-mo-tabs className={`flex flex-wrap items-center gap-2 ${className}`}>
       {options.map(opt => {
         const active = value === opt.key
         const count = typeof opt.count === 'number' ? opt.count : null
@@ -123,6 +125,7 @@ export function FilterChips({ options, value, onChange, className = '' }) {
           <button
             key={opt.key}
             type="button"
+            aria-pressed={active}
             onClick={() => onChange(opt.key)}
             className={`luxe-press tap-44 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs font-semibold border transition-colors flex items-center gap-2 ${
               active
@@ -147,7 +150,7 @@ export function FriendlyError({ error, onRetry }) {
   const isRate = /rate limit|429/i.test(error)
   const isEmpty = /^No /.test(error) // the feed answered, it just has nothing for this query
   return (
-    <div className="rounded-card border border-accent/30 bg-surface-1 p-4 sm:p-5">
+    <div className="mo-unfold rounded-card border border-accent/30 bg-surface-1 p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <div className="w-8 h-8 rounded-full bg-accent/10 border border-accent/30 flex items-center justify-center shrink-0">
           <svg className="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
