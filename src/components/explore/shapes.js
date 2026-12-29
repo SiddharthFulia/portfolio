@@ -71,8 +71,8 @@ const CORNERS = [[-1, 1], [1, 1], [1, -1], [-1, -1]]
 /** One country in the middle of a w × h picture and all the land around it, also
  *  beyond the edges for places with another shape, as paths.
  *  whole: the country; lines: its border and coasts, largest piece first; box:
- *  where it is; far: small islands far from each other; corner: the one it leaves
- *  free, as -1 or 1 across and down. */
+ *  where it is; far: small islands far from each other; corners: as -1 or 1 across
+ *  and down, the one it leaves most room in first. */
 export function outline(shapes, code, w, h, fill = 0.76) {
   const own = shapes[code]
   if (!own) return null
@@ -139,7 +139,7 @@ export function outline(shapes, code, w, h, fill = 0.76) {
   })
   const [x1, y1] = put([a, b]); const [x2, y2] = put([c, d])
   const seen = mine.filter((m) => inView(m.box))
-  return { whole: seen.map((m) => pathOf(m.ring)).join(''), lines: seen.map((m) => lineOf(m.ring)), land, inner, far, box: [x1, y1, x2 - x1, y2 - y1], corner: CORNERS[taken.indexOf(Math.min(...taken))] }
+  return { whole: seen.map((m) => pathOf(m.ring)).join(''), lines: seen.map((m) => lineOf(m.ring)), land, inner, far, box: [x1, y1, x2 - x1, y2 - y1], corners: CORNERS.map((at, i) => [at, taken[i]]).sort((p, q) => p[1] - q[1]).map(([at]) => at) }
 }
 
 /** The outline in degrees, for the flat map of the Earth. */

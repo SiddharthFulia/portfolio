@@ -1,7 +1,7 @@
 // A country on its stage: the border drawn as one line of light in the colours
 // of its flag, the land around it dark, the flag itself in the corner that is
 // free. While there is no outline the flag stands in the middle, larger.
-import { memo, useId, useMemo, useState } from 'react'
+import { memo, useEffect, useId, useMemo, useState } from 'react'
 import { x, y } from '../science/WorldMap'
 import { flatPath, outline } from './shapes'
 import { flagColours, flagGlow } from './flagColours'
@@ -19,7 +19,7 @@ export function NameTag({ name, className = '', children, ...rest }) {
     e.currentTarget.style.setProperty('--at', `translate(${Math.min(e.clientX - box.left + 16, box.width - 180)}px, ${Math.max(8, e.clientY - box.top - 40)}px)`)
   }
   return (
-    <div className={`name-tagged relative ${className}`} onPointerMove={follow} {...rest}>
+    <div className={`name-tagged relative ${className}`} onPointerOver={follow} onPointerMove={follow} {...rest}>
       {children}
       {name && <span aria-hidden className="name-tag">{name}</span>}
     </div>
@@ -63,16 +63,20 @@ function Outline({ view, country, byCode, lit, onLit, onPick }) {
   )
 }
 
-/** onFlag: the flag is here, or is not coming. */
-export function CountryStage({ country, shapes, byCode, lit, onLit, onPick, onFlag, className = '' }) {
+/** onFlag: the flag is here, or is not coming. window: it is the picture of a
+ *  dialog, whose close button takes the top right corner on a narrow screen. */
+export function CountryStage({ country, shapes, byCode, lit, onLit, onPick, onFlag, window: inWindow = false, className = '' }) {
   const [up, setUp] = useState(false)
   const view = useMemo(() => (shapes ? outline(shapes, country.code, W, H) : null), [shapes, country.code])
-  const [right, down] = view?.corner || [0, 0]
+  const [right, down] = view?.corners[0] || [0, 0]
+  const [narrowRight, narrowDown] = (inWindow && view?.corners.find(([r, d]) => r < 0 || d > 0)) || [right, down]
+  // The country under the mouse goes without a word when another stage, or none, takes this place.
+  useEffect(() => () => onLit(null), [onLit])
   const fade = 'transition-opacity duration-300 motion-reduce:transition-none'
   return (
     <NameTag name={lit && byCode.get(lit)?.name} className={`flag-sea overflow-hidden ${className}`}>
       {view && <Outline view={view} country={country} byCode={byCode} lit={lit} onLit={onLit} onPick={onPick} />}
-      <span className="flag-card" data-alone={view ? undefined : ''} style={{ '--right': right, '--down': down }}>
+      <span className="flag-card" data-alone={view ? undefined : ''} style={{ '--right': right, '--down': down, '--narrow-right': narrowRight, '--narrow-down': narrowDown }}>
         <img src={flagColours(country.short)} alt="" className={`absolute inset-0 h-full w-full rounded-md ${fade} delay-150 ${up ? 'opacity-0' : ''}`} />
         <img src={country.flag} alt={`The flag of ${country.name}`} width={640} height={427} onLoad={() => { setUp(true); onFlag?.() }} onError={onFlag} className={`great-flag relative h-auto max-h-full w-auto max-w-full rounded-md ${fade} ${up ? '' : 'opacity-0'}`} />
       </span>
