@@ -434,10 +434,12 @@ export default function CityBuilder() {
               if (!s.powered[idx]) {
                 ctx.fillStyle = 'rgba(0,0,0,0.55)'
                 ctx.fillRect(bx, by, w, h)
-                ctx.fillStyle = '#fecaca'
-                ctx.font = '8px system-ui'
-                ctx.textAlign = 'center'
-                ctx.fillText('⚡', c*TILE + TILE/2, r*TILE + TILE/2 + 2)
+                const mx = c*TILE + TILE/2, my = r*TILE + TILE/2
+                ctx.fillStyle = '#fde047' // a small bolt: no power here
+                ctx.beginPath()
+                ctx.moveTo(mx + 2, my - 6); ctx.lineTo(mx - 4, my + 1); ctx.lineTo(mx, my + 1)
+                ctx.lineTo(mx - 2, my + 6); ctx.lineTo(mx + 4, my - 1); ctx.lineTo(mx, my - 1)
+                ctx.closePath(); ctx.fill()
               }
             }
           }
