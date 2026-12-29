@@ -5,26 +5,22 @@ export const PRESETS = [
   {
     id: 'auto',
     label: 'Auto',
-    badge: 'Default',
-    desc: 'Adapts to a 2s budget — steps between models as latency allows',
+    desc: 'Starts with the strongest model and steps down when it falls behind.',
   },
   {
     id: 'fast',
     label: 'Fast',
-    badge: '≤1s',
-    desc: 'YOLO26-S · 20fps analysis · snappiest boxes',
+    desc: 'Up to 1 s behind. YOLO26-S reads 20 pictures a second.',
   },
   {
     id: 'balanced',
     label: 'Balanced',
-    badge: '≤2s',
-    desc: 'RF-DETR-M · the accuracy/speed sweet spot',
+    desc: 'Up to 2 s behind. RF-DETR-M misses less than Fast.',
   },
   {
     id: 'best',
     label: 'Best',
-    badge: '≤5s',
-    desc: 'RF-DETR-L · maximum accuracy · unlocks density',
+    desc: 'Up to 5 s behind. RF-DETR-L finds the most and adds the crowd heatmap.',
   },
 ]
 

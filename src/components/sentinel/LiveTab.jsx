@@ -5,28 +5,28 @@
 // Flow: unlock → camera permission → session + two sockets (camera
 // upstream with the JWT, client downstream for events/frames) → encoder
 // pushes H.264/JPEG frames up, boxes stream back as JSON and get drawn
-// on a canvas overlaying the local preview; the worker's annotated feed
-// renders below as ground truth.
+// on a canvas over the local preview; the worker's annotated feed runs
+// beside it as ground truth.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import {
-  LockOutlined, VideoCameraOutlined, StopOutlined, ReloadOutlined,
-  CheckCircleOutlined, PlayCircleOutlined,
-} from '@ant-design/icons'
-import { Button, WorkerPanel } from '../ui'
+import { LockOutlined, VideoCameraOutlined, StopOutlined, ReloadOutlined } from '@ant-design/icons'
+import { Button, WorkerPulse } from '../ui'
 import LuxeLoader from '../loaders/LuxeLoader'
 import { notice } from '../../lib/notice'
 import { useVault } from '../../contexts/VaultContext'
 import { createSentinelSocket, createCameraEncoder, createCanvasFeed } from '../../lib/sentinel'
 import { createSession, startSession, stopSession } from './api'
-import { fmtDuration, CUSTOM_ACCENT } from './constants'
+import { CUSTOM_ACCENT } from './constants'
+import { Bench, Stage } from '../vision/Stage'
+import CameraPermission from '../vision/CameraPermission'
+import Watching from './Watching'
+import { Finished, Pair } from './Views'
 
 // Contract §2: the camera loop must drop frames rather than queue when
 // the upstream socket backs up past 1MB.
 const CAMERA_BACKPRESSURE_BYTES = 1024 * 1024
 
-export default function LiveTab({ preset, budgetMs, detect, custom, faces, workerOnline, feed, onSessionActive, onWorkerStatus }) {
+export default function LiveTab({ preset, budgetMs, detect, custom, faces, workerOnline, feed, onSessionActive, onWorkerStatus, settings, stats }) {
   const { isUnlocked, token, requireUnlock } = useVault()
 
   // permission → starting → live → saving → done
@@ -34,6 +34,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
   const [endInfo, setEndInfo] = useState(null)
   const [latency, setLatency] = useState(null)
   const [encoderMode, setEncoderMode] = useState(null)
+  const [cameraError, setCameraError] = useState(null)
 
   const streamRef = useRef(null)
   const sessionIdRef = useRef(null)
@@ -132,6 +133,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
 
   const startCamera = async () => {
     setPhase('starting')
+    setCameraError(null)
     setEndInfo(null)
     feed.reset()
     try {
@@ -152,7 +154,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
         onClose: () => {
           if (phaseRef.current === 'live' && !lostRef.current) {
             lostRef.current = true
-            notice.error('Camera uplink dropped — reconnecting…')
+            notice.error('The camera link dropped. Reconnecting.')
           }
         },
       })
@@ -193,7 +195,7 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
         onClose: () => {
           if (phaseRef.current === 'live' && !lostRef.current) {
             lostRef.current = true
-            notice.error('Lost the event stream — reconnecting…')
+            notice.error('The answers stopped coming. Reconnecting.')
           }
         },
       })
@@ -216,11 +218,9 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
         custom: { labels: custom?.labels || [], everything: !!custom?.everything },
       })
     } catch (e) {
-      const friendly = e?.name === 'NotAllowedError'
-        ? 'Camera permission denied — allow it in the browser prompt to go live.'
-        : e?.name === 'NotFoundError' ? 'No camera found on this device.'
-        : (e.message || 'Could not start the live session')
-      notice.error(friendly)
+      // No camera: the picture itself says what to do. Anything else is a notice.
+      if (!streamRef.current) setCameraError(e?.message || 'No camera')
+      else notice.error(e.message || 'Could not start the live session')
       releaseHardware()
       sessionIdRef.current = null
       setPhase('permission')
@@ -258,112 +258,82 @@ export default function LiveTab({ preset, budgetMs, detect, custom, faces, worke
     setPhase('permission')
   }
 
-  if (!isUnlocked) {
+  if (!isUnlocked || phase === 'permission') {
     return (
-      <div className='glass-surface rounded-card p-8 sm:p-10 text-center max-w-xl mx-auto'>
-        <LockOutlined aria-hidden className='text-3xl text-ink-3 mb-3' />
-        <h2 className='text-lg font-bold text-ink-1'>Live camera is Vault-only</h2>
-        <p className='text-sm text-ink-2 mt-2 max-w-md mx-auto'>
-          Streaming a webcam to the GPU — with face recognition against enrolled people — stays private.
-          Public visitors can still run the Upload lane with people + fire detection.
-        </p>
-        <Button
-          variant='primary'
-          icon={<LockOutlined />}
-          onClick={() => requireUnlock()}
-          className='mt-5 min-h-[44px]'>
-          Unlock the Vault
-        </Button>
-      </div>
-    )
-  }
-
-  if (phase === 'permission') {
-    return (
-      <div className='glass-surface rounded-card p-8 sm:p-10 text-center max-w-xl mx-auto'>
-        <h2 className='text-lg font-bold text-ink-1'>Go live from your camera</h2>
-        <p className='text-sm text-ink-2 mt-2 max-w-md mx-auto'>
-          1280×720 at 15fps streams to the RTX 5090; boxes, names and alerts come back in real time.
-          Everything is recorded and replayable.
-        </p>
-        <WorkerPanel source='sentinel' center className='mt-7'
-          online='Ready. Start your camera.'
-          offline="The camera can't start without it. This page notices when it's back, no need to reload." />
-        <Button
-          variant='primary'
-          icon={<VideoCameraOutlined />}
-          onClick={startCamera}
-          disabled={!workerOnline}
-          className='mt-5 min-h-[44px] disabled:!opacity-40'>
-          Start camera
-        </Button>
-      </div>
+      <Bench
+        wide
+        panel={settings()}
+        stage={
+          <Stage ratio='16 / 10' className='film' dock={!isUnlocked ? (
+            <>
+              <Button variant='primary' size='large' icon={<LockOutlined />} onClick={() => requireUnlock()}>Unlock the Vault</Button>
+              <p className='max-w-[46ch] text-[15px] leading-snug text-ink-2'>Live camera is private, because it can name people. Uploading a video is open to everyone.</p>
+            </>
+          ) : (
+            <>
+              <Button variant='primary' size='large' icon={<VideoCameraOutlined />} onClick={startCamera} disabled={!workerOnline}>Start camera</Button>
+              <span className='hidden text-[15px] text-ink-2 xl:inline'>Every session is recorded</span>
+              <WorkerPulse source='sentinel' className='wp-wrap sm:ml-auto' labels={{
+                online: '5090 online. Start your camera.',
+                offline: "5090 offline. The button unlocks when it's back.",
+              }} />
+            </>
+          )}>
+            {cameraError
+              ? <CameraPermission error={cameraError} onStart={startCamera} />
+              : <Watching custom={custom} preset={preset} />}
+          </Stage>
+        }
+      />
     )
   }
 
   if (phase === 'done' && endInfo) {
     return (
-      <div className='glass-surface rounded-card p-5 space-y-3'>
-        <p className='text-[10px] uppercase tracking-wider text-ink-2 font-mono inline-flex items-center gap-1.5'>
-          <CheckCircleOutlined aria-hidden /> Recording saved
-        </p>
-        <div className='flex flex-wrap gap-x-5 gap-y-1.5 text-[11px] font-mono text-ink-2 tabular-nums'>
-          <span>{fmtDuration(endInfo.recording?.duration_s)}</span>
-          <span>{endInfo.recording?.frames ?? '—'} frames</span>
-          <span>peak {endInfo.recording?.peak_people ?? 0} people</span>
-          <span>{endInfo.recording?.alertCount ?? 0} alerts</span>
-        </div>
-        <div className='flex flex-wrap items-center gap-3'>
-          {endInfo.dbId && (
-            <Link to={`/ai/vision/sentinel/r/${endInfo.dbId}`}>
-              <Button variant='primary' icon={<PlayCircleOutlined />} className='min-h-[44px]'>Open replay</Button>
-            </Link>
-          )}
-          <Button onClick={resetAll} icon={<ReloadOutlined />} className='min-h-[44px]'>Go live again</Button>
-        </div>
+      <div className='space-y-4 lg:space-y-5'>
+        <Finished info={endInfo}>
+          <Button size='large' onClick={resetAll} icon={<ReloadOutlined />}>Go live again</Button>
+        </Finished>
+        {stats(true)}
       </div>
     )
   }
 
   return (
-    <div className='space-y-4'>
-      <figure className='glass-surface rounded-card p-3'>
-        <figcaption className='flex flex-wrap items-center justify-between gap-2 mb-2'>
-          <span className='text-[10px] uppercase tracking-wider text-ink-3 font-mono'>Local preview · live boxes</span>
-          <span className='text-[10px] font-mono text-ink-2 tabular-nums px-2 py-0.5 rounded-full border border-line bg-surface-1/60'>
-            {latency != null ? `${latency}ms` : '…'} · {preset} · {encoderMode || 'negotiating'}
-          </span>
-        </figcaption>
-        <div className='relative'>
-          <video ref={previewVideoRef} muted autoPlay playsInline className='w-full rounded-lg bg-black/40' />
-          <canvas ref={overlayCanvasRef} className='absolute inset-0 w-full h-full pointer-events-none' />
-          {phase === 'starting' && (
-            <div className='absolute inset-0 flex items-center justify-center bg-black/30 rounded-lg'>
-              <LuxeLoader variant='reactor' size='md' label='Opening the uplink…' />
-            </div>
-          )}
-        </div>
-      </figure>
-
-      <figure className='glass-surface rounded-card p-3'>
-        <figcaption className='text-[10px] uppercase tracking-wider text-ink-3 font-mono mb-2'>GPU annotated feed</figcaption>
-        <canvas ref={annotatedCanvasRef} className='w-full rounded-lg bg-black/40 aspect-video' />
-      </figure>
-
-      <div className='flex flex-wrap items-center gap-3'>
-        {phase === 'saving' ? (
+    <div className='space-y-4 lg:space-y-5'>
+      <Pair
+        leftName='Your camera'
+        rightName='What the 5090 sees'
+        left={
           <>
-            <span className='inline-flex items-center gap-2 text-sm text-ink-2'>
-              <LuxeLoader variant='generic' size='sm' /> Saving recording… it will also show up in Recordings.
+            <video ref={previewVideoRef} muted autoPlay playsInline />
+            <canvas ref={overlayCanvasRef} className='film-over' />
+            {phase === 'starting' && (
+              <div className='sight-fill grid place-items-center bg-black/40'>
+                <LuxeLoader variant='reactor' size='md' label='Opening the link' />
+              </div>
+            )}
+          </>
+        }
+        right={<canvas ref={annotatedCanvasRef} width={640} height={360} />}
+        dock={phase === 'saving' ? (
+          <>
+            <span className='inline-flex items-center gap-2.5 text-[15px] text-ink-2'>
+              <LuxeLoader variant='generic' size='sm' /> Saving. It will also be under Recordings.
             </span>
-            <Button onClick={resetAll} icon={<ReloadOutlined />} className='min-h-[44px]'>Don&apos;t wait</Button>
+            <Button size='large' onClick={resetAll} icon={<ReloadOutlined />} className='sm:ml-auto'>Don&apos;t wait</Button>
           </>
         ) : (
-          <Button variant='danger' onClick={stopAll} icon={<StopOutlined />} className='min-h-[44px]'>
-            Stop camera
-          </Button>
+          <>
+            <Button variant='danger' size='large' onClick={stopAll} icon={<StopOutlined />}>Stop camera</Button>
+            <span className='text-[15px] tabular-nums text-ink-2'>
+              {latency != null ? `${latency} ms behind` : 'Waiting for the first answer'}{encoderMode && `, sent as ${encoderMode}`}
+            </span>
+            <WorkerPulse source='sentinel' busy={phase === 'live'} className='sm:ml-auto' />
+          </>
         )}
-      </div>
+      />
+      {stats()}
     </div>
   )
 }
