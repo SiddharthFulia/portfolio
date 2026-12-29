@@ -230,10 +230,12 @@ const SpaceWeather = () => {
           <div>
             <SectionHeader>Feed selector</SectionHeader>
             <FilterChips
+              label="Feed"
+              unit={['event', 'events']}
               options={[
-                { key: 'flares', label: 'Solar Flares',        count: flares.length },
-                { key: 'storms', label: 'Geomagnetic Storms',  count: storms.length },
-                { key: 'cmes',   label: 'Coronal Mass Ejections', count: cmes.length },
+                { key: 'flares', label: 'Solar Flares',        count: flares.length, hue: 'var(--cat-ai)' },
+                { key: 'storms', label: 'Geomagnetic Storms',  count: storms.length, hue: 'var(--cat-sim)' },
+                { key: 'cmes',   label: 'Coronal Mass Ejections', count: cmes.length, hue: 'var(--cat-eng)' },
               ]}
               value={tab}
               onChange={setTab}
