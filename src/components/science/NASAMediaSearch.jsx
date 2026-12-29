@@ -8,8 +8,9 @@ import { memo, useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fetchMediaSearch, fetchMediaAsset } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
-import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
-import { ModuleHero, FilterChips, SearchField, Notice, Dialog, dialogTitle, dialogPicture } from './ModuleShell'
+import { AutoLoad, Bone, Button, OutsidePicture, useAutoLoad } from '../ui'
+import { ModuleHero, FilterChips, SearchField, Notice, Dialog, dialogTitle, dialogBox } from './ModuleShell'
+import { DrawnSpace } from './drawn'
 
 const SUGGESTIONS = ['nebula', 'mars', 'hubble', 'earth', 'saturn', 'jupiter', 'astronaut', 'apollo', 'galaxy', 'space station']
 const upper = (s) => s[0].toUpperCase() + s.slice(1)
@@ -61,8 +62,8 @@ const DetailModal = ({ item, onClose, onKeyword }) => {
   return (
     <Dialog
       label={data.title} onClose={onClose}
-      picture={clip ? <video src={clip.play} poster={thumb} controls playsInline className={dialogPicture} />
-        : image && <img src={image} alt={data.title} className={dialogPicture} />}
+      picture={clip ? <Clip key={clip.play} src={clip.play} poster={thumb} name={data.nasa_id} />
+        : image && <OutsidePicture src={image} alt={data.title} className={dialogBox} fallback={<DrawnSpace name={data.nasa_id} />} />}
     >
       <h2 className={`${dialogTitle} break-words`}>{data.title}</h2>
       <p className="text-body leading-relaxed text-ink-2">{facts.join(' · ')}</p>
@@ -84,6 +85,17 @@ const DetailModal = ({ item, onClose, onKeyword }) => {
   )
 }
 
+/** A film of the library, its still picture behind it until it plays. */
+function Clip({ src, poster, name }) {
+  const [played, setPlayed] = useState(false)
+  return (
+    <div className={`relative ${dialogBox}`}>
+      {!played && <OutsidePicture src={poster} className="absolute inset-0 object-contain" fallback={<DrawnSpace name={name} />} />}
+      <video src={src} poster={poster} controls playsInline onPlaying={() => setPlayed(true)} className="absolute inset-0 h-full w-full object-contain" />
+    </div>
+  )
+}
+
 // Hundreds of these can be on the page: only new ones are drawn.
 const Hit = memo(function Hit({ item, onOpen }) {
   const data = item.data[0]
@@ -93,14 +105,14 @@ const Hit = memo(function Hit({ item, onOpen }) {
       onClick={() => onOpen(item)}
       className="group relative block w-full overflow-hidden rounded-2xl bg-surface-2 text-left"
     >
-      <img
+      <OutsidePicture
         src={thumbOf(item)}
         alt={data.title}
         style={shapeOf(item)}
         className="w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         loading="lazy"
         decoding="async"
-        onError={(e) => { e.currentTarget.style.visibility = 'hidden' }}
+        fallback={<DrawnSpace name={data.nasa_id} />}
       />
       {data.media_type === 'video' && (
         <span aria-hidden className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white transition-transform duration-200 group-hover:scale-110"><Play className="ml-0.5 h-7 w-7" /></span>
