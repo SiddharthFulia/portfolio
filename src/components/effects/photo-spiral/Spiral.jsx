@@ -60,8 +60,8 @@ export default function Spiral() {
       import('./engine')
         .then((m) => { if (wanted && !stop) stop = m.mount({ track: track.current, ...els.current }, { onFail: giveUp }); })
         .catch(() => { if (wanted) giveUp(); });
-    }, { rootMargin: '75% 0px' });
-    const far = new IntersectionObserver(([e]) => { if (!e.isIntersecting) leave(); }, { rootMargin: '175% 0px' });
+    }, { rootMargin: '100% 0px' });
+    const far = new IntersectionObserver(([e]) => { if (!e.isIntersecting) leave(); }, { rootMargin: '200% 0px' });
     near.observe(track.current); far.observe(track.current);
     return () => { near.disconnect(); far.disconnect(); leave(); };
   }, [calm]);

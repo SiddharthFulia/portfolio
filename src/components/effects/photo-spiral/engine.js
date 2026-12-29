@@ -23,14 +23,25 @@ const breathe = () => new Promise((done) => { setTimeout(done, 0); });
 // Frame-rate independent easing: `tau` is the time to cover about 63% of the way.
 const ease = (from, to, dt, tau) => from + (to - from) * (1 - Math.exp(-dt / tau));
 
-async function load(url, signal) {
-  const blob = await (await fetch(url, { signal })).blob();
-  return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-}
+// Each atlas is fetched once per visit, however often the section comes and goes.
+const files = new Map();
+const fetchAtlas = (url, priority = 'auto') => {
+  if (!files.has(url)) {
+    const file = fetch(url, { priority }).then((r) => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.blob(); });
+    file.catch(() => files.delete(url));
+    files.set(url, file);
+  }
+  return files.get(url);
+};
+const load = async (url) => createImageBitmap(await fetchAtlas(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+const screenSize = () => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 'small' : 'large');
+
+// Gets the pictures on their way before the section is near.
+export const warm = () => { fetchAtlas(ATLAS[screenSize()][currentTheme()], 'low').catch(() => {}); };
 
 // els: { track, stage, host, link, name, words, scrim, glow }. onFail: it can't be shown.
 export function mount({ track, stage, host, link, name, words, scrim, glow }, { onFail }) {
-  const size = Math.min(window.innerWidth, window.innerHeight) < 600 ? 'small' : 'large';
+  const size = screenSize();
   const plan = PLANS[size];
   const quit = new AbortController(), { signal } = quit;
   let renderer = null, canvas = null, raf = 0, dead = false, onScreen = false, crashes = 0;
@@ -245,7 +256,7 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
     canvas.className = 'ps-canvas';
     canvas.addEventListener('webglcontextlost', onCrash);
     const wanted = theme;
-    const picture = load(ATLAS[size][wanted], signal);
+    const picture = load(ATLAS[size][wanted]);
     picture.catch(() => {});
     await hangPictures();
     if (dead) return;
@@ -268,7 +279,7 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
     const wanted = theme, target = renderer;
     if (!target?.ready()) return;
     try {
-      const image = await load(ATLAS[size][wanted], signal);
+      const image = await load(ATLAS[size][wanted]);
       if (!dead && target === renderer && await target.pictures(image, SHEET, () => wanted === theme)) swap = 0;
       image.close();
     } catch { /* keeps the pictures it has */ }
@@ -312,7 +323,7 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
   });
   on(document, 'visibilitychange', () => (document.hidden ? halt() : wake()));
 
-  build().catch((e) => { if (e?.name !== 'AbortError') fail(); });
+  build().catch(fail);
 
   return function stop() {
     dead = true;

@@ -3,8 +3,8 @@
 // edge, through the turning tube and out at "Selected work".
 //
 // Only this placeholder, exactly as high as the real thing, is part of the home
-// page's own code. The rest is fetched when the section comes near (or right
-// away for somebody coming back from one of its pictures).
+// page's own code. The rest waits for the visitor's first scroll, however close
+// to the top the section is, so that nobody loads it just by landing here.
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { PLACE, isCalm } from './calm';
 
@@ -12,20 +12,35 @@ const Spiral = lazy(() => import('./Spiral').catch(() => ({ default: () => null 
 const returning = () => { try { return !!sessionStorage.getItem(PLACE); } catch { return false; } };
 
 export default function PhotoSpiral() {
-  const [near, setNear] = useState(returning), [calm] = useState(isCalm);
+  const [wanted, setWanted] = useState(returning), [calm] = useState(isCalm);
   const room = useRef(null);
 
   useEffect(() => {
-    if (near) return undefined;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return;
-      if (!calm) import('./engine').catch(() => {}); // side by side, not one after the other
-      setNear(true);
-    }, { rootMargin: '75% 0px' });
-    io.observe(room.current);
-    return () => io.disconnect();
-  }, [near, calm]);
+    if (wanted) return undefined;
+    const quit = new AbortController();
+    const go = () => {
+      quit.abort();
+      // Its pictures come along at once, at low priority: a fast scroll gets here in no time.
+      if (!calm) import('./engine').then((m) => m.warm()).catch(() => {});
+      setWanted(true);
+    };
+    // The wheel and the finger too: they can move something else on the page first.
+    // Being put back at the top after a change of page is not a scroll.
+    for (const type of ['wheel', 'touchmove', 'scroll']) {
+      window.addEventListener(type, () => { if (type !== 'scroll' || window.scrollY > 0) go(); }, { passive: true, signal: quit.signal });
+    }
+    // On a very tall window it is in view without any scroll.
+    const seen = new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); });
+    seen.observe(room.current);
+    quit.signal.addEventListener('abort', () => seen.disconnect());
+    return () => quit.abort();
+  }, [wanted, calm]);
 
-  const empty = <div ref={room} className="ps-track" style={{ height: calm ? '100vh' : '290vh' }} />;
-  return near ? <Suspense fallback={empty}><Spiral /></Suspense> : empty;
+  const empty = (
+    <>
+      <div ref={room} className="ps-track" style={{ height: calm ? '100vh' : '290vh' }} />
+      <div className="ps-end" />
+    </>
+  );
+  return wanted ? <Suspense fallback={empty}><Spiral /></Suspense> : empty;
 }
