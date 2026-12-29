@@ -22,6 +22,7 @@
 // aberration burst on multiball spawn, 7-seg font score digits.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
@@ -571,11 +572,7 @@ export default function Pinball() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       overlay={status === 'over' ? (
-        <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
-          <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-400 bg-clip-text text-transparent">Game Over</div>
-          <div className="text-ink-1/70 text-sm">Score {score.toLocaleString()} · Best {best.toLocaleString()}</div>
-          <button type="button" onClick={reset} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Play again</button>
-        </div>
+        <GameOverlay title="Game over" stats={[['Score', score.toLocaleString()], ['Best', best.toLocaleString()]]} action="Play again" onAction={reset} />
       ) : null}
     >
       <canvas
