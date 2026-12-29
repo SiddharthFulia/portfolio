@@ -430,7 +430,7 @@ export default function Minesweeper() {
         </div>
 
         <div
-          className="relative rounded-xl select-none"
+          className="relative rounded-xl select-none overflow-x-auto"
           style={{
             padding: 6,
             background: 'linear-gradient(135deg, #1a1a22, #0e0e14)',
@@ -491,8 +491,10 @@ export default function Minesweeper() {
 
 function MinesweeperGrid({ w, h, board, revealed, flags, triggered, status,
   onLeftClick, onRightClick, onChord, onPointerDown, onPointerUp, onPointerCancel, onMouseDown }) {
-  // Auto-size for mobile: shrink cell when board is very wide
-  const cell = w > 20 ? 22 : w > 12 ? 26 : 30
+  // Auto-size for mobile: shrink cell when board is very wide, and let the
+  // small board fit a 320px phone (wider boards scroll inside their frame)
+  const fit = Math.floor((window.innerWidth - 70) / w) - 1
+  const cell = w > 20 ? 22 : w > 12 ? 26 : Math.min(30, Math.max(24, fit))
   return (
     <div
       style={{
