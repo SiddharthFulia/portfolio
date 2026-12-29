@@ -767,6 +767,9 @@
 /* An example text that doesn't fit ends in "…" instead of mid-letter. */
 input:placeholder-shown { text-overflow: ellipsis; }
 
+/* Page numbers go to a second line instead of off the screen. */
+.ant-pagination { flex-wrap: wrap; row-gap: 8px; }
+
 /* luxe-btn — whole labels; callers pick the copy length. */
 .luxe-btn {
   white-space: nowrap;
