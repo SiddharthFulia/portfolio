@@ -6,13 +6,13 @@ import { Button } from '../../ui';
 
 const HoldButton = forwardRef(function HoldButton({ on, still, onHold, onToggle }, ring) {
   const [early, setEarly] = useState(false);
-  const down = useRef(0);
+  const before = useRef(null); // while it is held: what it was when the hold began
 
-  const press = () => { if (!down.current) { down.current = performance.now(); setEarly(false); onHold(true); } };
+  const press = () => { if (before.current === null) { before.current = on; setEarly(false); onHold(true); } };
   const release = () => {
-    if (!down.current) return;
-    setEarly(performance.now() - down.current < 1000);
-    down.current = 0;
+    if (before.current === null) return;
+    setEarly(on === before.current); // nothing switched: the ring was not full yet
+    before.current = null;
     onHold(false);
   };
   useEffect(() => {
