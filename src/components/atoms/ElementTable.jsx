@@ -2,6 +2,7 @@
 // the gap above the metals holds a large card for the element under the
 // pointer; below that every period is a wrapped row of keys. Nothing scrolls
 // sideways at any width.
+import { Button } from '../ui'
 import { useEffect, useRef, useState } from 'react'
 import { ELEMENTS, BY_Z } from '../../lib/atomsData'
 import { useSiteTheme } from '../redesign/theme'
@@ -96,9 +97,7 @@ export default function ElementTable({ Z, onPick }) {
 function Key({ e, active, dim, light, small, style, onPick, onOver }) {
   const t = tint(e.category, light)
   return (
-    <button
-      type='button'
-      data-z={e.Z}
+    <Button variant='bare' data-z={e.Z}
       aria-pressed={active}
       aria-label={`${e.name}, element ${e.Z}`}
       onClick={onPick}
@@ -110,20 +109,19 @@ function Key({ e, active, dim, light, small, style, onPick, onOver }) {
     >
       <span className='font-mono leading-none' style={{ color: active ? 'var(--accent-ink)' : t.ink, fontSize: small ? 10 : 'clamp(7px, 0.8vw, 11px)' }}>{e.Z}</span>
       <span className='font-semibold leading-tight' style={{ color: active ? 'var(--accent-ink)' : 'var(--text-1)', fontSize: small ? 14 : 'clamp(10px, 1.35vw, 19px)' }}>{e.symbol}</span>
-    </button>
+    </Button>
   )
 }
 
 function Range({ style, active, category, label, light, onPick }) {
   const t = tint(category, light)
   return (
-    <button
-      type='button' onClick={onPick} aria-pressed={active} aria-label={NAME[category]}
+    <Button variant='bare' onClick={onPick} aria-pressed={active} aria-label={NAME[category]}
       style={{ ...style, borderColor: active ? 'var(--accent)' : t.border, color: t.ink, fontSize: 'clamp(7px, 0.8vw, 11px)' }}
       className='flex aspect-square w-full min-w-0 items-center justify-center rounded-md border border-dashed font-mono transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transform-none lg:rounded-lg'
     >
       {label}
-    </button>
+    </Button>
   )
 }
 
@@ -153,13 +151,13 @@ function Legend({ family, light, onOver, onPick }) {
   return (
     <div className='flex flex-wrap gap-x-4 gap-y-0 lg:gap-x-5'>
       {FAMILIES.map(([id, name]) => (
-        <button
-          key={id} type='button' aria-pressed={family === id}
+        <Button variant='bare'
+          key={id} aria-pressed={family === id}
           onClick={() => onPick(id)} onPointerEnter={() => onOver(id)} onPointerLeave={() => onOver(null)}
           className={`inline-flex min-h-[44px] items-center gap-2 text-sm transition-colors lg:min-h-[32px] ${family === id ? 'text-ink-1' : 'text-ink-2 hover:text-ink-1'}`}
         >
           <span className='h-2 w-2 rounded-full' style={{ background: tint(id, light).ink }} />{name}
-        </button>
+        </Button>
       ))}
     </div>
   )

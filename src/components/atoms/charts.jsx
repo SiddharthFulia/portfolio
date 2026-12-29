@@ -1,5 +1,6 @@
 // The two charts of /atoms: how tightly nuclei hold together, and the way a
 // heavy nucleus takes down to lead.
+import { Button } from '../ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ELEMENTS, fmtHalfLife } from '../../lib/atomsData'
 
@@ -111,15 +112,15 @@ export function DecayMap({ chain, current, onPick }) {
         const p = at(n)
         const on = n.id === current
         return (
-          <button
-            key={n.id} type='button' onClick={() => onPick(n.id)} aria-pressed={on}
+          <Button variant='bare'
+            key={n.id} onClick={() => onPick(n.id)} aria-pressed={on}
             className={`absolute h-11 w-[88px] -translate-x-1/2 -translate-y-1/2 rounded-lg border px-2 text-center leading-tight transition-colors
               ${on ? 'border-accent bg-accent text-accent-ink' : n.mode === 'stable' ? 'border-accent-emerald/60 bg-surface-1 text-ink-1 hover:bg-surface-2' : 'border-line-strong bg-surface-1 text-ink-1 hover:border-accent/70 hover:bg-surface-2'}`}
             style={{ left: `${p.x}%`, top: `${p.y}%` }}
           >
             <span className='block text-sm font-semibold'>{n.id}</span>
             <span className={`block text-xs tabular-nums ${on ? '' : 'text-ink-2'}`}>{n.mode === 'stable' ? 'stable' : fmtHalfLife(n.halfLife).replace(/\.00 /, ' ')}</span>
-          </button>
+          </Button>
         )
       })}
     </div>

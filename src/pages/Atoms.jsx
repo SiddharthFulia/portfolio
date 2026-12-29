@@ -896,9 +896,9 @@ export default function Atoms() {
             >
               Clear
             </Button>
-            <button type='button' onClick={scrollToStatus} className='min-h-[44px] text-sm tabular-nums sm:ml-auto text-ink-2 transition-colors hover:text-ink-1'>
+            <Button variant='bare' onClick={scrollToStatus} className='min-h-[44px] text-sm tabular-nums sm:ml-auto text-ink-2 transition-colors hover:text-ink-1'>
               {wasmError ? 'Physics engine failed to load' : wasmReady ? <>{fps ? `${fps} fps, ` : ''}{particleCount.toLocaleString()} particles</> : 'Starting the physics engine…'}
-            </button>
+            </Button>
           </div>
           <p className='mt-1 min-h-[24px] text-sm text-ink-2' aria-live='polite'>
             {latest ? <span key={latest.id} className='mo-rise inline-block'>{latest.text}</span>
@@ -993,13 +993,12 @@ export default function Atoms() {
         <ol className='lg:hidden'>
           {chain.nodes.map((n, i) => (
             <li key={n.id} className='flex items-center gap-3'>
-              <button
-                type='button' onClick={() => loadIsotope(n.id)} aria-pressed={n.id === id}
+              <Button variant='bare' onClick={() => loadIsotope(n.id)} aria-pressed={n.id === id}
                 className={`flex min-h-[44px] flex-1 items-center justify-between gap-4 rounded-lg px-4 text-left transition-colors ${n.id === id ? 'bg-accent text-accent-ink' : 'text-ink-1 hover:bg-surface-2'}`}
               >
                 <span className='font-semibold'>{n.id}</span>
                 <span className={`text-sm tabular-nums ${n.id === id ? '' : 'text-ink-2'}`}>{n.mode === 'stable' ? 'stable' : fmtHalfLife(n.halfLife)}</span>
-              </button>
+              </Button>
               <span className='w-7 text-center text-sm font-semibold text-ink-2'>{i < chain.nodes.length - 1 ? n.mode : ''}</span>
             </li>
           ))}

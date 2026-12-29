@@ -30,6 +30,8 @@
 //   accent    — fuchsia/violet, used for non-primary highlights
 //   tonal     — accent-tinted chip (selected toggles, copy/share)
 //   info      — cyan chip, informational toggles
+//   bare      — no look of its own: picture tiles, table cells, map nodes.
+//               A plain <button>, so a page can hold a hundred of them.
 //
 // All other antd Button props pass through (loading, icon, size, block,
 // shape, href, target, …).
@@ -119,6 +121,7 @@ const Button = forwardRef(function Button({
   children,
   ...rest
 }, ref) {
+  if (variant === 'bare') return <button ref={ref} type={htmlType || 'button'} className={className} {...rest}>{children}</button>
   const v = VARIANTS[variant] || VARIANTS.secondary
   // Caller-supplied `type` wins over the variant default — covers the
   // rare case where someone wants `variant="primary"` chrome but a
