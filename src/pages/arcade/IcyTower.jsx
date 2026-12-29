@@ -26,9 +26,9 @@ const RULES = [
   { heading: 'Controls', body: '← → / A D — steer.\n↑ / W / Space / tap — jump when touching a wall.\nP pauses; R restarts. On touch screens, hold the left or right side to move and tap the top third to jump.' },
   { heading: 'Wall-jumping', body: 'Every wall touch registers as a kick — a horizontal shove away from the wall plus vertical lift. Alternating walls (left → right → left …) inside 1.2 s (1.5 on Easy, 1.1 on Hard) builds combo. The same wall twice in a row only gives a small hop. Missing the timing resets combo to 0.' },
   { heading: 'Combos', body: 'Every alternating kick in a row lifts you higher, up to 40% at a 5-combo. That is the fastest way up. Landing on a block ends the chain.' },
-  { heading: 'Rising fire', body: 'The floor of fire scrolls up at a base 30 px/s and accelerates as you climb (roughly +1.2 px/s per floor cleared). You can outrun it by chaining wall-kicks — a slow, careful climb will always lose.' },
-  { heading: 'Tiers', body: 'Every 40 floors the platform hue advances: cyan → violet → magenta → orange → gold. Repeated tiers signal you\'ve crossed a milestone.' },
-  { heading: 'Difficulty', body: 'Easy = slow scroll, low friction, generous 1.5 s combo window, powerful jump. Hard = fast scroll, sticky walls, 1.1 s combo window, weaker jump. Custom exposes scroll speed, wall friction, jump power, and combo timeout.' },
+  { heading: 'Rising fire', body: 'The fire rises at 30 px/s (20 on Easy, 45 on Hard) and speeds up by about 1.2 px/s with every floor you climb. You can outrun it by chaining wall-kicks — a slow, careful climb will always lose.' },
+  { heading: 'Tiers', body: 'The blocks change colour as you climb: cyan → violet → magenta → orange → gold.' },
+  { heading: 'Difficulty', body: 'Easy = slow fire, strong wall kicks, a 1.5 s combo window and a high jump. Hard = fast fire, weak wall kicks, a 1.1 s combo window and a lower jump. Custom sets fire speed, wall-kick strength, jump power and combo window.' },
 ]
 
 const DIFFICULTIES = {
@@ -39,7 +39,7 @@ const DIFFICULTIES = {
 
 const CUSTOM_SCHEMA = {
   scrollBase:   { label: 'Scroll speed', min: 15, max: 80,  step: 1,  default: 30 },
-  wallKick:     { label: 'Wall friction (kick)', min: 150, max: 400, step: 10, default: 260 },
+  wallKick:     { label: 'Wall-kick strength', min: 150, max: 400, step: 10, default: 260 },
   jump:         { label: 'Jump power',   min: -800, max: -500, step: 10, default: -680 },
   comboTimeout: { label: 'Combo window (s)', min: 0.5, max: 2.0, step: 0.1, default: 1.2 },
 }
@@ -201,6 +201,7 @@ export default function IcyTower() {
       const s = stateRef.current
       if (!s) { rafRef.current = requestAnimationFrame(step); return }
       if (status === 'playing') update(s, dt)
+      else if (s.shake) s.shake = Math.max(0, s.shake - dt * 6)
       draw(ctx, canvas, s, status, reducedRef.current)
       rafRef.current = requestAnimationFrame(step)
     }
