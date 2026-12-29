@@ -1,6 +1,6 @@
 // Runs the photo spiral: scroll moves you through it, time keeps it turning,
 // and the pointer takes a picture off the wall. Scroll is only read.
-import { ASPECT, OUT, TAU, assign, clamp, lattice, middle, profile, smooth } from './shape.js';
+import { ASPECT, END, OUT, TAU, assign, clamp, lattice, middle, profile, smooth } from './shape.js';
 import { PLANS, frameAt, range, toScreen } from './frame.js';
 import { createRenderer } from './gl.js';
 import { currentTheme, onThemeChange } from '../../redesign/theme';
@@ -17,20 +17,34 @@ const SHEET = { count: list.length, cols: summary.cols };
 const TURN = 0.055;      // radians per second while nothing else happens
 const FOLLOW = 0.13;     // seconds the view trails the scrollbar
 const SETTLED = 0.12;    // screens per second: slower than this and pictures can be picked
+const CLEAR = 0.58;       // progress at which the light starts to open
+const OPEN = 0.7;        // from here the next section can be used, not the wall
 const LIFT = 0.16;       // seconds for a picture to come off the wall
 
 const breathe = () => new Promise((done) => { setTimeout(done, 0); });
 // Frame-rate independent easing: `tau` is the time to cover about 63% of the way.
 const ease = (from, to, dt, tau) => from + (to - from) * (1 - Math.exp(-dt / tau));
 
-async function load(url, signal) {
-  const blob = await (await fetch(url, { signal })).blob();
-  return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-}
+// Each atlas is fetched once per visit, however often the section comes and goes.
+const files = new Map();
+const fetchAtlas = (url, priority = 'auto') => {
+  if (!files.has(url)) {
+    const file = fetch(url, { priority }).then((r) => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.blob(); });
+    file.catch(() => files.delete(url));
+    files.set(url, file);
+  }
+  return files.get(url);
+};
+const load = async (url) => createImageBitmap(await fetchAtlas(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+const screenSize = () => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 'small' : 'large');
 
-// els: { track, stage, host, link, name, words, scrim, glow }. onFail: it can't be shown.
-export function mount({ track, stage, host, link, name, words, scrim, glow }, { onFail }) {
-  const size = Math.min(window.innerWidth, window.innerHeight) < 600 ? 'small' : 'large';
+// Gets the pictures on their way before the section is near.
+export const warm = () => { fetchAtlas(ATLAS[screenSize()][currentTheme()], 'low').catch(() => {}); };
+
+// els: { track, stage, host, link, name, words, scrim, glow, iris }, and next:
+// the section you come out at. onFail: it can't be shown.
+export function mount({ track, stage, host, link, name, words, scrim, glow, iris, next }, { onFail }) {
+  const size = screenSize();
   const plan = PLANS[size];
   const quit = new AbortController(), { signal } = quit;
   let renderer = null, canvas = null, raf = 0, dead = false, onScreen = false, crashes = 0;
@@ -65,7 +79,7 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
 
   const place = () => {
     const box = track.getBoundingClientRect(), room = Math.max(1, box.height - height);
-    return { at: clamp(-box.top / room), rise: clamp(box.top / height), screens: room / height };
+    return { at: clamp(-box.top / room) * END, rise: clamp(box.top / height), screens: room / height / END };
   };
 
   const measure = () => {
@@ -138,7 +152,7 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
   };
 
   const point = (f, time) => {
-    if (speed > SETTLED || p > OUT - 0.04 || !pointer.on) { if (!pointer.touch || speed > SETTLED) choose(-1); return; }
+    if (speed > SETTLED || p >= OPEN || !pointer.on) { if (!pointer.touch || speed > SETTLED) choose(-1); return; }
     if (pointer.touch || time - checked < 60) return;
     checked = time;
     // The card stays while the pointer is on it, or on its place on the wall.
@@ -177,7 +191,7 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
     const { at, rise, screens } = place();
     if (p === null) p = at;
     const before = p;
-    p = ease(p, at, dt, at === 1 ? 0.03 : FOLLOW); // done before the stage scrolls away, also after Skip
+    p = ease(p, at, dt, at === END ? 0.03 : FOLLOW); // done before the stage scrolls away, also after Skip
     if (Math.abs(at - p) < 1e-5) p = at;
     speed = ease(speed, Math.abs(p - before) * screens / dt, dt, 0.08);
 
@@ -215,20 +229,54 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
     style(words, 'transform', `translate3d(0, ${(-off * 40).toFixed(1)}px, 0)`);
     style(words, 'visibility', off === 1 ? 'hidden' : 'visible');
     style(scrim, 'opacity', (1 - off).toFixed(3));
-    stage.toggleAttribute('data-out', p > OUT);
     if (hot) style(name, 'transform', `translate3d(${hot.at[0].toFixed(1)}px, ${(hot.at[1] + hot.half[1] + 12).toFixed(1)}px, 0) translateX(-50%)`);
-    // The light fills the opening. Once you are through it cools down from
-    // white over amber to a faint glow behind the next section,
-    // and to nothing before the stage scrolls away.
+    // The light fills the opening. Closer by, it clears from the middle, and
+    // what comes after the spiral is seen through the end of the tube.
     const end = toScreen(f.view, f.far, width, height);
-    const cool = (from, to) => (1 - smooth(OUT + from, OUT + to, p)).toFixed(3);
-    style(glow, 'opacity', end ? ((0.35 + 0.65 * smooth(0.2, 0.5, p)) * (1 - 0.8 * smooth(OUT - 0.01, 0.84, p) - 0.2 * smooth(0.84, 1, p))).toFixed(3) : '0');
-    style(glow, '--white', cool(-0.08, 0.01));
-    style(glow, '--amber', cool(-0.03, 0.05));
+    const opening = end ? height / (2 * Math.tan(f.fov / 2) * end[2]) : Infinity, clear = smooth(CLEAR, CLEAR + 0.09, p);
+    const seen = smooth(0, 0.6, clear), wide = 0.4 + 0.6 * clear; // fades open, not from a dot
+    style(glow, 'opacity', end ? ((0.35 + 0.65 * smooth(0.2, 0.5, p)) * (1 - smooth(OUT - 0.01, END, p))).toFixed(3) : '0');
     if (end) {
-      const opening = height / (2 * Math.tan(f.fov / 2) * end[2]), scale = clamp(1.5 * opening / (Math.min(width, height) * 0.3), 0.1, 5);
-      style(glow, 'transform', `translate3d(${end[0].toFixed(1)}px, ${end[1].toFixed(1)}px, 0) scale(${scale.toFixed(3)})`);
+      style(glow, 'transform', `translate3d(${end[0].toFixed(1)}px, ${end[1].toFixed(1)}px, 0) scale(${clamp(1.5 * opening / (Math.min(width, height) * 0.3), 0.1, 9).toFixed(3)})`);
+      style(iris, 'opacity', seen.toFixed(3));
+      style(iris, 'transform', `scale(${wide.toFixed(3)})`);
     }
+    reveal(p, seen, end && [end[0], end[1], opening * wide]);
+  };
+
+  // Shows the next section (seen, 0 to 1) through the opening: [x, y, radius] in the stage.
+  // It keeps its place in the page; only how much of it is visible changes.
+  let through = null;
+  const reveal = (at, seen, hole) => {
+    const open = at >= OPEN;
+    if (open !== through) {
+      through = open;
+      stage.toggleAttribute('data-out', open);
+      if (open) choose(-1);
+    }
+    if (!next) return;
+    style(next, 'pointer-events', open ? 'auto' : 'none');
+    const holes = [], s = stage.getBoundingClientRect(), left = s.bottom < height - 1;
+    if (at < END && (seen || left)) {
+      const n = next.getBoundingClientRect();
+      if (seen && hole && n.top < s.bottom) {
+        const [x, y, r] = hole;
+        if (r * 0.8 < Math.hypot(Math.max(x, width - x), Math.max(y, height - y))) {
+          holes.push(`radial-gradient(circle ${Math.max(1, r * 0.97).toFixed(0)}px at ${(x + s.left - n.left).toFixed(0)}px ${(y + s.top - n.top).toFixed(0)}px, #000 80%, transparent)`);
+        }
+      }
+      // A fast flick is past the stage before the fall is over: below it, all is open.
+      if (left && (holes.length || !seen)) holes.push(`linear-gradient(transparent ${(s.bottom - n.top).toFixed(0)}px, #000 0)`);
+    }
+    style(next, 'opacity', left ? '1' : seen.toFixed(3));
+    style(next, '-webkit-mask-image', holes.join(', ') || 'none');
+  };
+  // Without a wall on screen it is simply there: a jump can pass the stage by.
+  const uncover = () => {
+    through = null;
+    stage.toggleAttribute('data-out', place().at >= OPEN);
+    if (!next) return;
+    for (const [prop, value] of [['opacity', '1'], ['-webkit-mask-image', 'none'], ['pointer-events', 'auto']]) style(next, prop, value);
   };
 
   // ── Start, stop, theme ──
@@ -245,7 +293,7 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
     canvas.className = 'ps-canvas';
     canvas.addEventListener('webglcontextlost', onCrash);
     const wanted = theme;
-    const picture = load(ATLAS[size][wanted], signal);
+    const picture = load(ATLAS[size][wanted]);
     picture.catch(() => {});
     await hangPictures();
     if (dead) return;
@@ -268,7 +316,7 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
     const wanted = theme, target = renderer;
     if (!target?.ready()) return;
     try {
-      const image = await load(ATLAS[size][wanted], signal);
+      const image = await load(ATLAS[size][wanted]);
       if (!dead && target === renderer && await target.pictures(image, SHEET, () => wanted === theme)) swap = 0;
       image.close();
     } catch { /* keeps the pictures it has */ }
@@ -278,14 +326,18 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
   function onCrash(e) {
     e.preventDefault();
     if (dead) return;
-    halt();
+    halt(); uncover();
     canvas.remove(); renderer = null; lifted = []; choose(-1);
     // One lost context is usually a driver reset: start over, twice at most.
     if (++crashes > 2) fail(); else setTimeout(() => { if (!dead) build().catch(fail); }, 400);
   }
 
   const offTheme = onThemeChange((t) => { theme = t; recolour(); });
-  const io = new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; if (onScreen) wake(); else halt(); });
+  const io = new IntersectionObserver(([e]) => {
+    onScreen = e.isIntersecting;
+    if (onScreen) { wake(); return; }
+    halt(); uncover();
+  });
   const ro = new ResizeObserver(measure);
   io.observe(stage); ro.observe(stage);
 
@@ -310,9 +362,11 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
     const found = speed > SETTLED ? -1 : pick(now, pointer.x, pointer.y);
     setTimeout(() => { if (!dead) choose(found); }, 0); // after this tap is over
   });
+  // Reached with the keyboard while it is still behind the wall: come out.
+  if (next) on(next, 'focusin', () => { if (through === false) next.previousElementSibling.scrollIntoView({ block: 'start', behavior: 'instant' }); });
   on(document, 'visibilitychange', () => (document.hidden ? halt() : wake()));
 
-  build().catch((e) => { if (e?.name !== 'AbortError') fail(); });
+  build().catch(fail);
 
   return function stop() {
     dead = true;
@@ -321,6 +375,7 @@ export function mount({ track, stage, host, link, name, words, scrim, glow }, { 
     canvas?.removeEventListener('webglcontextlost', onCrash);
     canvas?.remove();
     renderer?.destroy(); renderer = null;
-    for (const el of [words, scrim, glow]) el.style.cssText = '';
+    for (const el of [words, scrim, glow, iris]) el.style.cssText = '';
+    for (const prop of ['opacity', '-webkit-mask-image', 'pointer-events']) next?.style.removeProperty(prop);
   };
 }

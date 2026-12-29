@@ -224,7 +224,11 @@ const EFFECTS = [
   { name: 'photo-spiral', path: '/', watch: '.ps-canvas',
     async live(page, ok) {
       const to = (p) => page.locator('.ps-track').evaluate((el, p) => scrollBy({ top: el.getBoundingClientRect().top + p * (el.offsetHeight - innerHeight), behavior: 'instant' }), p)
-      ok('nothing is loaded at the top of the page', await page.locator('.ps-canvas').count() === 0)
+      const size = page.viewportSize()
+      await page.setViewportSize({ width: 2560, height: 1440 }) // the section starts closest to the first screen here
+      await page.waitForTimeout(700)
+      ok('nothing is loaded before the first scroll, also on a large screen', await page.evaluate(() => !document.querySelector('.ps-stage') && !performance.getEntriesByType('resource').some((r) => /\/(Spiral|dark|light)(-small)?-\w+\.(js|webp)/.test(r.name))))
+      await page.setViewportSize(size)
       await to(0)
       ok('the mouth turns by itself', await moving(page))
       ok('pointing at a picture brings it forward with its name', await (async () => {
@@ -240,6 +244,10 @@ const EFFECTS = [
       const before = await page.evaluate(() => window.__fx.last)
       await to(0.5)
       ok('scrolling falls through it', await until(page, (b) => window.__fx.last !== b && +getComputedStyle(document.querySelector('.ps-words')).opacity === 0, before))
+      await to(0.92)
+      ok('the next section shows through the opening', await until(page, () => { const s = getComputedStyle(document.querySelector('.ps-end').nextElementSibling); return +s.opacity === 1 && /radial/.test(s.webkitMaskImage) }))
+      await to(0.5)
+      ok('and is gone again further up', await until(page, () => { const s = getComputedStyle(document.querySelector('.ps-end').nextElementSibling); return +s.opacity === 0 && s.pointerEvents === 'none' }))
       await page.locator('.ps-skip').click()
       ok('Skip goes to Selected work', await until(page, () => { const t = document.getElementById('selected-work').getBoundingClientRect().top; return t >= 0 && t < 200 }))
       await page.evaluate(() => scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
