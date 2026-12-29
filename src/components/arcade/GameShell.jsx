@@ -505,12 +505,21 @@ export default function GameShell({
     writeJSON(CUSTOM_KEY(resolvedSlug), customValues)
   }, [resolvedSlug, customValues, customSchema])
 
+  // Clicked with the mouse or a finger, a button outside the board gives the keys
+  // back to the game. It kept them before, and Space after "Restart" restarted
+  // once more instead of starting. Somebody who tabs to a button stays on it.
+  const giveKeysBack = (e) => {
+    const button = e.detail > 0 && !e.target.closest('.game-stage') && e.target.closest('button')
+    if (button && button === document.activeElement) button.blur()
+  }
+
   const scoreStr = typeof score === 'number' ? score.toLocaleString() : String(score ?? 0)
   const bestStr  = typeof displayBest === 'number' ? displayBest.toLocaleString() : String(displayBest ?? 0)
 
   return (
     <section
       ref={wrapRef}
+      onClick={giveKeysBack}
       data-theme="dark"
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
       data-category={category}
