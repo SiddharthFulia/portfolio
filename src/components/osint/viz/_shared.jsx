@@ -24,7 +24,7 @@ export function KV({ label, value, mono = false }) {
   return (
     <>
       <div className='text-ink-3 text-[11px] uppercase tracking-widest'>{label}</div>
-      <div className={`text-ink-1 text-xs truncate ${mono ? 'font-mono' : ''}`}>
+      <div className={`text-ink-1 text-xs break-words [overflow-wrap:anywhere] ${mono ? 'font-mono' : ''}`}>
         {value ?? <span className='text-ink-3'>—</span>}
       </div>
     </>
@@ -33,7 +33,7 @@ export function KV({ label, value, mono = false }) {
 
 // KVGrid — the enclosing 2-col grid.
 export function KVGrid({ children, cols = 2 }) {
-  const gridCols = cols === 3 ? 'grid-cols-[auto_1fr_auto_1fr_auto_1fr]' : 'grid-cols-[auto_1fr]'
+  const gridCols = cols === 3 ? 'grid-cols-[auto_1fr_auto_1fr_auto_1fr]' : 'grid-cols-[fit-content(45%)_minmax(0,1fr)]'
   return (
     <div className={`grid ${gridCols} gap-x-3 gap-y-1.5 items-baseline`}>
       {children}
@@ -47,7 +47,7 @@ export function HeroLine({ eyebrow, value, sub, right }) {
     <div className='flex items-start justify-between gap-3 mb-3'>
       <div className='min-w-0'>
         <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>{eyebrow}</div>
-        <div className='text-ink-1 font-bold text-lg sm:text-xl leading-tight truncate'>{value}</div>
+        <div className='text-ink-1 font-bold text-lg sm:text-xl leading-tight break-words [overflow-wrap:anywhere]'>{value}</div>
         {sub && <div className='text-ink-2 text-xs mt-0.5'>{sub}</div>}
       </div>
       {right && <div className='shrink-0'>{right}</div>}
