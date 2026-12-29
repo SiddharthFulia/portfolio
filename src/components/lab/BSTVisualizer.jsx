@@ -116,7 +116,7 @@ function computeLayout(root) {
   return positions
 }
 
-function renderTree(root, positions, highlighted, searchPath, found, svgW, svgH) {
+function renderTree(root, positions, highlighted, searchPath, found, svgW) {
   if (!root) return { nodes: [], edges: [] }
   const nodeR = 22
   const xScale = svgW / (Object.keys(positions).length + 1)
@@ -185,7 +185,7 @@ export default function BSTVisualizer() {
   const svgH = Math.max(380, bst.height() * 70 + 40)
 
   const positions = bst.root ? computeLayout(bst.root) : {}
-  const { nodes, edges } = renderTree(bst.root, positions, highlighted, searchPath, foundStatus === true, svgW, svgH)
+  const { nodes, edges } = renderTree(bst.root, positions, highlighted, searchPath, foundStatus === true, svgW)
 
   // Drops the last search, including one that is still animating
   const resetSearch = () => {

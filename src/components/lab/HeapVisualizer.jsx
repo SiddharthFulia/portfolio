@@ -1,20 +1,8 @@
 import { useState, useRef, useCallback } from 'react'
 
-function buildHeapData(arr) {
-  return arr.map((val, i) => ({
-    val,
-    index: i,
-    parent: i === 0 ? null : Math.floor((i - 1) / 2),
-    left: 2 * i + 1 < arr.length ? 2 * i + 1 : null,
-    right: 2 * i + 2 < arr.length ? 2 * i + 2 : null,
-  }))
-}
-
 function computeTreeLayout(arr, svgW) {
   const positions = {}
   if (!arr.length) return positions
-  const height = Math.floor(Math.log2(arr.length)) + 1
-
   const place = (i, depth, left, right) => {
     if (i >= arr.length) return
     const cx = (left + right) / 2

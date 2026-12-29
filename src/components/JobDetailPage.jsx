@@ -27,9 +27,7 @@ import { JobLog, JobStage } from './aiVideo/JobParts'
 //   backTo       — Library route to return to ("/ai/video", "/ai/video/lipsync", ...)
 //   getStatus    — async (id) => { data, error }; returns the job row
 //   renderOutput — (job) => JSX; lane-specific completed/output card
-//   renderError? — optional (job) => JSX for failed jobs (default: generic)
 //   workerOf?    — (job) => 'local' | 'cloud' | null; which GPU runs it (default: the 5090)
-//   idKey        — id field on the job ('videoId' | 'jobId' | 'imageId' | 'projectId')
 
 // What the page says about the job, large.
 const HEADINGS = {
@@ -46,7 +44,7 @@ const FILM = new Set(['video', 'cinema', 'lipsync', 'realism'])
 
 export default function JobDetailPage({
   lane, title, backTo,
-  getStatus, renderOutput, renderError, idKey = 'jobId',
+  getStatus, renderOutput,
   workerOf = () => 'local',
   // hideLogs — for lanes whose logs live in a separate stream (e.g.
   // Cinema, where logs are tagged by cinemaRenderId, not the project's
@@ -163,14 +161,12 @@ export default function JobDetailPage({
           {/* hideLogs lanes show their logs (and plan) inside renderOutput, so not only when done */}
           {(status === 'completed' || (hideLogs && job)) && renderOutput && renderOutput(job)}
           {status === 'failed' && (
-            renderError ? renderError(job) : (
-              <div role="alert" className="rounded-[28px] bg-accent-rose/10 p-6 sm:p-8">
-                <p className="max-w-[62ch] text-[17px] leading-relaxed text-ink-1 break-words">
-                  {missing ? 'It may have been deleted, or the link is wrong.' : job?.error || error || 'The worker gave no reason.'}
-                </p>
-                <Button size="large" variant="primary" className="mt-5" onClick={() => navigate(backTo)}>Back to {title}</Button>
-              </div>
-            )
+            <div role="alert" className="rounded-[28px] bg-accent-rose/10 p-6 sm:p-8">
+              <p className="max-w-[62ch] text-[17px] leading-relaxed text-ink-1 break-words">
+                {missing ? 'It may have been deleted, or the link is wrong.' : job?.error || error || 'The worker gave no reason.'}
+              </p>
+              <Button size="large" variant="primary" className="mt-5" onClick={() => navigate(backTo)}>Back to {title}</Button>
+            </div>
           )}
           {live && (
             <JobStage film={FILM.has(lane)} pct={pct} elapsed={elapsed} remaining={remaining} message={job?.progressMessage}

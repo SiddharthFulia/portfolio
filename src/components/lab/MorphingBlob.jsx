@@ -73,7 +73,6 @@ const MorphingBlob = () => {
     if (!blob) return
 
     let startTime = performance.now()
-    let frameIdx = 0
     const morphSpeed = 0.0004 // slower = smoother transitions
 
     const animate = (now) => {

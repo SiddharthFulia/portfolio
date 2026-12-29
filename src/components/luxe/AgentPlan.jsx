@@ -9,23 +9,17 @@ import {
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion'
 
 /**
- * AgentPlan — read-only-friendly tree of tasks → subtasks with
+ * AgentPlan — read-only tree of tasks → subtasks with
  * framer-motion expand / collapse animations.
  *
  * Props:
  *   tasks                 Array of { id, title, description?, status, subtasks?: [{id, title, description?, status, tools?}] }
  *                         status ∈ 'completed' | 'in-progress' | 'pending' | 'need-help' | 'failed'
  *   defaultExpandedIds    Optional array of task ids to expand initially. Defaults to the first task.
- *   onToggleTaskStatus    Optional (taskId) => void — clicking the task icon calls this. If omitted, icon is read-only.
- *   onToggleSubtaskStatus Optional (taskId, subtaskId) => void — same for subtasks.
- *   className             Optional extra classes on the outer wrapper.
  */
 export default function AgentPlan({
   tasks = [],
   defaultExpandedIds,
-  onToggleTaskStatus,
-  onToggleSubtaskStatus,
-  className = '',
 }) {
   const initialExpanded =
     defaultExpandedIds ||
@@ -151,7 +145,7 @@ export default function AgentPlan({
   }
 
   return (
-    <div className={`text-ink-1 h-full overflow-auto ${className}`}>
+    <div className="text-ink-1 h-full overflow-auto">
       <motion.div
         className="overflow-hidden"
         initial={{ opacity: 0, y: 10 }}
@@ -168,7 +162,6 @@ export default function AgentPlan({
                 const isExpanded = expandedTasks.includes(task.id)
                 const isCompleted = task.status === 'completed'
                 const subtasks = Array.isArray(task.subtasks) ? task.subtasks : []
-                const taskClickable = !!onToggleTaskStatus
 
                 return (
                   <motion.li
@@ -186,16 +179,7 @@ export default function AgentPlan({
                         transition: { duration: 0.2 },
                       }}
                     >
-                      <motion.div
-                        className={`mr-2 flex-shrink-0 ${taskClickable ? 'cursor-pointer' : ''}`}
-                        onClick={(e) => {
-                          if (!taskClickable) return
-                          e.stopPropagation()
-                          onToggleTaskStatus(task.id)
-                        }}
-                        whileTap={taskClickable ? { scale: 0.9 } : undefined}
-                        whileHover={taskClickable ? { scale: 1.1 } : undefined}
-                      >
+                      <motion.div className="mr-2 flex-shrink-0">
                         <AnimatePresence mode="wait">
                           <motion.div
                             key={task.status}
@@ -262,7 +246,6 @@ export default function AgentPlan({
                             {subtasks.map((subtask) => {
                               const subtaskKey = `${task.id}-${subtask.id}`
                               const isSubtaskExpanded = expandedSubtasks[subtaskKey]
-                              const subtaskClickable = !!onToggleSubtaskStatus
                               const hasDetails =
                                 !!subtask.description ||
                                 (Array.isArray(subtask.tools) && subtask.tools.length > 0)
@@ -288,17 +271,7 @@ export default function AgentPlan({
                                     }}
                                     layout
                                   >
-                                    <motion.div
-                                      className={`mr-2 flex-shrink-0 ${subtaskClickable ? 'cursor-pointer' : ''}`}
-                                      onClick={(e) => {
-                                        if (!subtaskClickable) return
-                                        e.stopPropagation()
-                                        onToggleSubtaskStatus(task.id, subtask.id)
-                                      }}
-                                      whileTap={subtaskClickable ? { scale: 0.9 } : undefined}
-                                      whileHover={subtaskClickable ? { scale: 1.1 } : undefined}
-                                      layout
-                                    >
+                                    <motion.div className="mr-2 flex-shrink-0" layout>
                                       <AnimatePresence mode="wait">
                                         <motion.div
                                           key={subtask.status}

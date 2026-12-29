@@ -16,7 +16,7 @@ import { prefersStill } from './boardFx'
 const STEP = 620
 const REST = 2600
 
-export default function MiniBoard({ fen, load, tail = 14, play = false, hoverRef, orientation = 'white', className = '', onStep }) {
+export default function MiniBoard({ fen, load, tail = 14, play = false, hoverRef, orientation = 'white' }) {
   const ref = useRef(null)
   const look = useBoardLook()
   const [near, setNear] = useState(false)
@@ -72,8 +72,6 @@ export default function MiniBoard({ fen, load, tail = 14, play = false, hoverRef
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running, load])
 
-  useEffect(() => { if (ply != null && film) onStep?.(film.positions[ply], ply) }, [ply, film, onStep])
-
   const rest = useMemo(() => (near ? [...placement(fen)] : []), [near, fen])
   const spot = (key) => {
     const x = key.charCodeAt(0) - 97
@@ -85,7 +83,7 @@ export default function MiniBoard({ fen, load, tail = 14, play = false, hoverRef
   const marks = film && at > 0 ? uciSquares(film.positions[at].uci) : []
 
   return (
-    <div ref={ref} className={`gb-mini ${className}`} data-board={look} aria-hidden>
+    <div ref={ref} className="gb-mini" data-board={look} aria-hidden>
       {marks.map(key => <i key={`m-${key}`} className="mark" style={{ transform: move(key) }} />)}
       {film
         ? film.pieces.map(p => {

@@ -255,7 +255,7 @@ function computeLayout(root) {
   return positions
 }
 
-function renderRBTree(root, positions, highlight, svgW, svgH) {
+function renderRBTree(root, positions, highlight, svgW) {
   if (!root) return { nodes: [], edges: [] }
   const nodeR = 22
   const count = Object.keys(positions).length
@@ -309,11 +309,6 @@ export default function RedBlackTree() {
   // Grows with the tree so deep or wide ones are not cut off
   const svgW = Math.max(720, (tree.count() + 1) * 48)
   const svgH = Math.max(380, tree.height() * 70 + 40)
-
-  const refreshStats = useCallback(() => {
-    setStats({ height: tree.height(), blackHeight: tree.blackHeight(), count: tree.count() })
-    setTreeRoot(tree.getTree())
-  }, [tree])
 
   const clearTimers = () => {
     timersRef.current.forEach(t => clearTimeout(t))
@@ -379,7 +374,7 @@ export default function RedBlackTree() {
   }
 
   const positions = treeRoot ? computeLayout(treeRoot) : {}
-  const { nodes, edges } = treeRoot ? renderRBTree(treeRoot, positions, highlight, svgW, svgH) : { nodes: [], edges: [] }
+  const { nodes, edges } = treeRoot ? renderRBTree(treeRoot, positions, highlight, svgW) : { nodes: [], edges: [] }
 
   return (
     <div className="bg-surface-1 rounded-xl p-5 text-ink-1 select-none">

@@ -19,7 +19,7 @@ import { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ExplanationBlock, VisualiserSection, VizPanel, ControlsPanel,
   MultiLangCode, ComplexityTable, RealWorldCard, StepControls, useStepEngine,
-  Field, TextInput, Chip, OperationLog, TONE,
+  Field, TextInput, OperationLog, TONE,
 } from '../../components/algorithms'
 import { Button, Slider } from '../../components/ui'
 import { HASH_CHAIN_CODE, HASH_PROBE_CODE, HASH_CHAIN_SAMPLES, HASH_PROBE_SAMPLES } from './code/HashTables'

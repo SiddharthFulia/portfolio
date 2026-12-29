@@ -4,7 +4,6 @@
 import { useEffect, useState } from 'react'
 import { Segmented, Table, Spin } from 'antd'
 import { getGameLeaderboard } from '../../../api/ai'
-import { DIFFICULTIES } from './hooks/useGameState'
 
 const fmtRelative = (iso) => {
   if (!iso) return '—'

@@ -16,7 +16,6 @@ export default function LipsyncDetail() {
     title="Lip Sync Studio"
     backTo="/ai/video/lipsync"
     getStatus={getLipsyncStatus}
-    idKey="jobId"
     renderOutput={(job) => <LipsyncOutput job={job} />}
   />
 }

@@ -1,25 +1,9 @@
-// CinemaRenderer — sequential multi-shot video rendering with
-// client-side frame continuity. Runs entirely in the browser by
-// chaining the existing /api/ai-video/generate endpoint per shot.
-//
-// Flow (all in the FE — no BE orchestrator needed):
-//   1. For shot 0: text-to-video via /api/ai-video/generate.
-//   2. Poll /api/ai-video/status/:jobId until 'completed'.
-//   3. Load the resulting mp4 in a hidden <video>, seek to the last
-//      frame, paint to a <canvas>, export as a JPEG Blob.
-//   4. Upload that Blob via /api/ai-video/upload-image → get a public URL.
-//   5. For shot N (N>0): image-to-video, passing the URL from step 4
-//      as imageUrl so the next clip starts exactly where the previous
-//      one ended. Same poll loop.
-//   6. After all shots complete, POST /api/combine with the ordered
-//      videoIds → poll until the stitched mp4 is ready → download.
-//
-// No BE changes are required — the existing image-to-video providers
-// (Wan 2.2 5B on the 5090 lane, in particular) already accept imageUrl
-// and the worker uses it as the first frame.
+// CinemaRenderer — sequential multi-shot video rendering. The page queues
+// shot 1; the backend then takes the last frame of each finished shot, starts
+// the next one from it and stitches the clips at the end. This component shows
+// where that chain stands and can start, resume or cancel it.
 
-import { useEffect, useRef, useState } from 'react'
-import { Modal } from 'antd'
+import { useEffect, useState } from 'react'
 import { notice } from '../../lib/notice'
 import { DownOutlined, UpOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import { Button, WorkerPulse, WorkerWait } from '../ui'
@@ -31,15 +15,12 @@ import { plainLog } from '../aiVideo/logText'
 import '../../styles/video-studio.css'
 import '../../styles/cinema.css'
 import {
-  generateVideo, getJobStatus, uploadSourceImage,
-  combineCreate, combineStatus, combineFileUrl,
+  generateVideo, getJobStatus, combineStatus, combineFileUrl,
   patchCinemaRender, cancelCinemaRender,
 } from '../../api/ai'
 import { Arrive, Result, Roll } from '../redesign/motion'
 
-const POLL_MS                 = 2500
-const COMBINE_POLL_MS         = 2000
-const FRAME_EXTRACT_TIMEOUT_MS = 30_000
+const COMBINE_POLL_MS = 2000
 
 // Phases for the top-level renderer status pill.
 const PHASES = {
@@ -64,97 +45,12 @@ const initialShotState = (prompt) => ({
   jobId: null,
   videoUrl: null,
   videoId: null,
-  sourceImageUrl: null,        // null for shot 0; populated from previous shot's last frame for shot N>0
-  logs: [],
   error: null,
   progressPercent: 0,
-  startedAtMs: null,
-  completedAtMs: null,
 })
 
-// extractLastFrame — load a remote mp4 into a hidden <video>, seek to
-// `duration - 0.05` (just shy of the final frame to avoid the often-black
-// 1-frame tail), paint into a <canvas>, export as a JPEG blob. The
-// crossOrigin attribute is set because Cloudinary serves with proper CORS;
-// without it the canvas would be tainted and toBlob would throw.
-async function extractLastFrame(videoUrl) {
-  return new Promise((resolve, reject) => {
-    const videoElement = document.createElement('video')
-    videoElement.crossOrigin = 'anonymous'
-    videoElement.preload = 'auto'
-    videoElement.muted = true                // required for autoplay-style media operations on some browsers
-    videoElement.playsInline = true
-    videoElement.src = videoUrl
-
-    const timeoutHandle = setTimeout(() => {
-      reject(new Error('Frame extraction timed out (video too slow to load)'))
-    }, FRAME_EXTRACT_TIMEOUT_MS)
-
-    videoElement.addEventListener('loadedmetadata', () => {
-      const totalDuration = Number.isFinite(videoElement.duration) ? videoElement.duration : 0
-      const seekTarget = Math.max(0, totalDuration - 0.05)
-      try {
-        videoElement.currentTime = seekTarget
-      } catch (seekError) {
-        clearTimeout(timeoutHandle)
-        reject(seekError)
-      }
-    })
-
-    videoElement.addEventListener('seeked', () => {
-      try {
-        const canvasElement = document.createElement('canvas')
-        canvasElement.width  = videoElement.videoWidth
-        canvasElement.height = videoElement.videoHeight
-        const canvasContext = canvasElement.getContext('2d')
-        canvasContext.drawImage(videoElement, 0, 0)
-        canvasElement.toBlob((frameBlob) => {
-          clearTimeout(timeoutHandle)
-          if (!frameBlob) {
-            reject(new Error('Canvas toBlob returned null — frame paint failed'))
-            return
-          }
-          resolve(frameBlob)
-        }, 'image/jpeg', 0.92)
-      } catch (paintError) {
-        clearTimeout(timeoutHandle)
-        reject(paintError)
-      }
-    })
-
-    videoElement.addEventListener('error', () => {
-      clearTimeout(timeoutHandle)
-      reject(new Error('Video element error — could not load source URL'))
-    })
-  })
-}
-
-// pollJobUntilTerminal — small loop around getJobStatus that resolves
-// when status is 'completed' or 'failed'. Calls onTick with the latest
-// row so the UI can update progress + per-shot logs as it goes.
-async function pollJobUntilTerminal(jobId, onTick, isCancelledRef) {
-  while (!isCancelledRef.current) {
-    const { data: jobRow, error: pollError } = await getJobStatus(jobId)
-    if (pollError) {
-      // Network blips are transient — keep polling.
-      await new Promise(sleepResolve => setTimeout(sleepResolve, POLL_MS))
-      continue
-    }
-    if (jobRow) {
-      onTick(jobRow)
-      if (jobRow.status === 'completed') return { ok: true, row: jobRow }
-      if (jobRow.status === 'failed') {
-        return { ok: false, error: jobRow.error || 'Worker reported failure', row: jobRow }
-      }
-    }
-    await new Promise(sleepResolve => setTimeout(sleepResolve, POLL_MS))
-  }
-  return { ok: false, error: 'Cancelled', row: null }
-}
-
-// CinemaRenderer — now takes optional `renderId` + `initialRender` props.
-// When set (the standalone /ai/video/cinema/render/:renderId page passes them),
-// the component:
+// `renderId` and `initialRender` come from the render page
+// (/ai/video/cinema/render/:renderId). The component:
 //   • hydrates initial state from the BE render row (so refresh resumes
 //     where the previous tab stopped — currentShotIndex, shotJobIds,
 //     combineJobId, finalDownloadHref, etc. all come from the row)
@@ -163,9 +59,6 @@ async function pollJobUntilTerminal(jobId, onTick, isCancelledRef) {
 //   • does NOT auto-start the chain — the user clicks Start/Resume.
 //     Auto-restart on refresh would risk duplicate shot generations if
 //     two tabs are open.
-// When `renderId` is absent, the component behaves like before (purely
-// in-memory; used by Cinema.jsx's planner view to show the initial UI
-// before kicking off a render).
 export default function CinemaRenderer({ project, renderId, initialRender }) {
   const shotPrompts = Array.isArray(project?.shotPrompts) ? project.shotPrompts : []
   const projectDuration   = project?.durationPerShot || 5
@@ -207,15 +100,10 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
   const [finalDownloadHref, setFinalDownloadHref] = useState(() => initialRender?.finalDownloadHref || '')
   const [pipelineError, setPipelineError] = useState(() => initialRender?.error || '')
 
-  // Cancellation flag — flipped by the Cancel button. Read inside the
-  // poll loop so an in-flight wait can break out cleanly.
-  const isCancelledRef = useRef(false)
-
   // Tiny helper to PATCH the BE render row. Fire-and-forget — the chain
   // doesn't wait on it. Errors are silently swallowed (the next PATCH
   // overrides them) so a flaky BE doesn't break the user's render.
   const persist = (patch) => {
-    if (!renderId) return
     patchCinemaRender(renderId, patch).catch(() => {})
   }
 
@@ -328,7 +216,6 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
     setPipelineError(initialRender?.error || '')
     setExpandedShots(new Set())
     setCombineExpanded(false)
-    isCancelledRef.current = false
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project?.projectId, shotPrompts.length, renderId])
 
@@ -414,7 +301,7 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
     // Previous behaviour silently fired /resume regardless, and the BE
     // returned 400 ("No completed shots yet…") which the FE swallowed
     // with no user feedback. Hence "Resume button doesn't work".
-    if (resume && renderId) {
+    if (resume) {
       // Decide based on local shot state. shots[i].status === 'completed'
       // means we have a usable videoUrl for that index. Also accept
       // currentShotIndex > 0 (BE thinks we've moved past shot 0) as a
@@ -457,14 +344,13 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
       // doSubmitShot0 is defined below; we hoist by running it after
       // the closure is set up. Set phase first so user sees progress.
       setPhase('rendering')
-      // Fall through; the closure below is reached because we DON'T
-      // return, and the Modal.confirm branch is gated on `!renderId`.
+      // Fall through; the closure below is reached because we DON'T return.
     }
 
     const doSubmitShot0 = async () => {
       setPhase('rendering')
       persist({ status: 'rendering', phase: 'rendering', error: null, currentShotIndex: 0 })
-      patchShot(0, { status: 'queued', startedAtMs: Date.now() })
+      patchShot(0, { status: 'queued' })
 
       // Determine engine + mode from the render row (set when the
       // planner created the render). Defaults to optimized/balanced
@@ -522,268 +408,11 @@ export default function CinemaRenderer({ project, renderId, initialRender }) {
       notice.success('Shot 1 is in line. The others follow by themselves.')
     }
 
-    if (renderId) {
-      // Standalone page — start immediately, no second confirm.
-      doSubmitShot0()
-      return
-    }
-    Modal.confirm({
-      title: `Render ${shotPrompts.length} shots back-to-back?`,
-      content: (
-        <div className="text-sm space-y-2">
-          <p>
-            This kicks off <span className="font-semibold text-accent">shot 1</span>. The BE then
-            extracts the last frame of each completed shot, uploads it, and queues the next shot
-            automatically — closing the tab is safe.
-          </p>
-          <p className="text-fg-muted text-xs">
-            Each shot takes ~60–90s. Total wall time ≈ {Math.ceil(shotPrompts.length * 75 / 60)}m.
-            Final ffmpeg stitch happens server-side after the last shot.
-          </p>
-        </div>
-      ),
-      okText: 'Start rendering',
-      cancelText: 'Back',
-      autoFocusButton: 'ok',
-      centered: true,
-      onOk: () => doSubmitShot0(),
-    })
-  }
-
-  // runPipeline — the actual chain. Sequential by design (each shot's
-  // start frame depends on the previous shot's end frame, so we can't
-  // parallelize). Cancellation flag is checked between every async
-  // step so the worst-case wait after pressing Cancel is one poll tick.
-  //
-  // When `renderId` is set, every status / phase / shot transition is
-  // PATCHed to the BE render row, so a refresh / new tab can see where
-  // the chain is. When `startFromShotIndex` > 0, the loop SKIPS those
-  // shots — used on Resume after a refresh so completed shots aren't
-  // re-generated (which would duplicate Cloudinary assets + burn GPU
-  // for no reason).
-  async function runPipeline({ startFromShotIndex = 0 } = {}) {
-    isCancelledRef.current = false
-    setPipelineError('')
-    // If resuming, preserve the existing shot rows for already-completed
-    // shots — only the rest get reset. Fresh start (idx=0) resets all.
-    if (startFromShotIndex === 0) {
-      setShots(shotPrompts.map(initialShotState))
-      setCombineJobId(null)
-      setCombineRow(null)
-      setFinalDownloadHref('')
-    }
-
-    // Seed completedVideoIds from already-finished shots in the current
-    // state so the final combine step has the full ordered list.
-    const completedVideoIds = shots.slice(0, startFromShotIndex)
-      .map(s => s.videoId).filter(Boolean)
-    let previousFrameUrl = startFromShotIndex > 0
-      ? shots[startFromShotIndex - 1]?.sourceImageUrl || null
-      : null
-
-    persist({ status: 'rendering', phase: 'rendering', error: null })
-
-    for (let shotIndex = startFromShotIndex; shotIndex < shotPrompts.length; shotIndex += 1) {
-      if (isCancelledRef.current) {
-        setPhase('cancelled')
-        return
-      }
-      setCurrentShotIndex(shotIndex)
-      setPhase('rendering')
-
-      // 1) Submit the generate request for this shot.
-      patchShot(shotIndex, {
-        status: 'queued',
-        startedAtMs: Date.now(),
-        sourceImageUrl: previousFrameUrl,
-      })
-
-      // Cinema chain knobs — provider / mode come from the render row
-      // (set when the user clicked "Render all shots" on the planner).
-      // Defaults match the old hardcoded behaviour so legacy rows
-      // without these fields still work.
-      const chainProvider    = initialRender?.provider     || 'optimized'
-      const chainMode        = initialRender?.optimizedMode || 'balanced'
-      const chainBeastModel  = initialRender?.beastModel  || 'wan-2.2'
-      // §71 — same step lookup as doSubmitShot0 so retried shots
-      // never drift to the BE default 30.
-      const STEP_DEFAULTS = {
-        'ltx-video': 30, 'ltx-distilled': 8, 'wan-2.1': 20, 'wan-2.1-i2v': 20,
-        'wan-2.2': 18, 'hunyuan': 20, 'mochi': 30, 'svd': 25,
-      }
-      const chainSteps = Number.isFinite(project?.stepsPerShot) && project.stepsPerShot > 0
-        ? project.stepsPerShot
-        : (chainProvider === 'local' ? (STEP_DEFAULTS[chainBeastModel] || 18) : undefined)
-      const { data: submitData, error: submitError } = await generateVideo(
-        shotPrompts[shotIndex],
-        {
-          provider:    chainProvider,         // 5090 lane — Wan 2.2 5B, supports i2v
-          mode:        chainMode,             // preview / balanced / quality — controls model + steps
-          // §69 — when on the local lane, send the picked beast model
-          // (Hunyuan / Wan 2.1 I2V 14B / etc.). Without this the BE
-          // falls through to its default 'ltx-video' and the chain
-          // silently mixes models, killing continuity.
-          ...(chainProvider === 'local' ? { model: chainBeastModel } : {}),
-          ...(chainSteps ? { steps: chainSteps } : {}),
-          duration:    projectDuration,
-          aspectRatio: projectAspect,
-          resolution:  projectResolution,
-          imageUrl:    previousFrameUrl || '',
-          withMusic:   false,                 // music gets added once at the combine step
-          generateCaption: false,
-          silentWake:  true,                  // skip Telegram alert (N shots = N noisy notifications otherwise)
-        },
-      )
-      if (submitError || !submitData?.jobId) {
-        const messageText = submitError || 'Failed to queue shot'
-        patchShot(shotIndex, { status: 'failed', error: messageText })
-        setPipelineError(`Shot ${shotIndex + 1}: ${messageText}`)
-        setPhase('failed')
-        notice.error(messageText)
-        return
-      }
-      patchShot(shotIndex, { jobId: submitData.jobId, status: 'processing' })
-      // Persist the new jobId in the BE row so refresh sees this shot
-      // as in-flight + can tail its logs via /api/job-logs/ai-video/<jobId>.
-      {
-        const nextJobIds = shots.map(s => s.videoId || s.jobId)
-        nextJobIds[shotIndex] = submitData.jobId
-        persist({ shotJobIds: nextJobIds, currentShotIndex: shotIndex, phase: 'rendering' })
-      }
-
-      // 2) Poll until terminal.
-      const pollResult = await pollJobUntilTerminal(
-        submitData.jobId,
-        (latestRow) => {
-          patchShot(shotIndex, {
-            status: latestRow.status || 'processing',
-            progressPercent: typeof latestRow.progress === 'number' ? latestRow.progress : 0,
-            videoUrl: latestRow.videoUrl || null,
-            videoId: latestRow.videoId || null,
-          })
-        },
-        isCancelledRef,
-      )
-      if (!pollResult.ok) {
-        patchShot(shotIndex, { status: 'failed', error: pollResult.error })
-        setPipelineError(`Shot ${shotIndex + 1}: ${pollResult.error}`)
-        setPhase(isCancelledRef.current ? 'cancelled' : 'failed')
-        return
-      }
-      const finishedRow = pollResult.row
-      const finishedVideoUrl = finishedRow.videoUrl
-      const finishedVideoId  = finishedRow.videoId
-      if (!finishedVideoUrl || !finishedVideoId) {
-        const messageText = 'Worker reported completed but returned no videoUrl/videoId'
-        patchShot(shotIndex, { status: 'failed', error: messageText })
-        setPipelineError(`Shot ${shotIndex + 1}: ${messageText}`)
-        setPhase('failed')
-        return
-      }
-      patchShot(shotIndex, {
-        status: 'completed',
-        completedAtMs: Date.now(),
-        videoUrl: finishedVideoUrl,
-        videoId: finishedVideoId,
-        progressPercent: 100,
-      })
-      completedVideoIds.push(finishedVideoId)
-      {
-        const nextJobIds = shots.map(s => s.videoId || s.jobId)
-        nextJobIds[shotIndex] = finishedVideoId
-        persist({ shotJobIds: nextJobIds, currentShotIndex: shotIndex + 1 })
-      }
-
-      // 3) For all shots except the last, extract last frame + upload
-      //    so the next iteration can use it as imageUrl.
-      const isLastShot = shotIndex === shotPrompts.length - 1
-      if (!isLastShot) {
-        setPhase('extracting')
-        persist({ phase: 'extracting' })
-        let frameBlob
-        try {
-          frameBlob = await extractLastFrame(finishedVideoUrl)
-        } catch (extractError) {
-          patchShot(shotIndex, { error: `Frame extract: ${extractError.message}` })
-          setPipelineError(`Shot ${shotIndex + 1} extract: ${extractError.message}`)
-          setPhase('failed')
-          return
-        }
-
-        setPhase('uploading')
-        persist({ phase: 'uploading' })
-        const frameFile = new File([frameBlob], `cinema-${project.projectId}-shot${shotIndex + 1}-tail.jpg`, {
-          type: 'image/jpeg',
-        })
-        const { data: uploadData, error: uploadError } = await uploadSourceImage(frameFile)
-        if (uploadError || !uploadData?.url) {
-          const messageText = uploadError || 'Upload returned no URL'
-          patchShot(shotIndex, { error: `Frame upload: ${messageText}` })
-          setPipelineError(`Shot ${shotIndex + 1} upload: ${messageText}`)
-          setPhase('failed')
-          return
-        }
-        previousFrameUrl = uploadData.url
-      }
-    }
-
-    if (isCancelledRef.current) {
-      setPhase('cancelled')
-      return
-    }
-
-    // 4) Combine — POST to /api/combine with the ordered videoIds.
-    setPhase('combining')
-    persist({ phase: 'combining', status: 'combining' })
-    const combineSources = completedVideoIds.map(videoId => ({ videoId }))
-    const { data: combineCreateData, error: combineCreateError } = await combineCreate({
-      sources: combineSources,
-      title: `Cinema · ${project.masterPrompt?.slice(0, 60) || project.projectId}`,
-    })
-    if (combineCreateError || !combineCreateData?.jobId) {
-      const messageText = combineCreateError || 'Combine create returned no jobId'
-      setPipelineError(`Combine: ${messageText}`)
-      setPhase('failed')
-      return
-    }
-    setCombineJobId(combineCreateData.jobId)
-    persist({ combineJobId: combineCreateData.jobId })
-
-    // 5) Poll combine status until terminal — separate loop because
-    //    combine status lives at a different endpoint than per-shot.
-    while (!isCancelledRef.current) {
-      const { data: combineStatusData, error: combineStatusError } = await combineStatus(combineCreateData.jobId)
-      if (combineStatusError) {
-        await new Promise(sleepResolve => setTimeout(sleepResolve, COMBINE_POLL_MS))
-        continue
-      }
-      if (combineStatusData) {
-        setCombineRow(combineStatusData)
-        if (combineStatusData.status === 'completed') {
-          const href = combineFileUrl(combineCreateData.jobId)
-          setFinalDownloadHref(href)
-          setPhase('done')
-          persist({ status: 'completed', phase: 'done', finalDownloadHref: href })
-          notice.success('Cinema render complete — Download to save the mp4')
-          return
-        }
-        if (combineStatusData.status === 'failed') {
-          const msg = `Combine: ${combineStatusData.error || 'unknown failure'}`
-          setPipelineError(msg)
-          setPhase('failed')
-          persist({ status: 'failed', phase: 'failed', error: msg })
-          return
-        }
-      }
-      await new Promise(sleepResolve => setTimeout(sleepResolve, COMBINE_POLL_MS))
-    }
-    if (isCancelledRef.current) setPhase('cancelled')
+    doSubmitShot0()
   }
 
   function cancelPipeline() {
-    isCancelledRef.current = true
     setPhase('cancelled')
-    if (!renderId) return
     // the cancel endpoint also drops the shots still waiting in the queue
     cancelCinemaRender(renderId).then(({ error }) => {
       if (error) { notice.error(`Cancel failed: ${error}`); setPhase(initialRender?.phase || 'rendering') }

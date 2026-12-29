@@ -83,7 +83,6 @@ if (!visible) {
   console.log('After 1 click:', after)
 
   const grew = before && after && after.total > before.total
-  const noThrow = errors.length === 0
   console.log(`Grew: ${grew}  ·  Errors: ${errors.length}`)
 
   if (!grew && before && after) {

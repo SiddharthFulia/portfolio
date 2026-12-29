@@ -10,11 +10,6 @@ import nodejs from './nodejs.svg'
 import react from './react.svg'
 import tailwindcss from './tailwindcss.svg'
 import typescript from './typescript.svg'
-import car from './car.svg'
-import estate from './estate.svg'
-import pricewise from './pricewise.svg'
-import snapgram from './snapgram.svg'
-import summiz from './summiz.svg'
 import arrow from './arrow.svg'
 import python from './python.svg'
 import cplusplus from './cplusplus.svg'
@@ -30,7 +25,6 @@ import rabbitmq from './rabbitmq.svg'
 export {
     css, express, git, github, javascript, mongodb, mui,
     nextjs, nodejs, react, tailwindcss, typescript,
-    car, estate, pricewise, snapgram, summiz,
     arrow,
     python, cplusplus, postgresql, pytorch,
     redis, docker, mysql, langchain, openai, rabbitmq,

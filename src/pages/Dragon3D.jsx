@@ -59,7 +59,6 @@ export default function Dragon3D() {
         <header className="text-center mb-6 sm:mb-10">
           <SplitHeading
             as="h1"
-            animateOnMount
             text="Generate a *3D scene*"
             className="text-4xl sm:text-5xl font-semibold tracking-tight text-ink-1"
           />

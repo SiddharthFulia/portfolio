@@ -234,7 +234,7 @@ export default function Defender() {
     let frame = 0
 
     const loop = (t) => {
-      for (let n = steps(t); n > 0; n--) { frame++; if (status === 'playing') step(1 / 60, frame) }
+      for (let n = steps(t); n > 0; n--) { frame++; if (status === 'playing') step(1 / 60) }
       draw(frame)
       rafRef.current = requestAnimationFrame(loop)
     }
@@ -249,7 +249,7 @@ export default function Defender() {
       if (soundOn) sfx.death()
     }
 
-    const step = (dt, f) => {
+    const step = (dt) => {
       const s = state.current; if (!s) return
       s.startT = Math.max(0, s.startT - 1)
 

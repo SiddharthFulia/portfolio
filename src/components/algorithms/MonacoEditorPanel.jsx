@@ -10,7 +10,6 @@
 //   onChange     — (nextValue) => void
 //   height       — CSS height (defaults to '360px')
 //   activeLine   — 0-indexed line to highlight, -1 for none
-//   readOnly     — bool. Locks editing (used for pseudocode tab).
 //   reducedMotion — bool. Disables cursor blink so the a11y contract holds.
 
 import Editor from '@monaco-editor/react'
@@ -56,7 +55,6 @@ export default function MonacoEditorPanel({
   onChange,
   height = '360px',
   activeLine = -1,
-  readOnly = false,
   reducedMotion = false,
 }) {
   const [editor, setEditor] = useState(null)
@@ -94,7 +92,6 @@ export default function MonacoEditorPanel({
 
   const options = {
     ...BASE_OPTIONS,
-    readOnly,
     cursorBlinking: reducedMotion ? 'solid' : 'smooth',
     cursorSmoothCaretAnimation: reducedMotion ? 'off' : 'on',
   }
