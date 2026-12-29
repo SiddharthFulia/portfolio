@@ -1,9 +1,9 @@
 // The project document: how it is built and read. Times in seconds, places as
 // fractions of the frame. Nothing here changes a document; see ops.js for that.
 
-import { clipLength, sourceTime } from './spec';
+import { clipLength } from './spec';
 
-export { clipLength, sourceTime };
+export { clipLength };
 export const MIN_CLIP = 0.1;
 export const IMAGE_SEC = 4;
 export const TEXT_SEC = 4;
