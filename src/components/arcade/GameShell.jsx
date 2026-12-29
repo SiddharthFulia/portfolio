@@ -241,7 +241,7 @@ const Key = ({ children }) => (
 // h-11 w-11 (44×44) on mobile — meets WCAG 2.5.5 touch-target minimum
 // so Pause / Sound / Help are all comfortably tap-able on a phone.
 // Shrinks to 36×36 on `sm:` and up where pointer-precise cursors take over.
-const IconBtn = ({ onClick, title, children, tone = 'default', ariaLabel }) => {
+const IconBtn = ({ onClick, title, children, tone = 'default', ariaLabel, disabled }) => {
   const toneCls = tone === 'danger'
     ? 'border-line-strong hover:border-rose-brand text-rose-brand hover:bg-ink-1/10'
     : tone === 'primary'
@@ -251,9 +251,10 @@ const IconBtn = ({ onClick, title, children, tone = 'default', ariaLabel }) => {
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       title={title}
       aria-label={ariaLabel || title}
-      className={`h-11 w-11 sm:h-9 sm:w-9 shrink-0 flex items-center justify-center rounded-lg border transition-colors ${toneCls}`}
+      className={`h-11 w-11 sm:h-9 sm:w-9 shrink-0 flex items-center justify-center rounded-lg border transition-colors disabled:pointer-events-none disabled:opacity-40 ${toneCls}`}
     >
       {children}
     </button>
@@ -575,10 +576,12 @@ export default function GameShell({
               have no meaningful pause state and should simply NOT pass
               onPause; that hides this button entirely so nothing on the
               top bar looks mid-freeze on a fresh game. When the game IS
-              currently paused, the button flips to a Play glyph. */}
+              currently paused, the button flips to a Play glyph. Before
+              the first move there is nothing to pause yet. */}
           {onPause && !showGameOverOverlay && (
             <IconBtn
               onClick={onPause}
+              disabled={status === 'ready'}
               tone={status === 'paused' ? 'primary' : 'default'}
               title={status === 'paused' ? 'Resume' : 'Pause'}
               ariaLabel={status === 'paused' ? 'Resume game' : 'Pause game'}

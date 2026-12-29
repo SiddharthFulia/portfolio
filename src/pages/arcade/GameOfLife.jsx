@@ -489,7 +489,7 @@ export default function GameOfLife() {
       bestLabel="Population"
       trackBest={false}
       pausedCover={false}
-      status={running ? 'playing' : gen > 0 ? 'paused' : 'ready'}
+      status={running ? 'playing' : 'paused'}
       soundOn={soundOn}
       onSoundToggle={() => setSoundOn(v => !v)}
       onPause={() => setRunning(r => !r)}
