@@ -581,9 +581,9 @@ export async function chessSaveGame(payload) {
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
-export async function chessListGames({ limit = 50, result } = {}) {
+export async function chessListGames({ limit = 50, offset = 0, result } = {}) {
   try {
-    const data = await get(ENDPOINTS.CHESS_GAMES, { limit, result }, { timeout: 8000 });
+    const data = await get(ENDPOINTS.CHESS_GAMES, { limit, offset, result }, { timeout: 8000 });
     return { data: data?.data || data, error: null };
   } catch (err) { return { data: null, error: err.message }; }
 }
