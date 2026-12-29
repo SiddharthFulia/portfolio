@@ -16,6 +16,7 @@ import { Children, forwardRef, useCallback, useEffect, useLayoutEffect, useRef, 
 import { Arrive, onScreen, play, SPRING } from '../redesign/motion'
 import Button from './Button'
 import { placeMasonry } from './masonry'
+import { restFarCards } from './farCards'
 import { BUSY } from './useAutoLoad'
 import './autoLoad.css'
 
@@ -142,6 +143,8 @@ export default function AutoLoad({
   }, [status, feed.old, feed.items, count, next])
 
   useEffect(() => () => { document.documentElement.style.overflowAnchor = '' }, [])
+
+  useLayoutEffect(() => (host.current ? restFarCards(host.current, scrollerOf(host.current)) : undefined), [rows, count, host])
 
   // Another search or filter is another list: it is read from its first card.
   const shown = useRef(feed.key)

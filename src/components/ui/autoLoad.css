@@ -2,6 +2,7 @@
    height of the first card, afterwards its own. */
 .al-list > * { content-visibility: auto; contain-intrinsic-block-size: auto var(--al-h, 200px); }
 .al-list > [data-head] { content-visibility: visible; }
+.al-list > [data-far] { content-visibility: hidden; }
 .al-masonry { position: relative; }
 
 .al-bone { min-height: var(--al-h, 0); border: 1px solid var(--line); border-radius: 12px; background: rgb(var(--surface-1-c)); }
