@@ -1,0 +1,24 @@
+{
+"imageSize":{"width":1100,"height":825},
+"objects":[
+  {"class":"dog","score":0.84,"bbox":[510,247,188,210]},
+  {"class":"clock","score":0.81,"bbox":[946,25,85,93]},
+  {"class":"chair","score":0.75,"bbox":[298,395,329,429]},
+  {"class":"dog","score":0.73,"bbox":[19,305,290,516]},
+  {"class":"chair","score":0.64,"bbox":[675,382,422,441]},
+  {"class":"person","score":0.3,"bbox":[393,415,238,403]},
+  {"class":"cup","score":0.28,"bbox":[667,520,39,60]},
+  {"class":"dog","score":0.27,"bbox":[192,259,256,332]},
+  {"class":"dog","score":0.25,"bbox":[749,235,183,236]},
+  {"class":"dog","score":0.25,"bbox":[722,237,217,561]},
+  {"class":"person","score":0.25,"bbox":[677,236,265,539]},
+  {"class":"chair","score":0.17,"bbox":[904,381,194,435]},
+  {"class":"chair","score":0.13,"bbox":[1013,262,87,397]},
+  {"class":"chair","score":0.13,"bbox":[10,396,223,428]},
+  {"class":"chair","score":0.13,"bbox":[29,652,201,172]},
+  {"class":"bottle","score":0.12,"bbox":[492,348,20,71]},
+  {"class":"bottle","score":0.11,"bbox":[470,347,25,75]},
+  {"class":"handbag","score":0.11,"bbox":[761,408,144,123]},
+  {"class":"bottle","score":0.1,"bbox":[622,536,19,43]}
+]
+}
