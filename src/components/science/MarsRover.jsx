@@ -2,7 +2,7 @@
 // read from NASA's public raw-image feeds (the old Mars Rover Photos API was
 // retired). Fetched by the browser: both feeds are keyless and allow it.
 
-import { useState, useEffect } from 'react'
+import { memo, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchMarsPhotos, formatNumber } from '../../api/nasa'
 import { AutoLoad, Bone, useAutoLoad } from '../ui'
@@ -15,6 +15,22 @@ const ROVERS = [
 ]
 
 const dayOf = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+// Hundreds of these can be on the page: only new ones are drawn.
+const PhotoCard = memo(function PhotoCard({ photo: p, onOpen }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(p)}
+      className="group rounded-xl overflow-hidden border border-line hover:border-line-strong transition-colors text-left bg-surface-1"
+    >
+      <img src={p.thumb} alt={p.title} className="w-full aspect-[4/3] object-cover bg-surface-2" loading="lazy" />
+      <span className="block px-3 py-2 text-caption text-ink-2">
+        Sol {formatNumber(p.sol)} <span className="text-ink-3">· {dayOf(p.date)}</span>
+      </span>
+    </button>
+  )
+})
 
 const PhotoModal = ({ photo, onClose }) => {
   useEffect(() => {
@@ -51,7 +67,7 @@ const MarsRover = () => {
   // Both feeds count from page 0, 100 frames each, of which about a third is
   // left once there is only one per minute. So the feed's total is no end count.
   const feed = useAutoLoad({
-    key: rover, gap: 800, endless: true,
+    key: rover, gap: 800,
     load: async ({ page, signal }) => {
       const { data, error } = await fetchMarsPhotos(rover, page - 1, { signal })
       return data ? { items: data.photos, done: page * 100 >= data.total, meta: { total: data.total, updated: new Date() } } : { error }
@@ -100,19 +116,7 @@ const MarsRover = () => {
         skeleton={<><Bone className="aspect-[4/3] w-full !rounded-none" /><div className="px-3 py-3"><Bone className="h-3 w-3/5" /></div></>}
         empty={<p className="luxe-card p-6 text-center text-ink-2 text-sm">No photos in this feed right now.</p>}
       >
-            {photos.map(p => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => setOpen(p)}
-                className="group rounded-xl overflow-hidden border border-line hover:border-line-strong transition-colors text-left bg-surface-1"
-              >
-                <img src={p.thumb} alt={p.title} className="w-full aspect-[4/3] object-cover bg-surface-2" loading="lazy" />
-                <span className="block px-3 py-2 text-caption text-ink-2">
-                  Sol {formatNumber(p.sol)} <span className="text-ink-3">· {dayOf(p.date)}</span>
-                </span>
-              </button>
-            ))}
+            {photos.map(p => <PhotoCard key={p.id} photo={p} onOpen={setOpen} />)}
       </AutoLoad>
 
       {open && <PhotoModal photo={open} onClose={() => setOpen(null)} />}

@@ -1248,7 +1248,7 @@ function CloudinaryTab() {
   const [round, setRound] = useState(0)
   const cursor = useRef(null)
   const feed = useAutoLoad({
-    key: `${resourceType}|${listPrefix}|${round}`, id: (it) => it.publicId, endless: true,
+    key: `${resourceType}|${listPrefix}|${round}`, id: (it) => it.publicId,
     load: async ({ page }) => {
       const { data, error } = await adminCloudinaryResources({
         type: resourceType, prefix: listPrefix.trim() || 'ai-videos', max: 30, next: page > 1 ? cursor.current : undefined,

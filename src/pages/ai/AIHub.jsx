@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRightOutlined, ArrowUpOutlined } from "@ant-design/icons";
 import Button from "../../components/ui/Button";
 import SplitHeading from "../../components/redesign/motion/SplitHeading";
+import NewTag from "../../components/redesign/ui/NewTag";
 import StudioArt from "../../components/ai/StudioArt";
 import { AI_STUDIOS, listedTools } from "../../data/aiStudios";
 import { prefetchRoute } from "../../lib/routePrefetch";
@@ -14,7 +15,7 @@ const byId = Object.fromEntries(AI_STUDIOS.map((s) => [s.id, s]));
 
 // The studios a question is about, by the words people use for their tools.
 const WORDS = AI_STUDIOS.map((s) => [s.id, `${s.name} ${s.tools.map((t) => `${t.name} ${t.keywords || ""}`).join(" ")}`.toLowerCase().split(/[^a-z0-9]+/)]);
-const SKIP = new Set(["the", "and", "for", "you", "your", "with", "from", "that", "this", "can", "make", "turn", "into", "ask", "any"]);
+const SKIP = new Set(["the", "and", "for", "you", "your", "with", "from", "that", "this", "can", "make", "turn", "into", "ask", "any", "free"]);
 
 function studiosFor(text) {
   const asked = text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => (w.length > 2 || w === "3d") && !SKIP.has(w));
@@ -60,7 +61,7 @@ function ToolLink({ tool }) {
     <li>
       <Link to={tool.path} className="group/tool flex min-h-[44px] items-center gap-3 rounded-2xl px-3 py-2 transition-colors duration-200 hover:bg-ink-1/[0.05]">
         <span className="min-w-0 flex-1">
-          <span className="block text-[15px] font-semibold leading-snug text-ink-1">{tool.name}</span>
+          <span className="flex items-center gap-2 text-[15px] font-semibold leading-snug text-ink-1">{tool.name}<NewTag of={tool} /></span>
           <span className="block text-[13.5px] leading-snug text-ink-2 [text-wrap:pretty]">{tool.blurb}</span>
         </span>
         <ArrowRightOutlined aria-hidden className="ai-arrow shrink-0 text-[12px] text-ink-3" />
@@ -96,6 +97,7 @@ function SoloCard({ studio, lit, className = "" }) {
           <span className="mt-2 text-[15px] leading-snug text-ink-2 [text-wrap:pretty]">{studio.blurb}</span>
           <span className="mt-auto flex items-center gap-2 pt-3 text-[15px] font-semibold text-ink-1">
             {tool.name}
+            <NewTag of={tool} />
             <ArrowRightOutlined aria-hidden className="ai-arrow text-[12px] text-ink-3" />
           </span>
         </span>

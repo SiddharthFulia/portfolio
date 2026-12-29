@@ -9,6 +9,7 @@ import FlagshipTile from "../components/projects/FlagshipTile";
 import OssGroup from "../components/projects/OpenSource";
 import ProjectFilter from "../components/projects/ProjectFilter";
 import { useTravel } from "../components/projects/useTravel";
+import { inWords } from "../lib/inWords";
 import "../components/projects/projects.css";
 
 /* ── Data mapping (presentation only — source of truth stays constants/index.js) ──
@@ -19,9 +20,6 @@ import "../components/projects/projects.css";
 const flagships = projects.filter((p) => p.iconUrl).sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
 const ossRepos = projects.filter((p) => !p.iconUrl);
 const TOTAL = flagships.length + ossRepos.length;
-
-const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
-const inWords = (n) => WORDS[n] ?? String(n);
 
 /* type = its name in the address, about = the sentence next to the heading,
    lead = the repo on the feature card, layout = which side its picture is on. */

@@ -2,6 +2,7 @@
    height of the first card, afterwards its own. */
 .al-list > * { content-visibility: auto; contain-intrinsic-block-size: auto var(--al-h, 200px); }
 .al-list > [data-head] { content-visibility: visible; }
+.al-list > [data-far] { content-visibility: hidden; }
 .al-masonry { position: relative; }
 
 .al-bone { min-height: var(--al-h, 0); border: 1px solid var(--line); border-radius: 12px; background: rgb(var(--surface-1-c)); }
@@ -16,7 +17,6 @@
 
 .al-stop { display: flex; flex-direction: column; align-items: center; gap: 0.875rem; padding: 2rem 0 0.5rem; }
 .al-stop .ant-btn { min-height: 44px; padding-inline: 1.5rem; }
-.al-stop .al-end { width: 100%; padding: 0; }
 
 .al-end { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1.25rem; max-width: 34rem; margin-inline: auto; padding: 2.25rem 0 0.75rem; }
 .al-end > i { height: 1px; background: linear-gradient(90deg, transparent, rgb(var(--accent-c) / 0.7)); transform-origin: 100% 50%; }

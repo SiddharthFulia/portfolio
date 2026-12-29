@@ -14,17 +14,20 @@
 //   - Save/load track to localStorage under 'linerider-track'.
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { Eraser, Move, Pencil } from 'lucide-react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
+import { Button } from '../../components/ui'
 import { fixedSteps } from '../../components/arcade/fixedSteps'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
-  { heading: 'Goal', body: 'Build a track by drawing lines with your mouse. When you switch to Play mode, the sledder starts at the green flag and rides the lines under gravity. Score = furthest horizontal distance reached before falling off the visible world.' },
+  { heading: 'Goal', body: 'Draw a track with your finger or the mouse, then press Play. The sledder starts at the green flag and rides your lines. Your score is how far it gets before it falls out of the picture.' },
   { heading: 'Controls', body: 'The first button under the board switches between three tools. Drawing: hold and drag to lay down a track line. Erasing: click any line to remove it. Panning: drag to move the view. Play starts the sledder; Stop or Restart returns to the editor. Space toggles play/pause once the sledder is rolling.' },
   { heading: 'Sledder physics', body: 'Two-particle body (front foot + back foot) linked by a rigid rod, plus a head particle attached above the midpoint. Verlet integration keeps stacks stable. Collisions with your lines push the sledder out along the surface normal with a little bounce (0.15), and each contact keeps 99.9% of its speed on Easy, 99.5% on Medium and 98.5% on Hard.' },
   { heading: 'Track tips', body: 'Downhill slopes build speed. Long flat drops let the sledder settle before impacting. Loop-the-loops work if you build enough entry speed. Very sharp angles can bounce the sledder chaotically — smoother curves preserve momentum.' },
-  { heading: 'Persistence', body: 'Your track auto-saves to localStorage under "linerider-track". Refreshing keeps it. Clear the storage entry (or press Clear) to start fresh.' },
+  { heading: 'Saving', body: 'Your track is saved in this browser and is still there after a reload. Press Clear to start fresh.' },
   { heading: 'Difficulty', body: 'Easy uses low gravity and a light sledder for smooth long rides. Hard uses high gravity, heavier sledder and low camera lerp for jerky, tricky flights. Custom exposes sledder mass, gravity, line friction and camera lerp speed.' },
 ]
 
@@ -547,12 +550,6 @@ export default function LineRider() {
       ctx.globalAlpha = 1
 
       ctx.restore()
-
-      // HUD
-      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, 0, W, 26)
-      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px monospace'
-      const modeText = s.mode === 'edit' ? 'EDIT · ' + s.tool.toUpperCase() : 'RIDING'
-      ctx.fillText(`${modeText}  ·  LINES ${s.tracks.reduce((a,t)=>a+t.pts.length-1,0)}  ·  DISTANCE ${Math.floor(s.distance)}px  ·  BEST ${best}`, 10, 18)
     }
 
     const steps = fixedSteps()
@@ -565,12 +562,7 @@ export default function LineRider() {
     return () => cancelAnimationFrame(raf)
   }, [paused, status, best, saveBest, beep])
 
-  const toggleTool = () => {
-    const s = stateRef.current
-    const next = { draw: 'erase', erase: 'pan', pan: 'draw' }[s.tool]
-    s.tool = next
-    setTool(next)
-  }
+  const pickTool = (next) => { stateRef.current.tool = next; setTool(next) }
 
   return (
     <GameShell
@@ -584,16 +576,20 @@ export default function LineRider() {
       onPause={() => { if (status === 'playing') setPaused(p => !p) }}
       onRestart={reset}
       extraStats={
+        <>
         <div className="flex flex-col items-start">
           <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Mode</span>
-          <span className="text-xl sm:text-2xl font-bold tabular-nums text-emerald-300">{mode === 'edit' ? 'EDIT' : 'RIDE'}</span>
-          <span className="mt-2 text-[10px] uppercase tracking-widest text-ink-1/40">Lines</span>
+          <span className="text-sm font-bold text-emerald-300">{mode === 'edit' ? 'Drawing' : 'Riding'}</span>
+        </div>
+        <div className="flex flex-col items-start">
+          <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Lines</span>
           <span className="text-xl sm:text-2xl font-bold tabular-nums text-sky-300">{numLines}</span>
         </div>
+        </>
       }
       controls={[
         { key: 'Draw', label: 'Drag to sketch a line' },
-        { key: 'Erase', label: 'Click near a line to remove it' },
+        { key: 'Erase', label: 'Touch a line to remove it' },
         { key: 'Play', label: 'Send the sledder' },
       ]}
       rules={RULES}
@@ -604,32 +600,22 @@ export default function LineRider() {
       customValues={customValues}
       onCustomChange={setCustomValues}
       footer={
-        <div className="mt-3 flex flex-wrap gap-2 text-xs">
-          <button type="button" onClick={toggleTool} disabled={mode !== 'edit'}
-            className={`px-3 py-1.5 rounded-lg border ${tool === 'draw' ? 'bg-amber-500 text-black border-amber-300' : 'bg-white/5 border-white/20 text-ink-1'} disabled:opacity-40`}>
-            {{ draw: 'Drawing', erase: 'Erasing', pan: 'Panning' }[tool]}
-          </button>
-          {mode === 'edit' ? (
-            <button type="button" onClick={startPlay}
-              className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black font-bold border border-emerald-300">Play</button>
-          ) : (
-            <button type="button" onClick={stopPlay}
-              className="px-3 py-1.5 rounded-lg bg-rose-500 text-ink-1 font-bold border border-rose-300">Stop</button>
-          )}
-          <button type="button" onClick={clearTrack} disabled={mode !== 'edit'}
-            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">Clear</button>
-          <button type="button" onClick={seedTrack} disabled={mode !== 'edit'}
-            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">Seed demo track</button>
-          <button type="button" onClick={() => { saveTrack(); setSaved(true) }} disabled={mode !== 'edit'}
-            className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/20 text-ink-1 disabled:opacity-40">{saved ? 'Saved' : 'Save'}</button>
+        <div className="mt-3 grid gap-2 sm:max-w-xl">
+          <div className="game-tools" style={{ '--cols': 3 }}>
+            {[['draw', 'Draw', Pencil], ['erase', 'Erase', Eraser], ['pan', 'Move view', Move]].map(([id, name, Icon]) => (
+              <Button key={id} variant={tool === id ? 'tonal' : 'secondary'} aria-pressed={tool === id} disabled={mode !== 'edit'} icon={<Icon size={16} aria-hidden="true" />} onClick={() => pickTool(id)}>{name}</Button>
+            ))}
+          </div>
+          <div className="game-tools" style={{ '--cols': 4 }}>
+            {mode === 'edit' ? <Button variant="primary" onClick={startPlay}>Play</Button> : <Button variant="danger" onClick={stopPlay}>Stop</Button>}
+            <Button onClick={clearTrack} disabled={mode !== 'edit'}>Clear</Button>
+            <Button onClick={seedTrack} disabled={mode !== 'edit'}>Demo</Button>
+            <Button onClick={() => { saveTrack(); setSaved(true) }} disabled={mode !== 'edit'}>{saved ? 'Saved' : 'Save'}</Button>
+          </div>
         </div>
       }
       overlay={status === 'over' ? (
-        <div className="absolute inset-0 bg-black/70 flex flex-col items-center justify-center gap-3">
-          <div className="text-4xl font-bold text-rose-300">Sledder fell!</div>
-          <div className="text-ink-1/70 text-sm">Distance {distance}px · Best {best}px</div>
-          <button type="button" onClick={reset} className="mt-2 px-4 py-2 rounded-lg bg-amber-500 text-black font-bold hover:bg-amber-400">Back to editor</button>
-        </div>
+        <GameOverlay title="The sledder fell" stats={[['Distance', distance.toLocaleString()], ['Best', best.toLocaleString()]]} action="Back to drawing" onAction={reset} />
       ) : null}
     >
       <canvas

@@ -2,12 +2,15 @@
 // after landing with no input, it reacts to its trigger, its links lead
 // somewhere, and reduced motion gets the calm version. Page errors fail the run.
 // Every host except localhost is blocked, so nothing is ever sent.
+// Before that, check-workbench.mjs: does the site list everything it has?
 //
 //   npm run build && npx vite preview        (port 4173)
 //   node scripts/smoke-effects.mjs           all of them
 //   node scripts/smoke-effects.mjs home lab  only these pages or effects
 //   BASE_URL=http://localhost:3000 node scripts/smoke-effects.mjs
 
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
 const BASE = (process.env.BASE_URL || `http://localhost:${process.env.PREVIEW_PORT || 4173}`).replace(/\/$/, '')
@@ -254,8 +257,12 @@ const EFFECTS = [
       await until(page, () => location.pathname === '/about' && !!document.querySelector('h1'))
       await page.goBack()
       await page.locator('.landing-scene').waitFor()
-      await page.waitForTimeout(600)
-      ok('Back returns to the same place', Math.abs(await spot() - left) < 40 && await page.evaluate(() => scrollY) > 1500)
+      // The page is put back once its sections have their heights, which takes longer on a busy machine.
+      // Slow frames can also lower the tier on the way. The photo spiral is then a still, two screens
+      // shorter, and the place is gone for good: the note says so.
+      const near = async () => Math.abs(await spot() - left) < 40 && await page.evaluate(() => scrollY) > 1500
+      for (let i = 0; i < 30 && !(await near()); i++) await page.waitForTimeout(100)
+      ok('Back returns to the same place', await near(), `${Math.round(Math.abs(await spot() - left))} px away, tier ${await page.evaluate(() => document.documentElement.dataset.tier)}`)
       // Again, and turn the wheel the moment the page is back.
       await page.evaluate(() => document.querySelector('a[href="/contact"]').click())
       await until(page, () => location.pathname === '/contact' && !!document.querySelector('h1'))
@@ -342,9 +349,40 @@ const EFFECTS = [
       await show(page.locator('.ps-track'))
       ok('a still picture, one screen high', await until(page, () => document.querySelector('.ps-still')?.naturalWidth > 0) && await page.evaluate(() => document.querySelector('.ps-track').offsetHeight === innerHeight && !document.querySelector('.ps-canvas')))
     } },
+  { name: 'workbench', path: '/lab',
+    async live(page, ok) {
+      const menu = page.locator('[data-nav-menu]'), field = menu.getByRole('textbox', { name: 'Search the Workbench' })
+      const openMenu = async () => { await page.getByRole('button', { name: 'Workbench' }).first().click(); await field.waitFor() }
+      const shows = (path) => until(page, (p) => { const to = new URL(p, location.href); return location.pathname === to.pathname && location.search.includes(to.search.slice(1)) && !!document.querySelector('h1') }, path)
+      await openMenu()
+      ok('the menu holds every tool of the footer', await page.evaluate(() => {
+        const paths = (box) => new Set([...document.querySelectorAll(`${box} a[href^="/"]`)].map((a) => a.getAttribute('href')))
+        const menu = paths('[data-nav-menu]'), header = ['/about', '/projects', '/ai', '/contact', '/resume.pdf']
+        return [...paths('footer nav')].every((p) => menu.has(p) || header.includes(p))
+      }))
+      for (const [query, path] of [['captions', '/ai/video/edit'], ['tetris', '/codex/tetris'], ['crazyhouse', '/chess?variant=crazyhouse']]) {
+        await field.fill(query)
+        await page.locator('.wb-hits a').first().waitFor()
+        await field.press('Enter')
+        ok(`searching “${query}” and Enter opens ${path}`, await shows(path))
+        await page.goBack()
+        await page.locator('header').first().waitFor()
+        await openMenu()
+      }
+    },
+    async calm(page, ok) {
+      await page.goto(`${BASE}/not-a-page`)
+      await page.getByPlaceholder(/Search/).fill('sudoku')
+      ok('the search on the 404 page finds a game', await follows(page, page.locator('a[href="/codex/sudoku"]').first()))
+    } },
 ]
 
 /* ── Run: each effect twice, live and calm, a few at a time ── */
+if (!ONLY.length) {
+  const { status, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL('check-workbench.mjs', import.meta.url))], { encoding: 'utf8' })
+  if (status === 0) passes++; else failures++
+  console.log(status === 0 ? 'OK   lists: the menu, search, footer, sitemap and counts name everything there is' : `FAIL lists: node scripts/check-workbench.mjs${stderr}`)
+}
 const names = (e) => [e.name, e.path.slice(1) || 'home']
 const unknown = ONLY.filter((n) => !EFFECTS.some((e) => names(e).includes(n)))
 if (unknown.length) { console.log(`No effect or page called ${unknown.join(', ')}`); process.exit(1) }

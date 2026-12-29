@@ -1,38 +1,53 @@
-// Is every page of the site in the Workbench?
+// Does the site list everything it has?
 //
-//   node scripts/check-workbench.mjs
+//   npm run check:site                 (or: node scripts/check-workbench.mjs)
+//   npm run check:site -- --left-out   also prints what is left out, and why
 //
-// Reads the <Route>s in src/App.jsx and compares them with what the menu lists
-// (src/data). Fails when a page is in neither the menu nor LEFT_OUT below, when
-// the menu links to an address that has no route, when a picture is missing, or
-// when a number in a description no longer matches the list it counts.
-import { existsSync, readFileSync } from 'node:fs'
+// Compares the <Route>s in src/App.jsx with every place that lists or counts
+// things: the Workbench menu, the search, the footer, the index on the home page,
+// the AI page, page titles, the sitemap, the prefetch table and the photo spiral.
+// Fails when something exists and is not listed, when something is listed and does
+// not exist, when an entry has no picture or the picture of another one, and when a
+// number in a text is no longer right. Needs no browser and no server.
+// scripts/smoke-effects.mjs runs it too.
+//
+// When it fails after you added a page: one line in src/data/routes.js (or
+// aiStudios.js for an AI tool) puts it in the menu, search, footer and sitemap.
+// Its picture comes from scripts/capture-media.mjs (demos and modules:
+// scripts/capture-cards.mjs).
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { COLLECTIONS, COLLECTION_ITEMS, countOf } from '../src/data/collections.js'
-import { ROUTES, VAULT_PAGES, mediaSlug, routeAt, search, toolRoutes } from '../src/data/routes.js'
+import { AI_STUDIOS, LEGACY_AI_PATHS } from '../src/data/aiStudios.js'
+import { CHESS_MODES, CHESS_PARTS } from '../src/data/chessModes.js'
+import { COLLECTIONS, COLLECTION_ITEMS, EXTRAS, countOf } from '../src/data/collections.js'
+import { COUNTS } from '../src/data/counts.js'
+import { HOME_HEAD, headFor } from '../src/data/heads.js'
+import { LAB_DEMOS } from '../src/data/labDemos.js'
+import { EXPLORE_MODULES, SCIENCE_MODULES } from '../src/data/modules.js'
+import { OSINT_CATEGORIES, OSINT_TOOLS } from '../src/data/osintTools.js'
+import { ALIASES, ROUTES, VAULT_PAGES, byCategory, mediaSlug, routeAt, search, toolRoutes } from '../src/data/routes.js'
 import { DRAWERS, FOCUS, PICKS, SHELVES } from '../src/data/workbench.js'
+import { TOOL_DEFAULTS } from '../src/components/osint/defaults.js'
+import { PREFETCHED, importerFor } from '../src/lib/routePrefetch.js'
+import { collect, thingsIn } from './photo-spiral-list.mjs'
+import { sitemapPaths } from './site-map.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (file) => readFileSync(root + file, 'utf8')
 
-/** Left out on purpose. The key is the route as App.jsx spells it. */
+// ── Left out on purpose ──────────────────────────────────────────────
+
+/** Pages that are in no list. The key is the route as App.jsx spells it. */
 const LEFT_OUT = {
+  ...Object.fromEntries(Object.entries(ALIASES).map(([from, to]) => [from, `second address of ${to}`])),
   '/': 'home page: the logo in the header',
-  '/learn': 'old address, goes to /algorithms',
-  '/creative': 'old address, goes to /lab',
-  '/arcade': 'old address, goes to /codex',
   '/arcade/:slug': 'old address, goes to the same game in /codex',
   '/ai/video/cinema': 'old address, goes to Cinema on /ai/video',
   '/ai/:legacyId': 'old chat links',
-  '/game': 'second address of /runner',
-  '/engineering': 'second address of /physics',
-  '/routes': 'second address of /pathfinding',
-  '/tools': 'second address of /osint',
-  '/youtube': 'second address of /yt-dl',
-  '/hands': 'second address of /hand',
-  '/draw': 'second address of /hand',
   '/chess/m/:matchId': 'one online match: needs its link',
   '/ai/video/:id': 'one finished video',
+  '/ai/video/edit/p/:id': 'one project of the video editor',
   '/ai/video/cinema/:id': 'one film',
   '/ai/video/cinema/render/:renderId': 'one render',
   '/ai/video/realism/job/:jobId': 'one Realism job',
@@ -41,9 +56,37 @@ const LEFT_OUT = {
   '/ai/audio/:id': 'one recording',
   '/ai/vision/sentinel/r/:id': 'one recording',
   '/qr/s/:id': 'one shared code',
-  '/simple-game/:id': 'one saved game',
+  '/simple-game/:id': 'one game of /simple-game, which has a single one',
   '/ai/*': 'page not found',
   '*': 'page not found',
+}
+
+/** Pages the footer does not name, although the menu does. */
+const NOT_IN_FOOTER = {
+  '/chess-classic': 'part of the Algorithms drawer',
+  '/simple-game': 'part of the Algorithms drawer',
+  '/ai/video/realism/library': 'opened from Realism',
+  '/deepfake': 'behind the vault password: has its own strip on the home page',
+  '/settings': 'behind the vault password: has its own strip on the home page',
+}
+
+/** Module ids that open something but are second names. */
+const SECOND_NAMES = { explore: ['foodish'] }
+
+/** A number and a noun that look like one of our counts and are something else. */
+const OTHER_COUNTS = {
+  'two games': 'chess: “No two games look the same”',
+  'three feeds': 'the three feeds of Space Weather',
+  'two feeds': 'the three feeds of Space Weather',
+  'six live feeds': 'the strip at the top of /osint',
+}
+
+const problems = []
+const fail = (text) => problems.push(text)
+const same = (what, a, b) => {
+  const [x, y] = [new Set(a), new Set(b)]
+  for (const i of x) if (!y.has(i)) fail(`${what}: ${i} is listed, but does not exist`)
+  for (const i of y) if (!x.has(i)) fail(`${what}: ${i} exists, but is not listed`)
 }
 
 // ── Routes in App.jsx ────────────────────────────────────────────────
@@ -59,8 +102,14 @@ for (const line of read('src/App.jsx').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').spli
   else if (path === '*' && !parents.length) routes.push('*')
   else if (path != null || /^<Route index\b/.test(line)) routes.push(join(path ?? '').replace(/(?<=.)\/$/, ''))
 }
+const address = (path) => path.split(/[?#]/)[0]
+const matcher = (route) => new RegExp(`^${route.replace(/\/:\w+\?/g, '(/[^/]+)?').replace(/:\w+/g, '[^/]+')}$`)
+const plain = routes.filter((r) => !r.includes('*') && !LEFT_OUT[r])
+// Every address that opens a page, also second and detail ones. /ai/:legacyId would swallow any typo.
+const real = routes.filter((r) => !r.includes('*') && r !== '/ai/:legacyId')
+const isPage = (path, among = plain) => among.some((r) => matcher(r).test(address(path)))
 
-// ── What the menu lists ──────────────────────────────────────────────
+// ── The menu, and the index on the home page (the same shelves) ──────
 const HEADER = ['/about', '/projects', '/ai', '/contact']
 const places = [
   ['header and phone list', HEADER.map(routeAt)],
@@ -69,48 +118,161 @@ const places = [
   ...DRAWERS.map((d) => [`${d.page.title} drawer`, COLLECTIONS[d.id].flatMap((g) => g.items)]),
   ['vault', VAULT_PAGES],
   ['search only', ROUTES.filter((r) => r.unlisted && !r.shelf)],
+  ...Object.entries(EXTRAS).map(([path, items]) => [`search only, inside ${routeAt(path)?.title}`, items]),
 ]
 const listed = new Map()
 for (const [place, items] of places) for (const r of items) listed.set(r.path, [...(listed.get(r.path) ?? []), place])
 
-const problems = []
-const fail = (text) => problems.push(text)
-const matcher = (route) => new RegExp(`^${route.replace(/\/:\w+\?/g, '(/[^/]+)?').replace(/:\w+/g, '[^/]+')}$`)
-const address = (path) => path.split('?')[0]
-const reached = (route) => [...listed.keys()].some((path) => matcher(route).test(address(path)))
-
-const missing = routes.filter((r) => !LEFT_OUT[r] && !(r.includes('*') ? false : reached(r)))
-missing.forEach((r) => fail(`${r} is a page, but the Workbench does not list it`))
-const plain = routes.filter((r) => !r.includes('*') && !LEFT_OUT[r])
-for (const path of listed.keys()) if (!plain.some((r) => matcher(r).test(address(path)))) fail(`the Workbench links to ${path}, which has no route`)
+for (const r of routes) if (!LEFT_OUT[r] && !r.includes('*') && ![...listed.keys()].some((p) => matcher(r).test(address(p)))) fail(`${r} is a page, but the Workbench does not list it`)
+for (const path of listed.keys()) if (!isPage(path)) fail(`the Workbench links to ${path}, which has no route`)
 for (const r of Object.keys(LEFT_OUT)) if (!routes.includes(r)) fail(`LEFT_OUT names ${r}, which is no longer a route`)
 for (const [path, where] of listed) if (where.length > 1) fail(`${path} is listed twice: ${where.join(', ')}`)
+same('tools on the shelves', [...SHELVES.flatMap((s) => s.items), ...DRAWERS.map((d) => d.page)].map((r) => r.path), toolRoutes.map((r) => r.path))
+
+// ── What is inside a page, against the page itself ───────────────────
+const keysOf = (file, name) => {
+  const body = read(file).match(new RegExp(`const ${name} = \\{([\\s\\S]*?)\\n\\}`))?.[1] ?? ''
+  return [...body.matchAll(/^ {2}'?([\w-]+)'?:/gm)].map((m) => m[1])
+}
+const ids = (list) => list.map((i) => i.id)
+const without = (list, ...names) => list.filter((i) => !names.includes(i))
+same('lab demos', ids(LAB_DEMOS), keysOf('src/pages/Lab.jsx', 'COMPONENTS'))
+same('science modules', ids(SCIENCE_MODULES), keysOf('src/pages/ScienceModule.jsx', 'COMPONENTS'))
+same('explore modules', ids(EXPLORE_MODULES), without(keysOf('src/pages/ExploreModule.jsx', 'COMPONENTS'), ...SECOND_NAMES.explore))
+same('lookup tools', ids(OSINT_TOOLS), Object.keys(TOOL_DEFAULTS))
+same('chess modes', ids(CHESS_MODES), keysOf('src/components/chess/variants.jsx', 'ICONS').concat([...read('src/components/chess/variants.jsx').matchAll(/(\w+): [A-Z]\w+,/g)].map((m) => m[1])))
+same('parts of the chess page', ids(CHESS_PARTS), without([...read('src/pages/Chess.jsx').match(/const TABS = \[[\s\S]*?\n\]/)[0].matchAll(/value: '(\w+)'/g)].map((m) => m[1]), 'play'))
+for (const t of OSINT_TOOLS) if (!OSINT_CATEGORIES.some((c) => c.slug === t.cat)) fail(`lookup tool ${t.id} has the unknown category ${t.cat}`)
+for (const d of DRAWERS) if (countOf(d.id) !== COUNTS[d.id]) fail(`${d.id}: ${COUNTS[d.id]} exist, the drawer shows ${countOf(d.id)}. A category without a group?`)
 
 // ── The search finds each thing by its own name ──────────────────────
 const everything = [...ROUTES, ...VAULT_PAGES, ...COLLECTION_ITEMS]
 for (const r of everything) if (search(r.title, everything)[0]?.title !== r.title) fail(`searching “${r.title}” does not find it first`)
+same('the search', everything.map((r) => r.path), listed.keys())
 
-// ── Names, words and pictures ────────────────────────────────────────
+// ── The footer and the AI page ───────────────────────────────────────
+const footerFile = read('src/components/redesign/sections/MegaFooter.jsx')
+const footer = new Set([
+  ...byCategory.flatMap((c) => c.items.map((r) => r.path)),
+  ...HEADER.filter((p) => footerFile.includes(`to="${p}"`) || (p === '/ai' && footerFile.includes('to={AI_HOME}'))),
+])
+const pages = [...ROUTES, ...VAULT_PAGES].map((r) => r.path)
+for (const p of pages) if (!footer.has(p) && !NOT_IN_FOOTER[p]) fail(`the footer does not name ${p}`)
+for (const p of Object.keys(NOT_IN_FOOTER)) if (footer.has(p) || !pages.includes(p)) fail(`NOT_IN_FOOTER names ${p}, which is in the footer or gone`)
+const hub = read('src/pages/ai/AIHub.jsx')
+for (const s of AI_STUDIOS) if (!hub.includes(`card("${s.id}")`)) fail(`the AI page has no card for the ${s.name} studio`)
+
+// ── Titles, descriptions, names and pictures ─────────────────────────
 const media = JSON.parse(read('public/media/manifest.json'))
 const card = (id) => existsSync(`${root}public/cards/${id}-400.webp`) && existsSync(`${root}public/cards/${id}-800.webp`)
-const picture = (r, slug = r.media) => r.glyph || (r.card ? card(r.card) : media[slug]?.poster?.dark && existsSync(`${root}public${media[slug].poster.dark}`))
+const inPublic = (file) => !!file && existsSync(`${root}public${file}`)
+const poster = (slug) => ['poster', 'thumb'].every((size) => !media[slug]?.[size] || (inPublic(media[slug][size].dark) && inPublic(media[slug][size].light)))
+const picture = (r, slug = r.media) => (r.card ? card(r.card) : !!media[slug]?.poster && poster(slug))
+const titles = new Map()
+for (const r of [...ROUTES, ...VAULT_PAGES]) {
+  const [pathname, query] = r.path.split('?')
+  const { title, about } = headFor(pathname, query ? `?${query}` : '')
+  if (title === HOME_HEAD.title || !about) fail(`${r.path} has no title or description of its own`)
+  if (titles.has(title)) fail(`${r.path} and ${titles.get(title)} have the same title: ${title}`)
+  titles.set(title, r.path)
+}
 for (const r of everything) {
   if (!r.title || !r.blurb) fail(`${r.path} has no name or description`)
   if (!r.kind && !r.what) fail(`${r.path} has no plain words (what)`)
   if (!r.vault && !picture(r, mediaSlug(r))) fail(`${r.path} has no picture`)
+  if (r.added && !(Date.parse(r.added) <= Date.now() + 864e5)) fail(`${r.path}: added is ${r.added}, which is no date or still to come`)
+}
+// Each thing has a picture of its own. Parts of a page (a chess mode, one lookup) show their page.
+const parts = new Map(Object.entries(EXTRAS).flatMap(([page, list]) => list.map((r) => [r, mediaSlug(routeAt(page))])))
+const shown = new Map()
+for (const r of everything) {
+  if (r.vault || !picture(r, mediaSlug(r))) continue
+  if (parts.has(r)) { if (r.card || r.media !== parts.get(r)) fail(`${r.path} shows ${r.card ?? r.media}, not the picture of its page`); continue }
+  const file = r.card ? `/cards/${r.card}-800.webp` : media[mediaSlug(r)].poster.dark
+  const print = createHash('sha1').update(readFileSync(`${root}public${file}`)).digest('hex')
+  if (shown.has(print)) fail(`${r.path} has the same picture as ${shown.get(print)}: ${file}`)
+  shown.set(print, r.path)
+}
+// The topics are drawings: both themes, and a file for the small previews that stays small.
+for (const r of COLLECTION_ITEMS.filter((r) => r.kind === 'Algorithm')) {
+  const slug = mediaSlug(r), thumb = media[slug]?.thumb
+  if (!thumb) { fail(`${r.path} has no small picture. Run TOPICS=1 FILTER=${slug} node scripts/capture-media.mjs`); continue }
+  for (const file of Object.values(thumb)) if (inPublic(file) && statSync(`${root}public${file}`).size > 8192) fail(`${file} is over 8 KB, and a search loads many of them`)
 }
 for (const d of DRAWERS) for (const p of d.fan) if (!picture(p)) fail(`${d.id}: picture ${p.card ?? p.media} is missing`)
 for (const slug of Object.keys(FOCUS)) if (!media[slug]) fail(`FOCUS names ${slug}, which has no poster`)
 if (PICKS.some((r) => !r)) fail('PICKS names a page that does not exist')
-const number = { codex: 55, science: 11, explore: 9, lab: 31, algorithms: 30 }
-for (const [id, written] of Object.entries(number)) if (countOf(id) !== written) fail(`texts say ${written} for ${id}, the list has ${countOf(id)}`)
 const names = toolRoutes.map((r) => r.title)
 names.filter((n, i) => names.indexOf(n) !== i).forEach((n) => fail(`two tools are called ${n}`))
 
+// ── Sitemap, prefetch, second addresses ──────────────────────────────
+for (const p of sitemapPaths()) if (p !== '/' && !isPage(p)) fail(`the sitemap names ${p}, which has no route`)
+for (const r of plain) if (!VAULT_PAGES.some((v) => v.path === r) && !sitemapPaths().some((p) => matcher(r).test(p))) fail(`${r} is not in the sitemap`)
+if (!/^Sitemap: https:\/\/\S+\/sitemap\.xml$/m.test(read('public/robots.txt').replaceAll('\r', ''))) fail('public/robots.txt does not name the sitemap')
+const picturePath = read('index.html').match(/og:image" content="https:\/\/[^/]+(\/[^"]+)"/)?.[1]
+if (!picturePath || !existsSync(`${root}public${picturePath}`)) fail('index.html has no picture for link previews')
+for (const p of listed.keys()) if (!importerFor(p) && !importerFor(address(p))) fail(`routePrefetch.js has nothing to load ahead for ${p}`)
+for (const p of PREFETCHED) if (!isPage(p, real)) fail(`routePrefetch.js names ${p}, which has no route`)
+for (const [from, to] of [...Object.entries(ALIASES), ...LEGACY_AI_PATHS]) if (!isPage(to) && to !== '/ai/video/cinema') fail(`${from} leads to ${to}, which has no route`)
+
+// ── The photo spiral ─────────────────────────────────────────────────
+const spiral = JSON.parse(read('src/components/effects/photo-spiral/pictures/list.json'))
+const { things } = JSON.parse(read('src/components/effects/photo-spiral/pictures/summary.json'))
+const now = collect()
+same('photo spiral (run node scripts/photo-spiral.mjs)', spiral.map(([title, to]) => `${title} ${to}`), now.map((p) => `${p.title} ${p.to}`))
+if (things !== thingsIn(now)) fail(`the photo spiral says ${things} things, there are ${thingsIn(now)}. Run node scripts/photo-spiral.mjs`)
+for (const [, to] of spiral) if (!isPage(to)) fail(`the photo spiral links to ${to}, which has no route`)
+
+// ── Every text of the site: links to nowhere, numbers that are wrong ─
+const files = ['index.html', ...readdirSync(`${root}src`, { recursive: true }).map((f) => `src/${f.replaceAll('\\', '/')}`)
+  .filter((f) => /\.jsx?$/.test(f) && !/__tests__|\/arcade\//.test(f))]
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
+const COUNTED = [
+  [COUNTS.codex, 'games?'],
+  [COUNTS.lab, '(?:lab |browser-native |interactive )?demos'],
+  [COUNTS.algorithms, '(?:scrubbable |interactive |step-through )?(?:algorithm |DSA )(?:topics|visuali[sz]ers|pages)'],
+  [COUNTS.science, '(?:NASA modules|feeds)'],
+  [COUNTS.explore, '(?:public APIs|web toys|ways to \\*?explore)'],
+  [COUNTS.osint, '(?:lookup tools|OSINT tools)'],
+  [COUNTS.chess, '(?:ways to play|variants|modes)', /chess|engine/i],
+  [toolRoutes.length, 'interactive tools'],
+  [things, 'things (?:built|I built)'],
+].map(([n, noun, about]) => [n, about, new RegExp(`(?<![\\w.,×/-])(\\d+|${WORDS.join('|')})(\\+?) ((?:[a-z]+(?:-[a-z]+)? ){0,2}?${noun})`, 'gi')])
+let links = 0
+for (const file of files) {
+  // Comments may say what they like.
+  const text = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[\s;,{}])\/\/.*$/gm, '$1')
+  for (const [n, about, look] of COUNTED) for (const { 0: said, 1: number, 2: plus, index } of text.matchAll(look)) {
+    const line = text.slice(text.lastIndexOf('\n', index) + 1, text.indexOf('\n', index))
+    if (OTHER_COUNTS[said.toLowerCase()] || (about && !about.test(line))) continue
+    const typed = /\d/.test(number) ? +number : WORDS.indexOf(number.toLowerCase())
+    if (plus ? typed > n : typed !== n) fail(`${file} says “${said}”, there are ${n}. Use COUNTS from src/data/counts.js`)
+  }
+  for (const [, , quoted] of text.matchAll(/(?:\b(?:to|href|route)\s*[=:]\s*\{?\s*|\bnavigate\(\s*)(["'`])(\/(?!\/)[^"'`\n]*)\1/g)) {
+    // `/codex/${slug}` is fine when there is any route like it; anything cleverer is skipped.
+    const to = address(quoted.replace(/(?<=\/)\$\{[^{}]*\}/g, '…'))
+    if (to.includes('${')) continue
+    links++
+    if (to.includes('…')) {
+      const like = new RegExp(`^${to.replaceAll('…', '[^/]+')}$`)
+      if (!routes.some((r) => like.test(r))) fail(`${file} links to ${to}, and no route looks like that`)
+      continue
+    }
+    if (/\.\w+$/.test(to)) { if (!existsSync(`${root}public${to}`)) fail(`${file} links to ${to}, which is not in public/`) }
+    else if (to !== '/' && !isPage(to, real)) fail(`${file} links to ${to}, which has no route`)
+  }
+}
+
 // ── Report ───────────────────────────────────────────────────────────
-console.log(`${routes.length} routes in App.jsx: ${routes.length - Object.keys(LEFT_OUT).length} in the Workbench, ${Object.keys(LEFT_OUT).length} left out on purpose`)
+console.log(`${routes.length} routes in App.jsx: ${plain.length} in the Workbench, ${routes.length - plain.length} left out on purpose`)
 for (const [place, items] of places) console.log(`  ${String(items.length).padStart(3)}  ${place}`)
-console.log(`  ${listed.size} different addresses in the menu`)
-if (process.argv.includes('--left-out')) for (const [r, why] of Object.entries(LEFT_OUT)) console.log(`  ${r.padEnd(36)} ${why}`)
+console.log(`  ${listed.size} different addresses in the menu and its search, ${footer.size} in the footer, ${sitemapPaths().length} in the sitemap`)
+console.log(`  ${links} links and all counts read in ${files.length} files, ${things} things in the photo spiral`)
+if (process.argv.includes('--left-out')) {
+  for (const [title, list] of [['No list', LEFT_OUT], ['Not in the footer', NOT_IN_FOOTER], ['Other counts', OTHER_COUNTS]]) {
+    console.log(`\n${title}`)
+    for (const [what, why] of Object.entries(list)) console.log(`  ${what.padEnd(36)} ${why}`)
+  }
+}
 if (problems.length) { console.error(`\n${problems.length} problem(s):\n  ${problems.join('\n  ')}`); process.exit(1) }
 console.log('Nothing is missing.')

@@ -37,6 +37,7 @@ import {
 } from '@ant-design/icons'
 import { get as apiGet, post as apiPost } from '../api/request'
 import { ENDPOINTS } from '../api/endpoints'
+import { inWords } from '../lib/inWords'
 import { notify } from '../utils/notify'
 import { LuxeLoader } from '../components/loaders'
 import { useSiteTheme, cssVar, cssRgb, currentTheme } from '../components/redesign/theme'
@@ -1549,7 +1550,6 @@ export default function Pathfinding() {
 
   // ── Boot: fetch the catalogue, then the default city's graph. ─
   useEffect(() => {
-    document.title = 'Pathfinding Lab · Sid'
     let cancelled = false
     ;(async () => {
       try {
@@ -3555,7 +3555,7 @@ export default function Pathfinding() {
       <div className='mx-auto grid max-w-[1520px] grid-cols-1 gap-x-8 gap-y-6 px-4 sm:px-6 lg:grid-cols-[minmax(340px,430px)_minmax(0,1fr)]'>
         <header>
           <SplitHeading as='h1' className='text-4xl font-semibold leading-[1.02] tracking-tight text-ink-1 xl:text-[2.75rem]'>
-            Twelve algorithms, *one city map*
+            {`${inWords(ALGOS.length)} algorithms, *one city map*`}
           </SplitHeading>
           <p className='mt-4 max-w-md text-body text-ink-2'>
             Real streets of {citiesCount || 150} cities. Every street that lights up is one the search had to look at.

@@ -556,13 +556,6 @@ export default function MissileCommand() {
       }
       ctx.globalAlpha = 1
 
-      // HUD.
-      ctx.fillStyle = 'rgba(255,255,255,0.75)'
-      ctx.font = '13px system-ui'; ctx.textAlign = 'left'
-      ctx.fillText(`CITIES ${s.cities.filter((c) => c.alive).length} / 6`, 20, 30)
-      ctx.textAlign = 'right'
-      ctx.fillText(`WAVE ${level}`, W - 20, 30)
-
       ctx.restore()
       raf = requestAnimationFrame(tick)
     }

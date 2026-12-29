@@ -193,7 +193,6 @@ export default function ChessPage() {
   const [showEval, setShowEval] = useState(engineMode === 'analyze')
   useEffect(() => setShowEval(engineMode === 'analyze'), [engineMode])
 
-  useEffect(() => { document.title = 'Chess · Sid' }, [])
   // A server without the engine (or no server) isn't fatal: standard chess
   // falls back to the engine in the browser.
   useEffect(() => {

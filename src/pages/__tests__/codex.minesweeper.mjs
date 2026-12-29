@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict'
 import { makeBoard, neighboursOf, openCells, placeMines, solvable } from '../arcade/minesweeper/board.js'
+import { EDGE, fitCell, GAP, keepUnder } from '../arcade/minesweeper/view.js'
 
 const SIZES = [
   { w: 9, h: 9, mines: 10 },
@@ -63,4 +64,24 @@ for (const size of SIZES) {
   assert.equal(late.board.filter((v) => v === -1).length, 60)
   assert.ok(calls <= 22, 'gives up in time')
   console.log('PASS boards without guessing')
+}
+
+// A phone gets cells of 32 px and more, with half a cell showing at the side
+// when the board goes on; a mouse gets the whole board.
+{
+  for (const room of [296, 336, 366, 402, 744]) for (const { w, h } of SIZES) {
+    const { cell, pan } = fitCell({ w, h, room, tall: 500, touch: true })
+    assert.ok(cell >= 32, `${w} columns in ${room} px: ${cell}`)
+    if (!pan) assert.ok((cell + GAP) * w <= room - EDGE, 'fits')
+    else {
+      const shown = (room - EDGE) / (cell + GAP)
+      assert.ok(shown < w, 'there is more to see')
+      assert.ok(shown % 1 > 0.2 && shown % 1 < 0.9, `${w} columns in ${room} px end on an edge: ${shown}`)
+    }
+  }
+  assert.deepEqual(fitCell({ w: 30, h: 16, room: 900, tall: 570, touch: false }), { cell: 28, pan: false })
+  // Zooming keeps the spot under the fingers.
+  const spot = (scroll, at, cell) => (scroll + at - 6) / (cell + GAP)
+  assert.ok(Math.abs(spot(keepUnder(300, 120, 34, 51), 120, 51) - spot(300, 120, 34)) < 1e-9)
+  console.log('PASS cells for fingers')
 }

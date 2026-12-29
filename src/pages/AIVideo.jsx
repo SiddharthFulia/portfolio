@@ -28,6 +28,7 @@ import { workerForProvider } from '../lib/workerStatus'
 import { AutoLoad, Bone, WorkerPulse, WorkerPanel, WorkerWait, useAutoLoad } from '../components/ui'
 import JobLogsAgentPlan from '../components/JobLogsAgentPlan'
 import VideoCombiner from '../components/aiVideo/VideoCombiner'
+import JobTile from '../components/aiVideo/JobTile'
 import { ThinkingOrb } from 'thinking-orbs'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
@@ -359,7 +360,8 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
 
   return (
     <div className="rounded-lg border border-line bg-surface-1/40 overflow-hidden">
-      <div className="aspect-[9/16] sm:aspect-video bg-surface-2/60 flex items-center justify-center relative overflow-hidden">
+      {/* clip, not hidden: the frame grows when the log needs more room */}
+      <div className="aspect-[9/16] sm:aspect-video bg-surface-2/60 flex items-center justify-center relative overflow-clip py-6">
         {/* the panel is exposed frame by frame as the render moves on */}
         {pct != null && <div aria-hidden className="mo-frames absolute inset-0 opacity-[0.07]"><Fill pct={pct} className={barColor} /></div>}
         <div className="relative text-center space-y-3 px-6 max-w-sm w-full">
@@ -398,9 +400,9 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
           {jobId && <p className="text-ink-3 text-[10px] font-mono break-all pt-1">{jobId}</p>}
 
           {/* Live log feed — fills the otherwise-empty bottom of the spinner card
-              with a tall, scrollable, terminal-style activity stream. Click anywhere
-              in the panel (or the Expand button) to open a full-height modal that
-              shows the entire log history with timestamps. Pause/Resume halts the
+              with a tall, scrollable, terminal-style activity stream: every line,
+              opened at the newest (col-reverse). The Expand button opens a
+              full-height modal with timestamps. Pause/Resume halts the
               polling but the elapsed timer keeps running. */}
           {(allLogs.length > 0) || onTogglePause ? (
             <div className="mt-4 w-full">
@@ -439,7 +441,8 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
               )}
               {/* Plan view — synthesised AgentPlan tree powered by /api/job-logs. */}
               {logsView === 'plan' && jobId && (
-                <div onClick={(e) => e.stopPropagation()}>
+                <div onClick={(e) => e.stopPropagation()} className="flex max-h-80 sm:max-h-96 flex-col-reverse overflow-y-auto rounded-lg [&>*]:shrink-0" data-lenis-prevent
+                  role="region" aria-label="Render plan" tabIndex={0}>
                   <JobLogsAgentPlan
                     lane="video"
                     jobId={jobId}
@@ -450,32 +453,24 @@ const Skeleton = ({ jobId, status, job, worker, paused = false, onTogglePause })
                 </div>
               )}
               {logsView === 'flat' && allLogs.length > 0 && (
-                <button type="button" onClick={() => setLogsOpen(true)}
-                  className="block w-full text-left rounded-lg bg-bg/60 border border-line hover:border-accent-cyan/40 transition-colors overflow-hidden group">
-                  {/* Bumped max-h so 22 lines breathe. Old 72/80 (288/320px)
-                      cut off mid-message on long ComfyUI status lines. */}
-                  <div className="max-h-[28rem] sm:max-h-[34rem] overflow-y-auto p-3">
+                <div className="w-full text-left rounded-lg bg-bg/60 border border-line overflow-hidden">
+                  <div className="flex max-h-80 sm:max-h-96 flex-col-reverse overflow-y-auto p-3" data-lenis-prevent
+                    role="region" aria-label="Worker log" tabIndex={0}>
                     <ul className="space-y-1">
-                      {allLogs.slice(-40).map((entry, i) => (
+                      {allLogs.map((entry, i) => (
                         <li key={`${entry?.ts || i}-${i}`}
                             className={`text-[11px] font-mono leading-relaxed break-all ${logTone(entry?.msg || '')}`}>
                           {entry?.msg || ''}
                         </li>
                       ))}
                     </ul>
-                    {allLogs.length > 40 && (
-                      <p className="text-[10px] text-ink-3 mt-2 text-center group-hover:text-[color-mix(in_srgb,theme(colors.accent.cyan)_55%,rgb(var(--ink-1-c)))] transition-colors">
-                        + {allLogs.length - 40} earlier events — click to view all
-                      </p>
-                    )}
                   </div>
-                </button>
+                </div>
               )}
             </div>
           ) : null}
 
-          {/* Full-history modal — opens when the user clicks the log panel or
-              the Expand button. Auto-scrolls to the newest line when more
+          {/* Full-history modal — opens with the Expand button. Auto-scrolls to the newest line when more
               events arrive while it's open. */}
           <Modal open={logsOpen} onCancel={() => setLogsOpen(false)} footer={null}
             width={760}
@@ -1342,13 +1337,15 @@ const LibraryCard = ({ video, onClick, onDelete, selectMode, isSelected, onToggl
               className={`w-full h-full object-cover transition-transform duration-300 ${
                 isSelected ? 'scale-95 opacity-80' : 'group-hover:scale-105'
               }`} />
+          ) : isActive ? (
+            <JobTile job={video} />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
               <PlayCircleOutlined className="text-4xl text-ink-3" />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/30 opacity-100" />
-          {!selectMode && (
+          {thumb && <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/0 to-black/30 opacity-100" />}
+          {!selectMode && thumb && (
             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
               <PlayCircleOutlined className="text-5xl text-white" />
             </div>
@@ -1695,7 +1692,29 @@ const LibraryTab = ({ refreshKey }) => {
       return error ? { error } : { items: data.items, total: data.total }
     },
   })
-  const { items, total } = feed
+  const { items, total, change, refresh } = feed
+
+  // Tiles of unfinished jobs stay current. Each job is asked for by itself: the
+  // list searches the video store, which allows so many calls an hour.
+  const rows = useRef(items)
+  rows.current = items
+  const anyLive = items.some(isLiveJob)
+  useEffect(() => {
+    if (!anyLive) return undefined
+    let busy = false
+    const id = setInterval(async () => {
+      if (busy || document.hidden) return
+      busy = true
+      for (const row of rows.current.filter(isLiveJob).slice(0, 6)) {
+        const { data, error } = await getJobStatus(row.videoId)
+        if (data && (data.status !== 'queued' || row.status !== 'queued')) change(row.videoId, data)
+        else if (/not found/i.test(error || '')) refresh({ quiet: true })
+      }
+      busy = false
+    }, 4000)
+    return () => clearInterval(id)
+  }, [anyLive, change, refresh])
+
   // Multi-select state
   const [selectMode, setSelectMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState(() => new Set())
