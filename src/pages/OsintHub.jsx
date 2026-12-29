@@ -13,7 +13,7 @@
 // that whenever the upstream OSINT framework.json changes.
 
 import { useEffect, useMemo, useState, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
   Collapse, Input, Tag, Segmented, Progress, Empty,
   Tooltip, Badge, InputNumber, Tabs,
@@ -31,6 +31,7 @@ import {
 } from '@ant-design/icons'
 import { Button } from '../components/ui'
 import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import { Arrive, Draw, Roll } from '../components/redesign/motion'
 import { LuxeLoader } from '../components/loaders'
 import { pickViz } from '../components/osint/viz'
 import { fetchEarthEvents } from '../api/nasa'
@@ -286,16 +287,12 @@ const StatCard = ({ icon, label, value, ctx, tone = 'amber', loading, updated })
       {loading ? (
         <div className='py-1'><LuxeLoader variant='osint' size='sm' /></div>
       ) : (
-        <motion.div
-          key={String(value)}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
+        <div
           className='relative text-ink-1 font-bold text-base sm:text-lg leading-tight truncate'
           title={String(value)}
         >
-          {value}
-        </motion.div>
+          <Roll value={value} />
+        </div>
       )}
       {ctx && <div className='relative text-[9px] text-ink-2 mt-0.5 leading-snug break-words'>{ctx}</div>}
       {updated && (
@@ -414,9 +411,9 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
   const Viz = pickViz(tool.name)
 
   const badge = lastStatus === 'ok'
-    ? <Tooltip title='last run passed'><CheckCircleFilled style={{ color: 'var(--cat-game)' }} /></Tooltip>
+    ? <Tooltip title='last run passed'><CheckCircleFilled className='mo-pop' style={{ color: 'var(--cat-game)' }} /></Tooltip>
     : lastStatus === 'err'
-      ? <Tooltip title='last run failed'><CloseCircleFilled style={{ color: 'var(--rose)' }} /></Tooltip>
+      ? <Tooltip title='last run failed'><CloseCircleFilled className='mo-pop' style={{ color: 'var(--rose)' }} /></Tooltip>
       : !tool.configured
         ? <Tooltip title={`needs ${tool.needsKey}`}><ExclamationCircleFilled className='text-accent' /></Tooltip>
         : <Tooltip title='queued'><span className='inline-block w-2 h-2 rounded-full bg-line-strong' /></Tooltip>
@@ -493,17 +490,19 @@ function ToolCard({ tool, kickoffDelay, onRun, compact = false }) {
 
       {/* Result */}
       <div className='mt-1'>
-        {loading ? (
+        {loading && data == null ? (
           <div className='flex items-center gap-2 py-3'>
             <LuxeLoader variant='osint' size='sm' />
             <span className='text-[11px] text-ink-3'>Contacting upstream…</span>
           </div>
         ) : error ? (
-          <div className='rounded-lg border border-[color-mix(in_srgb,var(--rose)_30%,transparent)] bg-[color-mix(in_srgb,var(--rose)_8%,transparent)] p-2 text-[var(--rose)] text-xs'>
+          <div className='mo-nudge rounded-lg border border-[color-mix(in_srgb,var(--rose)_30%,transparent)] bg-[color-mix(in_srgb,var(--rose)_8%,transparent)] p-2 text-[var(--rose)] text-xs'>
             {error}
           </div>
         ) : data != null ? (
-          <Viz data={data} />
+          <Draw on={data}>
+            <div className='mo-rise' data-mo-wait={loading || undefined}><Viz data={data} /></div>
+          </Draw>
         ) : null}
       </div>
     </div>
@@ -607,6 +606,7 @@ function CategorizedTools({ manifest, q, activeSlug, onRun }) {
         return (
           <section key={cat.slug} id={`cat-${cat.slug}`}>
             <CategoryHeader cat={cat} count={tools.length} />
+            <Arrive watch={tools.map((t) => t.name).join()}>
             <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
               {tools.map((t, i) => (
                 <ToolCard
@@ -617,6 +617,7 @@ function CategorizedTools({ manifest, q, activeSlug, onRun }) {
                 />
               ))}
             </div>
+            </Arrive>
           </section>
         )
       })}
@@ -667,6 +668,7 @@ function FeaturedStrip({ manifest, onRun }) {
         <StarFilled className='text-accent' />
         <span className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Featured — start here</span>
       </div>
+      <Arrive>
       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3'>
         {items.map((t, i) => (
           <ToolCard
@@ -677,6 +679,7 @@ function FeaturedStrip({ manifest, onRun }) {
           />
         ))}
       </div>
+      </Arrive>
     </section>
   )
 }
@@ -696,6 +699,7 @@ function RecentStrip({ manifest, recent, onRun }) {
         <ClockCircleFilled style={{ color: 'var(--cat-eng)' }} />
         <span className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Recently used</span>
       </div>
+      <Arrive watch={items.map((t) => t.name).join()}>
       <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3'>
         {items.map((t, i) => (
           <ToolCard
@@ -707,6 +711,7 @@ function RecentStrip({ manifest, recent, onRun }) {
           />
         ))}
       </div>
+      </Arrive>
     </section>
   )
 }
@@ -845,29 +850,21 @@ const FullCatalog = () => {
         </div>
       </div>
       <div className='text-[10px] text-ink-3 mb-2'>
-        showing {totalShown} of {catalog.stats.total} APIs in {filteredCats.length} categor{filteredCats.length === 1 ? 'y' : 'ies'}
+        showing <Roll quiet value={totalShown} /> of {catalog.stats.total} APIs in <Roll quiet value={filteredCats.length} /> categor{filteredCats.length === 1 ? 'y' : 'ies'}
       </div>
-      <AnimatePresence mode='wait'>
-        <motion.div
-          key={`${q}::${pricingFilter}`}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          {collapseItems.length === 0 ? (
-            <Empty description={<span className='text-ink-3'>no APIs match your filters</span>} />
-          ) : (
-            <Collapse
-              accordion={false}
-              bordered={false}
-              size='small'
-              items={collapseItems}
-              className='osint-collapse'
-            />
-          )}
-        </motion.div>
-      </AnimatePresence>
+      {collapseItems.length === 0 ? (
+        <Empty className='mo-rise' description={<span className='text-ink-3'>no APIs match your filters</span>} />
+      ) : (
+        <Arrive how='row' watch={collapseItems.map((c) => c.key).join()}>
+          <Collapse
+            accordion={false}
+            bordered={false}
+            size='small'
+            items={collapseItems}
+            className='osint-collapse'
+          />
+        </Arrive>
+      )}
     </div>
   )
 }
@@ -881,19 +878,19 @@ const CoverageStrip = () => {
       <div className='grid grid-cols-2 sm:grid-cols-5 gap-3 items-end'>
         <div>
           <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Total APIs</div>
-          <div className='text-ink-1 font-bold text-xl'>{s.total}</div>
+          <div className='text-ink-1 font-bold text-xl'><Roll value={s.total} /></div>
         </div>
         <div>
           <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Categories</div>
-          <div className='text-ink-1 font-bold text-xl'>{s.categoriesCount}</div>
+          <div className='text-ink-1 font-bold text-xl'><Roll value={s.categoriesCount} /></div>
         </div>
         <div>
           <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Free / freemium</div>
-          <div className='font-bold text-xl' style={{ color: 'var(--cat-game)' }}>{s.free + s.freemium}</div>
+          <div className='font-bold text-xl' style={{ color: 'var(--cat-game)' }}><Roll value={s.free + s.freemium} /></div>
         </div>
         <div>
           <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold'>Paid</div>
-          <div className='text-accent font-bold text-xl'>{s.paid}</div>
+          <div className='text-accent font-bold text-xl'><Roll value={s.paid} /></div>
         </div>
         <div className='col-span-2 sm:col-span-1'>
           <div className='text-[10px] uppercase tracking-widest text-ink-3 font-bold mb-0.5'>Free-tier coverage · {freePct}%</div>
@@ -919,7 +916,7 @@ function CategoryChips({ counts, active, onChange }) {
   if (counts.uncat > 0) chips.push({ slug: 'uncat', label: 'New', count: counts.uncat })
 
   return (
-    <div className='flex flex-wrap gap-1.5'>
+    <div data-mo-tabs className='flex flex-wrap gap-1.5'>
       {chips.map((c) => {
         const isActive = active === c.slug
         return (
