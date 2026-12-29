@@ -298,7 +298,7 @@ export default function PromptToThree() {
   const [nudge] = useState(() => orbitNudge(() => controlsRef.current)) // the hint swinging the camera
   const [turning, setTurning] = useState(() => !still()) // until a hand takes over
   const seen = useSeen(stageRef)
-  const [narrow] = useState(() => window.innerWidth < 640) // a square picture needs more distance
+  const [narrow] = useState(() => window.innerWidth < 640) // an upright picture needs more distance
 
   const sel = selectedIndex >= 0 && scene.meshes[selectedIndex]
 
@@ -383,7 +383,7 @@ export default function PromptToThree() {
               placeholder="Describe a scene, for example a coiled dragon" action={loading ? 'Building' : 'Build it'} />
           }>
           <div ref={stageRef} className="absolute inset-0">
-            <Canvas camera={{ position: narrow ? [0.4, 1.7, 8.6] : [0.4, 1.5, 7.2], fov: 50 }} shadows dpr={[1, 1.75]} frameloop={seen ? 'always' : 'never'}
+            <Canvas camera={{ position: narrow ? [0.5, 2.1, 10.7] : [0.4, 1.5, 7.2], fov: 50 }} shadows dpr={[1, 1.75]} frameloop={seen ? 'always' : 'never'}
               onPointerMissed={() => setSelectedIndex(-1)}>
               <Suspense fallback={null}>
                 <SceneRoot scene={scene} selectedIndex={selectedIndex} onSelect={(i) => { setSelectedIndex(i); setTurning(false) }} />
@@ -393,7 +393,7 @@ export default function PromptToThree() {
             </Canvas>
           </div>
           <GestureHint
-            id="scene-editor" of={stageRef} steps={['tap', 'drag']} over
+            id="scene-editor" of={stageRef} steps={['tap', 'drag']} over className="scene-hint"
             say="Click a shape to edit it. Drag empty space to turn the scene."
             sayTouch="Tap a shape to edit it. Drag empty space to turn the scene."
             ready={!loading && !sel}

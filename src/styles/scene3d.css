@@ -36,7 +36,7 @@
 .scene-build i:nth-child(2) { animation-delay: 140ms; }
 .scene-build i:nth-child(3) { animation-delay: 280ms; }
 @keyframes scene-build { from { transform: scaleY(0.25); } }
-@media (max-width: 640px) { .scene-stage .sight-stage { aspect-ratio: 1 / 1 !important; } }
+@media (max-width: 640px) { .scene-stage .sight-stage { aspect-ratio: 4 / 5 !important; } }
 
 /* ── Fields that change one shape ──────────────────────────────────── */
 .shape-field { display: block; font-size: 14px; font-weight: 500; color: rgb(var(--ink-2-c)); }
@@ -63,6 +63,8 @@
    the stage belongs to it: the hint lies in a corner, the buttons in the others. */
 @media (max-width: 640px) { .model-stage .sight-stage { aspect-ratio: 4 / 5 !important; min-height: 360px; } }
 .gh-over.model-hint { left: 12px; right: auto; bottom: 10px; }
+.gh-over.scene-hint { bottom: 10px; }
+@media (min-width: 641px) { .gh-over.scene-hint { left: 12px; right: auto; } }
 @media (max-width: 640px) { .gh-over.model-hint { top: 10px; bottom: auto; } .model-hint .gh-pinch { display: none; } .model-hint .gh { padding: 4px 10px; } }
 
 /* ── How a model is shown ──────────────────────────────────────────── */
