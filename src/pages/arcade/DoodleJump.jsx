@@ -399,6 +399,7 @@ function makePlatform(rand, y, score) {
 }
 
 function draw(ctx, canvas, s, status, reduced) {
+  const touch = window.matchMedia('(pointer: coarse)').matches
   const W = canvas.width, H = canvas.height
   const sx = W / LOGICAL_W, sy = H / LOGICAL_H
   ctx.save(); ctx.scale(sx, sy)
@@ -456,7 +457,7 @@ function draw(ctx, canvas, s, status, reduced) {
     ctx.textAlign = 'center'
     ctx.fillStyle = '#fff'
     ctx.font = 'bold 22px system-ui, sans-serif'
-    ctx.fillText('Press ← or → to start', LOGICAL_W / 2, LOGICAL_H / 2 - 10)
+    ctx.fillText(touch ? 'Tap left or right to start' : 'Press ← or → to start', LOGICAL_W / 2, LOGICAL_H / 2 - 10)
     ctx.font = '13px system-ui, sans-serif'
     ctx.fillStyle = 'rgba(255,255,255,0.7)'
     ctx.fillText('Springs boost. Clouds vanish. Monsters — jump on them.', LOGICAL_W / 2, LOGICAL_H / 2 + 18)
