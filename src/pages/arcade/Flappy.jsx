@@ -10,16 +10,17 @@
 //
 // Rendered entirely to a single 2D canvas — no images, no SVG assets.
 // Everything is drawn from primitives (arcs, rects, gradients) so the
-// game is self-contained and cheap to boot.
+// game is self-contained and cheap to boot. The landscape fills the whole
+// stage; the pipes stay inside the world, which is 480 wide everywhere.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Star } from 'lucide-react'
 import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import StartHint from '../../components/arcade/StartHint'
-import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 import { getSfx } from '../../components/arcade/sfx'
+import stageCanvas, { fillStage, shadeSides } from '../../components/arcade/stageCanvas'
 
 const BEST_KEY = 'arcade.flappy.best'
 
@@ -55,6 +56,9 @@ const mulberry32 = (a) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296
 }
 
+const LOGICAL_W = 480
+const LOGICAL_H = 640
+
 // What stays the same on every difficulty; gravity, flap and gap are in DIFFICULTIES.
 const WORLD = {
   maxFall: 720,
@@ -73,7 +77,7 @@ const PALETTES = [
   { skyTop: '#f6b073', skyBot: '#fdd39a', sun: '#fef3c7', cloudA: '#ffe4c9', cloudB: '#f7cfa1',
     pipeLight: '#f39860', pipeDark: '#c85f2a', pipeRim: '#853c17',
     ground: '#a56b3c', groundLine: '#844d21', hillA: '#c47554', hillB: '#a05a3d' },
-  { skyTop: '#1b2a55', skyBot: '#2f3d75', sun: '#fef9c3', cloudA: '#3f4e88', cloudB: '#33427a',
+  { stars: true, skyTop: '#1b2a55', skyBot: '#2f3d75', sun: '#fef9c3', cloudA: '#3f4e88', cloudB: '#33427a',
     pipeLight: '#4a8fbd', pipeDark: '#1e5987', pipeRim: '#0f3457',
     ground: '#3b3450', groundLine: '#2a2338', hillA: '#43507a', hillB: '#2f395b' },
   { skyTop: '#f4a4c0', skyBot: '#ffd7dc', sun: '#fff5b7', cloudA: '#ffe0eb', cloudB: '#fbccd7',
@@ -127,9 +131,8 @@ export default function Flappy() {
       bird: { x: WORLD.birdX, y: 240, vy: 0, rot: 0, wingFrame: 0, wingTime: 0, alive: true },
       pipes: [],
       pipeTimer: 0,
-      clouds: Array.from({ length: 6 }, (_, i) => ({ x: i * 130 + rand() * 60, y: 40 + rand() * 140, w: 60 + rand() * 40, s: 12 + rand() * 12 })),
-      hills: Array.from({ length: 8 }, (_, i) => ({ x: i * 120, h: 60 + rand() * 40 })),
-      groundOffset: 0,
+      travelled: 0, // how far the ground has moved, in px
+      airtime: 0,   // seconds in flight: the clouds go by the clock
       score: 0,
       shake: 0,
       popups: [],
@@ -185,17 +188,9 @@ export default function Flappy() {
     const canvas = canvasRef.current
     if (!canvas) return
     const ctx = canvas.getContext('2d')
-    const dpr = Math.min(2, window.devicePixelRatio || 1)
-    const LOGICAL_W = 480
-    const LOGICAL_H = 640
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect()
-      canvas.width = Math.round(rect.width * dpr)
-      canvas.height = Math.round(rect.height * dpr)
-    }
-    resize()
-    const ro = new ResizeObserver(resize)
-    ro.observe(canvas)
+    // Spare height goes to the ground: above the picture the bird would crash
+    // into a ceiling nobody can see.
+    const view = stageCanvas(canvas, LOGICAL_W, LOGICAL_H, { box: [36, 0, 444, 604], up: 0, redraw: () => draw() })
 
     let last = performance.now()
     const step = (t) => {
@@ -234,15 +229,8 @@ export default function Flappy() {
           const speed = WORLD.pipeSpeed * s.speedMult
           for (const p of s.pipes) p.x -= speed * dt
           s.pipes = s.pipes.filter((p) => p.x + WORLD.pipeWidth > -20)
-          s.groundOffset = (s.groundOffset + speed * dt) % 40
-          for (const c of s.clouds) {
-            c.x -= c.s * dt
-            if (c.x < -c.w) { c.x = LOGICAL_W + 20; c.y = 40 + s.rand() * 140 }
-          }
-          for (const h of s.hills) {
-            h.x -= speed * 0.35 * dt
-            if (h.x < -120) { h.x += 8 * 120 }
-          }
+          s.travelled += speed * dt
+          s.airtime += dt
 
           const bx = s.bird.x, by = s.bird.y, br = WORLD.birdR
           for (const p of s.pipes) {
@@ -283,32 +271,37 @@ export default function Flappy() {
         }
       }
 
-      const W = canvas.width, H = canvas.height
-      const scaleX = W / LOGICAL_W, scaleY = H / LOGICAL_H
+      draw()
+      rafRef.current = requestAnimationFrame(step)
+    }
+
+    const draw = () => {
+      const s = stateRef.current
+      if (!s) return
       ctx.save()
-      ctx.scale(scaleX, scaleY)
       const shakeAmp = reducedRef.current ? 0 : Math.min(8, s.shake * 2)
       const ox = shakeAmp * (Math.random() * 2 - 1)
       const oy = shakeAmp * (Math.random() * 2 - 1)
       ctx.translate(ox, oy)
 
       const pal = PALETTES[s.phase]
-      const grd = ctx.createLinearGradient(0, 0, 0, LOGICAL_H)
-      grd.addColorStop(0, pal.skyTop); grd.addColorStop(1, pal.skyBot)
-      ctx.fillStyle = grd
-      ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H)
-
-      ctx.fillStyle = pal.sun
-      ctx.beginPath(); ctx.arc(LOGICAL_W - 70, 90, 32, 0, Math.PI * 2); ctx.fill()
-
-      for (const c of s.clouds) drawCloud(ctx, c.x, c.y, c.w, pal.cloudA, pal.cloudB)
-      for (const h of s.hills) drawHill(ctx, h.x, LOGICAL_H - WORLD.groundH - h.h, 120, h.h, pal.hillA, pal.hillB)
-      for (const p of s.pipes) drawPipe(ctx, p, LOGICAL_H, pal)
-      drawGround(ctx, s.groundOffset, LOGICAL_W, LOGICAL_H, pal)
-      drawBird(ctx, s.bird)
+      drawSky(ctx, view, pal, s.airtime)
+      drawHills(ctx, view, pal.hillB, s.travelled * 0.14, 190, 120)
+      drawHills(ctx, view, pal.hillA, s.travelled * 0.35, 120, 62, pal.hillB)
+      ctx.save()
+      ctx.beginPath()
+      ctx.rect(0, view.top, LOGICAL_W, view.h)
+      ctx.clip()
+      for (const p of s.pipes) drawPipe(ctx, p, LOGICAL_H, view.top, pal)
+      ctx.restore()
+      drawGround(ctx, view, s.travelled, pal)
+      shadeSides(ctx, view, LOGICAL_W)
+      // Before the first flap the bird hangs in the air, wings beating.
+      const hover = status === 'ready' && !reducedRef.current ? Math.sin(performance.now() / 320) * 7 : 0
+      drawBird(ctx, hover ? { ...s.bird, y: s.bird.y + hover } : s.bird)
 
       ctx.textAlign = 'center'
-      ctx.font = 'bold 22px system-ui, sans-serif'
+      ctx.font = `800 ${Math.max(24, 15 * view.dot)}px Poppins, sans-serif`
       for (const p of s.popups) {
         ctx.globalAlpha = Math.max(0, 1 - p.t / 0.9)
         ctx.fillStyle = '#fff'
@@ -331,19 +324,19 @@ export default function Flappy() {
 
       if (status !== 'over') {
         ctx.textAlign = 'center'
-        ctx.font = 'bold 56px system-ui, sans-serif'
+        ctx.font = '800 60px Poppins, sans-serif'
         ctx.fillStyle = 'rgba(255,255,255,0.9)'
-        ctx.strokeStyle = 'rgba(0,0,0,0.35)'
-        ctx.lineWidth = 5
+        ctx.strokeStyle = 'rgba(8,20,40,0.45)'
+        ctx.lineWidth = 7
+        ctx.lineJoin = 'round'
         ctx.strokeText(String(s.score), LOGICAL_W / 2, 90)
         ctx.fillText(String(s.score), LOGICAL_W / 2, 90)
       }
 
       ctx.restore()
-      rafRef.current = requestAnimationFrame(step)
     }
     rafRef.current = requestAnimationFrame(step)
-    return () => { cancelAnimationFrame(rafRef.current); ro.disconnect() }
+    return () => { cancelAnimationFrame(rafRef.current); view.stop() }
   }, [status, sfx])
 
   const onDeath = (s) => {
@@ -409,68 +402,141 @@ export default function Flappy() {
         { key: 'R',     label: 'Restart' },
       ]}
     >
-      <canvas
-        ref={canvasRef}
-        style={{ ...fitBoard(3, 4), touchAction: 'none' }}
-      />
+      <canvas ref={canvasRef} style={fillStage} />
       {status === 'ready' && <StartHint low title="Mind the pipes" text="Every pair you pass is a point." tap="Tap to flap" keys="Press Space to flap" />}
     </GameShell>
   )
 }
 
 // ── Draw helpers ──
+// The same "random" number for the same n, so scenery needs no memory.
+const pick = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v) }
+const wrap = (v, span) => ((v % span) + span) % span
+
+function drawSky(ctx, view, pal, airtime) {
+  const grd = ctx.createLinearGradient(0, view.top, 0, LOGICAL_H - WORLD.groundH)
+  grd.addColorStop(0, pal.skyTop); grd.addColorStop(1, pal.skyBot)
+  ctx.fillStyle = grd
+  ctx.fillRect(view.left - 10, view.top - 10, view.w + 20, view.h + 20)
+
+  if (pal.stars) {
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'
+    for (let i = 0; i < 70; i++) {
+      const size = 0.8 + pick(i + 300) * 1.6
+      ctx.fillRect(view.left + pick(i) * view.w, view.top + pick(i + 90) * 340, size, size)
+    }
+  }
+
+  const sunX = LOGICAL_W - 78, sunY = 96
+  const glow = ctx.createRadialGradient(sunX, sunY, 24, sunX, sunY, 210)
+  glow.addColorStop(0, pal.sun); glow.addColorStop(0.18, 'rgba(255,250,220,0.35)'); glow.addColorStop(1, 'rgba(255,250,220,0)')
+  ctx.fillStyle = glow
+  ctx.fillRect(sunX - 210, sunY - 210, 420, 420)
+  ctx.fillStyle = pal.sun
+  ctx.beginPath(); ctx.arc(sunX, sunY, 32, 0, Math.PI * 2); ctx.fill()
+
+  const span = view.w + 260, count = Math.max(6, Math.round(span / 150))
+  for (let i = 0; i < count; i++) {
+    const w = 60 + pick(i + 40) * 46
+    const x = view.left - 130 + wrap((i / count) * span + pick(i) * 60 - airtime * (10 + pick(i + 7) * 14), span)
+    drawCloud(ctx, x, 40 + pick(i + 20) * 190, w, pal.cloudA, pal.cloudB)
+  }
+}
+
 function drawCloud(ctx, x, y, w, ca, cb) {
-  ctx.fillStyle = ca
-  ctx.beginPath()
-  ctx.arc(x, y, w * 0.35, 0, Math.PI * 2)
-  ctx.arc(x + w * 0.4, y - 6, w * 0.3, 0, Math.PI * 2)
-  ctx.arc(x + w * 0.7, y + 4, w * 0.28, 0, Math.PI * 2)
-  ctx.fill()
   ctx.fillStyle = cb
   ctx.beginPath()
-  ctx.arc(x + w * 0.25, y + 6, w * 0.22, 0, Math.PI * 2)
-  ctx.arc(x + w * 0.55, y + 8, w * 0.22, 0, Math.PI * 2)
+  ctx.arc(x + w * 0.1, y + 7, w * 0.3, 0, Math.PI * 2)
+  ctx.arc(x + w * 0.42, y + 8, w * 0.3, 0, Math.PI * 2)
+  ctx.arc(x + w * 0.74, y + 9, w * 0.24, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = ca
+  ctx.beginPath()
+  ctx.arc(x, y + 2, w * 0.27, 0, Math.PI * 2)
+  ctx.arc(x + w * 0.4, y - 7, w * 0.34, 0, Math.PI * 2)
+  ctx.arc(x + w * 0.76, y + 3, w * 0.25, 0, Math.PI * 2)
   ctx.fill()
 }
 
-function drawHill(ctx, x, y, w, h, ca, cb) {
-  const grd = ctx.createLinearGradient(0, y, 0, y + h)
-  grd.addColorStop(0, ca); grd.addColorStop(1, cb)
-  ctx.fillStyle = grd
-  ctx.beginPath()
-  ctx.moveTo(x, y + h)
-  ctx.quadraticCurveTo(x + w / 2, y - 20, x + w, y + h)
-  ctx.closePath(); ctx.fill()
-}
-
-function drawPipe(ctx, p, H, pal) {
-  const w = WORLD.pipeWidth
-  const rim = 18
-  const grd = ctx.createLinearGradient(p.x, 0, p.x + w, 0)
-  grd.addColorStop(0, pal.pipeDark); grd.addColorStop(0.4, pal.pipeLight); grd.addColorStop(1, pal.pipeDark)
-  ctx.fillStyle = grd
-  ctx.fillRect(p.x, 0, w, p.gapY)
-  ctx.fillRect(p.x, p.gapY + p.gap, w, H - WORLD.groundH - (p.gapY + p.gap))
-  ctx.fillStyle = pal.pipeDark
-  ctx.fillRect(p.x - 4, p.gapY - rim, w + 8, rim)
-  ctx.fillRect(p.x - 4, p.gapY + p.gap, w + 8, rim)
-  ctx.strokeStyle = pal.pipeRim
-  ctx.lineWidth = 2
-  ctx.strokeRect(p.x - 4, p.gapY - rim, w + 8, rim)
-  ctx.strokeRect(p.x - 4, p.gapY + p.gap, w + 8, rim)
-}
-
-function drawGround(ctx, offset, W, H, pal) {
-  const y = H - WORLD.groundH
-  ctx.fillStyle = pal.ground
-  ctx.fillRect(0, y, W, WORLD.groundH)
-  ctx.fillStyle = pal.groundLine
-  for (let i = -1; i * 40 < W + 40; i++) {
-    ctx.fillRect(i * 40 - offset, y + 12, 26, 4)
-    ctx.fillRect(i * 40 - offset + 12, y + 32, 20, 3)
+// A row of hills that goes on for ever; `foot` shades them towards the ground.
+function drawHills(ctx, view, colour, offset, wide, high, foot) {
+  const base = LOGICAL_H - WORLD.groundH + 2
+  const from = Math.floor((view.left + offset) / wide) - 1
+  let fill = colour
+  if (foot) {
+    fill = ctx.createLinearGradient(0, base - high * 1.6, 0, base)
+    fill.addColorStop(0, colour); fill.addColorStop(1, foot)
   }
-  ctx.fillStyle = 'rgba(0,0,0,0.15)'
-  ctx.fillRect(0, y, W, 3)
+  ctx.fillStyle = fill
+  ctx.globalAlpha = foot ? 1 : 0.5
+  for (let i = from; i * wide - offset < view.right; i++) {
+    const x = i * wide - offset, h = high * (0.85 + pick(i + high) * 0.7)
+    ctx.beginPath()
+    ctx.moveTo(x - wide * 0.2, base)
+    ctx.quadraticCurveTo(x + wide * 0.5, base - h * 2, x + wide * 1.2, base)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+}
+
+function drawPipe(ctx, p, H, top, pal) {
+  const w = WORLD.pipeWidth
+  const rim = 22
+  const low = p.gapY + p.gap, foot = H - WORLD.groundH
+  const shaded = (x, wide) => {
+    const g = ctx.createLinearGradient(x, 0, x + wide, 0)
+    g.addColorStop(0, pal.pipeDark); g.addColorStop(0.18, pal.pipeLight); g.addColorStop(0.3, 'rgba(255,255,255,0.75)')
+    g.addColorStop(0.4, pal.pipeLight); g.addColorStop(0.85, pal.pipeDark); g.addColorStop(1, pal.pipeRim)
+    return g
+  }
+  ctx.strokeStyle = pal.pipeRim
+  ctx.lineWidth = 2.5
+  ctx.fillStyle = shaded(p.x, w)
+  for (const [y, h] of [[top - 10, p.gapY - rim - top + 10], [low + rim, foot - low - rim]]) {
+    if (h <= 0) continue
+    ctx.fillRect(p.x, y, w, h)
+    ctx.strokeRect(p.x, y, w, h)
+  }
+  // the shadow of each rim on its pipe
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'
+  ctx.fillRect(p.x + 1, p.gapY - rim - 6, w - 2, 6)
+  ctx.fillRect(p.x + 1, low + rim, w - 2, 6)
+  ctx.fillStyle = shaded(p.x - 4, w + 8)
+  for (const y of [p.gapY - rim, low]) {
+    ctx.beginPath(); ctx.roundRect(p.x - 4, y, w + 8, rim, 4); ctx.fill(); ctx.stroke()
+  }
+}
+
+function drawGround(ctx, view, travelled, pal) {
+  const y = LOGICAL_H - WORLD.groundH, left = view.left - 10, wide = view.w + 20
+  const soil = ctx.createLinearGradient(0, y, 0, y + 170)
+  soil.addColorStop(0, pal.ground); soil.addColorStop(1, pal.groundLine)
+  ctx.fillStyle = soil
+  ctx.fillRect(left, y, wide, view.bottom - y + 10)
+  // grass, cut in slanted stripes that show the speed
+  ctx.fillStyle = pal.pipeLight
+  ctx.fillRect(left, y, wide, 16)
+  ctx.fillStyle = pal.pipeDark
+  ctx.beginPath()
+  for (let i = Math.floor((view.left + travelled) / 28) - 1; i * 28 - travelled < view.right + 10; i++) {
+    const x = i * 28 - travelled
+    ctx.moveTo(x + 8, y); ctx.lineTo(x + 22, y); ctx.lineTo(x + 14, y + 16); ctx.lineTo(x, y + 16)
+  }
+  ctx.fill()
+  ctx.fillStyle = 'rgba(255,255,255,0.45)'
+  ctx.fillRect(left, y, wide, 2.5)
+  ctx.fillStyle = 'rgba(0,0,0,0.22)'
+  ctx.fillRect(left, y + 16, wide, 4)
+  // stones in the soil
+  ctx.fillStyle = 'rgba(60,35,10,0.16)'
+  for (let i = Math.floor((view.left + travelled) / 46) - 1; i * 46 - travelled < view.right + 10; i++) {
+    for (let row = 0; y + 34 + row * 34 < view.bottom + 10; row++) {
+      const n = i * 7 + row * 131
+      ctx.beginPath()
+      ctx.ellipse(i * 46 - travelled + pick(n) * 26, y + 36 + row * 34 + pick(n + 3) * 14, 5 + pick(n + 5) * 9, 3 + pick(n + 8) * 3, 0, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
 }
 
 function drawBird(ctx, b) {
