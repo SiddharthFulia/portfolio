@@ -103,7 +103,6 @@ export default function BulletHell() {
   const [bombs, setBombs] = useState(() => cfgRef.current.bombCount)
   const [graze, setGraze] = useState(0)
   const [wave, setWave] = useState(1)
-  const [maxBullets, setMaxBullets] = useState(0)
   const [shake, setShake] = useState(0)
 
   // Non-reactive game state (mutated per-frame — kept out of React re-render)
@@ -143,7 +142,6 @@ export default function BulletHell() {
     grazedIds: new Set(),
     grazeThisFrame: 0,
     scoreAcc: 0,
-    peakBullets: 0,
   })
 
   const spawnBullet = (x, y, vx, vy, r = 5, tint = 0) => {
@@ -204,15 +202,14 @@ export default function BulletHell() {
     s.invuln = 1000; s.fireCd = 0
     s.waveT = 0
     s.scoreAcc = 0
-    s.peakBullets = 0
     s.grazedIds.clear()
-    setScore(0); setLives(START_LIVES); s.bombs = cfgRef.current.bombCount; s.wave = 1; setBombs(s.bombs); setGraze(0); setWave(1); setMaxBullets(0)
+    setScore(0); setLives(START_LIVES); s.bombs = cfgRef.current.bombCount; s.wave = 1; setBombs(s.bombs); setGraze(0); setWave(1)
     setStatus('playing')
   }
 
   const backToReady = () => {
     g.current.running = false
-    setScore(0); setLives(START_LIVES); setBombs(cfgRef.current.bombCount); setGraze(0); setWave(1); setMaxBullets(0)
+    setScore(0); setLives(START_LIVES); setBombs(cfgRef.current.bombCount); setGraze(0); setWave(1)
     setStatus('ready')
   }
 
@@ -390,7 +387,6 @@ export default function BulletHell() {
       }
     }
     s.liveBullets = live
-    if (live > s.peakBullets) s.peakBullets = live
 
     if (s.grazeThisFrame > 0) {
       const grazed = s.grazeThisFrame
@@ -598,15 +594,6 @@ export default function BulletHell() {
     }
   }, [status]) // eslint-disable-line
 
-  // Peak bullet flush
-  useEffect(() => {
-    if (status !== 'playing') return
-    const iv = setInterval(() => {
-      setMaxBullets((mb) => Math.max(mb, g.current.peakBullets))
-    }, 500)
-    return () => clearInterval(iv)
-  }, [status])
-
   // Shake decay
   useEffect(() => {
     if (!shake) return
@@ -680,10 +667,6 @@ export default function BulletHell() {
       <div className="flex flex-col items-start">
         <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Graze</span>
         <span className="text-xl sm:text-2xl font-bold tabular-nums text-fuchsia-300">{graze}</span>
-      </div>
-      <div className="flex flex-col items-start">
-        <span className="text-[10px] uppercase tracking-widest text-ink-1/40">Bullets</span>
-        <span className="text-xl sm:text-2xl font-bold tabular-nums text-cyan-300">{maxBullets}</span>
       </div>
     </>
   )
