@@ -57,6 +57,12 @@ export const DRAWERS = [
 /** Good places to start, chosen by hand: they show something without asking for a file or a camera. */
 export const PICKS = ["/chess", "/science", "/chernobyl", "/physics"].map(routeAt);
 
+/** Not a page but a switch, on the page you are on: flashlight mode (components/effects/flashlight). */
+export const LIGHTS_OUT = {
+  title: "Lights out", what: "Explore by flashlight", blurb: "Turns this page dark and your pointer into a flashlight",
+  kind: "Switch", media: "lights-out", hue: "var(--accent)", keywords: "flashlight torch dark black night lamp light mode",
+};
+
 /**
  * Where the interesting part of a poster is, for small crops: x and y in percent, then zoom.
  * Posters not listed are cropped from the middle.

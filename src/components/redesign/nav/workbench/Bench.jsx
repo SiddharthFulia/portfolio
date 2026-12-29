@@ -6,6 +6,7 @@ import { SearchOutlined } from "@ant-design/icons";
 import { COLLECTION_ITEMS } from "../../../../data/collections";
 import { toolRoutes } from "../../../../data/routes";
 import { DRAWERS, PICKS, SHELVES } from "../../../../data/workbench";
+import LightsOut from "../../../effects/flashlight/LightsOut";
 import { DrawerInside, Results } from "./covers";
 import { DrawerFront, Shelf, Tool, VaultLine, useIsHere } from "./parts";
 import { Crop, Stage } from "./pictures";
@@ -81,7 +82,7 @@ export default function Bench({ onClose }) {
             aria-label="Search the Workbench"
             placeholder={`Search ${TOTAL} tools, games and demos`}
             onChange={(e) => type(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && best) open(best.path); }}
+            onKeyDown={(e) => { if (e.key === "Enter" && best) open(best); }}
           />
           {best && <kbd className="wb-enter">Enter opens {best.title}</kbd>}
         </label>
@@ -89,10 +90,11 @@ export default function Bench({ onClose }) {
           type="button" data-wb-item className="wb-lucky"
           onPointerEnter={(e) => e.pointerType === "mouse" && dealOne(e.currentTarget)}
           onFocus={(e) => { if (!e.currentTarget.matches(":hover")) dealOne(e.currentTarget, true); }}
-          onClick={() => open((lucky.current ?? deal()).path)}
+          onClick={() => open(lucky.current ?? deal())}
         >
           Surprise me
         </button>
+        <LightsOut data-wb-item onUse={onClose} className="!h-[50px] !rounded-full !px-5 !font-semibold max-[1199px]:!hidden" />
         <VaultLine isHere={isHere} onPoint={point} onClose={onClose} />
       </div>
 
@@ -106,10 +108,10 @@ export default function Bench({ onClose }) {
       </div>
 
       <aside aria-label="Preview" className="wb-side" style={{ "--h": entry.kind ? pulled?.hue : undefined }}>
-        <button type="button" tabIndex={-1} aria-hidden className="wb-stage-hit" onClick={() => open(entry.path)}>
+        <button type="button" tabIndex={-1} aria-hidden className="wb-stage-hit" onClick={() => open(entry)}>
           <Stage entry={entry} from={shown.from} />
         </button>
-        <div key={entry.path} aria-hidden className="wb-caption">
+        <div key={entry.path ?? entry.title} aria-hidden className="wb-caption">
           <p className="wb-caption-name">{entry.title}</p>
           <p className="wb-caption-text">{entry.blurb}</p>
         </div>

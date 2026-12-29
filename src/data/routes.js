@@ -103,7 +103,7 @@ export const mediaSlug = (r) => r.media ?? (r.path.replace(/^\//, "").replace(/\
 export const isNew = (r) => !!r.added && Date.now() - Date.parse(r.added) < 45 * 864e5;
 
 /** Does a route match a free-text query? Shared by the 404 page and the Workbench filter. */
-export const searchText = (r) => `${r.title} ${r.what ?? ""} ${r.blurb ?? ""} ${r.path} ${r.keywords ?? ""}`.toLowerCase();
+export const searchText = (r) => `${r.title} ${r.what ?? ""} ${r.blurb ?? ""} ${r.path ?? ""} ${r.keywords ?? ""}`.toLowerCase();
 
 /** How well a route answers a query: 0 is no match. Shared by the menu's search and ⌘K. */
 export function matchScore(query, r) {

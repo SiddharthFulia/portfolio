@@ -1,10 +1,11 @@
 // What the wide panel and the phone sheet have in common: the search, the open
 // drawer, stepping back with Escape, and walking between tools with the arrows.
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { COLLECTION_ITEMS } from "../../../../data/collections";
 import { ROUTES, VAULT_PAGES, search } from "../../../../data/routes";
-import { DRAWERS } from "../../../../data/workbench";
+import { DRAWERS, LIGHTS_OUT } from "../../../../data/workbench";
+import { canDarken, lightsOut } from "../../../effects/flashlight/lights";
 
 const EVERYTHING = [...ROUTES, ...VAULT_PAGES, ...COLLECTION_ITEMS];
 const MOST = 40;
@@ -13,9 +14,10 @@ export function useBench({ onClose, field }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [pulled, setPulled] = useState(null);
-  const results = useMemo(() => (query.trim() ? search(query, EVERYTHING).slice(0, MOST) : null), [query]);
+  const darkens = canDarken(useLocation());
+  const results = useMemo(() => (query.trim() ? search(query, darkens ? [...EVERYTHING, LIGHTS_OUT] : EVERYTHING).slice(0, MOST) : null), [query, darkens]);
 
-  const open = (path) => { onClose(); navigate(path); };
+  const open = (entry) => { onClose(); if (entry === LIGHTS_OUT) lightsOut(); else navigate(entry.path); };
   const back = () => { setQuery(""); setPulled(null); };
   const type = (text) => { setQuery(text); setPulled(null); };
   const pull = (id) => { setQuery(""); setPulled((now) => (now === id ? null : id)); };

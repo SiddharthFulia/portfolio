@@ -2,10 +2,11 @@
 // Names, descriptions and the ranking come from src/data; the long lists (games,
 // demos, topics, modules) load the first time it opens.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { CATEGORIES, ROUTES, VAULT_PAGES, mediaSlug, search } from "../../../data/routes";
-import { hueFor } from "../../../data/workbench";
+import { LIGHTS_OUT, hueFor } from "../../../data/workbench";
+import { canDarken, lightsOut } from "../../effects/flashlight/lights";
 import MediaPoster from "../media/MediaPoster";
 import Drawn from "../ui/Drawn";
 import NewTag from "../ui/NewTag";
@@ -30,6 +31,7 @@ export default function CommandPalette() {
   const inputRef = useRef(null);
   const activeRef = useRef(null);
   const navigate = useNavigate();
+  const darkens = canDarken(useLocation());
 
   useEffect(() => {
     const onKey = (e) => {
@@ -48,12 +50,16 @@ export default function CommandPalette() {
     if (open) import("../../../data/collections").then((m) => setMore(m.COLLECTION_ITEMS), () => {});
   }, [open]);
 
-  const results = useMemo(() => (q.trim() ? search(q, [...PAGES, ...more]).slice(0, 60) : PAGES), [q, more]);
+  const results = useMemo(() => {
+    const [home, ...rest] = PAGES;
+    const all = darkens ? [home, LIGHTS_OUT, ...rest] : PAGES;
+    return q.trim() ? search(q, [...all, ...more]).slice(0, 60) : all;
+  }, [q, more, darkens]);
 
   // Keep the highlighted row in view while moving with the arrow keys.
   useEffect(() => { activeRef.current?.scrollIntoView({ block: "nearest" }); }, [active]);
 
-  const go = (r) => { setOpen(false); navigate(r.path); };
+  const go = (r) => { setOpen(false); if (r === LIGHTS_OUT) lightsOut(); else navigate(r.path); };
 
   const onKeyDown = (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(a + 1, results.length - 1)); }

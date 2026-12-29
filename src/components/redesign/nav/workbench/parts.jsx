@@ -8,6 +8,8 @@ import { useVault } from "../../../../contexts/VaultContext";
 import { matchAI } from "../../../../data/aiStudios";
 import { countOf } from "../../../../data/collections";
 import { VAULT_PAGES, isNew } from "../../../../data/routes";
+import { LIGHTS_OUT } from "../../../../data/workbench";
+import { lightsOut } from "../../../effects/flashlight/lights";
 import { Crop } from "./pictures";
 
 /** Is this entry the page that is open right now? */
@@ -17,19 +19,19 @@ export function useIsHere() {
   return (r) => (open ? r.path === open : r.path === pathname || r.path === pathname + search);
 }
 
-/** One tool: its name, what it is in plain words. `onPoint` hears the pointer and the focus. */
+/** One tool: its name, what it is in plain words. `onPoint` hears the pointer and the focus. Only the light switch is not a link. */
 export const Tool = forwardRef(function Tool({ entry, hue, here, onPoint, onClose, className = "", what = entry.what, children }, ref) {
+  const [Tag, does] = entry === LIGHTS_OUT ? ["button", { type: "button", onClick: (e) => { lightsOut(e); onClose(); } }] : [Link, { to: entry.path, onClick: onClose }];
   return (
-    <Link
+    <Tag
       ref={ref}
-      to={entry.path}
+      {...does}
       data-wb-item
       aria-current={here ? "page" : undefined}
-      onClick={onClose}
       onPointerEnter={onPoint && ((e) => e.pointerType === "mouse" && onPoint(entry, e.currentTarget))}
       onFocus={onPoint && ((e) => onPoint(entry, e.currentTarget, true))}
       style={hue ? { "--h": hue } : undefined}
-      className={`wb-tool ${className}`}
+      className={`wb-tool text-left ${className}`}
     >
       {children}
       <span className="wb-name">
@@ -38,7 +40,7 @@ export const Tool = forwardRef(function Tool({ entry, hue, here, onPoint, onClos
         {entry.vault && <LockOutlined className="text-[11px]" style={{ color: "var(--fuchsia)" }} title="Needs the vault password" />}
       </span>
       {what && <span className="wb-what">{what}</span>}
-    </Link>
+    </Tag>
   );
 });
 

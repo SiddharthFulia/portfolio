@@ -6,6 +6,7 @@ import { Button } from "../../../ui";
 import { COLLECTION_ITEMS } from "../../../../data/collections";
 import { routeAt, toolRoutes } from "../../../../data/routes";
 import { DRAWERS, PICKS, SHELVES } from "../../../../data/workbench";
+import LightsOut from "../../../effects/flashlight/LightsOut";
 import { DrawerInside, Results } from "./covers";
 import { DrawerFront, Shelf, Tool, VaultLine, useIsHere } from "./parts";
 import { Crop } from "./pictures";
@@ -55,7 +56,7 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
           aria-label="Search the Workbench"
           placeholder={`Search ${TOTAL} things`}
           onChange={(e) => type(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && results?.[0]) open(results[0].path); }}
+          onKeyDown={(e) => { if (e.key === "Enter" && results?.[0]) open(results[0]); }}
         />
         {query && <Button variant="subtle" aria-label="Clear the search" icon={<CloseCircleFilled />} onClick={() => { type(""); field.current?.focus(); }} className="!h-11 !w-11 !rounded-full !text-ink-3" />}
       </label>
@@ -83,6 +84,7 @@ export default function Pocket({ onClose, pages, theme, toggleTheme }) {
           <VaultLine isHere={isHere} onClose={onClose} className="mt-6" />
           <div className="mt-4 flex items-center gap-2 pb-2">
             <Button variant="primary" href="/resume.pdf" target="_blank" rel="noreferrer" className="!h-12 !flex-1 !rounded-full !text-[15px] !font-semibold !leading-[46px]">Resume</Button>
+            <LightsOut onUse={onClose} className="!h-12 !flex-1 !rounded-full !text-[15px] !font-semibold" />
             <Button aria-label="Toggle theme" icon={theme === "light" ? <BulbFilled /> : <BulbOutlined />} onClick={toggleTheme} className="!h-12 !w-12 !rounded-full" />
           </div>
         </div>
