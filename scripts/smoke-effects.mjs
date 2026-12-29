@@ -188,19 +188,47 @@ const EFFECTS = [
       }
       ok('without a full reload', await page.evaluate(() => window.__sameVisit === true))
       const below = () => until(page, () => Math.abs(document.getElementById('below').getBoundingClientRect().top) < 120)
-      await page.getByText('More below').click({ force: true }) // it bobs, so it is never "stable"
-      ok('More below goes to the page', await below())
-      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+      const toTop = async () => {
+        await until(page, () => !document.documentElement.classList.contains('lenis-scrolling')) // a glide would carry on
+        await page.waitForTimeout(250)
+        await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+        await until(page, () => scrollY === 0)
+      }
+      await toTop()
+      await page.locator('.film-sign').click()
+      ok('the scroll sign goes to the page', await below())
+      // From here on the wheel does everything: no clicks, no scripted scrolling.
+      await toTop()
       await page.mouse.move(720, 300)
-      for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(40) }
-      ok('scrolling plays the film first', await until(page, () => +/play\D*(\d+)%/i.exec(document.body.textContent)?.[1] > 20) && await page.evaluate(() => scrollY) === 0)
-      for (let i = 0; i < 16; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(40) }
-      ok('then the page', await until(page, () => scrollY > 100))
+      const film = () => page.locator('.landing-scene > canvas').evaluate((c) => {
+        const pad = document.createElement('canvas'); pad.width = pad.height = 24
+        const g = pad.getContext('2d'); g.drawImage(c, 0, 0, 24, 24)
+        return [...g.getImageData(0, 0, 24, 24).data]
+      })
+      // Average difference per channel. One picture further is already 8 or more.
+      const apart = (a, b) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]), 0) / a.length
+      const first = await film()
+      await page.mouse.wheel(0, 100)
+      ok('the page scrolls from the first notch', await until(page, () => scrollY > 60) && await page.locator('.film-sign').evaluate((el) => +getComputedStyle(el).opacity < 0.5))
+      await page.mouse.wheel(0, 100)
+      await until(page, () => scrollY > 190)
+      ok('and the film plays while its stage stands still', apart(await film(), first) > 5 && await page.evaluate(() => Math.abs(document.querySelector('.film-stage').getBoundingClientRect().top) < 1))
+      const seen = () => page.evaluate(() => { const r = document.querySelector('#below h2').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight })
+      let notches = 2
+      while (notches < 30 && !await seen()) { await page.mouse.wheel(0, 100); notches++; await page.waitForTimeout(90) }
+      ok('the wheel alone arrives at the content, within a screen and a half', await seen() && await page.evaluate(() => scrollY <= innerHeight * 1.5), `${notches} notches of 100`)
+      ok('the film has settled in its frame above it', await page.evaluate(() => {
+        const [dock, content] = ['.film-dock', '#below'].map((q) => document.querySelector(q).getBoundingClientRect())
+        return /round/.test(document.querySelector('.film-stage').style.clipPath) && dock.width < innerWidth - 40 && dock.bottom < content.top && content.top - dock.bottom < 60
+      }))
+      for (let i = 0; i < notches + 3; i++) { await page.mouse.wheel(0, -100); await page.waitForTimeout(60) }
+      ok('scrolling back up rewinds it to the start', await until(page, () => scrollY === 0) && apart(await film(), first) < 2)
     },
     async calm(page, ok) {
       ok('a still picture, no canvas', await until(page, () => !!document.querySelector('.landing-still')) && await page.locator('.landing-scene canvas').count() === 0)
-      await page.getByText('More below').click()
-      ok('More below goes to the page', await until(page, () => Math.abs(document.getElementById('below').getBoundingClientRect().top) < 120))
+      ok('the page follows right after it', await page.evaluate(() => Math.abs(document.getElementById('below').getBoundingClientRect().top + scrollY - innerHeight) < 2))
+      await page.locator('.film-sign').click()
+      ok('the scroll sign goes to the page', await until(page, () => Math.abs(document.getElementById('below').getBoundingClientRect().top) < 120))
     } },
   { name: 'clip-reveal', path: '/', watch: '.cr-chapter',
     async live(page, ok) {

@@ -6,6 +6,7 @@
 // Loaded after the first frame has painted. Reduced motion, slow devices and
 // browsers without WebGL2 get StillPools instead.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { LIQUID_GONE } from './useFilm';
 
 const StillPools = lazy(() => import('./StillPools'));
 
@@ -17,7 +18,7 @@ const CSS = `
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-tier="low"]) .landing-scene { animation: landing-settle 1.9s cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
-.landing-still { animation: landing-fade 500ms ease-out backwards; transition: opacity 300ms ease-out; }
+.landing-still { animation: landing-fade 500ms ease-out backwards; }
 @media (max-aspect-ratio: 0.999) { .landing-wide { display: none; } }
 @media (min-aspect-ratio: 1/1) { .landing-tall { display: none; } }
 `;
@@ -50,7 +51,7 @@ const loaded = (img) => (!img || img.complete ? null : new Promise((r) => {
 const painted = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const loadFilm = async (url) => createImageBitmap(await (await fetch(url, { priority: 'high' })).blob());
 
-export default function LandingLiquid({ film, rootRef, posterRef, contentRef, progressRef, playing }) {
+export default function LandingLiquid({ film, rootRef, posterRef, contentRef, progressRef }) {
   const hostRef = useRef(null);
   const [failed, setFailed] = useState(false);
   const calm = useCalm() || failed;
@@ -67,7 +68,7 @@ export default function LandingLiquid({ film, rootRef, posterRef, contentRef, pr
       if (!dead) {
         stop = await startStage({
           root: rootRef.current, host: hostRef.current, content: contentRef.current,
-          film: picture, playing: () => progressRef.current > 0, gone, onFail: fail,
+          film: picture, playing: () => progressRef.current > 0, live: () => progressRef.current < LIQUID_GONE, gone, onFail: fail,
         });
         if (dead) stop?.();
       }
@@ -80,7 +81,7 @@ export default function LandingLiquid({ film, rootRef, posterRef, contentRef, pr
     <>
       <style>{CSS}</style>
       {calm
-        ? <Suspense fallback={null}><StillPools film={film} hidden={playing} /></Suspense>
+        ? <Suspense fallback={null}><StillPools film={film} /></Suspense>
         : <div ref={hostRef} aria-hidden className="pointer-events-none absolute inset-0" />}
     </>
   );
