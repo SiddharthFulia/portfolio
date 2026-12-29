@@ -13,7 +13,7 @@ import { CaretRightFilled, CloudServerOutlined, ReloadOutlined, SoundOutlined, W
 import { Slider, Button } from '../components/ui'
 import useQueryState from '../hooks/useQueryState'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
-import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
+import SunsetSky from '../components/effects/sunset'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import { Arrive, still } from '../components/redesign/motion'
 import { LuxeLoader } from '../components/loaders'
@@ -435,6 +435,7 @@ export default function Chernobyl() {
   }, [])
   const replay = useAccidentReplay({ setRod, setFlow, setPowerSet, setXenon0, setScenario, fireAz5, beginLocal })
   const stageRef = useRef(null)
+  const sunsetRef = useRef(null)
   const watch = (id) => {
     stageRef.current?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'center' })
     replay.jump(id)
@@ -444,25 +445,29 @@ export default function Chernobyl() {
   const state = ended ? VERDICTS[verdict] || VERDICTS.stable : ['Running', danger ? 'text-rose-brand' : '', `${now.t.toFixed(1)} seconds in`]
 
   return (
-    <div className='bench relative min-h-screen overflow-x-clip bg-bg pb-20 text-ink-1' style={{ fontVariantNumeric: 'tabular-nums' }}>
+    <div className='bench relative min-h-screen overflow-x-clip text-ink-1' style={{ fontVariantNumeric: 'tabular-nums' }}>
       <ChernobylFx />
       <DangerOverlay level={danger} />
-      <AmbientBackdrop hues={['var(--cat-sim)', 'var(--rose)']} />
+      <SunsetSky sunset={sunsetRef} />
 
-      <section className='page-top relative mx-auto grid max-w-[1520px] grid-cols-1 gap-x-8 gap-y-8 px-4 sm:px-6 xl:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]'>
-        <header>
-          <SplitHeading
-            as='h1'
-            className='text-title font-semibold'
-            text='The control room of *Reactor 4*'
-          />
-          <p className='mt-4 max-w-md text-body text-ink-2'>
-            Run the Chernobyl reactor by hand, or let the night of 26 April 1986 happen again.
-          </p>
-        </header>
+      <header className='sky-hero page-top relative mx-auto min-h-[max(76svh,24rem)] max-w-[1520px] px-4 pb-10 sm:px-6'>
+        <SplitHeading
+          as='h1'
+          className='max-w-[13ch] text-h1'
+          text='The control room of *Reactor 4*'
+        />
+        <p className='mt-4 max-w-md text-body'>
+          Run the Chernobyl reactor by hand, or let the night of 26 April 1986 happen again.
+        </p>
+        <div className='mt-6 flex flex-wrap gap-3'>
+          <Button variant='primary' className='!min-h-[48px]' href='#control-room'>Run the reactor</Button>
+          <Button className='!min-h-[48px]' href='#rx-night'>The night, hour by hour</Button>
+        </div>
+      </header>
 
+      <section id='control-room' aria-label='The control room' className='relative mx-auto grid max-w-[1520px] scroll-mt-24 grid-cols-1 gap-x-6 gap-y-6 px-4 sm:px-6 xl:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]'>
         {/* ── The control room. Dark in both themes. ── */}
-        <div className='xl:col-start-2 xl:row-span-2 xl:row-start-1'>
+        <div className='xl:col-start-2 xl:row-start-1'>
           <div
             ref={stageRef} data-theme='dark'
             className='relative -mx-4 grid grid-cols-1 gap-6 bg-bg p-4 text-ink-1 sm:mx-0 sm:rounded-3xl sm:p-6 sm:shadow-[inset_0_0_0_1px_var(--line),0_40px_90px_-50px_rgb(0_0_0/0.8)] md:grid-cols-[minmax(0,1fr)_266px] md:grid-rows-[1fr_auto] md:gap-x-8 xl:sticky xl:top-24 xl:min-h-[calc(100svh-7.5rem)]'
@@ -509,7 +514,7 @@ export default function Chernobyl() {
         </div>
 
         {/* ── The desk ── */}
-        <div className='grid min-w-0 grid-cols-1 content-start gap-x-10 gap-y-6 md:grid-cols-2 xl:grid-cols-1'>
+        <div className='sky-card grid min-w-0 grid-cols-1 content-start gap-x-10 gap-y-6 p-4 sm:p-6 md:grid-cols-2 xl:grid-cols-1'>
           <CategoryRail
             className='md:col-span-2 xl:col-span-1'
             label='Start from' small cell={110}
@@ -551,7 +556,7 @@ export default function Chernobyl() {
         </div>
       </section>
 
-      <div className='relative mx-auto mt-20 max-w-[1520px] space-y-24 px-4 sm:px-6'>
+      <div className='sky-sheets'>
         {/* ── The run ── */}
         <section aria-labelledby='rx-run'>
           <h2 id='rx-run' className='text-h2 font-semibold'>The run, <span className='serif-accent text-grad'>second by second</span></h2>
@@ -616,6 +621,14 @@ export default function Chernobyl() {
 
         <FuelReport series={shown} power={power} />
 
+        {/* ── The sky alone ── */}
+        <div ref={sunsetRef} className='sky-clear'>
+          <p className='sky-card max-w-sm p-5 text-body text-ink-2 sm:p-6'>
+            <b className='mb-1 block text-h3 font-semibold text-ink-1'>25 April 1986, about nine in the evening</b>
+            The sun goes down behind the plant. Three kilometres away lies Pripyat, the town built for its workers, with almost 50,000 people.
+          </p>
+        </div>
+
         {/* ── The night ── */}
         <section aria-labelledby='rx-night' className='grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.1fr)]'>
           <div className='lg:sticky lg:top-28 lg:self-start'>
@@ -662,6 +675,10 @@ export default function Chernobyl() {
             </Formula>
           </div>
         </section>
+
+        <p className='sky-end max-w-md text-body'>
+          Two people died in the night of the explosion, and 28 more of radiation sickness within three months. Pripyat was evacuated on 27 April. The town is still empty.
+        </p>
       </div>
     </div>
   )
