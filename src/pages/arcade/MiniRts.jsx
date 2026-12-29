@@ -5,6 +5,7 @@
 // right-click issue move / attack, fog of war on the enemy half.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import GameOverlay from '../../components/arcade/GameOverlay'
 import GameShell from '../../components/arcade/GameShell'
 import { fitBoard } from '../../components/arcade/fitBoard'
 import useGameKeys from '../../components/arcade/useGameKeys'
@@ -864,20 +865,7 @@ export default function MiniRts() {
         </div>
       }
       overlay={status === 'over' || status === 'won' ? (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm">
-          <div className="text-center">
-            <div className="text-4xl font-bold bg-gradient-to-r from-amber-300 to-rose-300 bg-clip-text text-transparent mb-2">
-              {status === 'won' ? 'Victory' : 'Defeated'}
-            </div>
-            <button
-              type="button"
-              onClick={onRestart}
-              className="px-5 py-2 rounded-lg bg-white text-black font-semibold hover:bg-white/90"
-            >
-              New game
-            </button>
-          </div>
-        </div>
+        <GameOverlay won={status === 'won'} title={status === 'won' ? 'Victory' : 'Defeated'} stats={[['Score', stateRef.current.score.toLocaleString()], ['Best', best.toLocaleString()]]} action="New game" onAction={onRestart} />
       ) : null}
     >
       <canvas
