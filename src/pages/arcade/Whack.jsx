@@ -25,7 +25,7 @@ import { getSfx } from '../../components/arcade/sfx'
 const BEST_KEY = 'sid-arcade-whack-best'
 
 const RULES = [
-  { heading: 'Goal', body: 'Tap moles the instant they pop up. You have 60 seconds (90 on Easy, 45 on Hard). When they are up, your points count.' },
+  { heading: 'Goal', body: 'Tap moles the instant they pop up. A round lasts 60 seconds, 90 on Easy and 45 on Hard, and the points you have at the end are your score.' },
   { heading: 'Controls', body: 'Tap or click each mole. Empty taps count as a whiff — they break your combo. On mobile every mole is a full-sized touch target with `touch-action: manipulation` for zero click delay.' },
   { heading: 'Scoring', body: 'Regular mole hit = 100, golden mole hit = 300 (rare), plus 20 for every hit already in your combo.\nTapping an empty hole resets the combo to 0. A mole that gets away costs you nothing.' },
   { heading: 'Difficulty ramp', body: 'Level ticks up every 8 seconds, up to 9. Each level shortens the spawn interval and the visible window. From level 6 onward the grid grows from 3×3 to 5×5.' },

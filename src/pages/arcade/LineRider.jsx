@@ -23,7 +23,7 @@ import { fitBoard } from '../../components/arcade/fitBoard'
 import { savedCustom, savedDifficulty } from '../../components/arcade/savedMode'
 
 const RULES = [
-  { heading: 'Goal', body: 'Build a track by drawing lines with your mouse. When you switch to Play mode, the sledder starts at the green flag and rides the lines under gravity. Score = furthest horizontal distance reached before falling off the visible world.' },
+  { heading: 'Goal', body: 'Draw a track with your finger or the mouse, then press Play. The sledder starts at the green flag and rides your lines. Your score is how far it gets before it falls out of the picture.' },
   { heading: 'Controls', body: 'The first button under the board switches between three tools. Drawing: hold and drag to lay down a track line. Erasing: click any line to remove it. Panning: drag to move the view. Play starts the sledder; Stop or Restart returns to the editor. Space toggles play/pause once the sledder is rolling.' },
   { heading: 'Sledder physics', body: 'Two-particle body (front foot + back foot) linked by a rigid rod, plus a head particle attached above the midpoint. Verlet integration keeps stacks stable. Collisions with your lines push the sledder out along the surface normal with a little bounce (0.15), and each contact keeps 99.9% of its speed on Easy, 99.5% on Medium and 98.5% on Hard.' },
   { heading: 'Track tips', body: 'Downhill slopes build speed. Long flat drops let the sledder settle before impacting. Loop-the-loops work if you build enough entry speed. Very sharp angles can bounce the sledder chaotically — smoother curves preserve momentum.' },
