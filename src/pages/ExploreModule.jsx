@@ -28,7 +28,7 @@ const META = {
   launches:  { label: 'Space Launches',  hue: 'var(--cat-eng)',
     info: 'Upcoming rocket launches worldwide with live countdowns, rocket info, launch providers, pads, and mission details.' },
   mtg:       { label: 'Magic Cards',     hue: 'var(--cat-ai)',
-    info: 'Search Magic: The Gathering cards by name, oracle text, type, or keyword. Click Random for a fresh hand. Downloads and clipboard-copy included.' },
+    info: 'Search Magic: The Gathering cards by name, oracle text, type, or keyword. Shuffle for random ones. Downloads and clipboard-copy included.' },
   memes:     { label: 'Meme Generator',  hue: 'var(--cat-ai)',
     info: 'Pick any template, type top and bottom text, and download a captioned PNG. Text is rendered client-side — nothing leaves the browser.' },
   food:      { label: 'Recipe Gallery',  hue: 'var(--cat-tool)',
@@ -40,7 +40,7 @@ const META = {
   countries: { label: 'World Countries', hue: 'var(--cat-game)',
     info: '250 countries with flags, capitals, population, languages, currencies, and clickable neighbours. Filter by region, sort by population or area.' },
   quotes:    { label: 'Quote Wall',      hue: 'var(--cat-eng)',
-    info: 'Inspiring quotes in a masonry layout. Load More pulls a fresh batch and dedupes; tap the heart to save favourites to this browser.' },
+    info: 'Inspiring quotes in a masonry layout. More quotes come in as you scroll; tap the heart to save favourites to this browser.' },
 }
 
 // LuxeLoader is the canonical Suspense fallback site-wide.

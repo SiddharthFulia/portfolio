@@ -3,17 +3,16 @@
 // Data source: Scryfall (via /api/proxy/mtg on sid-be). Two modes:
 //   • search — `?q=<query>` returns paginated results, `has_more` flag
 //   • random — `?random=true` returns a page of cards from a random year.
-// The random button deals 8 from that page and refetches when it runs out.
+// Both answer with up to 175 cards, dealt to the list in parts while scrolling.
 //
 // Colour identity chips render the classic W U B R G in-line.
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Input, Modal, Tag, Empty, message } from 'antd'
 import { SearchOutlined, ReloadOutlined, DownloadOutlined, CopyOutlined } from '@ant-design/icons'
-import { Button } from '../ui'
-import { LuxeLoader } from '../loaders'
+import { AutoLoad, Bone, Button, useAutoLoad } from '../ui'
 import AnimatedCard from './AnimatedCard'
-import { Arrive, Roll } from '../redesign/motion'
+import { Roll } from '../redesign/motion'
 import { fetchMTG } from '../../api/nasa'
 import { useDebouncedValue } from '../../hooks/useDebouncedValue'
 
@@ -56,71 +55,52 @@ const ManaPip = ({ c }) => {
   )
 }
 
+const PART = 24
+const PARTS = Math.ceil(175 / PART)
+
 const MTGCards = () => {
-  const [cards, setCards] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
+  const [query, setQuery] = useState('')
+  const [hand, setHand] = useState(0)
   const [selected, setSelected] = useState(null)
-  const [hasMore, setHasMore] = useState(false)
-  const [page, setPage] = useState(1)
-  const [loadingMore, setLoadingMore] = useState(false)
-  const lastQuery = useRef('')
   const deck = useRef([])
 
-  const loadRandom = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    setSearch('')
-    lastQuery.current = ''
-    if (deck.current.length < 8) {
-      const { data, error: err } = await fetchMTG({ random: 'true' })
-      if (err) setError(err)
-      deck.current = (data?.data || []).map(withFront).filter(c => c.image_uris)
-        .map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c)
+  const deal = async (signal) => {
+    if (deck.current.length < PART) {
+      const { data, error } = await fetchMTG({ random: 'true' }, { signal })
+      if (!data?.data) return { error: error || 'No answer' }
+      deck.current = [...deck.current, ...data.data.map(withFront).filter(c => c.image_uris)
+        .map(c => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(([, c]) => c)]
     }
-    setCards(deck.current.splice(0, 8))
-    setHasMore(false)
-    setLoading(false)
-  }, [])
+    return { items: deck.current.splice(0, PART), done: false }
+  }
 
-  const searchCards = useCallback(async (q, pg = 1, append = false) => {
-    if (!q.trim()) { loadRandom(); return }
-    if (append) setLoadingMore(true); else setLoading(true)
-    setError(null)
-    const { data, error: err } = await fetchMTG({ q: q.trim(), page: pg })
-    if (err) {
-      // Scryfall answers 404 when nothing matches; the empty state says so.
-      if (!/404/.test(err)) setError(err)
-      if (!append) setCards([])
-      setHasMore(false)
-    } else if (data?.data) {
-      const withArt = data.data.map(withFront).filter(c => c.image_uris)
-      setCards(prev => append ? [...prev, ...withArt] : withArt)
-      setHasMore(!!data.has_more)
-      setPage(pg)
-    } else {
-      if (!append) setCards([])
-      setHasMore(false)
+  const find = async (page, signal) => {
+    const part = (page - 1) % PARTS
+    const { data, error } = await fetchMTG({ q: query, page: Math.floor((page - 1) / PARTS) + 1 }, { signal })
+    // Scryfall answers 404 when nothing matches; the empty state says so.
+    if (!data?.data) return /404/.test(error) ? { items: [], done: true } : { error: error || 'No answer' }
+    const done = !data.has_more && (part + 1) * PART >= data.data.length
+    return {
+      items: data.data.slice(part * PART, (part + 1) * PART).map(withFront).filter(c => c.image_uris),
+      total: done ? null : data.total_cards, // a few cards have no picture, so the end counts what is shown
+      done,
     }
-    if (append) setLoadingMore(false); else setLoading(false)
-  }, [loadRandom])
+  }
 
-  useEffect(() => { loadRandom() }, [loadRandom])
+  const feed = useAutoLoad({
+    key: query ? `find ${query}` : `hand ${hand}`,
+    endless: true,
+    load: ({ page, signal }) => (query ? find(page, signal) : deal(signal)),
+  })
+  const { items: cards } = feed
 
   // Search-as-you-type: fire once the text settles for 450ms. Clearing
-  // the input falls back to a fresh random 8 (searchCards('') → loadRandom).
+  // the input goes back to random cards.
   const debouncedSearch = useDebouncedValue(search, 450)
-  useEffect(() => {
-    const q = debouncedSearch.trim()
-    if (q === lastQuery.current) return
-    lastQuery.current = q
-    setPage(1)
-    searchCards(q, 1, false)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch])
-
-  const handleSearch = (val) => { lastQuery.current = val.trim(); setPage(1); searchCards(val, 1, false) }
+  useEffect(() => { setQuery(debouncedSearch.trim()) }, [debouncedSearch])
+  const handleSearch = (val) => setQuery(val.trim())
+  const shuffle = () => { setSearch(''); setQuery(''); setHand(n => n + 1) }
 
   const download = async (url, name) => {
     try {
@@ -159,8 +139,8 @@ const MTGCards = () => {
           onSearch={handleSearch}
           className="flex-1"
         />
-        <Button variant="secondary" size="large" icon={<ReloadOutlined />} onClick={loadRandom}>
-          Random 8
+        <Button variant="secondary" size="large" icon={<ReloadOutlined />} onClick={shuffle}>
+          Shuffle
         </Button>
       </div>
       <p className="text-xs text-ink-3 -mt-3">
@@ -168,20 +148,19 @@ const MTGCards = () => {
       </p>
 
       <div className="flex items-center justify-between text-xs">
-        <span className="text-ink-3"><Roll quiet value={cards.length} /> card{cards.length !== 1 ? 's' : ''}</span>
-        {error && <span className="tone-rose">{error}</span>}
+        <span className="text-ink-3">
+          {query && feed.total > cards.length
+            ? <><Roll quiet value={feed.total.toLocaleString()} /> cards</>
+            : <><Roll quiet value={cards.length} /> card{cards.length !== 1 ? 's' : ''}</>}
+        </span>
       </div>
 
-      {loading && !cards.length ? (
-        <div className="flex justify-center py-14">
-          <LuxeLoader variant="cosmos" size="lg" label="Shuffling the library…" />
-        </div>
-      ) : cards.length === 0 ? (
-        <Empty description={<span className="text-ink-3">{error ? 'The card search did not answer.' : 'No cards found.'}</span>} />
-      ) : (
-        <>
-          <Arrive how="deal" watch={cards}>
-          <div data-mo-wait={loading} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+      <AutoLoad
+        feed={feed} how="deal" unit={['card', 'cards']}
+        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"
+        skeleton={<Bone className="aspect-[488/680] w-full" />}
+        empty={<Empty description={<span className="text-ink-3">No cards found.</span>} />}
+      >
             {cards.map(c => (
               <AnimatedCard key={c.id} tiltAmount={15}
                 effect={c.rarity === 'mythic' ? 'fire' : c.rarity === 'rare' ? 'electric' : c.rarity === 'uncommon' ? 'grass' : 'default'}
@@ -191,22 +170,7 @@ const MTGCards = () => {
                   className="w-full aspect-[488/680] rounded-xl bg-ink-1/5" />
               </AnimatedCard>
             ))}
-          </div>
-          </Arrive>
-
-          {hasMore && (
-            <div className="flex justify-center pt-2">
-              <Button
-                variant="primary"
-                loading={loadingMore}
-                onClick={() => searchCards(search, page + 1, true)}
-              >
-                {loadingMore ? 'Loading more…' : 'Load more'}
-              </Button>
-            </div>
-          )}
-        </>
-      )}
+      </AutoLoad>
 
       {/* Detail modal — real MTG card + oracle text side-by-side */}
       <Modal open={!!selected} onCancel={() => setSelected(null)} footer={null} width={640} centered destroyOnClose>
