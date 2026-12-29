@@ -21,7 +21,7 @@ export default function ClueField({ value, onChange, onGo, onExample, autoDemo =
       await wait(900)
       for (const text of EXAMPLES) {
         show.current(null)
-        for (let i = 1; i <= text.length && on; i++) { if (ghost.current) ghost.current.textContent = text.slice(0, i); await wait(46) }
+        for (let i = 1; i <= text.length && on; i++) { if (ghost.current) { ghost.current.textContent = text.slice(0, i); ghost.current.dispatchEvent(new CustomEvent('pond:key', { bubbles: true })) } await wait(46) }
         if (!on) return
         show.current(text)
         await wait(2300)

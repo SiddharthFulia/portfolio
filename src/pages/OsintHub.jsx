@@ -15,6 +15,7 @@ import AmbientBackdrop from '../components/redesign/ui/AmbientBackdrop'
 import CategoryRail from '../components/redesign/ui/CategoryRail'
 import SplitHeading from '../components/redesign/motion/SplitHeading'
 import { useLenis } from '../components/redesign/motion/SmoothScroll'
+import PondRipple from '../components/effects/pond'
 import Board from '../components/osint/Board'
 import ClueField from '../components/osint/ClueField'
 import { Bone } from '../components/ui'
@@ -172,6 +173,7 @@ export default function OsintHub() {
   return (
     <div className="osint page-top relative isolate min-h-screen bg-bg pb-24 text-ink-1">
       <AmbientBackdrop hues={['var(--accent)', 'var(--cat-eng)', 'var(--cat-tool)']} />
+      <PondRipple />
       <div className="mx-auto max-w-container px-4 sm:px-6">
         <Suspense fallback={<Wait />}>
           {tool ? (
@@ -180,7 +182,7 @@ export default function OsintHub() {
             <>
               <header className="flex flex-col gap-x-12 gap-y-6 lg:flex-row lg:items-end lg:justify-between">
                 <div className="min-w-0">
-                  <SplitHeading as="h1" text={HEADS[view][0]} className="text-h1 text-ink-1" />
+                  <SplitHeading as="h1" text={HEADS[view][0]} className="pond-over text-h1 text-ink-1" />
                   <p className="mt-4 max-w-xl text-pretty text-[17px] leading-relaxed text-ink-2">{id ? `There is no lookup called “${id}”. These are the ones there are.` : HEADS[view][1]}</p>
                 </div>
                 <CategoryRail kind="tabs" marks={false} panelId="osint-panel" label="Parts of this page" unit={['entry', 'entries']} value={view} onChange={setView} options={VIEWS} className="shrink-0" />
