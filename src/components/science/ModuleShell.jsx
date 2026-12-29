@@ -156,7 +156,7 @@ export function FriendlyError({ error, onRetry }) {
 export function SectionHeader({ children, trailing, className = '' }) {
   return (
     <div className={`flex items-center gap-3 mb-3 ${className}`}>
-      <div className="eyebrow flex-1 truncate">// {children}</div>
+      <div className="eyebrow flex-1 truncate">{children}</div>
       {trailing}
     </div>
   )
