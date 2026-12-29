@@ -3,6 +3,7 @@ import { createWorker } from 'tesseract.js'
 import { Button } from '../ui'
 import CameraPermission from './CameraPermission'
 import { notice } from '../../lib/notice'
+import { Fill, Roll } from '../redesign/motion'
 
 const OCRTool = () => {
   const videoRef = useRef(null)
@@ -92,6 +93,8 @@ const OCRTool = () => {
           ) : (
             <video ref={attachVideo} autoPlay playsInline muted className='w-full h-full object-cover' />
           )}
+          {/* The line stands where the reader has got to. */}
+          {image && loading && <div aria-hidden className='mo-reader' style={{ translate: `0 ${progress - 100}%` }} />}
           <canvas ref={canvasRef} className='hidden' />
 
           {!image && (!started || cameraError) && (
@@ -153,16 +156,16 @@ const OCRTool = () => {
           <div className='glass-surface rounded-card p-4'>
             <div className='flex justify-between text-xs mb-2'>
               <span className='text-ink-2'>Processing...</span>
-              <span className='font-semibold text-accent'>{progress}%</span>
+              <span className='font-semibold text-accent'><Roll quiet value={progress} />%</span>
             </div>
             <div className='h-1.5 rounded-full bg-surface-2 overflow-hidden'>
-              <div className='h-full rounded-full bg-accent transition-[width] duration-300' style={{ width: `${progress}%` }} />
+              <Fill pct={progress} className='bg-accent' />
             </div>
           </div>
         )}
 
         {text && !loading && (
-          <div className='glass-surface rounded-card p-4'>
+          <div className='mo-unfold glass-surface rounded-card p-4'>
             <div className='flex justify-between items-center mb-2'>
               <span className='eyebrow font-mono text-[10px]'>Extracted Text</span>
               <Button
@@ -177,7 +180,7 @@ const OCRTool = () => {
         )}
 
         {!image && !loading && (
-          <div className='glass-surface rounded-card p-6 text-center'>
+          <div className='mo-rise glass-surface rounded-card p-6 text-center'>
             <div className='text-4xl mb-2' aria-hidden>📝</div>
             <p className='text-ink-3 text-[13px]'>Capture from camera or upload an image</p>
           </div>
