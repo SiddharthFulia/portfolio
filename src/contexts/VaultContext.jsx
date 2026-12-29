@@ -57,7 +57,7 @@ export function VaultProvider({ children }) {
   // Pending promise resolvers — when requireUnlock() opens the modal,
   // it stores its resolver here; the modal calls it after login (true)
   // or cancel (false), then clears the array.
-  const [pendingResolvers, setPendingResolvers] = useState([]);
+  const [, setPendingResolvers] = useState([]);
 
   // Listen for same-tab changes (custom event) + cross-tab changes
   // (native storage event). Both push the latest token into state.

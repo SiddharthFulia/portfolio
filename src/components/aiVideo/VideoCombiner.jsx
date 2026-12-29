@@ -257,7 +257,6 @@ function BuildTab({
     [history, trackedIds]
   )
 
-  const known = lib.items.concat()
   const pictureOf = (p) => {
     if (p.combineId) return { video: combineFileUrl(p.combineId) }
     const src = p.url && resolveVideoUrl(p.url)

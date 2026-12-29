@@ -313,12 +313,6 @@ export default function PromptToMesh({ presetGlbUrl = '', presetMaker = '', clea
     startPolling(data.jobId)
   }
 
-  const onKey = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !isWorking) {
-      e.preventDefault(); generate()
-    }
-  }
-
   const applyQualityPreset = (presetId) => {
     const p = QUALITY_PRESETS.find(x => x.id === presetId)
     if (p) setSteps(p.steps)

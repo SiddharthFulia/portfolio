@@ -326,7 +326,6 @@ export default function FishingSim() {
       setReel(r => {
         // Tension drifts up over time (fish fights).
         const biter = fish.find(f => f.id === biterId)
-        const sp = biter ? SPECIES_BY_ID[biter.species] : SPECIES[0]
         const fightMult = Math.min(2.2, 0.5 + (biter?.weight || 1) / 25)
         const tension = Math.max(0, r.tension + dt * 0.35 * fightMult / cfgRef.current.lineStrength)
         if (tension > 1) {

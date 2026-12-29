@@ -65,7 +65,7 @@ export function trackOf(el, from) {
 }
 
 /** The ISS, from two sightings a few seconds apart: which way it goes is all that is missing. */
-export function issTrack([lngA, latA], [lngB, latB], laps = 1) {
+export function issTrack([, latA], [lngB, latB], laps = 1) {
   const i = ISS_TILT * RAD
   const up = latB >= latA
   const s = Math.asin(Math.max(-1, Math.min(1, Math.sin(latB * RAD) / Math.sin(i))))

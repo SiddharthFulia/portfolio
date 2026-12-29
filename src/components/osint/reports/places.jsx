@@ -217,7 +217,7 @@ const bandOf = (v) => AIR.find(([to]) => v <= to) || AIR.at(-1)
 
 export function AirReport({ data }) {
   const d = data.data
-  const [, word, advice, hue, tone] = bandOf(d.aqi)
+  const [, word, advice, , tone] = bandOf(d.aqi)
   const i = AIR.findIndex((a) => a[1] === word)
   const [from, to] = [i ? AIR[i - 1][0] : 0, AIR[i][0]]
   const where = ((i + Math.min(1, (d.aqi - from) / (to - from))) / AIR.length) * 100   // every band is as wide as the others
