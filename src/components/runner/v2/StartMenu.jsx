@@ -28,13 +28,13 @@ export default function StartMenu({ onPlay, onLeaderboard }) {
   }
 
   return (
-    <div className='relative min-h-screen bg-bg text-ink-1 pt-24 pb-16 px-4 sm:px-6 flex items-center justify-center overflow-hidden'>
+    <div className='relative min-h-screen bg-bg text-ink-1 pt-[5.5rem] pb-16 px-4 sm:px-6 flex items-center justify-center overflow-hidden'>
       <AmbientBackdrop hues={['var(--cat-game)', 'var(--accent)', 'var(--rose)']} />
 
       <div className='relative w-full max-w-xl'>
-        <header className='mb-6 text-center'>
-          <SplitHeading as='h1' className='text-h2 font-extrabold tracking-tight' text='Run it with *your bare hand*' />
-          <p className='mt-3 text-body text-ink-2'>
+        <header className='mb-4 text-center'>
+          <SplitHeading as='h1' className='text-h2' text='Run it with *your bare hand*' />
+          <p className='mt-2 text-body text-ink-2'>
             Subway-Surfers-style 3-lane endless runner. Play with keyboard, touch, or your hand.
           </p>
           {highScore > 0 && (
