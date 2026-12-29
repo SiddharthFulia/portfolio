@@ -3575,7 +3575,7 @@ export default function Pathfinding() {
             />
             <GestureHint
               id='city-map' of={canvasRef} steps={['tap', 'drag', 'zoom']} over
-              className='!bottom-[190px] sm:!bottom-[150px]'
+              className='!bottom-[190px] sm:!bottom-[150px] lg:!bottom-[190px] xl:!bottom-[150px]'
               say='Click the map to place the start and the end. Drag to move it, scroll to zoom.'
               sayTouch='Tap the map to place the start and the end. Drag to move it, pinch to zoom.'
               ready={ready}

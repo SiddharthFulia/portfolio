@@ -802,7 +802,7 @@ export default function PhysicsLab() {
               </figure>
             )}
             <GestureHint
-              id='pendulum' of={canvasRef} steps={['drag']} over className='!bottom-[150px] sm:!bottom-[92px]'
+              id='pendulum' of={canvasRef} steps={['drag']} over className='!bottom-[150px] md:!bottom-[92px] lg:!bottom-[150px] xl:!bottom-[92px]'
               say='Grab a weight and drop it where you like.'
               act={(_, x) => { tugRef.current = x * 0.6; if (!running) clearRef.current = true }}
             />
