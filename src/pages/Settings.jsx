@@ -3,8 +3,8 @@ import { Modal, InputNumber, Select, Tabs, Segmented, Input, Pagination } from '
 import { notice } from '../lib/notice'
 import { ReloadOutlined, DatabaseOutlined, FolderOpenOutlined, CloudServerOutlined, ApiOutlined, ClusterOutlined, DashboardOutlined, BarChartOutlined, DeleteOutlined, CheckOutlined, ThunderboltOutlined, RobotOutlined } from '@ant-design/icons'
 import {
-  ResponsiveContainer, LineChart, Line, AreaChart, Area, BarChart, Bar, Cell,
-  XAxis, YAxis, Tooltip, CartesianGrid, Legend,
+  ResponsiveContainer, LineChart, Line, AreaChart, Area,
+  XAxis, YAxis, Tooltip, CartesianGrid,
 } from 'recharts'
 import VaultGate from '../components/VaultGate'
 import { WorkerPulse } from '../components/ui'
@@ -12,6 +12,9 @@ import DbExplorer from '../components/settings/DbExplorer'
 import KeepAliveTab from '../components/settings/KeepAliveTab'
 import AgentsTab from '../components/settings/AgentsTab'
 import ApisTab from '../components/settings/ApisTab'
+import BarList from '../components/settings/apis/charts/BarChart'
+import ChartLegend from '../components/settings/apis/charts/ChartLegend'
+import { fmtAxis } from '../components/settings/apis/charts/LineChart'
 import {
   adminServerStats, adminDbStats, adminDiskStats, adminQueueStats, adminWorkers, adminPurgeQueue,
   adminActivity, adminMeshStats,
@@ -450,10 +453,10 @@ function fmtLongDay(day) {
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload || !payload.length) return null
   return (
-    <div className="rounded-lg border border-line-strong bg-bg/95 px-3 py-2 text-xs shadow-elevated">
+    <div className="max-w-[240px] rounded-lg border border-line-strong bg-bg/95 px-3 py-2 text-xs shadow-elevated">
       <p className="text-ink-2 mb-1">{fmtLongDay(label)}</p>
       {payload.map((p, i) => (
-        <p key={i} className="font-mono" style={{ color: p.color || p.stroke || p.fill }}>
+        <p key={i} className="font-mono [overflow-wrap:anywhere]" style={{ color: p.color || p.stroke || p.fill }}>
           {p.name}: <span className="text-ink-1">{Number(p.value || 0).toLocaleString()}</span>
         </p>
       ))}
@@ -597,7 +600,7 @@ function VisualizeTab({ pollMs }) {
           <Card icon={<ApiOutlined />} title={`Total activity · last ${days}d`} accent="cyan">
             <div style={{ width: '100%', height: 260 }}>
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={stackedData} margin={{ top: 6, right: 12, left: -8, bottom: 0 }}>
+                <AreaChart data={stackedData} margin={{ top: 6, right: 16, left: 0, bottom: 0 }}>
                   <defs>
                     {nonEmpty.map((s, i) => {
                       const c = colorForTable(s.table, i)
@@ -620,9 +623,10 @@ function VisualizeTab({ pollMs }) {
                     tick={{ fill: '#9ca3af', fontSize: 10 }}
                     stroke="rgb(var(--ink-1-c) / 0.15)"
                     allowDecimals={false}
+                    width={42}
+                    tickFormatter={fmtAxis}
                   />
-                  <Tooltip content={<ChartTooltip />} />
-                  <Legend wrapperStyle={{ fontSize: 10, color: '#9ca3af' }} />
+                  <Tooltip content={<ChartTooltip />} wrapperStyle={{ zIndex: 5 }} />
                   {nonEmpty.map((s, i) => {
                     const c = colorForTable(s.table, i)
                     return (
@@ -641,6 +645,7 @@ function VisualizeTab({ pollMs }) {
                 </AreaChart>
               </ResponsiveContainer>
             </div>
+            <ChartLegend className="mt-3" items={nonEmpty.map((s, i) => ({ name: s.table, color: colorForTable(s.table, i) }))} />
           </Card>
 
           {/* One LineChart per non-empty table, 2-col responsive grid. */}
@@ -654,8 +659,8 @@ function VisualizeTab({ pollMs }) {
                   icon={<DatabaseOutlined />}
                   title={
                     <span className="flex items-center justify-between gap-2 w-full">
-                      <span className="font-mono normal-case tracking-normal text-xs">{s.table}</span>
-                      <span className="text-[10px] text-ink-2 font-mono">
+                      <span className="min-w-0 font-mono normal-case tracking-normal text-xs">{s.table}</span>
+                      <span className="shrink-0 text-[10px] text-ink-2 font-mono">
                         {total.toLocaleString()} total
                       </span>
                     </span>
@@ -664,7 +669,7 @@ function VisualizeTab({ pollMs }) {
                 >
                   <div style={{ width: '100%', height: 200 }}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={s.points} margin={{ top: 6, right: 12, left: -10, bottom: 0 }}>
+                      <LineChart data={s.points} margin={{ top: 6, right: 16, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="rgb(var(--ink-1-c) / 0.06)" />
                         <XAxis
                           dataKey="day"
@@ -676,7 +681,8 @@ function VisualizeTab({ pollMs }) {
                           tick={{ fill: '#9ca3af', fontSize: 10 }}
                           stroke="rgb(var(--ink-1-c) / 0.15)"
                           allowDecimals={false}
-                          width={28}
+                          width={42}
+                          tickFormatter={fmtAxis}
                         />
                         <Tooltip content={<ChartTooltip />} />
                         <Line
@@ -736,21 +742,7 @@ function MeshDetailsCard({ meshStats }) {
           {byStatusData.length === 0 ? (
             <p className="text-xs text-ink-3 py-6 text-center">No mesh jobs yet.</p>
           ) : (
-            <div style={{ width: '100%', height: 180 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={byStatusData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid stroke="rgb(var(--ink-1-c) / 0.12)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.12)' }} tickLine={false} />
-                  <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.12)' }} tickLine={false} allowDecimals={false} />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgb(var(--ink-1-c) / 0.04)' }} />
-                  <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                    {byStatusData.map(entry => (
-                      <Cell key={entry.name} fill={STATUS_TONE[entry.name] || '#94a3b8'} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <BarList data={byStatusData} xKey="count" yKey="name" colors={STATUS_TONE} />
           )}
         </div>
 
@@ -760,21 +752,7 @@ function MeshDetailsCard({ meshStats }) {
           {byModelData.length === 0 ? (
             <p className="text-xs text-ink-3 py-6 text-center">No mesh jobs yet.</p>
           ) : (
-            <div style={{ width: '100%', height: 180 }}>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={byModelData} margin={{ top: 4, right: 8, left: -16, bottom: 0 }}>
-                  <CartesianGrid stroke="rgb(var(--ink-1-c) / 0.12)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="name" tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.12)' }} tickLine={false} interval={0} />
-                  <YAxis tick={{ fill: '#94a3b8', fontSize: 10 }} axisLine={{ stroke: 'rgb(var(--ink-1-c) / 0.12)' }} tickLine={false} allowDecimals={false} />
-                  <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgb(var(--ink-1-c) / 0.04)' }} />
-                  <Bar dataKey="count" radius={[4, 4, 0, 0]}>
-                    {byModelData.map(entry => (
-                      <Cell key={entry.name} fill={MODEL_TONE[entry.name] || '#94a3b8'} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
+            <BarList data={byModelData} xKey="count" yKey="name" colors={MODEL_TONE} />
           )}
         </div>
       </div>
