@@ -252,6 +252,14 @@
 .gb-clock[data-low='last'] > b { animation-duration: 500ms; }
 @keyframes gb-beat { 0% { transform: scale(1); } 12% { transform: scale(1.13); } 45%, 100% { transform: scale(1); } }
 
+.gb-think { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; overflow: hidden; }
+.gb-think::after {
+  content: ''; position: absolute; inset: 0; width: 34%;
+  background: linear-gradient(90deg, transparent, var(--cat-eng), transparent);
+  animation: gb-scan 900ms ease-in-out infinite alternate;
+}
+@keyframes gb-scan { from { transform: translateX(-60%); } to { transform: translateX(255%); } }
+
 .gb-pop { animation: gb-pop 320ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
 @keyframes gb-pop { from { transform: scale(0.2); opacity: 0; } }
 .gb-rise { animation: gb-rise 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
