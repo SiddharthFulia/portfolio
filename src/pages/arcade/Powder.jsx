@@ -482,7 +482,7 @@ export default function Powder() {
 
         <div className="w-full lg:w-72 shrink-0 space-y-3">
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Materials</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Materials</div>
             <div className="game-tools">
               {palette.map((m) => {
                 const active = material === m.id
@@ -516,7 +516,7 @@ export default function Powder() {
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Canvas</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Canvas</div>
             <div className="game-tools">
               {[1, 2].map((n) => (
                 <Fragment key={n}>
@@ -526,11 +526,11 @@ export default function Powder() {
               ))}
               <Button variant="danger" className="col-span-2" onClick={clearAll}>Clear</Button>
             </div>
-            {flash && <div className="mt-2 text-[11px] text-emerald-300">{flash}</div>}
+            {flash && <div className="mt-2 text-xs text-emerald-300">{flash}</div>}
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Interactions</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Interactions</div>
             <ul className="space-y-1">
               <li>· fire + water → steam</li>
               <li>· water + salt → salt dissolves</li>

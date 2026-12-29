@@ -701,7 +701,7 @@ export default function TowerDefense() {
       footer={
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Buy tower</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Buy tower</div>
             <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(6.25rem,1fr))]">
               {TOWER_KEYS.map((k) => {
                 const t = TOWERS[k]
@@ -727,7 +727,7 @@ export default function TowerDefense() {
             </div>
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Selected</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Selected</div>
             {towerAtSelected ? (
               <div className="space-y-2">
                 <div className="text-sm">
@@ -751,7 +751,7 @@ export default function TowerDefense() {
               <div className="text-sm text-ink-2">Pick a tower on the map to upgrade or sell it.</div>
             )}
             <div className="mt-3 pt-3 border-t border-line">
-              <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">Next wave preview</div>
+              <div className="text-xs uppercase tracking-wider text-ink-2 mb-1">Next wave preview</div>
               <div className="text-xs text-ink-1/80">
                 Wave {nextWavePreview.n}{nextWavePreview.isBoss ? ', with a boss' : ''} · {nextWavePreview.enemies.length} enemies
               </div>

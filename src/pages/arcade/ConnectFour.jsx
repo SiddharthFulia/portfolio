@@ -420,8 +420,8 @@ export default function ConnectFour() {
         <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· looks {depth} moves ahead</span></p>
+              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· looks {depth} moves ahead</span></p>
             </div>
             <div className="w-full sm:w-56">
               <Slider min={2} max={9} value={depth} onChange={setDepth} accent="rose" />
@@ -432,7 +432,7 @@ export default function ConnectFour() {
               <Button variant="primary" onClick={() => resetGame(false)}>New game</Button>
             </div>
           </div>
-          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
             Alpha-beta minimax with iterative deepening + transposition table. At depth 8 the engine evaluates tens of thousands of positions per move — beating it requires forcing a double threat.
           </p>
         </div>

@@ -507,7 +507,7 @@ export default function GameOfLife() {
                 <input type="checkbox" checked={wrap} onChange={e => setWrap(e.target.checked)} className="accent-fuchsia-500" />
                 <span>Wraparound edges</span>
               </label>
-              <div className="ml-auto text-xs text-ink-1/50">Density <span className="text-emerald-300 font-mono">{density}%</span></div>
+              <div className="ml-auto text-xs text-ink-2">Density <span className="text-emerald-300 font-mono">{density}%</span></div>
             </div>
           </div>
         </div>
@@ -515,7 +515,7 @@ export default function GameOfLife() {
         {/* Side panel */}
         <div className="w-full lg:w-72 shrink-0 space-y-3">
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Simulation</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Simulation</div>
             <div className="game-tools">
               <Button variant={running ? 'danger' : 'primary'} onClick={() => setRunning(r => !r)}>{running ? 'Pause' : 'Play'}</Button>
               <Button onClick={stepOnce}>One step</Button>
@@ -526,7 +526,7 @@ export default function GameOfLife() {
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Pattern library</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Pattern library</div>
             <div className="game-tools">
               {Object.keys(PATTERNS).map((p) => (
                 <Button key={p} variant={armedPattern === p ? 'tonal' : 'secondary'} aria-pressed={armedPattern === p} onClick={() => setArmed(p === armedPattern ? null : p)}>{p}</Button>
@@ -538,7 +538,7 @@ export default function GameOfLife() {
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">About</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">About</div>
             Rule in play: <span className="text-amber-300">{lifeRule.name}</span> — B is the neighbour count that brings a cell to life, S the counts that keep it alive.
             Older colonies redden then turn fuchsia as their ages accrue.
           </div>

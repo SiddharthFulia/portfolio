@@ -332,7 +332,7 @@ export default function Simon() {
         </div>
         <div className="absolute pointer-events-none">
           <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-900 border-4 border-slate-700 grid place-items-center shadow-inner">
-            <span className={`font-bold text-lg tracking-widest ${phase === 'showing' ? 'text-amber-300' : phase === 'input' ? 'text-emerald-300' : 'text-ink-1/50'}`}>
+            <span className={`font-bold text-lg tracking-widest ${phase === 'showing' ? 'text-amber-300' : phase === 'input' ? 'text-emerald-300' : 'text-ink-2'}`}>
               {phase === 'showing' ? 'WATCH' : phase === 'input' ? 'GO' : 'SIMON'}
             </span>
           </div>

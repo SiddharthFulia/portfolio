@@ -650,7 +650,7 @@ export default function Sokoban() {
                         className="rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 hover:border-white/30 p-3 text-left"
                       >
                         <div className="text-lg font-bold text-ink-1">{i + 1}</div>
-                        <div className="text-[10px] text-ink-1/50 mb-1">Par {par(i)}</div>
+                        <div className="text-xs text-ink-2 mb-1">Par {par(i)}</div>
                         <Stars value={s} size={12} />
                       </button>
                     )

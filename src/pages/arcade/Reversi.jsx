@@ -423,12 +423,12 @@ export default function Reversi() {
         <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· looks {depth} moves ahead</span></p>
+              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· looks {depth} moves ahead</span></p>
             </div>
             <Button variant="primary" onClick={resetGame}>New game</Button>
           </div>
-          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
             AI blends positional weights (corners +120, X-squares -40), mobility differential, corner ownership, and frontier discs. With {shellCfg.endgameEmpties} or fewer empty squares it searches to the last disc.
           </p>
         </div>

@@ -511,7 +511,7 @@ export default function Sudoku() {
                 >
                   {val > 0 ? val : (
                     p ? (
-                      <div className="grid grid-cols-3 gap-0 w-full h-full text-[9px] leading-none text-ink-1/45 font-mono">
+                      <div className="grid grid-cols-3 gap-0 w-full h-full text-xs leading-none text-ink-2 font-mono">
                         {Array.from({ length: 9 }, (_, j) => (
                           <div key={j} className="flex items-center justify-center">
                             {(p & (1 << j)) ? j + 1 : ''}
@@ -563,7 +563,7 @@ export default function Sudoku() {
                   }}
                 >
                   {n}
-                  <span className="absolute bottom-0.5 right-1 text-[10px] text-ink-1/40 font-normal">{remaining[n]}</span>
+                  <span className="absolute bottom-0.5 right-1 text-xs text-ink-2 font-normal">{remaining[n]}</span>
                 </button>
               ))}
             </div>

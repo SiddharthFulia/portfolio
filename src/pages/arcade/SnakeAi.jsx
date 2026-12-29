@@ -506,12 +506,12 @@ export default function SnakeAi() {
       footer={
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3 sm:col-span-2">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Playback speed</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Playback speed</div>
             <Slider min={1} max={30} value={speed} onChange={setSpeed} accent="fuchsia" ariaLabelForHandle="Playback speed" />
             <div className="text-xs text-ink-1/60 mt-1">{speed}×. Faster trains sooner, slower is easier to watch.</div>
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Fast forward</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Fast forward</div>
             <div className="game-tools" style={{ '--cols': 1 }}><Button variant="accent" onClick={skipToNextGen}>Next generation</Button></div>
           </div>
         </div>

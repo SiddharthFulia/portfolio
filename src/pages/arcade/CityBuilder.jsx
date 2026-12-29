@@ -625,7 +625,7 @@ export default function CityBuilder() {
       footer={
         <div className="mt-3 grid grid-cols-1 lg:grid-cols-3 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3 lg:col-span-2">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Tools</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Tools</div>
             <div className="game-tools sm:[--cols:3]">
               {toolBtn(TOOL.BULLDOZE, 'Bulldoze', '#f87171')}
               {toolBtn(TOOL.ROAD, 'Road', '#fbbf24')}
@@ -636,7 +636,7 @@ export default function CityBuilder() {
             </div>
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Tax rate</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Tax rate</div>
             <Slider min={0} max={20} value={tax} onChange={setTax} ariaLabelForHandle="Tax rate" />
             <div className="text-xs text-ink-1/60 mt-1">
               {tax < 4 ? 'Low: people move in fast, little income' : tax > 12 ? 'High: good income, few move in' : 'Balanced'}

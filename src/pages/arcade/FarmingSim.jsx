@@ -382,7 +382,7 @@ export default function FarmingSim() {
         <div className="w-full lg:w-80 shrink-0 space-y-3">
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="flex items-center justify-between mb-2">
-              <div className="text-[11px] uppercase tracking-widest text-ink-1/40">Seeds</div>
+              <div className="text-xs uppercase tracking-wider text-ink-2">Seeds</div>
               <span className="text-sm text-amber-300 font-mono inline-flex items-center gap-1.5"><Coins size={16} aria-hidden="true" />{gold}g</span>
             </div>
             <div className="space-y-1.5">
@@ -403,7 +403,7 @@ export default function FarmingSim() {
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold flex items-center gap-1">
                           {c.name}
-                          {!inSeason && <span className="text-[9px] text-ink-1/40 border border-white/15 rounded px-1">off</span>}
+                          {!inSeason && <span className="text-xs text-ink-2 border border-white/15 rounded px-1">off</span>}
                         </div>
                         <div className="text-xs text-ink-2">
                           seed {c.seed}g · sell {c.sell}g · {c.time}h grow
@@ -416,7 +416,7 @@ export default function FarmingSim() {
                       onClick={() => buySeed(id)}
                       disabled={gold < c.seed}
                       aria-label={`Buy ${c.name}`}
-                      className={`min-h-11 min-w-12 px-3 rounded-lg text-sm font-semibold border ${gold >= c.seed ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25' : 'border-line bg-white/5 text-ink-1/30 cursor-not-allowed'}`}
+                      className={`min-h-11 min-w-12 px-3 rounded-lg text-sm font-semibold border ${gold >= c.seed ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25' : 'border-line bg-white/5 text-ink-2 cursor-not-allowed'}`}
                     >
                       Buy
                     </button>
@@ -428,12 +428,12 @@ export default function FarmingSim() {
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="flex items-center justify-between mb-2">
-              <div className="text-[11px] uppercase tracking-widest text-ink-1/40">Inventory</div>
-              <span className="text-[11px] text-ink-1/50">{invTotal.count} items · <span className="text-amber-300">{invTotal.value}g</span></span>
+              <div className="text-xs uppercase tracking-wider text-ink-2">Inventory</div>
+              <span className="text-xs text-ink-2">{invTotal.count} items · <span className="text-amber-300">{invTotal.value}g</span></span>
             </div>
             <div className="space-y-1">
               {CROP_IDS.filter((id) => (inventory[id] || 0) > 0).length === 0 && (
-                <div className="text-[11px] text-ink-1/50 italic">Empty. Harvest ripe crops to fill it.</div>
+                <div className="text-xs text-ink-2 italic">Empty. Harvest ripe crops to fill it.</div>
               )}
               {CROP_IDS.map((id) => {
                 const n = inventory[id] || 0
@@ -465,8 +465,8 @@ export default function FarmingSim() {
             )}
           </div>
 
-          <div className="p-3 rounded-xl bg-white/5 border border-line text-[11px] text-ink-1/60 leading-relaxed">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Loop</div>
+          <div className="p-3 rounded-xl bg-white/5 border border-line text-xs text-ink-1/60 leading-relaxed">
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Loop</div>
             <ol className="list-decimal pl-4 space-y-0.5">
               <li>Hoe the grass</li>
               <li>Water the soil</li>

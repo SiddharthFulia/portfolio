@@ -810,7 +810,7 @@ export default function MiniRts() {
       footer={
         <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Build</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Build</div>
             <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,6rem),1fr))]">
               {['farm', 'barracks', 'tower'].map((k) => {
                 const info = BUILDINGS[k]
@@ -833,14 +833,14 @@ export default function MiniRts() {
             </div>
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Train peasant</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Train peasant</div>
             <div className="game-tools" style={{ '--cols': 1 }}><Button variant="tonal" onClick={() => playerTH && trainUnit(playerTH.id, 'peasant')} disabled={!playerTH}>Peasant, 15g</Button></div>
             <div className="mt-2 text-xs text-ink-2">
               In training: {playerTH?.trainQueue.length || 0}
             </div>
           </div>
           <div className="rounded-xl border border-line bg-white/5 p-3">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-2">Barracks</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Barracks</div>
             <div className="grid grid-cols-3 gap-1.5">
               {['sword', 'archer', 'cavalry'].map((k) => (
                 <button

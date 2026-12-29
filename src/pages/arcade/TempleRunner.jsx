@@ -512,7 +512,7 @@ export default function TempleRunner() {
                    className={`px-3 py-2 rounded-lg border ${mi.done ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200' : 'border-line bg-white/5 text-ink-1/70'}`}>
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5">{mi.done ? <Check size={14} role="img" aria-label="Done" /> : <Circle size={14} aria-hidden="true" />}{mi.label}</span>
-                  <span className="text-ink-1/50 tabular-nums">
+                  <span className="text-ink-2 tabular-nums">
                     {Math.min(mi.target, Math.floor(mi.progress))}/{mi.target}
                   </span>
                 </div>

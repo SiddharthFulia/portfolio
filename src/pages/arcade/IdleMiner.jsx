@@ -361,7 +361,7 @@ export default function IdleMiner() {
               className="absolute top-2 left-2 right-2 sm:right-auto p-3 rounded-lg bg-black/70 border border-amber-400/40 text-amber-100 text-sm cursor-pointer"
               onClick={() => setOffline(0)}
             >
-              Welcome back. You earned <b className="text-amber-200">{fmt(offlineMsg)}</b> gold while away. <span className="text-ink-1/50">(tap to dismiss)</span>
+              Welcome back. You earned <b className="text-amber-200">{fmt(offlineMsg)}</b> gold while away. <span className="text-ink-2">(tap to dismiss)</span>
             </div>
           )}
         </div>
@@ -370,8 +370,8 @@ export default function IdleMiner() {
         <div className="w-full lg:w-96 shrink-0 space-y-3">
           <div className="p-3 rounded-xl bg-white/5 border border-line">
             <div className="flex items-center justify-between mb-2">
-              <div className="text-[11px] uppercase tracking-widest text-ink-1/40">Upgrades</div>
-              <div className="text-[11px] text-ink-1/50">Cost ×{cfg.costMult.toFixed(2)} per owned</div>
+              <div className="text-xs uppercase tracking-wider text-ink-2">Upgrades</div>
+              <div className="text-xs text-ink-2">Cost ×{cfg.costMult.toFixed(2)} per owned</div>
             </div>
             <div className="space-y-1.5">
               {TIERS.map((t, idx) => {
@@ -386,17 +386,17 @@ export default function IdleMiner() {
                     type="button"
                     onClick={() => buy(t)}
                     disabled={!canAfford}
-                    className={`w-full text-left px-3 py-2 rounded-lg border transition-colors flex items-center gap-3 ${canAfford ? 'bg-amber-500/10 border-amber-400/30 hover:bg-amber-500/20 text-ink-1' : 'bg-white/5 border-line text-ink-1/40 cursor-not-allowed'}`}
+                    className={`w-full text-left px-3 py-2 rounded-lg border transition-colors flex items-center gap-3 ${canAfford ? 'bg-amber-500/10 border-amber-400/30 hover:bg-amber-500/20 text-ink-1' : 'bg-white/5 border-line text-ink-2 cursor-not-allowed'}`}
                   >
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg" style={{ color: t.tint, background: `color-mix(in srgb, ${t.tint} 16%, transparent)` }}><t.Icon size={22} aria-hidden="true" /></span>
                     <div className="flex-1 min-w-0">
                       <div className="flex justify-between items-baseline">
                         <span className="font-semibold text-sm truncate" title={t.name}>{t.name}</span>
-                        <span className="text-[11px] text-ink-1/50 shrink-0 ml-2">×{have}</span>
+                        <span className="text-xs text-ink-2 shrink-0 ml-2">×{have}</span>
                       </div>
-                      <div className="flex justify-between text-[11px]">
+                      <div className="flex justify-between text-xs">
                         <span className="text-emerald-300">+{fmtRate(t.cps)}/s</span>
-                        <span className={canAfford ? 'text-amber-300' : 'text-ink-1/40'}>{fmt(cost)}g</span>
+                        <span className={canAfford ? 'text-amber-300' : 'text-ink-2'}>{fmt(cost)}g</span>
                       </div>
                     </div>
                   </button>
@@ -406,26 +406,26 @@ export default function IdleMiner() {
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Prestige</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Prestige</div>
             <div className="text-xs text-ink-1/60 mb-2">
               Current multiplier: <span className="text-fuchsia-300 font-mono">×{prestigeMult}</span>
               &nbsp;·&nbsp; Resets: <span className="text-ink-1/80 font-mono">{prestiges}</span>
             </div>
             <div className="game-tools" style={{ '--cols': 1 }}><Button variant="accent" onClick={doPrestige} disabled={prestigeGain < 1}>{prestigeGain < 1 ? 'Prestige' : `Prestige, +${prestigeGain}× for good`}</Button></div>
-            <p className="mt-2 text-[11px] text-ink-1/50">Reset gold + upgrades. Keep the permanent multiplier.{prestigeGain < 1 && ` Unlocks at ${fmt(nextPrestigeAt)} total mined.`}</p>
+            <p className="mt-2 text-xs text-ink-2">Reset gold + upgrades. Keep the permanent multiplier.{prestigeGain < 1 && ` Unlocks at ${fmt(nextPrestigeAt)} total mined.`}</p>
           </div>
 
           <div className="p-3 rounded-xl bg-white/5 border border-line">
-            <div className="text-[11px] uppercase tracking-widest text-ink-1/40 mb-2">Achievements ({Object.keys(unlocked).length} / {ACHIEVEMENTS.length})</div>
+            <div className="text-xs uppercase tracking-wider text-ink-2 mb-2">Achievements ({Object.keys(unlocked).length} / {ACHIEVEMENTS.length})</div>
             <div className="space-y-1">
               {ACHIEVEMENTS.map((a) => {
                 const got = !!unlocked[a.id]
                 return (
-                  <div key={a.id} className={`text-[11px] flex gap-2 items-start ${got ? 'text-emerald-300' : 'text-ink-1/40'}`}>
+                  <div key={a.id} className={`text-xs flex gap-2 items-start ${got ? 'text-emerald-300' : 'text-ink-2'}`}>
                     <Star size={14} className="mt-0.5 shrink-0" fill={got ? 'currentColor' : 'none'} aria-label={got ? 'Done' : 'Open'} />
                     <div>
                       <div className="font-semibold">{a.name}</div>
-                      <div className="text-ink-1/50">{a.desc}</div>
+                      <div className="text-ink-2">{a.desc}</div>
                     </div>
                   </div>
                 )

@@ -471,8 +471,8 @@ export default function ChineseCheckers() {
         <div className="mt-4 luxe-card-alt rounded-2xl border border-line bg-ink-1/[0.02] p-4 sm:p-5">
           <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between flex-wrap">
             <div>
-              <p className="text-[11px] uppercase tracking-widest text-ink-1/50 mb-1">AI difficulty</p>
-              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-1/50 font-normal">· {depth === 1 ? 'takes a good move without looking further' : `weighs your best answer to its ${6 * (depth - 1)} best moves`}</span></p>
+              <p className="text-xs uppercase tracking-wider text-ink-2 mb-1">AI difficulty</p>
+              <p className="text-sm font-bold text-ink-1">{difficultyLabel} <span className="text-ink-2 font-normal">· {depth === 1 ? 'takes a good move without looking further' : `weighs your best answer to its ${6 * (depth - 1)} best moves`}</span></p>
             </div>
             <div className="flex items-center gap-2">
               <Button variant={vsAI ? 'primary' : 'ghost'} size="small" onClick={() => { setVsAI(true); resetGame() }}>
@@ -484,7 +484,7 @@ export default function ChineseCheckers() {
             </div>
             <Button variant="primary" onClick={resetGame}>New game</Button>
           </div>
-          <p className="mt-3 text-[12px] text-ink-1/50 leading-relaxed">
+          <p className="mt-3 text-[12px] text-ink-2 leading-relaxed">
             Move one step to an empty hole next to you, or jump over any piece, as often as you can in one turn. First side to fill the opposite triangle wins.
           </p>
         </div>
