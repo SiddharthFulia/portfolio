@@ -5,9 +5,10 @@
 // (spring layout is nice but a distraction here).
 
 import { useEffect, useMemo, useState } from 'react'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, linkEngines, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, linkEngines, Field, Lane, Row, MultiLangCode, ComplexityTable,
+  RealWorldCard, IntInput, SeedInput, fitBox,
 } from '../../components/algorithms'
 import { CODE as TRAVERSAL_CODE, BFS_SAMPLES, DFS_SAMPLES } from './code/GraphTraversal'
 
@@ -110,9 +111,9 @@ function GraphSVG({ nodes, adj, frame, tone = 'amber' }) {
   const isVisited = (id) => frame?.visited?.has(id)
   const isCurrent = (id) => frame?.u === id
   const isFrontier = (id) => (frame?.q || frame?.stack || []).includes(id)
-  const toneColor = tone === 'amber' ? '#fbbf24' : '#22d3ee'
+  const toneColor = tone === 'amber' ? 'var(--accent)' : 'var(--cat-eng)'
   return (
-    <svg viewBox='0 0 400 320' className='w-full h-auto max-h-[320px]'>
+    <svg viewBox={fitBox(nodes)} className='h-auto max-h-[380px] w-full'>
       {/* edges */}
       {nodes.map(u => adj[u.id].map(vId => {
         if (u.id > vId) return null
@@ -122,8 +123,8 @@ function GraphSVG({ nodes, adj, frame, tone = 'amber' }) {
           <line
             key={`${u.id}-${vId}`}
             x1={u.x} y1={u.y} x2={v.x} y2={v.y}
-            stroke={inTree ? toneColor : '#334155'}
-            strokeWidth={inTree ? 2 : 1}
+            stroke={inTree ? toneColor : 'var(--cell-line)'}
+            strokeWidth={inTree ? 2.5 : 1.5}
             opacity={inTree ? 0.95 : 0.55}
           />
         )
@@ -132,47 +133,21 @@ function GraphSVG({ nodes, adj, frame, tone = 'amber' }) {
       {nodes.map(n => (
         <g key={n.id}>
           <circle
-            cx={n.x} cy={n.y} r={16}
-            fill={isCurrent(n.id) ? toneColor : isVisited(n.id) ? '#052e2b' : '#1f2937'}
-            stroke={isFrontier(n.id) ? '#fb7185' : isVisited(n.id) ? toneColor : '#64748b'}
-            strokeWidth={isCurrent(n.id) || isFrontier(n.id) ? 2.5 : 1.5}
+            cx={n.x} cy={n.y} r={19}
+            fill={isCurrent(n.id) ? (tone === 'amber' ? 'var(--hot)' : 'var(--cool)') : isVisited(n.id) ? 'var(--good)' : 'var(--cell)'}
+            stroke={isFrontier(n.id) ? 'var(--rose)' : isCurrent(n.id) || isVisited(n.id) ? toneColor : 'var(--cell-line)'}
+            strokeWidth={isCurrent(n.id) ? 4 : isFrontier(n.id) ? 2.5 : 1.5}
           />
           <text
-            x={n.x} y={n.y + 4}
-            textAnchor='middle' fontSize={11} fontFamily='ui-monospace, monospace'
-            fill={isCurrent(n.id) ? '#000' : '#e5e7eb'}
+            x={n.x} y={n.y + 5}
+            textAnchor='middle' fontSize={15} fontFamily='var(--font-mono)'
+            fill='var(--cell-ink)'
           >
             {n.id}
           </text>
         </g>
       ))}
     </svg>
-  )
-}
-
-function FrontierList({ label, items, tone }) {
-  const color = tone === 'rose' ? 'text-ink-1 border-rose-300/40 bg-rose-400/10' : 'text-ink-1 border-cyan-300/40 bg-cyan-400/10'
-  return (
-    <div className='mt-2'>
-      <div className='text-[10px] uppercase tracking-widest text-ink-1/60 mb-1'>{label} [{items.length}]</div>
-      <div className='flex flex-wrap gap-1'>
-        {items.length === 0
-          ? <span className='text-xs text-ink-1/60 italic'>empty</span>
-          : items.map((v, i) => (
-              <span key={i} className={`rounded border font-mono text-xs px-2 py-0.5 ${color}`}>{v}</span>
-            ))
-        }
-      </div>
-    </div>
-  )
-}
-
-function OrderList({ order }) {
-  return (
-    <div className='mt-2 min-w-0'>
-      <div className='text-[10px] uppercase tracking-widest text-ink-1/60 mb-1'>visit order</div>
-      <div className={`text-xs font-mono ${TONE.emerald} break-words`}>{order.join(' → ') || '—'}</div>
-    </div>
   )
 }
 
@@ -186,8 +161,8 @@ export default function GraphTraversal() {
   const bfsAll = useMemo(() => bfsFrames(adj, start), [adj, start])
   const dfsAll = useMemo(() => dfsFrames(adj, start), [adj, start])
 
-  const bfsEng = useStepEngine({ frameCount: bfsAll.length })
-  const dfsEng = useStepEngine({ frameCount: dfsAll.length })
+  const bfsEng = useStepEngine({ frames: bfsAll })
+  const dfsEng = useStepEngine({ frames: dfsAll })
 
   useEffect(() => { bfsEng.reset(); dfsEng.reset() /* eslint-disable-next-line */ }, [adj, start])
 
@@ -195,7 +170,40 @@ export default function GraphTraversal() {
   const dfsF = dfsAll[dfsEng.i] || dfsAll[0]
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <div className='grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2'>
+            <div>
+              <Lane name='Breadth first' step={bfsEng.i} of={bfsAll.length} />
+              <GraphSVG nodes={nodes} adj={adj} frame={bfsF} tone='amber' />
+              <Row label='Waiting in the queue' items={bfsF?.q} slots={n} tone='rose' />
+              <Row label='Visited' items={bfsF?.order} slots={n} tone='emerald' />
+            </div>
+            <div>
+              <Lane name='Depth first' step={dfsEng.i} of={dfsAll.length} />
+              <GraphSVG nodes={nodes} adj={adj} frame={dfsF} tone='cyan' />
+              <Row label='Waiting on the stack' items={dfsF?.stack} slots={n} tone='rose' />
+              <Row label='Visited' items={dfsF?.order} slots={n} tone='emerald' />
+            </div>
+          </div>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...linkEngines(bfsEng, dfsEng)} />
+          <Field label='Nodes'>
+            <IntInput min={4} max={16} value={n} onChange={setN} />
+          </Field>
+          <Field label='Extra lines'>
+            <IntInput min={0} max={maxExtraEdges(n)} value={Math.min(extra, maxExtraEdges(n))} onChange={setExtra} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+          <Field label='Start node'>
+            <IntInput min={0} max={n - 1} value={start} onChange={setStart} />
+          </Field>
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           BFS and DFS are the same skeleton — mark visited, expand
           neighbours — with different frontier data structures. BFS uses
@@ -204,47 +212,12 @@ export default function GraphTraversal() {
           before backtracking.
         </p>
         <p>
-          Both run in <TeX tex='O(V + E)' /> on adjacency lists. Below,
-          both run from the same start node on the same random graph —
-          watch how the two frontiers diverge. The drawing keeps the DFS
+          Both run in <TeX tex='O(V + E)' /> on adjacency lists. Above,
+          both start from the same node of the same random graph. The drawing keeps the DFS
           stack in plain sight; the code lets the call stack do that job.
           Both visit the nodes in the same order.
         </p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            <div>
-              <div className='text-xs text-ink-1/60 mb-1'>BFS · step {bfsEng.i + 1}/{bfsAll.length}</div>
-              <GraphSVG nodes={nodes} adj={adj} frame={bfsF} tone='amber' />
-              <FrontierList label='queue' items={bfsF?.q || []} tone='rose' />
-              <OrderList order={bfsF?.order || []} />
-            </div>
-            <div>
-              <div className='text-xs text-ink-1/60 mb-1'>DFS · step {dfsEng.i + 1}/{dfsAll.length}</div>
-              <GraphSVG nodes={nodes} adj={adj} frame={dfsF} tone='cyan' />
-              <FrontierList label='stack' items={dfsF?.stack || []} tone='cyan' />
-              <OrderList order={dfsF?.order || []} />
-            </div>
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Node count'>
-            <IntInput min={4} max={16} value={n} onChange={setN} />
-          </Field>
-          <Field label='Extra edges' helper='On top of a spanning tree.'>
-            <IntInput min={0} max={maxExtraEdges(n)} value={Math.min(extra, maxExtraEdges(n))} onChange={setExtra} />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <Field label='Start node'>
-            <IntInput min={0} max={n - 1} value={start} onChange={setStart} />
-          </Field>
-          <StepControls {...linkEngines(bfsEng, dfsEng)} />
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode title='BFS' code={TRAVERSAL_CODE.bfs} samples={BFS_SAMPLES} activeLines={{ pseudo: bfsF.line }} />
       <MultiLangCode title='DFS' code={TRAVERSAL_CODE.dfs} samples={DFS_SAMPLES} activeLines={{ pseudo: dfsF.line }} />
@@ -268,6 +241,7 @@ export default function GraphTraversal() {
           strongly-connected components (Tarjan / Kosaraju), and every
           "find a path" problem where you don't need the shortest one.
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }

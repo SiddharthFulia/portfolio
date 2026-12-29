@@ -9,10 +9,10 @@
 // node currently on the recursion stack, we've found a cycle.
 
 import { useEffect, useMemo, useState } from 'react'
-import { Switch } from 'antd'
-import { ExplanationBlock, VisualiserSection, VizPanel,
-  ControlsPanel, StepControls, useStepEngine, linkEngines, MultiLangCode,
-  ComplexityTable, RealWorldCard, Field, Chip, TeX, IntInput, TONE,
+import {
+  ExplanationBlock, TeX, VisualiserSection, VizPanel, ControlsPanel, StepControls,
+  useStepEngine, linkEngines, Field, Toggle, Now, Legend, Chip, Lane, Row, MultiLangCode,
+  ComplexityTable, RealWorldCard, IntInput, SeedInput, fitBox,
 } from '../../components/algorithms'
 import { CODE as TOPO_CODE, KAHN_SAMPLES, DFS_TOPO_SAMPLES } from './code/TopologicalSort'
 
@@ -151,20 +151,20 @@ function dfsTopoFrames(n, edges) {
 
 function GraphSVG({ nodes, edges, frame, kahn }) {
   return (
-    <svg viewBox='0 0 400 320' className='w-full h-auto max-h-[320px]'>
+    <svg viewBox={fitBox(nodes)} className='h-auto max-h-[380px] w-full'>
       {edges.map((e, i) => {
         const a = nodes[e.from], b = nodes[e.to]
         const dx = b.x - a.x, dy = b.y - a.y
         const len = Math.hypot(dx, dy) || 1
         const nx = dx / len, ny = dy / len
-        const t = 18
+        const t = 21
         const x2 = b.x - nx * t, y2 = b.y - ny * t
         const isBack = frame?.kind === 'back-edge' && frame.u === e.from && frame.v === e.to
         return (
           <line
             key={i}
             x1={a.x} y1={a.y} x2={x2} y2={y2}
-            stroke={isBack ? '#f43f5e' : '#334155'}
+            stroke={isBack ? 'var(--rose)' : 'var(--cell-line)'}
             strokeWidth={isBack ? 2.5 : 1.5}
             markerEnd='url(#arrow-topo)'
             opacity={0.85}
@@ -180,30 +180,30 @@ function GraphSVG({ nodes, edges, frame, kahn }) {
         const isCur = frame?.u === n.id
         // Kahn: colour by in-degree
         // DFS: colour by state
-        let fill = '#1f2937', stroke = '#64748b'
+        let fill = 'var(--cell)', stroke = 'var(--cell-line)'
         if (kahn) {
           const deg = frame?.indeg?.[n.id] ?? 0
-          if (frame?.order?.includes(n.id)) { fill = '#052e2b'; stroke = '#22d3ee' }
-          else if (deg === 0) { fill = '#78350f'; stroke = '#fbbf24' }
+          if (frame?.order?.includes(n.id)) { fill = 'var(--good)'; stroke = 'var(--cat-eng)' }
+          else if (deg === 0) { fill = 'var(--hot)'; stroke = 'var(--accent)' }
         } else {
           const s = frame?.state?.[n.id]
-          if (s === 1) { fill = '#4c1d95'; stroke = '#a78bfa' }
-          else if (s === 2) { fill = '#052e2b'; stroke = '#22d3ee' }
+          if (s === 1) { fill = 'var(--mark)'; stroke = 'var(--cat-sim)' }
+          else if (s === 2) { fill = 'var(--good)'; stroke = 'var(--cat-eng)' }
         }
-        if (isCur) { fill = '#fbbf24'; stroke = '#fef3c7' }
+        if (isCur) { fill = 'var(--accent)'; stroke = 'var(--cell-ink)' }
         return (
           <g key={n.id}>
-            <circle cx={n.x} cy={n.y} r={16} fill={fill} stroke={stroke} strokeWidth={isCur ? 3 : 1.5} />
+            <circle cx={n.x} cy={n.y} r={19} fill={fill} stroke={stroke} strokeWidth={isCur ? 3 : 1.5} />
             <text
-              x={n.x} y={n.y + 4}
-              textAnchor='middle' fontSize={11} fontFamily='ui-monospace, monospace'
-              fill={isCur ? '#000' : '#e5e7eb'}
+              x={n.x} y={n.y + 5}
+              textAnchor='middle' fontSize={15} fontFamily='var(--font-mono)'
+              fill={isCur ? 'var(--accent-ink)' : 'var(--cell-ink)'}
             >
               {n.id}
             </text>
             {kahn && (
-              <text x={n.x + 18} y={n.y - 12} fontSize={8} fill='rgb(var(--ink-2-c))' fontFamily='ui-monospace, monospace'>
-                d={frame?.indeg?.[n.id] ?? 0}
+              <text x={n.x + 19} y={n.y - 17} textAnchor='middle' fontSize={13} fontWeight={600} fill='rgb(var(--accent-c))' fontFamily='var(--font-mono)'>
+                {frame?.indeg?.[n.id] ?? 0}
               </text>
             )}
           </g>
@@ -223,8 +223,8 @@ export default function TopologicalSort() {
   const kahn = useMemo(() => kahnFrames(n, edges), [n, edges])
   const dfs = useMemo(() => dfsTopoFrames(n, edges), [n, edges])
 
-  const kEng = useStepEngine({ frameCount: kahn.frames.length })
-  const dEng = useStepEngine({ frameCount: dfs.frames.length })
+  const kEng = useStepEngine({ frames: kahn.frames })
+  const dEng = useStepEngine({ frames: dfs.frames })
 
   useEffect(() => { kEng.reset(); dEng.reset() /* eslint-disable-next-line */ }, [n, edges])
 
@@ -232,7 +232,47 @@ export default function TopologicalSort() {
   const dF = dfs.frames[dEng.i] || dfs.frames[0]
 
   return (
-    <><ExplanationBlock>
+    <>
+      <VisualiserSection>
+        <VizPanel>
+          <div className='grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2'>
+            <div className='min-w-0'>
+              <Lane name='Kahn' step={kEng.i} of={kahn.frames.length} />
+              <GraphSVG nodes={nodes} edges={edges} frame={kF} kahn={true} />
+              <Row label='Ready' items={kF?.q} slots={n} tone='rose' />
+              <Row label='Order' slots={n} items={kF?.order} tone='emerald' />
+              {kF?.hasCycle && <Now err>There is a loop, so no order exists.</Now>}
+            </div>
+            <div className='min-w-0'>
+              <Lane name='Depth first' step={dEng.i} of={dfs.frames.length} />
+              <GraphSVG nodes={nodes} edges={edges} frame={dF} kahn={false} />
+              <Row label='Finished' slots={n} items={dF?.finished} tone='cyan' />
+              <Row label='Order' slots={n} items={dF?.order} tone='emerald' />
+              {dF?.kind === 'back-edge' ? <Now err>{dF.u} leads back to {dF.v}: a loop</Now> : dF?.hasCycle && <Now err>There is a loop, so no order exists.</Now>}
+            </div>
+          </div>
+          <Legend>
+            <Chip tone='amber'>current</Chip>
+            <Chip tone='violet'>on the stack</Chip>
+            <Chip tone='cyan'>finished</Chip>
+            <Chip tone='rose'>closes a loop</Chip>
+            <span>Small number: how many it still waits for</span>
+          </Legend>
+        </VizPanel>
+        <ControlsPanel>
+          <StepControls {...linkEngines(kEng, dEng)} />
+          <Field label='Nodes'>
+            <IntInput min={4} max={12} value={n} onChange={setN} />
+          </Field>
+          <Field label='Extra lines'>
+            <IntInput min={0} max={15} value={extra} onChange={setExtra} />
+          </Field>
+          <SeedInput value={seed} onChange={setSeed} />
+          <Toggle label='Add a loop' helper='Both must notice that no order exists.' value={addCycle} onChange={setAddCycle} />
+        </ControlsPanel>
+      </VisualiserSection>
+
+      <ExplanationBlock>
         <p>
           A topological sort of a directed acyclic graph orders the
           nodes so every edge points forward. Any DAG has at least one
@@ -253,67 +293,6 @@ export default function TopologicalSort() {
         </p>
         <p>Both run in <TeX tex='O(V + E)' />.</p>
       </ExplanationBlock>
-
-      <VisualiserSection>
-        <VizPanel>
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            <div className='min-w-0'>
-              <div className='text-xs text-ink-1/60 mb-1'>Kahn · step {kEng.i + 1}/{kahn.frames.length}</div>
-              <GraphSVG nodes={nodes} edges={edges} frame={kF} kahn={true} />
-              <div className='text-xs mt-1 font-mono break-words'>
-                <span className='text-ink-1/60'>queue: </span>
-                <span className={TONE.rose}>[{(kF?.q || []).join(', ')}]</span>
-              </div>
-              <div className='text-xs mt-1 font-mono break-words'>
-                <span className='text-ink-1/60'>order: </span>
-                <span className={TONE.emerald}>{(kF?.order || []).join(' → ')}</span>
-              </div>
-              {kF?.hasCycle && (
-                <div className={`mt-1 text-xs ${TONE.rose} font-mono`}>cycle detected — no full ordering</div>
-              )}
-            </div>
-            <div className='min-w-0'>
-              <div className='text-xs text-ink-1/60 mb-1'>DFS (post-order) · step {dEng.i + 1}/{dfs.frames.length}</div>
-              <GraphSVG nodes={nodes} edges={edges} frame={dF} kahn={false} />
-              <div className='text-xs mt-1 font-mono break-words'>
-                <span className='text-ink-1/60'>finished (rev to get order): </span>
-                <span className={TONE.cyan}>[{(dF?.finished || []).join(', ')}]</span>
-              </div>
-              <div className='text-xs mt-1 font-mono break-words'>
-                <span className='text-ink-1/60'>topo order: </span>
-                <span className={TONE.emerald}>{(dF?.order || []).join(' → ')}</span>
-              </div>
-              {dF?.kind === 'back-edge' && (
-                <div className={`mt-1 text-xs ${TONE.rose} font-mono`}>back edge {dF.u}→{dF.v} — cycle!</div>
-              )}
-              {dF?.hasCycle && (
-                <div className={`mt-1 text-xs ${TONE.rose} font-mono`}>stopped at a cycle — no ordering exists</div>
-              )}
-            </div>
-          </div>
-        </VizPanel>
-        <ControlsPanel>
-          <Field label='Nodes'>
-            <IntInput min={4} max={12} value={n} onChange={setN} />
-          </Field>
-          <Field label='Extra edges'>
-            <IntInput min={0} max={15} value={extra} onChange={setExtra} />
-          </Field>
-          <Field label='Seed'>
-            <IntInput min={0} max={9999} value={seed} onChange={setSeed} />
-          </Field>
-          <Field label='Add a back-edge (cycle)' helper='Both algorithms should detect it.'>
-            <Switch checked={addCycle} onChange={setAddCycle} />
-          </Field>
-          <StepControls {...linkEngines(kEng, dEng)} />
-          <div className='pt-2 flex gap-1.5 flex-wrap'>
-            <Chip tone='amber'>current</Chip>
-            <Chip tone='violet'>on stack (gray)</Chip>
-            <Chip tone='cyan'>finished (black)</Chip>
-            <Chip tone='rose'>back edge</Chip>
-          </div>
-        </ControlsPanel>
-      </VisualiserSection>
 
       <MultiLangCode title="Kahn's algorithm (BFS on in-degree)" code={TOPO_CODE.kahn} samples={KAHN_SAMPLES} activeLines={{ pseudo: kF.line }} />
       <MultiLangCode title='DFS post-order topological sort' code={TOPO_CODE.dfs} samples={DFS_TOPO_SAMPLES} activeLines={{ pseudo: dF.line }} />
@@ -338,6 +317,7 @@ export default function TopologicalSort() {
           that's almost always Kahn's failure mode (indegree never
           hits 0) or DFS's failure mode (back edge to a GRAY node).
         </p>
-      </RealWorldCard></>
+      </RealWorldCard>
+    </>
   )
 }
