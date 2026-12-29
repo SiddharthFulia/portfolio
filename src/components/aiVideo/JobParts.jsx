@@ -112,12 +112,14 @@ export function JobLog({ logs, live = false, paused = false, empty = 'Nothing ye
         </h2>
         <div className="flex flex-wrap items-center gap-1">
           {children}
-          {logs.length > 0 && <Button size="large" variant="subtle" icon={<ExpandAltOutlined />} onClick={() => setOpen(true)}>Show all</Button>}
+          {logs.length > 0 && <Button size="large" variant="subtle" icon={<ExpandAltOutlined />} onClick={() => setOpen(true)}>Large</Button>}
         </div>
       </div>
       {/* a terminal: dark in both themes, so its colours keep their contrast */}
-      <div data-theme="dark" className="max-h-80 overflow-y-auto bg-[#0c0c11] p-5 sm:px-6" data-lenis-prevent>
-        {logs.length ? <Lines logs={logs.slice(-30)} /> : <p className="py-6 text-center text-sm text-ink-2">{empty}</p>}
+      {/* col-reverse: it opens at the newest line and stays there */}
+      <div data-theme="dark" className="flex max-h-80 flex-col-reverse overflow-y-auto bg-[#0c0c11] p-5 sm:px-6" data-lenis-prevent
+        role="region" aria-label="Log" tabIndex={0}>
+        {logs.length ? <Lines logs={logs} /> : <p className="py-6 text-center text-sm text-ink-2">{empty}</p>}
       </div>
       <Modal open={open} onCancel={() => setOpen(false)} footer={null} width={800} centered title="Everything the worker wrote">
         <div data-theme="dark" className="max-h-[65vh] overflow-y-auto rounded-2xl bg-[#0c0c11] p-5" data-lenis-prevent><Lines logs={logs} /></div>
